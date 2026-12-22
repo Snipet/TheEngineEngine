@@ -6,6 +6,8 @@
 //                   phasers' ranges as bands with their live place, a second stage ghosted behind. Handles: each
 //                   cam's peak (drag across: its centreline; up and down: its lift) and its seat events (drag: its
 //                   duration about the centreline). Each drag is one step of undo, written through the document.
+//                   The pilot (`--pilot valves`; docs/plan/interactive-editing.md) has the shared handle (kit/handles/)
+//                   in their place: the same six on each lobe, typed, stepped, taken back, reached by the keyboard.
 //   TIMING          the classic diagram: each valve's open period as an arc round TDC and BDC, IVO, IVC, EVO, EVC.
 //   FLOW BENCH      flow against lift for each valve's head (bench.fm), the lift now marked on each.
 //   PHASERS AND STAGES   the ranges and where they are now; which stage is engaged; the continuous lift.
@@ -20,6 +22,7 @@
 #include "views/valves/ValvesModel.h"
 
 #include "app/Look.h"
+#include "kit/handles/Handles.h"
 #include "kit/widgets/Basic.h"
 
 #include <algorithm>
@@ -27,6 +30,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tee::ui
@@ -56,7 +60,8 @@ namespace tee::ui
     class ValvesWorkspace final : public Workspace
     {
     public:
-        explicit ValvesWorkspace(WorkspaceContext& c) : Workspace(c)
+        // `pilot`: the shared handle on the cam editor in place of the editor's own marks.
+        explicit ValvesWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c)
         {
             // on a small stage the bench, the phasers and the springs share one panel, chosen by these
             const char* names[3] = { "Bench", "Phasers", "Springs" };
@@ -69,6 +74,8 @@ namespace tee::ui
             tabs_[0]->setHelp("Show the flow bench: each valve's flow against its lift, the lift now marked");
             tabs_[1]->setHelp("Show the phasers and stages: each phaser's place in its range, which stage is engaged");
             tabs_[2]->setHelp("Show the springs and cylinders: the speed the valves float at, the cylinders resting");
+            if (pilot)
+                makeHandles();
         }
 
         const char* id() const override { return "valves"; }
@@ -116,6 +123,31 @@ namespace tee::ui
         // The model switched (or the engine became a rotary): the pages say so at once, not at the next selection.
         std::uint64_t inspectorKey() const override { return 1 + static_cast<std::uint64_t>(dial()); }
         bool moving() const override { return drag_ >= 0 || Workspace::moving(); }
+        HandleSet* handles() const noexcept { return handles_; }
+        // A handle takes this press: the frame opens no card of the part over the drawing.
+        bool onHandle(Point pt) const override { return handles_ != nullptr && handles_->shown() && handles_->contains(pt); }
+        // Tab's order on the pilot: the handles, then the rest of the stage. The set lies over the other items, so it is the
+        // board's last, and the board's own order would come to it after the small stage's buttons.
+        bool key(const funkgui::KeyEvent& e) override
+        {
+            if (handles_ == nullptr || !handles_->shown() || e.key != funkgui::Key::tab || e.mods.cmd || e.mods.ctrl || e.mods.alt)
+                return Board::key(e);
+            std::vector<int> stops;
+            for (int i = 0; i < count(); ++i)
+                if (&item(i) == handles_)
+                    stops.insert(stops.begin(), i);
+                else if (item(i).shown() && item(i).focusable())
+                    stops.push_back(i);
+            const auto on = std::find(stops.begin(), stops.end(), focus());
+            if (on == stops.begin() && handles_->key(e, *gestures()))
+                return true;   // from handle to handle
+            const int step = e.mods.shift ? -1 : 1, last = static_cast<int>(stops.size()) - 1;
+            for (int at = on == stops.end() ? (step > 0 ? 0 : last) : static_cast<int>(on - stops.begin()) + step; at >= 0 && at <= last; at += step)
+                if (focusByKey(stops[static_cast<std::size_t>(at)]))
+                    return true;
+            setFocus(-1);
+            return false;      // past the stage's last: the frame's turn
+        }
 
         std::uint64_t drawKey() const override
         {
@@ -128,6 +160,8 @@ namespace tee::ui
                                    kTelActive, en::kTelSpeed, kTelEvents[0], kTelEvents[1], kTelEvents[2], kTelEvents[3], kTelEvents[4] })
                 k.mix(static_cast<float>(ctx_.live.get(n)));
             k.mix(drag_).mix(hot_).mix(static_cast<float>(yMax_)).mix(two_).mix(scopeVersion_).mix(tab_);
+            if (handles_ != nullptr)
+                k.mix(handles_->drawKey());
             // the oil, as the words say it: whole degrees, and whether it holds the phasers or stage B
             const double oilT = ctx_.live.get(kTelOilTemp);
             k.mix(std::isfinite(oilT) ? static_cast<std::int64_t>(std::lround(oilT)) : -1);
@@ -219,7 +253,7 @@ namespace tee::ui
                     return pages::page(ctx_.doc, { scav });
                 return pages::page(ctx_.doc, { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES");
             }
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             const std::string labNote = t.labOff ? "THE LAB IS OFF: THESE TAKE EFFECT WITH THE LAB MODEL" : "";
             if (s == "valve.intake")
                 return pages::page(ctx_.doc, stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote);
@@ -239,6 +273,15 @@ namespace tee::ui
         void pointerDown(const funkgui::PointerEvent& e) override
         {
             const Point pt{ e.x, e.y };
+            if (handles_ != nullptr)
+            {
+                if (onHandle(pt))
+                {
+                    Board::pointerDown(e);
+                    return;
+                }
+                setFocus(-1);   // a press elsewhere on the stage lets go of the handle the keyboard had
+            }
             const int h = handleAt(pt);
             if (h >= 0)
             {
@@ -273,11 +316,16 @@ namespace tee::ui
         }
         void pointerMove(const funkgui::PointerEvent& e) override
         {
+            if (handles_ != nullptr)
+                Board::pointerMove(e);   // (first: the handles learn there which of them the pointer is on)
             hot_ = handleAt({ e.x, e.y });
-            ctx_.selection.hover(hot_ >= kPortHandle ? "valve.ports"
+            const int g = gripAt({ e.x, e.y });
+            ctx_.selection.hover(g >= 0                  ? camOf(g)
+                                 : hot_ >= kPortHandle   ? "valve.ports"
                                  : hot_ >= 0             ? (hot_ < exPeak ? "valve.intake" : "valve.exhaust")
                                                          : regionAt({ e.x, e.y }));
-            Board::pointerMove(e);
+            if (handles_ == nullptr)
+                Board::pointerMove(e);
         }
         void closeGestures() override
         {
@@ -292,6 +340,8 @@ namespace tee::ui
     protected:
         void layout(const Rect& s) override
         {
+            if (handles_ != nullptr)
+                handles_->setPlace(s, true);
             const float pad = 16.0f;
             const Rect in{ s.x + pad, s.y + pad, s.w - 2 * pad, s.h - 2 * pad };
             compact_ = in.w < 980.0f;
@@ -367,15 +417,16 @@ namespace tee::ui
                 }
             }
             // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
-            if (drag_ < 0)
+            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)))
             {
-                const Train t = trainOf(ctx_.doc);
+                const Train t = train();
                 double most = 0.0;
                 for (const Lobe* l : { &t.in, &t.ex, &t.inB, &t.exB })
                     if (l->known())
                         most = std::max(most, std::isfinite(l->lift) ? l->lift : 1.0);
                 yMax_ = most > 0.0 ? most * 1.3 : 0.015;
             }
+            placeHandles();
         }
 
         void drawStage(Canvas& c, const funkgui::Theme& th) const override
@@ -394,7 +445,7 @@ namespace tee::ui
                     drawScavenging(c, p, ts);
                 return;
             }
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             drawEditor(c, p, t);
             drawRing(c, p, t);
             if (!compact_ || tab_ == 0)
@@ -423,6 +474,10 @@ namespace tee::ui
         }
         // A lobe as it runs now: shifted by its phaser (the intake's advances, the exhaust's retards).
         static double phaseShift(bool intake, double phase) { return std::isfinite(phase) ? (intake ? -phase : phase) : 0.0; }
+
+        // The valvetrain as the build has it. The pilot draws stage B as the cam the simulator runs (sim/valvetrain/lab.fm:
+        // a free valve is stage A's alone); today's stage draws it as a free valve when stage A's is one.
+        Train train() const { return trainOf(ctx_.doc, handles_ != nullptr); }
 
         // Stage B is what runs (and what the handles edit) while telemetry says it is engaged.
         // What holds the cams back, in the words the PHASERS AND STAGES panel shows ("" : nothing)
@@ -460,7 +515,7 @@ namespace tee::ui
         // For tests: the words as the page draws them now ("" where the build has none)
         std::string pageWords(int which) const
         {
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             if (which == 0)
                 return t.inPhaseRange > 0.0 ? bandWords(true, t.inPhaseRange) : std::string();
             if (which == 1)
@@ -479,7 +534,7 @@ namespace tee::ui
         // For tests: the oil's words as drawn now (the phasers' and stage B's, where the build has them)
         std::string oilWords() const
         {
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             std::string w;
             if (t.inPhaseRange > 0.0)
                 w += phaserHeldText(true);
@@ -508,11 +563,7 @@ namespace tee::ui
         }
         Point handlePoint(int h, const Train& t) const
         {
-            const Lobe& l = edited(t, h < exPeak);
-            const int k = h % 3;
-            if (k == 0)
-                return { X(l.centre), Y(l.liftAt(l.centre)) };
-            return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
+            return lobePoint(edited(t, h < exPeak), h % 3);
         }
         // A two-stroke's handles: each port's opening and closing marks (the exhaust's, then the transfers').
         static constexpr int kPortHandle = 100;
@@ -534,8 +585,8 @@ namespace tee::ui
                 }
                 return -1;
             }
-            const Train t = trainOf(ctx_.doc);
-            if (!t.editable)
+            const Train t = train();
+            if (!t.editable || handles_ != nullptr)   // the pilot's: the set's own hit test
                 return -1;
             int best = -1;
             float bestD = 11.0f * 11.0f;
@@ -552,6 +603,283 @@ namespace tee::ui
             return best;
         }
 
+        // The events, the overlap as the cams run now: the simulator's when it says
+        // (of the stage `engaged`), else the seat's moved by the phasers.
+        Events eventsNow(const Lobe& li, const Lobe& le, bool engaged = true) const
+        {
+            Events ev = eventsOf(li, le);
+            if (const double ov = ctx_.live.get(kTelEvents[4]); engaged && std::isfinite(ov))
+                ev.overlap = ov;
+            else if (std::isfinite(ev.overlap))
+                ev.overlap = std::max(0.0, ev.overlap - phaseShift(true, ctx_.live.get(kTelInPhase)) + phaseShift(false, ctx_.live.get(kTelExPhase)));
+            return ev;
+        }
+
+        // The piston's crown near the overlap's top: how far it stands below a closed valve (m) at the cycle's angle a (a
+        // flat top, no pockets), and the least room a lobe leaves over it, and where.
+        struct Crown
+        {
+            bool known = false;
+            double clear = en::kNaN;
+            en::Cylinder cyl;
+            double room(double a) const { return clear + en::pistonDrop(a - 360.0, cyl.radius(), cyl.rod); }
+            std::pair<double, double> least(const Lobe& l, double shift) const
+            {
+                if (!known)
+                    return { en::kNaN, en::kNaN };
+                double most = 1e9, at = en::kNaN;
+                for (double a = 300.0; a <= 420.0; a += 0.5)
+                    if (const double r = room(a) - l.liftAt(a - shift); r < most)
+                    {
+                        most = r;
+                        at = a;
+                    }
+                return { most, at };
+            }
+        };
+        Crown crownOf(const Train& t) const
+        {
+            Crown k;
+            k.cyl = en::cylinderOf(ctx_.doc, en::layoutOf(ctx_.doc));
+            k.known = k.cyl.known() && std::isfinite(k.cyl.compression) && k.cyl.compression > 1.05 && metres(t.in);
+            if (k.known)
+                k.clear = k.cyl.stroke / (k.cyl.compression - 1.0);
+            return k;
+        }
+
+        // ---- the shared handles (the pilot's) ------------------------------------------------------------------------
+        // Six to a lobe pair (Handle's order), three pairs: stage A's, stage B's, the free valves'. Each writes its own
+        // pair's fields, whatever stage the engine engages meanwhile; placeHandles() shows the pair the editor edits.
+        enum Pair : int { pairA, pairB, pairFree };
+        static constexpr int kGrips = 3 * static_cast<int>(handleCount);
+        static const char* camOf(int h) { return h % handleCount < exPeak ? "valve.intake" : "valve.exhaust"; }
+        VF centreOf(bool intake, bool b) const { return intake ? (b ? VF::inCentreB : VF::inCentre) : (b ? VF::exCentreB : VF::exCentre); }
+        VF seatOf(bool intake, bool b) const { return intake ? (b ? VF::inDurSeatB : VF::inDurSeat) : (b ? VF::exDurSeatB : VF::exDurSeat); }
+        VF oneMmOf(bool intake, bool b) const { return intake ? (b ? VF::inDur1mmB : VF::inDur1mm) : (b ? VF::exDur1mmB : VF::exDur1mm); }
+        VF liftOf(bool intake, bool b) const { return intake ? (b ? VF::inLiftB : VF::inLift) : (b ? VF::exLiftB : VF::exLift); }
+
+        HandleValue valueOf(VF f) const { return tee::ui::fieldValue(ctx_.doc, en::fieldPath(ctx_.doc, path(f))); }
+        HandleValue liftValue(bool intake, bool b) const
+        {
+            HandleValue v = valueOf(liftOf(intake, b));
+            v.step = 0.0001;   // a cam card's tenth of a millimetre
+            return v;
+        }
+        // A seat mark's: the seat duration, the 1 mm duration the same distance under it. It stops where either would leave
+        // its range, so the ramps are never squeezed.
+        HandleValue seatValue(bool intake, bool b)
+        {
+            HandleValue v = valueOf(seatOf(intake, b));
+            const int fs = en::findField(ctx_.doc, path(seatOf(intake, b))), f1 = en::findField(ctx_.doc, path(oneMmOf(intake, b)));
+            if (fs < 0 || f1 < 0)
+                return v;
+            v.set = [this, fs, f1](double dur) {
+                const double ramp = ctx_.doc.get(fs) - ctx_.doc.get(f1);
+                ctx_.doc.set(fs, dur);
+                ctx_.doc.set(f1, dur - ramp);
+            };
+            v.stops = [this, fs, f1] {
+                const double ramp = ctx_.doc.get(fs) - ctx_.doc.get(f1);
+                const FieldInfo& one = ctx_.doc.info(f1);
+                Stops s;
+                s.lo = one.min + ramp;
+                s.hi = one.max + ramp;
+                s.loWhy = "the 1 mm duration is " + ctx_.units.format(one.quantity, one.min, 0) + " at least";
+                s.hiWhy = "the 1 mm duration is " + ctx_.units.format(one.quantity, one.max, 0) + " at most";
+                return s;
+            };
+            v.toDefault = [this, fs, f1] {
+                ctx_.doc.set(fs, ctx_.doc.info(fs).def);
+                ctx_.doc.set(f1, ctx_.doc.info(f1).def);
+            };
+            return v;
+        }
+        // A free valve's peak: the middle of its event (the cycle's degrees), both ends moved with it.
+        HandleValue freeCentre(bool intake)
+        {
+            const int fo = en::findField(ctx_.doc, path(intake ? VF::freeInOpen : VF::freeExOpen));
+            const int fc = en::findField(ctx_.doc, path(intake ? VF::freeInClose : VF::freeExClose));
+            HandleValue v;
+            if (fo < 0 || fc < 0)
+                return v;
+            v.info = ctx_.doc.info(fo);
+            v.info.label = intake ? "Free intake, middle" : "Free exhaust, middle";
+            const auto middle = [](double o, double c) { return en::wrap(o + 0.5 * en::wrap(c - o, 720.0), 720.0); };
+            v.info.def = middle(ctx_.doc.info(fo).def, ctx_.doc.info(fc).def);
+            v.get = [this, fo, fc, middle] { return middle(ctx_.doc.get(fo), ctx_.doc.get(fc)); };
+            v.set = [this, fo, fc](double to) {
+                const double half = 0.5 * en::wrap(ctx_.doc.get(fc) - ctx_.doc.get(fo), 720.0);
+                ctx_.doc.set(fo, en::wrap(to - half, 720.0));
+                ctx_.doc.set(fc, en::wrap(to + half, 720.0));
+            };
+            return v;
+        }
+
+        void makeHandles()
+        {
+            handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
+            for (int h = 0; h < kGrips; ++h)
+            {
+                const int pair = h / handleCount, k = h % 3;
+                const bool intake = h % handleCount < exPeak, b = pair == pairB, freeValve = pair == pairFree;
+                const std::string cam = std::string(intake ? "Intake" : "Exhaust") + (b ? " B" : "");
+                HandleDef d;
+                d.name = cam + (k == 0 ? (freeValve ? " valve" : " cam") : k == 1 ? " opening" : " closing");
+                if (k == 0)
+                {
+                    d.x = freeValve ? freeCentre(intake) : valueOf(centreOf(intake, b));
+                    d.y = liftValue(intake, b);
+                    d.grip = GripShape::ring;
+                }
+                else
+                {
+                    d.x = freeValve ? valueOf(intake ? (k == 1 ? VF::freeInOpen : VF::freeInClose) : (k == 1 ? VF::freeExOpen : VF::freeExClose))
+                                    : seatValue(intake, b);
+                    d.grip = GripShape::tab;
+                }
+                d.taken = [this, h] { ctx_.selection.select(camOf(h)); };
+                d.doubt = [this, h] { return roomDoubt(h); };
+                d.readout = [this, h] { return follows(h); };
+                grips_[static_cast<std::size_t>(h)] = handles_->add(std::move(d));
+            }
+        }
+        // The handle of the set (its place in Handle's order, by pairs) under pt; -1: none.
+        int gripAt(Point pt) const
+        {
+            if (handles_ == nullptr || !handles_->shown())
+                return -1;
+            for (std::size_t h = 0; h < grips_.size(); ++h)
+                if (grips_[h] >= 0 && grips_[h] == handles_->hot() && handles_->contains(pt))
+                    return static_cast<int>(h);
+            return -1;
+        }
+        const Lobe& pairLobe(const Train& t, int pair, bool intake) const { return pair == pairB ? (intake ? t.inB : t.exB) : (intake ? t.in : t.ex); }
+        void placeHandles()
+        {
+            if (handles_ == nullptr)
+                return;
+            const Train t = train();
+            const bool b = stageB(t);
+            const double degPerPx = span() / static_cast<double>(plot_.w), liftPerPx = yMax_ / static_cast<double>(plot_.h);
+            for (int h = 0; h < kGrips; ++h)
+            {
+                const int g = grips_[static_cast<std::size_t>(h)], pair = h / handleCount, k = h % 3;
+                if (g < 0)
+                    continue;
+                const bool intake = h % handleCount < exPeak;
+                const Lobe& l = pairLobe(t, pair, intake);
+                const int now = lobe(t, intake).free ? pairFree : b ? pairB : pairA;
+                // one in the hand or being typed stays, though the engine changes stage meanwhile
+                const bool busy = handles_->held() == g || (handles_->typing() && handles_->focused() == g);
+                HandlePlace at;
+                at.shown = !two_ && t.editable && l.known() && (busy || pair == now);
+                if (at.shown)
+                {
+                    at.grip = lobePoint(l, k);
+                    const double sign = pair == pairFree ? 1.0 : k == 0 ? (intake ? 1.0 : -1.0) : k == 1 ? -2.0 : 2.0;
+                    at.xPerPx = sign * degPerPx;
+                    at.yPerPx = k == 0 ? -liftPerPx : 0.0;
+                    numberPlace(at, g, k, intake);
+                }
+                handles_->place(g, at);
+            }
+        }
+        // A peak's numbers stand over its ring (beside it where a phaser's band is in the way), the lobe's name under it; a
+        // seat mark's beside it, outside the lobe, clear of the curve.
+        void numberPlace(HandlePlace& at, int g, int k, bool intake) const
+        {
+            constexpr float kOver = 20.0f, kHalfTwo = 56.0f, kHalfOne = 32.0f;   // half the width of two numbers, and of one
+            if (k != 0)
+                at.number = { at.grip.x + (k == 1 ? -1.0f : 1.0f) * (kHalfOne + 8.0f), at.grip.y - 20.0f };
+            else if (at.grip.y - kOver - 12.0f < plot_.y + 20.0f)
+                at.number = { at.grip.x + (intake ? 1.0f : -1.0f) * (kHalfTwo + 12.0f), at.grip.y };
+            else
+                at.number = { at.grip.x, at.grip.y - kOver };
+            // the overlap's two marks stand some 40 px apart: the duration is said at the outer one. Held, the words say it.
+            at.numberShown = (k == 0 || (k == 2) == intake) && handles_->held() != g;
+        }
+        // The lobe's marks: its peak, its opening, its closing.
+        Point lobePoint(const Lobe& l, int k) const
+        {
+            if (k == 0)
+                return { X(l.centre), Y(l.liftAt(l.centre)) };
+            return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
+        }
+
+        // The words at handle h speak of the lobe it holds, and of the other cam on the same stage: not of the stage the engine
+        // has engaged meanwhile (a drag stays in the fields it took).
+        const Lobe& ofHandle(const Train& t, int h, bool intake) const
+        {
+            return pairLobe(t, h / handleCount == pairB ? pairB : pairA, intake);
+        }
+        // Amber words: under 1 mm between the valve and the piston, where the phasers hold the cams now. It never stops the hand.
+        std::string roomDoubt(int h) const
+        {
+            const Train t = train();
+            const bool intake = h % handleCount < exPeak;
+            const double shift = phaseShift(intake, ctx_.live.get(intake ? kTelInPhase : kTelExPhase));
+            const double least = crownOf(t).least(ofHandle(t, h, intake), shift).first;
+            if (!std::isfinite(least) || least >= 0.001)
+                return {};
+            return least <= 0.0 ? std::string("the valve meets the piston") : ctx_.units.format(Quantity::length, least) + " to the piston";
+        }
+    public:
+        // What else the drag changes, under the handle's own words.
+        std::vector<std::pair<std::string, std::string>> follows(int h) const
+        {
+            const Train t = train();
+            // the simulator's own overlap is the engaged stage's
+            const bool engaged = (h / handleCount == pairB) == stageB(t);
+            const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
+            return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
+        }
+        std::string followWords(int g) const
+        {
+            std::string w;
+            for (std::size_t h = 0; h < grips_.size(); ++h)
+                if (g >= 0 && grips_[h] == g)
+                    for (const auto& [what, value] : follows(static_cast<int>(h)))
+                        w += (w.empty() ? "" : ", ") + what + " " + value;
+            return w;
+        }
+
+    private:
+        // The lobe the hand took, as it was: its handle's numbers put back into the lobe as it is. Not known(): none held.
+        std::pair<Lobe, bool> heldBefore(const Train& t) const
+        {
+            Lobe was;
+            if (handles_ == nullptr || handles_->held() < 0)
+                return { was, false };
+            for (int h = 0; h < kGrips; ++h)
+            {
+                const int g = grips_[static_cast<std::size_t>(h)], pair = h / handleCount, k = h % 3;
+                if (g < 0 || g != handles_->held())
+                    continue;
+                const bool intake = h % handleCount < exPeak;
+                was = pairLobe(t, pair, intake);
+                const double x = handles_->before(g);
+                if (k == 0)
+                {
+                    was.centre = pair == pairFree ? x : intake ? 360.0 + x : 360.0 - x;
+                    was.lift = handles_->before(g, true);
+                }
+                else if (pair == pairFree)
+                {
+                    const double open = k == 1 ? x : was.seatOpen(), close = k == 1 ? was.seatClose() : x;
+                    was.durSeat = en::wrap(close - open, 720.0);
+                    was.centre = en::wrap(open + 0.5 * was.durSeat, 720.0);
+                }
+                else
+                {
+                    was.dur1mm += x - was.durSeat;
+                    was.durSeat = x;
+                }
+                was.build();
+                return { was, intake };
+            }
+            return { was, false };
+        }
+
         void write(VF f, double v)
         {
             const int i = en::findField(ctx_.doc, path(f));
@@ -566,7 +894,7 @@ namespace tee::ui
         // and keeps the field's source), and a drag out and back gives back what it had.
         void take(int h, Point pt)
         {
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             heldB_ = stageB(t);
             taken_ = pt;
             moved_ = false;
@@ -600,7 +928,7 @@ namespace tee::ui
                     ctx_.doc.set(f, lasting(keptPort_, port % 2 == 0));
                 return;
             }
-            const bool intake = drag_ < exPeak, b = editsB(trainOf(ctx_.doc));
+            const bool intake = drag_ < exPeak, b = editsB(train());
             const bool freeValve = kept(intake ? VF::inKind : VF::exKind) >= 0.5;
             const int k = drag_ % 3;
             if (k == 0 && keptLift_)
@@ -658,7 +986,7 @@ namespace tee::ui
             if (plot_.contains(pt))
             {
                 // the nearer lobe under the pointer
-                const Train t = trainOf(ctx_.doc);
+                const Train t = train();
                 const double a = angleAt(pt.x);
                 return t.in.lift01(a) >= t.ex.lift01(a) ? (t.in.lift01(a) > 0.0 ? "valve.intake" : "") : "valve.exhaust";
             }
@@ -714,35 +1042,13 @@ namespace tee::ui
             // the cams as they run now: each phaser's shift, and the overlap that makes (the simulator's when it says)
             const double inPh = ctx_.live.get(kTelInPhase), exPh = ctx_.live.get(kTelExPhase);
             const double inShift = phaseShift(true, inPh), exShift = phaseShift(false, exPh);
-            Events ev = eventsOf(li, le);
-            if (const double ov = ctx_.live.get(kTelEvents[4]); std::isfinite(ov))
-                ev.overlap = ov;
-            else if (std::isfinite(ev.overlap))
-                ev.overlap = std::max(0.0, ev.overlap - inShift + exShift);
+            const Events ev = eventsNow(li, le);
             // the piston's room: the least between each valve and the crown near the overlap's top, and where
-            const en::Layout lay = en::layoutOf(ctx_.doc);
-            const en::Cylinder cyl = en::cylinderOf(ctx_.doc, lay);
-            const bool piston = cyl.known() && std::isfinite(cyl.compression) && cyl.compression > 1.05 && metres(t.in);
-            const double clear = piston ? cyl.stroke / (cyl.compression - 1.0) : en::kNaN;
-            const auto room = [&](double a) { return clear + en::pistonDrop(a - 360.0, cyl.radius(), cyl.rod); };
-            double leastIn = en::kNaN, leastEx = en::kNaN, atIn = en::kNaN, atEx = en::kNaN;
-            if (piston)
-            {
-                leastIn = leastEx = 1e9;
-                for (double a = 300.0; a <= 420.0; a += 0.5)
-                {
-                    if (const double r = room(a) - li.liftAt(a - inShift); r < leastIn)
-                    {
-                        leastIn = r;
-                        atIn = a;
-                    }
-                    if (const double r = room(a) - le.liftAt(a - exShift); r < leastEx)
-                    {
-                        leastEx = r;
-                        atEx = a;
-                    }
-                }
-            }
+            const Crown crown = crownOf(t);
+            const bool piston = crown.known;
+            const auto room = [&](double a) { return crown.room(a); };
+            const auto [leastIn, atIn] = crown.least(li, inShift);
+            const auto [leastEx, atEx] = crown.least(le, exShift);
             const auto len = [&](double m) { return std::isfinite(m) ? u.number(Quantity::length, m) : std::string("-"); };
             const std::string lu = u.unit(Quantity::length).name;
             // the numbers that matter at a glance, over the plot, as many as fit
@@ -775,7 +1081,7 @@ namespace tee::ui
             // what drives it, in words, on the title's line at the right
             const char* note = t.reference ? "THE REFERENCE'S CAM DIAL"
                              : t.labOff    ? "LAB OFF: THE ENGINE RUNS THE DIAL"
-                             : t.editable  ? "DRAG A PEAK OR A SEAT MARK"
+                             : t.editable  ? (handles_ != nullptr ? "DRAG A MARK, OR PRESS IT AND TYPE" : "DRAG A PEAK OR A SEAT MARK")
                                            : "";
             put(c, note, editor_.right() - lk::kPad, editor_.y + 9.0f, lk::kCaps, t.labOff ? p.warning : p.label, Align::right);
 
@@ -852,6 +1158,9 @@ namespace tee::ui
                 curve(c, ge, 0.0, p.over(p.hot, 0.5f), kClear, 1.25f);
 
             }
+            // the lobe in the hand as it was when it was taken
+            if (const auto [was, intake] = heldBefore(t); was.known())
+                curve(c, was, 0.0, p.over(intake ? p.cold : p.hot, 0.6f), kClear, 1.0f);
             // the lobes parked, ghosted when a phaser has moved them; then as they run now
             if (inShift != 0.0)
                 curve(c, li, 0.0, p.over(p.cold, 0.4f), kClear, 1.0f);
@@ -896,6 +1205,12 @@ namespace tee::ui
             // each lobe's name over its peak; beside it where a peak stands so tall the name would meet the phaser's band
             const auto lobeName = [&](const std::string& name, double centre, double peakLift, Col ink) {
                 const float px = X(centre), py = Y(peakLift);
+                if (handles_ != nullptr)
+                {
+                    // the numbers stand over the peak: the name under it, where the lobe is wide enough
+                    put(c, name, px, py + std::max(14.0f, 0.1f * plot_.h), lk::kCaps, ink, Align::centre);
+                    return;
+                }
                 if (py - 24.0f < plot_.y + 22.0f)
                     put(c, name, px + 12.0f, py + 4.0f, lk::kCaps, ink, Align::left);
                 else
@@ -954,7 +1269,7 @@ namespace tee::ui
                 c.disc(X(a), plot_.y, 3.5f, p.value);
             }
             // the handles: a ring at each peak, a tab at each seat event
-            if (t.editable)
+            if (t.editable && handles_ == nullptr)
                 for (int h = 0; h < handleCount; ++h)
                 {
                     const Point q = handlePoint(h, t);
@@ -1640,6 +1955,8 @@ namespace tee::ui
         std::uint32_t scopeVersion_ = 0;
         int tab_ = 0;
         Button* tabs_[3] = {};
+        HandleSet* handles_ = nullptr;                              // the pilot's; none: the editor's own marks
+        std::array<int, kGrips> grips_{};          // each one's index in the set, -1: no field
 
     public:
         std::vector<Rect> panels() const { return { editor_, ring_, bench_, phasers_, live_ }; }
@@ -1649,13 +1966,26 @@ namespace tee::ui
             if (two_)
                 return h >= kPortHandle && h < kPortHandle + 4 ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc))
                                                               : Point{ -1.0f, -1.0f };
-            const Train t = trainOf(ctx_.doc);
+            const Train t = train();
             return t.editable && h >= 0 && h < handleCount ? handlePoint(h, t) : Point{ -1.0f, -1.0f };
         }
         bool compact() const noexcept { return compact_; }
     };
 
     std::unique_ptr<Workspace> makeValvesWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c); }
+    std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c, true); }
+
+    HandleSet* valvesHandles(const Workspace& w)
+    {
+        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
+        return v != nullptr ? v->handles() : nullptr;
+    }
+
+    std::string valvesFollowWords(const Workspace& w, int handle)
+    {
+        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
+        return v != nullptr ? v->followWords(handle) : std::string();
+    }
 
     std::string valvesPageWords(const Workspace& w, int which)
     {

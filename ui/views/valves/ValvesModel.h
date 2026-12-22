@@ -164,7 +164,9 @@ namespace tee::ui::valves
         double stageSpeed = kNaN;                                   // rad/s
         bool editable = false;       // the handles have fields to write
     };
-    Train trainOf(const FieldDoc& doc);
+    // `stageBIsCam`: stage B a cam whatever stage A's valves are, as the simulator runs it (sim/valvetrain/lab.fm, apply());
+    // false: drawn as today, a free valve when stage A's is one.
+    Train trainOf(const FieldDoc& doc, bool stageBIsCam = false);
 
     // The events as a cam card quotes them (degrees): IVO before top, IVC after bottom, EVO before bottom, EVC after top;
     // the overlap at the seat; the lobe separation.

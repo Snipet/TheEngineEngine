@@ -88,11 +88,11 @@ namespace tee::ui::valves
     double Lobe::seatClose() const { return known() ? wrap(centre + 0.5 * durSeat, 720.0) : kNaN; }
 
     // ---- the train -------------------------------------------------------------------------------------------------
-    Train trainOf(const FieldDoc& doc)
+    Train trainOf(const FieldDoc& doc, bool stageBIsCam)
     {
         Train t;
         const auto v = [&](VF f) { return fieldValue(doc, f); };
-        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind) {
+        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind, bool cam = false) {
             Lobe l;
             l.durSeat = v(dur);
             l.dur1mm = v(d1);
@@ -101,7 +101,7 @@ namespace tee::ui::valves
             l.centre = std::isfinite(c) ? (intake ? 360.0 + c : 360.0 - c) : kNaN;
             const double f = v(fat);
             l.fat = std::isfinite(f) ? f : 0.5;
-            l.free = v(kind) >= 0.5;
+            l.free = !cam && v(kind) >= 0.5;
             if (l.free)
             {
                 // a free valve: where it opens and closes outright (the cycle's degrees), over its flanks
@@ -141,8 +141,8 @@ namespace tee::ui::valves
         t.stages = v(VF::stages) >= 0.5;
         if (t.stages)
         {
-            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind);
-            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind);
+            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind, stageBIsCam);
+            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind, stageBIsCam);
         }
         if (v(VF::auxOn) >= 0.5)
         {

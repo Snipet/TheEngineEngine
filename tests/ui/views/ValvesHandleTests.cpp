@@ -19,10 +19,31 @@
 //   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
 //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
 //
+//
+// The pilot's alone (`--pilot valves`: the shared handle), valves.edit.*:
+//   .press     a press without a move changes nothing and types the value
+//   .typed     every handle's number typed in place, one step of undo each; out of range refused with the range
+//   .shift     a drag lands on whole degrees and tenths of a millimetre, with Shift on tenths of those
+//   .escape    a drag taken back: every value, no step, redo kept, the rest of the press does nothing
+//   .wheel     a turn of the wheel over a ring steps it, the lift's scale still until it rests
+//   .keys      Tab through the six, the arrows, Enter and digits, with no pointer; in the frame they hold the driver's
+//              keys until Escape
+//   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
+//   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
+//   .undo      an undo right after a step undoes that step
+//   .card      a press on a handle opens no card of the frame's over the drawing
+//   .ghost     the lobe as it was, drawn while it moves and gone after
+//   .a11y      a slider each, with name, value, range; set through the accessibility call
+//   .rest      at rest the stage asks for no frame
+//   .look      the pictures (goldens valves.edit.*): at rest on either stage of the cams, and held; no text over text
+//
 // A drag may land on round steps (the shared handle's do; the first ones wrote whatever the pixel gave), so an amount is
 // held to half a step: half a degree, 0.05 mm of lift.
 #include "ViewKit.h"
 
+#include "app/ViewWorkspace.h"
+#include "kit/handles/Handles.h"
+#include "kit/inspect/PartCard.h"
 #include "views/engine/EngineModel.h"
 #include "views/valves/ValvesDemo.h"
 #include "views/valves/ValvesModel.h"
@@ -33,6 +54,7 @@
 namespace tee::test::u2
 {
     void makeTwoStroke(tee::ui::MemoryDoc& doc, int cylinders);
+    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
 }
 
 namespace
@@ -44,16 +66,18 @@ namespace
     {
         const char* name;
         tee::ui::WorkspaceFactory make;
+        float within, beyond;   // px from a mark's middle where a press still takes it, and where it no longer does
     };
     const std::vector<Stage>& stages()
     {
-        static const std::vector<Stage> all = { { "today's", tee::ui::makeValvesWorkspace } };
+        static const std::vector<Stage> all = { { "today's", tee::ui::makeValvesWorkspace, 10.0f, 12.0f },
+                                                { "the pilot's", tee::ui::makeValvesPilotWorkspace, 14.0f, 19.0f } };
         return all;
     }
 
     constexpr double kHalfDegree = 0.5 + 0.01, kHalfLift = 0.00005 + 0.000005;   // half a step, and the pixel's rounding
     enum Which : int { inPeak, inOpen, inClose, exPeak, exOpen, exClose };
-    enum class Kind { stageA, stageB, freeValves };
+    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B (a cam) engaged
 
     // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
     struct Rig
@@ -79,8 +103,8 @@ namespace
         explicit Rig(tee::ui::WorkspaceFactory make, Kind kind = Kind::stageA) : doc(fields()), engine(&doc, true)
         {
             engine.setTime(4.6);
-            engine.set("valve.stage", kind == Kind::stageB ? 1.0 : 0.0);
-            if (kind == Kind::freeValves)
+            engine.set("valve.stage", kind == Kind::stageB || kind == Kind::freeStageB ? 1.0 : 0.0);
+            if (kind == Kind::freeValves || kind == Kind::freeStageB)
             {
                 set("valve.inKind", 1.0);
                 set("valve.exKind", 1.0);
@@ -110,10 +134,10 @@ namespace
         for (int h = inPeak; h <= exClose; ++h)
         {
             Rig rig(stage.make, kind);
-            const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : ", free")
+            const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : kind == Kind::freeValves ? ", free" : ", free with stage B")
                                     + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
             const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
-            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
+            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB || kind == Kind::freeStageB ? "B" : "";
             const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
             // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
             const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
@@ -183,6 +207,7 @@ namespace
                 dragEach(s, k, 15.0f, -30.0f);
                 dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
             }
+        dragEach(stages().back(), Kind::freeStageB, 15.0f, -30.0f);   // the pilot's alone: today's stage draws B as a free valve there
         return 0;
     }
 
@@ -217,13 +242,15 @@ namespace
                 rig.host->release();
                 return rig.doc.steps() != rig.steps0;
             };
-            // 11 px, above it and to either side: taken just inside that, not just outside
+            // above it and to either side: taken just inside its reach, not just outside
             for (const int h : { inPeak, inClose })
                 for (const auto [x, y] : { std::pair{ 0.0f, -1.0f }, { 1.0f, 0.0f }, { -1.0f, 0.0f } })
                 {
                     const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", towards " + std::to_string(x) + " " + std::to_string(y);
-                    CHECK_MSG(moved(10.0f * x, 10.0f * y, h), where);
-                    CHECK_MSG(!moved(12.0f * x, 12.0f * y, h), where);
+                    CHECK_MSG(moved(s.within * x, s.within * y, h), where);
+                    // (over a ring of the pilot's stands its number, which is taken too)
+                    if (y == 0.0f || h != inPeak || s.make != tee::ui::makeValvesPilotWorkspace)
+                        CHECK_MSG(!moved(s.beyond * x, s.beyond * y, h), where);
                 }
             // the exhaust's closing brought to 8 px after the intake's opening: a press between them is the nearer's
             for (const bool nearIntake : { true, false })
@@ -387,7 +414,9 @@ namespace
                 rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
                 CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
                 rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
-                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - 192.0) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
+                // (the shared handle's stops hold it at the shortest, wherever the hand goes)
+                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 140.0 : 192.0;
+                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - there) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
                 rig.host->release();
             }
         }
@@ -568,6 +597,545 @@ namespace
             host.release();
             CHECK_MSG(demo.doc.get(demo.doc.find("valve.inDurSeat")) > was + 5.0, s.name);
             drivers("after a drag");
+        }
+        return 0;
+    }
+}
+
+// ---- the pilot's stage: the shared handle ---------------------------------------------------------------------------
+namespace
+{
+    constexpr funkgui::Mods kShift{ .shift = true };
+
+    // The pilot alone on a stage, and its handles by the names they carry.
+    struct EditRig : Rig
+    {
+        tee::ui::HandleSet& set_;
+        explicit EditRig(Kind kind = Kind::stageA) : Rig(tee::ui::makeValvesPilotWorkspace, kind), set_(*tee::ui::valvesHandles(*ws)) {}
+
+        // The shown handle whose grip stands on mark h (Which).
+        int grip(int h) const
+        {
+            const funkgui::Point p = at(h);
+            for (int i = 0; i < set_.count(); ++i)
+                if (const funkgui::Rect r = set_.gripRect(i); !r.isEmpty() && std::fabs(r.centreX() - p.x) < 1.0f && std::fabs(r.centreY() - p.y) < 6.0f)
+                    return i;
+            return -1;
+        }
+        void type(int h, const char* text)
+        {
+            const funkgui::Point p = at(h);
+            host->click(p.x, p.y);
+            CHECK(set_.typing());
+            TYPE_TEXT(*host, text);
+            PRESS_KEYS(*host, "return");
+            host->tick(2);
+        }
+        int made() const { return doc.steps() - steps0; }
+        bool takesKeys() const { return ws->focus() >= 0 && ws->item(ws->focus()).takesAllKeys(); }
+    };
+
+    VIEW_TEST(testValvesEditPress, "valves.edit.press")
+    {
+        for (int h = inPeak; h <= exClose; ++h)
+            for (const float off : { 0.0f, 7.0f })
+            {
+                EditRig rig;
+                const std::vector<double> before = rig.values();
+                const funkgui::Point p = rig.at(h);
+                rig.host->click(p.x + off, p.y - off);
+                CHECK_MSG(rig.values() == before && rig.made() == 0 && rig.doc.depth() == 0, "a press changed the build, handle " + std::to_string(h));
+                CHECK_MSG(rig.set_.typing() && rig.takesKeys(), "handle " + std::to_string(h));
+                PRESS_KEYS(*rig.host, "escape");
+                CHECK(!rig.set_.typing() && rig.values() == before && rig.made() == 0);
+            }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditTyped, "valves.edit.typed")
+    {
+        struct Case
+        {
+            int h;
+            const char* text;
+            const char* path;
+            double want;
+        };
+        for (const Case& c : { Case{ inPeak, "110", "valve.inCentre", 110.0 }, Case{ exPeak, "114.5 deg", "valve.exCentre", 114.5 },
+                               Case{ inOpen, "270", "valve.inDurSeat", 270.0 }, Case{ inClose, "260", "valve.inDurSeat", 260.0 },
+                               Case{ exOpen, "280", "valve.exDurSeat", 280.0 }, Case{ exClose, "271", "valve.exDurSeat", 271.0 } })
+        {
+            EditRig rig;
+            const double ramp = rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm");
+            rig.type(c.h, c.text);
+            CHECK_NEAR(rig.get(c.path), c.want, 1e-9);
+            CHECK_MSG(rig.made() == 1, c.path);
+            CHECK_NEAR(rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm"), ramp, 1e-9);
+        }
+        // both of a peak's in one step, as a cam card gives them; the lift alone after Tab
+        {
+            EditRig rig;
+            rig.type(inPeak, "110 x 12.8");
+            CHECK_NEAR(rig.get("valve.inCentre"), 110.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inLift"), 0.0128, 1e-12);
+            CHECK(rig.made() == 1);
+        }
+        // out of range: refused with the range, nothing written, the typing still open
+        {
+            EditRig rig;
+            const std::vector<double> before = rig.values();
+            rig.type(inPeak, "200");
+            CHECK(rig.values() == before && rig.made() == 0);
+            CHECK_MSG(rig.set_.typing() && rig.set_.said().find("160") != std::string::npos, rig.set_.said());
+        }
+        // a free valve's own ends
+        {
+            EditRig rig(Kind::freeValves);
+            rig.type(inClose, "600");
+            CHECK_NEAR(rig.get("valve.freeInClose"), 600.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.freeInOpen"), 350.0, 1e-9);
+        }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditShift, "valves.edit.shift")
+    {
+        const auto onStep = [](double v, double step) { return std::fabs(v / step - std::round(v / step)) < 1e-6; };
+        EditRig rig;
+        const funkgui::Point p = rig.at(inPeak);
+        const double liftPerPx = rig.get("valve.inLift") / static_cast<double>(rig.at(inOpen).y - p.y), lift0 = rig.get("valve.inLift");
+        rig.host->drag(p.x, p.y, p.x + 17.0f, p.y - 13.0f, 7);
+        CHECK_NEAR(rig.get("valve.inLift") - lift0, 13.0 * liftPerPx, kHalfLift);   // the nearest tenth of a millimetre
+        CHECK_MSG(onStep(rig.get("valve.inCentre"), 1.0) && onStep(rig.get("valve.inLift"), 0.0001),
+                  std::to_string(rig.get("valve.inCentre")) + " " + std::to_string(rig.get("valve.inLift") * 1e3));
+        const double c = rig.get("valve.inCentre"), l = rig.get("valve.inLift");
+        rig.host->tick(3);
+        const funkgui::Point q = rig.at(inPeak);
+        const double perPx = rig.get("valve.inDurSeat") / static_cast<double>(rig.at(inClose).x - rig.at(inOpen).x);
+        rig.host->drag(q.x, q.y, q.x + 17.0f, q.y - 13.0f, 7, kShift);
+        CHECK_NEAR(rig.get("valve.inLift") - l, 1.3 * liftPerPx, 0.0000055);        // the nearest hundredth
+        CHECK_NEAR(rig.get("valve.inCentre") - c, 1.7 * perPx, 0.06);   // a tenth of the travel, on a tenth of a degree
+        CHECK_MSG(onStep(rig.get("valve.inCentre"), 0.1) && onStep(rig.get("valve.inLift"), 0.00001), std::to_string(rig.get("valve.inLift") * 1e3));
+        CHECK(rig.get("valve.inLift") > l && rig.get("valve.inLift") < l + 0.0005);
+        CHECK(rig.made() == 2);
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditEscape, "valves.edit.escape")
+    {
+        for (int h = inPeak; h <= exClose; ++h)
+        {
+            EditRig rig;
+            rig.set("valve.inFat", 0.7);
+            rig.doc.undo();   // something to redo, before the drag
+            const std::vector<double> before = rig.values();
+            const int steps = rig.doc.steps();
+            const std::string at = "handle " + std::to_string(h);
+            const funkgui::Point p = rig.at(h);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + 18.0f, p.y - 12.0f, 4);
+            CHECK_MSG(rig.values() != before, at);
+            PRESS_KEYS(*rig.host, "escape");
+            CHECK_MSG(rig.values() == before, at);
+            rig.host->moveTo(p.x + 40.0f, p.y - 12.0f, 4);
+            rig.host->release();
+            CHECK_MSG(rig.values() == before && rig.doc.steps() == steps && rig.doc.depth() == 0, at + ": the rest of the press");
+            CHECK_MSG(rig.doc.canRedo(), at + ": the redo is lost");
+            rig.host->drag(p.x, p.y, p.x + 18.0f, p.y, 4);   // the next press is a drag again
+            CHECK_MSG(rig.doc.steps() == steps + 1, at);
+        }
+        // in the frame, where a press on a part opens the frame's card and Escape closes it: in a drag it is the drag's first
+        tee::ui::DemoRig demo;
+        tee::ui::FrameServices services;
+        services.app = demo.app;
+        std::string why;
+        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+        CHECK_MSG(why.empty(), why);
+        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        frame.show(frame.find("valves"));
+        host.tick(10);
+        tee::ui::HandleSet* set = tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
+        CHECK(set != nullptr);   // `--pilot valves` gives the stage with the handles
+        if (set == nullptr)
+            return 0;
+        const int f = demo.doc.find("valve.inCentre");
+        const double was = demo.doc.get(f);
+        const funkgui::Point p = tee::ui::valvesHandle(frame.workspace(frame.find("valves")), inPeak);
+        host.press(p.x, p.y);
+        host.moveTo(p.x + 18.0f, p.y, 4);
+        host.tick(5);
+        CHECK(demo.doc.get(f) > was + 5.0 && set->held() >= 0);
+        PRESS_KEYS(host, "escape");
+        CHECK(demo.doc.get(f) == was);
+        host.release();
+        CHECK(demo.doc.get(f) == was && demo.doc.steps() == 0);
+        return 0;
+    }
+
+    // The wheel over a ring: a burst, through which the lift's scale stands still as it does in a drag.
+    VIEW_TEST(testValvesEditWheel, "valves.edit.wheel")
+    {
+        EditRig rig;
+        const std::vector<double> before = rig.values();
+        const funkgui::Point p = rig.at(inPeak), other = rig.at(exPeak);
+        for (int n = 0; n < 4; ++n)
+        {
+            rig.set("valve.inLiftB", 0.0140 + 0.0005 * n);   // (stage B's lift sets the scale: moved here to show it kept)
+            rig.host->wheel(p.x, p.y, 1.0f);
+            rig.host->tick(4);
+            CHECK(rig.at(exPeak).y == other.y);
+        }
+        CHECK(rig.values() != before);
+        rig.host->tick(60);
+        CHECK(rig.at(exPeak).y != other.y);
+        return 0;
+    }
+
+    // The keyboard alone: no pointer event is ever sent.
+    VIEW_TEST(testValvesEditKeys, "valves.edit.keys")
+    {
+        EditRig rig;
+        std::vector<int> seen;
+        for (int n = 0; n < 6; ++n)
+        {
+            PRESS_KEYS(*rig.host, "tab");
+            CHECK_MSG(rig.set_.focused() == rig.grip(n), "Tab " + std::to_string(n) + " is not at its mark");
+            seen.push_back(rig.set_.focused());
+        }
+        PRESS_KEYS(*rig.host, "shift+tab,shift+tab,shift+tab,shift+tab,shift+tab");
+        CHECK(rig.set_.focused() == seen.front());
+        CHECK(rig.selection.path() == "valve.intake");
+        PRESS_KEYS(*rig.host, "right,right,left,right");
+        CHECK_NEAR(rig.get("valve.inCentre"), 110.0, 1e-9);
+        PRESS_KEYS(*rig.host, "up,up");
+        CHECK_NEAR(rig.get("valve.inLift"), 0.0126, 1e-12);
+        PRESS_KEYS(*rig.host, "shift+right,shift+down");
+        CHECK_NEAR(rig.get("valve.inCentre"), 110.1, 1e-9);
+        CHECK_NEAR(rig.get("valve.inLift"), 0.01259, 1e-12);
+        rig.host->tick(60);
+        PRESS_KEYS(*rig.host, "delete");                  // the build's own default again
+        CHECK_NEAR(rig.get("valve.inCentre"), 108.0, 1e-9);
+        // the closing mark, by Enter, then by a digit
+        PRESS_KEYS(*rig.host, "tab,tab,return");
+        CHECK(rig.set_.typing());
+        TYPE_TEXT(*rig.host, "272");
+        PRESS_KEYS(*rig.host, "return");
+        CHECK_NEAR(rig.get("valve.inDurSeat"), 272.0, 1e-9);
+        CHECK_NEAR(rig.get("valve.inDur1mm"), 248.0, 1e-9);
+        TYPE_TEXT(*rig.host, "264");
+        CHECK(rig.set_.typing());
+        PRESS_KEYS(*rig.host, "return,delete");           // and both durations' defaults
+        CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
+        CHECK_NEAR(rig.get("valve.inDur1mm"), 244.0, 1e-9);
+        CHECK(rig.takesKeys());
+        // a press elsewhere on the stage lets go of the keys, and of nothing else
+        const std::vector<double> then = rig.values();
+        rig.host->click(rig.ws->stage().right() - 60.0f, rig.ws->stage().y + 60.0f);
+        CHECK(!rig.takesKeys() && rig.ws->focus() < 0 && rig.values() == then);
+        CHECK(rig.selection.path() == "valve.timing");
+
+        // in the frame: a handle reached by Tab holds the arrows, Escape gives them back to the driver
+        tee::ui::DemoRig demo;
+        std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
+        for (tee::ui::WorkspaceSlot& slot : slots)
+            if (slot.id == std::string("valves"))
+                slot.make = tee::ui::makeValvesPilotWorkspace;
+        tee::ui::FrameServices services;
+        services.app = demo.app;
+        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
+        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        frame.show(frame.find("valves"));
+        host.tick(10);
+        tee::ui::HandleSet& set = *tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
+        const funkgui::Rect small = frame.workspace(frame.find("valves")).stage();
+        // no pointer at all: F6 gives the keys to the stage, and the first Tab is the intake's peak, before the buttons
+        CHECK(small.w < 700.0f);
+        funkgui::KeyEvent f6;
+        f6.key = funkgui::Key::f6;
+        CHECK(frame.key(f6));
+        PRESS_KEYS(host, "tab");
+        host.tick(1);   // (the set tells the stage which handle it is a frame later: a press of the pointer comes this way too)
+        CHECK_MSG(set.focused() == 0 && frame.selection().path() == "valve.intake", std::to_string(set.focused()));
+        CHECK_MSG(set.focused() >= 0 && frame.keysToText(), "Tab never reaches a handle in the frame");
+        funkgui::KeyEvent up;
+        up.key = funkgui::Key::up;
+        CHECK(frame.key(up));
+        PRESS_KEYS(host, "escape");
+        CHECK(!frame.keysToText() && !frame.key(up));
+        // past the last handle come the stage's buttons, and before them the handles again
+        tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
+        CHECK(frame.key(f6));
+        CHECK(frame.key(f6));
+        PRESS_KEYS(host, "tab,tab,tab,tab,tab,tab");
+        CHECK(set.takesAllKeys() && &ws.item(ws.focus()) == &set);
+        PRESS_KEYS(host, "tab");
+        CHECK(ws.focus() == 0 && !set.takesAllKeys());   // BENCH
+        funkgui::KeyEvent back;
+        back.key = funkgui::Key::tab;
+        back.mods.shift = true;
+        CHECK(ws.key(back) && set.takesAllKeys());       // (the stage's own answer: the frame keeps Shift+Tab for its bars)
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditLimits, "valves.edit.limits")
+    {
+        // the seat mark pulled past both ends and back: it stops, says why, and the ramps are what they were
+        for (const float dx : { 260.0f, -150.0f })
+        {
+            EditRig rig;
+            const funkgui::Point p = rig.at(inClose);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + dx, p.y, 20);
+            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 140.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm"), 24.0, 1e-9);
+            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "140") != std::string::npos, rig.set_.said());
+            rig.host->moveTo(p.x, p.y, 20);
+            rig.host->release();
+            CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inDur1mm"), 244.0, 1e-9);
+        }
+        // steep ramps: the 1 mm duration comes to its own end first, and that is the reason said
+        {
+            EditRig rig;
+            rig.set("valve.inDur1mm", 258.0);   // 10 under the seat's
+            rig.host->tick(2);
+            const funkgui::Point p = rig.at(inClose);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + 260.0f, p.y, 20);
+            CHECK_NEAR(rig.get("valve.inDurSeat"), 350.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inDur1mm"), 340.0, 1e-9);
+            CHECK_MSG(rig.set_.said().find("1 mm duration") != std::string::npos, rig.set_.said());
+            rig.host->release();
+        }
+        // the piston's room: amber words under 1 mm, and the hand goes on
+        {
+            EditRig rig;
+            const auto words = [&] { rig.host->tick(1); return rig.set_.doubted(rig.grip(inPeak)); };
+            rig.set("valve.inCentre", 130.0);
+            rig.host->tick(2);
+            CHECK_MSG(words().empty(), words());
+            const funkgui::Point q = rig.at(inPeak);
+            rig.host->press(q.x, q.y);
+            rig.host->moveTo(q.x - 50.0f, q.y - 60.0f, 30);
+            CHECK_MSG(words().find("piston") != std::string::npos, words());
+            const double c = rig.get("valve.inCentre");
+            rig.host->moveTo(q.x - 54.0f, q.y - 60.0f, 4);
+            CHECK(rig.get("valve.inCentre") < c);
+            rig.host->release();
+            CHECK(rig.made() == 2);   // the centreline set above, and the drag
+        }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditStage, "valves.edit.stage")
+    {
+        EditRig rig;
+        const funkgui::Point p = rig.at(inPeak);
+        const int g = rig.grip(inPeak);
+        rig.host->press(p.x, p.y);
+        rig.host->moveTo(p.x + 6.0f, p.y, 2);
+        rig.engine.set("valve.stage", 1.0);
+        rig.engine.set("valve.overlap", 5.0);   // the simulator's own, of the stage it runs
+        rig.ctx.live.reset();
+        rig.host->tick(3);
+        CHECK(rig.set_.held() == g && !rig.set_.gripRect(g).isEmpty());
+        rig.host->moveTo(p.x + 24.0f, p.y, 4);
+        rig.host->tick(1);
+        // its words are of the lobe in the hand, stage A's: 268 and 274 degrees, on the centreline now and on 116
+        {
+            const double centre = rig.get("valve.inCentre"), ivo = 0.5 * 268.0 - centre, evc = 0.5 * 274.0 - 116.0;
+            char want[96];
+            std::snprintf(want, sizeof want, "Overlap %.0f deg, Lobe separation %.1f deg", std::max(0.0, ivo + evc + rig.engine.value(rig.engine.findValue("valve.inPhase"))),
+                          0.5 * (centre + 116.0));
+            CHECK_MSG(tee::ui::valvesFollowWords(*rig.ws, g) == want, tee::ui::valvesFollowWords(*rig.ws, g) + ", wanted " + want);
+        }
+        rig.host->release();
+        CHECK(rig.get("valve.inCentre") > 125.0);
+        CHECK_NEAR(rig.get("valve.inCentreB"), 106.0, 1e-9);
+        CHECK_NEAR(rig.get("valve.inLiftB"), 0.0138, 1e-12);
+        CHECK(rig.made() == 1);
+        rig.host->tick(3);
+        CHECK(rig.grip(inPeak) != g && rig.grip(inPeak) >= 0);   // let go: stage B's marks stand now
+        // the amber too: stage A's intake into the piston, then B in with room to spare
+        {
+            EditRig near;
+            near.set("valve.inCentreB", 150.0);
+            near.set("valve.inCentre", 90.0);
+            near.host->tick(2);
+            const funkgui::Point q = near.at(inPeak);
+            const int a = near.grip(inPeak);
+            near.host->press(q.x, q.y);
+            near.host->moveTo(q.x, q.y - 40.0f, 4);
+            near.host->tick(1);
+            CHECK_MSG(near.set_.doubted(a).find("piston") != std::string::npos, near.set_.doubted(a));
+            near.engine.set("valve.stage", 1.0);
+            near.ctx.live.reset();
+            near.host->tick(2);
+            CHECK_MSG(near.set_.held() == a && near.set_.doubted(a).find("piston") != std::string::npos, "the words went over to stage B");
+            near.host->release();
+            near.host->tick(2);
+            CHECK_MSG(near.set_.doubted(near.grip(inPeak)).empty(), near.set_.doubted(near.grip(inPeak)));
+        }
+        return 0;
+    }
+
+    // An undo right after a step by the arrows or the wheel, before its burst has rested: that step is the one undone, whole.
+    VIEW_TEST(testValvesEditUndo, "valves.edit.undo")
+    {
+        tee::ui::DemoRig demo;
+        std::string why;
+        tee::ui::FrameServices services;
+        services.app = demo.app;
+        services.undo = [&] { demo.doc.undo(); };
+        services.redo = [&] { demo.doc.redo(); };
+        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+        CHECK_MSG(why.empty(), why);
+        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        frame.show(frame.find("valves"));
+        host.tick(10);
+        const int f = demo.doc.find("valve.inCentre");
+        const double was = demo.doc.get(f);
+        funkgui::KeyEvent f6;
+        f6.key = funkgui::Key::f6;
+        CHECK(frame.key(f6));
+        PRESS_KEYS(host, "tab,right,right,right");
+        CHECK_NEAR(demo.doc.get(f), was + 3.0, 1e-9);
+        PRESS_KEYS(host, "cmd+z");
+        CHECK(demo.doc.get(f) == was && demo.doc.depth() == 0);
+        const funkgui::Point p = tee::ui::valvesHandle(frame.workspace(frame.find("valves")), inPeak);
+        const int lift = demo.doc.find("valve.inLift");
+        host.wheel(p.x, p.y, 1.0f);
+        CHECK(demo.doc.get(f) != was || demo.doc.get(lift) != 0.0124);
+        PRESS_KEYS(host, "cmd+z");
+        CHECK(demo.doc.get(f) == was && demo.doc.get(lift) == 0.0124 && demo.doc.steps() == 0 && demo.doc.depth() == 0);
+        return 0;
+    }
+
+    // The frame's card of a part's fields: none over the drawing at a handle's press, though the part is selected; a press on
+    // the lobe beside the handle opens it as today.
+    VIEW_TEST(testValvesEditCard, "valves.edit.card")
+    {
+        tee::ui::DemoRig demo;
+        std::string why;
+        tee::ui::FrameServices services;
+        services.app = demo.app;
+        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+        CHECK_MSG(why.empty(), why);
+        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        frame.show(frame.find("valves"));
+        host.tick(10);
+        const tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
+        const funkgui::Point peak = tee::ui::valvesHandle(ws, inPeak);
+        host.press(peak.x, peak.y);
+        host.moveTo(peak.x + 12.0f, peak.y, 3);
+        host.tick(5);
+        CHECK(!frame.partCard().isOpen() && frame.selection().path() == "valve.intake");
+        host.release();
+        host.click(peak.x, peak.y + 60.0f);
+        host.tick(5);
+        CHECK(frame.partCard().isOpen());
+        const funkgui::Point clear = tee::ui::valvesHandle(ws, inPeak);   // (one the open card does not lie over)
+        CHECK(!frame.partCardItem().bounds().contains(clear));
+        host.click(clear.x, clear.y);
+        host.tick(5);
+        CHECK(!frame.partCard().isOpen() && frame.selection().path() == "valve.intake");
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditGhost, "valves.edit.ghost")
+    {
+        EditRig rig;
+        const auto segments = [&] {
+            const funkgui::PrimList& l = TEE_DRAW(*rig.host);
+            return funkgui::fingerprint(l).segments;
+        };
+        // the same values with and without a hand on them: what differs is what the hand draws
+        const funkgui::Point p = rig.at(inPeak);
+        rig.host->press(p.x, p.y);
+        rig.host->moveTo(p.x + 40.0f, p.y, 6);
+        rig.host->tick(20);
+        CHECK_NEAR(rig.set_.before(rig.set_.held()), 108.0, 1e-9);
+        const int held = segments();
+        rig.host->release();
+        rig.host->tick(60);
+        const int after = segments();
+        CHECK_MSG(held > after + 100, "no ghost of the lobe: " + std::to_string(held) + " segments held, " + std::to_string(after) + " after");
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditA11y, "valves.edit.a11y")
+    {
+        EditRig rig;
+        CHECK_MSG(unnamedControls(*rig.host).empty(), unnamedControls(*rig.host));
+        int sliders = 0;
+        uint32_t centre = 0;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            if (it.role == funkgui::A11yRole::slider)
+            {
+                ++sliders;
+                CHECK_MSG(!it.value.empty() && it.hi > it.lo, it.title);
+                if (centre == 0 && it.title.find("Intake cam") != std::string::npos)
+                {
+                    centre = it.id;
+                    CHECK_MSG(it.value.find("108") != std::string::npos, it.value);
+                }
+            }
+        CHECK_MSG(sliders == 8, std::to_string(sliders) + " sliders");   // two for each peak, one for each seat mark
+        CHECK(centre != 0);
+        rig.ws->a11yAction(centre, funkgui::A11yAction::increment, 0.0);
+        rig.host->tick(60);
+        CHECK_NEAR(rig.get("valve.inCentre"), 109.0, 1e-9);
+        CHECK(rig.made() == 1);
+        return 0;
+    }
+
+    VIEW_TEST(testValvesEditRest, "valves.edit.rest")
+    {
+        EditRig rig;
+        rig.host->tick(60);
+        CHECK(!rig.ws->moving());
+        const std::uint64_t k = rig.ws->drawKey();
+        rig.host->tick(30);
+        CHECK(rig.ws->drawKey() == k);
+        // the pointer on a mark: something to draw, and the inspector's part lit
+        const funkgui::Point p = rig.at(exClose);
+        rig.host->move(p.x, p.y);
+        CHECK(rig.ws->drawKey() != k);
+        CHECK_MSG(rig.selection.hovered() == "valve.exhaust", rig.selection.hovered());
+        // and a figure typed, which is in no value yet
+        rig.host->click(p.x, p.y);
+        const std::uint64_t typing = rig.ws->drawKey();
+        TYPE_TEXT(*rig.host, "2");
+        CHECK(rig.ws->drawKey() != typing);
+        return 0;
+    }
+
+    // The pictures, at the frame's two stages: at rest, no text over other text or out of its panel; and with a hand on the
+    // intake's peak, its words out.
+    VIEW_TEST(testValvesEditStagePictures, "valves.edit.look")
+    {
+        for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
+        {
+            const std::string tag = size == FrameSize::smallest ? "small" : "large";
+            StageRig at(tee::ui::makeValvesPilotWorkspace, size, 1.0f);
+            for (const double stage : { 0.0, 1.0 })
+            {
+                at.demo.engine.set("valve.stage", stage);
+                at.demo.ctx.live.reset();
+                at.host->tick(5);
+                const std::string why = tee::test::u2::textFaults(TEE_DRAW(*at.host), at.ws->stage(), tee::ui::valvesPanels(*at.ws));
+                CHECK_MSG(why.empty(), tag + (stage > 0.5 ? ", stage B: " : ", stage A: ") + why);
+                golden("valves.edit." + tag + (stage > 0.5 ? ".b" : ""), *at.host);
+            }
+            const funkgui::Point p = tee::ui::valvesHandle(*at.ws, inPeak);
+            at.host->press(p.x, p.y);
+            at.host->moveTo(p.x - 24.0f, p.y - 14.0f, 6);
+            at.host->tick(30);
+            golden("valves.edit." + tag + ".held", *at.host);
+            at.host->release();
         }
         return 0;
     }
