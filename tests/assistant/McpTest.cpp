@@ -468,6 +468,28 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
     CHECK(unknown["error"]["code"] == -32602);
     CHECK(bridge.ask(&app.rig, 7, "ping").contains("result"));
     CHECK(bridge.ask(&app.rig, 8, "no/such")["error"]["code"] == -32601);
+
+    // a load leaves a card with no Undo, whatever step the owner's work has on top: a load of the open build's own file
+    // makes none (C, 22 Dec)
+    {
+        app.rig.build().set(fields[1].first->path, before + 1.0);
+        const std::size_t had = app.cards.list().size();
+        const json saved = bridge.ask(&app.rig, 31, "tools/call",
+                                      {{"name", "save_build_as"}, {"arguments", {{"name", "its own"}}}});
+        REQUIRE(saved["result"]["isError"] == false);
+        const std::uint64_t owners = app.rig.build().undoStep();
+        REQUIRE(owners != 0);
+        const json load = bridge.ask(&app.rig, 32, "tools/call",
+                                     {{"name", "load_build"}, {"arguments", {{"name", "its own"}}}});
+        REQUIRE(load["result"]["isError"] == false);
+        const std::vector<Card> now = app.cards.list();
+        REQUIRE(now.size() == had + 2);
+        CHECK(now.back().tool == "load_build");
+        CHECK(now.back().step == 0);
+        CHECK_FALSE(app.cards.canUndo(now.back().id, app.rig.build()));
+        CHECK_FALSE(app.cards.undo(now.back().id, app.rig.build(), why));
+        CHECK(app.rig.build().undoStep() == owners);
+    }
 }
 
 TEST_CASE("assistant: the switch: off, nothing listens and a call says so; on, the same tools are called", "[assistant][sharedsim]")
