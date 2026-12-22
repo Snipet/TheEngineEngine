@@ -586,8 +586,12 @@ namespace
 } // namespace
 
 // A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
-// 1000 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
-// swings. One point, explicit (no top point).
+// 2100 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
+// swings. One point, explicit (no top point). Restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1): there
+// the swing was 0.2 kPa, on the predictor's own threshold (1 % of the boost, 200 Pa), and item 17's converged exhaust
+// flow, which shrinks a real slow boost swing by about a fifth, moved it under. At 2100 the swing is 2.0 kPa here (2.5 on
+// the default grid), ten times the old point's, and the point settled (its own threshold, 1 % of its higher boost, is not
+// measured here); the case takes some 28 s either way.
 TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
           "swing",
           "[engine][sim][predict]")
@@ -602,13 +606,13 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
     REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
                            BuildPart::Whole, warnings, error));
     PredictOptions options;
-    options.speeds = {1000.0 * 3.14159265358979 / 30.0};
+    options.speeds = {2100.0 * 3.14159265358979 / 30.0};
     PredictCurve curve;
     REQUIRE(predictCurve(sim, build, options, curve, error));
     REQUIRE(curve.points.size() == 1);
     const PredictPoint& p = curve.points[0];
     CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
-    REQUIRE(p.boostHunting);   // tee-dyno --predict, 10 Dec: 1000 rpm hunting, 163.7 to 167.7 N m, 0.2 kPa
+    REQUIRE(p.boostHunting);   // 22 Dec: 2100 rpm hunting, 384.9 to 397.5 N m about 390.3, 2.0 kPa
     CHECK(p.torqueMin <= p.torque);
     CHECK(p.torqueMax >= p.torque);
     CHECK(p.torqueMax > p.torqueMin);

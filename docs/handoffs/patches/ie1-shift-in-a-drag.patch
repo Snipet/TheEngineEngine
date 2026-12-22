@@ -1,4 +1,4 @@
-From 03ba2694d6b1fa6350e55eca1d5ae0e98f24508d Mon Sep 17 00:00:00 2001
+From 5bbb98a525a3734ab323415703a1de10cd451cc1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:16:33 +0000
 Subject: [PATCH] app, ui/app: a Shift pressed in a drag is the drag's, not the
@@ -17,6 +17,12 @@ events asks it at a Shift's press (app/WindowEvents.h). The rest follows from
 what that order does already: a key's repeats and its release go where its
 press went.
 
+What the frame gives that order (the keyboard, the drag) is wired in one
+function, app::frameParts, which the window's loop and KeysTypingTest both
+call: app/Main.cpp is compiled only in the application's own tree
+(TEE_BUILD_APP), so a line lost there would fail no case (the reviewer's
+finding, 22 Dec).
+
 Tests: frame.dragopen; "keys: a Shift pressed in a drag is the drag's, not
 the clutch; every other key drives" (real SDL events; in KeysTypingTest.cpp,
 whose rig it uses, because a new file needs a line in tests/shell's CMake
@@ -25,26 +31,49 @@ list).
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- app/Main.cpp                       |  3 +-
+ app/Main.cpp                       | 26 ++++----
  app/Offline.cpp                    |  1 +
  app/Offline.h                      |  3 +
- app/WindowEvents.h                 | 11 ++++
- tests/shell/app/KeysTypingTest.cpp | 96 +++++++++++++++++++++++++++++-
+ app/WindowEvents.h                 | 26 ++++++++
+ tests/shell/app/KeysTypingTest.cpp | 97 +++++++++++++++++++++++++++++-
  tests/ui/views/HandleKeysTests.cpp | 35 +++++++++++
  ui/app/AppFrame.h                  |  5 ++
- 7 files changed, 152 insertions(+), 2 deletions(-)
+ 7 files changed, 179 insertions(+), 14 deletions(-)
 
 diff --git a/app/Main.cpp b/app/Main.cpp
-index 51fec04d..53ec16d1 100644
+index 51fec04d..1471cdda 100644
 --- a/app/Main.cpp
 +++ b/app/Main.cpp
-@@ -799,7 +799,8 @@ namespace
-                                          [] {
-                                              SDL_Window* f = SDL_GetKeyboardFocus();
-                                              return f != nullptr ? SDL_GetWindowID(f) : 0u;
+@@ -788,18 +788,20 @@ namespace
+         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
+         // keyboard (app/WindowEvents.h)
+         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
+-        app::WindowEvents windowEvents({ app::commandsRaisingMain(
+-                                             [&commands](const SDL_Event& ev) { return commands.event(ev); },
+-                                             [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+-                                             [&window, &bringForward] { bringForward(window); }),
+-                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
+-                                         &controls, shown.keysToText,
+-                                         // a field of the main frame holds the main window's keys only (REV's finding 3)
+-                                         [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+-                                         [] {
+-                                             SDL_Window* f = SDL_GetKeyboardFocus();
+-                                             return f != nullptr ? SDL_GetWindowID(f) : 0u;
 -                                         } });
-+                                         },
-+                                         shown.dragOpen });   // a Shift in a drag is the drag's
++        // (the frame's part of the wiring is app::frameParts, which KeysTypingTest goes through too)
++        app::WindowEvents::Parts parts = app::frameParts(shown, sdlInput, controls);
++        parts.commands = app::commandsRaisingMain(
++            [&commands](const SDL_Event& ev) { return commands.event(ev); },
++            [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
++            [&window, &bringForward] { bringForward(window); });
++        parts.device = [&device](const SDL_Event& ev) { return device.handleEvent(ev); };
++        // a field of the main frame holds the main window's keys only (REV's finding 3)
++        parts.mainWindow = [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; };
++        parts.focusedWindow = [] {
++            SDL_Window* f = SDL_GetKeyboardFocus();
++            return f != nullptr ? SDL_GetWindowID(f) : 0u;
++        };
++        app::WindowEvents windowEvents(std::move(parts));
          // A drop is refused while the window's close question is open (the build it asks about must not change under it)
          const auto dropRefused = [&closeGuard] {
              return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
@@ -75,10 +104,19 @@ index ae15de88..1397b881 100644
          // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
          std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;
 diff --git a/app/WindowEvents.h b/app/WindowEvents.h
-index 4465c4b0..5f8aa5de 100644
+index 4465c4b0..366fed35 100644
 --- a/app/WindowEvents.h
 +++ b/app/WindowEvents.h
-@@ -46,6 +46,8 @@ namespace tee::app
+@@ -20,6 +20,8 @@
+ // The window's loop and tests/shell/app/KeysTypingTest.cpp go through this one order.
+ #pragma once
+ 
++#include "Offline.h"
++
+ #include "input/Controls.h"
+ #include "input/SdlInput.h"
+ 
+@@ -46,6 +48,8 @@ namespace tee::app
              // system's keyboard focus (0: none known). Either empty: every window is the main one, as before.
              std::function<std::uint32_t()> mainWindow{};
              std::function<std::uint32_t()> focusedWindow{};
@@ -87,7 +125,7 @@ index 4465c4b0..5f8aa5de 100644
          };
  
          explicit WindowEvents(Parts parts) : p_(std::move(parts)) {}
-@@ -67,6 +69,15 @@ namespace tee::app
+@@ -67,6 +71,15 @@ namespace tee::app
                      owner_.erase(it);
                  return deliverTo(o, e);
              }
@@ -103,8 +141,26 @@ index 4465c4b0..5f8aa5de 100644
              Owner o = Owner::host;
              const bool taken = route(e, &o);
              if (e.type == SDL_EVENT_KEY_DOWN)
+@@ -142,4 +155,17 @@ namespace tee::app
+         Parts p_;
+         std::unordered_map<int, Owner> owner_;   // each key down, by scancode: who took it (until its up)
+     };
++
++    // The frame's part of the wiring: the driver's keys, and what the frame says of the keyboard and the pointer (Shown).
++    // The window's loop (app/Main.cpp) and tests/shell/app/KeysTypingTest.cpp both start from it, so that a case fails when
++    // one of these is lost: app/Main.cpp itself is compiled only in the application's own tree.
++    inline WindowEvents::Parts frameParts(const Shown& shown, input::SdlInput& input, input::Controls& controls)
++    {
++        WindowEvents::Parts p;
++        p.input = &input;
++        p.controls = &controls;
++        p.keysToText = shown.keysToText;
++        p.dragOpen = shown.dragOpen;
++        return p;
++    }
+ }
 diff --git a/tests/shell/app/KeysTypingTest.cpp b/tests/shell/app/KeysTypingTest.cpp
-index 34b31609..1f0bb92e 100644
+index 34b31609..a2fea631 100644
 --- a/tests/shell/app/KeysTypingTest.cpp
 +++ b/tests/shell/app/KeysTypingTest.cpp
 @@ -16,8 +16,10 @@
@@ -118,16 +174,17 @@ index 34b31609..1f0bb92e 100644
  
  #include <funkgui/desktop/DesktopInput.h>
  #include <funkgui/panel/HeadlessHost.h>
-@@ -65,7 +67,7 @@ namespace
+@@ -64,8 +66,7 @@ namespace
+             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
              sdl = std::make_unique<input::SdlInput>(*controls);
              // the window's order, as Main makes it (no commands or device in a test: neither takes these keys)
-             events = std::make_unique<app::WindowEvents>(
+-            events = std::make_unique<app::WindowEvents>(
 -                app::WindowEvents::Parts{ {}, {}, sdl.get(), controls.get(), shown.keysToText });
-+                app::WindowEvents::Parts{ {}, {}, sdl.get(), controls.get(), shown.keysToText, {}, {}, shown.dragOpen });
++            events = std::make_unique<app::WindowEvents>(app::frameParts(shown, *sdl, *controls));
              const std::vector<std::string> ids = shown.workspaces();
              for (std::size_t i = 0; i < ids.size(); ++i)
                  if (ids[i] == "garage")
-@@ -368,3 +370,95 @@ TEST_CASE("keys: the window's focus lost, minimise and hide end its holds; nothi
+@@ -368,3 +369,95 @@ TEST_CASE("keys: the window's focus lost, minimise and hide end its holds; nothi
      rig.shown.keysLost();                 // safe with nothing held
      rig.frames(2);
  }
