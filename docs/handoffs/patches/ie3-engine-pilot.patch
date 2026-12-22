@@ -1,4 +1,4 @@
-From edb4b2e686c0f0eb693c4be3740a792c4755fa41 Mon Sep 17 00:00:00 2001
+From 69d0cb85d20f744e916f16dfb63395b208b332e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:49:11 +0000
 Subject: [PATCH] engine: the cylinder taken by hand, behind --pilot engine:
@@ -1036,12 +1036,12 @@ index 0000000..cbcf678
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.held.stop.txt b/tests/ui/views/golden/engine.edit.held.stop.txt
 new file mode 100644
-index 0000000..13a2ff5
+index 0000000..6f9b74b
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.stop.txt
 @@ -0,0 +1,11 @@
 +geometry 4d5b8c067ace189c
-+text 061dca4053aca3fe
++text 9e5812274d150842
 +statics 1829
 +live 0
 +texts 731
@@ -1053,12 +1053,12 @@ index 0000000..13a2ff5
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.held.stroke.txt b/tests/ui/views/golden/engine.edit.held.stroke.txt
 new file mode 100644
-index 0000000..f5d597e
+index 0000000..43d70c3
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.stroke.txt
 @@ -0,0 +1,11 @@
 +geometry 3957c962a8cac987
-+text 24a36041424a6c15
++text 6828951376b3a1f9
 +statics 1802
 +live 0
 +texts 709
@@ -1070,12 +1070,12 @@ index 0000000..f5d597e
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.listed.large.txt b/tests/ui/views/golden/engine.edit.listed.large.txt
 new file mode 100644
-index 0000000..7b63c41
+index 0000000..d4bbfca
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.listed.large.txt
 @@ -0,0 +1,11 @@
 +geometry afb5c14de7c65e09
-+text 4d3bb2ec2cc154ed
++text 06ed5d96c1e06de1
 +statics 1657
 +live 0
 +texts 711
@@ -1087,12 +1087,12 @@ index 0000000..7b63c41
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.listed.small.txt b/tests/ui/views/golden/engine.edit.listed.small.txt
 new file mode 100644
-index 0000000..398bad6
+index 0000000..12baba2
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.listed.small.txt
 @@ -0,0 +1,11 @@
 +geometry 37162e668d556559
-+text ab718eb3d317e788
++text 2a5524c80b57f1c4
 +statics 546
 +live 0
 +texts 366
@@ -1104,12 +1104,12 @@ index 0000000..398bad6
 +size 1100 x 700
 diff --git a/tests/ui/views/golden/engine.edit.own.large.txt b/tests/ui/views/golden/engine.edit.own.large.txt
 new file mode 100644
-index 0000000..406d2dc
+index 0000000..6b5917b
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.own.large.txt
 @@ -0,0 +1,11 @@
 +geometry 51f5db8b5e975c15
-+text 9e8bf658ce2c5411
++text 88f68bcc745d53a5
 +statics 1618
 +live 0
 +texts 671
@@ -1121,12 +1121,12 @@ index 0000000..406d2dc
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.own.small.txt b/tests/ui/views/golden/engine.edit.own.small.txt
 new file mode 100644
-index 0000000..35d1abf
+index 0000000..49e0c3c
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.own.small.txt
 @@ -0,0 +1,11 @@
 +geometry 578bc4c8b09deb59
-+text 2d08b18a6e716c9a
++text c6abc3ac83f19787
 +statics 539
 +live 0
 +texts 358
@@ -1544,7 +1544,7 @@ index 0000000..46fdc56
 +    double runsTo(const FieldDoc& doc, double fallback);
 +}
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
-index 83af814..8f7290a 100644
+index 83af814..6105758 100644
 --- a/ui/views/engine/EngineWorkspace.cpp
 +++ b/ui/views/engine/EngineWorkspace.cpp
 @@ -6,6 +6,7 @@
@@ -1743,9 +1743,9 @@ index 83af814..8f7290a 100644
 +            {
 +                if (holding_)
 +                    drawGhost(c, p, fit);
-+                if (const Rect n = handles_->numberRect(compH_); !n.isEmpty() && handles_->hot() != compH_ && n.right() + 18.0f <= in.right())
-+                    put(c, ": 1", n.right() + 2.0f, c.capCentreTop(n.centreY(), lk::kUnit), lk::kUnit, p.label);
 +                c.popClip();   // (the dimensions, their numbers and the grips are the handles', drawn over the stage)
++                if (const Rect n = handles_->numberRect(compH_); !n.isEmpty() && handles_->hot() != compH_ && n.right() + 2.0f + c.textWidth(": 1", lk::kUnit) <= section_.right() - 4.0f)
++                    put(c, ": 1", n.right() + 2.0f, c.capCentreTop(n.centreY(), lk::kUnit), lk::kUnit, p.label);
 +            }
  
              // beside the bore: the gas's pressure and the valves' lifts, each in its valve's ink
