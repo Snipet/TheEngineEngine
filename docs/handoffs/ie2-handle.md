@@ -2,10 +2,11 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 16:57 UTC)
+## State (22 Dec, 17:33 UTC)
 
 **1 to 4 ARE ON THE BRANCH since 15:26 UTC**, push `cd42999d..22535b7a`: `eff01f1e`, `7f9fb020`, `afba026f`, `6e7b2ef0`. The rest is filed, a commit each for `git am`, and waits for the
 lead's word. IE-1's twelve are on the branch, so they go straight on the tip: all seven applied in order on `4b708a1a`.
+**5 and 11 land together, in one push, 5 first** (the lead, 17:08): 5 alone would throw away a small change made with Shift.
 
 | # | Patch (`patches/`) | What | sha256 |
 |---|---|---|---|
@@ -30,7 +31,7 @@ lead's word. IE-1's twelve are on the branch, so they go straight on the tip: al
 | **1 to 9, on IE-1's twelve**, at `f47c2a0f` | **844 of 844** | **7 of 7** |
 | 10 | `inspect.wheel` passes; both its breaks fail it (`FieldInspector.cpp` 1220, 1230) | not run |
 | 5 to 10, on `4b708a1a` | 382 of 382 interface cases, without `ui.build.tune` | not run |
-| 5 to 11, on `4b708a1a` | their own cases pass; **the tier is running, no count yet** | after it |
+| **5 to 11, on `4b708a1a`** | **845 of 845** | **7 of 7** |
 
 The seven nightly cases: `ui.build.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`, `.reverse`; `shell.app.cases.nightly`; `ui.frame.pictures`.
 

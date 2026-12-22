@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Fifteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 16:08 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Sixteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 17:30 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -19,6 +19,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
 | `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `30077127ef17641a3a7be16f044b6618895d3c45bb9be7e71d9e04ee04e992d3` |
+| `iex-overprints.patch` (two commits) | the branch (`c5f14d1`); applies over the five waiting too | `03c3e3eadea9ea0d2a0b4215087d92b106cf2329098bfd0860f34297520d1786` |
 | `iex-scope-events.patch` | the branch (`80b24cf`); lands with S1's `s1-scope-lift` | `6ca5ac7a9129f18b779b03823a547a46ee5cd9908806d34ad9bcea0e870793af` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
@@ -37,6 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
+| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | with the five waiting: running | after it |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
@@ -210,6 +212,24 @@ build; each now asks `engine::sizeOf(doc).count`. Seen in the application first,
 - **Goldens:** none moves (239 view cases). Nightly cases that open the three: `ui.scope.pictures`, `ui.frame.pictures`, `ui.stages.help.pictures`, `ui.build.tunenightly`, `ui.build.reverse`,
   `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `shell.workspace.scope`, `.tune`, `.drive`, `shell.headless.drive`.
 - **Left:** a custom rotary's firing in SCOPE is still half (it asks the dial's name whether it is a rotary): with the one function. `Cockpit.h:114`'s comment still names the old field: its owner's file.
+
+## Three overprints (`iex-overprints.patch`, VER-G's [T4, T5 and T14](ver-g.md))
+
+Each seen in the application first, then with the patch, at the builds and the smallest size named there.
+
+| | Before | Now |
+|---|---|---|
+| T4, EXHAUST, 14 twin-turbo builds | TURBINES over CONVERTER or HIGH-FLOW: both over the upper lane | TURBINES under its housing where the two, measured, would meet; elsewhere where it was |
+| T5, AIR, 11 builds | The two compressors' 1 and 2 over one another where they work at one place | Each at the first free place round its point: to the right as before, else the left, above, below, and further out |
+| T14, AIR, `rotary-twin-13` | 1 over a speed line's number or CHOKE | the same rule: clear of every word on the card, its titles and its numbers, and of both points |
+
+- **No golden moves** (94 cases of the two stages and the frame). A first form of the rule moved seven; it asked for more room than a digit has.
+- **Found on the way:** at a high pressure ratio a name could stand on the card's title. Mended by the same rule. A point off the card now has no name on it.
+- **Tests,** by VER-G's rule for ink (a glyph's quad less seven texels a side; one texel each may be shared), stricter in that it asks no two glyphs' word: `ui.build.overprint.exhaust`, two builds at 54 widths and two heights;
+  `ui.build.overprint.air`, two builds at three sizes with the two points swept over the whole map, together, side by side and apart. **As it happened:** the check's first form read the wrong atlas's size, saw no ink at all and passed on everything; the breaks showed it. It fails now when it
+  sees fewer than a hundred inked glyphs.
+- **Broken once each,** eight ways, all failing: TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
+- **Left, seen on the pictures, not on VER-G's list:** a point's dot covers the digits of a speed line's number under it, and CHOKE stands close against the lowest speed line's number.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 

@@ -28,8 +28,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-entries-90s.patch` | first filing (`0a4dbad3…`): **NO-GO**, red on CI's CMake. As refiled, `eee7b943…`: **GO** |
 | `iex-scope-events.patch` (`6ca5ac7a…`) | **GO**, with S1's change as its author asks |
 | `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
-| `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **No verdict yet:** read and broken; the whole tier and the window tests on the two together are running |
-| `m3-testing-doc.patch` (`2fcc662d…`) | **No verdict yet:** waits for the two above, which it describes |
+| `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
+| `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -419,3 +419,28 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **Nightly** on the stack of sections 21 to 23, 9 of 9: `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`, `ui.build.reverse`, `shell.workspace.scope` and `.exhaust`,
   `shell.app.cases.nightly`, `shell.app.pilot.bake`.
 - **Colour:** none of the three says anything by colour.
+
+## 24. `m3-script-whole.patch` with `m3-script-held.patch`, and `m3-testing-doc.patch`: GO
+
+- **Taken:** sha256 `40a0ffb9…`, `78214d18…`, `ad206ed9…`, on the tip `5f55224f` with every patch that waited, 21 in all. `m3-script-held` applies only after `m3-names-rest`; M3's order has it so.
+- No warning, lint ok (678 sources), **the whole default tier 892 of 892**. (Run with the testing page as first filed; only its words changed since.)
+- **The application's tree** (alone compiles `app/Main.cpp`): `shell.window`, `shell.headless`, `shell.probe`, `shell.app.window` and `.commands`, nightly ones too, on the idle machine: **42 of 42**. **Nightly in the dev tree,**
+  every one that runs a script: 20 of 20.
+- **Does a run ever go on for ever? Not that I found (MEASURED):** the window closed in mid-script, or on an open await of 30 s; 40 checks a millisecond apart; the same with the window minimised (ended after 21 s). Each run that
+  left lines unrun failed and named them. `tee-headless` whose `end` falls between two frames makes that end's checks.
+
+| My break | With `-whole` alone | With `-held` |
+|---|---|---|
+| The window counts no failure for lines never run | **NO TEST FAILS** | `shell.window.await.minimised` |
+| The same in `tee-headless` | **NO TEST FAILS** | `shell.headless.short` |
+| No two frames after the last line | **NO TEST FAILS** | `shell.window.open` |
+| The window ends at its `end` | `shell.window.fullscreen` | that, and `shell.window.open` |
+| The end's own checks not waited for, or dropped, in `tee-headless` | `shell.headless.tone` (each) | not run again |
+| A check not made is no failure; an await not counted | `FilesTest.cpp:276`; `:268` | not run again |
+| The 10 s not put off by a line read; the 10 s made 0.1 s | **NO TEST FAILS** (each) | not held, as its page says |
+
+- The first two were MEDIUM, that being the patch's promise. The last is LOW and stays.
+- LOW, mended by `-held`: a line written after `end` was dropped in silence, and the run said "0 of 0 lines run … ok". It is refused now.
+- **What changes for others:** `tee-headless` with `--frames` or `--seconds` shorter than its script now fails. Nothing in the repository does that but the new test.
+- `m3-testing-doc` says what I measured. Its new rule, that a pass pattern must end with the verdict, is right: ctest reads no exit code beside a pattern.
+- **Not run:** Windows, macOS. **Colour:** nothing here is drawn.
