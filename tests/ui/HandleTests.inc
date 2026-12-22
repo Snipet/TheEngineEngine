@@ -1,0 +1,510 @@
+// tests/ui/HandleTests.inc: the handles on a drawing (package IE-2; ui/kit/handles/, docs/handoffs/ie2-handle.md) on a
+// Board, with scripted pointer, wheel and keys. Included by InspectTests.inc, inside Tests.cpp's namespace.
+
+    // A made-up cylinder: its fields, a view of it (k px a metre) and four handles as a stage would place them.
+    struct HandleRig
+    {
+        static std::vector<tee::ui::FieldInfo> fields()
+        {
+            using tee::ui::Quantity;
+            std::vector<tee::ui::FieldInfo> out;
+            const auto add = [&out](const char* path, const char* label, double lo, double hi, double def, Quantity q, int decimals) {
+                tee::ui::FieldInfo f;
+                f.path = path;
+                f.label = label;
+                f.min = lo;
+                f.max = hi;
+                f.def = def;
+                f.quantity = q;
+                f.decimals = decimals;
+                f.help = std::string(label) + " of the made-up engine.";
+                out.push_back(f);
+            };
+            add("engine.bore", "Bore", 0.0, 0.25, 0.0833, Quantity::length, 1);
+            add("engine.stroke", "Stroke", 0.0, 0.25, 0.085, Quantity::length, 1);
+            add("valve.centre", "Centreline", 60, 160, 110, Quantity::angle, 0);
+            add("valve.lift", "Lift", 0.002, 0.020, 0.010, Quantity::length, 2);
+            add("intake.runner", "Runner length", 0.0, 1.2, 0.0, Quantity::length, 1);
+            add("engine.compression", "Compression", 6, 25, 10, Quantity::ratio, 1);
+            return out;
+        }
+
+        tee::ui::MemoryDoc doc{ fields() };
+        tee::ui::Units units;
+        tee::ui::Board board{ 800, 600 };
+        funkgui::HeadlessHost host{ board, 0, 2.0f };
+        tee::ui::HandleSet* set = nullptr;
+        int bore = -1, peak = -1, runner = -1, taken = 0;
+        double boreMost = 1.0;                           // a stop that moves (m)
+        std::string doubt;
+
+        explicit HandleRig()
+        {
+            using namespace tee::ui;
+            set = &board.make<HandleSet>(doc, units);
+            HandleDef b;
+            b.name = "Bore";
+            b.x = fieldValue(doc, "engine.bore");
+            b.x.stops = [this] { return Stops{ -1.0, boreMost, "", "the block's end" }; };
+            b.pair = fieldValue(doc, "engine.stroke");
+            b.taken = [this] { ++taken; };
+            b.doubt = [this] { return doubt; };
+            b.readout = [] { return std::vector<std::pair<std::string, std::string>>{ { "Size", "2.00 L" } }; };
+            bore = set->add(b);
+            HandleDef p;
+            p.name = "Intake cam";
+            p.x = fieldValue(doc, "valve.centre");
+            p.y = fieldValue(doc, "valve.lift");
+            p.y.step = 0.0005;
+            p.grip = GripShape::ring;
+            peak = set->add(p);
+            HandleDef r;
+            r.name = "Runner";
+            r.x = fieldValue(doc, "intake.runner");
+            r.x.derived = [] { return 0.333; };
+            runner = set->add(r);
+            set->setPlace({ 0, 0, 800, 600 }, true);
+            place();
+            host.tick(3);
+        }
+        void place()
+        {
+            using tee::ui::HandlePlace;
+            HandlePlace b;
+            b.grip = { 300, 200 };
+            b.xPerPx = 0.001;                            // a millimetre a px
+            b.number = { 230, 260 };
+            b.a = { 160, 260 };
+            b.b = { 300, 260 };
+            b.fromA = { 160, 240 };
+            b.fromB = { 300, 240 };
+            set->place(bore, b);
+            HandlePlace p;
+            p.grip = { 500, 150 };
+            p.xPerPx = 1.0;
+            p.yPerPx = -0.0001;
+            p.number = { 500, 120 };
+            set->place(peak, p);
+            HandlePlace r;
+            r.grip = { 300, 400 };
+            r.xPerPx = 0.001;
+            r.number = { 230, 430 };
+            set->place(runner, r);
+        }
+        double get(const char* path) const { return doc.get(doc.find(path)); }
+        void put(const char* path, double v) { doc.set(doc.find(path), v); }
+    };
+
+    // A drag: the value follows from where it was, on whole steps of the unit; one undo step; the ghost while it is held.
+    TEST(testHandleDrag, "handle.drag")
+    {
+        HandleRig r;
+        const int steps = r.doc.steps();
+        r.host.press(302, 203);                          // off the grip's middle: taking hold moves nothing
+        CHECK(r.taken == 1 && r.set->held() < 0);
+        r.host.moveTo(304, 203);
+        CHECK(r.set->held() < 0 && r.doc.depth() == 0);  // 2 px: not yet a drag
+        r.host.moveTo(307, 203);
+        CHECK(r.set->held() == r.bore && r.doc.depth() == 1);
+        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 83.3 + 5, on the millimetre, to the bit
+        CHECK_NEAR(r.set->before(r.bore), 0.0833, 0.0);
+        r.host.moveTo(305, 203);
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
+        r.host.moveTo(302, 203);
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);   // back where it was taken: where it was, not a round 83
+        r.host.moveTo(305, 203);
+        r.host.release();
+        CHECK(r.set->held() < 0 && r.doc.depth() == 0 && std::isnan(r.set->before(r.bore)));
+        CHECK(r.doc.steps() == steps + 1);
+        r.doc.undo();
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        // in inches the step is a round one there: 0.05 in
+        r.units.choose(tee::ui::Quantity::length, "in");
+        CHECK_NEAR(r.set->stepOf(r.bore, false), 0.05 * 0.0254, 1e-12);
+        CHECK_NEAR(r.set->stepOf(r.bore, true), 0.005 * 0.0254, 1e-12);
+        return 0;
+    }
+
+    // Shift gears the travel ten to one, on tenths; pressed or let go in mid-drag, what is there stays.
+    TEST(testHandleShift, "handle.shift")
+    {
+        HandleRig r;
+        funkgui::Mods shift;
+        shift.shift = true;
+        r.host.drag(300, 200, 327, 200, 9, shift);
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);    // 83.3 + 2.7
+        r.put("engine.bore", 0.080);
+        r.host.press(300, 200);
+        r.host.moveTo(305, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
+        funkgui::PointerEvent e;
+        e.x = 305;
+        e.y = 200;
+        e.mods.shift = true;
+        r.board.pointerDrag(e);                          // (the host's moveTo sends no modifier)
+        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
+        e.x = 312;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
+        r.host.release();
+        return 0;
+    }
+
+    // Escape in mid-drag: everything back, no undo step, the redo steps kept, and the rest of that press does nothing.
+    TEST(testHandleEscape, "handle.escape")
+    {
+        HandleRig r;
+        r.put("engine.stroke", 0.090);
+        r.doc.undo();
+        CHECK(r.doc.canRedo());
+        const int steps = r.doc.steps();
+        r.host.press(300, 200);
+        r.host.moveTo(320, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.103, 0.0);
+        PRESS_KEYS(r.host, "escape");
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        CHECK(r.set->held() < 0 && r.doc.depth() == 0);
+        r.host.moveTo(340, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        r.host.release();
+        CHECK(!r.set->typing());                         // nor is it a press that types
+        CHECK(r.doc.steps() == steps && r.doc.depth() == 0);
+        CHECK(r.doc.canRedo());
+        r.host.drag(300, 200, 310, 200);                 // and the next drag is a drag again
+        CHECK_NEAR(r.get("engine.bore"), 0.093, 0.0);
+        return 0;
+    }
+
+    // Typed at the handle: "86 x 86" in one step, units, a refusal that keeps the typing, both values or neither, and
+    // nothing written by a press and an Enter.
+    TEST(testHandleType, "handle.type")
+    {
+        HandleRig r;
+        int steps = r.doc.steps();
+        r.host.click(300, 200);                          // a press that does not move
+        CHECK_MSG(r.set->typing() && r.set->typed() == "83.3", r.set->typed());
+        TYPE_TEXT(r.host, "\n");
+        CHECK(!r.set->typing() && r.doc.steps() == steps);
+        const double odd = 0.0871234567891234;           // more figures than the typing shows: left alone, to the bit
+        r.put("engine.bore", odd);
+        r.host.click(300, 200);
+        TYPE_TEXT(r.host, "\n");
+        CHECK_NEAR(r.get("engine.bore"), odd, 0.0);
+        r.host.click(300, 400);                          // nor does looking at a derived size state it
+        CHECK_MSG(r.set->typed() == "333", r.set->typed());
+        TYPE_TEXT(r.host, "\n");
+        CHECK(r.set->derivedNow(r.runner));
+        steps = r.doc.steps();
+        const funkgui::Rect n = r.set->numberRect(r.bore);
+        r.host.click(n.centreX(), n.centreY());
+        CHECK(r.set->typing());
+        TYPE_TEXT(r.host, "86 x 86\n");
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
+        CHECK_NEAR(r.get("engine.stroke"), 0.086, 0.0);
+        CHECK(!r.set->typing() && r.doc.steps() == steps + 1);
+        steps = r.doc.steps();
+        r.host.click(300, 200);
+        TYPE_TEXT(r.host, "87mmX3.386in\n");
+        CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
+        CHECK_NEAR(r.get("engine.stroke"), 3.386 * 0.0254, 1e-9);
+        // refused: out of the field's range, no number, half a pair, the second out of range: nothing moves
+        for (const char* bad : { "300", "wide", "86 x", "86 x 900" })
+        {
+            const int before = r.doc.steps();
+            r.host.click(300, 200);
+            TYPE_TEXT(r.host, std::string(bad) + "\n");
+            CHECK_MSG(r.set->typing() && !r.set->said().empty(), bad);
+            CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
+            CHECK(r.doc.steps() == before && r.doc.depth() == 0);
+            PRESS_KEYS(r.host, "escape");
+            CHECK(!r.set->typing() && r.set->said().empty());
+        }
+        // a stop refuses with its reason, alone and in a pair (both taken back)
+        r.boreMost = 0.090;
+        for (const char* bad : { "95", "95 x 80" })
+        {
+            const int before = r.doc.steps();
+            r.host.click(300, 200);
+            TYPE_TEXT(r.host, std::string(bad) + "\n");
+            CHECK_MSG(r.set->said() == "Out of range: at most 90.0 mm: the block's end", r.set->said());
+            CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
+            CHECK_NEAR(r.get("engine.stroke"), 3.386 * 0.0254, 1e-9);
+            CHECK(r.doc.steps() == before && r.doc.depth() == 0);
+            PRESS_KEYS(r.host, "escape");
+        }
+        return 0;
+    }
+
+    // By keyboard alone: Tab to it, "86 x 86", the arrows, Shift, Delete, the second value, the next handle, Escape. And a
+    // press does not take the driver's keys.
+    TEST(testHandleKeys, "handle.keys")
+    {
+        HandleRig r;
+        r.host.click(300, 200);
+        PRESS_KEYS(r.host, "escape");
+        CHECK(r.set->focused() == r.bore && !r.set->takesAllKeys());
+        const double was = r.get("engine.bore");
+        PRESS_KEYS(r.host, "up,right,5");
+        CHECK_NEAR(r.get("engine.bore"), was, 0.0);
+        CHECK(!r.set->typing());
+
+        HandleRig k;
+        PRESS_KEYS(k.host, "tab");
+        CHECK(k.set->focused() == k.bore && k.set->takesAllKeys() && k.set->hot() == k.bore);
+        const int steps = k.doc.steps();
+        TYPE_TEXT(k.host, "86 x 86\n");                  // a digit begins it
+        CHECK_NEAR(k.get("engine.bore"), 0.086, 0.0);
+        CHECK_NEAR(k.get("engine.stroke"), 0.086, 0.0);
+        CHECK(k.doc.steps() == steps + 1 && k.set->takesAllKeys());
+        PRESS_KEYS(k.host, "right,right,up,shift+left");
+        CHECK_NEAR(k.get("engine.bore"), 0.0889, 0.0);   // either pair of arrows moves a handle of one value
+        k.host.tick(40);                                 // the burst rests: one undo step for the four
+        CHECK(k.doc.steps() == steps + 2 && k.doc.depth() == 0);
+        PRESS_KEYS(k.host, "delete");
+        CHECK_NEAR(k.get("engine.bore"), 0.0833, 0.0);
+        PRESS_KEYS(k.host, "tab");
+        CHECK(k.set->focused() == k.peak);
+        PRESS_KEYS(k.host, "right,up,shift+up");
+        CHECK_NEAR(k.get("valve.centre"), 111.0, 0.0);
+        CHECK_NEAR(k.get("valve.lift"), 0.01055, 1e-12);
+        PRESS_KEYS(k.host, "return");
+        CHECK_MSG(k.set->typing() && k.set->typed() == "111", k.set->typed());
+        TYPE_TEXT(k.host, "105\t");                       // kept, and on to its second value
+        CHECK_NEAR(k.get("valve.centre"), 105.0, 0.0);
+        CHECK_MSG(k.set->typing() && k.set->typed() == "10.55", k.set->typed());
+        TYPE_TEXT(k.host, "9.5\t");                       // and on to the next handle
+        CHECK_NEAR(k.get("valve.lift"), 0.0095, 0.0);
+        CHECK(!k.set->typing() && k.set->focused() == k.runner && k.set->takesAllKeys());
+        PRESS_KEYS(k.host, "shift+tab");
+        CHECK(k.set->focused() == k.peak);
+        PRESS_KEYS(k.host, "escape");
+        CHECK(!k.set->takesAllKeys() && k.board.focus() < 0);
+        return 0;
+    }
+
+    // A stop: the drag, the arrows and the wheel stay on it and say why; the pointer back, it follows at once. A field's
+    // own end is a stop too. A doubt stops nothing.
+    TEST(testHandleStops, "handle.stops")
+    {
+        HandleRig r;
+        r.boreMost = 0.0905;
+        r.host.press(300, 200);
+        r.host.moveTo(340, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.0905, 0.0);
+        CHECK_MSG(r.set->said() == "Bore stops at 90.5 mm: the block's end", r.set->said());
+        r.host.moveTo(305, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);
+        CHECK(r.set->said().empty());
+        r.host.moveTo(340, 200);
+        r.host.release();
+        PRESS_KEYS(r.host, "tab");                       // (from a press Tab leaves the set)
+        r.host.wheel(300, 200, 1.0f);
+        CHECK_NEAR(r.get("engine.bore"), 0.0905, 0.0);
+        r.boreMost = 1.0;
+        r.doubt = "A wide one";
+        r.host.press(300, 200);
+        r.host.moveTo(700, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.25, 0.0);
+        CHECK_MSG(r.set->said() == "Bore stops at 250.0 mm: the most it takes", r.set->said());
+        TEE_DRAW(r.host);                                // the hatched edge, the words and the doubt
+        r.host.release();
+        return 0;
+    }
+
+    // 0 is the simulator's own: shown as derived at the size in use, a drag starts from there and states it, Delete gives it back.
+    TEST(testHandleDerived, "handle.derived")
+    {
+        HandleRig r;
+        CHECK(r.set->derivedNow(r.runner) && r.get("intake.runner") == 0.0);
+        CHECK_MSG(r.set->numberText(r.runner) == "333.0 mm", r.set->numberText(r.runner));
+        r.host.press(300, 400);
+        r.host.moveTo(304, 400);
+        r.host.moveTo(300, 400);
+        r.host.release();
+        CHECK(r.set->derivedNow(r.runner) || r.get("intake.runner") == 0.333);
+        r.host.drag(300, 400, 317, 400);
+        CHECK_NEAR(r.get("intake.runner"), 0.350, 0.0);
+        CHECK(!r.set->derivedNow(r.runner));
+        r.host.drag(300, 400, 0, 400);                   // never dragged down to 0, which would mean the other thing
+        r.host.drag(300, 400, 0, 400);
+        CHECK_NEAR(r.get("intake.runner"), 0.0001, 1e-12);
+        CHECK(!r.set->derivedNow(r.runner));
+        CHECK(!r.set->takesAllKeys());
+        PRESS_KEYS(r.host, "tab");                       // round to the handle last pressed: now it has the keys
+        r.host.tick(1);
+        CHECK(r.set->takesAllKeys() && r.set->focused() == r.runner);
+        const int steps = r.doc.steps();
+        PRESS_KEYS(r.host, "delete");
+        CHECK(r.set->derivedNow(r.runner) && r.doc.steps() == steps + 1);
+        return 0;
+    }
+
+    // Two ways at once; the nearest of two grips close together; the wheel's burst is one step; a value of the view's own
+    // that writes two fields is one step; a pointer read another way.
+    TEST(testHandleWays, "handle.ways")
+    {
+        HandleRig r;
+        r.host.press(500, 150);
+        r.host.moveTo(495, 140);
+        CHECK_NEAR(r.get("valve.centre"), 105.0, 0.0);
+        CHECK_NEAR(r.get("valve.lift"), 0.011, 0.0);
+        CHECK(r.host.cursor() == funkgui::Cursor::resizeAll);
+        r.host.release();
+        CHECK(r.doc.steps() == 1);
+
+        tee::ui::HandlePlace near;
+        near.grip = { 512, 150 };
+        near.xPerPx = 0.001;
+        near.numberShown = false;
+        r.set->place(r.runner, near);
+        r.host.press(504, 150);
+        r.host.release();
+        CHECK(r.set->focused() == r.peak);
+        PRESS_KEYS(r.host, "escape");
+        r.host.press(509, 150);
+        r.host.release();
+        CHECK(r.set->focused() == r.runner);
+        PRESS_KEYS(r.host, "escape");
+        r.place();
+
+        const int steps = r.doc.steps();
+        r.host.wheel(300, 200, 1.0f);
+        r.host.wheel(300, 200, 1.0f);
+        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);    // 83.3: 84, then 85
+        CHECK(r.doc.steps() == steps);
+        r.host.tick(40);
+        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0);
+
+        using namespace tee::ui;
+        HandleDef both;
+        both.name = "Both";
+        both.x = fieldValue(r.doc, "engine.bore");
+        both.x.set = [&r](double v) {
+            r.put("engine.bore", v);
+            r.put("engine.stroke", 2.0 * v);
+        };
+        const int b = r.set->add(both);
+        HandleDef geared;
+        geared.name = "Compression";
+        geared.y = fieldValue(r.doc, "engine.compression");
+        geared.read = [](double from, funkgui::Point a, funkgui::Point now) { return from + (a.y - now.y) / 20.0; };
+        const int g = r.set->add(geared);
+        CHECK(r.set->add({}) < 0);                       // a handle of nothing is none
+        HandlePlace p;
+        p.grip = { 100, 500 };
+        p.xPerPx = 0.001;
+        r.set->place(b, p);
+        p.grip = { 200, 500 };
+        r.set->place(g, p);
+        const int before = r.doc.steps();
+        r.host.drag(100, 500, 105, 500);
+        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
+        CHECK_NEAR(r.get("engine.stroke"), 0.180, 1e-12);
+        CHECK(r.doc.steps() == before + 1);
+        r.host.drag(200, 500, 200, 470);
+        CHECK_NEAR(r.get("engine.compression"), 11.5, 0.0);
+        return 0;
+    }
+
+    // Read aloud: a slider a value, named, with its unit; it steps, takes a value, and opens the typing. Help names it.
+    TEST(testHandleA11y, "handle.a11y")
+    {
+        HandleRig r;
+        std::vector<funkgui::A11yItem> items;
+        r.board.accessibility(items);
+        CHECK(items.size() == 4);
+        if (items.size() != 4)
+            return 0;
+        CHECK_MSG(items[0].title == "Bore" && items[0].value == "83.3 mm", items[0].title + " " + items[0].value);
+        CHECK(items[0].role == funkgui::A11yRole::slider && !items[0].help.empty());
+        CHECK_NEAR(items[0].v, 83.3, 1e-9);
+        CHECK_NEAR(items[0].hi, 250.0, 1e-9);
+        CHECK_NEAR(items[0].step, 1.0, 1e-9);
+        CHECK_MSG(items[2].title == "Intake cam, Lift", items[2].title);
+        CHECK_MSG(items[3].value == "333.0 mm, the simulator's own", items[3].value);
+        r.board.a11yAction(items[0].id, funkgui::A11yAction::increment, 0);
+        CHECK_NEAR(r.get("engine.bore"), 0.084, 0.0);
+        r.board.a11yAction(items[0].id, funkgui::A11yAction::setValue, 86.0);
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 1e-15);
+        PRESS_KEYS(r.host, "tab");
+        r.board.a11yAction(items[2].id, funkgui::A11yAction::press, 0);
+        CHECK(r.set->typing() && r.set->typed() == "10");
+        PRESS_KEYS(r.host, "escape");
+        PRESS_KEYS(r.host, "escape");
+        r.host.move(300, 200);
+        r.host.tick(60);
+        CHECK(r.board.tooltip().shown());
+        return 0;
+    }
+
+    // The states side by side, a picture to look at (out/ui/handles.png; no golden): at rest, held with its words and a doubt
+    // at its stop, typed and refused, reached by the keyboard.
+    TEST(testHandlePicture, "handle.picture")
+    {
+        funkgui::Image sheet;
+        const auto shot = [&sheet](HandleRig& r) {
+            r.host.tick(20);
+            const funkgui::Image one = funkgui::rasterise(TEE_DRAW(r.host), funkgui::FontService::get().atlas(), 1);
+            sheet.w = one.w;
+            sheet.h += one.h;
+            sheet.rgba.insert(sheet.rgba.end(), one.rgba.begin(), one.rgba.end());
+        };
+        HandleRig rest;
+        shot(rest);
+        HandleRig held;
+        held.boreMost = 0.0905;
+        held.doubt = "Stroke over bore under 0.5 to 2: wider than any production engine's";
+        held.host.press(300, 200);
+        held.host.moveTo(340, 200);
+        shot(held);
+        held.host.release();
+        HandleRig typed;
+        typed.host.click(300, 200);
+        TYPE_TEXT(typed.host, "86 x 900\n");
+        shot(typed);
+        HandleRig keys;
+        PRESS_KEYS(keys.host, "tab,tab");
+        shot(keys);
+        std::filesystem::create_directories(kOutDir);
+        CHECK(tee::test::writePng(sheet, (kOutDir / "handles.png").string()));
+        return 0;
+    }
+
+    // Laid over a whole stage, it takes a press on a grip or a number and nowhere else; at rest nothing moves and its key
+    // stands still; every state draws with no call refused; a handle hidden while it is held ends its drag.
+    TEST(testHandleRest, "handle.rest")
+    {
+        HandleRig r;
+        CHECK(!r.set->contains({ 230, 200 }) && !r.set->contains({ 700, 500 }));
+        CHECK(r.set->contains({ 300, 205 }) && r.set->contains({ 230, 260 }));
+        CHECK(!r.set->contains({ 200, 260 }));           // nor on its dimension line
+        r.host.tick(60);
+        const uint64_t key = r.set->drawKey();
+        CHECK(r.set->settled());
+        for (int i = 0; i < 30; ++i)
+        {
+            r.place();
+            r.host.tick(1);
+        }
+        CHECK(r.set->drawKey() == key && r.set->settled());
+        TEE_DRAW(r.host);
+        r.host.move(300, 200);
+        r.host.tick(20);
+        TEE_DRAW(r.host);
+        CHECK(r.set->drawKey() != key);
+        r.host.press(300, 200);
+        r.host.moveTo(310, 200);
+        TEE_DRAW(r.host);
+        CHECK(r.doc.depth() == 1);
+        tee::ui::HandlePlace gone;
+        gone.shown = false;
+        r.set->place(r.bore, gone);
+        r.host.tick(1);
+        CHECK(r.doc.depth() == 0 && r.set->held() < 0);
+        r.host.release();
+        CHECK(r.doc.depth() == 0 && !r.set->typing());
+        r.place();
+        PRESS_KEYS(r.host, "tab,8");
+        TEE_DRAW(r.host);
+        return 0;
+    }

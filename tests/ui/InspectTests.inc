@@ -1404,3 +1404,6 @@
                   std::to_string(col.rows().size()) + " of " + std::to_string(before) + " rows, typing " + std::to_string(col.typing()));
         return 0;
     }
+
+    // IE-2: the handles on a drawing
+#include "HandleTests.inc"

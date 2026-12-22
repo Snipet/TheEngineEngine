@@ -42,6 +42,7 @@
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
 #include "kit/inspect/Outline.h"
+#include "kit/inspect/ValueEdit.h"
 #include "kit/widgets/Widget.h"
 
 #include <funkgui/text/LineEdit.h>
@@ -128,7 +129,7 @@ namespace tee::ui
             hoverDot_ = hoverSections_ = false;
         }
         bool typing() const noexcept { return editing_ >= 0; }
-        const std::string& typed() const noexcept { return edit_.buffer; }
+        const std::string& typed() const noexcept { return edit_.text(); }
         int typedField() const noexcept { return editing_; }   // the field being typed, -1: none
         const std::string& refusal() const noexcept { return refusal_; }
         // The refusal's sentence as drawn: wrapped to the row's width, every word kept.
@@ -249,8 +250,7 @@ namespace tee::ui
         int hoverRow_ = -1;
         // typing a value
         int editing_ = -1;                   // the field typed, -1: none
-        funkgui::text::LineEdit edit_;
-        std::string typedFrom_;              // the text typing began with: left unchanged, it writes nothing
+        ValueEdit edit_;                     // left as it began, it writes nothing
         std::string refusal_;
         int refusedField_ = -1;
         // a press: scrub (sideways on a value) or a click

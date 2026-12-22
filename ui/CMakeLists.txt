@@ -112,7 +112,9 @@ file(GLOB _tee_ui_kit_sources CONFIGURE_DEPENDS "${TEE_UI_DIR}/kit/gui/*.cpp" "$
                                                 "${TEE_UI_DIR}/kit/widgets/*.cpp" "${TEE_UI_DIR}/kit/widgets/*.h"
                                                 "${TEE_UI_DIR}/kit/bind/*.cpp" "${TEE_UI_DIR}/kit/bind/*.h"
                                                 # J2: the inspector's designs (25 Nov)
-                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h")
+                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h"
+                                                # IE-2: the handles on a drawing
+                                                "${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h")
 add_library(tee_ui_kit STATIC ${_tee_ui_kit_sources}
   "${TEE_UI_DIR}/kit/shaders/ShaderText.cpp" "${TEE_UI_DIR}/kit/shaders/ShaderLib.cpp"
   "${TEE_UI_DIR}/kit/shaders/ShaderFont.cpp" "${TEE_UI_DIR}/kit/shaders/Registry.cpp")
