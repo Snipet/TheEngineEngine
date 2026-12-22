@@ -1152,3 +1152,25 @@ TEST_CASE("a floating valve's lift is the one that has its bounce's area", "[val
     CHECK(area(v.lab.data(), 0, after) > 0.0f);
     CHECK(lift(v.lab.data(), 0, after) == 0.0f);
 }
+
+TEST_CASE("a valve set free, back on its cam, and free again is free the second time", "[valvetrain][cam]")
+{
+    // The roadster's cam, 240 at the seat about 470, and the free valve's defaults, 350 to 590, are the same lift, length and
+    // middle: only the kind tells them apart, and it was written before it was asked
+    Obj cam(labProgram(), "CamShape");
+    for (int turn = 0; turn < 3; ++turn)
+    {
+        INFO("turn " << turn);
+        cam.call<void>("request", 240.0f, 204.0f, 0.0086f, 470.0f, 0.5f);
+        CHECK(cam.get("changed") == 1.0);
+        cam.call<void>("build");
+        CHECK(cam.get("span") > 270.0);
+        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
+        CHECK(cam.get("changed") == 1.0);
+        cam.call<void>("build");
+        CHECK(cam.get("span") == Catch::Approx(240.0).margin(0.01));
+        // asked again for what it is: nothing to build
+        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
+        CHECK(cam.get("changed") == 0.0);
+    }
+}

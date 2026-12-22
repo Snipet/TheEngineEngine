@@ -89,12 +89,12 @@ module CamShape
     // A free valve: open and close where the seat is left and reached (degrees of the cycle), its flanks' degrees
     void requestFree(float openAt, float closeAt, float liftIn, float flankIn)
     {
-        kind = 1;
         float d = closeAt - openAt;
         if (d <= 0.0f)
             d += 720.0f;
         if (kind != 1 || durSeat != d || lift != liftIn || centre != openAt + 0.5f * d || flank != flankIn)
             changed = 1;
+        kind = 1;
         durSeat = d;
         dur1mm = d;
         lift = liftIn;
