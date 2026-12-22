@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 12:38 UTC: `main`'s OWN BUILDS ARE READY TO TRY: run 51049067851 is green on Linux (760), Windows (750) and
+macOS (759), with the application packed for each** (the Mac build 53 MB, the Windows build 47 MB, in the run's
+artefacts). Nobody has run them on a real Mac or Windows machine. On the working branch since: the fixes for
+today's cam editor (a click no longer changes the engine) and the two-stroke silencer fitted by hand, each identical
+to what the lead tested.
+
 **22 Dec 12:34 UTC: three of four host pushes are on the branch (the first is green on Linux, Windows and macOS);
 the first interface patches have an independent GO and the lead's own run (822 of 822 on all 19 filed patches
 together) and are being pushed one at a time, starting with the fixes for today's cam editor.** Found today on

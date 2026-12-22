@@ -3093,6 +3093,42 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 12:38 UTC (the lead, by `date -u`). `main`'s OWN RUN IS GREEN ON THREE PLATFORMS: its builds for macOS, Windows
+and Linux are the owner's to try. ON THE BRANCH SINCE THE LAST ENTRY: IE-C's three for today's cam stage (12:35) and
+IE-X's silencer (12:36). Next, each on the lead's word: C's three, H2's two. `main` = 8ea7ca74.**
+
+- **`main`'s run 51049067851 on 8ea7ca74: completed, success** (attempt 2: the macOS job, started again by the
+  standing rule, ran 12:12:24 to 12:35:42). Linux 760 of 760, Windows 750 of 750, macOS 759 of 759 (the
+  steward's reads of the logs; the conclusions and the artefact list read by the lead). Artefacts:
+  `TheEngineEngine-macos-arm64` (53 MB), `TheEngineEngine-windows-x64` (47 MB), the Linux one, the Claude Desktop
+  extension and the listening builds. **Nobody has run them on a real Mac or Windows machine: that is the owner's
+  try.**
+- **IE-C's push, read back:** `0518f69..f552518`: f04ec12d, e46ecb64, 8f9242d0; four files (`ValvesHandleTests.cpp`
+  new, `ValvesTests.cpp`, `ValvesModel.cpp`, `ValvesWorkspace.cpp`), **each identical to the file the lead
+  tested** (blob ids compared with the lead's stack); `host` 0ead4774, `sim` 9be9960e, `content` d294b9bd
+  unchanged; no `[soak]`. Run 51058846463.
+- **IE-X's push, read back:** `d1532e7..0406159`: 413ce136 (`iex-silencer-by-hand`); two files
+  (`ExhaustWorkspace.cpp`, `ExhaustTests.cpp`), **each identical to the file the lead tested**; nothing else
+  outside documents differs from the lead's tree at that point; no `[soak]`.
+- **The lead's build and breaks of the next three small ones** (on the tip: `iex-custom-engine` 42cc6229…,
+  `iex-crossover-turbo` 3a5a2c46…, `ie3-derived-redline` 68774a10…): no warning, lint ok (638), the 33 exhaust
+  and engine cases pass. Read line by line: the crossover's rule is two lines in `resolveExhaust()` (a machine's
+  turbines and the newer boost model put it after the main pipes); the redline's cure makes the numbers again
+  and asks for a drawing when telemetry's redline moves (the key it mixes into is the stage's drawing key, not
+  the inspector's: no part of fault 2). Breaks: the crossover's rule taken for the OLDER boost model fails nine
+  exhaust cases, `ui.exhaust.crossover.turbo` among them; the redline left out of the drawing key fails
+  `ui.engine.redline.followed`. Both held. The whole tier on the four is running. They wait for VER-F's verdicts.
+  (IE-3's correction: its redline patch has had no whole tier of its own; "766 of 766" was another patch's.)
+- **P's 76ce2081:** macOS green (12:37:45); Linux and Windows running; its long run waits behind the scheduled
+  one, still in flight since 11:15:16.
+- **IE-1's seven are refiled** (the first now bf258970…; 773 of 773; sixteen nightly cases named and running;
+  not to be landed before that count). VER-E reads them; its LOW: `app/Main.cpp:803`, the line that gives the
+  window `dragOpen`, is held by no case (`KeysTypingTest.cpp` builds its own copy of that wiring), so "a Shift in
+  a drag is not the clutch" could be lost in the application with every test green: asked of IE-1.
+- **IE-X's fifth small item** (VER-F's find: four shipped builds titled as another engine on today's stage:
+  the three 600 bikes "Crossplane I4", `bike-twin-180` "Twin 270"): a patch of its own after the crossover's:
+  the title from how the engine fires.
+
 **22 Dec, 12:34 UTC (the lead, by `date -u`). B's `b-absorb-name-notes` IS ON THE BRANCH (246330ad, 12:28). IE-C HAS THE
 WORD for its three patches for today's cam stage; then IE-X's silencer; C's three and H2's two when their tiers are
 in. One code push at a time, each on the lead's word and read back. `main` = 8ea7ca74.**
