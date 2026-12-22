@@ -1,0 +1,245 @@
+From ce0f686d3ef671c9ecb6a1282e6b3dff0344e3a1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 23:47:01 +0000
+Subject: [PATCH] host: Build::endGesture makes room for its step before it
+ closes the gesture; the window's two patches' gaps covered
+
+VER's finding (21 Dec), LOW, the class of change()'s: endGesture decremented the depth before undo_.push_back and
+undoIds_.push_back, which allocate. With the first of those failing, the gesture was closed, the value stayed, no step
+was made, abandonGesture() returned false, and the orphaned gesture_ was appended to by the next gesture. Now the room
+is reserved first (as change() journals first): a failing allocation leaves the gesture open with all it holds, and
+abandonGesture takes it back. Case: a new build's gesture ended with its first allocation failing; without the cure
+BuildTest.cpp:434 (the gesture closed) and :437 (abandon has nothing) fail.
+With it, on VER's reads of c-dyno-cut-approach and c-build-journal-first:
+- the merge and same-source paths inside a gesture: an edit joining the gesture's own change of the field, or of its
+  source (a tool's entry set in the gesture), with each of its allocations failing in turn, leaves the gesture's value
+  and saved file as they were, and the gesture then abandons whole. Against the old change() the same-source pass fails
+  (:496, :497, :504); the same-field pass cannot fail there (its copies came first already).
+- DynoPlan::cutApproachRpm (300; 0: every step set straight), so the rule's "further from the cut, as before" is held:
+  the V12 at 6000 rpm with it on and off, torque, speed and simulated time the same to the bit (with the approach made
+  to every step, EngineTest.cpp:919 to :921 fail).
+- the V12 case's comment: stepped from the plan's `from` (the warm-up's 150 rad/s), not from 8000.
+Left: the rally five's and the twin-turbo six's figures at 6900 are not in a case (some 10 s of simulation each beside
+the V12's); they were read once (388.1 against 387.3, 439.1 against 434.7, unmarked).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Dyno.h   |  5 +-
+ host/src/Build.cpp        |  7 +++
+ host/src/Dyno.cpp         |  6 ++-
+ tests/host/BuildTest.cpp  | 99 +++++++++++++++++++++++++++++++++++++++
+ tests/host/EngineTest.cpp | 15 +++++-
+ 5 files changed, 128 insertions(+), 4 deletions(-)
+
+diff --git a/host/include/tee/Dyno.h b/host/include/tee/Dyno.h
+index 13fdab0c..b6e74087 100644
+--- a/host/include/tee/Dyno.h
++++ b/host/include/tee/Dyno.h
+@@ -61,7 +61,7 @@ namespace tee
+         // reached as an upward sweep reaches it, whatever the order: let down to a tenth under the lower of it and the
+         // step before, held 0.3 s, then ramped up into it at 100 rad/s^2, as the predictor's points are. A build
+         // without such a part runs as before, bit for bit.)
+-        // (A step within 300 rpm of the cut, tel.engine.redline, is reached from close below, as the predictor's top
++        // (A step within cutApproachRpm (300) of the cut, tel.engine.redline, is reached from close below, as the predictor's top
+         // point is: let down to 200 rpm under it, or to the step before where that is lower, held 0.3 s, then ramped up
+         // into it at 100 rad/s^2. Whether the limiter acts there depends on how the step is reached, not on its speed
+         // alone: a big step up overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the V12 at
+@@ -91,6 +91,9 @@ namespace tee
+         // the CSVs byte-identical).)
+         double shaftDrift = 0.005;
+         double shaftMostSeconds = 40.0;
++        // A step within this of the cut (tel.engine.redline) is reached from close below (the note on steps, above).
++        // 0: every step set straight, as before this rule (a test's comparison).
++        double cutApproachRpm = 300.0;
+         std::string torque = "engine.torque";   // the tel field the absorbed torque is read from
+         std::vector<std::string> fields;        // more tel fields at each point: "boost.pressure", "engine.manifold"
+         double sampleRate = 48000.0;
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 736dad1b..40c22618 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -510,6 +510,13 @@ namespace tee
+     {
+         if (gestureDepth_ == 0)
+             return;
++        // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
++        // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
++        if (gestureDepth_ == 1 && !gesture_.empty())
++        {
++            undo_.reserve(undo_.size() + 1);
++            undoIds_.reserve(undoIds_.size() + 1);
++        }
+         if (--gestureDepth_ > 0)
+             return;
+         if (!gesture_.empty())
+diff --git a/host/src/Dyno.cpp b/host/src/Dyno.cpp
+index 2e7ab369..0bc7c7a2 100644
+--- a/host/src/Dyno.cpp
++++ b/host/src/Dyno.cpp
+@@ -226,7 +226,7 @@ namespace tee
+                                  : probeEngine(sim, build, load, plan.from,
+                                                plan.chassis ? kModeDynoChassis : kModeDynoEngine);
+         const bool hysteresis = probed.hysteresis;
+-        // A step near the cut (within 300 rpm of the redline) is reached as the predictor's top point is, from close
++        // A step near the cut (within DynoPlan::cutApproachRpm, 300, of the redline) is reached as the predictor's top point is, from close
+         // below: a big step up in the set speed overshoots (a PI's zero: some 13.5 % of the step) into the cut, and the
+         // limiter's hysteresis then holds it there (VER, 21 Dec: the V12 at 8800 rpm, its redline 8900, stepped from the
+         // warm-up's 150 rad/s read -204 N m, the cut's, where the predictor reads 635 unlimited; the twin-turbo six
+@@ -234,7 +234,9 @@ namespace tee
+         // where that is lower, and ramped up into it at the predictor's 100 rad/s^2. Where the cut still holds it, the
+         // mark says so (DynoPoint::limited). A step further from the cut is set as before, bit for bit.
+         constexpr double kRpm = 3.14159265358979323846 / 30.0;
+-        const auto nearCut = [&](double s) { return probed.redline > 0.0 && s >= probed.redline - 300.0 * kRpm; };
++        const auto nearCut = [&](double s) {
++            return probed.redline > 0.0 && plan.cutApproachRpm > 0.0 && s >= probed.redline - plan.cutApproachRpm * kRpm;
++        };
+         const auto cutLow = [&](double s, double previous) { return std::min(s - 200.0 * kRpm, previous); };
+         SimHost host;
+         if (!host.attach(sim, load, error))
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index c6d561a3..6cf34575 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -406,6 +406,105 @@ TEST_CASE("an allocation that fails in an edit leaves the value, its source and
+     }
+ }
+ 
++// endGesture makes room for its step before it closes the gesture (VER, 21 Dec: it closed the gesture and then pushed
++// the step, so a failing allocation there left the value changed, no step, and abandonGesture with nothing to take
++// back): the gesture stays open with all it holds, and abandonGesture takes it back.
++TEST_CASE("an allocation that fails as a gesture ends leaves it open, and abandonGesture takes it back", "[build][undo]")
++{
++    if (!tee::test::AllocationCounter::available())
++        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++    const auto sim = standinSim();
++    Build b(sim->fields());   // a new build: its undo stack has no room, so the step's room is an allocation
++    const double idle = b.get("engine.idle");
++    const std::string saved = b.save();
++    b.beginGesture();
++    b.set("spec.engine.idle", idle + 10);
++    bool threw = false;
++    tee::test::AllocationCounter::failThisThreadAfter(1);
++    try
++    {
++        b.endGesture();
++    }
++    catch (const std::bad_alloc&)
++    {
++        threw = true;
++    }
++    tee::test::AllocationCounter::failThisThreadAfter(0);
++    REQUIRE(threw);
++    CHECK(b.gestureOpen());            // still open, all it holds in it
++    CHECK(b.get("engine.idle") == idle + 10);
++    CHECK_FALSE(b.canUndo());
++    REQUIRE(b.abandonGesture());       // a guard's way out
++    b.endGesture();
++    CHECK_FALSE(b.gestureOpen());
++    CHECK(b.save() == saved);
++    CHECK_FALSE(b.canUndo());
++    CHECK_FALSE(b.canRedo());
++    // and the next gesture is its own, nothing of this one in it
++    b.beginGesture();
++    b.set("spec.engine.redline", 700);
++    b.endGesture();
++    REQUIRE(b.undo());
++    CHECK(b.save() == saved);
++}
++
++// Inside a gesture, an edit that joins the gesture's own change of the same field (the merge), or of the same source (a
++// tool's entry set in the gesture), likewise: a failing allocation leaves the gesture as it was (VER: not covered).
++TEST_CASE("an allocation that fails in an edit joining the gesture's change of its field or source leaves the gesture "
++          "as it was",
++          "[build][undo]")
++{
++    if (!tee::test::AllocationCounter::available())
++        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++    const auto sim = standinSim();
++    for (const bool sameSource : {false, true})
++    {
++        INFO((sameSource ? "the same source" : "the same field"));
++        Build b(sim->fields());
++        const double idle = b.get("engine.idle");
++        REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet, its page on the idle speed", "published"}));
++        const std::string before = b.save();
++        b.beginGesture();
++        if (sameSource)
++            REQUIRE(b.setSource("engine.idle", Build::FieldSource{"a tool's fit of the idle over many runs", "fitted"}));
++        else
++            b.set("spec.engine.idle", idle + 5);
++        const std::string inGesture = b.save();
++        const double held = b.get("engine.idle");
++        int failed = 0;
++        bool done = false;
++        for (long n = 1; n < 200 && !done; ++n)
++        {
++            bool threw = false;
++            tee::test::AllocationCounter::failThisThreadAfter(n);
++            try
++            {
++                b.set("spec.engine.idle", idle + 10);
++            }
++            catch (const std::bad_alloc&)
++            {
++                threw = true;
++            }
++            tee::test::AllocationCounter::failThisThreadAfter(0);
++            if (!threw)
++            {
++                done = true;
++                break;
++            }
++            ++failed;
++            INFO("the allocation that failed: " << n);
++            CHECK(b.get("engine.idle") == held);
++            CHECK(b.save() == inGesture);
++        }
++        REQUIRE(done);
++        CHECK(failed > 0);
++        CHECK(b.get("engine.idle") == idle + 10);
++        REQUIRE(b.abandonGesture());   // and the gesture still takes back whole, to before it
++        b.endGesture();
++        CHECK(b.save() == before);
++    }
++}
++
+ TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
+ {
+     const auto sim = standinSim();
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 8287981f..1bad31b3 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -874,7 +874,7 @@ TEST_CASE("the stepped dyno's held turbo step past the rev limiter is marked lim
+ // A step near the cut is approached as the predictor's top point is, from close below (VER, 21 Dec: at the redline less
+ // 100 rpm a step reached by a big step up overshot into the cut and was held there by the limiter's hysteresis, on three
+ // of five builds, where a rising sweep and the predictor's top point read it unlimited): the V12 at 8800 rpm, stepped
+-// from 8000, its redline 8900. The mark stays right where the cut holds a step (the turbo step past it, above).
++// from the plan's `from` (the warm-up's 150 rad/s: the big step the overshoot needs), its redline 8900. The mark stays right where the cut holds a step (the turbo step past it, above).
+ TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads it unlimited as the predictor's top point "
+           "does: the V12 at 8800 rpm",
+           "[engine][sim][dyno]")
+@@ -906,6 +906,19 @@ TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads i
+     REQUIRE_FALSE(p.limited);
+     CHECK_FALSE(top.limited);
+     CHECK(std::fabs(top.torque - p.torque) < 0.03 * p.torque);
++
++    // a step far from the cut is set as before the rule, bit for bit: 6000 rpm with the rule on and off
++    DynoPlan far;
++    far.steps = {6000.0 * kRpm};
++    DynoCurve on, off;
++    REQUIRE(runDyno(sim, build, far, on, error));
++    far.cutApproachRpm = 0.0;
++    REQUIRE(runDyno(sim, build, far, off, error));
++    REQUIRE(on.points.size() == 1);
++    REQUIRE(off.points.size() == 1);
++    CHECK(on.points[0].torque == off.points[0].torque);
++    CHECK(on.points[0].speed == off.points[0].speed);
++    CHECK(on.simulatedSeconds == off.simulatedSeconds);
+ }
+ 
+ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
+-- 
+2.43.0
+

@@ -537,3 +537,15 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 - **Found and left as it is:** Build::fieldOf is noexcept and builds "spec." + a short path, so an allocation failing there terminates. That happens before any change, so nothing is left half done.
 
 **Measured:** the whole default tier on the two commits over cc23135f: "100% tests passed, 0 tests failed out of 748" (747 before, plus the allocation case; the V12 case runs inside the grouped host.sim.cases entry), 12m15s. Lint ok, build clean.
+
+### Third, on VER's read (22 Dec, 00:02 UTC): c-endgesture-reserve.patch
+
+**docs/handoffs/patches/c-endgesture-reserve.patch**, sha256 `e1120b21f81be2a32da9a2cb024fdd41d09d5abb83fccde44fe1200845bd8f80`. One commit on the two above, in the same window, with [soak]. Areas: host (Build.cpp, Dyno.cpp, Dyno.h), tests/host.
+
+- **Build::endGesture** reserves room on the undo stack before it closes the gesture. A failing allocation there now leaves the gesture open with all it holds, and abandonGesture takes it back. Case: without the cure, BuildTest.cpp:434 and :437 fail.
+- **The merge and same-source paths inside a gesture** get a case. Against the old change(), the same-source pass fails (:496, :497, :504). The same-field pass cannot fail there, because its copies already came first.
+- **DynoPlan::cutApproachRpm** (300; 0 sets every step straight) makes "further from the cut, as before" testable. The V12 at 6000 rpm, with the rule on and off, gives the same torque, speed and simulated time to the bit. With the approach applied to every step, EngineTest.cpp:919–:921 fail.
+- **The V12 case's comment** now says it is stepped from the plan's `from`.
+- **Left out:** the rally five's and the twin-turbo six's 6900 rpm figures are not in a case; they were read once.
+
+**Measured:** the whole default tier on the three commits over cc23135f: "100% tests passed, 0 tests failed out of 750", 14m47s. Lint ok, build clean.
