@@ -748,4 +748,82 @@ namespace
         CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == 1, "a wheel's burst that has rested is still open");
         return 0;
     }
+
+    // Three handles in a row, a Tab stop each.
+    std::vector<StandInHandle*> three;
+    class ThreeWorkspace final : public tee::ui::Workspace
+    {
+    public:
+        explicit ThreeWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c)
+        {
+            three.clear();
+            for (int i = 0; i < 3; ++i)
+                three.push_back(&make<StandInHandle>(c.doc, c.doc.find("engine.compression")));
+        }
+        const char* id() const override { return "engine"; }
+        const char* title() const override { return "ENGINE"; }
+        std::vector<std::string> sections() const override { return { "engine" }; }
+
+    protected:
+        void layout(const funkgui::Rect& s) override
+        {
+            for (std::size_t i = 0; i < three.size(); ++i)
+                three[i]->place = { s.x + 100.0f + 60.0f * static_cast<float>(i), s.centreY(), 40.0f, 40.0f };
+        }
+    };
+    std::unique_ptr<tee::ui::Workspace> makeThree(tee::ui::WorkspaceContext& c) { return std::make_unique<ThreeWorkspace>(c); }
+
+    // Shift+Tab goes back from handle to handle on the stage; past the first it leaves for the frame's buttons, as it did,
+    // and the handle lets go of the driver's keys. Fails under: AppFrame::key without its Shift+Tab lines, or without
+    // giving the stage its keys again there (Tab then goes to the inspector).
+    VIEW_TEST(testShiftTab, "frame.shifttab")
+    {
+        HandleRig rig(&makeThree);
+        AppFrame& f = *rig.frame;
+        const auto at = [&] {
+            for (std::size_t i = 0; i < three.size(); ++i)
+                if (three[i]->takesAllKeys())
+                    return static_cast<int>(i);
+            return -1;
+        };
+        rig.host->click(f.stageRect().right() - 8.0f, f.stageRect().bottom() - 8.0f);
+        PRESS_KEYS(*rig.host, "tab,tab,tab");
+        CHECK(at() == 2);
+        PRESS_KEYS(*rig.host, "shift+tab");
+        CHECK_MSG(at() == 1 && f.focus() < 0, "Shift+Tab from the third handle is at " + std::to_string(at()));
+        PRESS_KEYS(*rig.host, "shift+tab");
+        CHECK(at() == 0 && f.keysToText());
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK(at() == 1);
+        PRESS_KEYS(*rig.host, "shift+tab,shift+tab");
+        CHECK_MSG(at() == -1 && f.focus() >= 0, "past the first handle, Shift+Tab did not go on to the frame's buttons");
+        CHECK_MSG(!f.keysToText(), "off the stage, and a handle still has the driver's keys");
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK_MSG(at() == 0, "Tab after it does not come back to the stage's first handle");
+        return 0;
+    }
+
+    // Tab, Shift+Tab in a drag: the handle keeps the focus, and Escape still takes the drag back. After it Tab goes on as ever.
+    // Fails under: AppFrame::key without its Tab-in-a-drag lines.
+    VIEW_TEST(testTabInDrag, "frame.tab.drag")
+    {
+        for (const char* tab : { "tab", "shift+tab" })
+        {
+            HandleRig rig(&makeThree);
+            handle = three[1];
+            const double was = rig.value();
+            rig.pointer('d', 0.0f);
+            rig.pointer('m', 10.0f);
+            CHECK(rig.value() != was);
+            PRESS_KEYS(*rig.host, tab);
+            CHECK_MSG(!rig.frame->keysToText(), std::string(tab) + " in a drag gave a handle the driver's keys");
+            PRESS_KEYS(*rig.host, "escape");
+            CHECK_MSG(rig.value() == was, std::string(tab) + " in a drag, then Escape: the drag was not taken back");
+            rig.pointer('u', 10.0f);
+            CHECK(rig.demo.doc.steps() == 0 && !rig.demo.doc.gestureOpen());
+            PRESS_KEYS(*rig.host, "tab");
+            CHECK(three[2]->takesAllKeys());
+        }
+        return 0;
+    }
 }
