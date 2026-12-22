@@ -135,7 +135,7 @@ anew for a bank of cylinders with twin turbos; a refused geometry left to the di
 
 **The title** (`iex-title-by-firing.patch`; VER-F found the four builds). `bike-i4-600`, `bike-i4-screamer` and `bike-supersport-600` fire evenly and were titled "Crossplane I4"; `bike-twin-180` was "Twin 270".
 The line under the title now compares how the engine fires, gaps and banks in order: the dial's name where they agree, else the listed one-bank engine it fires as, else its count.
-- **Read on all 126 custom four-strokes:** 31 have a title other than the dial's, none a wrong one. A V whose dial is another V's is "6 cylinders": the list has no name for it.
+- **Read on all 126 custom four-strokes:** 29 have a title other than the dial's, none a wrong one. A V whose dial is another V's is "6 cylinders": the list has no name for it.
 - **Test:** `ui.exhaust.custom.title`, nine engines. Taken out one at a time in `ExhaustModel.cpp`, each failing at `ExhaustCustomTests.cpp:117`: the comparison at 164, its banks at 128, the other listed engines at 167, a V-twin's banks at 145.
 - **With it, for the silencer** (VER-F's two LOW items): the packing on the silencer's own page (`ExhaustTests.cpp:799`), and its row turned by the wheel and not the field written (`:800`).
 
