@@ -750,6 +750,9 @@ namespace
             }
             CHECK_MSG(std::fabs(in.mark - (zero + perM * 0.25 * dIn)) < 0.3 && std::fabs(ex.mark - (zero + perM * 0.25 * dEx)) < 0.3,
                       at + ": marks at " + std::to_string(in.mark) + " and " + std::to_string(ex.mark));
+            // and the words about the middle of the two marks, pushed neither way
+            CHECK_MSG(std::fabs(0.25f * (in.left + in.right + ex.left + ex.right) - 0.5f * (in.mark + ex.mark)) < 1.5f,
+                      at + ": the words' middle at " + std::to_string(0.25f * (in.left + in.right + ex.left + ex.right)) + ", the marks' at " + std::to_string(0.5f * (in.mark + ex.mark)));
             if (dIn == 0.045)   // room for both: over their marks
                 CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
                           std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));
