@@ -1,4 +1,4 @@
-From 3715b0ce90a02d7f2ef252a0bf829804e2310c58 Mon Sep 17 00:00:00 2001
+From e3c058594a183399d71a4252f13b69ee70c69066 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 20:55:53 +0000
 Subject: [PATCH] Geometry in place: the pipes' diameters glide to the sizes',
@@ -12,7 +12,11 @@ V8 0.624; slow drags ticked at each cap). Now sizesInPlace sets their
 targets and pipesGlide glides both there at the dials' rate each control
 step, landing exactly; the builder network's landing rebuild (tUse[0]
 kept) waits for the pipes to land, so the landing is still the fresh
-start's to the bit. IE-3's script: 0.037; its slow drags 0.037, 0.036.
+start's to the bit. The targets are set after configure's scaling (VER's
+read of the first filing: set before it, every engine bigger than its
+layout's glided its pipes down to the layout's own at rest; a case holds
+the 6.7 L diesel's at rest). IE-3's script: 0.037; its slow drags 0.037,
+0.036.
 
 Every geometry case that writes now listens (the largest sample after the
 write within 1.5 times the second before's); the click case writes the
@@ -24,12 +28,12 @@ remakes are listened to, not bounded: a finding of their own.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  59 ++++++++---
- tests/sim/core/GeometryInPlaceTest.cpp | 139 ++++++++++++++++++++++---
- 2 files changed, 168 insertions(+), 30 deletions(-)
+ sim/engine.fm                          |  61 +++++++---
+ tests/sim/core/GeometryInPlaceTest.cpp | 155 ++++++++++++++++++++++---
+ 2 files changed, 186 insertions(+), 30 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 6d822336..606afa18 100644
+index 6d822336..7d152b36 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -254,6 +254,9 @@ module Engine
@@ -42,17 +46,19 @@ index 6d822336..606afa18 100644
      float hostRateSeen; // the host's rate, as init was given it
      float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
      float clickAmpC;
-@@ -506,6 +509,9 @@ module Engine
-         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
-         pipeD0 = lay.pipeD;
+@@ -508,6 +511,11 @@ module Engine
          tailD0 = lay.tailD;
+         lay.pipeD *= kPipe;
+         lay.tailD *= kPipe;
++        // (the sizes in place glide the pipes to these: the configured, scaled ones; VER's read: set before the scaling,
++        // every engine bigger than its layout's glided its pipes down to the layout's own after the start)
 +        pipeDWant = lay.pipeD;
 +        tailDWant = lay.tailD;
 +        pipesLand = 0;
-         lay.pipeD *= kPipe;
-         lay.tailD *= kPipe;
          smSwept = swept;
-@@ -789,14 +795,44 @@ module Engine
+         lastSwept = swept;
+         smCR = fminf(fmaxf(set.comp, 6.0f), 25.0f);
+@@ -789,14 +797,44 @@ module Engine
  
      // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
      // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
@@ -99,7 +105,7 @@ index 6d822336..606afa18 100644
          {
              const float bg = aspUse == 0 ? 0.0f : (aspUse == 4 ? 0.25f + 0.75f * set.turbo : 0.35f + 1.05f * set.turbo);
              gearTq = (fuelUse != 0 ? 0.5f : 1.0f) * 1.6f * 0.6f * 1.0e6f * vT * 0.0795775f * (1.0f + 0.8f * bg);
-@@ -811,26 +847,18 @@ module Engine
+@@ -811,26 +849,18 @@ module Engine
          mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
          ex.setClatter(fuelUse, swept);
          showRed = ecu.redRpm;
@@ -131,7 +137,7 @@ index 6d822336..606afa18 100644
          work.setup(lay.n, swept, lay.cyc);
          massesInPlace();
          boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
-@@ -1420,6 +1448,7 @@ module Engine
+@@ -1420,6 +1450,7 @@ module Engine
          // (card N1: a custom four-stroke's shape and masses in the running engine)
          if (shapeInPlaceOk())
              shapeInPlace(d16);
@@ -140,7 +146,7 @@ index 6d822336..606afa18 100644
          // layout is)
          if (cycleUse != 0)
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index 0932dc0d..23abd070 100644
+index 0932dc0d..81154488 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
 @@ -25,6 +25,36 @@ namespace
@@ -319,7 +325,7 @@ index 0932dc0d..23abd070 100644
  }
  }
  
-@@ -306,6 +359,49 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
+@@ -306,6 +359,65 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
                                       << null.tUseMin << ")");
      CHECK(drag.tUseMin > 450.0);
      CHECK(drag.dip > null.dip - 0.05);
@@ -360,6 +366,22 @@ index 0932dc0d..23abd070 100644
 +    noClick("archetypes/turbo-four-20-gdi", "engine.bore", 1.11);
 +}
 +
++// The pipes glide only to what a write asks: an engine bigger than its layout's, at rest with nothing written, keeps the
++// pipes its configure scaled. (VER's read of the first filing: their targets were set before the scaling, and every such
++// engine glided its pipes down to the layout's own after the start, the 6.7 L diesel's 86.08 mm to 60.00, its output at
++// rest 0.0016 to 0.0053; the roadster, at scale 1, could not show it.) Stated before the run: equal to the bit
++TEST_CASE("geometry in place: a big engine at rest keeps the pipes its configure scaled", "[core][geometry]")
++{
++    Bench b("archetypes/pickup-diesel-67-inline-six", true);
++    b.start(0.5);
++    const double pipe = b.field("lay.pipeD");
++    const double tail = b.field("lay.tailD");
++    REQUIRE(pipe > 0.07);
++    b.play(2.0);
++    CHECK(b.field("lay.pipeD") == pipe);
++    CHECK(b.field("lay.tailD") == tail);
++}
++
 +// (the bigger engines: nightly)
 +TEST_CASE("geometry in place: one write of a larger bore at idle makes no click on the big engines",
 +          "[core][geometry][nightly]")
@@ -369,7 +391,7 @@ index 0932dc0d..23abd070 100644
  }
  
  // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
-@@ -316,7 +412,8 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+@@ -316,7 +428,8 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
  {
      Bench b(kRoadster);
      b.start(1.5);
@@ -379,7 +401,7 @@ index 0932dc0d..23abd070 100644
      const int pin = b.player().specIndex("engine.pin");
      REQUIRE(pin >= 0);
      const double made0 = b.field("nMade");
-@@ -325,6 +422,7 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+@@ -325,6 +438,7 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
      const auto watch = [&] {
          lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
          stateMin = std::fmin(stateMin, b.tel("engine.state"));
@@ -387,7 +409,7 @@ index 0932dc0d..23abd070 100644
      };
      for (int i = 0; i < 40; ++i)
      {
-@@ -343,6 +441,9 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+@@ -343,6 +457,9 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
      CHECK(total <= 5.0);
      CHECK(stateMin == 2.0);
      CHECK(lowest > 100.0);
@@ -397,7 +419,7 @@ index 0932dc0d..23abd070 100644
  }
  
  // A custom rotary's port edges are taken rotor by rotor while its ports are shut, with no remake: written while it idles,
-@@ -351,14 +452,16 @@ TEST_CASE("geometry in place: a rotary's port edges land on every rotor without
+@@ -351,14 +468,16 @@ TEST_CASE("geometry in place: a rotary's port edges land on every rotor without
  {
      Bench b("archetypes/rotary-twin-13");
      b.start(1.5);
@@ -416,7 +438,7 @@ index 0932dc0d..23abd070 100644
      const int rotors = int(b.field("lay.n"));
      for (int k = 0; k < rotors; ++k)
      {
-@@ -381,7 +484,8 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
+@@ -381,7 +500,8 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
  {
      Bench b("archetypes/rotary-twin-13");
      b.start(1.5);
@@ -426,7 +448,7 @@ index 0932dc0d..23abd070 100644
      const int rotors = int(b.field("lay.n"));
      const double ivo = b.field("cyl[0].ivo");
      const double idur = b.field("cyl[0].idur");
-@@ -393,9 +497,10 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
+@@ -393,9 +513,10 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
      for (int i = 0; i < 60; ++i)
      {
          REQUIRE(b.player().setSpec("engine.portInDur", i % 2 == 0 ? idur + 40.0 : idur, error));
@@ -439,7 +461,7 @@ index 0932dc0d..23abd070 100644
      for (int k = 0; k < rotors; ++k)
      {
          const double step = b.field("nIvc[" + std::to_string(k) + "]") - b.field("work.w[" + std::to_string(k) + "].cycles");
-@@ -418,14 +523,17 @@ void twoStrokeLands(const std::string& field, double a, double z)
+@@ -418,14 +539,17 @@ void twoStrokeLands(const std::string& field, double a, double z)
      {
          Bench d(build, {{field, a}});
          d.start(1.5);
@@ -459,7 +481,7 @@ index 0932dc0d..23abd070 100644
          INFO(field << ": remakes " << d.field("nMade") - made0);
          CHECK(d.field("nMade") == made0);
          CHECK(d.tel("engine.state") == 2.0);
-@@ -434,6 +542,7 @@ void twoStrokeLands(const std::string& field, double a, double z)
+@@ -434,6 +558,7 @@ void twoStrokeLands(const std::string& field, double a, double z)
      }
      Bench f(build, {{field, z}});
      f.start(1.5);

@@ -162,6 +162,22 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 - **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
 - No golden moves with either. The interface cases: 403 of 403 with TUNE's.
 
+## FIVE ON THE BRANCH since 22 Dec, 21:06 UTC, and two over them, filed 21:24 UTC, not landed
+
+**Landed** (`2195818e..e571c10b`, on the lead's word, over IE-X's three; nine commits): `ie1-overprints` `c310f662`, `82c026d7`, `97dd1f38` (its message corrected: `listen.garage` moves by the rule's margin, the old picture did not hold the fault), `8b09ab31`; `ie1-tune-lamp` `876228d8`; `ie1-overprints-2` `6caa5a3e`; `ie1-over-cases`
+`c5b48bb2`, `d90b6dd1`; `ie1-tune-lamp-2` `883c4aeb`. The merged tree built before the push: no warning, `ui.*` 424 of 424. All six then filed, on the baked tip: 946 of 946, window tests 17 of 17.
+
+**Over them, in this order; their whole tier is running:**
+
+| `patches/` | What | sha256 |
+|---|---|---|
+| `ie1-listen-bike.patch`, REFILED (`9e5c0e4`) | The listener's word takes the nearest free place, a line to it when that is not beside its point; names whole on the plan; no source loses its label | `c7c172956bbe94471a5b801f8b8912c6d041a23d4abd2dffad88d82f92c74359` |
+| `ie1-over-cases-2.patch` (`c8b06ba`), tests only | VER-F's and VER-E's last breaks: titles exchanged, a stated split starred (both places), TUNE's shorter words never used | `59956773a97557e7404f07d20c349697fca0bca2433354c44810c55fad078322` |
+
+- **LISTEN, every word of 4200 views before and after** (six motorcycles, six cars and trucks, idling and at full throttle, every place, seven cameras, five sizes, the engine following): 64 views with an overprint before, none after; every word gone was a cut one and stands whole ("NGINE, TURBO" is "ENGINE, TURBO"); the listener's word at most 27 px from its point, over 25 in three views.
+- **Known, and as it was:** in the smallest window, STREET from the TAILPIPE, on two of the motorcycles, the engine's dot has no free place and no name; measured the same before the mend.
+- `build.listen.bike` adds about 8 s to `ui.build`. Interface cases 424 of 424, no golden moves. Breaks, each caught: the word put across unasked; the farthest place; names cut; a name lost.
+
 ## From VER-E's verdict on the overprints: three more, filed 22 Dec, 19:53 UTC, not landed
 
 **All six together (Linux, `3da78cf`, exactly as filed): whole dev tier 880 of 880**, 771 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16**; no warning, lint ok.
@@ -172,7 +188,7 @@ In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e
 |---|---|---|
 | `ie1-over-cases.patch`, two commits | CAR's split keeps its "*" in the gearbox; the `over.*` cases ask that their words are there, by name, place and ink | `21cc9b6e0decb0d8d786808af9464bbc68fb2aefdafbaa5204d4b92b362a075d` |
 | `ie1-tune-lamp-2.patch` | TUNE's longest words are ones that fit the widest lamp | `d20e7bc7d14bbfad256a56f90c787d4e3daefb7e9c6b55a460d849be8070631f` |
-| `ie1-listen-bike.patch` | LISTEN: the listener's word takes a free place, whole on the plan; `build.listen.bike`, the real engine heard from each camera | `2f66626e9537a9e19938d984bbd95e4e1f23d90a35ed64cf830985669192b3d3` |
+| `ie1-listen-bike.patch` | LISTEN: the listener's word takes a free place, whole on the plan; `build.listen.bike`, the real engine heard from each camera | `refiled, see below` |
 
 - **The ten breaks that failed no case** (and an eleventh, the missing "*"): each put back, each fails its case now.
 - **My own fault, in `ie1-tune-lamp`:** "spark cut at 7000 rpm", "holding the launch speed" and "fuel off, lift" fit no lamp in any window (190 px at most), so that patch alone never shows them, nor the limiter's speed. The second gives "spark cut 7000", "holding the speed", "fuel off".

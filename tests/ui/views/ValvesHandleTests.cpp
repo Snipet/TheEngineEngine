@@ -33,6 +33,7 @@
 //   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
 //   .band.more  the band on stage B's own lobe, after a new fatness; stage B's amber; the draw key; two doubts at once
 //   .ghost.was  the lobe as it was lies where it was, for every handle; Delete on a free valve's peak
+//   .short     a free valve run longer than asked, for its flanks: amber on the page and at its handles
 //   .undo      an undo right after a step undoes that step
 //   .card      a press on a handle opens no card of the frame's over the drawing
 //   .ghost     the lobe as it was, drawn while it moves and gone after
@@ -93,8 +94,10 @@ namespace
                               [] { return std::string("valves handles"); } };
         tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
         std::unique_ptr<tee::ui::Workspace> ws;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
         int steps0 = 0;
+        tee::test::GestureWatch::End end;
 
         static std::vector<tee::ui::FieldInfo> fields()
         {
@@ -113,7 +116,9 @@ namespace
                 set("valve.exKind", 1.0);
             }
             ws = make(ctx);
-            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, 1.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*ws, doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 1.0f);
+            end.of(*watch);
             host->resize(1100, 700);
             ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
             host->tick(30);
@@ -460,7 +465,10 @@ namespace
                     tee::ui::DemoRig demo;
                     tee::test::u2::makeTwoStroke(demo.doc, 1);
                     auto ws = s.make(demo.ctx);
-                    funkgui::HeadlessHost host(*ws, 0, 1.0f);
+                    tee::test::GestureWatch watch(*ws, demo.doc, TEE_GESTURE_FAIL);
+                    funkgui::HeadlessHost host(watch, 0, 1.0f);
+                    tee::test::GestureWatch::End end;
+                    end.of(watch);
                     host.resize(1128, 874);
                     ws->place({ 0, 0, 1128, 874 });
                     host.tick(10);
@@ -582,7 +590,10 @@ namespace
             tee::ui::FrameServices services;
             services.app = demo.app;
             tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
-            funkgui::HeadlessHost host(frame, 0, 1.0f);
+            tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
+            funkgui::HeadlessHost host(watch, 0, 1.0f);
+            tee::test::GestureWatch::End end;
+            end.of(watch);
             frame.show(frame.find("valves"));
             host.tick(10);
             const auto drivers = [&](const char* when) {
@@ -758,7 +769,10 @@ namespace
         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
         CHECK_MSG(why.empty(), why);
-        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
+        funkgui::HeadlessHost host(watch, 0, 1.0f);
+        tee::test::GestureWatch::End end;
+        end.of(watch);
         frame.show(frame.find("valves"));
         host.tick(10);
         tee::ui::HandleSet* set = tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
@@ -850,7 +864,10 @@ namespace
         tee::ui::FrameServices services;
         services.app = demo.app;
         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
-        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
+        funkgui::HeadlessHost host(watch, 0, 1.0f);
+        tee::test::GestureWatch::End end;
+        end.of(watch);
         frame.show(frame.find("valves"));
         host.tick(10);
         tee::ui::HandleSet& set = *tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
@@ -880,7 +897,10 @@ namespace
         funkgui::KeyEvent back;
         back.key = funkgui::Key::tab;
         back.mods.shift = true;
-        CHECK(ws.key(back) && set.takesAllKeys());       // (the stage's own answer: the frame keeps Shift+Tab for its bars)
+        CHECK(frame.key(back) && set.takesAllKeys());    // from the button back to the last handle, and on through them
+        CHECK_MSG(set.focused() == 5 && frame.selection().path() == "valve.exhaust", std::to_string(set.focused()));
+        CHECK(frame.key(back) && set.takesAllKeys());
+        CHECK_MSG(set.focused() == 4, std::to_string(set.focused()));
         return 0;
     }
 
@@ -1103,6 +1123,36 @@ namespace
         return 0;
     }
 
+    // A free valve shorter than its two flanks and a degree: run longer, about the same middle (cam.fm, CamShape::build), and said.
+    VIEW_TEST(testValvesEditShort, "valves.edit.short")
+    {
+        EditRig rig(Kind::freeValves);
+        const auto said = [&] {
+            rig.host->tick(3);
+            std::string all;
+            for (const std::string& w : tee::ui::valvesWarnings(*rig.ws))
+                if (w.find("FREE") == 0)
+                    all += w + "|";
+            return all;
+        };
+        CHECK_MSG(said().empty(), said());
+        rig.set("valve.freeInOpen", 400.0);
+        rig.set("valve.freeInClose", 481.0);   // two flanks of 40 and a degree: as asked
+        CHECK_MSG(said().empty() && rig.set_.doubted(12).find("flanks") == std::string::npos, said());
+        rig.set("valve.freeInClose", 480.0);   // one degree short of that is said
+        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 80: ITS FLANKS NEED 40 EACH|", said());
+        rig.set("valve.freeInClose", 460.0);
+        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH|", said());
+        CHECK_MSG(rig.set_.doubted(12).find("runs 81 deg, not 60: its flanks need 40 each") != std::string::npos, rig.set_.doubted(12));
+        CHECK_MSG(rig.set_.doubted(15).empty(), rig.set_.doubted(15));
+        rig.set("valve.freeExOpen", 200.0);
+        rig.set("valve.freeExClose", 230.0);
+        CHECK_MSG(said().find("FREE EXHAUST RUNS 81 DEG, NOT 30") != std::string::npos, said());
+        const std::string faults = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
+        CHECK_MSG(faults.empty(), faults);
+        return 0;
+    }
+
     VIEW_TEST(testValvesEditStage, "valves.edit.stage")
     {
         EditRig rig;
@@ -1167,7 +1217,10 @@ namespace
         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
         CHECK_MSG(why.empty(), why);
-        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
+        funkgui::HeadlessHost host(watch, 0, 1.0f);
+        tee::test::GestureWatch::End end;
+        end.of(watch);
         frame.show(frame.find("valves"));
         host.tick(10);
         const int f = demo.doc.find("valve.inCentre");
@@ -1199,7 +1252,10 @@ namespace
         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
         CHECK_MSG(why.empty(), why);
-        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
+        funkgui::HeadlessHost host(watch, 0, 1.0f);
+        tee::test::GestureWatch::End end;
+        end.of(watch);
         frame.show(frame.find("valves"));
         host.tick(10);
         const tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));

@@ -946,12 +946,11 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
     // A peer that asks and never reads: the link's answers fill the socket until one cannot be written, and the worker
     // waits inside that write. What view() says then is what anyone reading it on an answer would see. Ended first,
     // nothing runs; answered first, the call that cannot be answered is still "running", every time.
-    // Two facts of the platform it rests on: (a) the socket's buffers fill (here after some 170 builds; on macOS, whose
-    // buffers are smaller, sooner); (b) a held write is seen directly: a call is counted (remember()) just before its
-    // answer is written, so a call counted whose answer has not all arrived a second later, with nothing more arriving,
-    // is a write the socket holds. The link gives up on a held write after 5 s (SO_SNDTIMEO, the peer dropped): the
-    // case reads view() 1 s into it. A false "held" needs the link's worker stalled for a second between counting a
-    // call and writing its answer.
+    // The socket's buffers fill (here after some 170 builds; on macOS, whose buffers are smaller, sooner). That a write is
+    // held is said by the link itself and by nothing else: it gives up on one after 5 s (SO_SNDTIMEO) and drops the peer,
+    // which it does to no peer whose answer is only late. So each call ends here either answered whole, however late, or
+    // with the peer dropped; and what view() said for most of the held write is the verdict (a call is counted a moment
+    // before it is ended, so it may be seen running at first: a look is not enough). (Before, 22 Dec: "held" was no byte more for 1.1 s, which a stall says too: M3's audit.)
     const LinkDir held("order");
     App app("mcp-order", held.path);
     std::string why;
@@ -995,30 +994,37 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
         const ssize_t n = recv(fd, peek.data(), peek.size(), MSG_PEEK | MSG_DONTWAIT);
         return n <= 0 ? std::uint64_t{0} : static_cast<std::uint64_t>(std::count(peek.begin(), peek.begin() + n, '\n'));
     };
-    bool stuck = false;
-    for (std::uint64_t id = 1; id <= 2000 && !stuck; ++id)
+    bool dropped = false;
+    long running = 0, ended = 0;   // the looks at the last call, counted and not answered
+    for (std::uint64_t id = 1; id <= 2000 && !dropped; ++id)
     {
         const std::string ask = "{\"id\":" + std::to_string(id) + ",\"method\":\"call\",\"params\":{\"name\":\"get_build\"}}\n";
         REQUIRE(wire::sendAll(fd, ask.data(), ask.size()));
-        // counted: within its job's 2 s (an untaken job is abandoned and answered)
-        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        // counted, then answered whole or dropped (a minute each: a hang, said as one)
+        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
         while (app.link.view().calls < id && std::chrono::steady_clock::now() < until)
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         REQUIRE(app.link.view().calls >= id);
-        // and its answer here whole, or held in the write
-        until = std::chrono::steady_clock::now() + std::chrono::seconds(1);
-        while (answered() < id && std::chrono::steady_clock::now() < until)
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        if (answered() < id)
+        until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+        bool whole = false;
+        running = ended = 0;
+        while (!whole && !dropped && std::chrono::steady_clock::now() < until)
         {
-            const int bytes = unread();
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            stuck = unread() == bytes;   // nothing more arriving: held
+            const McpLink::View v = app.link.view();
+            whole = answered() >= id;
+            dropped = !whole && v.connections == 0;
+            if (!whole)
+            {
+                ++(v.running ? running : ended);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
         }
+        REQUIRE((whole || dropped));
     }
     INFO("calls answered before the socket filled: " << app.link.view().calls << "; bytes unread: " << unread());
-    REQUIRE(stuck);   // the answers filled the socket
-    CHECK_FALSE(app.link.view().running);   // 1.1 s into a held write the link drops at 5 s
+    REQUIRE(dropped);   // the answers filled the socket: the link gave up on one
+    INFO("looks at the held call: " << running << " running, " << ended << " ended");
+    CHECK(ended > running);   // ended before it is answered: 5 s of looks
 }
 
 TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",

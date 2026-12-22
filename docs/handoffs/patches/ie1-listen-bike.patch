@@ -1,18 +1,21 @@
-From 3da78cfe781fe5888e0d121c3546e6b3c13fffb8 Mon Sep 17 00:00:00 2001
+From 9e5c0e48630296842858ec23c68b2de716a065d5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 19:51:39 +0000
+Date: Tue, 22 Dec 2026 21:22:48 +0000
 Subject: [PATCH] ui/views/listen: the listener's word takes a free place,
  whole on the plan
 
-On a motorcycle "LISTENER, DRIVER" lay over EXHAUST L (the reviewer's find; older
-than these patches), and at full throttle "LISTENER, ENGINE BAY" over the
+On a motorcycle "LISTENER, DRIVER" lay over EXHAUST L (VER-E's find, older than
+the overprints' mends), and at full throttle "LISTENER, ENGINE BAY" over the
 engine's name: with its right side taken the word went to the left unasked. It
-takes the nearest free place now. From the TRACKSIDE the plan's edge cut it to
-"LISTENER,", and cut a source's name: both take a place that is whole first.
+takes the nearest free place, with a line to its point when that is not beside
+it. The plan's edge cut it ("LISTENER,") and cut the sources' names: each takes
+a place that is whole. A source that had a label keeps one: where another's moves
+into its place it looks again (the first filing lost one so).
 
-Seen before and after in 2100 views: the six motorcycles, idling and at full
-throttle, every place, seven cameras, five sizes, the engine running: 64 with an
-overprint and 24 with no whole word, then none.
+Every word of 4200 views before and after, the engine running: six motorcycles
+and six cars and trucks, idling and at full throttle, every place, seven cameras,
+five sizes. 64 had an overprint, none has; every word that is gone was a cut one,
+and stands whole.
 
 Test: build.listen.bike, the real engine heard from each camera
 (tests/ui/build/EngineRig.h). No golden moves.
@@ -20,10 +23,10 @@ Test: build.listen.bike, the real engine heard from each camera
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/EngineRig.h          | 97 +++++++++++++++++++++++++++++
- tests/ui/build/ListenBikeTests.cpp  | 74 ++++++++++++++++++++++
- ui/views/listen/ListenWorkspace.cpp | 19 ++++--
- 3 files changed, 186 insertions(+), 4 deletions(-)
+ tests/ui/build/EngineRig.h          |  97 ++++++++++++++++++++++++++
+ tests/ui/build/ListenBikeTests.cpp  | 104 ++++++++++++++++++++++++++++
+ ui/views/listen/ListenWorkspace.cpp |  86 ++++++++++++++++++-----
+ 3 files changed, 268 insertions(+), 19 deletions(-)
  create mode 100644 tests/ui/build/EngineRig.h
  create mode 100644 tests/ui/build/ListenBikeTests.cpp
 
@@ -132,10 +135,10 @@ index 00000000..bd7034b6
 +}
 diff --git a/tests/ui/build/ListenBikeTests.cpp b/tests/ui/build/ListenBikeTests.cpp
 new file mode 100644
-index 00000000..e1deb55a
+index 00000000..ce878042
 --- /dev/null
 +++ b/tests/ui/build/ListenBikeTests.cpp
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,104 @@
 +// tests/ui/build/ListenBikeTests.cpp: LISTEN on a motorcycle, the real engine heard from each camera (VER-E's find,
 +// docs/handoffs/ver-e.md, section 8). A bike is short: its sources stand close by the rider, and the listener's own word lay
 +// over EXHAUST L from the DRIVER's place, and at full throttle over the engine's from the ENGINE BAY; from the TRACKSIDE in
@@ -144,19 +147,26 @@ index 00000000..e1deb55a
 +
 +#include "TextInk.h"
 +
++#include "views/listen/ListenWorkspace.h"
++
++#include <algorithm>
++#include <cmath>
++
 +namespace
 +{
 +    using namespace tee::test::build;
 +
 +    // Fails under: ListenWorkspace::drawPlan putting the listener's word on the other side without asking whether that is free;
-+    // leaving the word out; taking a place past the plan's edge.
++    // leaving the word out; taking a place past the plan's edge, or the farthest free one; a source's name cut by the plan's
++    // edge where a whole place is free, or lost to another's that moved into its place.
 +    BUILD_TEST(listenBike, "build.listen.bike")
 +    {
 +        PlayedEngine engine(rig);
 +        CHECK_MSG(engine.player != nullptr, engine.error);
 +        if (engine.player == nullptr)
 +            return 0;
-+        for (const char* const bike : { "bike-adventure-twin", "bike-cruiser" })
++        float farthest = 0.0f;
++        for (const char* const bike : { "bike-adventure-twin", "bike-cruiser", "bike-naked-twin" })
 +        {
 +            tee::Build build(rig.sim->fields());
 +            std::vector<std::string> notes;
@@ -178,7 +188,7 @@ index 00000000..e1deb55a
 +            {
 +                const char* const camera = heard[i];
 +                doc.set(model, i < 7 ? 1.0 : 0.0);
-+                doc.set(doc.find("sound.place"), i == 5 ? 3.0 : 0.0);   // (the TUNNEL)
++                doc.set(doc.find("sound.place"), i == 5 ? 3.0 : i == 0 ? 2.0 : 0.0);   // (the TUNNEL; the STREET, whose words crowd it)
 +                engine.player->controls().throttle = i == 3 ? 1.0f : 0.0f;
 +                host.tick(5);
 +                bool pressed = false;
@@ -191,7 +201,10 @@ index 00000000..e1deb55a
 +                CHECK_MSG(pressed, camera);
 +                host.moveTo(2.0f, 2.0f);
 +                CHECK(engine.follow(build, bike));
-+                engine.run(50);   // (the sources' levels settle: a silent one has no name)
++                engine.run(i == 0 || i == 3 || i == 7 ? 300 : 80);   // (the levels settle after a change of model or throttle)
++                host.tick(5);
++                TEE_DRAW(host);   // (the values this mode shows are asked for at its first picture, and read at the next run)
++                engine.run(5);
 +                for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1440, 900 } })
 +                {
 +                    host.resize(w, h);
@@ -200,41 +213,145 @@ index 00000000..e1deb55a
 +                    const std::string at = std::string(bike) + ", " + camera + ", " + std::to_string(w) + " wide: ";
 +                    const std::string why = tee::test::inkOverInk(list, frame.stageRect());
 +                    CHECK_MSG(why.empty(), at + why);
-+                    bool said = false;
++                    const funkgui::Point point = static_cast<const tee::ui::ListenWorkspace&>(frame.current()).listenerPx();
++                    bool said = false, named = false;
 +                    for (const tee::test::InkWord& word : tee::test::inkWords(list))
-+                        said = said || word.text == std::string("LISTENER, ") + camera;
++                    {
++                        // The longest source's name, the engine's joined with those that stand with it: there, and whole.
++                        if (word.text.find("TURBO") != std::string::npos)
++                        {
++                            named = true;
++                            CHECK_MSG(word.text.rfind("ENGINE, TURBO", 0) == 0 && word.text.ends_with("TANK"), at + "a source's name is cut to \"" + word.text + "\"");
++                        }
++                        if (word.text != std::string("LISTENER, ") + camera)
++                            continue;
++                        said = true;
++                        const float dx = std::max({ word.x0 - point.x, point.x - word.x1, 0.0f }), dy = std::max({ word.y0 - point.y, point.y - word.y1, 0.0f });
++                        farthest = std::max(farthest, std::hypot(dx, dy));
++                    }
 +                    CHECK_MSG(said, at + "the listener has no word");
++                    // (In one view, on two of them, no place by the engine's dot is free, nor was before the listener's word moved:
++                    // the crowd's quietest is a dot alone.)
++                    if (!(w == 1100 && i == 0 && std::string(bike) != "bike-naked-twin"))
++                        CHECK_MSG(named, at + "the engine has no name");
 +                }
 +            }
 +        }
++        // Its word is the nearest free place: by its point wherever it stands.
++        CHECK_MSG(farthest < 32.0f, "the listener's word is " + std::to_string(farthest) + " px from its point");
++        std::printf("  the listener's word at most %.0f px from its point\n", static_cast<double>(farthest));
 +        return 0;
 +    }
 +}
 diff --git a/ui/views/listen/ListenWorkspace.cpp b/ui/views/listen/ListenWorkspace.cpp
-index a8fea52a..886d571d 100644
+index a8fea52a..7537e8d4 100644
 --- a/ui/views/listen/ListenWorkspace.cpp
 +++ b/ui/views/listen/ListenWorkspace.cpp
-@@ -687,6 +687,8 @@ namespace tee::ui
+@@ -687,6 +687,22 @@ namespace tee::ui
                      return false;
              return true;
          };
 +        // Whether a label there is whole: the plan's edge cuts what goes past it.
 +        const auto whole = [&](const Rect& r) { return r.x >= plan_.x + 4.0f && r.right() <= plan_.right() - 4.0f; };
++        const auto good = [&](const Rect& r) { return free(r) && whole(r); };
++        // From a label to what it names, 0 where it touches it.
++        const auto off = [](const Rect& r, const Point& q) {
++            return std::hypot(std::max({ r.x - q.x, q.x - r.right(), 0.0f }), std::max({ r.y - q.y, q.y - r.bottom(), 0.0f }));
++        };
++        // The nearest good place to `q` for a label w by h, on the plan's own ground (under its title, over its scale); empty: none.
++        const auto nearest = [&](const Point& q, float w, float h) {
++            Rect best{};
++            for (float y = plan_.y + 26.0f; y + h < plan_.bottom() - 34.0f; y += 3.0f)
++                for (const float x : { q.x + 12.0f, q.x - 12.0f - w, q.x - 0.5f * w, plan_.x + 6.0f, plan_.right() - 6.0f - w })
++                    if (const Rect r{ x, y, w, h }; good(r) && (best.isEmpty() || off(r, q) < off(best, q)))
++                        best = r;
++            return best;
++        };
          for (int i = 0; i < kSources; ++i)
          {
              const Source& o = s.src[static_cast<std::size_t>(i)];
-@@ -769,8 +771,9 @@ namespace tee::ui
+@@ -729,6 +745,16 @@ namespace tee::ui
+                 }
+         }
+         // Sources at one place (within 15 cm) share a label: their names joined, the loudest's level.
++        struct Label
++        {
++            Point q;
++            float r, w;
++            std::string name, level;
++            bool known, said;   // `said`: it has a label (a silent source keeps its hollow dot and none until it sounds)
++            Col ink;
++            std::array<Rect, 10> tries;
++        };
++        std::vector<Label> labels;
+         std::array<bool, kSources> done{};
+         for (int i = 0; i < kSources; ++i)
+         {
+@@ -754,31 +780,47 @@ namespace tee::ui
+             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;
+             const bool known = std::isfinite(loudest) && loudest > -120.0;
+             const float r = known ? 3.0f + 8.0f * static_cast<float>(std::clamp((loudest + 60.0) / 60.0, 0.0, 1.0)) : 4.0f;
+-            if (known)
+-                c.disc(q.x, q.y, r, ink, 1.25f, p.ground);
+-            else
+-                c.disc(q.x, q.y, r, kClear, 1.25f, p.dim);
+-            // A silent source keeps its hollow dot and no label until it sounds (its place is the model's, said once).
+-            if (std::isfinite(loudest) && !known)
+-                continue;
+             const std::string lv = known ? fmt("%.0f dB", loudest) : std::string("-");
+             const float w = std::max(c.textWidth(name.c_str(), look::kCaps), c.textWidth(lv.c_str(), look::kUnit)) + 4.0f;
+             const float h = 26.0f;
+-            const Rect tries[] = { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
++            labels.push_back({ q, r, w, name, lv, known, known || !std::isfinite(loudest), ink,
++                               { { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
+                                    { q.x - w * 0.5f, q.y - r - 4.0f - h, w, h }, { q.x - w * 0.5f, q.y + r + 4.0f, w, h },
                                     { q.x + r + 4.0f, q.y + 8.0f, w, h }, { q.x - r - 4.0f - w, q.y + 8.0f, w, h },
                                     { q.x + r + 4.0f, q.y - 34.0f, w, h }, { q.x - r - 4.0f - w, q.y - 34.0f, w, h },
-                                    { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } };
-+            const bool any = std::any_of(std::begin(tries), std::end(tries), [&](const Rect& t) { return free(t) && whole(t); });
-             for (const Rect& t : tries)
+-                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } };
+-            for (const Rect& t : tries)
 -                if (free(t))
-+                if (free(t) && (whole(t) || !any))   // (cut, rather than not said)
++                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } } } });
++        }
++        // Which of them have room by their dots, each in the first free place, the plan's edge or not: these are said. The
++        // rest have none (the crowd's quietest, a dot alone).
++        std::vector<Rect> first(labels.size());
++        const std::size_t before = taken.size();
++        for (std::size_t i = 0; i < labels.size(); ++i)
++            for (const Rect& t : labels[i].tries)
++                if (labels[i].said && free(t))
                  {
-                     taken.push_back(t);
-                     c.segment(q.x, q.y, std::clamp(q.x, t.x, t.right()), std::clamp(q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f,
-@@ -787,9 +790,17 @@ namespace tee::ui
+-                    taken.push_back(t);
+-                    c.segment(q.x, q.y, std::clamp(q.x, t.x, t.right()), std::clamp(q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f,
+-                              p.dim);
+-                    c.text(name.c_str(), t.x + 2.0f, t.y, look::kCaps, known ? p.text : p.label);
+-                    c.text(lv.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, known ? p.value : p.dim);
++                    taken.push_back(first[i] = t);
+                     break;
+                 }
++        // Then each where it is whole: by its dot, else the nearest place on the plan, a line to it. One that moves may take
++        // another's place: that one looks again, and none is lost.
++        taken.resize(before);
++        for (std::size_t i = 0; i < labels.size(); ++i)
++        {
++            const Label& b = labels[i];
++            if (b.known)
++                c.disc(b.q.x, b.q.y, b.r, b.ink, 1.25f, p.ground);
++            else
++                c.disc(b.q.x, b.q.y, b.r, kClear, 1.25f, p.dim);
++            if (first[i].isEmpty())
++                continue;
++            const auto by = std::find_if(b.tries.begin(), b.tries.end(), good);
++            Rect t = by != b.tries.end() ? *by : nearest(b.q, b.w, 26.0f);
++            if (t.isEmpty())
++                t = first[i];
++            taken.push_back(t);
++            c.segment(b.q.x, b.q.y, std::clamp(b.q.x, t.x, t.right()), std::clamp(b.q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f, p.dim);
++            c.text(b.name.c_str(), t.x + 2.0f, t.y, look::kCaps, b.known ? p.text : p.label);
++            c.text(b.level.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, b.known ? p.value : p.dim);
+         }
+         // The listener: its point, its facing, the handle that turns it; in the accent (and its word).
+         const Point h = facingHandlePx();
+@@ -787,9 +829,15 @@ namespace tee::ui
          c.disc(l.x, l.y, 7.0f, p.selected, 2.0f, p.ground);
          const std::string who = std::string("LISTENER, ") + (s.model == 0 ? kViewWords[std::clamp(s.camera, 0, 4)]
                                                                            : kCameraWords[std::clamp(s.camera, 0, 7)]);
@@ -242,16 +359,14 @@ index a8fea52a..886d571d 100644
 -        const Rect alt{ l.x - 12.0f - lt.w, l.y + 6.0f, lt.w, 14.0f };
 -        const Rect& use = free(lt) ? lt : alt;
 +        // Beside its point, right or left; where the sources' words stand on both sides (a motorcycle's are close by), the
-+        // nearest free place on the plan, above or below, a line at a time. It is always said.
++        // nearest free place on the plan, with a line to it when that is not beside it. It is always said.
 +        const float lw = c.textWidth(who.c_str(), look::kCaps) + 4.0f;
 +        const Rect lt{ l.x + 12.0f, l.y + 6.0f, lw, 14.0f }, alt{ l.x - 12.0f - lw, l.y + 6.0f, lw, 14.0f };
-+        const auto good = [&](const Rect& r) { return free(r) && whole(r); };
-+        Rect use = good(lt) ? lt : alt;
-+        for (int line = 1; line <= 40 && !good(use); ++line)
-+            for (const float y : { l.y + 6.0f + 7.0f * static_cast<float>(line), l.y - 6.0f - 14.0f - 7.0f * static_cast<float>(line - 1) })
-+                for (const float x : { l.x + 12.0f, l.x - 12.0f - lw, l.x - 0.5f * lw })
-+                    if (const Rect r{ x, y, lw, 14.0f }; !good(use) && good(r) && r.y > plan_.y + 26.0f && r.bottom() < plan_.bottom() - 34.0f)
-+                        use = r;
++        Rect use = good(lt) ? lt : good(alt) ? alt : nearest(l, lw, 14.0f);
++        if (use.isEmpty())
++            use = whole(lt) ? lt : alt;
++        if (off(use, l) > 16.0f)
++            c.segment(l.x, l.y, std::clamp(l.x, use.x, use.right()), std::clamp(l.y, use.y, use.bottom()), 1.0f, p.selected);
          c.text(who.c_str(), use.x + 2.0f, use.y, look::kCaps, p.selected);
          // The driver's window: a handle on the car's side, down is open.
          if (!windows_.isEmpty())

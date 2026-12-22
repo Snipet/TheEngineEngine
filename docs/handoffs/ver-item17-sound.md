@@ -1,8 +1,8 @@
 # Item 17's pair and the sound guards: VER's independent measure (22 Dec)
 
 *Filed by the lead from VER's message of 19:52 UTC, 22 Dec: VER's session pushes nothing. The text is VER's as
-received, but for this note, which stands where its "Proposed path" line stood, and the interim in §6's last row,
-which is from VER's message of 20:24. §6's last row is VER's to send when its run ends.*
+received, but for this note, which stands where its "Proposed path" line stood, and §6's last row,
+which is VER's one-line replacement of 21:11, sent when its run had ended.*
 
 **Author:** VER, the verifier. **Asked by:** the lead, 18:41 UTC: the pickup's idle and the 2.0 CR's free-rev guard flip "by the pair alone".
 
@@ -146,7 +146,7 @@ The exhaust channels barely move: turbineIn ×1.4, turbineInTemp ×1.3, exhaust.
 
 - The per-sample idle CSV (2 s, 96,000 rows: flow, cylinder pressure, port pressure, angle, audio, speed) is byte-identical between base and the pair at Passes (`cmp`).
 - The rendered idle WAVs agree in every statistic in §2-§3.
-- `tee-validate` across all 40 validation files, base against Passes, `--simulator`: [filled in when the run ends; the interim at 20:24 UTC: 11 of 11 builds compared so far are byte-identical].
+- `tee-validate --simulator` across all 40 validation files, base against Passes: byte-identical, 40 of 40 (MEASURED, 22 Dec; the run ended shortly before 21:07 UTC).
 
 ## 7. Against N2's `docs/handoffs/n2-idle-surge.md` (MEASURED where marked)
 

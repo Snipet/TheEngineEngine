@@ -3,13 +3,13 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 20:16 UTC)
+## State (22 Dec, 21:17 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
-| `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. Alone on the tip of 17:16: **whole tier 860 of 860** (1389 s), **nightly 5 of 5**, no warning, lint ok (663 sources) |
-| `ie3-text-split.patch` (straight after the overprints; tests only, and `tests/ui/CMakeLists.txt`) | The overprints' case split: a quick one for each day, the whole sweep nightly (the lead's word, 18:41) | Filed, sha256 `0a51ca81aa7cd540b4b6aa81ba2f03372a75715f1aaaeef32db4d6bbb0222803`. Each of the mend's nine breaks fails the quick one |
+| `ie3-engine-overprints.patch` | No text over text: VER-G's T1, T6, T7, T8, T12, below | **ON THE BRANCH**, `8b0b37a8` (21:13, on the lead's word) |
+| `ie3-text-split.patch` | The overprints' case split: a quick one for each day, the whole sweep nightly (the lead's word, 18:41) | **ON THE BRANCH**, `918df76b` (21:13, on the lead's word) |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 | `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
@@ -22,14 +22,15 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-pilot-numbers.patch` | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8d4d2f97e5c413e1fcc42dce9660d107f79f2d9515daba949fe4987f6f998e29`. Whole tier with it: 894 of 894, below |
 | `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | Filed, sha256 `d2de1d82cdcefa604a705e8da167487ef67c96a3468e6ec3818a071a91b67c92`. The 433 quick `ui.` cases pass |
 | `ie3-text-cases.patch` (tests only) | VER-G's five breaks of the overprints' mends that failed no case | Filed, sha256 `ffea4920797516a1cb3895b22ca7350ea99b96aa5834c3d1bd6393836533e803`. Each fails now; both text cases pass; whole tier with it below |
-| `ie3-framedoc-cases.patch` (last; tests only) | VER-G's three breaks of the revision's wrapper that failed no case | Filed, sha256 `6056003869fc68f4ff7a211d20296ab1352ce9f8b5ba32c5b891a7a079b21d36`. Whole tier with it below |
+| `ie3-framedoc-cases.patch` (tests only) | VER-G's three breaks of the revision's wrapper that failed no case | Filed, sha256 `6056003869fc68f4ff7a211d20296ab1352ce9f8b5ba32c5b891a7a079b21d36`. Whole tier with it below |
+| `ie3-listen-case.patch` (last; tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Filed, sha256 `59c1f9004349d269b0083643709f5365e2ca00ff26913f33a7185d121f05d469`. Red without the glide, green with it |
 
 `ie3-pilot-overprint` and `ie3-pilot-numbers` are **refiled over the split** (they were `90ef8e8f` and `7dcbcaa8`): their test file's lines moved with it, no line of `ui/` differs.
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**Order** (plain `git am`; all 19 tried so, on the branch at 19:08, which has IE-1's twelve, IE-2's all and IE-C's pilot and band): `ie3-engine-overprints`, `ie3-text-split`; the pilot, the inks, the watch, the
-reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases, the wrapper's.
+**Order of what is left** (plain `git am`; all 17 tried so on `38e5304e`, the first push in it): the pilot, the inks, the watch, the
+reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases, the wrapper's; and after N1's glide, the listening case.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -44,6 +45,8 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | **The first push's two alone**, on `7264f083` | **874 of 874** (1131 s) | **6 of 6** |
 | **All 19, on `128f5a7c`**, before the simulator window | **934 of 934** (1150 s) | **6 of 6** |
 | The first 17 of the order, on the tip fetched at 18:45 | **901 of 901** (1426 s) | **6 of 6**, the whole text sweep among them |
+| All 19, on `56f5bc32`: the new simulator, before its bake | 970 of 971: `host.sim.bakes`, the shipped tables not yet baked (`EngineTest.cpp:1399`, five times). **No case and no golden of ENGINE's moved** | **6 of 6** |
+| All 19, on the baked tip | running; ENGINE's 33 quick cases pass, no golden of its moved | not yet |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -58,12 +61,21 @@ The five nightly cases are those named below. Lint ok on the whole order. No gol
 
 **Not run:** macOS, Windows, a real window, a person's hand.
 
-## Before you drag a bore, a stroke or a rod: it can stop the engine today
+## A bore, a stroke or a rod dragged with the engine running
 
-**That is the simulator's fault and not the pilot's.** It makes the running engine anew at every change of these three, and each time costs about a cycle's torque
-([v-drag-defects.md](v-drag-defects.md): on the 1.8 L at idle, a rod's length dragged for one second in the panel stopped it; half a second is the edge). The pilot sends the size as the hand
-moves, so the same happens from the drawing. Start the engine again after it; the size is kept. N1's change in place ([n1-geometry-in-place.md](n1-geometry-in-place.md)) cures it and needs nothing here.
-Compression has no such fault. A single step, a typed number or one press of an arrow, gives a stumble and no stop (V's ten engines, the bore changed once by about 3 %).
+**It stopped the engine until 22 Dec 20:17; it does not now.** N1's change in place is on the branch. MEASURED in the application on the pilot's drawing, `twin-cam-roadster-18` idling, each dragged in half a second:
+
+| | Before (`128f5a7c`'s simulator) | Since (`56f5bc32`) |
+|---|---|---|
+| No hand | 838 to 862 rpm | 838 to 862 |
+| Rod, 133 to 170 mm | **stopped at 5.75 s** | 839 to 862 |
+| Bore | 680 to 1185 | 828 to 862 |
+| Stroke | 671 to 1192 | 841 to 862 |
+
+**It clicked instead**, and a person met it in today's row too: a bore made some 6 % larger or more, by any road, gave a sample near full scale half a second later (0.49 to 0.62 on four builds). The cause is a line of `sizesInPlace`: the tailpipe's diameter set in one step. N1's `n1-pipes-glide` lets the pipes glide. **Until it lands, the click is on the branch.**
+
+**Listened to** (`ie3-listen-case`, `ui.build.enginenightly.listen`, 38 s): the simulator plays in the test, with no sound device. Bore, stroke, rod and compression dragged by the pointer, and the bore written at once, on the roadster and `first.json`; every sample of five seconds against the same engine left alone.
+A tick is a step between two samples over three times the idle's own, or, in an idle as smooth as `first.json`'s, over a tenth of its loudest sample. Without the glide the steps are 0.09 to 0.44 and six of the ten fail; with it 0.0030 at the most. The bound was moved once, from three times alone, when `first.json` asked for less than can be heard: 0.0015 is left there, at the instant of the sizes.
 
 ## In the application: the compression dragged for ten seconds, the engine idling
 

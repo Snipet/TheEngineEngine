@@ -152,7 +152,9 @@ if(TARGET tee_ui_build)
   # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
   # (build.tune: TUNE's rows, T1 (a), some 17 s, default tier. build.tunenightly: T1 (b), each of TUNE's shown rows
   # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
-  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly")
+  # (build.enginenightly: ENGINE's text looked at over every shipped build; build.engine has the quick case. IE-3's, the
+  # lead's ruling of 22 Dec 18:41.)
+  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly")
   set(_tee_build_except "")
   foreach(_g IN LISTS TEE_BUILD_GROUPS)
     set(_has FALSE)
@@ -164,15 +166,16 @@ if(TARGET tee_ui_build)
     if(_has)
       list(APPEND _tee_build_except --except "${_g}.")
       add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
-      if(_g STREQUAL "build.tunenightly")
+      if(_g MATCHES "nightly$")
         set_tests_properties(ui.${_g} PROPERTIES LABELS nightly)
       endif()
     endif()
   endforeach()
   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
-  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own:
+  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
+  # ENGINE's likewise:
   # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly.)
+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)

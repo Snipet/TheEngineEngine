@@ -897,3 +897,203 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // Words of the cam editor that a build puts at one place stand apart (the reviewer's findings, docs/handoffs/ver-g.md
+    // section 10, T2 and T13): both phasers' while the oil is cold, on the smallest stage; the lobes' names with a free
+    // intake whose middle stands by the exhaust's. On today's stage and the pilot's. By whole letters, in the two cams' inks.
+    VIEW_TEST(testValvesWordsApart, "valves.wordsapart")
+    {
+        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+        const auto packed = [](funkgui::Col c) {
+            return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+        };
+        const auto over = [&](StageRig& rig) {
+            const funkgui::Rect editor = tee::ui::valvesPanels(*rig.ws).front();
+            std::vector<funkgui::Prim> cold, hot;
+            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                if (static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && editor.contains({ g.x0, g.y0 }))
+                {
+                    if (g.c0 == packed(p.cold))
+                        cold.push_back(g);
+                    if (g.c0 == packed(p.hot))
+                        hot.push_back(g);
+                }
+            CHECK(cold.size() > 5 && hot.size() > 6);
+            int n = 0;
+            constexpr float kPad = 1.5f;   // a glyph's quad past its ink
+            for (const funkgui::Prim& a : cold)
+                for (const funkgui::Prim& b : hot)
+                    n += a.x0 + kPad < b.x1 - kPad && b.x0 + kPad < a.x1 - kPad && a.y0 + kPad < b.y1 - kPad && b.y0 + kPad < a.y1 - kPad;
+            return n;
+        };
+        // letters in `ink`, along the plot's top, that a rounded shape lies on (the bands, the rings and discs on them)
+        const auto underRound = [&](StageRig& rig, funkgui::Col ink) {
+            const funkgui::Rect editor = tee::ui::valvesPanels(*rig.ws).front();
+            const auto& prims = TEE_DRAW(*rig.host).prims;
+            int n = 0;
+            for (const funkgui::Prim& a : prims)
+                if (static_cast<int>(a.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && a.c0 == packed(ink) && editor.contains({ a.x0, a.y0 }))
+                    for (const funkgui::Prim& b : prims)
+                        n += static_cast<int>(b.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && b.x1 - b.x0 < 120.0f && b.y1 - b.y0 < 20.0f && editor.contains({ b.x0, b.y0 })
+                             && b.y0 < editor.y + 110.0f && a.x0 + 2.0f < b.x1 - 2.0f && b.x0 + 2.0f < a.x1 - 2.0f && a.y0 + 2.0f < b.y1 - 2.0f && b.y0 + 2.0f < a.y1 - 2.0f;
+            return n;
+        };
+        for (const tee::ui::WorkspaceFactory make : { tee::ui::makeValvesWorkspace, tee::ui::makeValvesPilotWorkspace })
+            for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
+            {
+                const std::string at = std::string(make == tee::ui::makeValvesWorkspace ? "today's" : "the pilot's") + (size == FrameSize::smallest ? ", small" : ", large");
+                {
+                    StageRig rig(make, size, 1.0f);
+                    rig.demo.doc.set(rig.demo.doc.find("valve.inPhaseRange"), 50.0);
+                    rig.demo.doc.set(rig.demo.doc.find("valve.exPhaseRange"), 40.0);
+                    for (const double waiting : { 4.0, 3.0, 0.0 })   // slowed by cold oil; parked with no pressure; neither
+                    {
+                        rig.demo.engine.set("valve.waiting", waiting);
+                        rig.demo.engine.set("engine.oilTemperature", 288.0);
+                        rig.demo.ctx.live.reset();
+                        rig.host->tick(5);
+                        CHECK_MSG(over(rig) == 0, at + ", waiting " + std::to_string(waiting) + ": " + std::to_string(over(rig)) + " letters over others");
+                        // nor under the other phaser's band or its rings: every letter of both lines is there to read
+                        for (const funkgui::Col ink : { p.cold, p.hot })
+                            CHECK_MSG(underRound(rig, ink) == 0, at + ", waiting " + std::to_string(waiting) + ": " + std::to_string(underRound(rig, ink)) + " letters under a band");
+                        // each on its band's line, whatever it waits for (shorter words there where the long ones do not fit)
+                        const auto top = [&](funkgui::Col ink) {
+                            const funkgui::Rect editor = tee::ui::valvesPanels(*rig.ws).front();
+                            float y = 1e9f;
+                            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                                if (static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == packed(ink) && editor.contains({ g.x0, g.y0 }))
+                                    y = std::min(y, g.y0);
+                            return y;
+                        };
+                        CHECK_MSG(std::fabs(top(p.cold) - top(p.hot)) < 2.0f, at + ", waiting " + std::to_string(waiting) + ": lines at " + std::to_string(top(p.cold)) + " and " + std::to_string(top(p.hot)));
+                        if (waiting == 4.0)
+                            picture(std::string("valves.wordsapart.oil") + (make == tee::ui::makeValvesWorkspace ? "" : ".pilot") + (size == FrameSize::smallest ? ".small" : ".large"), *rig.host);
+                    }
+                }
+                {
+                    StageRig rig(make, size, 1.0f);
+                    rig.demo.doc.set(rig.demo.doc.find("valve.inKind"), 1.0);
+                    for (const double open : { 120.0, 110.0, 130.0, 126.0 })   // its middle on the exhaust's, before it and after
+                    {
+                        rig.demo.doc.set(rig.demo.doc.find("valve.freeInOpen"), open);
+                        rig.demo.doc.set(rig.demo.doc.find("valve.freeInClose"), open + 240.0);
+                        rig.host->tick(5);
+                        CHECK_MSG(over(rig) == 0, at + ", a free intake from " + std::to_string(open) + ": " + std::to_string(over(rig)) + " letters over others");
+                    }
+                    picture(std::string("valves.wordsapart.names") + (make == tee::ui::makeValvesWorkspace ? "" : ".pilot") + (size == FrameSize::smallest ? ".small" : ".large"), *rig.host);
+                }
+            }
+        return 0;
+    }
+}
+
+namespace
+{
+    // The same words by their letters (the reviewer's breaks of the mend): what each phaser waits for, by its own name, short
+    // where the long line does not fit and whole where it does; a lobe's name one line lower, no more, and clear of the other.
+    VIEW_TEST(testValvesWordsWhich, "valves.wordsapart.which")
+    {
+        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+        struct Line
+        {
+            int n = 0;
+            float y = 1e9f, left = 1e9f, right = -1e9f;
+        };
+        // the uppermost line of the cam editor's letters in an ink
+        const auto top = [&](StageRig& rig, funkgui::Col c) {
+            const uint32_t ink = static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+            const funkgui::Rect editor = tee::ui::valvesPanels(*rig.ws).front();
+            std::vector<funkgui::Prim> all;
+            Line l;
+            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                if (static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == ink && editor.contains({ g.x0, g.y0 }))
+                {
+                    all.push_back(g);
+                    l.y = std::min(l.y, g.y0);
+                }
+            for (const funkgui::Prim& g : all)
+                if (g.y0 < l.y + 5.0f)
+                {
+                    ++l.n;
+                    l.left = std::min(l.left, g.x0 + 1.5f);
+                    l.right = std::max(l.right, g.x1 - 1.5f);
+                }
+            return l;
+        };
+        const auto letters = [](const std::string& t) { return static_cast<int>(std::count_if(t.begin(), t.end(), [](char c) { return c != ' '; })); };
+        for (const tee::ui::WorkspaceFactory make : { tee::ui::makeValvesWorkspace, tee::ui::makeValvesPilotWorkspace })
+        {
+            const std::string at = make == tee::ui::makeValvesWorkspace ? "today's: " : "the pilot's: ";
+            for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
+            {
+                StageRig rig(make, size, 1.0f);
+                rig.demo.doc.set(rig.demo.doc.find("valve.inPhaseRange"), 50.0);
+                rig.demo.doc.set(rig.demo.doc.find("valve.exPhaseRange"), 40.0);
+                const auto words = [&](double waiting, const std::string& in, const std::string& ex) {
+                    rig.demo.engine.set("valve.waiting", waiting);
+                    rig.demo.ctx.live.reset();
+                    rig.host->tick(5);
+                    const Line cold = top(rig, p.cold), hot = top(rig, p.hot);
+                    CHECK_MSG(cold.n == letters(in), at + in + ": " + std::to_string(cold.n) + " letters");
+                    CHECK_MSG(hot.n == letters(ex), at + ex + ": " + std::to_string(hot.n) + " letters");
+                    CHECK_MSG(cold.left > hot.right, at + "the exhaust's words are not at the left of the intake's");
+                };
+                if (size == FrameSize::smallest)
+                {
+                    words(4.0, "INTAKE: COLD OIL", "EXHAUST: COLD OIL");
+                    words(3.0, "INTAKE: NO OIL PRESSURE", "EXHAUST: NO OIL PRESSURE");
+                }
+                else
+                    words(4.0, "INTAKE PHASER SLOWED: COLD OIL", "EXHAUST PHASER SLOWED: COLD OIL");
+                words(0.0, "INTAKE PHASER 50 DEG", "EXHAUST PHASER 40 DEG");
+            }
+            {
+                // a late intake with a long range: no room at its right even for the short words, and the exhaust's band where
+                // they stand at its left: a line under the band
+                StageRig rig(make, FrameSize::smallest, 1.0f);
+                for (const auto& [path, v] : { std::pair{ "valve.inPhaseRange", 80.0 }, { "valve.exPhaseRange", 60.0 }, { "valve.inCentre", 160.0 } })
+                    rig.demo.doc.set(rig.demo.doc.find(path), v);
+                rig.demo.engine.set("valve.waiting", 3.0);
+                rig.demo.ctx.live.reset();
+                rig.host->tick(5);
+                const Line cold = top(rig, p.cold), hot = top(rig, p.hot);
+                CHECK_MSG(cold.n == letters("INTAKE: NO OIL PRESSURE") && hot.n == letters("EXHAUST: NO OIL PRESSURE"), at + std::to_string(cold.n) + ", " + std::to_string(hot.n));
+                CHECK_MSG(cold.y > hot.y + 10.0f && cold.y < hot.y + 20.0f, at + "the intake's words " + std::to_string(cold.y - hot.y) + " px under the exhaust's band");
+            }
+            // two lobes' names, the free intake's middle carried past the exhaust's: on one line with clear space between, or
+            // the one a line under the other
+            StageRig rig(make, FrameSize::smallest, 1.0f);
+            for (const char* path : { "valve.inPhaseRange", "valve.exPhaseRange", "valve.stages" })
+                rig.demo.doc.set(rig.demo.doc.find(path), 0.0);
+            rig.demo.engine.set("valve.inPhase", 0.0);
+            rig.demo.ctx.live.reset();
+            rig.demo.doc.set(rig.demo.doc.find("valve.inKind"), 1.0);
+            rig.demo.doc.set(rig.demo.doc.find("valve.inLift"), rig.demo.doc.get(rig.demo.doc.find("valve.exLift")));   // peaks of one height
+            int under = 0, beside = 0;
+            for (double open = 20.0; open <= 230.0; open += 3.0)
+            {
+                rig.demo.doc.set(rig.demo.doc.find("valve.freeInOpen"), open);
+                rig.demo.doc.set(rig.demo.doc.find("valve.freeInClose"), open + 240.0);
+                rig.host->tick(5);
+                const Line cold = top(rig, p.cold), hot = top(rig, p.hot);
+                const float gap = std::max(cold.left - hot.right, hot.left - cold.right), lower = cold.y - hot.y;
+                const std::string where = at + "opened at " + std::to_string(open) + ": " + std::to_string(gap) + " px apart, " + std::to_string(lower) + " px lower";
+                CHECK_MSG(cold.n == letters("INTAKE") && hot.n == letters("EXHAUST"), where);
+                if (std::fabs(lower) < 2.0f)
+                {
+                    ++beside;
+                    CHECK_MSG(gap >= 3.0f, where);
+                }
+                else
+                {
+                    ++under;
+                    CHECK_MSG(lower > 10.0f && lower < 16.0f, where);
+                }
+            }
+            CHECK_MSG(under > 5 && beside > 5, at + std::to_string(under) + " under, " + std::to_string(beside) + " beside: the case shows nothing");
+        }
+        return 0;
+    }
+}

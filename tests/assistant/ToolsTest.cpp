@@ -421,55 +421,88 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
 
 TEST_CASE("assistant: a batch waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
 {
-    // The tool's clock real time, as the app's, and the gesture's limit short: on the rig's frame clock the 5 s ran on
-    // frames while the inbox's wait ran on real time, so a slow runner timed the call out in place of the gesture's
-    // own refusal (the engine's case, run 46334462546; the lead's ruling of 30 Nov).
+    // The gesture's clock is the case's own, stepped once the job has looked (as the load's case below); its ticket's real
+    // time is minutes, so that a slow runner never times the call out in place of the gesture's own refusal (the engine's
+    // case, run 46334462546; the lead's ruling of 30 Nov).
     Limits limits;
     limits.gestureSeconds = 3.0;
-    Rig rig("gesture", limits, [] { return realSeconds(); });
+    limits.jobSeconds = 300.0;
+    double t = 100.0;   // the frame's thread's, as the looks
+    int looks = 0;
+    Rig rig("gesture", limits, [&] {
+        ++looks;
+        return t;
+    });
+    // what its ticket is given, since minutes here would hide it (VER-F, 22 Dec): the gesture's wait and a job's, so that
+    // its own refusal comes first
+    std::atomic<double> given{0.0};
+    rig.jobGiven = [&](double seconds) { given = seconds; };
     const auto fields = rig.settable(2);
     REQUIRE(fields.size() == 2);
     const FieldInfo& held = *fields[0].first;
     const FieldInfo& asked = *fields[1].first;
-    // the owner holds a knob: a gesture open on the frame's thread
-    rig.build().beginGesture();
-    rig.build().set(held.path, fields[0].second);
-    const double heldValue = rig.build().get(held.path);
-    auto pending = std::async(std::launch::async, [&] {
-        return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
-    });
-    const double from = realSeconds();
-    while (realSeconds() - from < 0.5)   // held half a second of the gesture's 3: the batch still waits
+    const json change = {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}};
+    std::atomic<bool> stop{false};
+    struct Stop   // a check that ends the case ends the call too
     {
-        rig.frame();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        std::atomic<bool>& stop;
+        ~Stop() { stop = true; }
+    };
+    const auto ready = [](std::future<Result>& f) { return f.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
+    const auto until = [&](const auto& done) {   // (half a minute: a hang, said as one)
+        for (const double from = realSeconds(); !done() && realSeconds() - from < 30.0;)
+        {
+            rig.frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        REQUIRE(done());
+    };
+    const auto lookedAgain = [&] {
+        const int had = looks;
+        until([&] { return looks >= had + 2; });
+    };
+    {
+        // the owner holds a knob: a gesture open on the frame's thread
+        rig.build().beginGesture();
+        rig.build().set(held.path, fields[0].second);
+        const double heldValue = rig.build().get(held.path);
+        auto pending = std::async(std::launch::async, [&] { return rig.tools->call("set_fields", change, &stop); });
+        const Stop end{stop};
+        lookedAgain();
+        t += 2.9;   // of the gesture's 3: the batch still waits
+        lookedAgain();
+        CHECK_FALSE(ready(pending));
+        CHECK(rig.build().get(asked.path) != fields[1].second);
+        rig.build().endGesture();                       // the knob let go: its own step
+        const std::uint64_t knob = rig.build().undoStep();
+        until([&] { return ready(pending); });
+        const Result r = pending.get();
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        CHECK(given.load() == limits.gestureSeconds + limits.jobSeconds);
+        CHECK(r.value["undoStep"].get<std::uint64_t>() != knob);
+        // undo the assistant's step: the knob's change stays
+        REQUIRE(rig.build().undo());
+        CHECK(rig.build().get(held.path) == heldValue);
+        CHECK(rig.build().undoStep() == knob);
     }
-    CHECK(pending.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready);
-    CHECK(rig.build().get(asked.path) != fields[1].second);
-    rig.build().endGesture();                       // the knob let go: its own step
-    const std::uint64_t knob = rig.build().undoStep();
-    while (pending.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
-        rig.frame();
-    const Result r = pending.get();
-    INFO(r.text());
-    REQUIRE_FALSE(r.isError);
-    CHECK(r.value["undoStep"].get<std::uint64_t>() != knob);
-    // undo the assistant's step: the knob's change stays
-    REQUIRE(rig.build().undo());
-    CHECK(rig.build().get(held.path) == heldValue);
-    CHECK(rig.build().undoStep() == knob);
-
-    // held for longer than the batch waits: refused, nothing changed
-    rig.build().beginGesture();
-    const double stored = rig.build().get(asked.path);
-    const Result late = rig.whileFrames([&] {
-        return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
-    });
-    rig.build().endGesture();
-    INFO(late.text());
-    CHECK(late.isError);
-    CHECK(late.text().find("a control is being moved") != std::string::npos);   // its own refusal, not a timeout
-    CHECK(rig.build().get(asked.path) == stored);
+    stop = false;
+    {
+        // held for longer than the batch waits: refused, nothing changed
+        rig.build().beginGesture();
+        const double stored = rig.build().get(asked.path);
+        auto pending = std::async(std::launch::async, [&] { return rig.tools->call("set_fields", change, &stop); });
+        const Stop end{stop};
+        lookedAgain();
+        t += 3.1;
+        until([&] { return ready(pending); });
+        const Result late = pending.get();
+        rig.build().endGesture();
+        INFO(late.text());
+        CHECK(late.isError);
+        CHECK(late.text().find("a control is being moved") != std::string::npos);   // its own refusal, not a timeout
+        CHECK(rig.build().get(asked.path) == stored);
+    }
 }
 
 // A load waits as a batch does (H2, 22 Dec: it went through, and joined the hand's gesture). The gesture's clock is the
@@ -734,8 +767,6 @@ void everyToolEndsInRealTime(Frames frames)
             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                 || c.name == "engine")
                 CHECK(r.isError);
-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
-                CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
         wake.end();
         rig.othersBusy = false;
@@ -755,8 +786,6 @@ void everyToolEndsInRealTime(Frames frames)
             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                 || c.name == "engine")
                 CHECK(r.isError);
-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
-                CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
         idle.end();
         rig.othersBusy = false;
@@ -781,6 +810,31 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
           "[assistant][sharedsim]")
 {
     everyToolEndsInRealTime(Frames::Occluded);
+}
+
+// The held control's own words, with the frame's clock still (X-064): the gesture's limit runs on real time, and the job's
+// wait outlasts it by half a minute, so that a frame put off does not time the call out first (in the cases above it had 1 s).
+TEST_CASE("assistant: a held control is refused in its own words while the frame's clock stands still", "[assistant][sharedsim]")
+{
+    Limits l;
+    l.jobSeconds = 30.0;
+    l.gestureSeconds = 0.6;
+    Rig rig("held-words", l, [] { return realSeconds(); });
+    const auto fields = rig.settable(1);
+    const json change = {{"changes", {{{"path", shortPath(*fields[0].first)}, {"value", fields[0].second}}}}};
+    const double frozen = rig.clock.load();
+    rig.build().beginGesture();
+    Result r;
+    {
+        Beside wake([&] { rig.inbox.drain(); }, std::chrono::milliseconds(75));   // what the wake does: no frame counted
+        r = rig.tools->call("set_fields", change);
+        wake.end();
+    }
+    rig.build().endGesture();
+    INFO(r.text());
+    CHECK(r.isError);
+    CHECK(r.text().find("a control is being moved") != std::string::npos);
+    CHECK(rig.clock.load() == frozen);
 }
 
 TEST_CASE("assistant: a dyno run stopped at its limit says what to do", "[assistant][sharedsim]")
@@ -1794,30 +1848,68 @@ TEST_CASE("assistant: a number outside its schema's range is refused, not clampe
 TEST_CASE("assistant: get_status' wait ends at the app's own limit, and counts from the call, not from the frame's first look",
           "[assistant][sharedsim]")
 {
+    // The clock is the case's own, stepped by hand (before, 22 Dec: it slept 2.5 s of a 3 s ticket)
     Limits limits;
     limits.settleSeconds = 1.0;
-    Rig rig("settle-limit", limits, [] { return realSeconds(); }, {}, [] { return std::string("the bake (Baking)"); });
+    limits.jobSeconds = 300.0;
+    std::atomic<double> t{100.0};
+    int looks = 0;   // the frame's thread's
+    Rig rig("settle-limit", limits, [&] { return t.load(); }, {}, [&] {
+        ++looks;
+        return std::string("the bake (Baking)");
+    });
+    std::atomic<double> given{0.0};   // what its ticket is given (VER-F, 22 Dec): the wait asked, at most the limit, and a job's
+    rig.jobGiven = [&](double seconds) { given = seconds; };
+    std::atomic<bool> stop{false};
+    struct Stop
     {
-        // asked for 10 s, the app's limit is 1 s: answered at about 1 s, still waiting
-        const auto t0 = std::chrono::steady_clock::now();
-        const Result r = rig.call("get_status", {{"wait_seconds", 10}});
-        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::atomic<bool>& stop;
+        ~Stop() { stop = true; }
+    };
+    const auto ready = [](std::future<Result>& f) { return f.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
+    const auto until = [&](const auto& done) {   // (half a minute: a hang, said as one)
+        for (const double from = realSeconds(); !done() && realSeconds() - from < 30.0;)
+        {
+            rig.frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        REQUIRE(done());
+    };
+    {
+        // asked for 10 s, the app's limit is 1 s: answered past 1 s, still waiting
+        auto f = std::async(std::launch::async, [&] { return rig.tools->call("get_status", {{"wait_seconds", 10}}, &stop); });
+        const Stop end{stop};
+        until([&] { return looks >= 1; });
+        t = t + 0.9;
+        const int had = looks;
+        until([&] { return looks >= had + 2; });
+        CHECK_FALSE(ready(f));
+        t = t + 0.2;
+        until([&] { return ready(f); });
+        const Result r = f.get();
         INFO(r.text());
         REQUIRE_FALSE(r.isError);
         CHECK(r.value["settled"] == false);
-        CHECK(took < 1.0 + Limits{}.jobSeconds + 2.0);   // its 1 s, a job's wait, and room for a slow runner
+        CHECK(r.value["waited"] == 1.1);
+        CHECK(given.load() == limits.settleSeconds + limits.jobSeconds);
     }
+    stop = false;
     {
-        // the frame takes the job 2.5 s late (over a job's 2 s): the wait has run from the call, and it answers
-        Result r;
-        auto f = std::async(std::launch::async, [&] { return rig.tools->call("get_status", {{"wait_seconds", 1}}); });
-        std::this_thread::sleep_for(std::chrono::milliseconds(2500));
-        while (f.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
-            rig.frame();
-        r = f.get();
+        // the frame takes the job 2.5 s late: the wait has run from the call, and its first look answers it
+        looks = 0;
+        auto f = std::async(std::launch::async, [&] { return rig.tools->call("get_status", {{"wait_seconds", 1}}, &stop); });
+        const Stop end{stop};
+        for (const double from = realSeconds(); rig.inbox.waiting() == 0 && realSeconds() - from < 30.0;)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        REQUIRE(rig.inbox.waiting() == 1);
+        t = t + 2.5;
+        CHECK(given.load() == 1.0 + limits.jobSeconds);
+        until([&] { return ready(f); });
+        const Result r = f.get();
         INFO(r.text());
         CHECK_FALSE(r.isError);
-        CHECK(r.value["waited"].get<double>() >= 2.4);
+        CHECK(r.value["waited"] == 2.5);
+        CHECK(looks == 1);
     }
 }
 

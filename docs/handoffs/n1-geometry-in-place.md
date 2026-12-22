@@ -584,7 +584,10 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
   land, so the cap fired. Without that resize: 0.037 on `7888cc8c` and 0.040 on `266e96c8`. Without the
   throttle/plenum resize, or without `massesInPlace`: 0.616, unchanged. IE-3, one line at a time: the tail's
   diameter carries most of it (0.090 with that line alone out).
-  - A smaller bore never moves them, because the scale is floored at 1.
+  - **A smaller bore: corrected by VER-G.** "A smaller bore never moves them" holds only at scale 1 (first, the
+    roadster). On an engine bigger than its layout's, above the floor, a smaller bore steps them too and clicks (VER-G's
+    second-difference meter: the big block 0.108 → 0.093 ×374, the V10 0.0845 → 0.0695 ×75). The glide cures those
+    (×4.5 and ×4.4), and a nightly case writes the big block's bore down.
   - The old simulator made the same change under the remake's fade, which hid it.
 - **The mend:** `sizesInPlace` sets the targets, and `pipesGlide()` glides both diameters there at the dials' rate each
   control step, landing exactly. The builder network's landing rebuild (with `tUse[0]` kept, (11)) waits until the
@@ -604,11 +607,33 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 - **A finding of its own, not mended:** the layout stream's remakes (under the fade, not this path) read 0.109 against
   0.032 before, on the head and with the mend alike. That case prints its listener rather than bounding it. Whether
   the old simulator did the same is not measured.
+- **Ruled low, the next window's (VER, 22 Dec): the V10's zipper.**
+  - **What:** with the glide, one bore write on `v10-52` leaves 7.35× in the high band (VER's measure: the first
+    difference's energy in 10 ms frames) for some tens of milliseconds, with no rise in the peak.
+  - **Cause:** the 80 ms glide sets the ducts again every 16 samples, so each re-set is a small step in a pipe's size.
+  - **Next:** a per-sample or slower change of the ducts' sizes, with VER's high-band measure as its case. The click
+    case now also prints the largest sample-to-sample step, before and after (see the case's output).
+- **Left on the mend (VER-G, a measure, not a verdict):** first.json at idle, the bore 0.0825 → 0.0975 in one write
+  reads ×56 on the second difference (×14 by hand), and the stroke 0.0928 → 0.1078 reads ×27. It is small in level on a
+  very smooth idle, so the peak listener may pass it. Whether a person hears it is not known. Open, with the V10's
+  zipper: both are the glide's re-sets every 16 samples, or another size still made in one step (my reading, not
+  separated).
 - **Not done here:** the throttle's area and the plenum stay one-step. On the roadster they do not click. The 29-build
   table (bore ±5/10/20 %, stroke −10/+10/+20 %, head against mend) answers it for the rest, and follows.
-- **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095` (sim `c1029b6e`, tests `9e6a84d0`),
-  sha256 `ca84c5c35eb2737a287de1d161583004588f75b89308bc1ddffe9ea477d4bec1`. It is under `sim/`, so every bake key
-  moves.
+- **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095`. It is under `sim/`, so every bake
+  key moves.
+  - **First filing** (sha256 `ca84c5c3…`, sim `c1029b6e`): **withdrawn, on VER's read.** `configure` set the targets
+    before its own scaling, so every engine bigger than its layout's glided its pipes down to the layout's own at rest,
+    with no write:
+    - the 6.7 L diesel's 86.08 mm → 60.00, its output at rest 0.0016 → 0.0053;
+    - the big-bore V8's 69.92 → 64.00;
+    - the census caught it too: 84 of the 302 builds it reached moved.
+
+    I had predicted 0 of 306 and was wrong. The roadster, at scale 1, could not show it, and none of my cases ran an
+    engine bigger than its layout's at rest.
+  - **Refiled:** the targets are set after the scaling, and a case holds the 6.7 L diesel's pipes at rest to the bit
+    (it fails on the first filing, passes refiled). sha256
+    `3dc0b05ba874dae2bd45db253483d70e533ffb72e71bf0666b07cf5f3fea390d`, sim `e206eb4d`, tests `05fd091c`.
 
 ## (6) Order
 
