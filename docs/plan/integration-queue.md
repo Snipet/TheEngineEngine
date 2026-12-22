@@ -3093,6 +3093,66 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 13:05 UTC (the lead, by `date -u`). EVERY OTHER CODE PUSH IS HELD until C's three are in (its fresh tier on the
+merged tip has been running since 12:47); then H2's two; then IE-X's three for today's exhaust (all GO). `main` =
+8ea7ca74.**
+
+- **CI.** P's 76ce2081 is green on three platforms: Linux 767 (lint's rule 13 in it, the window step 17 of 17),
+  Windows 757, macOS 766 (the steward's reads). Its long run still waits: **the scheduled run's long run has held
+  the group since 11:15:16 and is still in progress at 13:02** (the baked tip's took 81 minutes); watched, not
+  touched.
+- **THE LEAD'S APPLICATION TREE WORKS HERE** (the gap of 12:42): `build-ci` (`TEE_BUILD_APP=ON`, release, tests on,
+  tools off) built on the branch's tip with the exhaust's and the redline's patches: exit 0; **the seventeen
+  window tests under `scripts/xvfb-run.sh`: 17 of 17, 171 s.** A patch that touches `app/Main.cpp`,
+  `app/WindowCommands.cpp`, `app/InputProbe.cpp` or `WindowPostTest.cpp` gets this run from the lead before its
+  word. IE-1's own: the seven with `app::frameParts` build there and the window tests pass, 17 of 17 (none of
+  them drags with Shift held: the rule is proved through the shared wiring and `KeysTypingTest`, not in a running
+  window; that waits for way B).
+- **VERDICTS since the last entry.** VER-F: `iex-custom-engine` GO (770 of 770; 300 of 300 four-strokes agree
+  with the running simulator by its own probe; MEDIUM: eight of its breaks fail no test: `bike-cruiser` and `w12`
+  asked for in `ui.exhaust.custom`, a tests-only patch `iex-custom-cases`); `iex-crossover-turbo` GO and
+  `iex-title-by-firing` GO (one stack: 772 of 772; nine nightly cases; crossovers right on 300 of 300; all 124
+  custom names right). **VER on N1's geometry in place: GO WITH** (filed verbatim by the lead:
+  `ver-n1-geometry-in-place.md`): a new red the patch made in `combo.fast-1` (`DecisionsTest.cpp:478`, the
+  `nMade` counter): N1 has refiled with it mended (c3c352a6…: the counter counts only remakes under the fade);
+  44 drags of VER's own with no stall and no remake; **the patch's predictions missed against their nulls** (the
+  rod at idle -5.5 % and -6.0 % against 5 %; on the bench bore, stroke and rod -4.1 to -6.0 % against 3 %; the
+  slow rates dip more); **"to the bit" not whole** (`exh.b.net.d[0..3]` and the runners' `dWall` differ from a
+  fresh start's: the equality case is to compare the whole instance); two mutations fail no test. Asked of N1.
+- **The lead's own builds and breaks.** The tip with `iex-custom-engine`, `iex-crossover-turbo` and
+  `ie3-derived-redline` as first filed: **784 of 784**, no file changed. `iex-title-by-firing` (9ef6fc59…) and
+  `iec-valves-corners` (41b4e40a…) on top: no warning, lint ok (638), the 46 exhaust and VALVES cases pass; the
+  lead's break (the title's firing compared without the bank) fails `ui.exhaust.custom` and
+  `ui.exhaust.custom.title`; the whole tier is running.
+- **Found by VER-F outside the patches it read, each measured or read as it says:** `resolveAir()` never reads
+  `engine.custom`: 17 shipped builds drawn with another engine's runners in AIR (given to IE-X:
+  `iex-air-custom-engine.patch`); **the frame's top bar calls the V16 "V8 crossplane, 5.8 L"**
+  (`AppFrame::engineSentence()`, `AppFrame.cpp:2038`); SCOPE (`Layout.h:57`) and GARAGE (`Listing.cpp:81`,
+  `Describe.cpp:99`, its sentence and its sort) read `engine.layout` too. **Ruled: an inventory first**
+  (IE-X, `iex-engine-named.md`: every reader under `ui/`, `app/` and `assistant/`, what each says for the V16,
+  the W12 and a three-rotor, and one function for all of them), then the lead names who patches what.
+  **THE GOLDENS DO NOT RECORD COLOUR** (VER-F swapped strong and faint numbers and took an amber off: no test
+  failed). **Ruled for every package: an amber, or a strong-against-faint distinction a person relies on, is held
+  by a fact in a case, never by a picture alone.**
+- **IE-X's pilot, VER-F's early MEDIUMs:** an H's 250 mm drawn strong as "stated" though no shipped build states
+  `crossLen`; the 24 collector pipes of the 12 builds on the older boost model drawn up to 1.49 times the
+  simulator's bore with nothing on the stage saying so. **IE-3's redline patch refiled** (83793c55…: its case now
+  takes the redline up, down and back; VER-F's four survivors each fail a line). **IE-C:** the pilot
+  (d8512991…) and `iec-valves-band.patch` (5b931fbe…: a seat mark stops where its ramps can no longer be made:
+  on S1's 8.6 mm lobe an ordinary drag met both ends, 186 and 248 degrees; amber for a lobe run at another 1 mm
+  duration and for a float under the redline) on IE-1's seven and IE-2's four; `iec-valves-corners` ready (780 of
+  780). **IE-2:** `ie2-burst.patch` (5132f1ad…) with the joint cases passing on IE-1's refile and every gap of
+  VER-E's held by name. **VER-E on IE-1's seven:** 14 breaks, 7 caught, 6 gaps (two MEDIUM if a burst can stay
+  open: `closeBursts` without its card line or its table line), no fault seen.
+- **S1's three patches for the next simulator window** (their hashes and tier not in yet): `s1-soft-ramp`,
+  `s1-short-ramp` (240/223 is then made at 222.65 and floats at 5054 rpm, where it was 218.1 and 2603), and
+  `s1-valve-telemetry` (three fields appended to `tel.valve`). **To land in the same step as the second:**
+  `Lobe::build` in `ui/views/valves/ValvesModel.cpp` takes the same branch (IE-C's), or the drawing shows the old
+  lobe outside the band. The two-stage finding measured on `two-stage-cam-20`: stage A sharpened alone makes the
+  engine float while on stage B's gentle lobes (104 N m against 198 at 8400 rpm).
+- **P:** `p-place-skips-limited.patch` to be filed for the next host window (C's GO WITH on `readPlace`: limiter-
+  marked points are no points); P measured that it changes no row today.
+
 **22 Dec, 12:42 UTC (the lead, by `date -u`). A GAP IN EVERY WHOLE TIER RUN TODAY, the lead's included: THE dev PRESET DOES
 NOT COMPILE THE APPLICATION. Nothing that changes an application-only file lands before the application's tree has
 built it and its window tests have run. Pushes waiting, each on the lead's word: C's three, H2's two. `main` =
