@@ -1,0 +1,67 @@
+# Where a predicted peak is: the predictor's side of P's proposal (C, 22 Dec, 00:22 UTC by `date -u`)
+
+This answers the lead's three questions (00:02) on docs/handoffs/p-peak-place-measure.md. It is documents only. The ruling is the host window's.
+
+**The measure.** The tree is the branch's host on cc23135f. It does **not** include the simulator window's bake, so the six's tables are the ones from before the bake. I did not measure P's "after".
+
+On each build, nine points span its top: the six from 6400 to 8000 rpm, the V12 from 7400 to 8900 rpm. They are read twice with `tee-dyno --predict --points 9 --top-point 0`:
+- once as the validation reads them, at the settle tolerance 0.01;
+- once with `--hold 4`, which holds each point at least 4 s of engine time (some 230 to 270 cycles) as the reference.
+
+The difference is the settled point's error at 0.01.
+
+## (a) Is ±1 % the points' real scatter near the top?
+
+Not as a symmetric scatter. Most points near the top sit much closer than 1 %, but one point in nine can be some 3 % off, always the same way for a given point. The error is a **bias of a point still moving**, which the rule lets through, not noise around the steady value.
+
+| Six (straight-six-32-high-rev), rpm | 6400 | 6600 | 6800 | 7000 | 7200 | 7400 | 7600 | 7800 |
+|---|---|---|---|---|---|---|---|---|
+| at 0.01, N m | 309.4 | 317.8 | 306.4 | 305.2 | 300.5 | 294.8 | 290.5 | 285.7 |
+| held 4 s, N m | 317.1 | 315.5 | 305.3 | 305.0 | 300.7 | 294.6 | 289.7 | 285.7 |
+| difference | −2.43 % | +0.73 % | +0.36 % | +0.07 % | −0.07 % | +0.07 % | +0.28 % | 0.00 % |
+
+| V12 (v12-65), rpm | 7400 | 7588 | 7775 | 7963 | 8150 | 8337 | 8525 | 8712 |
+|---|---|---|---|---|---|---|---|---|
+| at 0.01, N m | 688.6 | 703.3 | 710.9 | **697.6** | 678.1 | 663.1 | 650.9 | 640.3 |
+| held 4 s, N m | 688.9 | 701.4 | 706.3 | **677.5** | 677.1 | 662.9 | 651.3 | 643.4 |
+| difference | −0.04 % | +0.27 % | +0.65 % | **+2.97 %** | +0.15 % | +0.03 % | −0.06 % | −0.48 % |
+
+(The ninth point of each, at the redline, is on the limiter in both: −99.9 and −206.1 N m, left out.)
+
+- **Near the top:** 13 of the 16 points are within 0.7 % of their hold, most within 0.3 %. On a top that is flat within 1 % that is enough to flip the highest point, but it is not a scatter of ±1 %.
+- **The V12 at 7963 rpm** reads 2.97 % high, and gives the power curve a false bump: 581.6 kW between 578.8 and 578.7.
+  - Its cycles after the heat settle go 681.7, 690.9, 698.8, 701.3, 700.8, 698.2, 695.2: still falling toward the hold's 677.5.
+  - Two cycles in a row within 1 % of each other is a bound on the cycle-to-cycle step, not on the distance from the steady value. A drift of a few tenths of a per cent a cycle passes it.
+- **The sweep's first point** (the six at 6400) is 2.4 % low: the rig is still warming into the sweep.
+
+**So:** the 1 % band is not the right width for the error on its own. The error is mostly much smaller, and occasionally three times larger, in one direction. That supports P's M3 at 2 % (twice the tolerance) as the measure over the points, and it shows where the predictor can do better cheaply, in (b).
+
+## (b) A cheaper way to state a peak's place, the same for every reader
+
+**(1) One place in the host where a peak's place is decided, with its span.**
+- A function on the curve, say `peakPlace(curve, quantity, share)`, returns:
+  - the highest point's speed, as today;
+  - the span of contiguous points within `share` of the peak, defaulting to twice the settle tolerance (2 %).
+- tee-validate's row (P's M3), GARAGE's card, DYNO's overlay and the cockpit all call it. A top that is flat is then said flat, in the same words, everywhere.
+- **Cost:** no run time, a few lines, and one test (a curve with a flat top gives a span, not a point).
+- This is the cure for the readers. It does not change a single number the predictor measures.
+
+**(2) A drift test in the settle, for the points that are still moving.**
+- Beside "two cycles within the tolerance", the predictor also asks that the last few settled cycles show no trend: the slope over, say, the last 6 cycles times 6 is under the tolerance. A point that fails holds on until the trend is gone, at most as today's most.
+- The V12's 7963 point fails it: its last six settled cycles fall about 1 % across them. The six's top points pass as they are.
+- **Cost:** only the drifting points run longer, some 1 in 9 near a top, by a second or two of engine time. That is much less than M4's 10 to 20 % on every point, and it takes out the bias, which M4 only shrinks.
+- It changes predicted numbers, so it wants the bake keys' version raised and a null over the shipped builds. That belongs to a host window of its own.
+
+Recommended: (1) now, with P's M3. (2) after it, measured on the 17 NA archetypes before it is ruled.
+
+**What (2) cannot do:** place a peak on a top that is really flat. That is the six's after the bake by P's measure (within 0.3 % at 0.003). Only (1) says that honestly.
+
+## (c) GARAGE's card has the same fault today
+
+GarageView.cpp:530 and GarageWorkspace.cpp:713 print "at N rpm" from `peakTorque().speed` and `peakPower().speed`, the single highest point of the predicted curve: P's M0. The cockpit (Cockpit.cpp:342, :355) reads the same.
+
+So on the six the card's "at … rpm" moves by as much as the validation row does (7081 / 7840 / 7241 on P's three grids).
+
+**What the card should say:** the span from (b)(1), "at 6600–7850 rpm", when it is wider than one grid step. When it is not, the single speed, "at 7850 rpm". The peak's value stays as it is: within the span, all values are the peak to within its own error.
+
+The card is U1's to word, and peakPlace is mine. It goes in the same host window.
