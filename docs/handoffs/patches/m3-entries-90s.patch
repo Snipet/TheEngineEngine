@@ -132,7 +132,7 @@ index a32e068..d994365 100644
 2.43.0
 
 
-From 5c0116ff3c49ac20beb61e69535e3d18ddf4192d Mon Sep 17 00:00:00 2001
+From d5cf0470a15584446baf2a8d8219245e04363388 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 15:21:51 +0000
 Subject: [PATCH 2/2] tests: every case of a split program is in exactly one of
@@ -145,17 +145,17 @@ it lost cases and ran others twice.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
 ---
- tests/assistant/CMakeLists.txt | 12 +++++-
- tests/shell/CMakeLists.txt     |  9 +++++
- tests/shell/EntriesOnce.cmake  | 73 ++++++++++++++++++++++++++++++++++
- 3 files changed, 92 insertions(+), 2 deletions(-)
+ tests/assistant/CMakeLists.txt | 13 +++++-
+ tests/shell/CMakeLists.txt     |  9 ++++
+ tests/shell/EntriesOnce.cmake  | 75 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 95 insertions(+), 2 deletions(-)
  create mode 100644 tests/shell/EntriesOnce.cmake
 
 diff --git a/tests/assistant/CMakeLists.txt b/tests/assistant/CMakeLists.txt
-index 693b8ac..f10f9e9 100644
+index 693b8ac..9e894db 100644
 --- a/tests/assistant/CMakeLists.txt
 +++ b/tests/assistant/CMakeLists.txt
-@@ -27,12 +27,20 @@ endif()
+@@ -27,12 +27,21 @@ endif()
  # (five entries: together they took 107 to 133 s on CI's runners, over the 90 s a grouped entry may take
  # (docs/plan/01-rules.md 3). Catch2's own shards of the list in the order declared, so that each case is in exactly one
  # (it shuffles by default, each process its own way); each compiles the simulator once, some 7 s)
@@ -171,9 +171,10 @@ index 693b8ac..f10f9e9 100644
 +  add_test(NAME assistant.sim.${_shard} COMMAND tee-tests-assistant ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
    set_tests_properties(assistant.sim.${_shard} PROPERTIES TIMEOUT 600 LABELS assistant)
  endforeach()
-+# every such case in exactly one of them (tests/shell/EntriesOnce.cmake)
++# every [sharedsim] case in exactly one of them (tests/shell/EntriesOnce.cmake): a [nightly] one, of which there is none,
++# would need an entry of its own, and fails here until it has one
 +add_test(NAME assistant.sim.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-tests-assistant>"
-+         "-DENTRIES=${_tee_sim_entries}" "-DALL=[sharedsim]~[nightly]" -P "${PROJECT_SOURCE_DIR}/tests/shell/EntriesOnce.cmake")
++         "-DENTRIES=${_tee_sim_entries}" "-DALL=[sharedsim]" -P "${PROJECT_SOURCE_DIR}/tests/shell/EntriesOnce.cmake")
 +set_tests_properties(assistant.sim.entries PROPERTIES TIMEOUT 60 LABELS assistant)
  catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
    TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)
@@ -214,10 +215,10 @@ index d994365..63ce4e8 100644
  # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
 diff --git a/tests/shell/EntriesOnce.cmake b/tests/shell/EntriesOnce.cmake
 new file mode 100644
-index 0000000..b240209
+index 0000000..d1ebf63
 --- /dev/null
 +++ b/tests/shell/EntriesOnce.cmake
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,75 @@
 +# tests/shell/EntriesOnce.cmake: a test program registered as several ctest entries (groups by tag, shards of a group)
 +# runs every one of its cases in exactly one of them. A case no entry has is never run and nothing says so; shards lose
 +# and repeat cases when each process has its own order, which is Catch2's default (the first split of these entries was
@@ -228,6 +229,8 @@ index 0000000..b240209
 +#
 +# ENTRIES is written where the entries are registered, a line each with the very arguments ctest gives the program:
 +#   entry(<name> <argument>...)
++cmake_minimum_required(VERSION 3.30)     # (a -P script has no policies else: IN_LIST is an error before CMake 4)
++
 +foreach(_need EXE ENTRIES)
 +  if("${${_need}}" STREQUAL "")
 +    message(FATAL_ERROR "entries: -D${_need}=... is needed")
