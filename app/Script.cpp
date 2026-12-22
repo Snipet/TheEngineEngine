@@ -1,5 +1,6 @@
 // app/Script.cpp: Script.h.
 #include "Script.h"
+#include "input/Keys.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -91,6 +92,8 @@ namespace tee::app
 
             if (verb == "key" && w.size() == 4 && (w[3] == "down" || w[3] == "up"))
             {
+                if (input::keyFromName(w[2]) == 0)
+                    return fail("no key '" + w[2] + "' (shell/input/Keys.h names them)");
                 e.kind = ScriptEvent::Kind::key;
                 e.name = w[2];
                 e.a = w[3] == "down" ? 1.0 : 0.0;
@@ -100,6 +103,8 @@ namespace tee::app
                 double hold = 0.1;
                 if (w.size() == 4 && (!number(w[3], hold) || hold <= 0.0))
                     return fail("tap's time is seconds above 0");
+                if (input::keyFromName(w[2]) == 0)
+                    return fail("no key '" + w[2] + "' (shell/input/Keys.h names them)");
                 e.kind = ScriptEvent::Kind::key;
                 e.name = w[2];
                 e.a = 1.0;
@@ -165,8 +170,13 @@ namespace tee::app
                 e.kind = ScriptEvent::Kind::windowClose;
             else if (verb == "windowkey" && w.size() == 3)
             {
+                double n = 0.0;
+                if ((w[2][0] != 'f' && w[2][0] != 'F') || !number(w[2].substr(1), n) || n < 1.0 || n > 12.0
+                    || n != static_cast<int>(n))
+                    return fail("windowkey takes f1 to f12, not '" + w[2] + "'");
                 e.kind = ScriptEvent::Kind::windowKey;
                 e.name = w[2];
+                e.a = n;
             }
             else if (verb == "drop" && w.size() >= 3 && w[2] != "window" && (w[2] != "app" || w.size() >= 4))
             {
@@ -211,6 +221,34 @@ namespace tee::app
             return false;
         }
         return true;
+    }
+
+    const char* verbOf(const ScriptEvent& e)
+    {
+        switch (e.kind)
+        {
+            case ScriptEvent::Kind::key: return "key";
+            case ScriptEvent::Kind::set: return "set";
+            case ScriptEvent::Kind::pointer: return "pointer";
+            case ScriptEvent::Kind::wheel: return "wheel";
+            case ScriptEvent::Kind::shot: return "shot";
+            case ScriptEvent::Kind::expect: return "expect";
+            case ScriptEvent::Kind::print: return "print";
+            case ScriptEvent::Kind::quality: return "quality";
+            case ScriptEvent::Kind::open: return "open";
+            case ScriptEvent::Kind::end: return "end";
+            case ScriptEvent::Kind::windowKey: return "windowkey";
+            case ScriptEvent::Kind::drop: return "drop";
+            case ScriptEvent::Kind::windowClose: return "windowclose";
+            case ScriptEvent::Kind::await: return "await";
+        }
+        return "?";
+    }
+
+    int failScriptLine(const ScriptEvent& e, const std::string& why)
+    {
+        std::fprintf(stderr, "FAILED: script line %d: %s\n", e.line, why.c_str());
+        return 1;
     }
 
     ScriptCount countScript(const Script& script, std::size_t read)

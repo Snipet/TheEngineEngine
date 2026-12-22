@@ -51,8 +51,9 @@ namespace tee::app
     std::string givenAsText(const std::string& given);
 
     // A script's `open FILE`: the whole build opened over the document (BuildFile::open, as GARAGE and Ctrl+O), said
-    // on the console. A script's text is UTF-8: a name that is not opens nothing.
-    void openInScript(files::BuildFile* document, const ScriptEvent& e);
+    // on the console. A script's text is UTF-8: a name that is not opens nothing. Returns the failures it adds: 0 when it
+    // opened, else 1, said by the line's number (failScriptLine).
+    int openInScript(files::BuildFile* document, const ScriptEvent& e);
 
     // A Spec field ("valve.stages", "spec." optional) as the host was sent it; false while the engine is not ready or
     // for a path the program does not have.

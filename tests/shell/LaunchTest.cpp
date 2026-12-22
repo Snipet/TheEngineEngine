@@ -146,14 +146,15 @@ TEST_CASE("app: a script's open names its build in UTF-8; a name that is not tex
     app::ScriptEvent e;
     e.kind = app::ScriptEvent::Kind::open;
     e.name = files::utf8(greek);
-    app::openInScript(&doc, e);
+    CHECK(app::openInScript(&doc, e) == 0);
     CHECK(doc.file() == greek);
 
     e.name = files::utf8(dir) + "/odd\xE9.json";
 #ifndef _WIN32
     fs::copy_file(shipped, fs::path(e.name), ec);       // (there to be opened, where the file system takes such a name)
 #endif
-    app::openInScript(&doc, e);
+    CHECK(app::openInScript(&doc, e) == 1);             // a failure of the run's, not a note in it
+    CHECK(app::openInScript(nullptr, e) == 1);
     CHECK(doc.file() == greek);
 }
 
