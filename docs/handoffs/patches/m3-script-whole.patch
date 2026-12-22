@@ -1,0 +1,301 @@
+From f1019d58218062555e4407496f17077bec0d2513 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:16:24 +0000
+Subject: [PATCH] app: a script's run goes on until every line is run, and
+ fails if one is not
+
+The window's run ended when the clock passed the script's end, whether or not its lines had been read: on slow frames
+the clock steps over the last ones, and the run said "0 failed" and "tee-app: ok" with checks never made. It goes on now
+until every line is read, with two frames for the last one's effect; a window that ticks no more reads none, so 10 s
+past the end with nothing read ends the run. tee-headless dropped the checks of its end's own time at any speed:
+tone.txt's last check, at 7.00 with its end, was never made (6 of 7, on every platform). They are made now.
+
+Both programs say "script: 8 of 8 lines run, 6 of 6 checks", and fail for each line never run, by its number.
+fullscreen.txt ends with three checks 1 ms apart, which the run before made none of; windowclose.txt has a line after
+its close, which must be named.
+
+[soak]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Main.cpp                        | 24 +++++++++++++++---
+ app/Offline.cpp                     | 11 +++++++--
+ app/Script.cpp                      | 38 +++++++++++++++++++++++++++++
+ app/Script.h                        | 18 ++++++++++++++
+ tests/shell/CMakeLists.txt          |  4 +--
+ tests/shell/FilesTest.cpp           | 14 +++++++++++
+ tests/shell/scripts/fullscreen.txt  |  5 ++++
+ tests/shell/scripts/windowclose.txt |  2 ++
+ 8 files changed, 108 insertions(+), 8 deletions(-)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 5039629..38b3afd 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -357,6 +357,8 @@ namespace
+             }
+         }
+         std::size_t nextEvent = 0;
++        std::uint64_t scriptReadAt = 0;         // when a line of it was last read (SDL's ns), and at which frame's work
++        std::uint32_t scriptReadTick = 0;
+         std::vector<const app::ScriptEvent*> scriptChecks;
+         int scriptFailures = 0, scriptCheckCount = 0;
+         std::function<bool()> windowFullScreen;   // the window is full screen (set once there is one)
+@@ -927,6 +929,8 @@ namespace
+                    && script.events[nextEvent].time <= seconds)
+             {
+                 const app::ScriptEvent& e = script.events[nextEvent++];
++                scriptReadAt = now;
++                scriptReadTick = ticksSeen;
+                 if (e.kind == app::ScriptEvent::Kind::key)
+                 {
+                     if (const int key = input::keyFromName(e.name); key != 0)
+@@ -1562,7 +1566,11 @@ namespace
+         {
+             // Full rate, so a machine does not wait for the idle cadence; real time, so the audio keeps up. At least
+             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
+-            // software GPU) and one that draws fast both get the script's whole story into the last picture.
++            // software GPU) and one that draws fast both get the script's whole story into the last picture. Its whole
++            // story is every line read, and two frames for what the last one did: on slow frames the clock steps over
++            // several lines and the end at once, and a check lets no later line act in its frame. A window that ticks
++            // no more reads no line: 10 s with none read, past the end, and the run ends (its lines unread: failed).
++            std::uint64_t pastEnd = 0;
+             const auto scriptRuns = [&] {
+                 // An await past its bound ends here too: the frame's work reads it only while a window ticks, and
+                 // one begun before the window went down (minimised, nothing detached) would never be read again.
+@@ -1572,9 +1580,15 @@ namespace
+                     if (run - scriptClock.since > scriptClock.awaiting->b)
+                         awaitScript(run);
+                 }
+-                return !scriptStarted || scriptClock.awaiting != nullptr
+-                       || (script.end >= 0.0
+-                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
++                const std::uint64_t now = SDL_GetTicksNS();
++                if (!scriptStarted || scriptClock.awaiting != nullptr
++                    || (script.end >= 0.0 && scriptClock.time(static_cast<double>(now - began) * 1e-9) < script.end))
++                    return true;
++                if (pastEnd == 0)
++                    pastEnd = now;
++                const bool left = !app::countScript(script, nextEvent).unrun.empty()
++                                  || (scriptReadTick != 0 && ticksSeen < scriptReadTick + 2);
++                return left && now - std::max(pastEnd, scriptReadAt) < 10'000'000'000u;
+             };
+             // A resize sweep with no script and no --shot is about the window, not the engine: it waits for no compile
+             const bool windowOnly = !o.resizeSweep.empty() && o.script.empty() && o.shot.empty();
+@@ -1742,6 +1756,8 @@ namespace
+             std::fprintf(stderr, "FAILED: script line %d: %s %s %g within %g s, and the run ended first\n", e->line,
+                          e->name.c_str(), e->op.c_str(), e->a, e->b);
+         }
++        if (!o.script.empty())
++            scriptFailures += app::sayScriptDone(script, nextEvent, scriptCheckCount);
+         if (scriptCheckCount > 0)
+             std::printf("checks: %d, %d failed\n", scriptCheckCount, scriptFailures);
+         if (scriptFailures > 0)
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 45158b0..084bd3c 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -636,7 +636,12 @@ namespace tee::app
+         long long rendered = 0;
+         bool ended = false;
+         int frame = 0;
+-        for (; frame < frames && !ended; ++frame)
++        // (the lines of the end's own time are read in the frame that begins then, one past the script's length: it runs
++        // when there are any. --frames N and --seconds S are what they say, whatever the script holds.)
++        const auto lineLeft = [&] {
++            return o.frames < 0 && o.seconds < 0.0 && !o.script.empty() && frame == frames && !countScript(script, next).unrun.empty();
++        };
++        for (; (frame < frames || lineLeft()) && !ended; ++frame)
+         {
+             const double now = static_cast<double>(frame) / kFrameRate;
+             std::vector<const ScriptEvent*> after;      // what waits for this frame's audio and tick
+@@ -705,7 +710,7 @@ namespace tee::app
+                         break;
+                 }
+             }
+-            if (ended)
++            if (ended && after.empty())     // (the checks of the end's own frame are made, then the run ends)
+                 break;
+ 
+             // the compile held back (--hold-compile): taken, and waited for, when its time comes
+@@ -831,6 +836,8 @@ namespace tee::app
+             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
+             ++failures;
+         }
++        if (!o.script.empty())
++            failures += sayScriptDone(script, next, checks);
+         // an engine the simulator found diverged (put at rest and restarted: HostStats::engineFaults) fails the run
+         // unless it was expected (--expect-fault)
+         const unsigned faults = engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u;
+diff --git a/app/Script.cpp b/app/Script.cpp
+index 1c5e65c..2e561ba 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -2,8 +2,10 @@
+ #include "Script.h"
+ 
+ #include <algorithm>
++#include <cstdio>
+ #include <cstdlib>
+ #include <fstream>
++#include <set>
+ #include <sstream>
+ 
+ namespace tee::app
+@@ -184,6 +186,42 @@ namespace tee::app
+         return true;
+     }
+ 
++    ScriptCount countScript(const Script& script, std::size_t read)
++    {
++        ScriptCount c;
++        std::set<int> lines, unrun;
++        for (std::size_t i = 0; i < script.events.size(); ++i)
++        {
++            const ScriptEvent& e = script.events[i];
++            if (e.kind == ScriptEvent::Kind::end)
++                continue;
++            lines.insert(e.line);
++            if (i >= read)
++                unrun.insert(e.line);
++            if (e.kind == ScriptEvent::Kind::expect || e.kind == ScriptEvent::Kind::await)
++                ++c.checks;
++        }
++        c.lines = static_cast<int>(lines.size());
++        c.linesRun = c.lines - static_cast<int>(unrun.size());
++        c.unrun.assign(unrun.begin(), unrun.end());
++        return c;
++    }
++
++    int sayScriptDone(const Script& script, std::size_t read, int checksMade)
++    {
++        const ScriptCount c = countScript(script, read);
++        for (const int line : c.unrun)
++            std::fprintf(stderr, "FAILED: script line %d was never run: the run ended first\n", line);
++        int failures = static_cast<int>(c.unrun.size());
++        if (c.unrun.empty() && checksMade != c.checks)
++        {
++            std::fprintf(stderr, "FAILED: the script has %d checks, and %d were made\n", c.checks, checksMade);
++            ++failures;
++        }
++        std::printf("script: %d of %d lines run, %d of %d checks\n", c.linesRun, c.lines, checksMade, c.checks);
++        return failures;
++    }
++
+     Script defaultScript(double seconds)
+     {
+         // The start key for a third of a second; the throttle held from 40 % to 65 % of the time; the start key held
+diff --git a/app/Script.h b/app/Script.h
+index cd65f02..4ed72c1 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -33,8 +33,11 @@
+ //
+ // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
+ // reads the state at its time: no later line acts in the same frame before it is read.
++// Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
++// first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
+ #pragma once
+ 
++#include <cstddef>
+ #include <string>
+ #include <vector>
+ 
+@@ -64,6 +67,21 @@ namespace tee::app
+         double end = -1.0;                  // the time of its `end`, or of its last event; negative: empty
+     };
+ 
++    // How much of a script a run has done, `read` of its events being read. A line counts as run when all of it was (a
++    // `tap` is two events); its `end` is no line: it says when, not what.
++    struct ScriptCount
++    {
++        int lines = 0, linesRun = 0;
++        int checks = 0;                 // the `expect`s and `await`s it has
++        std::vector<int> unrun;         // the lines not run, by number
++    };
++    ScriptCount countScript(const Script&, std::size_t read);
++
++    // Said when a run ends: each line never run (FAILED, with its number), and "script: 31 of 31 lines run, 24 of 24
++    // checks". Returns the failures: the lines never run, and one when checks were read but not made. A run that did
++    // not do its whole script has proved nothing about the rest of it, so it fails.
++    int sayScriptDone(const Script&, std::size_t read, int checksMade);
++
+     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
+     bool compareScript(double x, const std::string& op, double y);
+ 
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d55c5aa..3b8b6ab 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -408,7 +408,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
++      PASS_REGULAR_EXPRESSION "FAILED: script line [0-9]+ was never run: the run ended first\n.*error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
+       FAIL_REGULAR_EXPRESSION "tee-app: ok")
+     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
+     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
+@@ -442,7 +442,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+               --script "${_scripts}/fullscreen.txt" --frames 10
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+-      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
+     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
+     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index ff0e0a1..29e82d5 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -251,6 +251,20 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
+     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+ 
++    // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
++    REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));
++    REQUIRE(s.events.size() == 6);
++    app::ScriptCount c = app::countScript(s, 0);
++    CHECK((c.lines == 4 && c.linesRun == 0 && c.checks == 2));
++    CHECK(c.unrun == std::vector<int>{ 1, 2, 3, 4 });
++    c = app::countScript(s, 2);                             // the tap's down and the expect: its up is still to come
++    CHECK((c.linesRun == 1 && c.unrun == std::vector<int>{ 1, 3, 4 }));
++    c = app::countScript(s, 5);
++    CHECK((c.linesRun == 4 && c.unrun.empty()));            // all but the end
++    CHECK(app::sayScriptDone(s, 5, 2) == 0);
++    CHECK(app::sayScriptDone(s, 4, 2) == 1);                // the print never run
++    CHECK(app::sayScriptDone(s, 6, 1) == 1);                // every line read, a check not made
++
+     const app::Script d = app::defaultScript(10.0);
+     CHECK(d.end == 10.0);
+     CHECK(d.events.size() == 6);
+diff --git a/tests/shell/scripts/fullscreen.txt b/tests/shell/scripts/fullscreen.txt
+index 8b40a55..ecef0a7 100644
+--- a/tests/shell/scripts/fullscreen.txt
++++ b/tests/shell/scripts/fullscreen.txt
+@@ -6,4 +6,9 @@
+ 1.00 await fullscreen == 1 within 4
+ 3.50 windowkey f11
+ 3.50 await fullscreen == 0 within 4
++# Checks closer together than any frame, and the end with them: each needs a frame of its own, so all of them are made only
++# by a run that goes on past its end until every line is read (before, the run ended "ok" with the later ones never run).
++5.997 expect fullscreen == 0
++5.998 expect fullscreen == 0
++5.999 expect fullscreen == 0
+ 6.00 end
+diff --git a/tests/shell/scripts/windowclose.txt b/tests/shell/scripts/windowclose.txt
+index 7676aff..c0331ed 100644
+--- a/tests/shell/scripts/windowclose.txt
++++ b/tests/shell/scripts/windowclose.txt
+@@ -1,4 +1,6 @@
+ # The window asked to close as its close button asks it (REV finding 8: --screenshot is written at the close request,
+ # and a write that fails there must fail the run).
+ 0.30 windowclose
++# (a line after the close is never run, and the run says so and fails for it)
++4.00 expect rpm >= 0
+ 5.00 end
+-- 
+2.43.0
+
