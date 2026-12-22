@@ -11,7 +11,7 @@ which asks again only after the stage's step, as a drawing or a page of words be
 once a frame at rest, twice on a frame that is drawn. What is drawn is the document as it is, whoever wrote it.
 
 It is a base of the stage before Workspace, so that a handle that goes with a hand on it still has a document to close its
-gesture on.
+gesture on. That is held by reading alone: gone first, it is memory that still answers, and no case here can tell.
 
 ui.engine.edit.asks counts the asks at rest and in a drag, on both stages.
 
