@@ -159,7 +159,8 @@ through a handle until one does. What a person has from these four at once is in
 
 ### Broken by me
 
-Twenty-five breaks of the first three, before the fourth was filed: 9 caught, 16 not. IE-2's page says the fourth holds nearly all of the 16; I did not run the 16 again.
+Twenty-five breaks of the first three, before the fourth was filed: 9 caught, 16 not. Put back on 22 Dec, 17:36 UTC, over all of
+IE-2's patches as filed by then: **all 16 are caught** (`HandleTests.inc`; the row's in `InspectTests.inc` 271).
 Five of the fourth:
 
 | | Result |
