@@ -3,14 +3,25 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:33 UTC)
+## State (22 Dec, 11:36 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
-| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole tier on the refiled one is running: no count yet.** |
+| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole default tier, with the pinned patch beneath it: 768 of 768.** |
 | `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
 | `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch`, then `ie2-handle.patch`): the cam lobes on the shared handle, behind `--pilot valves` | **First filing, not ready to land.** Builds with no warning, lint ok (645 sources). **233 of 234 view cases pass; the one that fails is `valves.handles.release` on the pilot**, a gap in the shared handle (below) that waits for IE-2. No existing golden moved. The whole tier: not run |
+
+**The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
+
+| | pinned | today | all three | the pilot |
+|---|---|---|---|---|
+| `ui.build.reverse` (the stage over the real Spec, handles dragged) | passes | passes | to run | to run |
+| `shell.workspace.valves` (the application opens VALVES) | passes | passes | to run | to run |
+| `shell.workspace.engine` (ENGINE reads VALVES' model) | passes | passes | to run | to run |
+| `ui.frame.pictures` (pictures; checks nothing) | runs | runs | to run | to run |
+
+No nightly case covers the flow bench by name; `valves.benchcap`, in the default tier, does.
 
 The filed patches' sha256 (a refiled one changes its line here):
 
@@ -170,7 +181,7 @@ scale held, the selection, the focus let go, stage B as a cam, a free valve's tw
 
 ### Found on the way
 
-1. **The shared handle does not write the release** (`Handles.cpp:449`): let go at a place no move reported, the mark stays where the last move was. Told IE-2. My case stays red until it is mended there.
+1. **The shared handle does not write the release** (`Handles.cpp:449`): let go at a place no move reported, the mark stays where the last move was. Told IE-2. My case stays red until it is mended there. The same on `ie2-handle-2.patch` (measured), on which the pilot already stands in my tree.
 2. **The keyboard alone cannot reach any stage in the frame** (measured on the pilot: 200 Tabs and 200 Shift-Tabs from the start, none on a handle). The frame's Tab begins in the inspector and goes round its own
    stops. After any press on the stage, Tab goes to the handles. This is the frame's (IE-1's), and older than the pilot: I read it as true of today's stages too.
 3. **Two faults of my own, mended**: the part under the pointer was not lit on the first move (a case caught it); the words over a drag said the overlap at the seat (72 degrees) where the editor's
