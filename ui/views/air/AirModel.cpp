@@ -3,6 +3,7 @@
 #include "AirModel.h"
 
 #include "views/engine/EngineModel.h"
+#include "views/engine/EngineOf.h"
 #include "views/exhaust/ExhaustModel.h"
 
 #include <algorithm>
@@ -177,7 +178,7 @@ namespace tee::ui::air
     {
         std::string s = name.empty() ? exhaust::layoutName(layout) : name;
         char b[48];
-        std::snprintf(b, sizeof b, " %.1f L", displacement * 1000.0);
+        std::snprintf(b, sizeof b, " %.1f L", (litres > 0.0 ? litres : displacement) * 1000.0);
         s += b;
         if (charger == Charger::none)
             s += ", naturally aspirated";
@@ -227,22 +228,20 @@ namespace tee::ui::air
         }
         // where the document has the custom switch (every build; not the demo), the engine the simulator runs: a custom one's
         // cylinders or rotors, a runner each (sim/engine.fm customLayout(); one it refuses: the dial's), and the cylinder's
-        // own size, which the runners are sized by. A two-stroke breathes through its ports: the dial's count, as before
+        // own size, which the runners are sized by
         double swept = -1.0, cylinderBore = -1.0;
         if (doc.find("engine.custom") >= 0)
         {
             const engine::EngineSize size = engine::sizeOf(doc);
             swept = std::isfinite(size.swept) ? size.swept : -1.0;
             cylinderBore = size.kind == engine::SizeKind::rotary ? 0.09 : std::isfinite(size.bore) ? size.bore : -1.0;
-            if (!engine::twoStrokeRuns(doc))
-            {
-                const engine::Layout own = engine::layoutOf(doc, false);
-                if (own.custom && own.ok)
-                    b.cylinders = own.rotors > 0 ? own.rotors : own.n;
-                b.name = exhaust::resolveExhaust(doc).name;
-                if (swept > 0.0)   // (a rotary's is two chambers', whatever its rotors: engine.fm vTotal)
-                    b.displacement = swept * (size.kind == engine::SizeKind::rotary ? 2 : b.cylinders);
-            }
+            const EngineNamed named = engine::engineOf(doc);
+            b.name = named.name;
+            b.litres = named.litres;
+            if (named.custom || named.twoStroke)
+                b.cylinders = named.count;
+            if (swept > 0.0)   // (a rotary's is two chambers', whatever its rotors: engine.fm vTotal)
+                b.displacement = swept * (named.rotary ? 2 : b.cylinders);
         }
         // the redline as sim/engine.fm resolves it: the layout's, or a custom engine's stated one, with the trim; the
         // simulator's own when the caller passes it (a diesel's and an unstated custom one's piston-speed limits)

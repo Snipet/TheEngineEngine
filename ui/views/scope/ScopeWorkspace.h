@@ -71,7 +71,7 @@ namespace tee::ui
             double firingOrder = 0;     // firing events per crank revolution
             double halfBurn = 0;        // degrees after firing top centre where half the charge has burned
             double knocks = 0;          // ecu.knock: knocks heard since the start
-            std::vector<double> knockRetard;   // ecu.knockByCylinder[i], degrees (NaN: absent), one a cylinder
+            std::vector<double> knockRetard;   // ecu.knockByCylinder[i], degrees (NaN: absent), one a cylinder (a rotary's face)
         };
         const Facts& facts() const noexcept { return f_; }
         const scope::Spectrum& spectrum() const noexcept { return spectrum_; }

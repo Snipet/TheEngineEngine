@@ -1803,11 +1803,34 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
         o.secondsPerPoint = 100.0;
         CalibrationBakeService bakes(v.sim, o);
         REQUIRE(bakes.consider(v.build) == KnockBakeState::Current);
+        // The debounce runs on the service's real clock (no clock can be put in: host/ is frozen), so "no bake yet" is
+        // judged only where the clock let it be: the time since the edit is taken before the edit and read after the
+        // status, so under 4.0 s by it is under 4.0 s by the service's too; and the edit before's, read after this edit's
+        // consider(), so that its wait cannot have ended unseen (H2, 22 Dec: a pause between a check and the next edit).
+        // A runner that slept past the wait (M3's audit, row 8: 2.4 s of margin a sleep) says so and judges no further:
+        // never a red for a slow machine.
         std::string movedBy;
-        for (int k = 1; k <= 3; ++k)
+        bool judged = true;
+        const auto notJudged = [&](double seconds) {
+            std::printf("debounce: %.2f s since an edit, the wait is 4.0 s: not judged on this machine\n", seconds);
+            judged = false;
+        };
+        std::chrono::steady_clock::time_point before{};   // the edit before this one (H2: the wait it began may end too)
+        for (int k = 1; k <= 3 && judged; ++k)
         {
+            const auto edited = std::chrono::steady_clock::now();
             v.build.set("engine.compression", compression - 0.1 * k);
             bakes.consider(v.build);
+            if (k > 1)
+            {
+                const double gap = std::chrono::duration<double>(std::chrono::steady_clock::now() - before).count();
+                if (gap >= 4.0)   // the wait the edit before began may have ended before this one restarted it
+                {
+                    notJudged(gap);
+                    break;
+                }
+            }
+            before = edited;
             CHECK(bakes.status().waitSeconds == 4.0);
             if (k > 1)
             {
@@ -1815,13 +1838,23 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
                 movedBy = bakes.status().restartedBy;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1600));
-            CHECK(bakes.status().bakesStarted == 0);
+            const int started = bakes.status().bakesStarted;
+            const double since = std::chrono::duration<double>(std::chrono::steady_clock::now() - edited).count();
+            if (since >= 4.0)
+            {
+                notJudged(since);
+                break;
+            }
+            CHECK(started == 0);
         }
-        CHECK(movedBy == "spec.engine.compression");
-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-        while (bakes.status().bakesStarted == 0 && std::chrono::steady_clock::now() < until)
-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        CHECK(bakes.status().bakesStarted == 1);
+        if (judged)
+        {
+            CHECK(movedBy == "spec.engine.compression");
+            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);   // a guard: a state
+            while (bakes.status().bakesStarted == 0 && std::chrono::steady_clock::now() < until)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            CHECK(bakes.status().bakesStarted == 1);
+        }
         // the service goes while it bakes: its cancel ends it (the crash cases of 27 Nov cover what the bake does)
         v.build.set("engine.compression", compression);
     }
@@ -1835,6 +1868,7 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
         bakes.consider(v.build);
         v.build.set("engine.compression", compression);
         CHECK(bakes.consider(v.build) == KnockBakeState::Current);
+        // (one-sided: a sleep longer than asked only waits longer past the 1.0 s debounce; no machine makes it red)
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
         CHECK(bakes.status().bakesStarted == 0);
         CHECK(bakes.state() == KnockBakeState::Current);
@@ -2639,9 +2673,11 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key 
         const auto t0 = std::chrono::steady_clock::now();
         const auto seen = bakeUntilReady(service, again, 60.0);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // "at once" judged by what it did, not by the clock (M3's audit, row 6): no bake's state and no check's, which a
+        // build missing from the cache shows (made to miss by hand: Baking seen, 5.2 s); its time printed
+        std::printf("a cached bake ready in %.3f s\n", seconds);
         CHECK(seen.count(KnockBakeState::Baking) == 0);
         CHECK(seen.count(KnockBakeState::Checking) == 0);
-        CHECK(seconds < 1.0);
         REQUIRE(service.takeAndApply(again, error));
         CHECK_FALSE(service.lastWasChecked());
         BakedFields taken;
