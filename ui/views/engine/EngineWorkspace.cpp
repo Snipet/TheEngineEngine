@@ -63,6 +63,44 @@ namespace tee::ui
         {
             return std::string("BANK ") + static_cast<char>('A' + b);
         }
+
+        // Things in a row (their middles ascending, each as long as `size` says) moved as little as parts them, inside lo to hi.
+        // A row with nothing over anything is left as it is, to the bit. False: they do not all fit, and none is moved.
+        bool partRow(std::vector<float>& at, const std::vector<float>& size, float lo, float hi)
+        {
+            const std::size_t n = at.size();
+            std::vector<double> off(n, 0.0);   // each one's least distance from the first
+            bool clear = true;
+            for (std::size_t i = 1; i < n; ++i)
+            {
+                off[i] = off[i - 1] + 0.5 * (size[i - 1] + size[i]);
+                clear = clear && at[i] - at[i - 1] >= 0.5f * (size[i - 1] + size[i]);
+            }
+            if (clear)
+                return true;
+            const double least = lo + 0.5 * size.front(), most = hi - 0.5 * size.back() - off.back();
+            if (least > most)
+                return false;
+            // those that meet stand together about the middle of where they were
+            std::vector<std::pair<double, int>> groups;
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                groups.push_back({ at[i] - off[i], 1 });
+                while (groups.size() > 1 && groups[groups.size() - 2].first > groups.back().first)
+                {
+                    const auto b = groups.back();
+                    groups.pop_back();
+                    auto& a = groups.back();
+                    a.first = (a.first * a.second + b.first * b.second) / (a.second + b.second);
+                    a.second += b.second;
+                }
+            }
+            std::size_t i = 0;
+            for (const auto& [x, count] : groups)
+                for (int k = 0; k < count; ++k, ++i)
+                    at[i] = static_cast<float>(std::clamp(x, least, most) + off[i]);
+            return true;
+        }
     }
 
     class EngineWorkspace final : public Workspace
@@ -587,10 +625,26 @@ namespace tee::ui
                     }
                 }
                 std::sort(g.throws.begin(), g.throws.end(), [](const Throw& a, const Throw& b) { return a.x < b.x; });
+                // two at one place along the crank (a V4's, each cylinder its own pin) share the room of one, side by side
                 float gap = pitch;
+                int here = 1, most = 1;
                 for (std::size_t t = 1; t < g.throws.size(); ++t)
-                    gap = std::min(gap, g.throws[t].x - g.throws[t - 1].x);
-                g.throwR = std::clamp(gap * 0.4f, 6.0f, std::min(24.0f, g.pins.h * 0.26f));
+                {
+                    const float d = g.throws[t].x - g.throws[t - 1].x;
+                    here = d < 12.0f ? here + 1 : 1;
+                    most = std::max(most, here);
+                    gap = d < 12.0f ? gap : std::min(gap, d);
+                }
+                g.throwR = std::clamp(gap * 0.4f / static_cast<float>(most), 6.0f, std::min(24.0f, g.pins.h * 0.26f));
+                std::vector<float> at, size;
+                for (const Throw& t : g.throws)
+                {
+                    at.push_back(t.x);
+                    size.push_back(std::max(2.0f * g.throwR + 2.0f, 6.0f * static_cast<float>(t.label.size()) + 1.0f));
+                }
+                if (partRow(at, size, g.pins.x, g.pins.right()))
+                    for (std::size_t t = 0; t < at.size(); ++t)
+                        g.throws[t].x = at[t];
             }
             return g;
         }
@@ -683,18 +737,8 @@ namespace tee::ui
             }
             for (const Rect& d : g.decks)
                 c.rrect(d.x, d.y, d.w, d.h, std::min(10.0f, d.h * 0.3f), p.raised, 1.0f, p.edge);
-            for (int b = 0; b < l.banks && l.banks > 1; ++b)
-            {
-                const float y = g.rowY[static_cast<std::size_t>(b)];
-                const float x = g.area.right() - 48.0f;
-                put(c, bankName(b), x, y - 11.0f, lk::kCaps, p.label);
-                char ang[24];
-                std::snprintf(ang, sizeof ang, "%+.1f deg", l.bankAngle[static_cast<std::size_t>(b)]);
-                std::string s(ang);
-                if (s.size() > 6 && s.compare(s.size() - 6, 2, ".0") == 0)
-                    s.erase(s.size() - 6, 2);
-                put(c, s, x, y + 2.0f, lk::kUnit, p.dim);
-            }
+            if (l.banks > 1)
+                drawBanks(c, p, l, g, { in.x, in.y + 22.0f, in.w, g.pins.y - in.y - 22.0f });
             const int selCyl = selectedCylinder();
             const std::string& hov = ctx_.selection.hovered();
             if (l.rotors > 0)
@@ -753,6 +797,39 @@ namespace tee::ui
             }
         }
 
+        // Each bank's name and lean at the right of its row. Rows too close for that part them (a narrow angle, a W); more than
+        // the room holds so are a line each, the letter and the degrees.
+        static void drawBanks(Canvas& c, const lk::Palette& p, const Layout& l, const BlockGeo& g, const Rect& room)
+        {
+            std::vector<int> order(static_cast<std::size_t>(l.banks));
+            for (int b = 0; b < l.banks; ++b)
+                order[static_cast<std::size_t>(b)] = b;
+            std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return g.rowY[static_cast<std::size_t>(a)] < g.rowY[static_cast<std::size_t>(b)]; });
+            std::vector<float> at;
+            for (const int b : order)
+                at.push_back(g.rowY[static_cast<std::size_t>(b)]);
+            const bool two = partRow(at, std::vector<float>(at.size(), 29.0f), room.y, room.bottom());
+            if (!two && !partRow(at, std::vector<float>(at.size(), 12.0f), room.y, room.bottom()))
+                return;
+            const float x = g.area.right() - 48.0f;
+            for (int b = 0; b < l.banks; ++b)
+            {
+                const float y = at[static_cast<std::size_t>(std::find(order.begin(), order.end(), b) - order.begin())];
+                char ang[24];
+                std::snprintf(ang, sizeof ang, "%+.1f", l.bankAngle[static_cast<std::size_t>(b)]);
+                std::string s(ang);
+                if (s.size() > 2 && s.compare(s.size() - 2, 2, ".0") == 0)
+                    s.erase(s.size() - 2);
+                if (two)
+                {
+                    put(c, bankName(b), x, y - 11.0f, lk::kCaps, p.label);
+                    put(c, s + " deg", x, y + 2.0f, lk::kUnit, p.dim);
+                }
+                else
+                    put(c, bankName(b).substr(5) + " " + s, x, y - 5.0f, lk::kUnit, p.dim);
+            }
+        }
+
         static std::string pistonSpeedText(double ms, bool imperial)
         {
             return std::isfinite(ms) ? fmt(imperial ? ms * 196.850394 : ms, imperial ? "%.0f" : "%.1f") : std::string("-");
@@ -774,28 +851,31 @@ namespace tee::ui
             // a piston's speed is quoted in m/s, or ft/min where road speeds are in mph
             const bool imperial = std::string_view(u.unit(Quantity::speed).name) == "mph";
             const auto number = [&](Quantity q, double si) { return std::isfinite(si) ? u.number(q, si) : std::string("-"); };
-            char lim[64] = "at the limiter";
+            // (how each is worked out: the first of its wordings that its column holds)
+            std::vector<std::string> lim{ "at the limiter" };
             if (std::isfinite(d.limiter))
-                std::snprintf(lim, sizeof lim, "2 S N, at %s%s", u.format(Quantity::rotation, d.limiter, 0).c_str(),
-                              limiterFromTelemetry_ ? " (redline)" : "");
+            {
+                const std::string at = "at " + u.format(Quantity::rotation, d.limiter, 0), of = limiterFromTelemetry_ ? " (redline)" : "";
+                lim = { "2 S N, " + at + of, at + of, at };
+            }
             struct Cell
             {
                 const char* label;
                 std::string value;
                 std::string unit;
-                std::string how;
+                std::vector<std::string> how;
             };
             const Cell cells[] = {
                 { "DISPLACEMENT", number(Quantity::volume, d.displacement), u.unit(Quantity::volume).name,
-                  m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
-                                                  : std::to_string(m.size.count) + " x pi/4 B^2 S" },
-                { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" },
-                { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? "rod 3.3 r, the reference's" : "L / S" },
+                  { m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
+                                                    : std::to_string(m.size.count) + " x pi/4 B^2 S" } },
+                { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", { d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" } },
+                { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? std::vector<std::string>{ "rod 3.3 r, the reference's", "rod 3.3 r" } : std::vector<std::string>{ "L / S" } },
                 { "MEAN PISTON SPEED", pistonSpeedText(d.pistonSpeed, imperial), imperial ? "ft/min" : "m/s", lim },
-                { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", "the build's ratio" },
+                { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", { "the build's ratio" } },
                 { m.size.kind == SizeKind::rotary ? "A CHAMBER" : "SWEPT A CYLINDER", number(Quantity::volume, m.size.swept),
                   u.unit(Quantity::volume).name,
-                  m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" },
+                  { m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" } },
             };
             const int cols = in.w > 420.0f ? 3 : 2;
             const int rows = (static_cast<int>(std::size(cells)) + cols - 1) / cols;
@@ -805,8 +885,10 @@ namespace tee::ui
                 const float x = in.x + cw * static_cast<float>(i % cols), y = in.y + 4.0f + rh * static_cast<float>(i / cols);
                 const Cell& k = cells[i];
                 stage::readout(c, p, x, y, k.label, k.value, k.unit, lk::kNumberM);
-                if (rh > 52.0f)
-                    put(c, k.how, x, y + 38.0f, lk::kUnit, p.dim);
+                const float room = i % cols == cols - 1 ? cw : cw - 6.0f;
+                const auto how = std::find_if(k.how.begin(), k.how.end(), [&](const std::string& w) { return c.textWidth(w.c_str(), lk::kUnit) <= room; });
+                if (rh > 52.0f && how != k.how.end())
+                    put(c, *how, x, y + 38.0f, lk::kUnit, p.dim);
             }
         }
 
@@ -915,8 +997,16 @@ namespace tee::ui
             const float nameY = portH >= 12.0f ? c.capCentreTop(portY + portH * 0.5f, lk::kCaps) : top - 14.0f;
             const bool inPort = portH >= 12.0f && inRoom >= c.textWidth("INTAKE", lk::kCaps);
             const bool exPort = portH >= 12.0f && exRoom >= c.textWidth("EXHAUST", lk::kCaps);
-            put(c, "INTAKE", cx - hb - wall + 4.0f, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
-            put(c, "EXHAUST", cx + hb + wall - 4.0f, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
+            // (over a bore narrower than the two of them, each from the middle out)
+            const float inWide = c.textWidth("INTAKE", lk::kCaps), exWide = c.textWidth("EXHAUST", lk::kCaps);
+            float inX = cx - hb - wall + 4.0f, exX = cx + hb + wall - 4.0f;
+            if (inPort == exPort && inX + inWide + 2.0f > exX - exWide)
+            {
+                inX = cx - 3.0f - inWide;
+                exX = cx + 3.0f + exWide;
+            }
+            put(c, "INTAKE", inX, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
+            put(c, "EXHAUST", exX, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
             // the spark plug, and the spark at the ECU's advance (a burst and a word)
             const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k));
             c.segment(cx, headTop - static_cast<float>(0.06 * B * k), cx, headBot + 1.0f, plugW, p.label);
