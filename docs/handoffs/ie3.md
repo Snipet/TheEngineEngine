@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 18:14 UTC)
+## State (22 Dec, 18:36 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -17,8 +17,8 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
 | `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **Refiled** on the overprints, sha256 `ad5b52884099f4f33f4acab74d0b541f53076689e76c68e1a0d6891994ef9ba6`; it replaces `c2196532`: every added and removed line is the same, its context alone moved. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
 | `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
-| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; in no whole tier yet |
-| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `7dcbcaa81380437955bef00cf147436378362c744edbb132371c0e71d1ffae4b`. ENGINE's cases pass; **the whole order with it is building, no count** |
+| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; Whole tier with it: 894 of 894, below |
+| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `7dcbcaa81380437955bef00cf147436378362c744edbb132371c0e71d1ffae4b`. Whole tier with it: 894 of 894, below |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
 
@@ -34,6 +34,7 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | The whole order, IE-1's four with it, on `8bdd06b3` | **889 of 889** (1227 s) | **5 of 5** |
 | The same on the later tip `58f50dbc` (IE-C's second lobe and bench words landed) | the 428 quick `ui.` cases only: **428 of 428**, no warning, lint ok (675 sources) | not run |
 | **The 20 that are left, on `4b708a1a` (IE-1's twelve landed)** | **890 of 890** (1179 s) | **5 of 5** |
+| **The whole order of 21, on the tip fetched at 17:41** (the numbers' patch as `8de07bb8`: a comment has changed since) | **894 of 894** (1220 s) | **5 of 5** |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -211,6 +212,12 @@ imperial: no glyph shares more than a texel with another, by VER-G's rule and wi
 | The rows not parted; no line each; the room not kept to | 811; 812; 82 | 104; 113; 104 |
 | Parted from the first on, not about the middle | 94 | 123 |
 | The two names as they were | 1003 | 104 |
+
+## A finding, not mine to mend: what asking a build for its revision costs
+
+`BuildDoc::revision()` is `Build::hash()`, which prints every value of the build into a string and hashes that. MEASURED here (this container, `v10-52`, 200 ticks): **0.5 ms each time it is asked.** A stage asks at every look at its model, so
+ENGINE at rest costs 0.5 ms a tick today and **2.5 ms with the pilot**, which looks more often. READ: the stages, the kit and the frame ask in 22 places. A number that moves at each write would cost nothing and serve every view; it belongs to
+`host/` and `ui/kit/bind`. `hash()` itself is also the dyno curves' key and must stay as it is. `ui.build.engine.text` takes 65 s here for the same reason (20 s with today's stage alone).
 
 ## Left alone
 
