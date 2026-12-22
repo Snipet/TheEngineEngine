@@ -239,6 +239,22 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
+## The held page on the cured simulator: NOT TO LAND before the second window's glide (measured 22 Dec, 23:10 UTC)
+
+The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as filed (`d1fb516` locally); `build.page.held` passes. **In the application** (`tee-headless`, Linux, `twin-cam-roadster-18` idling, 1600x1000, V's script: the Bore row dragged 45 px in 0.75 s from 4.0 s; a run with no hand beside it):
+
+| | No hand | Bore dragged by its row, the page held |
+|---|---|---|
+| Bore | 83 mm (nominal) | follows to the end, 126.7 mm in the picture at 4.7 s |
+| Lowest and highest rpm printed, 4 to 9 s | 836 to 886 | 788 to 886; it does not stop |
+| Loudest sample, 4 to 5 s | 0.035 | **0.643** |
+| Sharpest corner over one sample, 4 to 5 s | 0.0011 | **0.782** |
+| The same, 6 to 8.9 s | 0.0010 | 0.0012 |
+
+- **The click is N1's known one** (the tailpipe's diameter in one step; [ie3.md](ie3.md)); that it is this same one is READ, not traced. **This patch brings it within easy reach:** without it the drag stops after 3 px. So it waits for the glide, and this is measured again then.
+- **Seen in the picture:** while the hand is on Bore the page's own line "Displacement 1.84 L" keeps the size from before the drag; the card and DERIVED beside it move (4.29 L). It is right again when the page is made at the release. LOW, my judgement.
+- **The case will listen as well** (the lead's rule of tonight), with `Listen.h` once that has landed.
+
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
 | `patches/` | What | Test | sha256 |
