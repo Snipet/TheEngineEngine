@@ -237,6 +237,12 @@ macOS and Windows; the release preset; the other nightly cases; the CPU cost; a 
 - **The break, MEASURED:** with the guard at -38.0 dB the shipped diesel 2.0 is a MISS.
 - **READ:** the window, 5 to 9 s, is the scenario's floored stretch (the pedal goes down at 5.0 with a 0.15 s ramp and up at 9.0). The note's figures (-42.66, about -53, 22 %, 5 Pa) are those of
   `item17-pair-8ea7ca74.md` 10.2, and N2 has reproduced them (`n2-idle-surge.md`).
+- **It moves no key and no hash, MEASURED:** the bake cases (`[sim][bake]`, 17) pass on 9d437fba and with the patch, so every shipped bake is still current; the 31 archetypes'
+  `[.simhash]` lines are the same with the patched content. Nothing under `sim/` or `content/builds/` is touched.
+- **Does it still catch a level lost by accident? In part, MEASURED.** With the output gain halved (6 dB down) in the simulator, **7 of the 31 miss** the new guard: the diesel 2.0, kei 660, three-cylinder, rotary
+  twin, tractor, pickup diesel and turbo four. The peak guard caught 5 of those (not the rotary, not the tractor). **The other 24 pass at half level**, the loudest by some 16 dB. So it is a better guard than the
+  one it replaces, and not a guard for a loud engine. *For later:* a floor for each archetype, say 3 dB under its own shipped level.
+- **The window, MEASURED:** all 31 use the one scenario, `p-free-rev.json`, and the pedal is floored from 5.15 to 9 s in it. Every engine is on its limiter for most of it. The slow ones climb first: the kei
+  is at 3498 rpm at 6 s, 7446 at 7 and 7952 at 8. Leaving out the first half second moves the level by 0.46 dB at most (the unequal boxer; P says within 0.4).
 - **NOT MEASURED: anything on the next window's stack.** 6fcebfc0 is not in the repository I can reach, so -38.19 dB for the diesel 2.0 and -53.07 dB (a MISS) for the pickup's idle are P's alone.
 - **LOW, READ: the note calls it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation. Worth a word when N2's mend lands; no reason to hold this.
-- **JUDGEMENT:** the change is right for what the guard is for. It stays a single floor for all: the loudest builds could lose some 20 dB and still pass, as they could with the peak.
