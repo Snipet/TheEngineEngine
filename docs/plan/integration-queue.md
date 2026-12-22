@@ -3093,6 +3093,47 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 10:28 UTC (the lead, by `date -u`). THE OWNER HAS APPROVED THE EDITING PILOT. The freeze is unchanged: the
+host window waits for the lead's word (Windows of 51027313604 and the lead's tier of the stack on the baked tip);
+the pilot's packages file patches and push code only on the lead's word. `main` = 1dbaddde.**
+
+- **The question and the answer (22 Dec about 10:25 UTC).** The lead: "Shall I start the editing pilot with the
+  five recommended answers?" The owner: "Yes". So, decided, as `docs/plan/interactive-editing.md` section 8
+  recommends: (1) the cylinder in ENGINE is the pilot's goal, the cams' handles finished first as its groundwork;
+  (2) when a size is dragged the sound follows the hand (N1's in-place cure, the next simulator window), the pilot
+  starting with "on release" only if the cure is not there when the cylinder's handles are; (3) a listed engine
+  stays a listed engine at its new size; (4) dimensions are always drawn, thin; (5) the right column's room goes
+  to the drawing, the sheet one press away, the dyno curve where it is. The estimate the owner was shown: four to
+  five working days, something to try after about two (a judgement from GARAGE's one case).
+- **The packages, their paths (no overlap) and their sessions.** New implementation sessions run on the model the
+  owner named on 22 Dec.
+  - **IE-1**, `ui/kit/bind/**`, `ui/app/**` and their tests: `FieldDoc` gains the gesture taken back and "is a
+    gesture open" (first, as a patch IE-2 builds on); the "before" curve from when the gesture began; the keys a
+    focused handle takes; fault 2's cure as a SEPARATE patch that does not land before fault 1's.
+    `session_01LFAGgQTQxKcHy5oqJpr6UJ` (10:28).
+  - **IE-2**, `ui/kit/handles/**` (new), `ui/kit/inspect/**` and their tests: the shared handle (hit test, drag,
+    Shift, typing, focus, tag, ghost, Escape, the limit said, Delete, the slider's accessibility data) and the
+    typing box taken out of `FieldInspector`. Its header is filed first (`docs/handoffs/ie2-handle.md`). Session V,
+    the plan's author (`session_01LFAGgRSd7Qa5fMp4QsN58J`), its "documents only" lifted for those paths alone.
+  - **The cams**, `ui/views/valves/**` and its tests: started when IE-2's header is filed.
+  - **IE-3**, `ui/views/engine/**`, a new `tests/ui/views/EngineEditTests.cpp`, the window test under
+    `tests/shell/**` with CI's count 17 to 18 in the same push, behind `--pilot engine`: after the cams.
+  - **IE-0, the host's hold: RULED NOT BUILT NOW.** With answer (2) and N1's estimate (about a working session for
+    the in-place cure, with rest rules for what is still remade), the hold would be thrown away. It is decided
+    when the cylinder's handles exist: N1's cure on the branch, no hold; not there, the hold then.
+- **N1's design is accepted** (`n1-geometry-in-place.md`, revised 10:21): in place: bore, stroke, rod, the three
+  masses, the flywheel's inertia, `place[]`, a rotary's port edges, and the displacement dial (in, because of answer
+  3); remade: counts, banks, pins, firing, 0.15 s after the last change and at the latest 0.5 s after the first
+  unremade one; the two-stroke's pipe remade alone if `twostroke.fm` allows it (N1 says before building). Its
+  predictions are written before the runs (a single change of bore by 3 %: the lowest idle within 5 %, the level
+  within 3 dB, settled in under a second; the equality case to the bit; 0 of 306 moved). It rides the next
+  simulator window with item 17's pair and one bake.
+- **Every pilot patch:** no golden moves (the default stage is untouched; new `engine.edit.*` files only); each
+  cure broken once to see its test fail; the lead builds it and breaks it once more before its word.
+- **The host window's owners are ready or preparing:** B ready (its case passes on the baked tree, 40 assertions;
+  each of `absorbBake`'s four conditions out fails its own line); P preparing (C's four and its seven apply from
+  the filed patches with no hunk moved; its tier and the page end to end are running); C not yet heard.
+
 **22 Dec, 10:19 UTC (the lead, by `date -u`). THE BAKED TIP IS GREEN ON LINUX; macOS HAD NO RUNNER, TWICE. THE HOST
 WINDOW IS PREPARED AND WAITS FOR THE LEAD'S WORD; nothing else may push code. `main` = 1dbaddde.**
 
