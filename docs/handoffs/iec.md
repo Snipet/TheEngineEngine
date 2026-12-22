@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:55 UTC)
+## State (22 Dec, 13:57 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -293,7 +293,25 @@ S1's cure.** The page does not say which part of it is the fault.
 S1's second patch makes 240 over 223 at 222.65 degrees where today's makes 218.1. `Lobe::build` takes the same branch. **`build.lobe.law`** (`tests/ui/build/LobeLawTests.cpp`, a new file, by the lead's word for the case; it needs the compiled simulator) calls the simulator's own `CamShape` and holds the drawn lobe to it: the span
 within 0.1 degree and the lift within 0.005 mm through the event, for fourteen cams. On S1's three it passes; with the drawing alone changed, or the simulator alone, it fails at six of them: that is what makes the two land in one step.
 My first form moved `valves.lab`: its small second exhaust lobe states no 1 mm duration, so the branch now answers only a duration that is stated.
-**Seen by it, not mended:** that second lobe is drawn by the cam's law and the simulator makes it as a free valve with its own flanks (`lab.fm`, `requestFree`; read). Small, and today's stage; the golden `valves.lab` draws it.
+**Seen by it:** that second lobe is drawn by the cam's law and the simulator makes it a free valve. Measured and ruled on: the next section.
+
+### The second exhaust lobe is a free valve (the lead's ruling, 13:50: the drawing shows what the simulator runs)
+
+**Measured** before any mend, by a new case `build.lobe.free`: the simulator's own `ValveLab::apply` and `CamShape`, compiled and called, against `trainOf`'s lobes.
+
+| The second event | Event at rest on the seat, run and drawn | The lift, worst difference |
+|---|---|---|
+| 60 degrees, 2 mm, flanks 25 (the defaults) | 60 run, 65.3 drawn | 0.44 mm of 2 |
+| 20 degrees, 2 mm | 20 run, 21.8 drawn | 0.44 mm of 2 |
+| 200 degrees, 4 mm | 200 run, 209.8 drawn | 2.70 mm of 4 |
+| 120 degrees, 10 mm, flanks 60 | 120 run, 130.1 drawn | 1.95 mm of 10 |
+
+S1 measured the same at the defaults (65.3 for 60) on its own.
+
+**A neighbour, found by the same case:** a free intake or exhaust whose event is shorter than its two flanks and a degree is run at that length, not at the one asked (20 degrees with flanks of 25 is run as 51), and is drawn as asked. The same ruling covers it, in the same patch.
+
+**THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, which is on the branch. It draws the demo's build with a free intake and the second event on (680, 60 degrees, 2 mm). **Reason:** its small lobe is drawn by a cam's law, 5.3 degrees
+too long and up to 0.44 mm wrong, and the simulator runs a free valve there. An intended change of a picture that was wrong. No other golden is expected to move; if one does, the patch stops.
 
 ### The head from below on the stage (`iec-valves-head.patch`)
 
