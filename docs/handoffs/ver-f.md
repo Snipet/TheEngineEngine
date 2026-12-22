@@ -540,3 +540,11 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 |---|---|
 | A timer each time it is asked; at once; after 40 ms; never | `AssistantWakeTest.cpp:122`; `:116`, `:119`; `:119`; `:117` |
 | The frames counted 500 times | `AudioDeviceTest.cpp:76` |
+
+## 28. The whole tier over all of it
+
+- On the tip `b225fe10` with the 24 patches of my queue that had not landed, as they are filed now (`iex-overprints` `5d15ed24…` and `h2-assistant-waits-2` `625f8adf…` among them): all clean, no warning, lint ok (682 sources),
+  **the whole default tier 922 of 922** (19:23 to 19:39 UTC, 22 Dec).
+- **Nightly, 13 of 13:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves` and `garage`; `shell.app.cases.nightly`; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
+  `ui.build.reverse`, and the new `ui.build.overprint.near.pictures`.
+- **Not run on this tree:** the application's tree and its window tests (last run in section 24, on M3's seven as they are now), Windows, macOS.
