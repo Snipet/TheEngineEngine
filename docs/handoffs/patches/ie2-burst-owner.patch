@@ -1,0 +1,532 @@
+From 2b80c2f52883114200351f88823ef065233e479b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:04:43 +0000
+Subject: [PATCH] ui: whoever opened a gesture closes it when it is destroyed;
+ a drag back to its start is taken back whole (IE-2)
+
+One notch of the wheel over a row that remakes its page left the document's gesture open for good: the row went with its burst
+open, and only its own tick would have closed it. The frame asks now (ie1-table-left); this is the owners' own last line:
+the inspector's rows, the handles and a page's tables end what they began when they are destroyed, and their bursts when the
+keys are lost. What was done is a step, and undo takes it back.
+
+~MapEdit does not do it: TUNE's tables read sources that their workspace destroys first. The tables of a page (Binding.cpp) hold
+their source as a base, so they can. The document outlives them all: the frame has it by reference.
+
+A drag, of a handle or of a row, that comes back to where it began is abandoned while it goes on, not written back: the
+field's source, which the first write removes, is there again, and a row's value is the stored one, not a float's.
+
+handle.owner, inspect.owner, build.dragback (the real build: MemoryDoc has no sources).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/CMakeLists.txt           |   4 +-
+ tests/ui/HandleTests.inc          |  40 ++++++++++
+ tests/ui/InspectTests.inc         | 119 ++++++++++++++++++++++++++++++
+ tests/ui/build/DragBackTests.cpp  |  71 ++++++++++++++++++
+ ui/kit/bind/Binding.cpp           |   2 +
+ ui/kit/handles/Handles.cpp        |  18 ++++-
+ ui/kit/handles/Handles.h          |   4 +
+ ui/kit/inspect/FieldInspector.cpp |  23 +++++-
+ ui/kit/inspect/FieldInspector.h   |   5 ++
+ ui/kit/widgets/Tables.cpp         |  12 +++
+ ui/kit/widgets/Tables.h           |   4 +
+ 11 files changed, 296 insertions(+), 6 deletions(-)
+ create mode 100644 tests/ui/build/DragBackTests.cpp
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 320e03bc..3ea4cdaf 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,10 +51,10 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
++  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+-  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
++  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
+   # FG4: keys
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index 70cb2f92..39e35d6d 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -384,6 +384,46 @@
+         return 0;
+     }
+ 
++    // Destroyed with a burst or a drag open, the set ends the gesture it began, whoever forgot to ask: what was done is a
++    // step, and undo takes it back.
++    TEST(testHandleOwner, "handle.owner")
++    {
++        for (const bool drag : { false, true })
++        {
++            tee::ui::MemoryDoc doc{ HandleRig::fields() };
++            tee::ui::Units units;
++            const int bore = doc.find("engine.bore");
++            const double was = doc.get(bore);
++            {
++                Doomed gone;
++                auto board = std::make_unique<tee::ui::Board>(800, 600);
++                auto& set = board->make<tee::ui::HandleSet>(doc, units);
++                tee::ui::HandleDef d;
++                d.name = "Bore";
++                d.x = tee::ui::fieldValue(doc, "engine.bore");
++                const int h = set.add(d);
++                tee::ui::HandlePlace p;
++                p.grip = { 300, 200 };
++                p.xPerPx = 0.001;
++                p.number = { 230, 260 };
++                set.place(h, p);
++                set.setPlace({ 0, 0, 800, 600 }, true);
++                gone.open(std::move(board));
++                if (drag)
++                    gone.drag(300, 200, 10, 0);
++                else
++                    gone.wheel(300, 200);
++                CHECK(doc.gestureOpen() && doc.get(bore) != was);
++                gone.panel.reset();
++                CHECK_MSG(!doc.gestureOpen(), drag ? "a drag" : "a burst");
++            }
++            CHECK(doc.steps() == 1);
++            doc.undo();
++            CHECK_NEAR(doc.get(bore), was, 0.0);
++        }
++        return 0;
++    }
++
+     // busy(): the held handle, and the one a burst is open on until it rests: the view keeps its scale as long.
+     TEST(testHandleBusy, "handle.busy")
+     {
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 2289bfdf..95e52226 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -331,6 +331,125 @@
+         return 0;
+     }
+ 
++    // A panel destroyed under a host that lives on, as the frame destroys a page of its own: nothing asks it to close what it
++    // holds first (~HeadlessHost asks its own panel).
++    struct Doomed
++    {
++        tee::ui::Board none{ 10, 10 };
++        funkgui::HeadlessHost host{ none, 0, 2.0f };
++        std::unique_ptr<funkgui::Panel> panel;
++
++        void open(std::unique_ptr<funkgui::Panel> p)
++        {
++            panel = std::move(p);
++            panel->attach(host);
++            tick(3);
++        }
++        void tick(int n)
++        {
++            while (n-- > 0)
++                panel->tick(1.0f / 60.0f);
++        }
++        void wheel(float x, float y)
++        {
++            funkgui::WheelEvent e;
++            e.x = x;
++            e.y = y;
++            e.dy = funkgui::scroll::kWheelNotch;
++            panel->wheel(e);
++            tick(1);
++        }
++        void drag(float x, float y, float dx, float dy)  // and does not let go
++        {
++            funkgui::PointerEvent e;
++            e.x = x;
++            e.y = y;
++            panel->pointerMove(e);
++            panel->pointerDown(e);
++            e.x += dx;
++            e.y += dy;
++            panel->pointerDrag(e);
++            tick(1);
++        }
++    };
++
++    // Destroyed with a burst or a scrub open (a notch over a row that remakes its page), or told that the keys are lost, the
++    // rows end the gesture they began: what was done is a step, and undo takes it back. So does a table of a page.
++    TEST(testInspectOwner, "inspect.owner")
++    {
++        for (const char* how : { "burst", "scrub", "keys" })
++        {
++            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
++            tee::ui::Units units;
++            const int f = doc.find("boost.level");
++            const double was = doc.get(f);
++            {
++                Doomed d;
++                auto made = std::make_unique<tee::ui::Board>(600, 900);
++                tee::ui::Board& board = *made;
++                auto& col = board.make<tee::ui::FieldInspector>(doc, units, tee::ui::FieldInspector::Style::rows);
++                col.setOutline(tee::ui::outlineOf(doc, { f }));
++                col.setPlace({ 20, 20, 340, 820 }, true);
++                d.open(std::move(made));
++                funkgui::Rect row, v;
++                CHECK(col.fieldRect(f, row, v));
++                if (how == std::string("scrub"))
++                    d.drag(v.centreX(), v.centreY(), 30.0f, 0.0f);
++                else
++                    d.wheel(v.centreX(), v.centreY());
++                CHECK(doc.gestureOpen() && doc.get(f) != was);
++                if (how == std::string("keys"))
++                {
++                    board.closeGestures();
++                    CHECK_MSG(!doc.gestureOpen(), "the keys lost, the burst stayed open");
++                }
++                d.panel.reset();
++                CHECK_MSG(!doc.gestureOpen(), how);
++            }
++            CHECK(doc.steps() == 1);
++            doc.undo();
++            CHECK_NEAR(doc.get(f), was, 0.0);
++        }
++        // a map's table and an array's, as a page makes them: a controller's nudge, or a cell's drag
++        for (const bool array : { false, true })
++            for (const char* how : { "burst", "drag", "keys" })
++            {
++                tee::ui::MemoryDoc doc(array ? mockArrayFields() : tee::test::mockFields());
++                tee::ui::Units units;
++                MockPlayer player;
++                GuiPanel::Options o;
++                o.width = 1400;
++                o.height = 900;
++                auto made = std::make_unique<tee::ui::FieldPage>(
++                    doc, units, player,
++                    Sources{ { "page.gui", array ? tee::ui::pageGui(doc, tee::ui::sectionFields(doc, "cyl"), "cyl")
++                                                 : tee::ui::pageGui(doc, { doc.find("boost.duty") }, {}) } }, o);
++                auto& map = static_cast<tee::ui::MapEdit&>(*made->items()[static_cast<std::size_t>(made->widgets()[0].item)]);
++                Doomed d;
++                d.open(std::move(made));
++                const std::string where = std::string(array ? "an array's " : "a map's ") + how;
++                CHECK(map.focusFirstCell());
++                const double was = map.shownMap().z[0][0];
++                if (how == std::string("drag"))
++                {
++                    const funkgui::Rect c = map.cellRect(0, 0);
++                    d.drag(c.centreX(), c.centreY(), 0.0f, -150.0f);
++                }
++                else
++                    CHECK(map.edit(tee::ui::EditCommand::valueUp, false));
++                CHECK_MSG(doc.gestureOpen() && map.shownMap().z[0][0] != was, where);
++                if (how == std::string("keys"))
++                {
++                    d.panel->closeGestures();
++                    CHECK_MSG(!doc.gestureOpen(), where);
++                }
++                d.panel.reset();
++                CHECK_MSG(!doc.gestureOpen(), where);
++                CHECK_MSG(doc.steps() == 1, where);
++            }
++        return 0;
++    }
++
+     // The wheel scrolls as every list does (funkgui::scroll::wheelPx; the owner on a Mac, 26 Nov: "it scrolls
+     // slowly"): a trackpad's point (a smooth delta of 1/512) one px, a notch of a notched wheel three rows; over a value
+     // box the wheel nudges the value and does not scroll.
+diff --git a/tests/ui/build/DragBackTests.cpp b/tests/ui/build/DragBackTests.cpp
+new file mode 100644
+index 00000000..2a168f53
+--- /dev/null
++++ b/tests/ui/build/DragBackTests.cpp
+@@ -0,0 +1,71 @@
++// tests/ui/build/DragBackTests.cpp: a drag brought back to where it began, through the application's document (IE-2): the
++// value to the bit, no undo step, the redo steps kept, and the field's source, which the drag's first write removes, still
++// there. On a handle (ui/kit/handles) and on an inspector's row. MemoryDoc has no sources, so only the real build shows it.
++#include "BuildKit.h"
++
++#include "kit/handles/Handles.h"
++#include "kit/inspect/FieldInspector.h"
++
++namespace
++{
++    BUILD_TEST(dragBackTest, "build.dragback")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::Build& build = *rig.build;
++        const std::string path = "engine.compression";
++        const int comp = doc.find(path), idle = doc.find("engine.idleTrim");
++        CHECK(comp >= 0 && idle >= 0);
++        if (comp < 0 || idle < 0)
++            return 0;
++        for (const bool row : { false, true })
++        {
++            const std::string where = row ? "a row" : "a handle";
++            doc.set(comp, 10.123456789);                 // no round step's value, nor one a float carries
++            const double was = doc.get(comp);
++            CHECK(build.setSource(path, { "the maker's sheet", "published" }));
++            doc.set(idle, doc.get(idle) + 5.0);
++            build.undo();
++            const std::uint64_t step = build.undoStep(), redo = build.redoStep();
++            CHECK(redo != 0);
++
++            tee::ui::Board board{ 600, 400 };
++            funkgui::HeadlessHost host{ board, 0, 2.0f };
++            funkgui::Point at{ 300, 200 };
++            if (row)
++            {
++                auto& rows = board.make<tee::ui::FieldInspector>(doc, rig.units, tee::ui::FieldInspector::Style::rows);
++                rows.setOutline(tee::ui::outlineOf(doc, { comp }));
++                rows.setPlace({ 20, 20, 340, 300 }, true);
++                host.tick(3);
++                funkgui::Rect r, v;
++                CHECK(rows.fieldRect(comp, r, v));
++                at = { v.centreX(), v.centreY() };
++            }
++            else
++            {
++                auto& set = board.make<tee::ui::HandleSet>(doc, rig.units);
++                tee::ui::HandleDef d;
++                d.name = "Compression";
++                d.x = tee::ui::fieldValue(doc, path);
++                tee::ui::HandlePlace p;
++                p.grip = at;
++                p.xPerPx = 0.05;
++                p.numberShown = false;
++                set.place(set.add(d), p);
++                set.setPlace({ 0, 0, 600, 400 }, true);
++                host.tick(3);
++            }
++            host.press(at.x, at.y);
++            host.moveTo(at.x + 20.0f, at.y);
++            tee::Build::FieldSource s;
++            CHECK_MSG(doc.get(comp) != was && !build.source(path, s), where + ": the drag did not write");
++            host.moveTo(at.x, at.y);
++            host.release();
++            CHECK_MSG(doc.get(comp) == was, where + ": the value is not back to the bit");
++            CHECK_MSG(build.source(path, s) && s.confidence == "published", where + ": the field's source is lost");
++            CHECK_MSG(build.undoStep() == step && build.redoStep() == redo, where + ": the undo or redo steps moved");
++            CHECK(!doc.gestureOpen());
++        }
++        return 0;
++    }
++}
+diff --git a/ui/kit/bind/Binding.cpp b/ui/kit/bind/Binding.cpp
+index 5a910159..85b63095 100644
+--- a/ui/kit/bind/Binding.cpp
++++ b/ui/kit/bind/Binding.cpp
+@@ -122,6 +122,7 @@ namespace tee::ui
+                   MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
+             {
+             }
++            ~FieldArrayEdit() override { closeEdits(); }   // its source, a base, is still there
+         };
+ 
+         struct CurveHolder
+@@ -149,6 +150,7 @@ namespace tee::ui
+                 : MapHolder{ FieldMapSource(doc, field) }, MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
+             {
+             }
++            ~FieldMapEdit() override { closeEdits(); }   // its source, a base, is still there
+         };
+ 
+         // A telemetry value against time: its last kSeconds, sampled each tick.
+diff --git a/ui/kit/handles/Handles.cpp b/ui/kit/handles/Handles.cpp
+index e0a2e231..88c24707 100644
+--- a/ui/kit/handles/Handles.cpp
++++ b/ui/kit/handles/Handles.cpp
+@@ -95,6 +95,13 @@ namespace tee::ui
+ 
+     HandleSet::HandleSet(uint32_t id, FieldDoc& doc, const Units& units) : Widget(id), doc_(doc), units_(units) {}
+ 
++    HandleSet::~HandleSet()
++    {
++        closeBurst();
++        if (mode_ == Mode::pressed || mode_ == Mode::held)
++            doc_.endGesture();
++    }
++
+     // ---- what the view says ------------------------------------------------------------------------------------------
+     int HandleSet::add(HandleDef def)
+     {
+@@ -393,7 +400,7 @@ namespace tee::ui
+             return;
+         focus_ = held_ = i;
+         mode_ = Mode::pressed;
+-        lost_ = false;
++        lost_ = moved_ = false;
+         doc_.beginGesture();                             // at the press: a Shift from now on is this drag's
+         taken_ = p;
+         Handle& h = handles_[static_cast<std::size_t>(i)];
+@@ -443,6 +450,7 @@ namespace tee::ui
+             fine_ = e.mods.shift;
+         }
+         std::string told;
++        bool home = true;                                // every value is back where it began
+         int toldStop = 0;
+         bool toldY = false;
+         for (const bool y : { false, true })
+@@ -461,7 +469,10 @@ namespace tee::ui
+                     v.set(stored_[y ? 1 : 0]);
+             }
+             else
+-                write(held_, y, near ? at : onStep(held_, y, to, fine_));
++            {
++                home = false;
++                moved_ = write(held_, y, near ? at : onStep(held_, y, to, fine_)) || moved_;
++            }
+             if (!said_.empty())
+             {
+                 told = said_;
+@@ -469,6 +480,9 @@ namespace tee::ui
+                 toldY = y;
+             }
+         }
++        // Taken back whole, not only written back: a field's source, which the first write removed, is there again too
++        if (home && std::exchange(moved_, false))
++            doc_.abandonGesture();                       // (the gesture stays open: the drag may go on)
+         said_ = told;
+         saidOf_ = told.empty() ? -1 : held_;
+         stopped_ = toldStop;
+diff --git a/ui/kit/handles/Handles.h b/ui/kit/handles/Handles.h
+index 8138abd8..f7a37224 100644
+--- a/ui/kit/handles/Handles.h
++++ b/ui/kit/handles/Handles.h
+@@ -147,7 +147,10 @@ namespace tee::ui
+         static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
+         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
+ 
++        // `doc` outlives the set (a stage's document outlives the frame).
+         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
++        // Gone with a drag or a burst open (its page remade under it), it ends the gesture it began: what was done is a step.
++        ~HandleSet() override;
+ 
+         // A handle, its index (Tab's order). -1 past kMost, or when neither value is valid.
+         int add(HandleDef def);
+@@ -245,6 +248,7 @@ namespace tee::ui
+         bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
+         funkgui::Point taken_{};
+         double from_[2]{};                                // what the drag began with, the size in use
++        bool moved_ = false;                              // the drag has written something
+         double stored_[2]{};                              // and as it was stored (0 where that means derived)
+         double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
+         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 454c97ad..20ad6a93 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -996,6 +996,12 @@ namespace tee::ui
+         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
+     }
+ 
++    FieldInspector::~FieldInspector()
++    {
++        closePress();
++        closeWheel();
++    }
++
+     void FieldInspector::closeWheel()
+     {
+         wheel_.rest();
+@@ -1112,7 +1118,8 @@ namespace tee::ui
+         {
+             pressRow_ = i;
+             pressAt_ = p;
+-            press01_ = norm01(f, doc_.get(r.field));
++            press01_ = start01_ = norm01(f, doc_.get(r.field));
++            scrubMoved_ = false;
+             doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
+             lost_ = false;
+             pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
+@@ -1143,10 +1150,22 @@ namespace tee::ui
+             pressAt_ = { e.x, e.y };
+             scrubFine_ = e.mods.shift;
+         }
++        // Back within half a px of where it began: what was there, to the bit, and the field's source with it.
++        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (scrubFine_ ? 0.1f : 1.0f))
++        {
++            if (std::exchange(scrubMoved_, false))
++                doc_.abandonGesture();       // (the gesture stays open: the scrub may go on)
++            return;
++        }
++        scrubMoved_ = true;
+         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+     }
+ 
+-    void FieldInspector::keysLost() { lost_ = pressOpen_; }
++    void FieldInspector::keysLost()
++    {
++        closeWheel();
++        lost_ = pressOpen_;
++    }
+ 
+     void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
+     {
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 07db2259..5f8677c1 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -63,7 +63,10 @@ namespace tee::ui
+         // list does); a smooth delta scrolls its own px.
+         static constexpr float kWheelRowH = 36.0f;
+ 
++        // `doc` outlives the inspector (a page's document outlives the frame).
+         FieldInspector(uint32_t id, FieldDoc& doc, const Units& units, Style style);
++        // Gone with a scrub or a burst open (one notch over a row that remakes the page), it ends the gesture it began.
++        ~FieldInspector() override;
+ 
+         // What it shows: the page's outline; and, while the filter holds text, the fields it searches (the
+         // workspace's: every section it shows; none: the outline's own).
+@@ -259,6 +262,8 @@ namespace tee::ui
+         funkgui::Point pressAt_{};           // where the travel is measured from: the press, or where Shift last changed
+         float press01_ = 0.0f;               // the value there, of its travel
+         bool scrubFine_ = false;
++        float start01_ = 0.0f;               // the value at the press; back at it, the scrub is taken back whole
++        bool scrubMoved_ = false;            // the scrub has written something
+         bool scrubbing_ = false;
+         bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
+         bool lost_ = false;                  // the pointer was taken away: the release to come has no place
+diff --git a/ui/kit/widgets/Tables.cpp b/ui/kit/widgets/Tables.cpp
+index ee589709..47212ac1 100644
+--- a/ui/kit/widgets/Tables.cpp
++++ b/ui/kit/widgets/Tables.cpp
+@@ -266,6 +266,18 @@ namespace tee::ui
+         title_ = std::move(title);
+     }
+ 
++    void MapEdit::keysLost()
++    {
++        if (std::exchange(burst_, false))
++            source_.endEdit();
++    }
++    void MapEdit::closeEdits()
++    {
++        keysLost();
++        if (std::exchange(dragging_, false))
++            source_.endEdit();
++    }
++
+     void MapEdit::step(float dt)
+     {
+         if (burst_ && (burstRest_ += std::max(dt, 0.0f)) >= 0.5f)
+diff --git a/ui/kit/widgets/Tables.h b/ui/kit/widgets/Tables.h
+index e190094c..b32f5a90 100644
+--- a/ui/kit/widgets/Tables.h
++++ b/ui/kit/widgets/Tables.h
+@@ -159,11 +159,15 @@ namespace tee::ui
+         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
+         bool takesAllKeys() const override { return editing_; }
+         void focusChanged(bool focused) override;
++        void keysLost() override;                 // an open burst ends
+         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
+         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
+         uint64_t drawKey() const override;
+ 
+     protected:
++        // Ends what is open on the source, a burst or a drag. An owner whose source outlives the table calls it when it is
++        // destroyed (Binding.cpp's tables). Not ~MapEdit itself: a workspace's own source (TUNE's) goes before its items.
++        void closeEdits();
+         void step(float dt) override;
+         bool still() const override { return liveShown_ == liveTarget_; }
+         const char* kind() const override { return "map"; }
+-- 
+2.43.0
+
