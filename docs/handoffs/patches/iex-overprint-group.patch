@@ -1,6 +1,6 @@
-From f1593c3e368b44691c97106d0e969b4bc71fa5bd Mon Sep 17 00:00:00 2001
+From 902b883a1de1e1b727704278c07c00ec9d7f62a0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 21:06:33 +0000
+Date: Tue, 22 Dec 2026 21:28:18 +0000
 Subject: [PATCH] tests: the overprint cases in a CTest entry of their own,
  ui.build.overprint
 
@@ -12,23 +12,21 @@ nightly, as before.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/CMakeLists.txt | 6 ++++--
- 1 file changed, 4 insertions(+), 2 deletions(-)
+ tests/ui/CMakeLists.txt | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index 7e9abb1..5756db4 100644
+index c9e3055..df510a5 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
-@@ -151,8 +151,10 @@ if(TARGET tee_ui_build)
-   # Groups of their own (the lead's ruling, 29 Nov: U2's ENGINE sidebar cases brought ui.build to 29.4 s of its 30 s
-   # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
-   # (build.tune: TUNE's rows, T1 (a), some 17 s, default tier. build.tunenightly: T1 (b), each of TUNE's shown rows
--  # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
--  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly")
-+  # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.
-+  # build.overprint: no word over another on EXHAUST and AIR, some 23 s; the lead's ruling of 22 Dec, ui.build being near
-+  # the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
-+  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly" "build.overprint")
+@@ -154,7 +154,9 @@ if(TARGET tee_ui_build)
+   # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
+   # (build.enginenightly: ENGINE's text looked at over every shipped build; build.engine has the quick case. IE-3's, the
+   # lead's ruling of 22 Dec 18:41.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly")
++  # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
++  # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
++  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
    set(_tee_build_except "")
    foreach(_g IN LISTS TEE_BUILD_GROUPS)
      set(_has FALSE)
