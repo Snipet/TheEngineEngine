@@ -9,6 +9,7 @@
 | `iec-valves-today.patch` | `a8d34771…` | **GO** |
 | `iec-valves-bench-cap.patch` | `40a4bc07…` | **GO** |
 | IE-1's eight, `ie1-fielddoc-gesture` to `ie1-table-left` | section 2 | **GO**, together |
+| IE-2's four, `ie2-handle` to `ie2-burst` | section 3 | **GO**, together; no stage handed to a person before `ie1-shift-tab` has landed |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -73,7 +74,7 @@ window and probe cases 17 of 17 (Xvfb, software Vulkan). Not run: those cases wi
 
 ## 2. The interface under the handles: IE-1's eight (verdict 14:19 UTC)
 
-**GO, the eight together** (the lead's ruling is one push). They cure a fault of today's application, below. Five gaps in their tests are named; none is a reason to wait.
+**GO, the eight together** (the lead's ruling is one push). They cure a fault of today's application, below. Six gaps in their tests are named; none is a reason to wait.
 
 ### Applied and run
 
@@ -129,3 +130,43 @@ The last three, run after the verdict:
 | Tab in mid-drag, then Escape: the drag is not taken back | MEDIUM | MEASURED on the shared handle on a Board. The cure is the frame's (`ie1-shift-tab`, to come); the case is IE-2's (`ie2-tab-case`) |
 | An undo or F6 within half a second of a step was swallowed | cured | READ first, then held by `frame.undo.burst` and, over the real handle, `handle.frame.burst` |
 | The chat opened without the pointer, and the window minimised, inside that half second | LOW | the page's own words: not covered, and they heal when the page is ticked again |
+
+## 3. The shared handle, and the rows' drag and wheel: IE-2's four (verdict 15:02 UTC)
+
+**GO, the four together.** One MEDIUM is open, Escape after a Tab in mid-drag; its cure is the frame's, `ie1-shift-tab`, not in these four. No stage uses the handle yet, so nobody meets it
+through a handle until one does. What a person has from these four at once is in the inspector's rows: how a value drags, and how the wheel steps it.
+
+### Applied and run
+
+- `git am` in order on IE-1's eight as I judged them: no conflict. `ie2-handle` `1d43eec2…`, `ie2-handle-2` `7afa67c2…`, `ie2-rows-press` `094b1322…`, `ie2-burst` `5132f1ad…`.
+  They also apply with no conflict on the tip `80b24cff`; I did not build them there.
+- Paths: `ui/kit/handles` (new), `ui/kit/inspect`, their tests and the two CMake lists. Nothing else.
+- **The dev tree:** no warning, lint ok (650), no golden changed. The whole default tier 794 of 794: two halves side by side, then `host.timing` with nothing beside it.
+- **Nightly 7 of 7:** `ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.workspace.engine`.
+- **The application's tree:** no warning; window and probe cases 17 of 17. The dev tree compiles every `.cpp` the four change; none is the application tree's alone.
+- **Not run:** any of the four without those after it; the other nightly cases; macOS, Windows, a real window, a real trackpad.
+
+### Broken by me
+
+Twenty-five breaks of the first three, before the fourth was filed: 9 caught, 16 not. IE-2's page says the fourth holds nearly all of the 16; I did not run the 16 again.
+Five of the fourth:
+
+| | Result |
+|---|---|
+| A trackpad's swipe never ends | caught, `InspectTests.inc` 346 |
+| The stored value of the other axis put back | caught, `HandleTests.inc` 248 |
+| The undo that closes a burst is taken, and does not go on to the frame | caught, `HandleTests.inc` 434 |
+| A wheel with notches is not heard for half a second after a trackpad's scroll | **NO TEST FAILS** |
+| What is left over of a scroll on one row is carried to the next row | **NO TEST FAILS** |
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| Tab in mid-drag moves the focus; Escape then does not take the drag back | MEDIUM, open | MEASURED: the bore stayed at the dragged value and the gesture open. The cure is `ie1-shift-tab`, to be judged next |
+| The two breaks above that no test fails | LOW | MEASURED: gaps in the tests; the code as filed is right |
+| The gesture opened late; the place let go of not written; a drag that passes a stop and comes back lost the value; (0,0) taken for a place | cured | MEASURED. My points on the first filing; put back, the first two and the last fail `HandleTests.inc` (106, 219, 232). The return from a stop: by my probe, the value the same to the bit |
+| Thirty small events of a trackpad moved a value 30 mm | cured | MEASURED: about 7 mm |
+| A wheel's step and the drag after it, elsewhere, were one undo step | cured in the frame | MEASURED: two steps, `handle.frame.apart`. On a bare board, without the frame, still one |
+| A wheel's notch that makes the page again leaves the undo step open | not theirs | MEASURED: these four do not cure it. IE-1's eighth does, and is on the branch |
+| A handle destroyed while it holds a gesture | open here | READ: `ie2-burst-owner` is for it, judged on its own |
