@@ -15,10 +15,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-custom-cases.patch` (`aaabacea…`) | **GO** |
 | `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
 | `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
-| `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` | **GO** for each |
-| `w-peak-words.patch` (`d4a67ce5…`) | **GO** |
+| `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
+| `w-peak-words.patch` (run as `d4a67ce5…`; refiled `b9605bb4…`, tests added) | **GO** |
 | `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
-| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled (`65ea8d50…`): read, nothing against it; its tier is running |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled (now `5e942291…`): read, nothing against it; its tier is running |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -194,7 +194,9 @@ No finding left.
 ## 11. M3's three: GO for each
 
 - **Taken:** `m3-parameters-doc` `1b90604f835fa8872d7111f05bd363da098b9713136b4f6e82648b588c0ed5be`, `m3-script-drop` `f72892542f857bd743453ac6424ccc4015c8ca47427d798561352d138e61ad71`,
-  `m3-recording-names` `ea159c85d5d62cca63a647c29018ccd52e2aa3a78851369fddf35827b3435f9e`; clean.
+  `m3-recording-names` `e57c57b51d8a0993b3ecad5e632ae0132184750ded3891b96ca9cca084d2928c`; clean.
+- **The recording patch was refiled while I ran it** (`ea159c85d5d62cca63a647c29018ccd52e2aa3a78851369fddf35827b3435f9e`). MEASURED: applied in the same place it gives the identical tree; only its first message differs.
+  The GO is for the refiling too. (From 14:10 until this correction the page gave the new sum as the one I had run. It was not.)
 - **The stack of sections 11 to 13,** built and run together, not each alone: the branch as it was at 13:24 with `ie3-derived-redline`, `iex-custom-cases`, `iex-air-custom-engine`, `ieh-head-below`, `ieh-head-cases`,
   these three and `w-peak-words`. No warning, lint ok (648), **the whole default tier 807 of 807**. Nightly: the garage library's curves, `shell.app.cases.nightly`, `shell.app.pilot.bake`,
   `shell.workspace.garage` and `.dyno`, `ui.frame.pictures`, `ui.build.reverse`: 7 of 7.
@@ -215,7 +217,10 @@ No finding left.
 
 ## 12. `w-peak-words.patch`: GO
 
-- **Taken:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases. The dev tree compiles every file; the application's tree was not built with it.
+- **Run:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases.
+- **Refiled meanwhile** as `b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. MEASURED: over the same tree it differs by 18 added lines of `PeakWordsTests.cpp` and nothing else. I built it, ran its six cases and a
+  DYNO, a GARAGE and a ribbon golden case, and six of my breaks again: the same result. I did not run the whole tier on it; its author gives 788 of 788. The GO is for the refiling.
+- The dev tree compiles every file; the application's tree was not built with it.
 - **Goldens: 34 moved, and they are exactly the 34 the page names,** compared name by name; no other.
 - **Seen, all 34 or their moved part:** the ribbon in its twenty frames says "@ 4750–5500" for power and "@ 4000" for torque; GARAGE's cards say the ranges of the page's table, the V12 still "top of the range"; DYNO's header
   and its message say the same place. Nothing is cut and nothing overlaps.
