@@ -33,6 +33,10 @@
 //
 // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
 // reads the state at its time: no later line acts in the same frame before it is read.
+// A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
+// know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
+// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
+// shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
 // Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
 // first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
 #pragma once
@@ -57,7 +61,7 @@ namespace tee::app
         std::string op;             // expect: the comparison
         std::vector<std::string> files;     // drop: the files of the one drop, at least one
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
-                                            // the point, c dy; expect: a the number; drop: a = 1 with no
+                                            // the point, c dy; expect: a the number; windowkey: a its number (11: f11); drop: a = 1 with no
                                             // window; await: a the number, b its bound
     };
 
@@ -81,6 +85,13 @@ namespace tee::app
     // checks". Returns the failures: the lines never run, and one when checks were read but not made. A run that did
     // not do its whole script has proved nothing about the rest of it, so it fails.
     int sayScriptDone(const Script&, std::size_t read, int checksMade);
+
+    // The verb a line is written with, for a message ("drop"; a tap is two of "key").
+    const char* verbOf(const ScriptEvent& e);
+
+    // A line that could not do what it says: "FAILED: script line 7: no parameter 'sise'" on the standard error. Returns
+    // the failures it adds: one.
+    int failScriptLine(const ScriptEvent& e, const std::string& why);
 
     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
     bool compareScript(double x, const std::string& op, double y);

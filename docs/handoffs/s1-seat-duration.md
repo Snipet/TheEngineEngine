@@ -1,6 +1,6 @@
 # S1: a seat duration pulled out over the same 1 mm duration
 
-*22 Dec. An investigation: this page and eleven patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
+*22 Dec. An investigation: this page and its patch files; no code pushed. Sections 9 to 11, the evening's, are three more: a tick, a loud firing, a value that is not a number. Measured on the branch at `ace4b86`, dev build, Linux.
 Eleven patches, in this order, all in [`patches/`](patches/): `s1-soft-ramp`, `s1-short-ramp`, `s1-valve-telemetry`,
 `s1-two-stage-float`, `s1-free-valve-stage`, `s1-scope-lift`, `s1-free-valve-twice`, `s1-float-by-lobe`, `s1-free-valve-float`,
 `s1-cases-more` and `s1-cases-last` (tests only).*
@@ -595,26 +595,118 @@ The step depends on what the engine was sounding at that moment, so: 24 presses 
 
 - **It is older than my eleven.** VER-G's 28 on `first` lies inside this spread.
 - **Held at 3000 rpm at half throttle it is under the engine's own sharpest corner** on all four (0.5 to 0.7).
-- **What is left on `first`** (3.1, a step of 0.0005 of full scale) I did not trace. That idle is very quiet, so the unit is small.
+- **What is left on `first`** (3.1, a step of 0.0005 of full scale) is the new engine's own first sound: its front reaches the listener some 12 ms after the quiet, down the path from the tailpipe, while the fade is at a twentieth. With the fade held
+  at 0 for 20 ms more, in a scratch copy, the worst of 24 is 1.1. I leave it: that idle is very quiet, so the unit is small.
 
-### A second thing, louder, that is not a step
+### The cure: `s1-reset-paths.patch`
 
-130 to 205 ms after the press the engine fires again, and the first firings are loud: at idle the output's peak is 0.071 against 0.036 before on `first`, and **0.36 against 0.086 on the big block, four times**. Its sharpest corner
-is 3 to 18 times the engine's own there, on the old simulator too. The samples run on smoothly for such a blow, no single one jumps. The cylinders are remade with a fresh charge and the pipes at rest (`configure()`), which I take to be why (**judgement**, not
-tried). A person will notice this more than the tick. It wants its own look.
+`resetPaths(running)` (`listen.fm`): while the engine runs, the reflections and the limiter's delay are left to sound out; stopped, they are emptied as before. `configure()` passes `ecu.state`, which it already uses for "running": **one word in `sim/engine.fm`
+besides the file lent to me**, since the listener cannot know it by itself.
 
-### What a cure would be
+**Every remake, measured** (24 writes each, the sharpest corner at the fade's end, worst and median, x the engine's own; the remake counted, so that a write that made none is not read as a clean one):
 
-**In `resetPaths()`: while the engine runs, leave `plc` and the limiter's delay alone.** They come after the fade's gain, so what they hold is the old engine dying away, which is what should be heard. Stopped, clear them as now. One
-condition, passed from `configure()`, which knows `ecu.state`.
+| Written, at idle | Today | With the patch |
+|---|---|---|
+| A listed layout (`default` through Places) | 2.4 (1.5) | 0.3 (0.1) |
+| One pin, `first` | 36.5 (21.7) | 3.5 (1.6) |
+| One pin, the roadster | 2.5 (1.6) | 0.7 (0.2) |
+| One pin, the big block | 7.8 (3.0) | 0.6 (0.3) |
+| One pin, the V10 | 1.2 (0.6) | 0.6 (0.4) |
+| A size, the two-rotor (a four-stroke's size no longer remakes) | 0.6 (0.3) | not run through Places |
 
-- **It mends every remake at once:** each package's model switch, and a new layout or size, which take the same path (the last two read, not measured).
-- **To check first:** whether a remake is also what rids those two stores of a value that is not finite after a fault. If so that case must still clear.
-- **What the patch owes by the lead's rule:** this listener as a case, over the 24 presses, against the second before and a null; and an engine at rest and one never switched the same to the bit as unpatched. I expect none of the 306 hashes to move, since the hash's run
-  switches nothing (not run).
-- **Another way, which I would not take:** wait at the quiet until both are empty. It lengthens every switch by the limiter's delay and the longest reflection.
+Through the reference's own listener (`sound.model` 0) a layout did not tick before either: that path has neither store.
+
+**A fault still empties them.** `recover()` puts the engine at rest before it makes it afresh, so it does not count as running. Held by a case: a crank speed that is not a number, with a switch waiting for the fade.
+
+**Two cases** (`tests/sim/listen/EngineTest.cpp`): four remakes on each of `first` and the big block, two packages' switches and a pin, against a null; and the fault. **Broken:** always emptied: the first fails (22 times on `first`, 4.4 on the big block). Never emptied, and
+always said to be running: the second fails.
+
+**Counts, 22 Dec 22:53 UTC:** 306 builds hashed, 0 differ. **The full tier failed in 15 cases of the listener's rig and was right:** the patch gave `resetPaths` an argument and the rig (`tests/sim/listen/rig.fm`) still called it without. Mended, and made again on top of `s1-listen-notanumber` (section 11), which goes in first; its tier has not run yet, so it is **not filed**.
 
 **The listener:** `probes/s1-switch-tick.cpp.txt`: a running engine copied by `fork` at 5 s, so each press and the null start from the same state. It prints the largest step between samples, the largest second difference, and the 10 ms high-band energy (third
-differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras, a change of layout or size.
+differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras.
 
 **Of the two candidates in the lead's question,** the lift law changing under an open valve is not it: the same step comes from switches that touch no valve. The fade's end is.
+
+## 10. The loud firing after a remake (a page only; no patch)
+
+**130 to 205 ms after a switch the engine fires again, up to five times its idle's peak.** There are three causes. Each was proved by undoing it in a scratch copy.
+
+**What a running engine holds, and what the remake gives it** (idle; "remade" within a millisecond after):
+
+| | `first` | Roadster | Big block | V10 |
+|---|---|---|---|---|
+| **Crank speed** (rpm), before and after | 1003, **642** | 1113, **708** | 898, **579** | 1152, **739** |
+| Plenum (kPa) | 40, **63** | 31, **57** | 51, **85** | 43, **68** |
+| The gas in the cylinders (K, by mass) | 1102, **298** | 977, **298** | 1033, **293** | 789, **298** |
+| Burned share of it | 0.54, **0** | 0.74, **0** | 0.66, **0** | 0.69, **0** |
+| The headers' waves (kPa) | 1.2, **0** | 2.0, **0** | 2.0, **0** | 4.9, **0** |
+| First full cycle's peak pressure (kPa), against idle's | 3682, 1392 | 4067, 1434 | 3726, 1306 | 4752, 1603 |
+| **The output's peak in the 0.4 s after, against idle's** | 0.071, 0.038 | 0.131, 0.030 | 0.358, 0.085 | 0.237, 0.046 |
+
+**1. The crank loses 35 % of its speed in one sample. This is an error, not a choice.** The crank is stepped by its energy, so the inertia it was last given must be the one it now has. `mm.setup()` leaves its own mean (0.301 kg m^2 on the big block); the bench's load then makes it 0.721; the root of
+their ratio is 0.646, which is the drop. **N1 found and mended exactly this in the in-place path** (`engine.fm:778` to 786, with the reason in its comment). `mechanicsSetup()`, which a remake runs, does not have those lines. 128f5a7c drops the same 35 %. The idle
+control then opens the air for an engine it sees stalling, which feeds the thump.
+
+**2. The cylinders are given cold, clean air** in place of hot gas that is more than half burned. An idle's flame is held down by that burned gas; without it the first charges burn like a loaded engine's.
+
+**3. The intake runners are set to the outside's pressure** (`intk.clear()`), against a plenum at a third to a half of it. They empty into it: 51 to 85 kPa in a millisecond.
+
+**With each undone** (scratch copies; a cylinder kept only where the engine has the same count and size; the runners filled at the plenum's pressure):
+
+| First full cycle's peak (kPa), and the output's peak | Idle | Today | Speed kept | and the gas | and the runners |
+|---|---|---|---|---|---|
+| `first` | 1392, 0.038 | 3682, 0.071 | 2759, 0.054 | 2093, 0.045 | **1461, 0.029** |
+| Roadster | 1434, 0.030 | 4067, 0.131 | 2978, 0.124 | 2678, 0.098 | **1423, 0.057** |
+| Big block | 1306, 0.085 | 3726, 0.358 | 2777, 0.337 | 1985, 0.208 | **1465, 0.149** |
+| V10 | 1603, 0.046 | 4752, 0.237 | 3595, 0.257 | 2844, 0.161 | **1885, 0.090** |
+
+The cylinders are then back at an idle's pressures. The sharpest corner after the switch, 24 presses, falls from 28.5 to 3.6 on `first` and from 19.0 to 5.3 on the big block. What is left of the output's peak I take to be the exhaust pipes made at rest (**judgement**, not tried).
+
+**What a cure would be, in this order:**
+
+1. **The speed:** N1's lines in `mechanicsSetup()` too, or one function for both. A few lines, no physics to choose. It matters beyond the sound: the engine nearly stalls at every remake.
+2. **The runners:** filled at the plenum's pressure when running. Small.
+3. **The gas:** kept where the engine is the same one, which every package's switch is. For another layout it cannot be kept; the new cylinders could take the old ones' mean temperature and burned share. That is a choice to make.
+
+All of it is in `sim/engine.fm` and `sim/intake/`: D's and N1's. The scratch edits are not fit to land: they were written to prove the causes. **It also answers N1's question** about a pin's write: after `s1-reset-paths` what is left there is this, not a click (the corner 25 ms or more after the remake: `first` 23.5, roadster 14.6, big
+block 17.8, V10 4.4, the same with the patch).
+
+## 11. Found on the way: a value that is not a number in the listener is never caught at 48 kHz
+
+**Planted, not seen to arise by itself.** One of the listener's filters made not a number while `first` idles (today's simulator, no patch of mine):
+
+| Host's rate | The output | Faults told | Key off, 4 s later |
+|---|---|---|---|
+| 48 kHz | **a steady -0.986 of full scale** | **0** | **the same** |
+| 96 kHz | silence | 100 in half a second: one every call | silence |
+
+- **Why at 48 kHz:** the resampler's last clamp, `fminf(fmaxf(y, -0.99f), 0.99f)` (`listen.fm:1293`), turns it into -0.99 before `process()` looks for it (`engine.fm`, the check after `render`). At 96 kHz there is no resampler, and the guard works.
+- **Why neither recovers:** the hall's lines are not emptied by `resetPaths()`, at rest or running, so the value goes round in them for good (**read**; that a remake does not heal it is measured, before and with my patch).
+- **How likely:** every source is checked before it enters the listener (`finite()`, X-024), so it would have to be born inside. I know of no such case. But the outcome is the worst a speaker can be given, and nothing tells the host.
+- **A way in, for the tools alone (measured):** `EnginePlayer::setSpec()` takes a value that is not a number. So written, `sound.room`, `sound.level`, `sound.intake` or `sound.mechanical` rails the output at 0.99. The application writes through `SimHost`, which puts the field's fallback in its place (read by VER-S: `Fields.cpp:228`, `SimHost.cpp:420`). For the host's owner; not in my patch.
+
+**The cure: `s1-listen-notanumber.patch`** (`sim/listen/listen.fm`, `hall.fm`, `scene.fm`, one field in `sim/spec/telemetry.fm`, `tests/sim/listen/NotANumberTest.cpp`).
+
+| Part | What it does |
+|---|---|
+| The resampler's clamp | lets the value pass, so that the engine's own check sees it, silences the call and tells the fault (`FLAG_FAULT`) |
+| `Listen::rest()` | every store the listener keeps, put as `setup` leaves it (`setup` calls it too): the hall, the scene, the place, the cabin, the limiter's look-ahead, the resampler's rings, the glides, the auto level. Called when the engine is made afresh after such a value has left the listener |
+| 0.1 s of silence after it | the engine put at rest breathes out once within some 20 ms, cold air in hot cylinders: up to twice the idle in Places, **0.6 of full scale** in the Reference listener (measured) |
+| What is read only through a min, a max or a comparison | the compressor's level `env`, the auto level's memories, the camera's distance and others: summed once a part, and told in the same way. They changed the sound for good and never came out as a bad sample (VER-S found `env`) |
+| Two indexes | the hall's sway `ph` (VER-S) and the Reference listener's delays `lnD`: either one, not a number, **crashed the process** |
+| `tel.sound.dropped` | counts the samples of a source the mix leaves out (`finite()`, X-024), which was told to nobody |
+
+**What it takes to mend (measured, one store at a time, `first` idling, Places at 44.1, 48, 88.2 and 96 kHz and Reference at 48 and 96):** one fault, silence in the call that tells it and for 0.09 s after, nothing left sounding, and the key starts it as loud as before. The fault comes when the value next reaches the output: at once for a glide, within the line's length for a delay.
+
+**What it does not mend:** a constant worked out at setup (`kGlide`, `kEx`, a filter's coefficient) is told and silent on every call, for nothing writes it again. A value that is finite but absurd (1e18 planted) still comes out at 0.99 and is not told.
+
+**Who reads the new field:** everything found reads `tel.sound` by name or path, and nothing by count or place (read, not run; C, the host's owner, says the same of the host). **It does not reach a person yet:** showing `dropped` on LISTEN's page or the status line is a later matter, for the interface.
+
+**Where it could come from:** no such value has been seen to arise by itself; every one here was planted. Looked at (read): each source is checked as it enters Places (`finite()`), the Reference listener checks none, and the stores after that are fed by the listener alone.
+
+**Swept as well:** one element, and the last, of every number the listener holds that a path reaches (516), at 48 and 96 kHz in both listeners. None crashes, none is loud. Those that stay bad and untold are not in use then (the other listener's filters, the other camera's): they are told when first heard (read, not swept).
+
+**Broken once each, and a case fails for every one:** the resampler's pass, the call of `rest()`, the hall's lines, the resampler's rings, the place's level, the limiter's look-ahead, the camera's stage, the note taken in `finish`, the sum of what is held, the two indexes, the hall's sway put back, the count, the 0.1 s of silence.
+
+**Counts, 22 Dec 23:18 UTC:** 306 builds hashed, 0 differ. Full tier 985 of 986: the one red is `host.sim.bakes`, the bake key, as at every change of `sim/`. The listener's nightly cases 7 of 7. After the tier one case was made stricter (silence held over the half second after a fault) and run alone: 6 of 6.

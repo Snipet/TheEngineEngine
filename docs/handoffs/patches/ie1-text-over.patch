@@ -1,4 +1,4 @@
-From 940bb73a0685f4274edc0bb28ea179fd1c2c9054 Mon Sep 17 00:00:00 2001
+From bd85303380c1b799bf727db1a7ee35c09a7fac30 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 19:53:35 +0000
 Subject: [PATCH] tests/ui: no word lies over another, on every page over the
@@ -17,14 +17,14 @@ named at its head (the reviewer's list, docs/handoffs/ver-e.md, section 9).
 Nightly, in six parts: ui.frame.text.over.1.pictures to .6.pictures. A quick one
 over four builds, frame.text.over, is ui.build's.
 
-NOT TO LAND before every place on VER-G's list is mended: it is red until then.
+Every place on VER-G's list is mended: 306 builds, 47171 frames, none found.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
  tests/ui/TextInk.h               |   7 +-
- tests/ui/build/TextOverTests.cpp | 241 +++++++++++++++++++++++++++++++
- 2 files changed, 247 insertions(+), 1 deletion(-)
+ tests/ui/build/TextOverTests.cpp | 243 +++++++++++++++++++++++++++++++
+ 2 files changed, 249 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/TextOverTests.cpp
 
 diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
@@ -55,10 +55,10 @@ index 269ecb07..73f7f7ac 100644
                              found.px = deep, found.x = x0, found.y = y0;
 diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
 new file mode 100644
-index 00000000..6493b7bb
+index 00000000..22b09806
 --- /dev/null
 +++ b/tests/ui/build/TextOverTests.cpp
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,243 @@
 +// tests/ui/build/TextOverTests.cpp: no word lies over another, on any page, at any of five window sizes, over the shipped
 +// builds with their engines started (IE-1; the lead's ruling, 22 Dec, on VER-G's probe: docs/handoffs/ver-g.md, section 10).
 +// The stages' own text checks run over the demo engine, which has no second axle, no W and no cold oil: they saw none of
@@ -72,6 +72,8 @@ index 00000000..6493b7bb
 +//
 +// What counts is tests/ui/TextInk.h's: more than the glyphs' antialiased edge. A word that something opaque hides counts too
 +// (CAR's CENTRE box over REAR did: kMeant names the one that is meant).
++// PROVES NOTHING of a place that only some moments show: the compressor's number over CHOKE on AIR's map (VER-G's T14) was met
++// in one run and in none after, before it was mended, for the point moves with the engine. AIR's own case holds that one.
 +// NOT LOOKED AT: a word that is gone (the over.* cases ask that for their own); oil and coolant hot, the car moving, a gear
 +// in, a launch, a wheel slipping, the engine stopped; a card, the chat or a tooltip open, a handle held; the inspector's
 +// other pages; widths between the five; the demo engine's stages; the pilots.

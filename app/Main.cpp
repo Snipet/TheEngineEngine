@@ -933,8 +933,7 @@ namespace
                 scriptReadTick = ticksSeen;
                 if (e.kind == app::ScriptEvent::Kind::key)
                 {
-                    if (const int key = input::keyFromName(e.name); key != 0)
-                        controls.key(key, e.a != 0.0);
+                    controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
                 }
                 else if (e.kind == app::ScriptEvent::Kind::set)
                 {
@@ -942,14 +941,16 @@ namespace
                     if (const int i = params.findParam(e.name); i >= 0)
                         params.set(i, e.a);
                     else
-                        std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
+                        scriptFailures += app::failScriptLine(e, "no parameter '" + e.name + "'");
                 }
                 else if (e.kind == app::ScriptEvent::Kind::open)
-                    app::openInScript(shown.document, e);
+                    scriptFailures += app::openInScript(shown.document, e);
                 else if (e.kind == app::ScriptEvent::Kind::quality)
                 {
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
+                    else
+                        scriptFailures += app::failScriptLine(e, "no simulator to change the quality of");
                 }
                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
                 {
@@ -970,21 +971,17 @@ namespace
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
                     // a key pressed and let go as SDL delivers it to the window: the whole order, then the frame
-                    const int n = e.name.size() >= 2 && (e.name[0] == 'f' || e.name[0] == 'F')
-                                      ? std::atoi(e.name.c_str() + 1) : 0;
-                    if (n >= 1 && n <= 12)
-                        for (const bool down : { true, false })
-                        {
-                            SDL_Event k{};
-                            k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-                            k.key.windowID = SDL_GetWindowID(window->sdlWindow());
-                            k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
-                            k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
-                            k.key.down = down;
-                            SDL_PushEvent(&k);
-                        }
-                    else
-                        std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+                    const int n = static_cast<int>(e.a);        // 1 to 12 (parseScript)
+                    for (const bool down : { true, false })
+                    {
+                        SDL_Event k{};
+                        k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                        k.key.windowID = SDL_GetWindowID(window->sdlWindow());
+                        k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
+                        k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
+                        k.key.down = down;
+                        SDL_PushEvent(&k);
+                    }
                 }
                 else if (e.kind == app::ScriptEvent::Kind::await)
                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
@@ -995,6 +992,9 @@ namespace
                     if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
                         break;
                 }
+                else if (e.kind != app::ScriptEvent::Kind::end)
+                    // pointer, wheel and shot (a window verb comes here only with no window)
+                    scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
             }
             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
             wheel.pump();

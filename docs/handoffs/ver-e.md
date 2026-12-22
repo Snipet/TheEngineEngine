@@ -26,7 +26,9 @@
 | `ie1-tune-lamp-2.patch` | `d20e7bc7…` | **GO** |
 | `ie1-overprints-2.patch` | `6fe1b983…` | **GO** |
 | `ie1-over-cases.patch` | `21cc9b6e…` | **GO** |
-| `ie1-listen-bike.patch` | `2f66626e…` | **NO-GO as filed**: a source's label is lost (section 10) |
+| `ie1-listen-bike.patch`, first filing | `2f66626e…` | **NO-GO**: a source's label is lost (section 10) |
+| `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
+| `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -395,3 +397,33 @@ I had called it "READ, right". IE-1 found that with it alone the long words fit 
 
 It counts covered words, compares the letters within a word, hears LISTEN from seven cameras with the engine following, looks at imperial units, and names at its head what it does not look at. That answers points 1, 2, 3 and part of 5 of section 9; point 4 is with the `over.*` cases.
 One thing to know: the stages' buttons are still pressed without the engine following, so a row that comes only from LISTEN with a camera "pressed" may be a view the application does not show. LOW.
+
+## 11. LISTEN on a motorcycle, refiled, and four more cases (verdicts 22:05 UTC)
+
+**GO for both.** The label the first filing lost is there, whole, and no other is lost. Four breaks fail no test, each LOW.
+
+- **Applied** on the tip `d8452d83`, `ie1-listen-bike` first, no conflict. Only `ListenWorkspace.cpp` of the product changes; the dev tree compiles it.
+- **Run:** no warning, lint ok (687), no golden changed; the default tier 965 of 965, `host.timing` last and alone; nightly 18 of 18 (those of section 8); the application's tree no warning, window and probe cases 17 of 17.
+  **Not run:** the first without the second; macOS, Windows, a real window; the tip as it has moved since.
+
+### Every word before and after (MEASURED: 20 builds, 4,300 scenes, five sizes, LISTEN from every place and camera, the engine following)
+
+| | Before | After |
+|---|---|---|
+| Views with one word over another | 27 | none |
+| The listener's word cut by the plan's edge | 137 | none |
+| A level whose minus sign the edge had cut, "53 dB" for -53 | 13 | none |
+| Views that lose a source's label; that gain one | | none; 20 |
+| Changes of place of a label in 6 s of revving, five cameras, two sizes: four motorcycles | 63 | 68; one label at most 5 times |
+| The same: `muscle-auto`, `turbo-six-mild`, `v6-35-twin-turbo-pickup`, `diesel-marine-v12` | 45 | 48; one label at most 5 times, as before |
+
+`bike-naked-twin`, STREET from the TAILPIPE, 1100 wide, seen in a picture: the engine's name and level under the exhaust's, a line to the dot. On `bike-adventure-twin` and `bike-cruiser` the engine has no name in that same view, before as after: IE-1 says so on the page.
+
+### Broken by me: 11, 7 caught
+
+Caught: a label moved aside is lost; a label cut where it has no whole place by its dot; the sources cut as before; the farthest place; the first pass's places kept (`listen` goldens); a silent source named; another's level.
+**Not caught, each line followed, the code right, LOW:** no line from the listener's word to its point; none from a source's label that stands off its dot; a place over the plan's scale; a place over its title.
+
+`ie1-over-cases-2` answers two of section 10's gaps (the `*` on a split the build states; TUNE's shorter word). READ; its own breaks are IE-1's, not repeated by me.
+
+**A red run of mine that was not the patches':** the first unbroken run beside the breaks failed 11 cases. My view tests were a program of the evening's older base. Built from this commit: 108 of 108.

@@ -651,19 +651,13 @@ namespace tee::app
                 switch (e.kind)
                 {
                     case ScriptEvent::Kind::key:
-                    {
-                        const int key = input::keyFromName(e.name);
-                        if (key == 0)
-                            std::fprintf(stderr, "note: script line %d: no key '%s'\n", e.line, e.name.c_str());
-                        else
-                            controls.key(key, e.a != 0.0);
+                        controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
                         break;
-                    }
                     case ScriptEvent::Kind::set:
                     {
                         const int i = params.findParam(e.name);
                         if (i < 0)
-                            std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
+                            failures += failScriptLine(e, "no parameter '" + e.name + "'");
                         else
                             params.set(i, e.a);
                         break;
@@ -688,11 +682,13 @@ namespace tee::app
                         host.wheel(static_cast<float>(e.a), static_cast<float>(e.b), static_cast<float>(e.c));
                         break;
                     case ScriptEvent::Kind::open:
-                        openInScript(shown.document, e);
+                        failures += openInScript(shown.document, e);
                         break;
                     case ScriptEvent::Kind::quality:
                         if (engine.sim != nullptr)
                             engine.sim->requestQuality(static_cast<int>(e.a));
+                        else
+                            failures += failScriptLine(e, "no simulator to change the quality of");
                         break;
                     case ScriptEvent::Kind::end:
                         ended = true;
@@ -700,10 +696,7 @@ namespace tee::app
                     case ScriptEvent::Kind::windowKey:
                     case ScriptEvent::Kind::drop:
                     case ScriptEvent::Kind::windowClose:
-                        std::fprintf(stderr, "note: script line %d: %s is the window's (no window here)\n", e.line,
-                                     e.kind == ScriptEvent::Kind::drop          ? "drop"
-                                     : e.kind == ScriptEvent::Kind::windowClose ? "windowclose"
-                                                                                : "windowkey");
+                        failures += failScriptLine(e, std::string(verbOf(e)) + " is the window's (no window here)");
                         break;
                     default:
                         after.push_back(&e);

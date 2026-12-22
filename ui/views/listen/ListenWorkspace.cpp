@@ -687,6 +687,22 @@ namespace tee::ui
                     return false;
             return true;
         };
+        // Whether a label there is whole: the plan's edge cuts what goes past it.
+        const auto whole = [&](const Rect& r) { return r.x >= plan_.x + 4.0f && r.right() <= plan_.right() - 4.0f; };
+        const auto good = [&](const Rect& r) { return free(r) && whole(r); };
+        // From a label to what it names, 0 where it touches it.
+        const auto off = [](const Rect& r, const Point& q) {
+            return std::hypot(std::max({ r.x - q.x, q.x - r.right(), 0.0f }), std::max({ r.y - q.y, q.y - r.bottom(), 0.0f }));
+        };
+        // The nearest good place to `q` for a label w by h, on the plan's own ground (under its title, over its scale); empty: none.
+        const auto nearest = [&](const Point& q, float w, float h) {
+            Rect best{};
+            for (float y = plan_.y + 26.0f; y + h < plan_.bottom() - 34.0f; y += 3.0f)
+                for (const float x : { q.x + 12.0f, q.x - 12.0f - w, q.x - 0.5f * w, plan_.x + 6.0f, plan_.right() - 6.0f - w })
+                    if (const Rect r{ x, y, w, h }; good(r) && (best.isEmpty() || off(r, q) < off(best, q)))
+                        best = r;
+            return best;
+        };
         for (int i = 0; i < kSources; ++i)
         {
             const Source& o = s.src[static_cast<std::size_t>(i)];
@@ -729,6 +745,16 @@ namespace tee::ui
                 }
         }
         // Sources at one place (within 15 cm) share a label: their names joined, the loudest's level.
+        struct Label
+        {
+            Point q;
+            float r, w;
+            std::string name, level;
+            bool known, said;   // `said`: it has a label (a silent source keeps its hollow dot and none until it sounds)
+            Col ink;
+            std::array<Rect, 10> tries;
+        };
+        std::vector<Label> labels;
         std::array<bool, kSources> done{};
         for (int i = 0; i < kSources; ++i)
         {
@@ -754,31 +780,47 @@ namespace tee::ui
             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;
             const bool known = std::isfinite(loudest) && loudest > -120.0;
             const float r = known ? 3.0f + 8.0f * static_cast<float>(std::clamp((loudest + 60.0) / 60.0, 0.0, 1.0)) : 4.0f;
-            if (known)
-                c.disc(q.x, q.y, r, ink, 1.25f, p.ground);
-            else
-                c.disc(q.x, q.y, r, kClear, 1.25f, p.dim);
-            // A silent source keeps its hollow dot and no label until it sounds (its place is the model's, said once).
-            if (std::isfinite(loudest) && !known)
-                continue;
             const std::string lv = known ? fmt("%.0f dB", loudest) : std::string("-");
             const float w = std::max(c.textWidth(name.c_str(), look::kCaps), c.textWidth(lv.c_str(), look::kUnit)) + 4.0f;
             const float h = 26.0f;
-            const Rect tries[] = { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
+            labels.push_back({ q, r, w, name, lv, known, known || !std::isfinite(loudest), ink,
+                               { { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
                                    { q.x - w * 0.5f, q.y - r - 4.0f - h, w, h }, { q.x - w * 0.5f, q.y + r + 4.0f, w, h },
                                    { q.x + r + 4.0f, q.y + 8.0f, w, h }, { q.x - r - 4.0f - w, q.y + 8.0f, w, h },
                                    { q.x + r + 4.0f, q.y - 34.0f, w, h }, { q.x - r - 4.0f - w, q.y - 34.0f, w, h },
-                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } };
-            for (const Rect& t : tries)
-                if (free(t))
+                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } } } });
+        }
+        // Which of them have room by their dots, each in the first free place, the plan's edge or not: these are said. The
+        // rest have none (the crowd's quietest, a dot alone).
+        std::vector<Rect> first(labels.size());
+        const std::size_t before = taken.size();
+        for (std::size_t i = 0; i < labels.size(); ++i)
+            for (const Rect& t : labels[i].tries)
+                if (labels[i].said && free(t))
                 {
-                    taken.push_back(t);
-                    c.segment(q.x, q.y, std::clamp(q.x, t.x, t.right()), std::clamp(q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f,
-                              p.dim);
-                    c.text(name.c_str(), t.x + 2.0f, t.y, look::kCaps, known ? p.text : p.label);
-                    c.text(lv.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, known ? p.value : p.dim);
+                    taken.push_back(first[i] = t);
                     break;
                 }
+        // Then each where it is whole: by its dot, else the nearest place on the plan, a line to it. One that moves may take
+        // another's place: that one looks again, and none is lost.
+        taken.resize(before);
+        for (std::size_t i = 0; i < labels.size(); ++i)
+        {
+            const Label& b = labels[i];
+            if (b.known)
+                c.disc(b.q.x, b.q.y, b.r, b.ink, 1.25f, p.ground);
+            else
+                c.disc(b.q.x, b.q.y, b.r, kClear, 1.25f, p.dim);
+            if (first[i].isEmpty())
+                continue;
+            const auto by = std::find_if(b.tries.begin(), b.tries.end(), good);
+            Rect t = by != b.tries.end() ? *by : nearest(b.q, b.w, 26.0f);
+            if (t.isEmpty())
+                t = first[i];
+            taken.push_back(t);
+            c.segment(b.q.x, b.q.y, std::clamp(b.q.x, t.x, t.right()), std::clamp(b.q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f, p.dim);
+            c.text(b.name.c_str(), t.x + 2.0f, t.y, look::kCaps, b.known ? p.text : p.label);
+            c.text(b.level.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, b.known ? p.value : p.dim);
         }
         // The listener: its point, its facing, the handle that turns it; in the accent (and its word).
         const Point h = facingHandlePx();
@@ -787,9 +829,15 @@ namespace tee::ui
         c.disc(l.x, l.y, 7.0f, p.selected, 2.0f, p.ground);
         const std::string who = std::string("LISTENER, ") + (s.model == 0 ? kViewWords[std::clamp(s.camera, 0, 4)]
                                                                           : kCameraWords[std::clamp(s.camera, 0, 7)]);
-        const Rect lt{ l.x + 12.0f, l.y + 6.0f, c.textWidth(who.c_str(), look::kCaps) + 4.0f, 14.0f };
-        const Rect alt{ l.x - 12.0f - lt.w, l.y + 6.0f, lt.w, 14.0f };
-        const Rect& use = free(lt) ? lt : alt;
+        // Beside its point, right or left; where the sources' words stand on both sides (a motorcycle's are close by), the
+        // nearest free place on the plan, with a line to it when that is not beside it. It is always said.
+        const float lw = c.textWidth(who.c_str(), look::kCaps) + 4.0f;
+        const Rect lt{ l.x + 12.0f, l.y + 6.0f, lw, 14.0f }, alt{ l.x - 12.0f - lw, l.y + 6.0f, lw, 14.0f };
+        Rect use = good(lt) ? lt : good(alt) ? alt : nearest(l, lw, 14.0f);
+        if (use.isEmpty())
+            use = whole(lt) ? lt : alt;
+        if (off(use, l) > 16.0f)
+            c.segment(l.x, l.y, std::clamp(l.x, use.x, use.right()), std::clamp(l.y, use.y, use.bottom()), 1.0f, p.selected);
         c.text(who.c_str(), use.x + 2.0f, use.y, look::kCaps, p.selected);
         // The driver's window: a handle on the car's side, down is open.
         if (!windows_.isEmpty())

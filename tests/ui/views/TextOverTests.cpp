@@ -137,6 +137,9 @@ namespace
                 CHECK_MSG(front != nullptr && rear != nullptr, at + "the two axles' titles");
                 if (front == nullptr || rear == nullptr)
                     return;
+                // Each by its own axle: the front's on the left, and by its name.
+                CHECK_MSG(front->x0 < rear->x0 && (front->text == "TORQUE" ? rear->text == "TORQUE" : front->text.substr(6) == rear->text.substr(5)),
+                          at + front->text + " and " + rear->text + ": exchanged, or no pair");
                 // The longest pair is 108 and 102 px wide, 12 between: there wherever it has that room, a shorter one only where not.
                 const float room = rear->x1 - front->x0;
                 const bool longest = front->text == "FRONT AXLE TORQUE" && rear->text == "REAR AXLE TORQUE";
@@ -164,6 +167,41 @@ namespace
             CHECK_MSG(apart >= 104.0f + 15.0f, std::to_string(w) + " wide: the centre's box and the rear's are " + std::to_string(apart) + " px apart, middle to middle");
         }
         CHECK_MSG(own >= 20, "the centre differential has a box of its own at " + std::to_string(own) + " widths of 81");
+        return 0;
+    }
+
+    // The centre's split as the build states it has no "*" (the demo's, above, states none), in the gearbox and in a box of its
+    // own. Fails under: CarWorkspace.cpp starring it always, in either.
+    VIEW_TEST(testSplitStated, "over.axles.stated")
+    {
+        FrameOver demo("car");
+        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields();
+        for (tee::ui::FieldInfo& f : fields)
+            if (f.path == "car.drive")
+                f.def = 2.0;
+        tee::ui::FieldInfo split;
+        split.path = split.label = "car.centreSplit";
+        split.kind = tee::ui::FieldKind::number;
+        split.max = 1.0;
+        split.def = 0.3;
+        fields.push_back(split);
+        tee::ui::MemoryDoc doc(fields);
+        AppFrame frame(doc, demo.demo.units, demo.demo.engine, tee::ui::FrameServices{}, &demo.demo.engine, &demo.demo.engine, tee::ui::defaultSlots(),
+                       1100, 700);
+        funkgui::HeadlessHost host(frame, 0, 2.0f);
+        frame.show(frame.find("car"));
+        for (const int w : { 1100, 1600, 2600 })
+        {
+            host.resize(w, 1000);
+            host.tick(30);
+            bool stated = false, starred = false;
+            for (const tee::test::InkWord& word : tee::test::inkWords(TEE_DRAW(host)))
+            {
+                stated = stated || word.text == "30 % FRONT";
+                starred = starred || word.text.find("30*") == 0;
+            }
+            CHECK_MSG(stated && !starred, std::to_string(w) + " wide: a split the build states is " + (starred ? "starred" : "not said"));
+        }
         return 0;
     }
 
@@ -234,6 +272,7 @@ namespace
     VIEW_TEST(testLampsOver, "over.lamps")
     {
         constexpr int kLimiter = 1, kFuelCut = 2, kSparkCut = 4;
+        bool shorter = false;   // where the limiter's speed has no room, what it does is said all the same
         FrameOver f("tune");
         for (const int cut : { kSparkCut, kFuelCut, 0 })
             for (const double limiter : { 7000.0, 9500.0 })
@@ -252,6 +291,7 @@ namespace
                     };
                     for (const char* const lamp : { "LIMITER", "LAUNCH", "OVERRUN CUT", "TRACTION", "KNOCK" })
                         CHECK_MSG(said(lamp), at + lamp + " is not there");
+                    shorter = shorter || std::any_of(words.begin(), words.end(), [](const tee::test::InkWord& w) { return w.text.ends_with("spark cut"); });
                     if (f.frame->width() < 1600)
                         return;
                     const std::string holds = (cut == kSparkCut ? "spark cut " : cut == kFuelCut ? "fuel cut " : "holding ")
@@ -261,6 +301,7 @@ namespace
                         CHECK_MSG(said(doing), at + "no lamp says \"" + doing + "\"");
                 });
             }
+        CHECK_MSG(shorter, "no window says \"spark cut\" without the speed");
         return 0;
     }
 

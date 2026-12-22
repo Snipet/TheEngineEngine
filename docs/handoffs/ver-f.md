@@ -558,7 +558,7 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 ## 29. AIR in a small window, and the overprints' group: GO
 
 - **Run:** `iex-air-small`, `-small-2`, `-mismatch`, IE-1's five and `m3-script-says` as first filed, over what waited on `b225fe10` (before the simulator's window): **the whole default tier 930 of 930**, nightly 12 of 12, no warning, lint ok.
-  `iex-overprint-foot`, `-group`, `iex-air-vanes`, `ie1-over-cases-2` and M3's two as filed now: clean on `33199514`, their own cases and goldens only.
+  `iex-overprint-foot`, `-group`, `iex-air-vanes`, `ie1-over-cases-2` and M3's two as filed now: their own cases and goldens on `33199514`, and the whole tier in section 32.
 - **Words over words, MEASURED:** 45 boosted builds, the page's sketch and the simulator's map, 64 sizes, 5760 frames: 1069 before, **0** after `iex-air-small`. With `-small-2`, and with no, two and all six warnings: 0 of 7560.
 - **It changes the main window too,** which its first message did not say: at 1100 x 700 with all six warnings the map's column of numbers is short lines. Better: the old one ran under the cockpit's bar. The message says it now.
 - **A case that asks only that nothing meets is satisfied by deleting the word** (the lead's question, after VER-E). In `iex-overprints` and `iex-air-small` seven of my eight deletions failed nothing: CHOKE, the speeds' numbers, the
@@ -590,3 +590,11 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
   `windowkey` one off (`shell.window.fullscreen`); `open` in `tee-headless` (`shell.headless.says`).
 - **`m3-window-inert`,** tests only: F9 taken and nothing done fails `WindowStateTest.cpp:552`; F12 writing a field `:556`, `:557`; F4 showing SCOPE `:560`. Its case passed 3 of 3 idle and 3 of 3 with the process stopped 0.35 s in every 0.47;
   **but the old case passed that too, so my stall shows nothing.** That the old one fails under a stall rests on M3's and VER-G's measures.
+
+## 32. The independent count with the simulator's window and its bake
+
+- **On `33199514`** (the branch's tip at 21:44 UTC, 22 December; nothing waiting on it): **the whole default tier 964 of 964**, none failed, no warning, lint ok (685 sources).
+- The application's tree on the same commit: window, headless, probe, `shell.app.window` and `shell.app.commands`, the nightly ones too: **42 of 42**. The window's cases ran after the tier had ended, on a quiet machine.
+- **On `5a5aeb83`** (ENGINE's pilot and section and IE-X's six landed) **with `iex-air-vanes`, `ie1-over-cases-2`, `m3-window-inert` and `m3-script-says`: 986 of 986**, none failed, no warning, lint ok (695 sources); the same cases of the
+  application's tree **43 of 43**. This is those four's whole tier, which sections 29 to 31 did not have. `ui.build` took 62 s in it, for a limit of 90.
+- **Not in either count:** `ie1-listen-bike` as refiled, which landed after; the rest of the nightly tier; Windows and macOS.

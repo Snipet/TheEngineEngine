@@ -162,6 +162,14 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 - **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
 - No golden moves with either. The interface cases: 403 of 403 with TUNE's.
 
+## ALL OF THE OVERPRINTS' MENDS ARE ON THE BRANCH since 22 Dec, 22:22 UTC; the check alone waits
+
+`ie1-listen-bike` `54178efa` and `ie1-over-cases-2` `4c720f8b` (`a085df1a..935196e9`, on the lead's word). The tree pushed, over M3's: built with no warning, `ui.*` 461 of 461, lint ok; no golden moves.
+
+**`ie1-text-over` lands last, after the simulator window's hold, on the lead's word** (refiled `bd85303`, over `935196e9`: its head says what it cannot prove, T14's moving point; no other change). With every package's mends in: **306 builds, 47,171 frames, 0 places**, 672 s, six parts of 316 to 355 s. **Whole dev tier with it 965 of 965**, 909 s, window tests 17 of 17 (`2c5bb16`,
+the tip of 21:50 with these patches; its nightly part was stopped for the push). **Again on the tree as filed (`bd85303`, over the pushed tip): whole dev tier 986 of 986**, 1023 s; every nightly
+case of the interface with `shell.app.cases.nightly` and the `shell.workspace` ones **37 of 37**, the check's six parts among them. The pushed tip `935196e9` itself: the application's tree built with no warning, window tests **17 of 17**.
+
 ## FIVE ON THE BRANCH since 22 Dec, 21:06 UTC, and two over them, filed 21:24 UTC, not landed
 
 **Landed** (`2195818e..e571c10b`, on the lead's word, over IE-X's three; nine commits): `ie1-overprints` `c310f662`, `82c026d7`, `97dd1f38` (its message corrected: `listen.garage` moves by the rule's margin, the old picture did not hold the fault), `8b09ab31`; `ie1-tune-lamp` `876228d8`; `ie1-overprints-2` `6caa5a3e`; `ie1-over-cases`
@@ -196,7 +204,7 @@ In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e
   24 with the listener's word cut by the plan's edge. After: none of either.
 - **`listen.garage`:** the reason in `ie1-overprints`' LISTEN commit is wrong, my error: I said the old picture held the fault and had not measured it. The name was 3.5 px clear of FRONT (VER-E); it moves because the rule keeps a margin. The message is put right when the patch goes on the tip.
 
-## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
+## The check over the shipped builds: its history
 
 **Refiled (`940bb73`), over `ie1-listen-bike` and `ie1-over-cases-2`: the engine hears a pressed button before the picture is looked at (VER-E's section 10).** Its run on the tip with every package's mends is going.
 
@@ -205,7 +213,7 @@ In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e
 **Its first whole run (`3da78cf`, before the one exemption):** 306 builds, 47,171 frames; six parts of 320 to 433 s, 761 s together at -j4. It gave the open rows below (T14's was not met: its point moves), nothing in LISTEN, nothing that only imperial units show, and one covered thing: TUNE's notice over a map not baked, opaque, on
 purpose. That is exempt by its words, and only where it does hide the numbers. **CAR's CENTRE box over REAR put back: the check names it.** **The filed version run whole:** 47,171 frames, 710 s; red for AIR, ENGINE, EXHAUST, VALVES alone. The figures under this are of the version before (`7f1b879`).
 
-`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `ec26269ee86b1dc626b9e39689216a10f79b7d470dbe94ddf5cf226e555a68c7`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `2694dbbfadaaebd023c58ee14b83f43a09664eb1de0ca83a0e3d3aba0495fc9f`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
 
 **Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
 printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
@@ -230,6 +238,22 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 **Its second run, as filed now (`7f1b879`), whole: 473 s, the same 306 builds and 36,155 frames.** TUNE's row is gone; the ten others are as above, and nothing is new.
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
+
+## The held page on the cured simulator: NOT TO LAND before the second window's glide (measured 22 Dec, 23:08 UTC)
+
+The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as filed (`d1fb516` locally); `build.page.held` passes. **In the application** (`tee-headless`, Linux, `twin-cam-roadster-18` idling, 1600x1000, V's script: the Bore row dragged 45 px in 0.75 s from 4.0 s; a run with no hand beside it):
+
+| | No hand | Bore dragged by its row, the page held |
+|---|---|---|
+| Bore | 83 mm (nominal) | follows to the end, 126.7 mm in the picture at 4.7 s |
+| Lowest and highest rpm printed, 4 to 9 s | 836 to 886 | 788 to 886; it does not stop |
+| Loudest sample, 4 to 5 s | 0.035 | **0.643** |
+| Sharpest corner over one sample, 4 to 5 s | 0.0011 | **0.782** |
+| The same, 6 to 8.9 s | 0.0010 | 0.0012 |
+
+- **The click is N1's known one** (the tailpipe's diameter in one step; [ie3.md](ie3.md)); that it is this same one is READ, not traced. **This patch brings it within easy reach:** without it the drag stops after 3 px. So it waits for the glide, and this is measured again then.
+- **Seen in the picture:** while the hand is on Bore the page's own line "Displacement 1.84 L" keeps the size from before the drag; the card and DERIVED beside it move (4.29 L). It is right again when the page is made at the release. LOW, my judgement.
+- **The case will listen as well** (the lead's rule of tonight), with `Listen.h` once that has landed.
 
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
