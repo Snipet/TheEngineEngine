@@ -18,7 +18,12 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
 | `w-peak-words.patch` (run as `d4a67ce5…`; now `028495f1…`, tests added) | **GO** |
 | `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
-| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled twice, now `5e942291…`: **GO** (section 14) |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. As `5e942291…`, and as rebased `8b387d7e…`: **GO** (sections 14, 15) |
+| `ieh-head-derived.patch` (`a1f609ce…`) | **GO** |
+| `iex-air-two-strokes.patch` (`b87befa0…`) | **GO** |
+| `iex-engine-named.patch` (as refiled, `30077127…`) | **GO** |
+| `m3-names-rest.patch` (`ac4f00ba…`) | **GO** |
+| `m3-review-held.patch` (`39a7dfc9…`, two commits) | **GO** for these two; its author is adding a third, not read |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -259,3 +264,86 @@ No finding left.
 - LOW: that last one. It needs an engine brake on a rotary, which no shipped build has.
 - LOW, known to its author: SCOPE's firing rate is half on a custom rotary; `iex-engine-named` mends it.
 - **Colour:** the patch says nothing by colour.
+
+## 15. The next stack, and what ran on it
+
+- **Taken, in this order:** `ieh-head-below`, `ieh-head-cases`, `ieh-head-derived`, `iex-cylinder-count`, `iex-custom-cases`, `iex-air-custom-engine`, `iex-air-two-strokes`, `iex-engine-named`, then M3's five, on `3f901634`.
+- **The count and the one function stopped `git am` there** on one include line of `ui/app/Cockpit.cpp`, W's having landed first; I kept both includes. Both were rebased while I ran (`8b387d7e…`, `30077127…`). The filings of now apply
+  clean on `b2621c64`, and MEASURED: outside `docs/handoffs` and `docs/plan` that tree is, file for file, the one I ran. So the results below are of the filings as they stand.
+- No warning, lint ok (662 sources), **the whole default tier 829 of 829**, no golden moved but the two that `ieh-head-derived` names.
+- **Nightly, 14 of 14:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves`, `garage`; `shell.app.cases.nightly`; the garage library's curves; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`,
+  `ui.stages.help.pictures`, `ui.build.reverse`, `ui.build.tunenightly`.
+- **The application's tree** (alone compiles `app/Main.cpp`), built with no warning. Window tests, the nightly ones among them, with `shell.app.window` and `shell.app.commands`: **25 of 26. ONE FAILED: `shell.window.edits`.**
+  - It failed at line 49 of `valve-edits.txt`: the key held to stop, and the engine still running after 4.07 s where the script allows 4.
+  - It ran beside my own whole tier, four at a time on four cores, at 4 frames a second. That was my doing: a test in real time wants the machine to itself.
+  - Run once more on the idle machine, to read the margin: the same line held after **0.08 s**, 46 checks, none failed. None of these patches touches `sim/`, `host/` or `shell/player`.
+  - JUDGEMENT: the load, and no patch here. Not proved: I did not run the branch without the patches under the same load. The first run stays a failure.
+
+## 16. `ieh-head-derived.patch`: GO
+
+- **Taken:** sha256 `a1f609ced8e8e7e4…`. The dev tree compiles every file. Two goldens move, `valves.head.two` and `.five`, its own patch's and both named; looked at: sizes given are bright, "Drawn evenly spaced" whole, nothing cut.
+
+| My break | Fails (`HeadBelowTests.cpp`) |
+|---|---|
+| A stated size in dim ink | `:384`, `:405` |
+| The words about dim lost where one size alone is the simulator's | `:301` |
+| The other kind not said beside a held one; the wrong kind said | `:302`, `:303` (each) |
+
+- **Colour:** dim against bright is held by those glyph checks, not by the goldens. No finding.
+
+## 17. `iex-air-two-strokes.patch`: GO
+
+- **Taken:** sha256 `b87befa09796af2e…`, tests only. It reads the running simulator, not a copied number.
+
+| My break in `AirModel.cpp` | Fails (`AirRunnersTests.cpp`) |
+|---|---|
+| Runners a tenth wider; the bore not the cylinder's own | `:45` (each) |
+| An unstated runner on a bike as long as a car's | `:46` |
+| A two-stroke's runners counted by the layout dial | **NO TEST FAILS** |
+| A stated runner drawn 1 % long | **NO TEST FAILS** |
+
+- LOW: those two. In all five builds the dial has as many cylinders as the engine, and none states its runner, so this case cannot tell. One build with `tsCylinders` changed and a runner stated would hold both.
+
+## 18. `iex-engine-named.patch`, as refiled: GO
+
+- **Taken:** sha256 `30077127…`. The dev tree compiles every file.
+- **Against the running simulator (MEASURED, on this code):** chambers, firings a turn, litres and kind are the engine's on **all 306 shipped builds**, and on 12 corners: a refused geometry or not, a two-stroke or not, over the
+  Rotary, the V8 and the Single. The fault I found in the first filing (a refused engine over the Rotary said to be a two-stroke) is mended and held. I read every custom build's name: each is sensible.
+- The gap in section 14 (the lamp by rotors) has its case now, by the simulator's rule and not by a measure, as its author says.
+
+| My break | Fails |
+|---|---|
+| A VR up to 50 degrees; flat only from 185 | `EngineNameTests.cpp:82`; `:125` |
+| How the cylinders stand not compared | `EngineNameTests.cpp:125` |
+| A three-rotor's litres not by its rotors; a cylinder not held to 5 L | `EngineNameTests.cpp:83`; `:153` |
+| A two-stroke firing every other turn; a refused engine called custom | `EngineNameTests.cpp:87`; `:82` |
+| AIR's title with the simulator's litres | `AirCustomTests.cpp:130` |
+| Three banks no W | **NO TEST FAILS** |
+| One wrong angle in the copied firing table (the V10's) | **NO TEST FAILS** |
+| Two firings under 40 degrees apart taken as together | **NO TEST FAILS** |
+
+- LOW: those three. **The table is the one that matters:** `EngineName.h` holds a second copy of `sim/core/layouts.fm`'s firing angles, and only its names are compared. I compared all sixteen by eye and they are right today.
+  A case that reads each listed layout's angles from the simulator would hold it.
+- The dial asked first is dead code (MEASURED: no two listed engines are alike by its rule). Harmless.
+- **Colour:** it says nothing by colour.
+
+## 19. M3's `m3-names-rest.patch` and `m3-review-held.patch`: GO
+
+- **Taken:** sha256 `ac4f00ba…` and `39a7dfc9…`. `app/Main.cpp` is compiled by the application's tree alone; `WindowCommands.cpp` now by the dev tree too.
+
+| My break | Fails |
+|---|---|
+| A script's `open` in the narrow page | `LaunchTest.cpp:157` |
+| A workspace's picture out of its folder; with another ending | `FilesTest.cpp:405`; `:405`, `:406` |
+| A quote left open taken as a word; a word going on after its quote; the refusal ignored | `FilesTest.cpp:254`; `:256`; `:256` |
+| The recording beside its folder; the folder not made; the stop not stopping; the start not said | `WindowStateTest.cpp:457`; `:445`; `:451`; `:460` |
+| A letter wrong in either `parameters.md` | `docs.parameters`, naming that file's command (each) |
+| The command line's text not made UTF-8 | none here; only Windows can show it, as the page says |
+| A `#` or a tab inside a script's row no longer parting words; the settings' note without the new name | **NO TEST FAILS** (each) |
+| A recording at half the device's rate | **NO TEST FAILS** |
+
+- LOW: the last two rows.
+- LOW, READ, there before: a recording is named to the second and opened to overwrite, so one stopped and begun again within a second takes the first one's place.
+- **Not run: Windows and macOS.** What the names mend shows on Windows alone, and the menu's cases have never run on either. Read them from CI on the push.
+- `m3-review-held` will get a third commit (its author, 15:11). This GO is for the two commits I ran.
+- **Colour:** neither says anything by colour.
