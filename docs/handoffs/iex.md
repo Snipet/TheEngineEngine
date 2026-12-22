@@ -49,7 +49,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
-| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | running |
+| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: running | after it |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
