@@ -356,6 +356,9 @@ module ValveTel
     float benchIntake [[ui::label("Intake flow at 28 in")]] [[ui::quantity("flow")]] [16];
     float benchExhaust [[ui::label("Exhaust flow at 28 in")]] [[ui::quantity("flow")]] [16];
     int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 0 none")]];
+    float floatSpeedEx [[ui::label("Exhaust float speed")]] [[ui::quantity("rotation")]] [[ui::help("Where the exhaust valves begin to float; 0: never. The intake's is floatSpeed; the flag, floating, is either's")]];
+    float inDur1mm [[ui::label("Intake duration at 1 mm, made")]] [[ui::quantity("angle")]] [[ui::help("The intake lobe in use, cylinder 1's: how long it is above 1 mm. It differs from the duration asked for when no ramp of the lobe can make that")]];
+    float exDur1mm [[ui::label("Exhaust duration at 1 mm, made")]] [[ui::quantity("angle")]] [[ui::help("The same of the exhaust's lobe")]];
 };
 
 // tel.intake: card E's induction

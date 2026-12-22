@@ -449,3 +449,39 @@ TEST_CASE("a cam asked for ramps too short for its lobe still runs the engine", 
         CHECK(past[i] == Catch::Approx(can[i]).epsilon(0.03));
     }
 }
+
+TEST_CASE("float: the exhaust's speed is reported beside the intake's, and is the one the flag goes up at", "[valvetrain][integrated][part-3]")
+{
+    // A short exhaust cam beside a long intake's: its valves float first, and before floatSpeedEx nothing said
+    // where (docs/handoffs/s1-seat-duration.md)
+    const char* build = "engines/ref-05-inline-4";
+    const double rpm = 30.0 / 3.14159265358979;
+    const Fields cams = {{"valve.model", 1.0},       {"valve.train", 0.0},     {"valve.springRate", 30000.0},
+                         {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}, {"valve.inDurSeat", 270.0},
+                         {"valve.inDur1mm", 238.0},  {"valve.exDurSeat", 200.0},    {"valve.exDur1mm", 176.0}};
+    Rig r(build, cams);
+    r.start(0.3);
+    const double in = r.tel("valve.floatSpeed") * rpm;
+    const double ex = r.tel("valve.floatSpeedEx") * rpm;
+    std::printf("[e] float: the intake's at %.0f rpm, the exhaust's at %.0f\n", in, ex);
+    REQUIRE(ex > 1500.0);
+    REQUIRE(ex < 0.9 * in);
+    r.torqueAt(0.95 * ex, 1.0, 1.0, 0.5);
+    CHECK(r.tel("valve.floating") == 0.0);
+    r.torqueAt(1.05 * ex, 1.0, 1.0, 0.5);
+    CHECK(r.tel("valve.floating") == 1.0);
+}
+
+TEST_CASE("the 1 mm durations as made are reported: as asked, and where no ramp of the lobe can make it", "[valvetrain][integrated][part-3]")
+{
+    // The roadster's intake as shipped (240/204) and with its seat pulled out (264/204, made at 212.6); its exhaust 236/200
+    const char* build = "archetypes/twin-cam-roadster-18";
+    for (const auto& [seat, made] : {std::pair{240.0, 204.0}, std::pair{264.0, 212.6}})
+    {
+        Rig r(build, {{"valve.inDurSeat", seat}});
+        r.start(0.3);
+        INFO("the seat at " << seat);
+        CHECK(r.tel("valve.inDur1mm") == Catch::Approx(made).margin(0.1));
+        CHECK(r.tel("valve.exDur1mm") == Catch::Approx(200.0).margin(0.1));
+    }
+}

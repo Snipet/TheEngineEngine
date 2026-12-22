@@ -107,6 +107,8 @@ module ValveLab
     float showEvo;
     float showEvc;
     float overlap1mm;   // degrees both valves are above 1 mm
+    float showIn1mm;    // degrees each valve's own lobe is above 1 mm, as made (cylinder 0's)
+    float showEx1mm;
     int activeMask;     // a bit a cylinder: firing
 
     // In init: the engine's bore (m), its cylinders and its cycle's degrees
@@ -529,5 +531,7 @@ module ValveLab
         if (ov < -360.0f)
             ov += cyc;
         overlap1mm = fmaxf(ov, 0.0f);
+        showIn1mm = ti->span * (1.0f - 2.0f * ci->rise1 / ci->span);
+        showEx1mm = ce->span - 2.0f * ce->rise1;
     }
 };

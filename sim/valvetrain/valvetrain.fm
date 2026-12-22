@@ -330,6 +330,9 @@ module Valvetrain
         t->active = lab.activeMask;
         t->floating = lab.floating;
         t->floatSpeed = lab.flt.omegaIn;
+        t->floatSpeedEx = lab.flt.omegaEx;
+        t->inDur1mm = lab.showIn1mm;
+        t->exDur1mm = lab.showEx1mm;
         t->ivo = lab.showIvo;
         t->ivc = lab.showIvc;
         t->evo = lab.showEvo;
