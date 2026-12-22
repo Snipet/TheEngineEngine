@@ -3,14 +3,20 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:46 UTC)
+## State (22 Dec, 14:37 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
+| `ie3-engine-inks.patch` (on the pilot; tests only) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
+| `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
+| `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade`. **After the tier named below had begun:** its cases (`keys`, `hold`, `units`) pass and four breaks each fail; it is in no whole tier yet |
 
-**Order** (`git am`, on the branch's tip): IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst`; `iec-valves-pilot`, `iec-valves-band`; then mine.
+**Order** (`git am`, on the branch's tip): IE-1's (eight, then its four); IE-2's six; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the reviewer's cases.
+
+**The newest combination, all 23 patches** (the tip `456fa9c`'s code): the pilot applies unchanged; full build with no warning, lint ok (663 sources), ENGINE's cases pass, no golden moved. **Its whole tier and the nightly cases are running: no count yet.**
+What follows is the pilot's own filing.
 
 **Run, Linux, dev tree:**
 
@@ -159,5 +165,18 @@ to `drag`: lines of the test file after 335 are five more now. The hovered secti
 | A listed ratio as one's own | CE 44 | `limits` 817 |
 | No 5 L stop; the displacement's range no stop | CE 34; 54 | `limits` 816 |
 | The redline's fallback answered | CE 258 | `figures` 860 |
+
+**The three tests-only patches**, each check broken once:
+
+| Broken | Fails |
+|---|---|
+| Bore over stroke, rod over stroke, the piston speed never amber (three breaks); one always amber; one in the accent and not amber | `inks` |
+| A listed engine's rod as strong as a stated one; a stated bore dim; the selected section's title not in the accent | `inks` |
+| The stage opens a gesture and never closes it | `frame`, `drag`, and the watch itself in `keys` |
+| Tab in a drag moves the focus on (`ie1-shift-tab` out) | `frame`, on the handles |
+| The frame does not close a burst before an undo | `frame`, the wheel then an undo at once |
+| The unset stroke shows the bore's size | `keys` |
+| "m/s" beside a figure in ft/min; the figure in m/s beside "ft/min" | `units` |
+| The hold left out of the draw key | `hold` |
 
 Not broken: "nothing takes the driver's keys in a drag" is IE-2's code; `drag` and `frame` check it here.

@@ -113,7 +113,13 @@ A save and a load lose nothing on any of them. READ: the assistant refuses every
 | The right Shift left out of the drag's rule | no test fails, and none can today: nothing binds that key |
 | Shift+F6 going the same way as F6 | equivalent with two panes, as the page says |
 
-Two breaks of the card's patch and one of the Shift's were still to run when this was written.
+The last three, run after the verdict:
+
+| | Result |
+|---|---|
+| Every key in a drag taken as the drag's, not Shift alone | caught, `KeysTypingTest.cpp` 437 |
+| A handle's press leaves an open card over the drawing | caught, `HandleKeysTests.cpp` 443 |
+| The handle asked also for a press off the stage or on the open card | **NO TEST FAILS**, LOW. READ: a press on the open card, above a handle, would then close the card. The code as filed asks only on the stage and off the card |
 
 ### Findings
 
