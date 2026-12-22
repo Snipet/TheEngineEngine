@@ -1,4 +1,4 @@
-From 87064e53b560314a5bd3684ad7bcb8667fae8f10 Mon Sep 17 00:00:00 2001
+From 940bb73a0685f4274edc0bb28ea179fd1c2c9054 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 19:53:35 +0000
 Subject: [PATCH] tests/ui: no word lies over another, on every page over the
@@ -23,8 +23,8 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
  tests/ui/TextInk.h               |   7 +-
- tests/ui/build/TextOverTests.cpp | 239 +++++++++++++++++++++++++++++++
- 2 files changed, 245 insertions(+), 1 deletion(-)
+ tests/ui/build/TextOverTests.cpp | 241 +++++++++++++++++++++++++++++++
+ 2 files changed, 247 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/TextOverTests.cpp
 
 diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
@@ -55,10 +55,10 @@ index 269ecb07..73f7f7ac 100644
                              found.px = deep, found.x = x0, found.y = y0;
 diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
 new file mode 100644
-index 00000000..954fefac
+index 00000000..6493b7bb
 --- /dev/null
 +++ b/tests/ui/build/TextOverTests.cpp
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,241 @@
 +// tests/ui/build/TextOverTests.cpp: no word lies over another, on any page, at any of five window sizes, over the shipped
 +// builds with their engines started (IE-1; the lead's ruling, 22 Dec, on VER-G's probe: docs/handoffs/ver-g.md, section 10).
 +// The stages' own text checks run over the demo engine, which has no second axle, no W and no cold oil: they saw none of
@@ -203,6 +203,8 @@ index 00000000..954fefac
 +                                continue;
 +                            host.click(it->bounds.centreX(), it->bounds.centreY());
 +                            host.moveTo(2.0f, 2.0f);   // (off it: its help would cover what is under it)
++                            CHECK(engine.follow(build, name));   // (a button may change the build: the engine hears it)
++                            engine.run(20);
 +                            host.tick(10);
 +                            see(TEE_DRAW(host), id + window, state + ", " + title + " pressed");
 +                        }
