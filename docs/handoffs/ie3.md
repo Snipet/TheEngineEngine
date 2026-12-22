@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 15:52 UTC)
+## State (22 Dec, 16:31 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -14,8 +14,8 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
 | `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
 | `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5. No verdict yet |
-| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; in no whole tier yet. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
-| `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. ENGINE's 30 cases pass; in no whole tier yet |
+| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
+| `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
 
 **Order** (`git am`, on the branch at `8bdd06b3`, where IE-1's eight and IE-2's first four are): IE-1's four; IE-2's six that are left; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the
 reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases. All 24 apply there; the build has no warning, lint ok (674 sources).
@@ -25,8 +25,9 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | 23 patches: to the inks and the watch, IE-2's first six | **862 of 862** (1475 s) | **5 of 5** |
 | The reviewer's cases, IE-H's three and the valves too, IE-2's first six | **879 of 879** (1198 s) | **5 of 5** |
 | To the valves, IE-2's nine, on `456fa9c` | **874 of 874** (1125 s) | **5 of 5** |
-| The same with the plug | running, no count | not yet |
-| **The whole order above, on the newest tip** | built, queued | not yet |
+| The same with the plug | **874 of 874** (1321 s) | **5 of 5** |
+| **The whole order above, on `8bdd06b3`** | **889 of 889** (1227 s) | **5 of 5** |
+| The same on the later tip `58f50dbc` (IE-C's second lobe and bench words landed) | the 428 quick `ui.` cases only: **428 of 428**, no warning, lint ok (675 sources) | not run |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 

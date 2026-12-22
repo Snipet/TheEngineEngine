@@ -270,20 +270,6 @@ TEST_CASE("assistant: load_build reports the undo step it made, never the owner'
         CHECK(rig.build().undoStep() == owners);
         CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
     }
-    {
-        // a control held in the app, not moved: the load is part of that hand's step, which has no id yet
-        rig.answer = true;   // (the build is not its file's now: the owner is asked, and says yes)
-        REQUIRE_FALSE(rig.call("load_build", {{"name", "mine"}}).isError);
-        const std::uint64_t top = rig.build().undoStep();
-        rig.build().beginGesture();
-        const Result r = rig.call("load_build", {{"name", "v8"}});
-        INFO(r.text());
-        REQUIRE_FALSE(r.isError);
-        CHECK_FALSE(r.value.contains("undoStep"));
-        CHECK(r.value["note"] == "a control is held in the app: this is part of the undo step its release makes");
-        rig.build().endGesture();
-        CHECK(rig.build().undoStep() != top);
-    }
 }
 
 TEST_CASE("assistant: loading over unsaved changes asks the owner first", "[assistant][sharedsim]")
@@ -376,8 +362,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
     const Limits l;
     const double client = 60.0;
     CHECK(wire::kCallSeconds < client);
-    INFO("load_build over unsaved changes: two jobs and the owner's answer");
-    CHECK(2.0 * l.jobSeconds + l.askSeconds < wire::kCallSeconds);
+    INFO("load_build over unsaved changes: two jobs, the owner's answer and one wait for a held control");
+    CHECK(2.0 * l.jobSeconds + l.askSeconds + l.gestureSeconds < wire::kCallSeconds);
     INFO("run_dyno: a job and the run");
     CHECK(l.jobSeconds + l.dynoSeconds < wire::kCallSeconds);
     INFO("predict_curve: a job and the prediction");
@@ -484,7 +470,136 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
     CHECK(rig.build().get(asked.path) == stored);
 }
 
-TEST_CASE("assistant: with the frame's clock held still, every tool ends by its own real-time limit", "[assistant][sharedsim]")
+// A load waits as a batch does (H2, 22 Dec: it went through, and joined the hand's gesture).
+TEST_CASE("assistant: a load waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
+{
+    Limits limits;
+    limits.gestureSeconds = 3.0;   // (real time, as the batch's case above)
+    Rig rig("load-held", limits, [] { return realSeconds(); });
+    REQUIRE_FALSE(rig.call("load_build", {{"name", "v8"}}).isError);
+    const auto fields = rig.settable(1);
+    const std::string path = fields[0].first->path;
+    const auto frames = [&](double seconds) {
+        for (const double from = realSeconds(); realSeconds() - from < seconds;)
+        {
+            rig.frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    };
+    const auto ready = [](std::future<Result>& f) { return f.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
+    const auto finish = [&](std::future<Result>& f) {
+        while (!ready(f))
+            frames(0.005);
+        return f.get();
+    };
+    const auto loadV10 = [&] {
+        return std::async(std::launch::async, [&] { return rig.tools->call("load_build", {{"name", "v10"}}); });
+    };
+    const std::string refused = "a control is being moved in the app; nothing was loaded: try again";
+
+    SECTION("let go in time: loaded after, a step of its own")
+    {
+        const std::uint64_t hash = rig.build().hash();
+        rig.build().beginGesture();   // pressed, not moved: the build is its file's, so nobody is asked
+        auto pending = loadV10();
+        frames(0.5);
+        CHECK_FALSE(ready(pending));
+        CHECK(rig.build().hash() == hash);
+        rig.build().endGesture();
+        const std::uint64_t top = rig.build().undoStep();
+        const Result r = finish(pending);
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        CHECK(r.value["undoStep"].get<std::uint64_t>() == rig.build().undoStep());
+        CHECK(rig.build().undoStep() != top);
+        CHECK(rig.questions.empty());
+    }
+    SECTION("held for longer: refused in the batch's words, nothing loaded, nobody asked")
+    {
+        rig.build().beginGesture();
+        rig.build().set(path, fields[0].second);
+        const std::uint64_t hash = rig.build().hash();
+        auto pending = loadV10();
+        const Result late = finish(pending);
+        INFO(late.text());
+        CHECK(late.isError);
+        CHECK(late.text().find(refused) != std::string::npos);
+        CHECK(rig.build().hash() == hash);
+        CHECK(rig.questions.empty());
+        rig.build().endGesture();
+    }
+    SECTION("held as the owner answers: waits there too")
+    {
+        rig.build().set(path, fields[0].second);   // unsaved: the owner is asked
+        rig.answer = true;
+        rig.whileAsked = [&] { rig.build().beginGesture(); };
+        auto pending = loadV10();
+        frames(0.5);
+        REQUIRE(rig.questions.size() == 1);
+        CHECK_FALSE(ready(pending));
+        CHECK(rig.build().get(path) == fields[0].second);
+        rig.build().endGesture();
+        const Result r = finish(pending);
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        REQUIRE(rig.build().undo());                 // the load's step alone
+        CHECK(rig.build().get(path) == fields[0].second);
+    }
+    SECTION("held before the question and after the answer: one wait for both")
+    {
+        rig.build().set(path, fields[0].second);
+        rig.answer = true;
+        rig.whileAsked = [&] { rig.build().beginGesture(); };
+        rig.build().beginGesture();
+        const double from = realSeconds();
+        auto pending = loadV10();
+        frames(2.0);
+        CHECK(rig.questions.empty());                // (not asked with a hand on a control)
+        rig.build().endGesture();
+        const Result late = finish(pending);
+        INFO(late.text());
+        CHECK(late.isError);
+        CHECK(late.text().find(refused) != std::string::npos);
+        CHECK(realSeconds() - from < 4.2);           // 3 s in all, not 2 and then 3
+        CHECK(rig.questions.size() == 1);
+        rig.build().endGesture();
+    }
+}
+
+// The sum the calls' limits count is the longest there is (C, 22 Dec: each job's own wait alone made it a gesture more):
+// the frames stall in the first job, then again once the owner has answered.
+TEST_CASE("assistant: a load's two jobs wait two jobs and one gesture at most, whatever the frames do", "[assistant][sharedsim]")
+{
+    Limits l;
+    l.jobSeconds = 1.0;
+    l.gestureSeconds = 1.5;
+    Rig rig("load-stalled", l, [] { return realSeconds(); });
+    const auto fields = rig.settable(1);
+    rig.build().set(fields[0].first->path, fields[0].second);   // unsaved: asked, and answered at once
+    rig.answer = true;
+    const double from = realSeconds();
+    auto pending = std::async(std::launch::async, [&] { return rig.tools->call("load_build", {{"name", "v10"}}); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(2100));   // (the first job's wait is 2.5 s)
+    while (rig.questions.empty() && realSeconds() - from < 2.45)
+        rig.frame();
+    REQUIRE(rig.questions.size() == 1);
+    const Result r = pending.get();   // no frame again
+    INFO(r.text());
+    CHECK(r.isError);
+    CHECK(realSeconds() - from < 4.1);   // 3.5 s in all, not 2.1 and then 2.5
+    CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
+}
+
+namespace
+{
+enum class Frames
+{
+    None,       // minimised: no frame at all
+    Drained,    // woken while minimised: the inbox drained, the clock still
+    Occluded,   // frames at the idle rate, the clock at a fifth
+};
+
+void everyToolEndsInRealTime(Frames frames)
 {
     // The app's clock is its frame count: it stands still while the window is minimised. Every wait a tool makes must
     // end in real time all the same, both with no frame at all (minimised, nothing woken) and with the inbox drained
@@ -517,7 +632,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         {"get_build", json::object(), l.jobSeconds},
         {"list_builds", json::object(), l.jobSeconds},
         {"set_fields", change, l.jobSeconds + l.gestureSeconds},
-        {"load_build", {{"name", "v8"}}, 2.0 * l.jobSeconds + l.askSeconds},
+        {"load_build", {{"name", "v8"}}, 2.0 * l.jobSeconds + l.askSeconds + l.gestureSeconds},
         {"save_build_as", {{"name", "clock held"}}, l.jobSeconds},
         {"predict_curve", json::object(), l.jobSeconds + l.predictSeconds},
         {"run_dyno", {{"from_rpm", 1000}, {"to_rpm", 6000}}, l.jobSeconds + l.dynoSeconds},
@@ -536,13 +651,13 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < c.within + slack);
         return r;
     };
-    SECTION("minimised: no frame at all")
+    if (frames == Frames::None)
     {
         for (const Call& c : calls)
             CHECK(timed(c).isError);   // nothing was taken: nothing was done
         CHECK(rig.clock == frozen);
     }
-    SECTION("woken while minimised: the inbox drained, the clock still")
+    if (frames == Frames::Drained)
     {
         // the owner holds a control, the open build has unsaved changes the owner is never asked about in time
         rig.build().set(fields[0].first->path, fields[0].second);
@@ -556,7 +671,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                 || c.name == "engine")
                 CHECK(r.isError);
-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
+            if (c.name == "set_fields" || c.name == "load_build")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
         wake.end();
@@ -564,7 +679,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         rig.build().endGesture();
         CHECK(rig.clock == frozen);
     }
-    SECTION("occluded: frames at the idle rate, the clock at a fifth")
+    if (frames == Frames::Occluded)
     {
         rig.build().set(fields[0].first->path, fields[0].second);
         REQUIRE(rig.file->dirty());
@@ -577,13 +692,32 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                 || c.name == "engine")
                 CHECK(r.isError);
-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
+            if (c.name == "set_fields" || c.name == "load_build")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
         idle.end();
         rig.othersBusy = false;
         rig.build().endGesture();
     }
+}
+} // namespace
+
+TEST_CASE("assistant: with the frame's clock held still, every tool ends by its own real-time limit: no frame at all",
+          "[assistant][sharedsim]")
+{
+    everyToolEndsInRealTime(Frames::None);
+}
+
+TEST_CASE("assistant: with the frame's clock held still, every tool ends by its own real-time limit: the inbox drained",
+          "[assistant][sharedsim]")
+{
+    everyToolEndsInRealTime(Frames::Drained);
+}
+
+TEST_CASE("assistant: with the frame's clock held still, every tool ends by its own real-time limit: frames at a fifth",
+          "[assistant][sharedsim]")
+{
+    everyToolEndsInRealTime(Frames::Occluded);
 }
 
 TEST_CASE("assistant: a dyno run stopped at its limit says what to do", "[assistant][sharedsim]")
