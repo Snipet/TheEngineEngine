@@ -1,4 +1,4 @@
-From 2a0df6a44e11b95ae23f1a8a0e39b2e52b11a81f Mon Sep 17 00:00:00 2001
+From 15e68f525298b41774c91d6a04ac36a78f6dde53 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 18:48:59 +0000
 Subject: [PATCH] tests/assistant: the last waits a pause of the machine could
@@ -14,6 +14,8 @@ From M3's audit of the clocks (22 Dec, its rows 3, 4, 5, 9 and 12) and the lead'
 - "the link ends a call before it answers it" took "no byte more for 1.1 s" for a socket held full, which a stall says too.
   Each call now ends answered whole or with the peer dropped, which the link does to a held write alone, after 5 s; the
   verdict is what view() said for most of that time.
+- The seconds those two calls' tickets are given (the wait and a job's) are held by Host::jobGiven, since the minutes given
+  here would hide a ticket too short (VER-F).
 Tests only.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -22,8 +24,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  tests/assistant/ChatTest.cpp  |   7 +-
  tests/assistant/InboxTest.cpp |   8 +-
  tests/assistant/McpTest.cpp   |  46 ++++----
- tests/assistant/ToolsTest.cpp | 201 ++++++++++++++++++++++++----------
- 4 files changed, 177 insertions(+), 85 deletions(-)
+ tests/assistant/ToolsTest.cpp | 210 ++++++++++++++++++++++++----------
+ 4 files changed, 186 insertions(+), 85 deletions(-)
 
 diff --git a/tests/assistant/ChatTest.cpp b/tests/assistant/ChatTest.cpp
 index 82b94d3..c3b1a19 100644
@@ -151,10 +153,10 @@ index 7adf6c5..0a69337 100644
  
  TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 8ec98e8..af75af6 100644
+index 8ec98e8..cba7270 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -421,55 +421,83 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
+@@ -421,55 +421,88 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
  
  TEST_CASE("assistant: a batch waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
  {
@@ -174,6 +176,10 @@ index 8ec98e8..af75af6 100644
 +        ++looks;
 +        return t;
 +    });
++    // what its ticket is given, since minutes here would hide it (VER-F, 22 Dec): the gesture's wait and a job's, so that
++    // its own refusal comes first
++    std::atomic<double> given{0.0};
++    rig.jobGiven = [&](double seconds) { given = seconds; };
      const auto fields = rig.settable(2);
      REQUIRE(fields.size() == 2);
      const FieldInfo& held = *fields[0].first;
@@ -227,6 +233,7 @@ index 8ec98e8..af75af6 100644
 +        const Result r = pending.get();
 +        INFO(r.text());
 +        REQUIRE_FALSE(r.isError);
++        CHECK(given.load() == limits.gestureSeconds + limits.jobSeconds);
 +        CHECK(r.value["undoStep"].get<std::uint64_t>() != knob);
 +        // undo the assistant's step: the knob's change stays
 +        REQUIRE(rig.build().undo());
@@ -279,7 +286,7 @@ index 8ec98e8..af75af6 100644
  }
  
  // A load waits as a batch does (H2, 22 Dec: it went through, and joined the hand's gesture). The gesture's clock is the
-@@ -734,8 +762,6 @@ void everyToolEndsInRealTime(Frames frames)
+@@ -734,8 +767,6 @@ void everyToolEndsInRealTime(Frames frames)
              if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                  || c.name == "engine")
                  CHECK(r.isError);
@@ -288,7 +295,7 @@ index 8ec98e8..af75af6 100644
          }
          wake.end();
          rig.othersBusy = false;
-@@ -755,8 +781,6 @@ void everyToolEndsInRealTime(Frames frames)
+@@ -755,8 +786,6 @@ void everyToolEndsInRealTime(Frames frames)
              if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
                  || c.name == "engine")
                  CHECK(r.isError);
@@ -297,7 +304,7 @@ index 8ec98e8..af75af6 100644
          }
          idle.end();
          rig.othersBusy = false;
-@@ -783,6 +807,31 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+@@ -783,6 +812,31 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
      everyToolEndsInRealTime(Frames::Occluded);
  }
  
@@ -329,7 +336,7 @@ index 8ec98e8..af75af6 100644
  TEST_CASE("assistant: a dyno run stopped at its limit says what to do", "[assistant][sharedsim]")
  {
      Limits l;
-@@ -1794,30 +1843,64 @@ TEST_CASE("assistant: a number outside its schema's range is refused, not clampe
+@@ -1794,30 +1848,68 @@ TEST_CASE("assistant: a number outside its schema's range is refused, not clampe
  TEST_CASE("assistant: get_status' wait ends at the app's own limit, and counts from the call, not from the frame's first look",
            "[assistant][sharedsim]")
  {
@@ -344,6 +351,8 @@ index 8ec98e8..af75af6 100644
 +        ++looks;
 +        return std::string("the bake (Baking)");
 +    });
++    std::atomic<double> given{0.0};   // what its ticket is given (VER-F, 22 Dec): the wait asked, at most the limit, and a job's
++    rig.jobGiven = [&](double seconds) { given = seconds; };
 +    std::atomic<bool> stop{false};
 +    struct Stop
      {
@@ -380,6 +389,7 @@ index 8ec98e8..af75af6 100644
          CHECK(r.value["settled"] == false);
 -        CHECK(took < 1.0 + Limits{}.jobSeconds + 2.0);   // its 1 s, a job's wait, and room for a slow runner
 +        CHECK(r.value["waited"] == 1.1);
++        CHECK(given.load() == limits.settleSeconds + limits.jobSeconds);
      }
 +    stop = false;
      {
@@ -398,6 +408,7 @@ index 8ec98e8..af75af6 100644
 +            std::this_thread::sleep_for(std::chrono::milliseconds(1));
 +        REQUIRE(rig.inbox.waiting() == 1);
 +        t = t + 2.5;
++        CHECK(given.load() == 1.0 + limits.jobSeconds);
 +        until([&] { return ready(f); });
 +        const Result r = f.get();
          INFO(r.text());
