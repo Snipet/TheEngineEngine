@@ -14,7 +14,7 @@
 | `ie1-frame-cases.patch` | `59e547bc…` | **GO** |
 | `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
 | `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
-| `ie2-burst-owner.patch` | `7408d238…` | **GO** |
+| `ie2-burst-owner.patch` | `7408d238…` | **GO WITH** `ie2-scrub-back` (`de2a8c96…`); corrected 16:58 UTC from GO |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -218,7 +218,11 @@ seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 14
 
 ## 5. Whoever opened a gesture closes it: `ie2-burst-owner` (verdict 16:50 UTC)
 
-**GO.** No fault found in the code. Three breaks fail no test, each LOW.
+**GO WITH `ie2-scrub-back.patch` (`de2a8c96…`), not without it** (corrected 16:58 UTC; my verdict of 16:50 was GO, and said no fault was in the code).
+
+**The fault, MEDIUM, READ; found by IE-2 behind one of my gaps.** A row dragged a few pixels with Shift, and Shift let go of before the button: "back at the start" is then judged by the coarse
+half pixel, and the small change just made is thrown away with no word. I had named the line as untested and said the code was right in it, without following it through. This patch brings
+the fault; the four on the branch do not have it. A handle does not do it. Three breaks fail no test.
 
 - **Applied** on the eight, IE-2's four and IE-1's four, no conflict; also with no conflict on the tip `bcee76df`, not built there. Paths outside IE-2's own: `ui/kit/widgets/Tables.{h,cpp}` and
   `ui/kit/bind/Binding.cpp`, on the lead's word and with IE-1's consent.
@@ -232,7 +236,7 @@ seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 14
 | The keyboard lost: the row's burst, the table's, left open | caught, `InspectTests.inc` 404, 447 |
 | A handle brought back to its start: not taken back whole; one axis back counted as both | caught, `DragBackTests.cpp` 65, 66; `HandleTests.inc` 805 |
 | A handle pressed and not yet moved, then destroyed: its gesture left open | **NO TEST FAILS**, LOW |
-| A row dragged slowly, with Shift: "back at the start" ten times too wide, so that a small change made on purpose is taken back | **NO TEST FAILS**, LOW |
+| A row dragged slowly, with Shift: "back at the start" ten times too wide, so that a small change made on purpose is taken back | **NO TEST FAILS**; the fault above lies behind it |
 | A row forgets, at every other move, that the drag has written something: brought back, it is then not taken back | **NO TEST FAILS**, LOW |
 | "Has written" not cleared at the handle's press | no test fails; READ: equivalent, an empty gesture taken back is nothing |
 
