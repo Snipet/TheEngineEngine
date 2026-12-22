@@ -11,6 +11,13 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | Filed. Builds with no warning, lint ok (637 sources); **219 of 219 view cases** pass, all 17 VALVES goldens unmoved among them; every break fails. The whole tier after the first patch's. |
 | The cam lobes on the shared handle, behind `--pilot valves` | Written against IE-2's header, checked for syntax only. **Not built, not run**: waits for IE-2's patch |
 
+The filed patches' sha256 (a refiled one changes its line here):
+
+```
+fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
+c34fc528cb3a86a8202890e30d0d453a01eaab1b6cc54818810d458c83431ff6  iec-valves-today.patch
+```
+
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
 
 Six handles: a ring at each peak, a mark at each seat event. Dragged through `HeadlessHost`, on stage A, on stage B and on free valves.
@@ -93,6 +100,21 @@ No existing case pinned a fault, so **no line of the filed cases changes**. New:
 
 One class, two factories. `makeValvesWorkspace` stays as it is; `makeValvesPilotWorkspace`, named in a new one-line `ui/views/valves/pilot.h`,
 makes the same `ValvesWorkspace` with a `HandleSet` in it.
+
+The switch, line by line (written, checked for syntax, **not yet built**):
+
+```cpp
+// ui/views/valves/pilot.h, the whole file; CMake finds it when it configures (ui/CMakeLists.txt:191), nothing to add there
+TEE_UI_PILOT(valves, makeValvesPilotWorkspace)
+// ValvesWorkspace.h, beside today's factory
+std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c);
+// ValvesWorkspace.cpp: one class, a second argument that is off by default
+explicit ValvesWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c) { ...; if (pilot) makeHandles(); }
+std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c, true); }
+```
+
+`register.h` is not touched, so the rail's VALVES stays today's. `makeHandles()` makes the set last, after the stage's other items, so it lies on top of them and
+comes after them in Tab's order. Everything else asks `handles_ != nullptr`. In a test the frame gets it as `slot.make = makeValvesPilotWorkspace`.
 
 - **Without the set** every line that runs today still runs, so the default's drawing is the same by construction, and today's 15 `valves.*` goldens
   and 2 `frame.valves` ones prove it.
