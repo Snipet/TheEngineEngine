@@ -3093,6 +3093,65 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 12:34 UTC (the lead, by `date -u`). B's `b-absorb-name-notes` IS ON THE BRANCH (246330ad, 12:28). IE-C HAS THE
+WORD for its three patches for today's cam stage; then IE-X's silencer; C's three and H2's two when their tiers are
+in. One code push at a time, each on the lead's word and read back. `main` = 8ea7ca74.**
+
+- **THE RULE FOR A PUSH'S TURN IS CHANGED, for the pushes now waiting.** It was: a push goes when the push before
+  it has Linux and Windows started. The jobs of a push now wait 20 to 35 minutes behind the one before on each
+  platform, and eight pushes are ready or nearly. **From now: a push goes when the one before it has landed and
+  the lead has read it back.** A newer push replaces a platform's waiting job, so an intermediate tip may get no
+  verdict of its own; CI judges the newest tip on three platforms (and the long run where `[soak]`). What stands in
+  for the intermediate verdicts: each author's whole tier on its own patch, the reviewer's, and the lead's tier of
+  the stack as filed; if the newest tip is red the lead bisects in its own tree. `main` still moves only to a tip
+  with three platforms and a long run green.
+- **B's push, read back:** `09138288..246330ad`; the only file outside documents since P's tip is
+  `tests/shell/BuildFilesTest.cpp`; no `[soak]`; B rebuilt on the tip with P's host changes before pushing (its
+  case: 40 assertions). Run 51057519048. **C's four (68d34b28) are green on three platforms:** Linux 766, Windows
+  756, macOS 765 (the steward's reads). P's 76ce2081: macOS since 12:14:07, Linux since 12:21:41, Windows since
+  12:26:59; its long run waits behind the scheduled one.
+- **The lead's whole tier on ALL 19 FILED PATCHES, stacked in order on 76ce2081 with no conflict:** H2's two;
+  IE-C's three as refiled (1ef23990…, a8d34771…, 40a4bc07…); IE-1's seven as first filed; IE-2's three
+  (1d43eec2…, 7afa67c2…, 094b1322…); IE-H's (fed244b1…); IE-X's silencer (7222d3f6…) and custom engine
+  (42cc6229…); IE-3's stage (d6f001e7…): **822 of 822** (1136 s), no warning, lint ok (656 sources), no file
+  changed by the run.
+- **VERDICTS.** VER-E (12:24): **IE-C's three for today's cam stage: GO for each** (772 of 772 with
+  `host.timing`; three nightly cases; its eight survivors pinned; the lost source cured on the real document;
+  four of six new breaks fail no test, all LOW, for IE-C's next patch). VER-F (12:27): **`iex-silencer-by-hand`:
+  GO** (768 of 768; four nightly cases; one LOW gap older than the patch). C (12:15): H2's two: GO. So: IE-C
+  pushes now; IE-X's silencer after it; H2's two after its tier on the two alone.
+- **A FAULT ON `main` TODAY ON A TRACKPAD, measured by IE-2:** a two-finger scroll of the inspector's list changes
+  values: a 300-point swipe with the pointer over the value column scrolled the list 30 px and then stepped the
+  value that slid under the pointer (bore over stroke 1.0 to 0.6); and 30 smooth events of a tenth of a notch
+  moved a value thirty steps. Cause, read by IE-1 and IE-2: the frame passes every wheel event to whatever is
+  under the pointer at that moment, and `FieldInspector::wheel` takes a whole step for every event whatever its
+  size. **Ruled: smooth events add up to a step (`scroll::kWheelNotch`), on rows and handles; a swipe that began
+  by scrolling the list goes on scrolling it until it has rested** (IE-2, in the rows' patch). On the owner's
+  list: on a Mac a plain mouse wheel comes smooth too.
+- **VER-E's probe of IE-2's handle** (25 breaks of its own: 9 caught, 16 failing no case: gaps in tests, not
+  faults seen): passed to IE-2 as cases to add. Its four findings ruled: Tab in mid-drag took the focus off and
+  Escape then left the drag standing: **the frame ignores Tab and Shift+Tab while a drag is open** (IE-1, beside
+  F6); a wheel and then a drag of another control were one undo step: `closeBursts()` before every press; the
+  wheel's whole step for every event: above; a value already past its stop moved by being taken: a drag that
+  returns writes what was there, to the bit.
+- **S1's first report (12:31): THE ROADSTER'S 5.5 N m IS A FALSE VALVE FLOAT.** Reproduced (264/204: 5.1 N m at
+  5950 rpm; the spring rate set to 0: 163.1); a cliff between 253 and 254 degrees of seat duration. Cause, read
+  and agreeing with the runs: `sim/valvetrain/cam.fm`: when the 1 mm duration is under about 0.81 of the seat's
+  the ramp's solver goes to its floor and `1 - exp(-k^2 s^2)` in single precision keeps a few digits;
+  `float.fm` takes a second difference of that lift and reads the steps as acceleration. The lift is sound. A
+  candidate cure (a series for small k, in `cam.fm` alone) is being proved; its prediction: 0 of 306 hashes move.
+  **A second finding with it: such a cam is silently not the one asked for** (264/204 is made as 264 and about
+  212.7; `CamShape.reached` says so and nothing reads it): the bound in a form the interface can draw, and how
+  the simulator says it, are asked of S1.
+- **IE-3** (12:32): the four handles behind `--pilot engine` (`ie3-engine-pilot.patch`, 590ca05c…; a first
+  filing at be056f11 is withdrawn by its author: its page claimed a pass that had not been read), and
+  `ie3-derived-redline.patch` (68774a10…; today's stage; 766 of 766). A listed engine's rod says "A listed
+  engine's rod is the layout's: 3.3 times the crank's radius. Make it your own engine to change it." The window
+  test waits for N1's change. **H2:** `h2-empty-gesture.patch` filed (out and back leaves a step that does
+  nothing, loses the redo and drops the field's source; with the cure none of the three), for C's reading.
+  **C's container clock is about 28 minutes fast** (its "12:50:12 by date -u" was queued at 12:21:46): it takes
+  the time from a GitHub response's header from now on.
+
 **22 Dec, 12:20 UTC (the lead, by `date -u`). The host window's remaining pushes, each on the lead's word: B's
 `b-absorb-name-notes` (when P's Linux and Windows jobs have started); C's one push (the hunting fixture,
 `PeakPlace.h` at 540 rpm with `[soak]`, the restated limiter case); **H2's two commits (the undo guard and the odd
