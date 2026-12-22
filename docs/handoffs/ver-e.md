@@ -21,6 +21,8 @@
 | `ie2-handle-inks.patch` | `0f2546c0…` | **GO** |
 | `ie2-shift-tab-in.patch` | `fba483db…` | **GO** |
 | `ie2-wheel-cases.patch` | `37abbf6f…` | **GO** |
+| `ie1-overprints.patch`, four commits | `31b30d11…` | **GO**, each of the four; LISTEN's with `ie1-overprints-2` in the same push |
+| `ie1-text-over.patch` | `048d4926…` | read only: section 9, five things it does not see |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -292,3 +294,57 @@ LOW, followed: without Shift it matters only where the hand comes back between t
 
 **The whole chain with everything on top** (IE-2's seven after its four, the mend among them, and `ie1-frame-cases-2`; ended 18:01 UTC): no warning, lint ok (653), no golden changed; the default tier
 **811 of 811**, `host.timing` last and alone; nightly 8 of 8; the application's tree no warning, window and probe cases 17 of 17. Stacked on the base of section 2, not on the day's tip.
+
+## 8. Words over words: `ie1-overprints` (verdict 19:21 UTC)
+
+**GO for the cockpit's, CAR's, LISTEN's and SCOPE's.** They do what they say and bring no new overprint. One MEDIUM, in the tests: they do not notice a word that is gone.
+LISTEN's should land with `ie1-overprints-2`, or some rings lose their number. That patch and `ie1-tune-lamp`: READ, right; their whole chain is running, their verdicts follow it.
+
+### Applied and run, on the tip `112c1e17`
+
+- No conflict; no warning; lint ok (665). The default tier 864 of 864, `host.timing` last and alone; nightly 18 of 18 (the frame's, SCOPE's and LISTEN's pictures; `ui.build.reverse`, `.inspect.pictures`,
+  `.rows.pictures`; `shell.app.cases.nightly`; the ten `shell.workspace`, `.none` among them); the application's tree no warning, window and probe cases 17 of 17. No changed `.cpp` is compiled only there.
+- **VER-G's probe** (`verg-text-over`) over DRIVE, CAR, LISTEN and SCOPE, 306 builds at five sizes, and the demo's 2,034 frames: **16 rows without the patch, none with it.**
+- **A probe of mine, every word and its place, before and after,** with all three of IE-1's patches: 20 builds of every kind of vehicle, engines started, five sizes, LISTEN from each place and camera with the engine following
+  each: 4,300 scenes. No two words meet that did not before. Gone, besides the rows named: `TUNNEL WALL` over a ring's number, 9 scenes.
+- **Not run:** macOS, Windows, a real window; a card open, the chat open, a handle held.
+
+### The lead's four questions
+
+- **(a) The golden `listen.garage`.** MEASURED: in the whole picture only the garage's name moved. The old picture did not hold the fault: the name was 3.5 px clear of FRONT. The golden moves rightly, because the rule keeps a margin;
+  the commit's reason ("held the fault") is wrong as written.
+- **(b) The two further faults.** CAR's CENTRE box over REAR: MEASURED on 17 builds at 1600 wide, seen in a picture, cured. LISTEN's garage name over FRONT: MEASURED on real builds in 4 of 800 garage views (the CHASE camera), cured.
+  Both have a case that fails without the mend (IE-1's breaks; not repeated by me).
+- **(c) The lost label.** It may go where another ring keeps its number, and must not where it is the only one. On real builds the first patch alone loses more than one. With the second, over the 4,300 scenes: four lost ("10 m", in the GARAGE from the CHASE camera),
+  and each of those views keeps "1 m" and "2 m"; about 500 views gain a number.
+- **(d) VER-G's rule:** met, above; what the rule cannot see is in section 9.
+
+### Broken by me: 13, 3 caught
+
+Caught: the word by the lights too tight (`TextOverTests.cpp` 74); the walls' words always outside, PEAK below its point first (goldens). **Not caught, each line followed:** LIMITER not drawn where it has no room; the axles' titles empty, or always the
+shortest; the walls' words not drawn outside; PEAK not drawn when its first place is taken; the split not told in the gearbox; the wrong ink for LIMITER; the centre's box never its own, or with no gap to the rear's; the garage's name always low.
+The code is right in each: PEAK was drawn in 132 of 132 states of the demo, both tunnel walls had their words from all eight cameras, and LIMITER and the split were found in their new places in my word lists.
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| A case that asks only that no word lies over another is satisfied by deleting the word. `over.limiter`, `over.axles`, `over.walls`, `over.peak`: each should ask that its words are there | MEDIUM | MEASURED, by the breaks above. For LIMITER it is a warning that could vanish unseen |
+| CAR: in the gearbox the centre's split has no `*` when it is the spec's default; in a box of its own it has. At the five sizes looked at it now always stands in the gearbox | LOW | READ (`CarWorkspace.cpp`, the line of `% FRONT`) |
+| **An older overprint nobody had listed:** LISTEN on a motorcycle, `LISTENER, DRIVER` over `EXHAUST L`, all three motorcycles looked at, all five sizes, and from TRACKSIDE in some; not this patch's | MEDIUM | MEASURED, the same before and after; seen in a picture. READ: when the first place is taken the listener's word goes to the other side without asking whether that is free |
+
+**An error of mine, withdrawn.** At 18:51 I told the lead that the patch puts the garage's name over the window's words. My probe had read the engine once a build, so the listener stood still and seven of eight cameras drew
+one view that the application does not show. With the listener moving there is no such overprint.
+
+## 9. The check over the shipped builds, `ie1-text-over`: what it does not look at (read 19:21 UTC)
+
+1. **A word hidden by something opaque.** It is passed over in silence. CAR's hidden REAR makes no row in this check. MEDIUM, MEASURED on VER-G's probe, which has the same rule.
+2. **Two texts of one style drawn one after the other,** the second beginning over the first's last letter: they are read as one word. MEASURED on a made case: up to 4 px of overlap, 2.85 px of ink, not seen; the first `TextInk.h`, glyph by glyph, saw it.
+   `ie1-overprints-2` gives this rule to the `over.*` cases too. MEDIUM. The cure is small: compare the letters within a word as well; a sweep with that rule gave no false row.
+3. **LISTEN's cameras.** The telemetry is taken before the buttons are pressed, so the listener stays where it was: the views are not the application's. The motorcycle's overprint of section 8 is missed for this. MEDIUM, READ; my own probe made the same mistake, MEASURED.
+4. **A word that is gone.** It counts overlaps, not words. MEDIUM, as in section 8.
+5. **States it does not make:** oil and coolant hot, the car moving, a gear in, a launch or a slipping wheel, an engine stopped; imperial units; the inspector's other pages; a card, the chat or a tooltip open; a handle held; widths between the five (CAR's second
+   fault began near 1340); buttons on one build in twelve only, at two sizes, idling. A build that fails to load is left out without a count. LOW each, READ.
+
+**What 1 and 2 hide today: nothing (MEASURED).** VER-G's probe with both rules added, all pages, 306 builds, 18,976 frames, over IE-1's three patches: no two texts of one style, and one covered row, a notice of TUNE's that lies over the map on purpose.
+Without the patches the same probe names CAR's hidden REAR on 17 builds, so it does see. The other rows it gives are VER-G's own, still open.
