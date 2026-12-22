@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 14:37 UTC)
+## State (22 Dec, 15:08 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -11,12 +11,20 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 | `ie3-engine-inks.patch` (on the pilot; tests only) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
-| `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade`. **After the tier named below had begun:** its cases (`keys`, `hold`, `units`) pass and four breaks each fail; it is in no whole tier yet |
+| `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
+| `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
+| `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. **Its whole tier is running** |
 
-**Order** (`git am`, on the branch's tip): IE-1's (eight, then its four); IE-2's six; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the reviewer's cases.
+**Order** (`git am`): IE-1's eight are on the branch. Then IE-1's four; IE-2's nine; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the reviewer's cases, Shift+Tab; IE-H's three (with IE-C's
+stage, when it is filed); the valves.
 
-**The newest combination, all 23 patches** (the tip `456fa9c`'s code): the pilot applies unchanged; full build with no warning, lint ok (663 sources), ENGINE's cases pass, no golden moved. **Its whole tier and the nightly cases are running: no count yet.**
-What follows is the pilot's own filing.
+| Whole combinations, Linux, dev tree | Default tier | Nightly |
+|---|---|---|
+| 23 patches: to the inks and the watch, IE-2's first six | **862 of 862** (1475 s) | **5 of 5** |
+| The reviewer's cases, IE-H's three and the valves too, IE-2's first six | running, no count | not yet |
+| The whole order above | building, no count | not yet |
+
+The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
 **Run, Linux, dev tree:**
 
@@ -115,6 +123,44 @@ Amber, stopping nothing: the inspector's own warnings (piston speed over 30 m/s,
 DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` holds it: up, down, away and back, not worked out again at rest, and a document with a
 limiter of its own (VER-F's four survivors). Eight breaks each fail it (`EngineTests.cpp` 795 to 822); the table is in this page's history, `37a2a3c`.
 
+## The valves in the section (`ie3-section-valves.patch`)
+
+The section drew every engine's valves at 0.40 and 0.34 of the bore. Both stages, today's and the pilot's, now draw the build's own, with a line that says them:
+
+| The line | When |
+|---|---|
+| VALVES 33.8 / 28.0 mm | stated |
+| the same, dim, with DERIVED, or DIM: DERIVED where only one is | the build says 0: the simulator's own share of the bore |
+| HELD AT THE BORE, amber | one stated wider than the bore: drawn at the bore, as the simulator runs it |
+| OVERLAPPING, amber | the head's valves cannot all stand in it, by the head from below's own rule |
+| NO VALVE SIZES UNDER THE CAM DIAL, dim | the engine uses none there; the drawing keeps its usual 0.40 and 0.34 |
+
+- **Sizes, places and the overlap are IE-H's** (`headOf`, `planOf` in `HeadBelow.h`), so the two drawings agree. The simulator knows no valve's place.
+- **The section is a cut and may differ from the head's plan.** Two valves that stand clear of each other in the head can cross in one flat cut; there the section spreads them evenly. And four valves can overlap in
+  the head yet stand clear in the cut: the line still says OVERLAPPING.
+- **Against the running simulator:** `ui.build.engine.valves` reads the diameters the simulator uses: 130 shipped builds with the lab, 46 of them with a size of the simulator's own, all to a micron; the other 162 are
+  under the cam dial. The engine is on the starter when they are read: a build that turns the lab on without changing the engine's size has no head in the simulator until the crank turns (it reads 0 until then).
+- **Goldens:** the pilot's eleven are remade, for one reason: their document has the valve sizes at 0, so the section draws the simulator's own, with the line. Today's on the branch do not move: their documents say
+  nothing of valves. The new cases hold the change on both stages.
+
+| Broken | At (`SV` = `SectionValves.cpp`) | Fails |
+|---|---|---|
+| The intake at the old share; the exhaust at the intake's size | SV 16; 17 | `sizes`, `drawn` |
+| The kinds swapped; a size at 0 at the old share | SV 16 | `ui.build.engine.valves` |
+| The intake, the exhaust at the old place; the exhaust at the last intake's | SV 24; 25 | `sizes` |
+| The overlap not said; judged by this cut alone | SV 26 | `sizes`, `drawn`; `sizes` |
+| Two that cross never moved apart; spread through the wall | SV 29; 31 | `sizes` |
+| A size of the simulator's own as if stated | SV 43 | `drawn` |
+| Held at the bore not said; not amber | SV 45; 46 | `sizes` |
+| Overlapping not amber | SV 48 | `sizes`, `drawn` |
+| The cam dial not said; not dim | SV 38; 39 | `sizes` |
+| The stage draws the old intake, the old exhaust | EW 973; 974 | `drawn` |
+| The line over another line; the drawing not lowered for it | EW 896; 1133 | `drawn` |
+| The simulator's own size plain on the stage; the doubt not amber | EW 897 | `drawn` |
+| The person's unit not followed | EW 398 | `drawn` |
+
+Compiled by the dev tree: every file it changes. Linux only; nobody but me has looked at its picture.
+
 ## Left alone
 
 Today's section writes INTAKE under the cam's nose when the lobe points up; so does the pilot.
@@ -166,7 +212,7 @@ to `drag`: lines of the test file after 335 are five more now. The hovered secti
 | No 5 L stop; the displacement's range no stop | CE 34; 54 | `limits` 816 |
 | The redline's fallback answered | CE 258 | `figures` 860 |
 
-**The three tests-only patches**, each check broken once:
+**The four tests-only patches**, each check broken once:
 
 | Broken | Fails |
 |---|---|
@@ -174,6 +220,7 @@ to `drag`: lines of the test file after 335 are five more now. The hovered secti
 | A listed engine's rod as strong as a stated one; a stated bore dim; the selected section's title not in the accent | `inks` |
 | The stage opens a gesture and never closes it | `frame`, `drag`, and the watch itself in `keys` |
 | Tab in a drag moves the focus on (`ie1-shift-tab` out) | `frame`, on the handles |
+| The set does not begin at its last handle; the board does not say which way (`Handles.cpp`, `Board.cpp`) | `frame`, on the compression |
 | The frame does not close a burst before an undo | `frame`, the wheel then an undo at once |
 | The unset stroke shows the bore's size | `keys` |
 | "m/s" beside a figure in ft/min; the figure in m/s beside "ft/min" | `units` |

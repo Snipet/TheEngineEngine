@@ -1,0 +1,43 @@
+From 71e7b83945b8a9f7845461e69eed5e31b6567755 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:06:22 +0000
+Subject: [PATCH] tests/ui/views: ENGINE's pilot: Shift+Tab goes back through
+ the handles from the last
+
+Over ie2-shift-tab-in. The handles are ENGINE's last stop, so the way in from behind is F6 and then Shift+Tab: the
+compression, the rod, the stroke, the bore, then a button; Tab from there is the bore again. Before that patch it was the
+bore at once and then out. Tests only: the mend is the shared handles'.
+
+engine.edit.frame, in the application's frame.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/EngineEditTests.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/tests/ui/views/EngineEditTests.cpp b/tests/ui/views/EngineEditTests.cpp
+index d7ee8247..8c652709 100644
+--- a/tests/ui/views/EngineEditTests.cpp
++++ b/tests/ui/views/EngineEditTests.cpp
+@@ -611,6 +611,17 @@ namespace
+         for (int n = 0; n < 40 && !first->takesAllKeys(); ++n)
+             PRESS_KEYS(keys, "tab");
+         CHECK_MSG(first->takesAllKeys() && first->focused() == kBore && fresh.keysToText(), "F6 and Tab do not reach the bore");
++        // out past the last and back in from behind: F6 and Shift+Tab is the last handle, and on back to the first
++        for (int n = 0; n < 4; ++n)
++            PRESS_KEYS(keys, "tab");
++        CHECK(!first->takesAllKeys() && fresh.key(f6));
++        for (const int h : { kCompression, kRod, kStroke, kBore })
++        {
++            PRESS_KEYS(keys, "shift+tab");
++            CHECK_MSG(first->takesAllKeys() && first->focused() == h, std::string(kHandleNames[h]) + " is not next, going back");
++        }
++        PRESS_KEYS(keys, "shift+tab,tab");   // a button before them, and forward again to the first
++        CHECK_MSG(first->takesAllKeys() && first->focused() == kBore, "forward again is the bore");
+         const double at = bare.doc.get(bore);
+         PRESS_KEYS(keys, "right");
+         CHECK(bare.doc.get(bore) > at);
+-- 
+2.43.0
+

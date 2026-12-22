@@ -1,0 +1,739 @@
+From 02c383c6faaf1067aa290a64d2a5c2f0dcfa46e9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:49:18 +0000
+Subject: [PATCH] engine: the cylinder in section draws its valves at the
+ build's own sizes
+
+The section drew every engine's valves at 0.40 and 0.34 of the bore. It now draws the build's own diameters, held at the
+bore as the simulator holds them, or the simulator's own share where the build says 0, and a line says which: a size of the
+simulator's own dim, with DERIVED; one held at the bore, or a head whose valves overlap, in amber.
+
+The sizes, the places and the overlap are the head from below's (valves::headOf, planOf), so the two drawings agree. The
+section is one flat cut: two valves that clear each other in the head but would cross in the cut are spread evenly there.
+Under the cam dial the engine uses no valve size: the drawing keeps its usual ones and the line says there is none.
+
+ui.engine.section.sizes and .drawn; ui.build.engine.valves holds the sizes to the running simulator's on every shipped build.
+The pilot's eleven goldens (engine.edit.*) are remade for one reason: their document has the valve sizes at 0, so the section
+draws the simulator's own, with the line. Today's do not move: their documents say nothing of valves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/EngineEditTests.cpp            |  52 +++++
+ tests/ui/views/SectionValvesTests.cpp         | 220 ++++++++++++++++++
+ .../ui/views/golden/engine.edit.held.bore.txt |   8 +-
+ .../ui/views/golden/engine.edit.held.stop.txt |   8 +-
+ .../views/golden/engine.edit.held.stroke.txt  |   8 +-
+ .../views/golden/engine.edit.listed.large.txt |   8 +-
+ .../views/golden/engine.edit.listed.small.txt |   8 +-
+ .../ui/views/golden/engine.edit.own.large.txt |   8 +-
+ .../ui/views/golden/engine.edit.own.small.txt |   8 +-
+ .../golden/engine.edit.today.listed.large.txt |   8 +-
+ .../golden/engine.edit.today.listed.small.txt |   8 +-
+ .../golden/engine.edit.today.own.large.txt    |   8 +-
+ .../golden/engine.edit.today.own.small.txt    |   8 +-
+ ui/views/engine/EngineWorkspace.cpp           |  38 ++-
+ ui/views/engine/SectionValves.cpp             |  53 +++++
+ ui/views/engine/SectionValves.h               |  38 +++
+ 16 files changed, 438 insertions(+), 51 deletions(-)
+ create mode 100644 tests/ui/views/SectionValvesTests.cpp
+ create mode 100644 ui/views/engine/SectionValves.cpp
+ create mode 100644 ui/views/engine/SectionValves.h
+
+diff --git a/tests/ui/build/EngineEditTests.cpp b/tests/ui/build/EngineEditTests.cpp
+index 8c9114ef..54ffffb7 100644
+--- a/tests/ui/build/EngineEditTests.cpp
++++ b/tests/ui/build/EngineEditTests.cpp
+@@ -3,10 +3,12 @@
+ //
+ //   ui.build.engine.edit     every shipped four-stroke piston build made 86 x 86: read back so exactly, kept so through a file, one
+ //                            undo step, a listed engine still listed; and the simulator's own bore, stroke and rod of one
++//   ui.build.engine.valves   the section's two valves against the running simulator's, on every shipped build
+ #include "build/BuildKit.h"
+ 
+ #include "views/engine/CylinderEdit.h"
+ #include "views/engine/EngineModel.h"
++#include "views/engine/SectionValves.h"
+ 
+ #include "tee/EnginePlayer.h"
+ 
+@@ -82,4 +84,54 @@ namespace
+         std::printf("  86 x 86 on %d listed and %d own engines, read back exactly (%d with no such cylinder)\n", listed, own, other);
+         return 0;
+     }
++
++    // Fails under: another share of the bore for a size at 0, the two kinds swapped. (No shipped build states a valve over its bore.)
++    BUILD_TEST(engineSectionValvesTest, "build.engine.valves")
++    {
++        std::string error, warnings;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        int real = 0, own = 0, dial = 0;
++        std::vector<float> l(256), r(256);
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++        {
++            if (e.path().extension() != ".json")
++                continue;
++            tee::Build b(rig.sim->fields());
++            std::vector<std::string> notes;
++            if (!b.loadFile(e.path(), tee::BuildPart::Whole, notes, error))
++                continue;
++            tee::ui::BuildDoc doc(b);
++            if (en::sizeIn(doc) == en::SizeIn::none)
++                continue;   // (a rotary, a two-stroke: no valves)
++            const std::string name = e.path().filename().string();
++            const en::SectionValves s = en::sectionValves(doc, en::sizeOf(doc).bore, rig.units);
++            const int model = doc.find("valve.model");
++            if (model >= 0 && doc.get(model) < 0.5)
++            {
++                ++dial;
++                CHECK_MSG(!s.words.empty() && s.words[0].text.find("CAM DIAL") != std::string::npos, name + ": the cam dial not said");
++                continue;
++            }
++            tee::EngineBuild build;
++            CHECK_MSG(tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false), name + ": " + error);
++            player->reset();
++            tee::applyBuild(*player, build);
++            // (on the starter: a lab over an engine that was already the size asked takes its bore at the first turn of the crank)
++            player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++            for (int i = 0; i < 8; ++i)
++                player->process(l.data(), r.data(), 256);
++            double in = 0.0, ex = 0.0;
++            CHECK_MSG(player->read("vt.lab.head.dIn", in, error) && player->read("vt.lab.head.dEx", ex, error), name + ": " + error);
++            CHECK_MSG(std::fabs(in - s.dIn) < 1e-6 && std::fabs(ex - s.dEx) < 1e-6,
++                      name + ": drawn " + std::to_string(s.dIn * 1e3) + " / " + std::to_string(s.dEx * 1e3) + ", runs " + std::to_string(in * 1e3) + " / " + std::to_string(ex * 1e3));
++            ++real;
++            own += s.words[1].ink == en::SectionValves::Word::Ink::own || s.words[3].ink == en::SectionValves::Word::Ink::own ? 1 : 0;
++        }
++        CHECK_MSG(real > 50, std::to_string(real));
++        std::printf("  the section's valves as the simulator runs them on %d builds (%d with a size of its own); %d under the cam dial\n", real, own, dial);
++        return 0;
++    }
+ }
+diff --git a/tests/ui/views/SectionValvesTests.cpp b/tests/ui/views/SectionValvesTests.cpp
+new file mode 100644
+index 00000000..dd153d28
+--- /dev/null
++++ b/tests/ui/views/SectionValvesTests.cpp
+@@ -0,0 +1,220 @@
++// tests/ui/views/SectionValvesTests.cpp: the two valves of ENGINE's cylinder in section (ui/views/engine/SectionValves.h; package
++// IE-3): the build's own sizes, where they stand, the line that says them, and that the stage draws them so.
++//
++//   ui.engine.section.sizes    2 to 5 valves stated, unstated, over the bore; no two over one another that would fit; the cam dial
++//   ui.engine.section.drawn    the heads as wide on the stage as the build says, today's stage and the pilot's; the line's inks
++#include "ViewKit.h"
++
++#include "app/Look.h"
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineWorkspace.h"
++#include "views/engine/SectionValves.h"
++
++#include <funkgui/canvas/Prim.h>
++
++namespace tee::test::u2
++{
++    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
++}
++
++namespace
++{
++    using namespace tee::test::views;
++    namespace en = tee::ui::engine;
++    using tee::ui::FieldInfo;
++    using tee::ui::MemoryDoc;
++    using tee::ui::Quantity;
++
++    std::vector<FieldInfo> withValves(const MemoryDoc& demo)
++    {
++        std::vector<FieldInfo> out;
++        for (int i = 0; i < demo.count(); ++i)
++            if (const std::string& p = demo.info(i).path; p != "valve.model" && p != "valve.valves" && p != "valve.dIn" && p != "valve.dEx")
++                out.push_back(demo.info(i));
++        const auto add = [&](const char* path, double lo, double hi, double def, const char* label, Quantity q, tee::ui::FieldKind kind) {
++            FieldInfo f;
++            f.path = path;
++            f.min = lo;
++            f.max = hi;
++            f.def = def;
++            f.label = label;
++            f.quantity = q;
++            f.kind = kind;
++            out.push_back(f);
++        };
++        add("valve.model", 0, 1, 1, "Valves' model", Quantity::none, tee::ui::FieldKind::integer);
++        add("valve.valves", 2, 5, 4, "Valves a cylinder", Quantity::none, tee::ui::FieldKind::integer);
++        add("valve.dIn", 0, 0.08, 0, "Intake valve diameter", Quantity::length, tee::ui::FieldKind::number);
++        add("valve.dEx", 0, 0.07, 0, "Exhaust valve diameter", Quantity::length, tee::ui::FieldKind::number);
++        return out;
++    }
++    std::string said(const en::SectionValves& s)
++    {
++        std::string t;
++        for (const en::SectionValves::Word& w : s.words)
++            t += w.text;
++        return t;
++    }
++
++    VIEW_TEST(testSectionValveSizes, "engine.section.sizes")
++    {
++        tee::ui::DemoRig demo;
++        MemoryDoc doc(withValves(demo.doc));
++        const tee::ui::Units units;
++        const auto of = [&](double bore, int n, double in, double ex, double model = 1.0) {
++            doc.set(doc.find("valve.model"), model);
++            doc.set(doc.find("valve.valves"), n);
++            doc.set(doc.find("valve.dIn"), in);
++            doc.set(doc.find("valve.dEx"), ex);
++            doc.set(doc.find("engine.bore"), bore);
++            return en::sectionValves(doc, bore, units);
++        };
++        // the build's own
++        en::SectionValves s = of(0.0825, 4, 0.0338, 0.028);
++        CHECK_NEAR(s.dIn, 0.0338, 1e-12);
++        CHECK_NEAR(s.dEx, 0.028, 1e-12);
++        // the places are the head from below's: the 2.0 L turbo four's, and the 7.0 L V8's, whose intake at the old place ran into
++        // the wall (IE-H's figures, in shares of the bore)
++        CHECK_NEAR(s.xIn / 0.0825, 0.157, 0.0006);
++        CHECK_NEAR(s.xEx / 0.0825, 0.243, 0.0006);
++        CHECK_NEAR(of(0.1048, 2, 0.056, 0.041).xIn / 0.1048, 0.208, 0.0006);
++        CHECK_NEAR(of(0.1048, 2, 0.056, 0.041).xEx / 0.1048, 0.280, 0.0006);
++        CHECK_MSG(said(s) == "VALVES 33.8 / 28.0 mm" && !s.overlap, said(s));
++        // the simulator's own shares of the bore, by the count (sim/valvetrain/area.fm, Head::setup)
++        const double share[4][2] = { { 0.48, 0.39 }, { 0.37, 0.44 }, { 0.39, 0.33 }, { 0.32, 0.33 } };
++        for (int n = 2; n <= 5; ++n)
++        {
++            s = of(0.100, n, 0.0, 0.0);
++            CHECK_NEAR(s.dIn, 0.100 * share[n - 2][0], 1e-7);
++            CHECK_NEAR(s.dEx, 0.100 * share[n - 2][1], 1e-7);
++            CHECK_MSG(said(s).find(" mm, DERIVED") != std::string::npos, said(s));
++        }
++        s = of(0.100, 4, 0.038, 0.0);
++        CHECK_MSG(said(s) == "VALVES 38.0 / 33.0 mm, DIM: DERIVED" && s.words[1].ink == en::SectionValves::Word::Ink::stated
++                      && s.words[3].ink == en::SectionValves::Word::Ink::own, said(s));
++        // whatever is stated: inside the bore, and clear of one another whenever the two can be
++        for (double in = 0.010; in <= 0.0801; in += 0.005)
++            for (double ex = 0.010; ex <= 0.0701; ex += 0.005)
++                for (const double bore : { 0.060, 0.086, 0.120 })
++                for (int n = 2; n <= 5; ++n)
++                {
++                    s = of(bore, n, in, ex);
++                    const std::string at = std::to_string(n) + " valves, " + std::to_string(in * 1e3) + " / " + std::to_string(ex * 1e3) + " in " + std::to_string(bore * 1e3);
++                    CHECK_MSG(s.xIn + 0.5 * s.dIn <= 0.5 * bore + 1e-9 && s.xEx + 0.5 * s.dEx <= 0.5 * bore + 1e-9, at + ": through the wall");
++                    const bool clear = s.xIn + s.xEx >= 0.5 * (s.dIn + s.dEx) - 1e-9;
++                    const bool fit = std::min(in, bore) + std::min(ex, bore) <= bore + 1e-7;
++                    CHECK_MSG(clear == fit, at + ": over one another though they fit");
++                    CHECK_MSG(fit || s.overlap, at + ": over one another, not said");
++                    CHECK_MSG(n > 2 || s.overlap != fit, at + ": said, and they are not");
++                }
++        // four alike touch in the head at 1 / (1 + sqrt 2) of the bore, clear in this cut as they are: said as the head from below says it
++        CHECK(!of(0.100, 4, 0.0412, 0.0412).overlap);
++        s = of(0.100, 4, 0.0418, 0.0418);
++        CHECK_MSG(s.overlap && said(s) == "VALVES 41.8 / 41.8 mm, OVERLAPPING" && s.words.back().ink == en::SectionValves::Word::Ink::doubt, said(s));
++        s = of(0.060, 2, 0.078, 0.030);
++        CHECK_NEAR(s.dIn, 0.060, 1e-9);   // held at the bore, as the simulator holds it
++        CHECK_MSG(said(s) == "VALVES 60.0 / 30.0 mm, HELD AT THE BORE" && s.overlap && s.words.back().ink == en::SectionValves::Word::Ink::doubt, said(s));
++        s = of(0.060, 2, 0.040, 0.030);
++        CHECK_MSG(said(s) == "VALVES 40.0 / 30.0 mm, OVERLAPPING", said(s));
++        // the cam dial: the usual sizes, and it says there are none; a document that says nothing of valves: as it was
++        s = of(0.086, 4, 0.034, 0.028, 0.0);
++        CHECK_NEAR(s.dIn, 0.40 * 0.086, 1e-12);
++        CHECK_NEAR(s.xIn, 0.24 * 0.086, 1e-12);
++        CHECK_NEAR(s.xEx, 0.25 * 0.086, 1e-12);
++        CHECK_NEAR(s.dEx, 0.34 * 0.086, 1e-12);
++        CHECK_MSG(said(s) == "NO VALVE SIZES UNDER THE CAM DIAL" && s.words[0].ink == en::SectionValves::Word::Ink::own, said(s));
++        std::vector<FieldInfo> bare;
++        for (const FieldInfo& f : withValves(demo.doc))
++            if (f.path != "valve.valves" && f.path != "valve.model")
++                bare.push_back(f);
++        s = en::sectionValves(MemoryDoc(bare), 0.086, units);
++        CHECK(s.words.empty() && s.dIn == 0.40 * 0.086 && s.dEx == 0.34 * 0.086);
++        return 0;
++    }
++
++    // The width (px) of the filled box in `ink` that a valve's head is, the widest in the section's upper half.
++    float headWidth(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
++    {
++        const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
++                                   | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
++        float w = 0.0f;
++        for (const funkgui::Prim& p : TEE_DRAW(host).prims)
++            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 == packed && section.contains({ p.x0, p.y0 }))
++                w = std::max(w, p.x1 - p.x0);
++        return w;
++    }
++
++    VIEW_TEST(testSectionValvesDrawn, "engine.section.drawn")
++    {
++        for (const tee::ui::WorkspaceFactory make : { &tee::ui::makeEngineWorkspace, &tee::ui::makeEnginePilotWorkspace })
++            for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
++                for (int theme = 0; theme < 2; ++theme)
++                {
++                    tee::ui::DemoRig demo;
++                    MemoryDoc doc(withValves(demo.doc));
++                    tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++                    auto ws = make(ctx);
++                    funkgui::HeadlessHost host(*ws, theme, 1.0f);
++                    const int w = size == FrameSize::smallest ? 1100 : 1600, h = size == FrameSize::smallest ? 700 : 1000;
++                    host.resize(w, h);
++                    ws->place(tee::ui::AppFrame::stageFor(w, h));
++                    host.tick(60);
++                    const auto set = [&](const char* p, double v) { doc.set(doc.find(p), v); host.tick(2); };
++                    const funkgui::Rect section = tee::ui::enginePanels(*ws)[1];
++                    const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(theme));
++                    const std::string tag = std::string(make == &tee::ui::makeEngineWorkspace ? "today" : "pilot") + ", " + std::to_string(w) + ", theme " + std::to_string(theme);
++                    const auto faults = [&](const char* what) {
++                        const std::string why = tee::test::u2::textFaults(TEE_DRAW(host), ws->stage(), tee::ui::enginePanels(*ws));
++                        CHECK_MSG(why.empty(), tag + ", " + what + ": " + why);
++                    };
++                    // the heads are as wide as the build says, to scale with one another and with the bore
++                    set("valve.dIn", 0.045);
++                    set("valve.dEx", 0.030);
++                    const float in = headWidth(host, section, p.cold), ex = headWidth(host, section, p.hot);
++                    CHECK_MSG(ex > 5.0f && std::fabs(in / ex - 1.5f) < 0.12f, tag + ": " + std::to_string(in) + " and " + std::to_string(ex) + " px");
++                    set("valve.dEx", 0.036);
++                    CHECK_MSG(headWidth(host, section, p.hot) > ex + 2.0f && std::fabs(headWidth(host, section, p.cold) - in) < 0.01f, tag + ": the exhaust alone");
++                    faults("stated");
++                    // the line's inks: a stated size plain, the simulator's own dim, two that cannot stand side by side amber
++                    const auto line = [&](funkgui::Col ink) {
++                        const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
++                                                   | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
++                        int n = 0;
++                        for (const funkgui::Prim& g : TEE_DRAW(host).prims)
++                            n += static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == packed
++                                      && section.contains({ g.x0, g.y0 }) && g.y0 > section.y + 62.0f && g.y0 < section.y + 78.0f ? 1 : 0;
++                        return n;
++                    };
++                    CHECK_MSG(line(p.text) == 8 && line(p.dim) == 0 && line(p.warning) == 0, tag + ", stated: " + std::to_string(line(p.text)) + ", " + std::to_string(line(p.dim)));
++                    set("valve.dEx", 0.0);
++                    CHECK_MSG(line(p.text) == 4 && line(p.dim) == 16, tag + ", one: " + std::to_string(line(p.text)) + ", " + std::to_string(line(p.dim)));   // "33.5", ", DIM: DERIVED"
++                    faults("one derived");
++                    set("valve.dIn", 0.0);
++                    CHECK_MSG(line(p.text) == 0 && line(p.dim) > 14, tag + ", both: " + std::to_string(line(p.dim)));
++                    faults("derived");
++                    set("valve.valves", 2);
++                    set("valve.dIn", 0.060);
++                    set("valve.dEx", 0.060);
++                    CHECK_MSG(line(p.warning) == 12, tag + ", overlapping: " + std::to_string(line(p.warning)));   // ", OVERLAPPING"
++                    faults("overlapping");
++                    // under the line of another cylinder, clear of it and of the drawing
++                    demo.selection.select("engine.cylinder[2]");
++                    host.tick(2);
++                    faults("another cylinder");
++                    set("valve.model", 0.0);
++                    CHECK_MSG(line(p.dim) == 27 && line(p.text) == 0 && line(p.warning) == 0, tag + ", the cam dial: " + std::to_string(line(p.dim)));
++                    faults("the cam dial");
++                    CHECK(demo.units.choose(Quantity::length, "in"));
++                    set("valve.model", 1.0);
++                    faults("inches");
++                    // the person's unit alone moves the line, with nothing in the build moved
++                    CHECK(demo.units.choose(Quantity::length, "mm"));
++                    host.tick(2);
++                    const std::uint64_t alone = funkgui::fingerprint(TEE_DRAW(host)).text;
++                    set("valve.model", 0.0);
++                    set("valve.model", 1.0);
++                    CHECK_MSG(funkgui::fingerprint(TEE_DRAW(host)).text == alone, tag + ": the line stays in the old unit");
++                }
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/golden/engine.edit.held.bore.txt b/tests/ui/views/golden/engine.edit.held.bore.txt
+index 85fa3623..5383aa9f 100644
+--- a/tests/ui/views/golden/engine.edit.held.bore.txt
++++ b/tests/ui/views/golden/engine.edit.held.bore.txt
+@@ -1,8 +1,8 @@
+-geometry 09efcb7af4a60e19
+-text 89346707620e1608
+-statics 1798
++geometry 53344e77d6756b87
++text 61dc3d8e36a039f0
++statics 1823
+ live 0
+-texts 706
++texts 731
+ rrects 72
+ segments 1020
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.held.stop.txt b/tests/ui/views/golden/engine.edit.held.stop.txt
+index 7caa23cb..7d6924ff 100644
+--- a/tests/ui/views/golden/engine.edit.held.stop.txt
++++ b/tests/ui/views/golden/engine.edit.held.stop.txt
+@@ -1,8 +1,8 @@
+-geometry d85261452bbe7db2
+-text 9e5812274d150842
+-statics 1829
++geometry e989b0d6be4ef810
++text fed7f429358e64df
++statics 1854
+ live 0
+-texts 731
++texts 756
+ rrects 72
+ segments 1026
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.held.stroke.txt b/tests/ui/views/golden/engine.edit.held.stroke.txt
+index 8b7b29eb..57e8c8ee 100644
+--- a/tests/ui/views/golden/engine.edit.held.stroke.txt
++++ b/tests/ui/views/golden/engine.edit.held.stroke.txt
+@@ -1,8 +1,8 @@
+-geometry 5720a09f9266ad99
+-text 6828951376b3a1f9
+-statics 1802
++geometry 594f40d2e18fb72b
++text b2cfb5b3b7d91328
++statics 1827
+ live 0
+-texts 709
++texts 734
+ rrects 72
+ segments 1021
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.listed.large.txt b/tests/ui/views/golden/engine.edit.listed.large.txt
+index d4bbfca4..c2157ed5 100644
+--- a/tests/ui/views/golden/engine.edit.listed.large.txt
++++ b/tests/ui/views/golden/engine.edit.listed.large.txt
+@@ -1,8 +1,8 @@
+-geometry afb5c14de7c65e09
+-text 06ed5d96c1e06de1
+-statics 1657
++geometry e6a3d0a45ed6695c
++text 0245589cd6c09751
++statics 1682
+ live 0
+-texts 711
++texts 736
+ rrects 70
+ segments 876
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.listed.small.txt b/tests/ui/views/golden/engine.edit.listed.small.txt
+index 12baba25..4953e6af 100644
+--- a/tests/ui/views/golden/engine.edit.listed.small.txt
++++ b/tests/ui/views/golden/engine.edit.listed.small.txt
+@@ -1,8 +1,8 @@
+-geometry 37162e668d556559
+-text 2a5524c80b57f1c4
+-statics 546
++geometry 5c0a33c5e3d30f69
++text ce4cc62cf90d75e2
++statics 571
+ live 0
+-texts 366
++texts 391
+ rrects 54
+ segments 126
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.own.large.txt b/tests/ui/views/golden/engine.edit.own.large.txt
+index 6b5917bc..c2e3f7fb 100644
+--- a/tests/ui/views/golden/engine.edit.own.large.txt
++++ b/tests/ui/views/golden/engine.edit.own.large.txt
+@@ -1,8 +1,8 @@
+-geometry 51f5db8b5e975c15
+-text 88f68bcc745d53a5
+-statics 1618
++geometry fae52bbc38c54f4b
++text 9ab043e55d0e3194
++statics 1643
+ live 0
+-texts 671
++texts 696
+ rrects 71
+ segments 876
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.own.small.txt b/tests/ui/views/golden/engine.edit.own.small.txt
+index 49e0c3cf..7192bcb9 100644
+--- a/tests/ui/views/golden/engine.edit.own.small.txt
++++ b/tests/ui/views/golden/engine.edit.own.small.txt
+@@ -1,8 +1,8 @@
+-geometry 578bc4c8b09deb59
+-text c6abc3ac83f19787
+-statics 539
++geometry 48749dc78d410b64
++text 47d5f4fb94ca5ca4
++statics 564
+ live 0
+-texts 358
++texts 383
+ rrects 55
+ segments 126
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.today.listed.large.txt b/tests/ui/views/golden/engine.edit.today.listed.large.txt
+index 91750f44..1b7d4045 100644
+--- a/tests/ui/views/golden/engine.edit.today.listed.large.txt
++++ b/tests/ui/views/golden/engine.edit.today.listed.large.txt
+@@ -1,8 +1,8 @@
+-geometry 7f55f9266e0e268f
+-text c843b8e4db1143e6
+-statics 1587
++geometry 68cd9f7303316d99
++text bfcb6facff134736
++statics 1612
+ live 0
+-texts 667
++texts 692
+ rrects 63
+ segments 857
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.today.listed.small.txt b/tests/ui/views/golden/engine.edit.today.listed.small.txt
+index b0197e75..b2a5d471 100644
+--- a/tests/ui/views/golden/engine.edit.today.listed.small.txt
++++ b/tests/ui/views/golden/engine.edit.today.listed.small.txt
+@@ -1,8 +1,8 @@
+-geometry c3b681cf91c03878
+-text 2cd47ce9421385db
+-statics 474
++geometry f0f6f58ca993a79d
++text eee07fd99a384bcd
++statics 499
+ live 0
+-texts 322
++texts 347
+ rrects 47
+ segments 105
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.today.own.large.txt b/tests/ui/views/golden/engine.edit.today.own.large.txt
+index f22458c1..fdb75ccb 100644
+--- a/tests/ui/views/golden/engine.edit.today.own.large.txt
++++ b/tests/ui/views/golden/engine.edit.today.own.large.txt
+@@ -1,8 +1,8 @@
+-geometry 07f6c54b0d34ce9b
+-text 6d7e28ef6fda5db8
+-statics 1554
++geometry 4149c5ae5c7d6d0f
++text be8bcc0ed43e3331
++statics 1579
+ live 0
+-texts 634
++texts 659
+ rrects 63
+ segments 857
+ areas 0
+diff --git a/tests/ui/views/golden/engine.edit.today.own.small.txt b/tests/ui/views/golden/engine.edit.today.own.small.txt
+index 3123fd9d..8749e667 100644
+--- a/tests/ui/views/golden/engine.edit.today.own.small.txt
++++ b/tests/ui/views/golden/engine.edit.today.own.small.txt
+@@ -1,8 +1,8 @@
+-geometry 99a2c3b919e6a6f0
+-text 384697d5e6885b29
+-statics 474
++geometry 646f789aa84e2ec9
++text 19e201c0e575507e
++statics 499
+ live 0
+-texts 321
++texts 346
+ rrects 47
+ segments 106
+ areas 0
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index d1721bf6..384d43b5 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -10,6 +10,7 @@
+ #include "views/engine/EngineModel.h"
+ #include "views/engine/EngineSidebar.h"
+ #include "views/engine/PageText.h"
++#include "views/engine/SectionValves.h"
+ #include "views/engine/StageDraw.h"
+ #include "views/engine/TwoStroke.h"
+ #include "views/valves/ValvesModel.h"
+@@ -374,6 +375,7 @@ namespace tee::ui
+             Layout layout;
+             Cylinder cyl;
+             Derived derived;
++            SectionValves valves;                  // the section's two, by the build's own sizes
+             EngineSize size;                       // as the model works it out (sizeOf): every size shown is this
+             double liftIn = kNaN, liftEx = kNaN;   // m, the valves' full lifts when the build says
+             // The Reference valvetrain (valve.model 0) has no lift in metres, only a share of full lift over its events
+@@ -393,7 +395,7 @@ namespace tee::ui
+             const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
+             const double redlineNow = ctx_.live.get(kTelRedline);
+             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
+-            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || refused != model_.refused
++            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
+                 || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
+             {
+                 modelMade_ = true;
+@@ -440,6 +442,8 @@ namespace tee::ui
+                     lim = runsTo(ctx_.doc, lim);
+                 model_.derived = derive(model_.layout, model_.cyl, lim);
+                 model_.size = sizeOf(ctx_.doc);
++                model_.valves = sectionValves(ctx_.doc, model_.cyl.bore, ctx_.units);
++                unitsSeen_ = ctx_.units.revision();
+                 model_.derived.displacement = model_.size.total;
+                 model_.liftIn = fieldValue(ctx_.doc, FieldPath{ "valve.inLift", "valve.intakeLift" });
+                 model_.liftEx = fieldValue(ctx_.doc, FieldPath{ "valve.exLift", "valve.exhaustLift" });
+@@ -884,6 +888,15 @@ namespace tee::ui
+             const bool byHand = taken(m);   // the pilot's: dimensioned, to be taken by hand
+             const Rect draw = sectionRoom(m, stg.on);
+             const Cylinder& cy = m.cyl;
++            // the valves' sizes, under the words above when there are any
++            if (float x = in.x; valvesSaid(m))
++                for (const SectionValves::Word& w : m.valves.words)
++                {
++                    using Ink = SectionValves::Word::Ink;
++                    put(c, w.text, x, in.y + 43.0f + secondLine(), lk::kCaps,
++                        w.ink == Ink::stated ? p.text : w.ink == Ink::own ? p.dim : w.ink == Ink::doubt ? p.warning : p.label);
++                    x += c.textWidth(w.text.c_str(), lk::kCaps);
++                }
+             if (l.rotors > 0 || !cy.known())
+             {
+                 lk::placeholder(c, p, draw, l.rotors > 0 ? "A ROTARY" : "NO CYLINDER YET",
+@@ -925,7 +938,8 @@ namespace tee::ui
+             c.rrect(cx - hb + 1.0f, headBot, 2 * hb - 2.0f, std::max(1.0f, crown - headBot), 0.0f, gas);
+             // the ports through the head, each in its gas's ink, faintly
+             const Col inInk = p.cold, exInk = p.hot;
+-            const float vxIn = cx - static_cast<float>(0.24 * B * k), vxEx = cx + static_cast<float>(0.25 * B * k);
++            const SectionValves& sv = m.valves;
++            const float vxIn = cx - static_cast<float>(sv.xIn * k), vxEx = cx + static_cast<float>(sv.xEx * k);
+             const float portY = headTop + (headBot - headTop) * 0.3f, portH = headBot - portY - 1.0f;
+             c.rrect(cx - hb - wall + 1.0f, portY, vxIn - (cx - hb - wall) + 4.0f, portH, 3.0f, p.over(inInk, 0.25f));
+             c.rrect(vxEx - 4.0f, portY, cx + hb + wall - vxEx + 3.0f, portH, 3.0f, p.over(exInk, 0.25f));
+@@ -956,11 +970,11 @@ namespace tee::ui
+                 c.disc(vx, camY, rb, p.label);
+                 c.disc(vx, camY, std::max(1.5f, rb * 0.25f), p.panel);
+             };
+-            valve(vxIn, 0.40 * B, li, m.liftIn, inPeak_ + inSlide, inInk);
+-            valve(vxEx, 0.34 * B, le, m.liftEx, exPeak_ + exSlide, exInk);
++            valve(vxIn, sv.dIn, li, m.liftIn, inPeak_ + inSlide, inInk);
++            valve(vxEx, sv.dEx, le, m.liftEx, exPeak_ + exSlide, exInk);
+             // each valve's name in its port, or over the cams when the port is too narrow for it
+-            const float inRoom = vxIn - static_cast<float>(0.2 * B * k) - (cx - hb - wall) - 6.0f;
+-            const float exRoom = (cx + hb + wall) - (vxEx + static_cast<float>(0.17 * B * k)) - 6.0f;
++            const float inRoom = vxIn - static_cast<float>(0.5 * sv.dIn * k) - (cx - hb - wall) - 6.0f;
++            const float exRoom = (cx + hb + wall) - (vxEx + static_cast<float>(0.5 * sv.dEx * k)) - 6.0f;
+             const float nameY = portH >= 12.0f ? c.capCentreTop(portY + portH * 0.5f, lk::kCaps) : top - 14.0f;
+             const bool inPort = portH >= 12.0f && inRoom >= c.textWidth("INTAKE", lk::kCaps);
+             const bool exPort = portH >= 12.0f && exRoom >= c.textWidth("EXHAUST", lk::kCaps);
+@@ -1116,7 +1130,16 @@ namespace tee::ui
+         {
+             const Rect in = inner(section_);
+             const float under = (stages && !m.layout.twoStroke ? 114.0f : 98.0f) + (taken(m) ? 14.0f : 0.0f);
+-            return { in.x, in.y + 56.0f, in.w, in.h - 56.0f - under };
++            const float over = 56.0f + (valvesSaid(m) ? secondLine() : 0.0f);
++            return { in.x, in.y + over, in.w, in.h - over - under };
++        }
++        // Whether the section says its valves' sizes, and how far under their usual line: another line has it when there is no crank
++        // angle or a cylinder other than the first is shown (drawSection).
++        static bool valvesSaid(const Model& m) { return m.layout.rotors == 0 && !m.layout.twoStroke && m.cyl.known() && !m.valves.words.empty(); }
++        float secondLine() const
++        {
++            const int cyl = selectedCylinder();
++            return (!slow_ && !std::isfinite(liveAngle())) || (cyl > 0 && cyl < model().layout.n) ? 13.0f : 0.0f;
+         }
+ 
+         // ---- the cylinder taken by hand (the pilot, docs/handoffs/ie3.md) ------------------------------------------
+@@ -1874,6 +1897,7 @@ namespace tee::ui
+         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
+         mutable int modelsMade_ = 0;
+         mutable double reasonSeen_ = 0.0;   // D's refusal reason the model was made with
++        mutable std::uint32_t unitsSeen_ = 0;   // (the valves' line is in the person's unit)
+         mutable double redlineSeen_ = 0.0;  // telemetry's redline then: the engine answers a new stroke after the document
+     };
+ 
+diff --git a/ui/views/engine/SectionValves.cpp b/ui/views/engine/SectionValves.cpp
+new file mode 100644
+index 00000000..5b6e4e51
+--- /dev/null
++++ b/ui/views/engine/SectionValves.cpp
+@@ -0,0 +1,53 @@
++// ui/views/engine/SectionValves.cpp: see SectionValves.h.
++#include "views/engine/SectionValves.h"
++
++#include "views/valves/HeadBelow.h"
++#include "views/valves/ValvesModel.h"
++
++#include <cmath>
++
++namespace tee::ui::engine
++{
++    SectionValves sectionValves(const FieldDoc& doc, double bore, const Units& units)
++    {
++        using Ink = SectionValves::Word::Ink;
++        SectionValves s;
++        const valves::HeadSizes h = valves::headOf(doc);
++        s.dIn = h.known() ? h.in.d : 0.40 * bore;
++        s.dEx = h.known() ? h.ex.d : 0.34 * bore;
++        s.xIn = 0.24 * bore;
++        s.xEx = 0.25 * bore;
++        const double half = 0.5 * bore;
++        if (const valves::HeadPlan ring = valves::planOf(h); ring.n > 0)
++        {
++            // the head from below, seen from the side: the first intake's place and the first exhaust's
++            s.xIn = -ring.valve[0].x;
++            s.xEx = ring.valve[static_cast<std::size_t>(h.in.n)].x;
++            s.overlap = ring.touching;
++        }
++        // (clear of one another in the head's plane is not always clear in one cut: then spread in it)
++        if (s.xIn + s.xEx < 0.5 * (s.dIn + s.dEx))
++        {
++            const double gap = std::max(0.0, (bore - s.dIn - s.dEx) / 3.0);
++            s.xIn = half - gap - 0.5 * s.dIn;
++            s.xEx = half - gap - 0.5 * s.dEx;
++        }
++        if (!h.known())
++        {
++            const double model = valves::fieldValue(doc, valves::VF::model);
++            if (std::isfinite(model) && model < 0.5 && std::isfinite(valves::fieldValue(doc, valves::VF::valves)))
++                s.words.push_back({ Ink::own, "NO VALVE SIZES UNDER THE CAM DIAL" });
++            return s;
++        }
++        const bool in = h.in.derived(), ex = h.ex.derived();
++        s.words = { { Ink::label, "VALVES " }, { in ? Ink::own : Ink::stated, units.number(Quantity::length, h.in.d) }, { Ink::label, " / " },
++                    { ex ? Ink::own : Ink::stated, units.number(Quantity::length, h.ex.d) }, { Ink::label, std::string(" ") + units.unit(Quantity::length).name } };
++        if (h.held(h.in) || h.held(h.ex))   // (then they overlap too: this is why)
++            s.words.push_back({ Ink::doubt, ", HELD AT THE BORE" });
++        else if (s.overlap)
++            s.words.push_back({ Ink::doubt, ", OVERLAPPING" });
++        else if (in || ex)
++            s.words.push_back({ Ink::own, in && ex ? ", DERIVED" : ", DIM: DERIVED" });
++        return s;
++    }
++}
+diff --git a/ui/views/engine/SectionValves.h b/ui/views/engine/SectionValves.h
+new file mode 100644
+index 00000000..adfea2db
+--- /dev/null
++++ b/ui/views/engine/SectionValves.h
+@@ -0,0 +1,38 @@
++// ui/views/engine/SectionValves.h: the two valves of the cylinder in section (package IE-3): how wide each is, where the cut
++// meets it, and the line that says so. The sizes are valves::headOf's: the build's own, held at the bore as the simulator
++// holds them, or the simulator's own where the build says 0. Free functions with no state.
++//
++// PLACES ARE THE DRAWING'S. The simulator knows no valve's place. They are those of the head from below (valves::planOf: the
++// first intake's and the first exhaust's), so the two drawings agree. Two that would cross in this one cut though they fit side
++// by side are spread, with one gap between them and to each wall; two wider than the bore together stand each against its wall,
++// at their full size, one over the other. The line says in amber when the head's valves overlap, by the head from below's own
++// rule, or that one was stated wider than the bore and is held at it.
++//
++// NO SIZES. Under the cam dial (valve.model 0) the engine uses none, and a document may say nothing of its valves (a view's
++// stand-in): the drawing then takes the usual 0.40 and 0.34 of the bore, 0.24 and 0.25 from its axis, and under the cam dial
++// the line says there is none.
++#pragma once
++
++#include "kit/bind/Fields.h"
++#include "kit/bind/Units.h"
++
++#include <string>
++#include <vector>
++
++namespace tee::ui::engine
++{
++    struct SectionValves
++    {
++        double dIn = 0.0, dEx = 0.0;   // m, as drawn
++        double xIn = 0.0, xEx = 0.0;   // m, from the bore's axis: the intake's to the left, the exhaust's to the right
++        bool overlap = false;
++        struct Word
++        {
++            enum class Ink { label, stated, own, doubt };
++            Ink ink = Ink::label;
++            std::string text;
++        };
++        std::vector<Word> words;       // the line, a run an ink; empty: nothing to say
++    };
++    SectionValves sectionValves(const FieldDoc& doc, double bore, const Units& units);
++}
+-- 
+2.43.0
+
