@@ -16,8 +16,10 @@ code) or is **judgement**.*
   ENGINE stays the default until you say otherwise.
 - **It extends something the application already does.** Four places are dragged on the stage today; each lacks something
   the others have. The pilot makes the one handle all of them can use.
-- **The sound of a new size comes when you let go**, with a stumble of up to about a second (section 3). Dragging a rod's length
-  today stalls the engine; that must be mended with the pilot.
+- **The sound should follow your hand.** For most values it does already. For bore, stroke and rod it needs a change to the
+  simulator, not yet designed. Until then a new size is heard when you let go, with a stumble of up to about a second (section 3).
+- **One repair comes first.** Dragging a rod's length today stalls the engine. The pilot's hold cures it for drags; the
+  simulator's owner has the better cure.
 - **Five questions are yours**, in section 8, each with the answer I would give.
 
 ## 2. What was found
@@ -67,7 +69,8 @@ In full, with the scripts: [v-drag-defects.md](../handoffs/v-drag-defects.md).
 
 1. **Dragging the rod's length stalls the engine.** At idle on the 1.8 L roadster, a one-second drag took it
    from 886 rpm to a stop, and it stayed stopped; half a second is the edge. The simulator remakes the engine at every write of these
-   fields (`sim/engine.fm:967`); only displacement waits. In a bench render, bore, stroke, rod, piston mass and flywheel
+   fields (`sim/engine.fm:967`); only displacement waits. Each remake costs about
+   a cycle's torque (N1's reading, section 3), so many in a row stop it. In a bench render, bore, stroke, rod, piston mass and flywheel
    inertia written 60 times a second each stall it; bore at 10 a second does too; at 4 a second it survives, unevenly. A two-stroke's ports and pipe do not stall it, but the sound falls by about 20 dB
    throughout the drag.
 2. **Dragging Bore or Stroke in the panel stops after 3 px.** The page is rebuilt under the hand at the first change
@@ -112,7 +115,7 @@ The inventory names each.
 | **Step** | A plain drag moves in round steps, Shift in fine ones. At 1440 x 900 the section shows 1.6 px a millimetre (measured), so one pixel of wall is 1.3 mm of bore. By hand: whole millimetres. With Shift: tenths. Exact: typed. |
 | **Exact** | Press the number, or the handle without moving, and type: "86", "86.0 mm", "3.386 in". On the cylinder "86 x 86" sets both in one step. Out of range is refused with the range, as the panel does today; it is never rounded for you. |
 | **While it moves** | The part, its number, the old outline as a ghost, and the figures worked out from it (litres, ratios, piston speed). |
-| **The sound** | At once for the 354. For the values that remake the engine: when you let go (below). |
+| **The sound** | At once for the 354. For the values that remake the engine: when you let go, in the pilot; as the hand moves, once the simulator can (below). |
 | **The curve** | Not during the movement. It is asked for 0.25 s after the hand rests. Coarse curves took 0.7 to 1.5 s on the 1.8 L (measured, first curve at launch); the 2.0 L turbo took 20 s on one thread. Until it arrives the old curve is shown, dashed, as "before this drag". Nothing is estimated in its place. |
 | **A limit** | The handle stops and a hatched edge appears with the reason. A limit of the simulator is a stop ("a valve is used at the bore, 83.0 mm, at most"). A doubt is amber and never stops the hand ("mean piston speed over 30 m/s"). |
 | **0 means "the simulator's own"** | The drawing shows the size in use, its number dim and marked "derived". The first grab states it; Delete gives it back. |
@@ -125,21 +128,27 @@ The inventory names each.
 
 In all three the drawing and the worked-out figures follow the hand, and the predicted curve answers a quarter-second after it pauses.
 
-| | What you hear | What it costs |
-|---|---|---|
-| **1. On release** (my default) | The old engine throughout the drag, then one stumble | The host holds these values back from the simulator until the drag ends. No simulator change; the pilot waits for nothing |
-| **2. At each rest of the hand** | A stumble at every pause, and again at the end | The rest rule in the simulator, 0.15 s as displacement has. One small change in a **later simulator window** |
-| **3. A glide** | The engine growing under your hand, with no gap | A **larger simulator change, for a later window**: cylinder volume, gas, valves and crank must all move while it runs. Not estimated here; its owner must say |
+| | What you hear | What it needs | State |
+|---|---|---|---|
+| **1. As your hand moves** | The engine growing under your hand, with no gap | **N1's cure, in place:** a change that keeps the layout (bore, stroke, rod, masses, inertia) is made in the running engine, smoothed, as compression and the bore/stroke dial are. A simulator window | **Not designed or measured yet.** Whether it is free of a dip is its test, not a promise |
+| **2. When your hand pauses** | A stumble at each pause of 0.15 s, and at the end | **V's cure, the rest:** the wait displacement has. A small simulator change, also in a window | Not built. A slow drag in whole steps can pause at every step, and stumble at each |
+| **3. When you let go** | The old engine throughout the drag, then one stumble | The host holds these values back until the drag ends. No simulator change | Not built |
 
 **The stumble is real** (measured, bore changed once by about 3 % on ten engines at idle). None stalled. The roadster fell
 from 860 to 405 rpm and was quieter than before for 55 ms. On nine, the sound dipped by 5 to 18 dB and took from 0.1 s to
-over a second to settle; the tenth, a small single, idles too unevenly to read. The cause is that the engine starts its
-cylinders and pipes afresh. Four pauses in one drag gave four stumbles.
+over a second to settle; the tenth, a small single, idles too unevenly to read. Four pauses in one drag gave four stumbles.
 
-That a glide can be clean is shown by a neighbour: the bore/stroke dial of a listed engine glides today, and its drag cannot be
-told from no drag (measured). It keeps the cylinder's volume, though, which a real change of bore does not.
+**Why (read; N1, the simulator's owner).** Remaking a running engine sets up each cylinder again in mid-cycle, its charge put
+to the plenum's or the outside's air, and empties the exhaust's and intake's pipes. About a cycle's torque is lost each time. Waiting
+spaces these blows out and does not soften them; only the change in place does. A new layout, cylinder count, fuel or aspiration would still
+remake the engine, after a rest.
 
-I would build 1 now and ask for 2's rule as a guard for every other writer. 3 is the one to want if the stumble bothers you.
+That such a change can be clean is shown by a neighbour: the bore/stroke dial of a listed engine is smoothed in place today, and its
+drag cannot be told from no drag (measured). It keeps the cylinder's volume, though, which a real change of bore does not.
+
+**I would pick 1 as the goal, and ship the pilot with 3.** 1 is the only one that lets you hear the engine change as you shape it,
+which is the point of taking hold of it. Until the simulator has it, 3 gives one stumble a drag where 2 gives several, and needs no window. When the
+in-place change lands, the hold is taken out for those fields and the same drag becomes live; nothing else in the interface changes.
 
 ## 4. Each group
 
@@ -230,13 +239,18 @@ taken out so both use it. Each stage says where its handles are. VALVES and LIST
 - The frame does not rebuild the panel's page while a gesture is open (fault 2).
 - The "before" curve is the one from when the drag began. Today a pause in mid-drag moves it.
 
-**The simulator, in a later window, and nothing in the pilot waits for it:** the fields that remake the engine wait 0.15 s
-for rest, as displacement does. It guards every writer that is not a drag, the assistant's calls and scenarios among them.
+**The simulator, in a later window, and nothing in the pilot waits for it.** Two cures are on the table:
+- **N1's, in place** (its owner's): what keeps the layout is changed in the running engine, smoothed. You hear the engine
+  change under your hand. Not designed or measured yet.
+- **V's, the rest**: a remake only after 0.15 s of stillness. It stops a fast drag from stalling the engine, and each remake
+  still stumbles. It remains right for what must be remade: a layout, a count, a two-stroke's ports until they too can change in place.
 
-**FunkGui: nothing is needed for the pilot.** Pointer, cursors, relative drag, keys and shapes are there (read). To be
-filed as findings, "missing pieces":
-- text cannot be drawn along a vertical dimension line (`textRun` has no rotation); the plan keeps the numbers level;
-- lines have no dashed form, only dots (`dotted`, `arcDotted`); the ghosts here are dotted or drawn as short segments;
+The test for either is the scripted drag of the defects page: the idle held within a stated dip, never stopped.
+
+**FunkGui: nothing is needed for the pilot.** Pointer, cursors, relative drag, keys and shapes are there (read). Filed
+as findings, "missing pieces":
+- text cannot be drawn along a vertical dimension line (M-15); the plan keeps the numbers level;
+- lines have no dashed form, only dots (M-16); the ghosts here are dotted or drawn as short segments;
 - no accessibility on the desktop hosts, already known.
 
 ## 6. The pilot
@@ -274,6 +288,10 @@ The second proves the shared handle where the drag, the drawing and the live sou
 its own problem, the sound. It also does half of phase 1. **I would take the second** if you agree the cylinder is the goal. The basis
 for both is one case: the GARAGE pilot took three sessions one day to build, 17 Dec, and was on `main` four days later.
 
+**If the pilot waits for N1's cure instead of holding the values back:** IE-0 falls out of the host and becomes N1's package, in a
+simulator window with the bake after it. The interface's packages stay as they are, less about half a day for the hold. The date is then the
+window's, and N1's to estimate; I have no figure for it. So I would not make the pilot wait.
+
 **Done means:**
 1. 86.0 x 86.0 reached three ways (typed, dragged with Shift, keyboard only), and the build holds exactly 0.086.
 2. Each drag is one undo step; Escape leaves none and restores redo.
@@ -290,7 +308,7 @@ closed, and one press brings it back.
 
 ## 7. After the pilot
 
-Beside these, in simulator windows and not in the days below: the rest rule, and the glide if you ask for it.
+Beside these, in simulator windows and not in the days below: N1's change in place, and the rest for what must be remade.
 
 Each package owns its workspace's directory and its own test file. Days are judgement, for one session each.
 
@@ -326,8 +344,10 @@ These are the files each could move. A package lists the ones that did, one reas
 
 1. **Is the cylinder in ENGINE the right goal for the pilot?** I would say yes, with the cams' handles finished first as its
    groundwork: a day more in all, and you see something after about two.
-2. **When you drag the bore, when should the sound change?** When you let go: one stumble a drag (my default). At each
-   pause: you hear it sooner and it stumbles each time. Or gliding, with no gap, after a larger change to the simulator.
+2. **When you drag the bore, when should the sound change?** **As your hand moves** (my pick): it needs a simulator
+   change that is not designed yet. **When your hand pauses**: a stumble each time, and a smaller simulator change. **Only when you let
+   go**: one stumble, and no simulator change. If you choose the first, the pilot ships with the third and gains the live
+   sound when the simulator has it.
 3. **You take the bore of an engine from the layout list. Should it stay that engine?** I would keep it, with its new size.
    The other way is to turn it into MY OWN ENGINE at the first grab.
 4. **Should dimensions always be drawn, or only when the pointer is near?** I would draw them always, thin, as on an

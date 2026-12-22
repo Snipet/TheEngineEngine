@@ -1,4 +1,4 @@
-# Two faults in dragging a value (session V, 22 Dec 2026)
+# Two faults in dragging a value, and two smaller things (session V, 22 Dec 2026)
 
 *Found while measuring for [the plan on interactive editing](../plan/interactive-editing.md). Documents only: nothing is
 mended here. Linux, `tee-headless` and `tee-render`, a dev build; no window, no sound card, nobody listened. Build:
@@ -45,12 +45,21 @@ is made again before it has fired. `geometry()` (line 633) sums 18 fields: cylin
 firing revolutions, places, bore, stroke, rod, piston mass, rod mass, rod share, flywheel inertia and a rotary's four port
 angles. A two-stroke's own fields do the same through `two.signature()`, further down in `control16()`.
 
-**The cure I would ask for.** The rest displacement has, for `geoSig` and for the two-stroke's signature: remake once the
-value has stood still for 0.15 s. A discrete change (a layout, a kind) stays immediate. The proof: each of these fields
+**Why it stalls rather than stutters (N1's reading, the simulator's owner; the lines read by the lead and by me).** `configure()`
+sets each cylinder up again in mid-cycle, puts its charge to the plenum's or the outside's air, and runs `exh.clear()` and
+`intk.clear()` (lines 525 and 526): about a cycle's torque and the manifold's state lost each time.
+
+**Two cures.** *N1's, in place, not designed or measured yet:* geometry that keeps the layout (rod, bore, stroke, masses, inertia)
+changes in the running engine, smoothed, as compression (`smCR`, line 980) and the bore/stroke dial (`smBs`, line 988) do;
+`configure()` stays for a new layout, count, fuel or aspiration, with a rest. Its test: the drags below, the idle held within a stated dip, never state 0.
+It is the only one of the two that also removes the single change's dip.
+
+*Mine, the rest displacement has,* for `geoSig` and for the two-stroke's signature: remake once the
+value has stood still for 0.15 s. A drag that keeps moving then remakes nothing; one that steps slower than that remakes at every step.
+It spaces the blows and does not soften them. A discrete change (a layout, a kind) stays immediate. The proof: each of these fields
 written 60 times a second for 1.5 s, at idle and at 2500 rpm, and the engine running after it; the null test unchanged.
 
-**What it does not cure:** the single remake's own dip. That needs the size to glide, which is a larger change (the plan,
-section 3).
+**Meanwhile in the interface:** the plan's pilot would hold these values back from the simulator until the drag ends (its section 3).
 
 ## 2. Dragging Bore or Stroke stops after 3 px (the frame's, `ui/app`)
 
@@ -67,6 +76,25 @@ thrown away. The check three lines above it, for a change of units, has the same
 **The cure I would ask for.** `FieldDoc` says whether a gesture is open (`Build::gestureOpen()` exists; the interface
 cannot reach it), and the frame waits for it to close. The proof: the drag above ends at the range's own answer for 45 px, as
 one undo step. After fault 1.
+
+## 3. A two-stroke's silencer cannot be fitted by hand (the interface's)
+
+**Measured:** on `engines/two-stroke-mx125` the frame's pages, with nothing selected, show no row for `engine.tsSilencer`, `tsSilencerLen`,
+`tsSilencerDiam` or `tsSilencerPack`, and no "absent" line either. On builds that are not two-strokes the same four are said to be
+absent, with a reason. **Read:** the four are EXHAUST's page for the selection `engine.tsSilencer`
+(`ui/views/exhaust/ExhaustWorkspace.cpp:307`), and the part that gives that selection is on the stage only when a silencer is fitted
+(line 438, `if (t.silencer)`). So a silencer can be changed or taken off by hand, but not put on. ENGINE's `liveFields`
+counts them as live, so its page and that list disagree. The assistant's `set_fields` should reach the field (not tried).
+**Asked for:** the choice (None, Packed) on the stinger's page, or a row in ENGINE's.
+
+## 4. `unfitBy()` does not know that a stroke moves a derived redline (the host's; read only)
+
+`host/src/Bake.cpp:1618` decides whether a baked table may play on after an edit. Where the redline is the program's own
+(`engine.redlineSpeed` 0), it sets the table aside when `engine.displacement` or `engine.boreStroke` moved (line 1627), "a redline the program
+derives from the stroke". A custom engine's redline follows its own stroke too: `redBase` is 25 m/s, a diesel's 13.5, over
+`stroke` (`sim/engine.fm:837`), and that stroke can come from `engine.stroke`, which the list lacks. So such a table would play on under a
+moved redline. **Not run:** I have not made a build that shows it, and do not know that it matters: the table plays only until the new one lands.
+Its owner should say whether the omission is meant.
 
 ## The scripts
 
