@@ -388,7 +388,7 @@ namespace tee::ui
         stopped_ = 0;
         mode_ = Mode::rest;
         held_ = -1;
-        keyed_ = false;                                  // a press leaves the driver's keys alone
+        keyed_ = tell_ = false;                          // a press leaves the driver's keys alone
         if (i < 0 || e.popup || e.button != funkgui::Button::left)
             return;
         focus_ = held_ = i;
@@ -401,6 +401,8 @@ namespace tee::ui
         perPx_[1] = h.at.yPerPx;
         for (const bool y : { false, true })
             from_[y ? 1 : 0] = rest_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
+        for (const bool y : { false, true })
+            stored_[y ? 1 : 0] = has(i, y) ? value(i, y).get() : kNaN;
         anchor_ = p;
         fine_ = e.mods.shift;
         if (h.def.taken)
@@ -448,8 +450,18 @@ namespace tee::ui
             if (!has(held_, y) || (d.read && y && has(held_, false)))
                 continue;
             const double to = raw(y, fine_), half = 0.5 * stepOf(held_, fine_, y), was = from_[y ? 1 : 0], at = rest_[y ? 1 : 0];
-            // taking hold never moves it: within half a step of where it was, it is where it was; nor does Shift let go of
-            write(held_, y, std::fabs(to - at) < half ? at : std::fabs(to - was) < half ? was : onStep(held_, y, to, fine_));
+            // taking hold never moves it: within half a step of where it was, it is what was there, past a stop or not; nor
+            // does Shift let go of
+            const bool near = std::fabs(to - at) < half;
+            if (std::fabs(to - was) < half && (!near || at == was))
+            {
+                said_.clear();
+                stopped_ = 0;
+                if (const HandleValue& v = value(held_, y); v.get() != stored_[y ? 1 : 0])
+                    v.set(stored_[y ? 1 : 0]);
+            }
+            else
+                write(held_, y, near ? at : onStep(held_, y, to, fine_));
             if (!said_.empty())
             {
                 told = said_;
@@ -504,7 +516,12 @@ namespace tee::ui
         if (i < 0 || e.dy == 0.0f)
             return false;
         if (mode_ == Mode::rest && typing_ < 0)
-            nudge(i, !has(i, false), e.dy > 0.0f ? 1 : -1, e.mods.shift);
+        {
+            openBurst(i);                                // (a part of a notch keeps it open too)
+            const int k = wheel_.take(e);
+            for (int n = 0; n < std::abs(k); ++n)
+                nudge(i, !has(i, false), k > 0 ? 1 : -1, e.mods.shift);
+        }
         return true;
     }
 
@@ -524,6 +541,7 @@ namespace tee::ui
         if (burst_ < 0)
             return;
         burst_ = -1;
+        wheel_.rest();
         doc_.endGesture();
     }
     void HandleSet::nudge(int handle, bool y, int dir, bool fine)
@@ -552,6 +570,9 @@ namespace tee::ui
         // The owner shows the focus ring (it came by Tab): a Tab that came round to the handle last pressed
         if (focused_ && !keyed_ && focus_ >= 0 && mode_ == Mode::rest)
             keyed_ = true;
+        if (focused_ && std::exchange(tell_, false) && takes(focus_))
+            if (const auto& t = handles_[static_cast<std::size_t>(focus_)].def.taken)
+                t();
         if (burst_ >= 0 && (burstRest_ += std::max(dt, 0.0f)) >= kBurstRest)
             closeBurst();
         // a handle that went while it was held or typed: what it did is kept
@@ -692,7 +713,7 @@ namespace tee::ui
         {
             // by the keyboard until a press says otherwise (pointerDown comes after this)
             focus_ = -1;
-            keyed_ = true;
+            keyed_ = tell_ = true;
             for (int i = 0; i < count() && focus_ < 0; ++i)
                 if (takes(i))
                     focus_ = i;
@@ -803,6 +824,11 @@ namespace tee::ui
 
     bool HandleSet::edit(EditCommand cmd, bool fine)
     {
+        if (cmd == EditCommand::undo || cmd == EditCommand::redo)
+        {
+            closeBurst();
+            return false;                                // the frame's
+        }
         if (typing_ >= 0 && cmd == EditCommand::back)
         {
             typing_ = -1;

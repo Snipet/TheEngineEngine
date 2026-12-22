@@ -218,6 +218,29 @@
             CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
             CHECK(rig.doc.depth() == 0 && !rig.col->typing());
         }
+        // A press whose release never came leaves no gesture open behind the next.
+        {
+            funkgui::PointerEvent e;
+            e.x = b.centreX();
+            e.y = b.centreY();
+            rig.board.pointerDown(e);
+            rig.board.pointerDown(e);
+            CHECK(rig.doc.depth() == 1);
+            rig.board.closeGestures();
+            CHECK(rig.doc.depth() == 0);
+        }
+        // The wheel, then a scrub before the wheel has rested: two steps.
+        {
+            const double was = rig.value("boost.level");
+            steps = rig.doc.steps();
+            rig.host.wheel(b.centreX(), b.centreY(), 1.0f);
+            const double stepped = rig.value("boost.level");
+            CHECK(stepped != was && rig.doc.depth() == 1);
+            rig.host.drag(b.centreX(), b.centreY(), b.centreX() - 24.0f, b.centreY(), 4);
+            CHECK(rig.doc.steps() == steps + 2 && rig.doc.depth() == 0);
+            rig.doc.undo();
+            CHECK_NEAR(rig.value("boost.level"), stepped, 1e-6);
+        }
         // A switch flips on a click.
         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
         rig.host.click(sw.centreX(), sw.centreY());
@@ -313,6 +336,40 @@
     // box the wheel nudges the value and does not scroll.
     TEST(testInspectWheel, "inspect.wheel")
     {
+        // A trackpad's small events add up over a value, a step for each whole notch, as three real notches do; and a swipe
+        // that began by scrolling the rows changes nothing that slides under the pointer, until it has rested.
+        {
+            InspectRig rig(tee::ui::FieldInspector::Style::rows);
+            const funkgui::Rect v = rig.valueBox("boost.level");
+            for (int i = 0; i < 30; ++i)
+                rig.host.wheel(v.centreX(), v.centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK_NEAR(rig.value("boost.level"), 80e3 + 3 * 2e3, 1.0);
+            CHECK(rig.doc.depth() == 1);
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(v.centreX(), v.centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            rig.host.tick(60);                            // rested: the nine tenths are gone
+            CHECK(rig.doc.depth() == 0);
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(v.centreX(), v.centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK_NEAR(rig.value("boost.level"), 80e3 + 3 * 2e3, 1.0);
+            rig.host.tick(60);
+
+            rig.col->setPlace({ 20, 20, 340, 300 }, true);
+            rig.host.tick(60);
+            std::vector<double> was, is;
+            for (int i = 0; i < rig.doc.count(); ++i)
+                was.push_back(rig.doc.get(i));
+            const float x = rig.valueBox("boost.level").centreX(), y = rig.col->bounds().y + 200.0f, at = rig.col->scroll();
+            for (int i = 0; i < 60; ++i)                  // 300 points, over the column of the values
+            {
+                rig.host.wheel(x, y, -5.0f / funkgui::scroll::kWheelPxPerUnit, true);
+                rig.host.tick(1);
+            }
+            for (int i = 0; i < rig.doc.count(); ++i)
+                is.push_back(rig.doc.get(i));
+            CHECK_MSG(is == was, "a two-finger scroll of the rows changed a value");
+            CHECK_MSG(std::fabs(rig.col->scroll() - at - 300.0f) < 0.5f, std::to_string(rig.col->scroll() - at));
+        }
         InspectRig rig(tee::ui::FieldInspector::Style::rows);
         rig.col->setPlace({ 20, 20, 340, 300 }, true);   // short: the rows overflow
         rig.host.tick(2);

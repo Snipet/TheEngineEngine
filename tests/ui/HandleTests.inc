@@ -236,6 +236,27 @@
         r.board.closeGestures();
         CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
         CHECK(r.doc.steps() == steps && r.doc.depth() == 0 && !r.set->typing());
+        // brought back to where it was taken: what was there, to the bit, past a stop or derived
+        r.put("engine.bore", 0.0951234567891234);
+        r.boreMost = 0.090;
+        steps = r.doc.steps();
+        r.host.press(300, 200);
+        r.host.moveTo(304, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);     // the hand has moved it: the stop holds
+        CHECK(!r.set->said().empty());
+        r.host.moveTo(300, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.0951234567891234, 0.0);
+        CHECK(r.set->said().empty());
+        r.host.release();
+        CHECK(r.doc.steps() == steps && !r.set->typing());
+        r.boreMost = 1.0;
+        r.put("engine.bore", 0.090);
+        r.host.press(300, 400);
+        r.host.moveTo(310, 400);
+        CHECK(!r.set->derivedNow(r.runner));
+        r.host.moveTo(300, 400);
+        r.host.release();
+        CHECK(r.set->derivedNow(r.runner) && r.doc.depth() == 0);
         // a tenth found under Shift stays when Shift is let go before the hand
         r.host.press(300, 200);
         funkgui::PointerEvent e;
@@ -246,6 +267,120 @@
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
         let(307, 200);
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+        return 0;
+    }
+
+    // The other half of each input: down as well as up, the second value as well as the first, and what is not a handle's.
+    TEST(testHandleInputs, "handle.inputs")
+    {
+        using tee::ui::EditCommand;
+        HandleRig r;
+        // the reach: 11 px from the edge, no more
+        const funkgui::Rect g = r.set->gripRect(r.bore);
+        CHECK(r.set->contains({ g.right() + 10.0f, g.centreY() }) && !r.set->contains({ g.right() + 12.0f, g.centreY() }));
+        // the wheel turned down goes down
+        r.put("engine.bore", 0.086);
+        r.host.wheel(300, 200, -1.0f);
+        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
+        r.host.tick(40);
+        // a right press, and one that asks for a menu, take nothing
+        for (const bool popup : { false, true })
+        {
+            funkgui::PointerEvent e;
+            e.x = 300;
+            e.y = 200;
+            e.button = popup ? funkgui::Button::left : funkgui::Button::right;
+            e.popup = popup;
+            r.board.pointerDown(e);
+            CHECK(r.doc.depth() == 0 && r.taken == 0);
+            e.x = 330;
+            r.board.pointerDrag(e);
+            r.board.pointerUp(e);
+            CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
+            CHECK(!r.set->typing() && r.doc.depth() == 0);
+        }
+        // a press on the second number types the second value
+        const funkgui::Rect n = r.set->numberRect(r.peak);
+        r.host.click(n.right() - 10.0f, n.centreY());
+        CHECK_MSG(r.set->typing() && r.set->typed() == "10", r.set->typed());
+        PRESS_KEYS(r.host, "escape");
+        r.host.click(n.x + 10.0f, n.centreY());
+        CHECK_MSG(r.set->typing() && r.set->typed() == "110", r.set->typed());
+        PRESS_KEYS(r.host, "escape");
+        // a press whose release never came leaves no gesture open behind the next
+        {
+            funkgui::PointerEvent e;
+            e.x = 300;
+            e.y = 200;
+            r.board.pointerDown(e);
+            r.board.pointerDown(e);
+            CHECK(r.doc.depth() == 1);
+            r.board.closeGestures();
+            CHECK(r.doc.depth() == 0);
+        }
+
+        HandleRig k;
+        PRESS_KEYS(k.host, "tab");
+        k.host.tick(1);
+        CHECK(k.taken == 1);                             // Tab takes the part as a press does
+        PRESS_KEYS(k.host, "tab");
+        PRESS_KEYS(k.host, "shift+tab");
+        k.host.tick(1);
+        CHECK(k.set->focused() == k.bore && k.taken == 2);
+        k.put("engine.bore", 0.086);
+        PRESS_KEYS(k.host, "down,left");
+        CHECK_NEAR(k.get("engine.bore"), 0.084, 0.0);
+        PRESS_KEYS(k.host, "cmd+5");                     // a chord is the frame's
+        CHECK(!k.set->typing());
+        CHECK_NEAR(k.get("engine.bore"), 0.084, 0.0);
+        CHECK(k.set->edit(EditCommand::valueUpCoarse, false));       // a controller's: ten steps, and back
+        CHECK_NEAR(k.get("engine.bore"), 0.094, 0.0);
+        CHECK(k.set->edit(EditCommand::valueDownCoarse, false) && k.set->edit(EditCommand::valueDown, false));
+        CHECK_NEAR(k.get("engine.bore"), 0.083, 0.0);
+        CHECK(k.doc.depth() == 1);
+        k.host.click(700, 550);                          // a press beside every handle: the focus gone, the burst over
+        CHECK(k.doc.depth() == 0);
+
+        PRESS_KEYS(k.host, "tab");
+        PRESS_KEYS(k.host, "tab");
+        CHECK(k.set->focused() == k.peak);
+        PRESS_KEYS(k.host, "down");
+        CHECK_NEAR(k.get("valve.lift"), 0.0095, 1e-12);
+        CHECK_NEAR(k.get("valve.centre"), 110.0, 0.0);
+        PRESS_KEYS(k.host, "left");
+        CHECK_NEAR(k.get("valve.centre"), 109.0, 0.0);
+        PRESS_KEYS(k.host, "delete");                    // both values back
+        CHECK_NEAR(k.get("valve.lift"), 0.010, 0.0);
+        CHECK_NEAR(k.get("valve.centre"), 110.0, 0.0);
+        return 0;
+    }
+
+    // The document's own rule, beyond the range, holds in a drag: what it refuses is not written, and it says why.
+    TEST(testHandleRefused, "handle.refused")
+    {
+        HandleRig r;
+        tee::ui::HandleDef d;
+        d.name = "Bore";
+        d.x = tee::ui::fieldValue(r.doc, "engine.bore");
+        d.x.accepts = [](double si, std::string* why) {
+            if (si > 0.0865 && why != nullptr)
+                *why = "the block has no room";
+            return si <= 0.0865;
+        };
+        const int own = r.set->add(d);
+        tee::ui::HandlePlace p;
+        p.grip = { 650, 400 };
+        p.xPerPx = 0.001;
+        p.number = { 650, 440 };
+        r.set->place(own, p);
+        r.host.press(650, 400);
+        r.host.moveTo(653, 400);
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
+        r.host.moveTo(670, 400);
+        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
+        CHECK_MSG(r.set->said() == "Out of range: the block has no room", r.set->said());
+        r.host.release();
+        CHECK(r.doc.depth() == 0);
         return 0;
     }
 
@@ -263,6 +398,79 @@
         CHECK(r.set->held() < 0 && r.set->busy() == r.runner);
         r.host.tick(40);
         CHECK(r.set->busy() < 0 && r.doc.depth() == 0);
+        // a trackpad's small events add up, a step for each whole notch; what is left over goes when the burst rests
+        {
+            const double had = r.get("engine.bore"), was = 0.0833;
+            r.put("engine.bore", was);
+            const auto tenths = [&](int n, float sign = 1.0f) {
+                for (int i = 0; i < n; ++i)
+                    r.host.wheel(300, 200, sign * 0.1f * funkgui::scroll::kWheelNotch, true);
+            };
+            const double first = 0.084;                  // from 83.3 a step up
+            tenths(9);
+            CHECK(r.get("engine.bore") == was && r.set->busy() == r.bore);
+            tenths(1);
+            CHECK_NEAR(r.get("engine.bore"), first, 0.0);
+            tenths(20);
+            CHECK_NEAR(r.get("engine.bore"), first + 0.002, 1e-12);   // 30 of them: three steps
+            tenths(10, -1.0f);
+            CHECK_NEAR(r.get("engine.bore"), first + 0.001, 1e-12);
+            tenths(9);
+            r.host.tick(40);
+            CHECK(r.set->busy() < 0);
+            tenths(9);
+            CHECK_NEAR(r.get("engine.bore"), first + 0.001, 1e-12);
+            r.host.tick(40);
+            r.put("engine.bore", had);
+        }
+        // an undo or a redo ends the burst, focused or not, and is still the frame's; a drag goes on
+        for (const auto cmd : { tee::ui::EditCommand::undo, tee::ui::EditCommand::redo })
+        {
+            const int steps = r.doc.steps();
+            const double was = r.get("engine.bore");
+            r.host.wheel(300, 200, 1.0f);
+            CHECK(r.set->focused() != r.bore || !r.set->takesAllKeys());
+            CHECK(r.doc.depth() == 1 && r.doc.steps() == steps);
+            CHECK(!r.set->edit(cmd, false));
+            CHECK(r.set->busy() < 0 && r.doc.depth() == 0 && r.doc.steps() == steps + 1);
+            r.doc.undo();
+            CHECK_NEAR(r.get("engine.bore"), was, 0.0);
+            r.host.press(300, 200);
+            r.host.moveTo(310, 200);
+            CHECK(!r.set->edit(cmd, false));
+            CHECK(r.set->held() == r.bore && r.doc.depth() == 1);
+            r.host.release();
+            r.doc.undo();
+        }
+        // the keys lost with no pointer held (the frame's closeBursts goes through Board::closeGestures): the burst ends, and
+        // the focus, the keys and the typing stay as they were
+        {
+            HandleRig k;
+            PRESS_KEYS(k.host, "tab");
+            const int steps = k.doc.steps();
+            PRESS_KEYS(k.host, "right");
+            CHECK(k.set->busy() == k.bore && k.doc.depth() == 1);
+            k.board.closeGestures();
+            CHECK(k.set->busy() < 0 && k.doc.depth() == 0 && k.doc.steps() == steps + 1);
+            CHECK(k.set->focused() == k.bore && k.set->takesAllKeys());
+            TYPE_TEXT(k.host, "9");
+            k.board.closeGestures();
+            CHECK_MSG(k.set->typing() && k.set->typed() == "9", k.set->typed());
+        }
+        // the wheel over one handle, then a drag of another at once: two steps, and Escape takes back the drag alone
+        {
+            const int steps = r.doc.steps();
+            const double was = r.get("intake.runner");
+            r.host.wheel(300, 400, 1.0f);
+            const double stepped = r.get("intake.runner");
+            CHECK(stepped != was);
+            r.host.press(300, 200);
+            r.host.moveTo(310, 200);
+            PRESS_KEYS(r.host, "escape");
+            CHECK_NEAR(r.get("intake.runner"), stepped, 0.0);
+            CHECK(r.doc.steps() == steps + 1);
+            r.host.release();
+        }
         r.doubt = "A wide one";
         CHECK(r.set->doubted(r.bore) == "A wide one" && r.set->doubted(r.peak).empty() && r.set->doubted(-1).empty());
         return 0;

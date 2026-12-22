@@ -959,10 +959,8 @@ namespace tee::ui
             layout();                        // a refused row grows to hold its sentence, and shrinks after
         shownScroll_ = funkgui::ease::toward(shownScroll_, scroll_, dt, 0.06f, 0.25f);
         if (wheelField_ >= 0 && (wheelRest_ += std::max(dt, 0.0f)) >= 0.5f)
-        {
-            wheelField_ = -1;                // the wheel rested: its burst is one undo step
-            doc_.endGesture();
-        }
+            closeWheel();                    // the wheel rested: its burst is one undo step
+        swipeRest_ = std::min(swipeRest_ + std::max(dt, 0.0f), 1.0f);
     }
 
     // ---- input -------------------------------------------------------------------------------------------------------
@@ -998,6 +996,13 @@ namespace tee::ui
         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
     }
 
+    void FieldInspector::closeWheel()
+    {
+        wheel_.rest();
+        if (std::exchange(wheelField_, -1) >= 0)
+            doc_.endGesture();
+    }
+
     void FieldInspector::closePress()
     {
         if (std::exchange(pressOpen_, false))
@@ -1007,6 +1012,7 @@ namespace tee::ui
     void FieldInspector::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices& h)
     {
         closePress();                        // one whose release never came
+        closeWheel();                        // a drag begun now is a step of its own
         const funkgui::Point p{ e.x, e.y };
         pressRow_ = -1;
         scrubbing_ = false;
@@ -1191,7 +1197,9 @@ namespace tee::ui
             return false;
         const funkgui::Point p{ e.x, e.y };
         const int i = rowAt(p);
-        if (i >= 0 && editing_ < 0)
+        // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
+        const bool swipe = e.smooth && swipeRest_ < 0.5f;
+        if (i >= 0 && editing_ < 0 && !swipe)
         {
             const Row& r = rows_[static_cast<std::size_t>(i)];
             const bool on = r.kind == Row::Kind::field
@@ -1200,16 +1208,19 @@ namespace tee::ui
             {
                 if (wheelField_ != r.field)
                 {
-                    if (wheelField_ >= 0)
-                        doc_.endGesture();
+                    closeWheel();
                     doc_.beginGesture();
                     wheelField_ = r.field;
                 }
                 wheelRest_ = 0.0f;
-                nudge(r.field, e.dy > 0.0f ? 1 : -1, e.mods.shift);
+                const int k = wheel_.take(e);
+                for (int n = 0; n < std::abs(k); ++n)
+                    nudge(r.field, k > 0 ? 1 : -1, e.mods.shift);
                 return true;
             }
         }
+        if (e.smooth)
+            swipeRest_ = 0.0f;
         const float before = scroll_;
         scrollTo(scroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kWheelRowH));   // as every list scrolls (Scroll.h)
         return scroll_ != before;
@@ -1436,11 +1447,7 @@ namespace tee::ui
         using C = EditCommand;
         if (cmd == C::undo || cmd == C::redo)
         {
-            if (wheelField_ >= 0)            // a burst still open is closed first, so the frame's undo takes it
-            {
-                doc_.endGesture();
-                wheelField_ = -1;
-            }
+            closeWheel();                    // so the frame's undo takes it
             return false;                    // the frame's
         }
         if (editing_ >= 0)

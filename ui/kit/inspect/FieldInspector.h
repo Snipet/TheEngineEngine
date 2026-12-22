@@ -43,6 +43,7 @@
 #include "kit/bind/Units.h"
 #include "kit/inspect/Outline.h"
 #include "kit/inspect/ValueEdit.h"
+#include "kit/inspect/WheelSteps.h"
 #include "kit/widgets/Widget.h"
 
 #include <funkgui/text/LineEdit.h>
@@ -262,10 +263,13 @@ namespace tee::ui
         bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
         bool lost_ = false;                  // the pointer was taken away: the release to come has no place
         void closePress();
+        void closeWheel();                   // a burst still open is a step now
         void keysLost() override;
         // the wheel's burst: one undo step until it rests
         int wheelField_ = -1;
         float wheelRest_ = 0.0f;
+        WheelSteps wheel_;
+        float swipeRest_ = 1.0f;             // s since a smooth wheel scrolled the rows: its swipe goes on scrolling them
         std::uint64_t docSeen_ = 0;
         // the refusal the rows were laid out for (a refused row grows to hold its sentence)
         int refusalLaidField_ = -1;

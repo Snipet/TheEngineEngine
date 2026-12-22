@@ -21,7 +21,8 @@
 // millimetres; 0.05 in); with Shift the travel is geared ten to one and lands on a tenth of the step. The place where the hand
 // lets go counts, whether a move reported it or not. One drag is one step of undo. Escape puts everything back, leaves no step, and
 // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
-// over a grip or its number steps it; a burst is one undo step until it rests half a second.
+// over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
+// step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
 //
 // THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
 // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
@@ -44,6 +45,7 @@
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
 #include "kit/inspect/ValueEdit.h"
+#include "kit/inspect/WheelSteps.h"
 #include "kit/widgets/Widget.h"
 
 #include <cstdint>
@@ -187,9 +189,12 @@ namespace tee::ui
         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         bool takesAllKeys() const override;               // typing, or a handle reached by Tab
-        void keysLost() override;                         // an open burst ends; a press's end after it is no hand's
+        void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
+                                                          // frame's undo counts on it); a press's end after it is no hand's
         void focusChanged(bool focused) override;
-        bool edit(EditCommand cmd, bool fine) override;   // a game controller's
+        // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
+        // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
+        bool edit(EditCommand cmd, bool fine) override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
         bool help(std::string& title, std::string& body, funkgui::Rect& anchor) const override;
@@ -237,8 +242,10 @@ namespace tee::ui
         int held_ = -1, focus_ = -1, over_ = -1;
         bool keyed_ = false;                              // the focus came by the keyboard
         bool pressNumber_ = false;
+        bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        double stored_[2]{};                              // and as it was stored (0 where that means derived)
         double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
         funkgui::Point anchor_{};
@@ -246,6 +253,7 @@ namespace tee::ui
         bool lost_ = false;                               // the pointer was taken away: the release to come has no place
         int burst_ = -1;
         float burstRest_ = 0.0f;
+        WheelSteps wheel_;
         ValueEdit edit_;
         int typing_ = -1;
         bool typingY_ = false;
