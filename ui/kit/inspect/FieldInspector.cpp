@@ -1150,8 +1150,10 @@ namespace tee::ui
             pressAt_ = { e.x, e.y };
             scrubFine_ = e.mods.shift;
         }
-        // Back within half a px of where it began: what was there, to the bit, and the field's source with it.
-        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (scrubFine_ ? 0.1f : 1.0f))
+        // Back within half a px of where it began: what was there, to the bit, and the field's source with it. Half a px of the
+        // fine travel once Shift has left a value of its own: that small change is no return, and stays when Shift is let go of.
+        const bool finely = scrubFine_ || press01_ != start01_;
+        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (finely ? 0.1f : 1.0f))
         {
             if (std::exchange(scrubMoved_, false))
                 doc_.abandonGesture();       // (the gesture stays open: the scrub may go on)

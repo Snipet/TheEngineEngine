@@ -186,6 +186,46 @@
             CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
             rig.host.release();
         }
+        // "Back where it began" is judged by the hand's own step now, half a px: a small change made with Shift is no return, not
+        // while Shift is down and not when it is let go of before the hand. And a scrub that has been back once knows, out
+        // again, that it has written.
+        {
+            const auto to = [&](float dx, bool shift, bool up = false) {
+                funkgui::PointerEvent e;
+                e.x = b.centreX() + dx;
+                e.y = b.centreY();
+                e.mods.shift = shift;
+                up ? rig.board.pointerUp(e) : rig.board.pointerDrag(e);
+            };
+            const double px = 200e3 / 240.0;              // a px of the hand's travel, Pa
+            double was = rig.value("boost.level");
+            for (const bool shiftFirst : { false, true })   // which is let go of first
+            {
+                steps = rig.doc.steps();
+                rig.host.press(b.centreX(), b.centreY());
+                to(-6, true);
+                to(-3, true);                             // three px, a tenth each: under a coarse half px
+                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
+                if (shiftFirst)
+                    to(-3, false);
+                CHECK_MSG(std::fabs(rig.value("boost.level") - (was - 0.3 * px)) < 1.0, "Shift let go of took a small change back");
+                to(-3, !shiftFirst, true);
+                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
+                CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
+                was = rig.value("boost.level");
+            }
+            steps = rig.doc.steps();
+            rig.host.press(b.centreX(), b.centreY());
+            for (const float out : { -20.0f, -30.0f })
+            {
+                to(out, false);
+                CHECK(rig.value("boost.level") != was);
+                to(0, false);
+                CHECK_MSG(rig.value("boost.level") == was, "back at the start it is not what was there");
+            }
+            to(0, false, true);
+            CHECK(rig.doc.steps() == steps && rig.doc.depth() == 0);
+        }
         // Where the hand lets go is written, in the same step, with a move before it or none; a press the window takes away
         // (Board::closeGestures: an empty event at (0, 0)) keeps the last real move's value, and types nothing.
         {
@@ -377,7 +417,7 @@
     // rows end the gesture they began: what was done is a step, and undo takes it back. So does a table of a page.
     TEST(testInspectOwner, "inspect.owner")
     {
-        for (const char* how : { "burst", "scrub", "keys" })
+        for (const char* how : { "burst", "scrub", "keys", "press" })
         {
             tee::ui::MemoryDoc doc{ tee::test::mockFields() };
             tee::ui::Units units;
@@ -393,11 +433,13 @@
                 d.open(std::move(made));
                 funkgui::Rect row, v;
                 CHECK(col.fieldRect(f, row, v));
-                if (how == std::string("scrub"))
+                if (how == std::string("press"))         // not moved yet: the gesture is open since the press
+                    d.drag(v.centreX(), v.centreY(), 0.0f, 0.0f);
+                else if (how == std::string("scrub"))
                     d.drag(v.centreX(), v.centreY(), 30.0f, 0.0f);
                 else
                     d.wheel(v.centreX(), v.centreY());
-                CHECK(doc.gestureOpen() && doc.get(f) != was);
+                CHECK(doc.gestureOpen() && (doc.get(f) != was || how == std::string("press")));
                 if (how == std::string("keys"))
                 {
                     board.closeGestures();
@@ -406,7 +448,7 @@
                 d.panel.reset();
                 CHECK_MSG(!doc.gestureOpen(), how);
             }
-            CHECK(doc.steps() == 1);
+            CHECK(doc.steps() == (how == std::string("press") ? 0 : 1));
             doc.undo();
             CHECK_NEAR(doc.get(f), was, 0.0);
         }

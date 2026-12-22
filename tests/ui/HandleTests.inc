@@ -267,6 +267,15 @@
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
         let(307, 200);
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+        // and one under half a whole step is no return to the start
+        steps = r.doc.steps();
+        r.host.press(300, 200);
+        e.x = 303;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);     // 90.7 + 0.3
+        let(303, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);
+        CHECK(r.doc.steps() == steps + 1);
         return 0;
     }
 
@@ -388,7 +397,7 @@
     // step, and undo takes it back.
     TEST(testHandleOwner, "handle.owner")
     {
-        for (const bool drag : { false, true })
+        for (const char* how : { "a burst", "a drag", "a press" })   // a press: not moved yet, its gesture open
         {
             tee::ui::MemoryDoc doc{ HandleRig::fields() };
             tee::ui::Units units;
@@ -409,15 +418,16 @@
                 set.place(h, p);
                 set.setPlace({ 0, 0, 800, 600 }, true);
                 gone.open(std::move(board));
-                if (drag)
-                    gone.drag(300, 200, 10, 0);
+                const bool press = how == std::string("a press");
+                if (press || how == std::string("a drag"))
+                    gone.drag(300, 200, press ? 0.0f : 10.0f, 0);
                 else
                     gone.wheel(300, 200);
-                CHECK(doc.gestureOpen() && doc.get(bore) != was);
+                CHECK(doc.gestureOpen() && (doc.get(bore) == was) == press);
                 gone.panel.reset();
-                CHECK_MSG(!doc.gestureOpen(), drag ? "a drag" : "a burst");
+                CHECK_MSG(!doc.gestureOpen(), how);
+                CHECK(doc.steps() == (press ? 0 : 1));
             }
-            CHECK(doc.steps() == 1);
             doc.undo();
             CHECK_NEAR(doc.get(bore), was, 0.0);
         }
