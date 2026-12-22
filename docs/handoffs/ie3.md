@@ -229,7 +229,7 @@ ENGINE looked at its model, and so asked, at every turn. It sees the document th
 | The pilot's: a tick; a drawing | 2.5 to 2.7; 6.5 to 7.3 ms | 1.1 to 1.5; **1.3 to 2.0 ms** |
 | Asked a frame, today's stage: at rest; drawn (the pointer moving) | 6; 18 | **1; 2** |
 
-**Twice on a frame that is drawn, not once.** Two cases on the branch hold that a drawing shows the document as it is that moment, with no step between (`build.engine.sidebar`'s typed bore, `engine.warnings`). Asked only at the step, both failed. So a drawing asks once itself.
+**Twice on a frame that is drawn, not once.** Two cases on the branch hold that a drawing shows the document as it is that moment, with no step between (`build.engine.boreline`'s typed bore, `engine.warnings`). Asked only at the step, both failed. So a drawing asks once itself.
 
 `ui.engine.edit.asks` counts the asks on both stages, at rest, drawn and in a drag. Broken: the model asking the document itself, no look at a step, none at a drawing, the handles on the document itself, their writes past the wrapper: each fails it. **Held by reading alone:** the wrapper is a
 base of the stage before `Workspace`, so that it outlives the handles, which may close a gesture as they go.
