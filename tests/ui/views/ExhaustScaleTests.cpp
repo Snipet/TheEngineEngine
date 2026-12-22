@@ -131,7 +131,10 @@ namespace
         tee::ui::MemoryDoc doc{ fields() };
         tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
         std::unique_ptr<tee::ui::Workspace> ws;
+        // (no case may leave a gesture open on the document: the watch outlives the host, and `end` runs first of all)
+        std::unique_ptr<tee::test::GestureWatch> watch;
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
         int w, h;
 
         Rig(const char* build, const Sets& sets, int width = 1128, int height = 874, float dpi = 1.0f, int theme = 0,
@@ -154,7 +157,9 @@ namespace
                                          return m;
                                      });
             ws = make(ctx);
-            host = std::make_unique<funkgui::HeadlessHost>(*ws, theme, dpi);
+            watch = std::make_unique<tee::test::GestureWatch>(*ws, doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, theme, dpi);
+            end.of(*watch);
             host->resize(w, h);
             ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
             host->tick(90);
