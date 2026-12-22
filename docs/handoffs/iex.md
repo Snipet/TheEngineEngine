@@ -29,6 +29,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `53d0b529516d9e778dbc98c71ced1248a1064149021b24e81d44bc1918e0f6ea` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
+| `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -51,6 +52,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
 | AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: running | after it |
+| AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: to run after the one above | after it |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -286,7 +288,13 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 - **The golden `air.mismatch` is made again,** for this alone. Old picture beside new: they differ on that card only. No other golden moves (318 view cases of 318).
 - **Tests:** `ui.air.mismatch` asks that no word is off its card; `ui.air.cards`, 0.2 s, asks it at 41 heights, four widths and none to six warnings, and that no words meet and the valves' card keeps its words. This also covers what the second small patch left out (from 600 high up, with warnings).
 - **Broken nine ways, all failing.** One was not caught at first: the bottle beside a lamp that says ON meets nothing, beside ARMED it does; the sweep has both now.
-- **Seen, not mended:** the frame's smallest size does not say VANES at all on a turbo that has them: the map's column has no room for the drawing and leaves it out.
+- **Seen here, mended next:** the frame's smallest size did not say VANES at all on a turbo that has them: the map's column has no room for the drawing and leaves it out.
+
+### VANES said (`iex-air-vanes.patch`)
+
+- Where the map's column has no room for the ring of vanes, VANES and its opening stand beside DRIVE, on its line. Where it has room, the ring is drawn as before.
+- **Four goldens made again,** for that one line: `air.frame.small.dpi1`, `air.mismatch`, `air.scopemap`, `air.scopemap.none.dpi1`. Old picture against new, pixel by pixel: that line only, in each. (`air.frame.small` does not move: its build has no vanes.)
+- **Test:** `ui.build.overprint.small` asks for it by name on `tractor-15-inline-six`, now at the frame's lowest stage too. Broken three ways, all failing: not said; over DRIVE's number; a line lower.
 
 ### On the simulator window's tip (`5f798bb`, the tables baked)
 
