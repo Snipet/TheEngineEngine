@@ -3093,6 +3093,59 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:10 UTC (the lead, by `date -u`). THE OWNER ASKS FOR EVERYTHING THAT CAN RUN NOW TO RUN: seven more
+sessions started. The freeze is unchanged: C has the word for its four once its single whole run is green (nothing
+pushed yet); nobody else pushes code; every new package files patches and pushes code only on the lead's word, one
+push at a time. `main` = 1dbaddde.**
+
+- **The owner's words (22 Dec about 11:04 UTC):** "Are there any more TODOs that can be run right now? You have
+  freedom to use as many agents as you need." The ten-session ceiling of 29 Nov is lifted for now by these words;
+  it returns when the owner says so or this burst ends. New implementation sessions run on the model the owner
+  named on 22 Dec.
+- **Started at 11:08 to 11:10, each with paths that overlap no other's:**
+  - **IE-3**, ENGINE's cylinder behind `--pilot engine` (the pilot's goal): `ui/views/engine/**`, a new
+    `tests/ui/views/EngineEditTests.cpp`, later the window test and CI's count 17 to 18 on the lead's word.
+    `session_01LFAGgQkLw99QkXUH6tkp9L`. First what needs no handle: today's SECTION pinned by tests, the
+    dimension lines, the scale held during a drag, the listed engine's arithmetic.
+  - **IE-X**, the exhaust drawn to scale behind `--pilot exhaust`: `ui/views/exhaust/**`. A report and a sketch
+    first; then the drawing on the lead's word; and a separate small patch for today's stage (a two-stroke's
+    silencer that cannot be fitted by hand). `session_01LFAGgNoxAdT4kpC9beX3QE`.
+  - **IE-H**, the head from below (valves inside the bore): NEW FILES ONLY (`ui/views/valves/HeadBelow.*`, its
+    test); a report first (the simulator has sizes, not places: by what layout rule is it drawn; what "valves
+    that touch" means). `session_01LFAGgQH5benoE2wyyRLKzX`.
+  - **IE-X and IE-H are GROUNDWORK AT RISK:** the owner has approved the pilot, not the phases after it. Both
+    change nothing a person sees by default, are told so, and can be shown to the owner or dropped.
+  - **M3**, three small mends in the application, each its own patch: the recordings folder's `.string()` on
+    Windows (`app/Main.cpp:508`, `WindowCommands.cpp:592`: the ANSI code page; the last of B's owed sites: the
+    trial's drop sites are already mended, read by the lead) with a sweep of `app/` and `shell/`; a script's
+    `drop` pushing DROP_BEGIN, DROP_FILE, DROP_COMPLETE as SDL does; a test that keeps `docs/parameters.md` in
+    step. `session_01LFAGgQDtMyRjUmsTgoevNt`.
+  - **H2**, host mends AS PATCH FILES for the next host window, no code pushed: `unfitBy()` without
+    `engine.stroke` (a failing build first; read by the lead at `Bake.cpp:1618`: it lists displacement and
+    bore over stroke only); `Build::undo()` under an open gesture; the find of 10 Dec (an unknown field with "."
+    or "[" dropped silently), if it still stands. C reads them before a window takes them.
+    `session_01LFAGgPeYuNm1DBm6zZhAPk`.
+  - **W**, a peak said as its place in the interface (the ruling of 22 Dec, point 5): a report of every place a
+    speed at peak is printed and its file list first; then one shared function and each place on it; a golden
+    that shows a peak's speed moves as an intended change, each named beforehand.
+    `session_01LFAGgRmFnAguzs1ofByZuh`.
+  - **VER-E**, the independent reviewer of the editing packages' patches: applies each as filed, reads it against
+    the plan and the rulings, builds it, breaks it with mutations the author did not list, and gives a verdict to
+    the lead. First: `iec-valves-handles-pinned.patch` and IE-1's first patch once it is refiled.
+    `session_01LFAGgR5oUf7z64G9Mt4UhA`. The lead still builds and breaks what it gives the word for.
+- **Ruled since the last entry.** F6 moves the keys between the inspector and the stage (IE-1's finding: from a
+  fresh frame 400 Tabs never reach a handle; Tab stays exactly as it is, the owner's report of 29 Nov untouched;
+  its own patch; no pinned key list changed without the lead naming it). IE-C: fault 4 of today's cam stage (a
+  free valve with stage B engaged drawn wrongly) is corrected in the pilot only, its golden (`valves.lab`, if it
+  moves) ruled separately; **faults 1 to 3 of today's cam handles get a separate small patch for today's stage**
+  (a press 7 px off a ring's centre and let go moved the centreline from 108 to 115.6 degrees; a click dead on it
+  leaves an undo step; a seat mark pulled past its range and back gives 268 / 248 for 268 / 244; a drag goes on
+  in stage B's fields when B engages), IE-C's measurements; the `--pilot` help line is IE-C's to extend. X's
+  refreshed `x-060-rate-8ea7ca74.patch` (the 8700 rpm point named by its place in the grid, two or three points)
+  is passed to G for the stack; X counts the 153 on the pair.
+- **For the valvetrain's owner, later:** IE-C read at `lab.fm:170` that the simulator always runs stage B as a
+  cam; whether that is intended for a free valve is asked when N1 is free.
+
 **22 Dec, 10:59 UTC (the lead, by `date -u`). Unchanged: C has the word for its four once its tier is green (its tier
 is running; nothing pushed yet); nobody else pushes code. The long run on the baked tip is in flight; macOS has no
 result. `main` = 1dbaddde. THE NEXT SIMULATOR WINDOW IS NOT CALLED until item 17's two reds are settled.**
