@@ -12,6 +12,7 @@
 // rasteriser, which is what a person looks at before blessing. The rasteriser draws no shader: a shader element is its
 // placeholder in every picture here.
 #include "Frames.h"
+#include "GestureWatch.h"
 #include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"

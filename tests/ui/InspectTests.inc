@@ -8,8 +8,10 @@
         tee::ui::MemoryDoc doc{ tee::test::mockFields() };
         tee::ui::Units units;
         tee::ui::Board board{ 600, 900 };
-        funkgui::HeadlessHost host{ board, 0, 2.0f };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host{ watch, 0, 2.0f };
         tee::ui::FieldInspector* col = nullptr;
+        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
 
         explicit InspectRig(tee::ui::FieldInspector::Style style, std::vector<std::string> sections = { "engine", "boost" })
         {
@@ -25,6 +27,7 @@
             col->setSearchable(all);
             col->setPlace({ 20, 20, 340, 820 }, true);
             host.tick(10);
+            end.of(watch);
         }
         int f(const char* path) const { return doc.find(path); }
         double value(const char* path) const { return doc.get(doc.find(path)); }

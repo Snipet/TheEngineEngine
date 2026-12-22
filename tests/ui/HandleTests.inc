@@ -32,11 +32,13 @@
         tee::ui::MemoryDoc doc{ fields() };
         tee::ui::Units units;
         tee::ui::Board board{ 800, 600 };
-        funkgui::HeadlessHost host{ board, 0, 2.0f };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host{ watch, 0, 2.0f };
         tee::ui::HandleSet* set = nullptr;
         int bore = -1, peak = -1, runner = -1, taken = 0;
         double boreMost = 1.0;                           // a stop that moves (m)
         std::string doubt;
+        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
 
         explicit HandleRig()
         {
@@ -66,6 +68,7 @@
             set->setPlace({ 0, 0, 800, 600 }, true);
             place();
             host.tick(3);
+            end.of(watch);
         }
         void place()
         {

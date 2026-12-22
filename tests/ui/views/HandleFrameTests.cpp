@@ -48,8 +48,10 @@ namespace
     {
         tee::ui::DemoRig demo{ 4.6, false };
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
         int comp = demo.doc.find("engine.compression");
+        tee::test::GestureWatch::End end;
 
         FrameRig()
         {
@@ -65,7 +67,9 @@ namespace
             services.redo = [this] { demo.doc.redo(); };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+            end.of(*watch);
             frame->show(frame->find("engine"));
             host->tick(10);
         }
