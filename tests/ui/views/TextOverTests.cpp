@@ -95,4 +95,25 @@ namespace
         }
         return 0;
     }
+
+    // T10: the tunnel's two walls, and the street's two facades, from every camera (the farther it stands, the nearer the
+    // walls are on the plan), and the garage's name.
+    // Fails under: ListenWorkspace::drawPlace writing the walls' words inside always; the garage's in its upper corner always.
+    VIEW_TEST(testWallsOver, "over.walls")
+    {
+        for (const char* place : { "TUNNEL", "STREET", "GARAGE" })
+        {
+            FrameOver f("listen");
+            CHECK_MSG(f.press(place), place);
+            for (const char* camera : { "TAILPIPE", "REAR", "SIDE", "ENGINE BAY", "DRIVER", "TRACKSIDE", "CHASE", "FREE" })
+            {
+                CHECK_MSG(f.press(camera), camera);
+                f.sizes([&](const std::string& size) {
+                    const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
+                    CHECK_MSG(why.empty(), size + ", " + place + ", " + camera + ": " + why);
+                });
+            }
+        }
+        return 0;
+    }
 }
