@@ -92,6 +92,13 @@ add_test(NAME shell.headless.tone
   COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --wav "${_out}/tone.wav"
           --shot "${_out}/tone.png"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# A run cut short of its script (--frames) fails, and says the lines it never ran, though nothing else is wrong. (A
+# pattern is given, so ctest does not read the exit code: "tee-offline: FAILED" is printed where the run returns 1.)
+add_test(NAME shell.headless.short
+  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --frames 90
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.short PROPERTIES TIMEOUT 120 LABELS shell
+  PASS_REGULAR_EXPRESSION "FAILED: script line 18 was never run.*tee-offline: FAILED [^\n]*checks=1 failed=[0-9]+")
 add_test(NAME shell.headless.error
   COMMAND tee-headless --sim "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/broken" --keep-going --frames 6
           --shot "${_out}/compile-error.png"
@@ -478,7 +485,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 1 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 2 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
@@ -496,19 +503,21 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # notes.txt is "not opened" beside it), and notes.txt and the diesel on two lines of ONE time, so in one frame's
     # script loop, are two (notes.txt "is not a build", then the diesel opens with nothing beside it). Before, a line
     # pushed SDL's DROP_FILE alone and the two of one frame were one drop (a slow runner, 21 Dec). Each build is
-    # waited for in the document before the next line acts, and the last before the end.
+    # waited for in the document before the next line acts. The last line is a drop 1 ms before the end: the run gives it
+    # the frames it needs to be heard (app/Main.cpp, scriptRuns), so notes.txt is said once more.
     file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json ${_open_dir}/notes.txt\n"
                                         "0.20  await param engine.cylinders == 8 within 10\n"
                                         "0.40  drop ${_open_dir}/notes.txt\n"
                                         "0.40  drop app ${_open_dir}/diesel-20-common-rail.json\n"
-                                        "0.40  await param engine.cylinders == 4 within 10\n1.00  end\n")
+                                        "0.40  await param engine.cylinders == 4 within 10\n"
+                                        "0.999  drop ${_open_dir}/notes.txt\n1.00  end\n")
     add_test(NAME shell.window.open
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
               --script "${_open_dir}/drops.txt" --frames 10
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
-      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
+      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*file: [^\n]*/notes\\.txt is not a build[^\n]*\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
       FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED|one build opens at a time[^\n]*\n.*one build opens at a time")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.

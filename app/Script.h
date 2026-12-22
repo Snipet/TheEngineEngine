@@ -29,7 +29,7 @@
 //                                  (its route: app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`:
 //                                  dropped with no window, as the system's "Open With" sends one
 //   9.00  print                    a line of telemetry on the standard output
-//  10.00  end                      the run ends here
+//  10.00  end                      the run ends here: the file's last line (one after it is refused)
 //
 // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
 // reads the state at its time: no later line acts in the same frame before it is read.

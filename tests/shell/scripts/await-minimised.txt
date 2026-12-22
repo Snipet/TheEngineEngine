@@ -2,4 +2,6 @@
 # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
 # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
 0.00  await rpm > 100000 within 1
+# (and a line after it that no frame is there to read: the run ends some 10 s past the script's end, and counts it failed)
+2.00  expect rpm >= 0
 3.00  end

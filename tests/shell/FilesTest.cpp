@@ -212,7 +212,7 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
                              "1.5 expect engine.state == 2\n"
                              "1.6 expect param size >= 6\n"
                              "3.0 end\n"
-                             "9.0 key w down\n",
+                             "\n# (a comment after the end is no line)\n",
                              s, why));
     CHECK(s.end == 3.0);
     REQUIRE(s.events.size() == 11);
@@ -260,6 +260,10 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK(why.find("line 2") != std::string::npos);
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+
+    // a line after the end is refused, with its number (it was dropped in silence)
+    CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
 
     // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
     REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));

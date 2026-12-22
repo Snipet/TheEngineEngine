@@ -78,6 +78,8 @@ namespace tee::app
                 return fail("a quote that is not closed, or closed inside a word");
             if (w.empty())
                 continue;
+            if (ended)
+                return fail("a line after the script's end: it would never be run");
             ScriptEvent e;
             e.line = lineNo;
             if (!number(w[0], e.time) || e.time < 0.0)
@@ -185,8 +187,6 @@ namespace tee::app
                 return fail("'" + row + "' is no event (app/Script.h lists them)");
             last = std::max(last, e.time);
             out.events.push_back(e);
-            if (ended)
-                break;
         }
         std::stable_sort(out.events.begin(), out.events.end(),
                          [](const ScriptEvent& x, const ScriptEvent& y) { return x.time < y.time; });
