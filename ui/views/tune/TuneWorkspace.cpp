@@ -14,7 +14,7 @@
 #include "kit/widgets/Tables.h"
 #include "views/dyno/Chart.h"
 #include "views/engine/EngineModel.h"
-#include "views/scope/Layout.h"
+#include "views/engine/EngineOf.h"
 #include "views/tune/Fuel.h"
 #include "views/tune/Tune.h"
 #include "views/tune/TuneRows.h"
@@ -473,7 +473,7 @@ namespace tee::ui
                 lastCount_ = count;
                 // Each cylinder's retard, now.
                 // (of the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
-                const int n = layout::chambers(ctx_.doc);
+                const int n = engine::engineOf(ctx_.doc).chambers;
                 cylinders_ = n > 0 ? std::min(n, 16) : 8;
                 for (int k = 0; k < 16; ++k)
                     byCylinder_[static_cast<std::size_t>(k)] = l.get(std::string(kTel.knockByCylinder) + "[" + std::to_string(k) + "]");

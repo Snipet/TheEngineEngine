@@ -60,7 +60,7 @@ namespace
         { "v10.json", 10, 5.0, 10 },          { "diesel-marine-v12.json", 12, 6.0, 12 }, { "truck-15l-six.json", 6, 3.0, 6 },
         { "boost/turbo-four.json", 4, 2.0, 4 }, { "v8.json", 8, 4.0, 8 },              { "engines/v16-45.json", 16, 8.0, 16 },
         { "engines/bike-triple.json", 3, 1.5, 3 }, { "archetypes/rotary-twin-13.json", 2, 2.0, 6 },
-        { "engines/rotary-3.json", 3, 0.0, 9 },   // (its firings: SCOPE halves a custom rotary's, another patch's; not asked here)
+        { "engines/rotary-3.json", 3, 3.0, 9 },  { "engines/two-stroke-triple.json", 3, 3.0, 3 },
     };
 
     BUILD_TEST(testCountScope, "build.cylinders.scope")
@@ -78,7 +78,7 @@ namespace
             host.tick(4);
             CHECK_MSG(ws.facts().cylinders == e.cylinders, std::string(e.file) + ": " + std::to_string(ws.facts().cylinders) + " cylinders");
             CHECK_MSG(static_cast<int>(ws.facts().knockRetard.size()) == e.chambers, std::string(e.file) + ": " + std::to_string(ws.facts().knockRetard.size()) + " knock figures");
-            CHECK_MSG(e.firings == 0.0 || std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
+            CHECK_MSG(std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
         }
         return 0;
     }
@@ -119,10 +119,12 @@ namespace
             const char* file;
             double braking[3];
         };
-        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } } })
+        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } },
+                                Truck{ "archetypes/rotary-twin-13.json", { 2, 4, 6 } } })   // (by the rule, sim/combustion/heavy.fm: of its six faces)
         {
             if (!load(rig, t.file))
                 continue;
+            rig.doc->set(rig.doc->find("ecu.engineBrake"), 1.0);   // (the trucks have it; the rotary has none of its own)
             Page page(rig);
             for (int i = 0; i < 3; ++i)
             {

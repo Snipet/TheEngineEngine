@@ -113,8 +113,8 @@ namespace
             double area, litres;       // the running simulator's: intk.run[0].area (m^2), vTotal
             const char* says;
         } cases[] = {
-            { "v16-45", v16(), 16, 1.829979e-3, 5.7600, "16 cylinders 5.8 L" },
-            { "rotary-3", rotary3(), 3, 2.493386e-3, 5.7600, "3 rotors 5.8 L" },
+            { "v16-45", v16(), 16, 1.829979e-3, 5.7600, "V16 5.8 L" },
+            { "rotary-3", rotary3(), 3, 2.493386e-3, 5.7600, "3 rotors 8.6 L" },
             { "bike-triple", bike, 3, 1.872809e-3, 0.7655, "Inline 3 0.8 L" },
             { "twin-cam-roadster-18", roadster(), 4, 2.120608e-3, 1.8396, "Inline 4 1.8 L" },
             { "a listed V8", { { "engine.displacement", 0.00576 } }, 8, 2.904911e-3, 5.7600, "V8 crossplane 5.8 L" },
@@ -135,12 +135,18 @@ namespace
             setAll(doc, { { "engine.layout", 0 }, { "engine.custom", 1 }, { "engine.cylinders", 8 }, { "engine.bore", 0.04 }, { "engine.stroke", 0.1333 } });
             const air::AirBuild b = air::resolveAir(doc);
             CHECK_MSG(b.cylinders == 1 && b.sentence().rfind("Single 0.2 L", 0) == 0, b.sentence());
-            // and a two-stroke, which breathes through its ports, is as it was: the dial's
+            // and a two-stroke has its own cylinders' too, whatever the dial's
             setAll(doc, roadster());
             setAll(doc, { { "engine.layout", 0 } });
             CHECK(air::resolveAir(doc).cylinders == 4);
             setAll(doc, { { "engine.cycle", 1 }, { "engine.tsCylinders", 3 } });
-            CHECK_MSG(air::resolveAir(doc).cylinders == 1, "a two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
+            CHECK_MSG(air::resolveAir(doc).cylinders == 3, "a two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
+            // even where its crank's geometry is refused (every pin 0)
+            Sets still;
+            each(still, "engine.pin", { 0, 0, 0, 0 });
+            each(still, "engine.fireRev", { 0, 0, 0, 0 });
+            setAll(doc, still);
+            CHECK_MSG(air::resolveAir(doc).cylinders == 3, "a refused one's two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
         }
         return 0;
     }
