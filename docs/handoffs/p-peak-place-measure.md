@@ -405,6 +405,6 @@ highest point's span first. The row judges the first span and prints the others 
 **Against the shipped page:** the shipped page was run at d586682c: 110 of 847 missed. This run has 31 more targets, which are the limiter guard rows put back by p-validation-generator.
 - Speed rows that leave the misses: big-bore-70's torque, boxer-four-turbo-unequal's torque, small-block-57-carb's power, flat-plane-v8-45's torque.
 - Speed row that joins: straight-six-32-high-rev's power.
-- The three quarter-mile rows that also differ (two in, one out) are the tree's movement since d586682c, not this patch.
+- The three quarter-mile rows that also differ are the tree's movement since d586682c, not this patch. The 7.0's time leaves the misses; the roadster's and the rally five's trap speeds join them.
 
 The page itself is not committed. It is generated, and belongs with the window that ships these patches.
