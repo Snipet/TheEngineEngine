@@ -147,6 +147,11 @@ and by M3 (READ: [h2.md](h2.md), 5b; its cure is filed as `h2-load-waits-2` and 
 
 Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `ie1-frame-cases-2` each apply over it. `iex-engine-named` does not, and did not apply on the tip without it either.
 
+## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
+
+`ie1-text-over.patch`, over `ie1-overprints`, commit `820415d`, sha256 `ab1386fa24483fb87bd51a1edd8e82b6ac7864fba783b5b468d82611fd5a95d8`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Built with no warning; its first
+run over all the builds is going, and its time and list come here after it.
+
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
 | `patches/` | What | Test | sha256 |

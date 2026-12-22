@@ -1,0 +1,485 @@
+From 820415d35de5baa9c2b52be56ad8c0a477797771 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:52:19 +0000
+Subject: [PATCH] tests/ui: no word lies over another, on every page over the
+ shipped builds
+
+The stages' text checks run over the demo engine, which has no second axle, no W
+and no cold oil: fourteen places where two words lay over one another passed them
+all (VER-G's probe, docs/handoffs/ver-g.md, section 10). This looks at every
+build under content/builds with its engine started, idling and at full throttle,
+on the eleven pages at five window sizes, and presses the stages' small buttons
+on some. Nightly, in six parts: ui.frame.text.over.1.pictures to .6.pictures. A
+quick one over four builds, frame.text.over, is ui.build's.
+
+The measure is VER-G's, in tests/ui/TextInk.h, which the four over.* cases read
+too: it names the words now.
+
+NOT TO LAND before every place on VER-G's list is mended: it is red until then.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/TextInk.h               | 190 ++++++++++++++++++++------
+ tests/ui/build/TextOverTests.cpp | 225 +++++++++++++++++++++++++++++++
+ 2 files changed, 375 insertions(+), 40 deletions(-)
+ create mode 100644 tests/ui/build/TextOverTests.cpp
+
+diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
+index f97ca974..b07e27e4 100644
+--- a/tests/ui/TextInk.h
++++ b/tests/ui/TextInk.h
+@@ -1,15 +1,23 @@
+-// tests/ui/TextInk.h: the ink of a frame's text, and where the ink of two glyphs lies over one another (IE-1; VER-G's
+-// measure, docs/handoffs/ver-g.md, section 10). A glyph's quad in the atlas is its outline's box and kPad texels of
+-// padding a side (funkgui::FontAtlasSdf: kSpread 6 and one more), so its ink is the quad less that. Two glyphs may share
+-// one texel each, the antialiased edge (0.4 px on 10 px type), and no more in both directions at once.
+-// What a panel covers or clips is not told apart here: ask of a picture where nothing covers text.
++// tests/ui/TextInk.h: the ink of a frame's text, and where one word's lies over another's (IE-1; the measure is VER-G's,
++// docs/handoffs/ver-g.md, section 10).
++//   A glyph's ink: its quad less the atlas's padding of kSpread + 1 texels a side, at its own scale; a quad that a clip cut
++//     keeps its cut edge.
++//   A word: glyphs drawn one after another on one baseline, of one size and one colour, each to the right of the last by
++//     less than 2.6 times the size: "FLOATS AT" is one, a value and its unit are two.
++//   Over: glyphs of two words share more than one texel of each (the antialiased edge: 0.4 px on 10 px type), in both
++//     directions at once.
++//   Covered: something opaque drawn between the two hides the shared place (a card, a help bubble). Not a fault to a reader
++//     of the frame, unless what is hidden should have been seen: ask with `covered` to have those too.
++// Text all but clear (alpha under 40) and the chat's own face (PrimList's text runs) are not looked at.
+ #pragma once
+ 
+ #include <funkgui/canvas/PrimList.h>
+ #include <funkgui/text/FontAtlasSdf.h>
++#include <funkgui/text/FontService.h>
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdint>
+ #include <cstdio>
+ #include <string>
+ #include <vector>
+@@ -19,53 +27,155 @@ namespace tee::test
+     struct Ink
+     {
+         float x0, y0, x1, y1, texel;
++        std::size_t at;   // its primitive
+         bool in(const funkgui::Rect& r) const { return x1 > r.x && x0 < r.right() && y1 > r.y && y0 < r.bottom(); }
+     };
++    struct InkWord
++    {
++        std::string text;
++        std::vector<Ink> ink;
++        float baseline = 0.0f, size = 0.0f, pen = 0.0f;
++        std::uint32_t colour = 0;
++        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
++    };
++    struct InkOver
++    {
++        std::string a, b;
++        float px = 0.0f, x = 0.0f, y = 0.0f;   // the deepest place
++        int pairs = 0;
++        std::string words() const
++        {
++            char buf[80];
++            std::snprintf(buf, sizeof buf, " (%d pairs of glyphs, the worst by %.2f px at %.0f,%.0f)", pairs, static_cast<double>(px),
++                          static_cast<double>(x), static_cast<double>(y));
++            return "\"" + a + "\" over \"" + b + "\"" + buf;
++        }
++    };
++
++    inline int primKind(const funkgui::Prim& p) { return static_cast<int>(p.d2[2] + 0.5f); }
+ 
+-    inline std::vector<Ink> textInk(const funkgui::PrimList& prims)
++    inline std::vector<InkWord> inkWords(const funkgui::PrimList& list)
+     {
+-        constexpr float kPad = static_cast<float>(funkgui::FontAtlasSdf::kSpread + 1);
+-        std::vector<Ink> out;
+-        for (const funkgui::Prim& p : prims.prims)
++        using funkgui::FontAtlasSdf;
++        static const std::vector<std::uint32_t> kChars = [] {
++            std::vector<std::uint32_t> all;
++            for (std::uint32_t c = 33; c < 127; ++c)
++                all.push_back(c);
++            for (const std::uint32_t c : FontAtlasSdf::kExtraChars)
++                all.push_back(c);
++            return all;
++        }();
++        const auto utf8 = [](std::uint32_t c) {
++            std::string s;
++            const auto put = [&](std::uint32_t v) { s += static_cast<char>(v); };
++            if (c < 0x80)
++                put(c);
++            else if (c < 0x800)
++                put(0xC0 | c >> 6), put(0x80 | (c & 63));
++            else
++                put(0xE0 | c >> 12), put(0x80 | (c >> 6 & 63)), put(0x80 | (c & 63));
++            return s;
++        };
++        const FontAtlasSdf& atlas = funkgui::FontService::get().atlas();
++        std::vector<InkWord> words;
++        for (std::size_t i = 0; i < list.prims.size(); ++i)
+         {
+-            if (static_cast<int>(p.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
++            const funkgui::Prim& p = list.prims[i];
++            if (primKind(p) != static_cast<int>(funkgui::PrimKind::text) || p.c0 >> 24 < 40 || p.e0[0] <= p.d0[0] || p.e0[1] <= p.d0[1])
++                continue;
++            // Which glyph: the one whose cell of the atlas holds the quad's middle.
++            const float um = 0.5f * (p.d0[0] + p.e0[0]), vm = 0.5f * (p.d0[1] + p.e0[1]);
++            const FontAtlasSdf::Glyph* g = nullptr;
++            std::uint32_t code = 0;
++            for (const std::uint32_t c : kChars)
++                if (const auto* q = atlas.glyph(c); q != nullptr && um > q->u0 && um < q->u1 && vm > q->v0 && vm < q->v1)
++                {
++                    g = q;
++                    code = c;
++                    break;
++                }
++            if (g == nullptr)
++                continue;
++            // Its whole quad, a clip's cut undone, and from that its scale, its pen and its baseline.
++            const float sx = (p.x1 - p.x0) / (p.e0[0] - p.d0[0]), sy = (p.y1 - p.y0) / (p.e0[1] - p.d0[1]);
++            const float x = p.x0 - (p.d0[0] - g->u0) * sx, y = p.y0 - (p.d0[1] - g->v0) * sy;
++            const float w = (g->u1 - g->u0) * sx, h = (g->v1 - g->v0) * sy;
++            const float texel = w / std::max(1.0f, g->w), pad = static_cast<float>(FontAtlasSdf::kSpread + 1) * texel;
++            const Ink ink{ std::max(p.x0, x + pad), std::max(p.y0, y + pad), std::min(p.x1, x + w - pad), std::min(p.y1, y + h - pad), texel, i };
++            if (ink.x1 <= ink.x0 || ink.y1 <= ink.y0)
+                 continue;
+-            const float texels = (p.e0[0] - p.d0[0]) * static_cast<float>(funkgui::FontAtlasSdf::kAtlasW);
+-            if (texels <= 2.0f * kPad)
+-                continue;   // (a space)
+-            const float t = (p.x1 - p.x0) / texels, pad = kPad * t;
+-            out.push_back({ p.x0 + pad, p.y0 + pad, p.x1 - pad, p.y1 - pad, t });
++            const float size = texel * 48.0f, baseline = y - g->by * texel, pen = x - g->bx * texel;
++            InkWord* last = words.empty() ? nullptr : &words.back();
++            const bool same = last != nullptr && last->ink.back().at + 1 == i && std::fabs(last->baseline - baseline) < 0.06f
++                           && std::fabs(last->size - size) < 0.05f && last->colour == p.c0 && pen > last->pen && pen - last->pen < 2.6f * size;
++            if (!same)
++            {
++                words.emplace_back();
++                last = &words.back();
++                last->baseline = baseline;
++                last->size = size;
++                last->colour = p.c0;
++            }
++            else if (pen - last->pen > 1.15f * size)
++                last->text += ' ';
++            last->text += utf8(code);
++            last->pen = pen;
++            last->ink.push_back(ink);
++            last->x0 = std::min(last->x0, ink.x0);
++            last->y0 = std::min(last->y0, ink.y0);
++            last->x1 = std::max(last->x1, ink.x1);
++            last->y1 = std::max(last->y1, ink.y1);
+         }
+-        return out;
++        return words;
+     }
+ 
+-    // The worst place where two glyphs' ink lies over one another by more than a texel each, in words; empty: none. Only
+-    // glyphs that touch `where` are looked at.
+-    inline std::string inkOverInk(const funkgui::PrimList& prims, const funkgui::Rect& where)
++    // Every two words of which one lies over the other. `covered`: those hidden by something opaque too.
++    inline std::vector<InkOver> textOver(const funkgui::PrimList& list, bool covered = false)
+     {
+-        std::vector<Ink> g = textInk(prims);
+-        std::erase_if(g, [&](const Ink& i) { return !i.in(where); });
+-        if (g.size() < 5)
+-            return "too few glyphs to judge: " + std::to_string(g.size());
+-        float worst = 0.0f;
+-        int pairs = 0;
+-        const Ink* at = nullptr;
+-        for (std::size_t i = 0; i < g.size(); ++i)
+-            for (std::size_t j = i + 1; j < g.size(); ++j)
++        const std::vector<InkWord> words = inkWords(list);
++        const auto hidden = [&](const Ink& under, const Ink& over, float x0, float y0, float x1, float y1) {
++            for (std::size_t i = under.at + 1; i < over.at; ++i)
++            {
++                const funkgui::Prim& r = list.prims[i];   // (1.5 px in from its edges: its apron)
++                if (primKind(r) == static_cast<int>(funkgui::PrimKind::rrect) && r.c0 >> 24 >= 245 && r.x0 + 1.5f <= x0 && r.y0 + 1.5f <= y0
++                    && r.x1 - 1.5f >= x1 && r.y1 - 1.5f >= y1)
++                    return true;
++            }
++            return false;
++        };
++        std::vector<InkOver> out;
++        for (std::size_t i = 0; i < words.size(); ++i)
++            for (std::size_t j = i + 1; j < words.size(); ++j)
+             {
+-                const Ink &a = g[i], &b = g[j];
+-                const float over = std::min(std::min(a.x1, b.x1) - std::max(a.x0, b.x0), std::min(a.y1, b.y1) - std::max(a.y0, b.y0));
+-                if (over <= a.texel + b.texel + 1e-3f)
++                const InkWord &a = words[i], &b = words[j];
++                if (std::min(a.x1, b.x1) <= std::max(a.x0, b.x0) || std::min(a.y1, b.y1) <= std::max(a.y0, b.y0))
+                     continue;
+-                ++pairs;
+-                if (over > worst)
+-                    worst = over, at = &a;
++                InkOver found{ a.text, b.text };
++                for (const Ink& g : a.ink)
++                    for (const Ink& k : b.ink)
++                    {
++                        const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1);
++                        const float edge = g.texel + k.texel, deep = std::min(x1 - x0, y1 - y0);
++                        if (deep <= edge || (!covered && hidden(g, k, x0, y0, x1, y1)))
++                            continue;
++                        ++found.pairs;
++                        if (deep > found.px)
++                            found.px = deep, found.x = x0, found.y = y0;
++                    }
++                if (found.pairs > 0)
++                    out.push_back(std::move(found));
+             }
+-        if (at == nullptr)
+-            return {};
+-        char buf[120];
+-        std::snprintf(buf, sizeof buf, "%d pairs of glyphs over one another, the worst by %.2f px at %.0f,%.0f", pairs, static_cast<double>(worst),
+-                      static_cast<double>(at->x0), static_cast<double>(at->y0));
+-        return buf;
++        return out;
++    }
++
++    // The deepest of them that touches `where`, in words, the covered ones too; empty: none.
++    inline std::string inkOverInk(const funkgui::PrimList& list, const funkgui::Rect& where)
++    {
++        const std::vector<InkOver> all = textOver(list, true);
++        const InkOver* worst = nullptr;
++        for (const InkOver& o : all)
++            if (where.contains({ o.x, o.y }) && (worst == nullptr || o.px > worst->px))
++                worst = &o;
++        return worst == nullptr ? std::string() : worst->words();
+     }
+ }
+diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
+new file mode 100644
+index 00000000..e2cc47a3
+--- /dev/null
++++ b/tests/ui/build/TextOverTests.cpp
+@@ -0,0 +1,225 @@
++// tests/ui/build/TextOverTests.cpp: no word lies over another, on any page, at any of five window sizes, over the shipped
++// builds with their engines started (IE-1; the lead's ruling, 22 Dec, on VER-G's probe: docs/handoffs/ver-g.md, section 10).
++// The stages' own text checks run over the demo engine, which has no second axle, no W and no cold oil: they saw none of
++// the fourteen places the probe found.
++//
++//   frame.text.over.N.pictures   nightly (ui.frame.text.over.N.pictures), a sixth of content/builds each: every file that
++//       loads as a build, idling and at full throttle, the eleven pages, the five sizes; on some of the builds each small
++//       button of a stage pressed too, at two sizes.
++//   frame.text.over              ui.build's: the builds that showed the most, at full throttle in the smallest window.
++//
++// What counts is tests/ui/TextInk.h's: more than the glyphs' antialiased edge, and nothing that something opaque covers.
++// TEE_TEXT_BUILD=<part of a file's name> looks at those builds alone; TEE_TEXT_PAGE=<id> at one page.
++#include "build/BuildKit.h"
++
++#include "TextInk.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <algorithm>
++#include <cstdlib>
++#include <map>
++#include <set>
++
++namespace
++{
++    using tee::test::build::Rig;
++
++    // The player's values as the frame reads them: those of the last take().
++    struct PlayerTelemetry final : tee::TelemetrySource
++    {
++        const tee::EnginePlayer* player = nullptr;
++        mutable std::vector<std::string> names;
++        mutable std::vector<double> now;
++        mutable std::map<std::string, int, std::less<>> ids;
++
++        int findValue(std::string_view name) const override
++        {
++            if (const auto it = ids.find(name); it != ids.end())
++                return it->second;
++            const std::string full = "tel." + std::string(name);
++            double v = 0.0;
++            std::string error;
++            int id = -1;
++            if (player->read(full, v, error))
++            {
++                id = static_cast<int>(names.size());
++                names.push_back(full);
++                now.push_back(v);
++            }
++            ids.emplace(std::string(name), id);
++            return id;
++        }
++        double value(int i) const override { return i < 0 || i >= static_cast<int>(now.size()) ? 0.0 : now[static_cast<std::size_t>(i)]; }
++        float outputPeak() const override { return 0.2f; }
++        void take()
++        {
++            std::string error;
++            for (std::size_t i = 0; i < names.size(); ++i)
++                if (double v = 0.0; player->read(names[i], v, error))
++                    now[i] = v;
++        }
++    };
++
++    struct Size { int w, h; };
++    constexpr Size kSizes[] = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } };
++
++    std::string only(const char* variable)
++    {
++        const char* v = std::getenv(variable);
++        return v != nullptr ? v : "";
++    }
++
++    // Every page over `files`, the finds told once each: by page, size and words, their digits apart. Not `all`: at full
++    // throttle in the smallest window alone.
++    void look(Rig& rig, const std::vector<std::filesystem::path>& files, bool all)
++    {
++        std::string error, warnings;
++        const auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return;
++        PlayerTelemetry tel;
++        tel.player = player.get();
++        std::vector<float> left(256), right(256);
++        const auto run = [&](int blocks) {
++            for (int i = 0; i < blocks; ++i)
++                player->process(left.data(), right.data(), 256);
++            tel.take();
++        };
++
++        struct Find { tee::test::InkOver over; std::string build; int frames = 0; };
++        std::map<std::string, Find> finds;
++        int frames = 0, builds = 0;
++        const auto see = [&](const funkgui::PrimList& list, const std::string& page, const std::string& build) {
++            ++frames;
++            for (const tee::test::InkOver& o : tee::test::textOver(list))
++            {
++                std::string key = page + ": ";
++                for (const char c : o.a + "|" + o.b)
++                    if (c < '0' || c > '9')
++                        key += c;
++                    else if (key.back() != '#')
++                        key += '#';
++                Find& f = finds[key];
++                ++f.frames;
++                if (o.px > f.over.px)
++                    f.over = o, f.build = build;
++            }
++        };
++
++        const std::string page = only("TEE_TEXT_PAGE"), one = only("TEE_TEXT_BUILD");
++        std::size_t at = 0;
++        for (const std::filesystem::path& file : files)
++        {
++            const std::string name = file.stem().string();
++            if (name.find(one) == std::string::npos)
++                continue;
++            tee::Build build(rig.sim->fields());
++            std::vector<std::string> notes;
++            tee::EngineBuild parsed;
++            if (!build.loadFile(file, tee::BuildPart::Whole, notes, error)
++                || !tee::parseBuild(*player, build.save(), "doc", parsed, error, warnings, false))
++                continue;   // (a file of one part that is no build of its own)
++            const bool press = all && at++ % 12 == 0;
++            ++builds;
++            player->reset();
++            tee::applyBuild(*player, parsed);
++            player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++            player->controls().throttle = 0.0f;
++            run(130);
++            player->controls().ignition = tee::EnginePlayer::kIgnitionOn;
++
++            tee::ui::BuildDoc doc(build);
++            tee::ui::Units units;
++            const std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
++            tee::ui::AppFrame frame(doc, units, tel, tee::ui::buildServices(build, TEE_UI_BUILDS_DIR, rig.user, {}), nullptr, nullptr, slots);
++            funkgui::HeadlessHost host(frame, 0, 2.0f);
++            for (const float throttle : { 0.0f, 1.0f })
++            {
++                if (!all && throttle == 0.0f)
++                    continue;
++                player->controls().throttle = throttle;
++                run(130);
++                const std::string state = name + (throttle > 0.0f ? ", full throttle" : ", idling");
++                for (std::size_t s = 0; s < (all ? std::size(kSizes) : 1); ++s)
++                {
++                    const Size& size = kSizes[s];
++                    const std::string window = " " + std::to_string(size.w) + "x" + std::to_string(size.h);
++                    host.resize(size.w, size.h);
++                    for (const tee::ui::WorkspaceSlot& slot : slots)
++                    {
++                        const std::string id = slot.id;
++                        if (!page.empty() && page != id)
++                            continue;
++                        frame.show(frame.find(id));
++                        host.tick(s == 0 ? 14 : 8);
++                        see(host.draw(), id + window, state);
++                        if (!press || throttle > 0.0f || (s != 0 && s != 3) || id == "garage")
++                            continue;
++                        // Each small button of the stage, once, by its title (a press may change which there are).
++                        const funkgui::Rect stage = frame.workspace(frame.find(id)).stage();
++                        const auto button = [&](const funkgui::A11yItem& it) {
++                            return (it.role == funkgui::A11yRole::button || it.role == funkgui::A11yRole::toggleButton
++                                    || it.role == funkgui::A11yRole::radioButton)
++                                && it.visible && it.bounds.h > 0.0f && it.bounds.h <= 28.0f
++                                && stage.contains({ it.bounds.centreX(), it.bounds.centreY() });
++                        };
++                        std::set<std::string> titles;
++                        for (const funkgui::A11yItem& it : host.accessibility())
++                            if (button(it))
++                                titles.insert(it.title);
++                        for (const std::string& title : titles)
++                        {
++                            const std::vector<funkgui::A11yItem> now = host.accessibility();
++                            const auto it = std::find_if(now.begin(), now.end(), [&](const funkgui::A11yItem& i) { return i.title == title && button(i); });
++                            if (it == now.end())
++                                continue;
++                            host.click(it->bounds.centreX(), it->bounds.centreY());
++                            host.moveTo(2.0f, 2.0f);   // (off it: its help would cover what is under it)
++                            host.tick(10);
++                            see(host.draw(), id + window, state + ", " + title + " pressed");
++                        }
++                    }
++                }
++            }
++        }
++        for (const auto& [key, f] : finds)
++            CHECK_MSG(false, key.substr(0, key.find(':')) + ", " + f.build + ": " + f.over.words() + ", in " + std::to_string(f.frames) + " frames");
++        std::printf("  %d builds, %d frames looked at, %zu places\n", builds, frames, finds.size());
++        CHECK_MSG(builds > 0 && frames > 0, "nothing was looked at");
++    }
++
++    void lookAtSixth(Rig& rig, std::size_t part)
++    {
++        std::vector<std::filesystem::path> all, mine;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                all.push_back(e.path());
++        std::sort(all.begin(), all.end());
++        for (std::size_t i = part - 1; i < all.size(); i += 6)
++            mine.push_back(all[i]);
++        look(rig, mine, true);
++    }
++    BUILD_TEST(textOver1, "frame.text.over.1.pictures") { lookAtSixth(rig, 1); return 0; }
++    BUILD_TEST(textOver2, "frame.text.over.2.pictures") { lookAtSixth(rig, 2); return 0; }
++    BUILD_TEST(textOver3, "frame.text.over.3.pictures") { lookAtSixth(rig, 3); return 0; }
++    BUILD_TEST(textOver4, "frame.text.over.4.pictures") { lookAtSixth(rig, 4); return 0; }
++    BUILD_TEST(textOver5, "frame.text.over.5.pictures") { lookAtSixth(rig, 5); return 0; }
++    BUILD_TEST(textOver6, "frame.text.over.6.pictures") { lookAtSixth(rig, 6); return 0; }
++
++    BUILD_TEST(textOverQuick, "frame.text.over")
++    {
++        const char* const kBuilds[] = { "diesel-v8-truck", "boxer-four-turbo-unequal", "straight-six-twin-turbo-30", "w16" };
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json" && e.path().string().find("parts") == std::string::npos)
++                for (const char* const b : kBuilds)
++                    if (e.path().stem() == b)
++                        files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        CHECK_MSG(files.size() == std::size(kBuilds), std::to_string(files.size()) + " of the builds are there");
++        look(rig, files, false);
++        return 0;
++    }
++}
+-- 
+2.43.0
+
