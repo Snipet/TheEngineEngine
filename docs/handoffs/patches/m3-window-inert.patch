@@ -1,0 +1,91 @@
+From aba809739e85d2875d3b4d8cae8b8b231b9ea32c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:55:07 +0000
+Subject: [PATCH] tests/shell: the inert keys' case is judged without the bake
+ and the predicted curve
+
+"F2..F5, F7..F10, F12 and Insert ... are inert" compared the whole frame and
+the document over ten keys while the bake ran on the real clock: under load
+"Bakes once your edits rest" became "Baking the spark map 0 of 48" between two
+keys (VER-G), and a longer stall let the bake write its tables. No bake starts in
+the case now, and the ribbon's predicted curve, which comes by the clock too, is
+left out of the comparison by its name.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/app/WindowStateTest.cpp | 30 ++++++++++++++++++++++++-----
+ 1 file changed, 25 insertions(+), 5 deletions(-)
+
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 3e5d40d..bcbe1ca 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -96,6 +96,14 @@ namespace
+             host->tick(1);
+         }
+ 
++        // A frame without the application's own work (Shown::frame: the bake, the assistant). The bake is first told of
++        // the build there, so in a rig ticked by this alone it never starts, however long the case is held up.
++        void tickPanel()
++        {
++            engine.frame();
++            host->tick(1);
++        }
++
+         template <class Done>
+         bool tickUntil(Done done)
+         {
+@@ -501,15 +509,26 @@ TEST_CASE("app: the audio menu records into the folder it was given, and says th
+ // F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert. So is F6
+ // (the keyboard between the inspector and the stage, the lead's ruling of 22 Dec): frame.f6 tests it, and that it writes
+ // nothing.
++// The frame says two things by the real clock, whatever is pressed (VER-G, 22 Dec: "Bakes once your edits rest" became
++// "Baking the spark map 0 of 48" between two keys under load): the bake's progress, so no bake here (Rig::tickPanel); and
++// the ribbon's predicted curve, worked out beside the frame, so its value alone is not compared. Neither can hide a key:
++// what moves the bake or the curve is a field written, and the document is compared.
+ TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
+ {
+     Rig rig;
+     for (int i = 0; i < 10; ++i)
+-        rig.tick();
+-    const auto snapshot = [&rig] {
++        rig.tickPanel();
++    int curves = 0;
++    const auto snapshot = [&rig, &curves] {
+         std::string s;
++        curves = 0;
+         for (const funkgui::A11yItem& it : rig.host->accessibility())
+-            s += std::to_string(it.id) + "|" + it.title + "|" + it.value + "|" + std::to_string(it.checked) + "\n";
++        {
++            const bool curve = it.title == "Predicted torque and power";
++            curves += curve ? 1 : 0;
++            s += std::to_string(it.id) + "|" + it.title + "|" + (curve ? std::string("(by the clock)") : it.value) + "|"
++                 + std::to_string(it.checked) + "\n";
++        }
+         return s;
+     };
+     const auto logLine = [&rig] {
+@@ -520,6 +539,7 @@ TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App w
+     const std::uint64_t hash = rig.shown.document->build().hash();
+     const bool dirty = rig.shown.document->dirty();
+     const std::string tree = snapshot(), log = logLine();
++    REQUIRE(curves == 1);       // the one value left out, by its name
+     const std::pair<funkgui::Key, const char*> keys[] = {
+         { funkgui::Key::f2, "F2" }, { funkgui::Key::f3, "F3" }, { funkgui::Key::f4, "F4" }, { funkgui::Key::f5, "F5" },
+         { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
+@@ -530,9 +550,9 @@ TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App w
+         funkgui::KeyEvent e;
+         e.key = key;
+         CHECK_FALSE(rig.shown.panel->key(e));
+-        rig.tick();
++        rig.tickPanel();
+         rig.shown.panel->keyUp(e);
+-        rig.tick();
++        rig.tickPanel();
+         CHECK(rig.shown.document->build().hash() == hash);
+         CHECK(rig.shown.document->dirty() == dirty);
+         CHECK_FALSE(rig.frame()->keysToText());
+-- 
+2.43.0
+

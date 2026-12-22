@@ -370,7 +370,7 @@ from 1.0 s to 14 s.
 - **The pair does not make this idle quieter.** The base already flipped this coin on 5 Pa of air. The shipped guard figure
   landed "surging".
 
-**The other knobs (19:32 UTC by date -u):** 5 Pa of air is one of three knobs that flip this coin. VER, measuring independently, flips it on the base and on the pair alike by moving the key's release 0.1 s; both trees give exactly the same two values, and the ten decibels sit in a 17.8 Hz line that is no engine order. VER's table went to the lead on 22 Dec; it is not on a page in docs/handoffs as of 19:32. N2 reads the flag as reverse flow through a nearly stopped compressor (machine.fm:1428), with the diesel 2.0 always in the loud state: `docs/handoffs/n2-idle-surge.md`. The lead's ruling (19:30): the pair stands as filed; the diesels' idle sound goes to the next window.
+**The other knobs (19:32 UTC by date -u):** 5 Pa of air is one of three knobs that flip this coin. VER, measuring independently, flips it on the base and on the pair alike by moving the key's release 0.1 s; both trees give exactly the same two values, and the ten decibels sit in a 17.8 Hz line that is no engine order. VER's table is `docs/handoffs/ver-item17-sound.md` §2 (VER's path, 19:52; filed by the lead). N2 reads the flag as reverse flow through a nearly stopped compressor (machine.fm:1428), with the diesel 2.0 always in the loud state: `docs/handoffs/n2-idle-surge.md`. The lead's ruling (19:30): the pair stands as filed; the diesels' idle sound goes to the next window.
 
 **Which is the right physics (read, not measured):** a light diesel's compressor surging steadily at warm idle, at a
 pressure ratio of about 1.09, is not what a pickup sounds like at idle. The non-surging idle reads as the truer one. The
@@ -439,6 +439,14 @@ alone**: p-free-rev, tee-validate, base sim against the pair's sim, same content
 - **Peaks move a lot:** −17.4 % to +40.3 %, up and down about equally.
 - **The output limiter's depth** moves at most 0.53 dB. The supercharged V8 and the big-block go from just touching it to
   not.
+- **VER's correction to this section (19:52 UTC by date -u):** three of these crests are not one-sample noise.
+  - On the supercharged V8, the economy four and the NA V6 the pair's peak is lower at every start phase VER tried. The
+    supercharged V8's peak is 0.693–0.699 on the base and 0.577–0.630 with the pair; its 99.9th percentile is 0.615
+    against 0.495; it has 55 spikes over 0.6 in 3.5 s against none.
+  - VER reads them as the passes' unconverged blowdown spikes, gone under the converged solve, with rms and mass per
+    event unchanged (ver-item17-sound.md §4).
+  - The twin-turbo pickup's +40 % is a coin, as at the idle.
+  - My "one-sample noise" reading in 10.3 holds for the rest; for these three the crest change is systematic, and real.
 - **So for the free revs:** the pair changes the waveform's crest, not the level a person hears, and the peak-based guards
   read the crest. This is the same finding as 10.3, now on every build P listed. The pickup diesel's idle (10.2) is the one
   real level change, and it is the surge coin.

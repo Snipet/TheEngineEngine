@@ -16,7 +16,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
-| `ie3-engine-overprints.patch` `45914ec4`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
+| `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
+| `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -312,6 +313,8 @@ The three cases may follow the landing: the code is right in each.
 | **INTAKE and EXHAUST changed about over a narrow bore** | **NO TEST FAILS** (LOW: one finding's build) |
 | A row let out of its room; a clear row passed through the rule | **NO TEST FAILS** (LOW; no shipped build shows either) |
 
+**`ie3-text-split` `0a51ca81`, tests only: GO (MEASURED),** straight after the patch above, as it would land first. The quick `build.engine.text` looks at 12 engines and takes 11 s by hand, most of it the simulator's compiling (READ); the sweep of all 306 builds is `ui.build.enginenightly`, passes, and CTest lists it for the night alone. Eight of the nine breaks the full case held, made again with the split alone: the quick case fails under every one. No whole tier of its own; it is in the one of the pilot's order.
+
 **VALVES.** T2 and T13 gone, and **the widths between (MEASURED):** every 9 px from 1100 to 2100, at a height of 700 and at one rising with the width, the 45 shipped files with two phasers or a free valve, engines started, waiting for warm oil, for pressure and for nothing, both stages: 60,624 frames, no row. IE-C's ink rule and mine give the same figures on its two builds;
 its word rule is another, and I found no case where that hid one: my sweep, by mine, is as empty as its own. Seen: `v10-52` cold and without pressure, each line whole beside its band.
 
@@ -320,7 +323,19 @@ LOW, seen: on `x036-random103` INTAKE, a line lower, touches the ring of its own
 
 **`iec-window-cases` `00f53638`, tests only: GO.** Section 11's three breaks made again: `valves.free.page` 74, `valves.free.float` 175, `build.lobe.law`.
 
-## 13. Not shown
+## 13. ENGINE's pilot: the last three of its order
+
+**`ie3-pilot-overprint` `f0840383`, `ie3-pilot-numbers` `8d4d2f97`, `ie3-pilot-revision` `d2de1d82`: GO, each, in IE-3's order.** Taken with the whole order, seventeen patches by plain `git am`, on the branch with IE-2's on it (the revision as `a7a1e00e`; refiled since, its message alone). MEASURED: no warning, lint ok (679 sources), nightly 7 of 7
+(`ui.build.enginenightly` among them), **the whole tier 903 of 904.** The one red is `shell.app.window` (`WindowStateTest.cpp:459`): it compares the whole frame before and after ten keys, and meanwhile the bake began on the real clock ("Bakes once your edits rest" became "Baking the spark map 0 of 48", no other line differs). Not of these patches by all I see; not run again.
+The application's tree was not built with them.
+
+- **Seen:** `x007-heavy-piston` with GAS and its figure on one line, `w16` with every number inside the panel. The sweep of section 10 on the pilot: no row of ENGINE's.
+- **Staleness, the revision patch (MEASURED).** One random script on the order without it and with it, both stages, a real `Build`, forty seeds: outside writes, undo, loads, drags, keys, resizes, pages, away and back. Each outside write given a frame of its own: 4,800 steps, 3,996 outside writes, 727 drags, **every picture the same**.
+  Drawn only when `needsDraw()` says: 4,800 more, **no screen left out of date**. An outside write and a press within one frame: in 4 of 4,800 steps the drag ends elsewhere (once a compression of 9.9, not 9.4), because it goes by the drawing the person still saw. No fault (JUDGEMENT).
+- **My breaks:** eleven on the first two, eight on the last. Six fail no case of theirs: the gas's figure or its unit left out, the compression's number not kept inside; a drag taken back, a gesture's end, a refusal not passed on by `FrameDoc` (LOW). `ie3-text-cases` `ffea4920` (tests only, **GO**) holds the first three, and two of section 12's; made again, each fails
+  `build.engine.text`. `ie3-framedoc-cases` `60560038` (tests only, **GO**) holds the last three: made again, each fails `engine.edit.framedoc`.
+
+## 14. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

@@ -1,0 +1,260 @@
+From 3da78cfe781fe5888e0d121c3546e6b3c13fffb8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:51:39 +0000
+Subject: [PATCH] ui/views/listen: the listener's word takes a free place,
+ whole on the plan
+
+On a motorcycle "LISTENER, DRIVER" lay over EXHAUST L (the reviewer's find; older
+than these patches), and at full throttle "LISTENER, ENGINE BAY" over the
+engine's name: with its right side taken the word went to the left unasked. It
+takes the nearest free place now. From the TRACKSIDE the plan's edge cut it to
+"LISTENER,", and cut a source's name: both take a place that is whole first.
+
+Seen before and after in 2100 views: the six motorcycles, idling and at full
+throttle, every place, seven cameras, five sizes, the engine running: 64 with an
+overprint and 24 with no whole word, then none.
+
+Test: build.listen.bike, the real engine heard from each camera
+(tests/ui/build/EngineRig.h). No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/EngineRig.h          | 97 +++++++++++++++++++++++++++++
+ tests/ui/build/ListenBikeTests.cpp  | 74 ++++++++++++++++++++++
+ ui/views/listen/ListenWorkspace.cpp | 19 ++++--
+ 3 files changed, 186 insertions(+), 4 deletions(-)
+ create mode 100644 tests/ui/build/EngineRig.h
+ create mode 100644 tests/ui/build/ListenBikeTests.cpp
+
+diff --git a/tests/ui/build/EngineRig.h b/tests/ui/build/EngineRig.h
+new file mode 100644
+index 00000000..bd7034b6
+--- /dev/null
++++ b/tests/ui/build/EngineRig.h
+@@ -0,0 +1,97 @@
++// tests/ui/build/EngineRig.h: the real engine playing a build under a frame (IE-1): what the frame reads is what the player
++// said at the last run(). A change of the document reaches the engine by follow(), as the application's does: LISTEN's
++// listener is where the simulator puts it for the camera chosen, not where it was before the press.
++#pragma once
++
++#include "build/BuildKit.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++
++namespace tee::test::build
++{
++    struct PlayerTelemetry final : tee::TelemetrySource
++    {
++        const tee::EnginePlayer* player = nullptr;
++        mutable std::vector<std::string> names;
++        mutable std::vector<double> now;
++        mutable std::map<std::string, int, std::less<>> ids;
++
++        int findValue(std::string_view name) const override
++        {
++            if (const auto it = ids.find(name); it != ids.end())
++                return it->second;
++            const std::string full = "tel." + std::string(name);
++            double v = 0.0;
++            std::string error;
++            int id = -1;
++            if (player->read(full, v, error))
++            {
++                id = static_cast<int>(names.size());
++                names.push_back(full);
++                now.push_back(v);
++            }
++            ids.emplace(std::string(name), id);
++            return id;
++        }
++        double value(int i) const override { return i < 0 || i >= static_cast<int>(now.size()) ? 0.0 : now[static_cast<std::size_t>(i)]; }
++        float outputPeak() const override { return 0.2f; }
++        void take()
++        {
++            std::string error;
++            for (std::size_t i = 0; i < names.size(); ++i)
++                if (double v = 0.0; player->read(names[i], v, error))
++                    now[i] = v;
++        }
++    };
++
++    struct PlayedEngine
++    {
++        std::unique_ptr<tee::EnginePlayer> player;
++        PlayerTelemetry telemetry;
++        std::string error;
++
++        explicit PlayedEngine(Rig& rig) : player(tee::EnginePlayer::create(rig.sim, 48000.0, error)) { telemetry.player = player.get(); }
++
++        // The build as it is now given to the engine; false: it is none the engine takes. What it lacks is said once.
++        bool follow(const tee::Build& build, const std::string& name)
++        {
++            tee::EngineBuild parsed;
++            std::string warnings;
++            if (!tee::parseBuild(*player, build.save(), "doc", parsed, error, warnings, false))
++                return false;
++            if (!warnings.empty() && said_ != name)
++                std::printf("  %s: %s\n", name.c_str(), warnings.c_str());
++            said_ = name;
++            tee::applyBuild(*player, parsed);
++            return true;
++        }
++        // From rest, started and idling.
++        bool start(const tee::Build& build, const std::string& name)
++        {
++            player->reset();
++            if (!follow(build, name))
++                return false;
++            player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++            player->controls().throttle = 0.0f;
++            run(130);
++            player->controls().ignition = tee::EnginePlayer::kIgnitionOn;
++            run(130);
++            return true;
++        }
++        void run(int blocks)
++        {
++            float left[256], right[256];
++            for (int i = 0; i < blocks; ++i)
++                player->process(left, right, 256);
++            telemetry.take();
++        }
++
++    private:
++        std::string said_;
++    };
++}
+diff --git a/tests/ui/build/ListenBikeTests.cpp b/tests/ui/build/ListenBikeTests.cpp
+new file mode 100644
+index 00000000..e1deb55a
+--- /dev/null
++++ b/tests/ui/build/ListenBikeTests.cpp
+@@ -0,0 +1,74 @@
++// tests/ui/build/ListenBikeTests.cpp: LISTEN on a motorcycle, the real engine heard from each camera (VER-E's find,
++// docs/handoffs/ver-e.md, section 8). A bike is short: its sources stand close by the rider, and the listener's own word lay
++// over EXHAUST L from the DRIVER's place, and at full throttle over the engine's from the ENGINE BAY; from the TRACKSIDE in
++// the TUNNEL the plan's edge cut it.
++#include "build/EngineRig.h"
++
++#include "TextInk.h"
++
++namespace
++{
++    using namespace tee::test::build;
++
++    // Fails under: ListenWorkspace::drawPlan putting the listener's word on the other side without asking whether that is free;
++    // leaving the word out; taking a place past the plan's edge.
++    BUILD_TEST(listenBike, "build.listen.bike")
++    {
++        PlayedEngine engine(rig);
++        CHECK_MSG(engine.player != nullptr, engine.error);
++        if (engine.player == nullptr)
++            return 0;
++        for (const char* const bike : { "bike-adventure-twin", "bike-cruiser" })
++        {
++            tee::Build build(rig.sim->fields());
++            std::vector<std::string> notes;
++            CHECK_MSG(build.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (std::string(bike) + ".json"), tee::BuildPart::Whole, notes, engine.error),
++                      engine.error);
++            CHECK(engine.start(build, bike));
++            tee::ui::BuildDoc doc(build);
++            tee::ui::Units units;
++            tee::ui::AppFrame frame(doc, units, engine.telemetry, tee::ui::buildServices(build, TEE_UI_BUILDS_DIR, rig.user, {}));
++            funkgui::HeadlessHost host(frame, 0, 2.0f);
++            frame.show(frame.find("listen"));
++            host.tick(20);
++            // The places' eight cameras but the free one, then the reference's five views (sound.model 1, 0).
++            const int model = doc.find("sound.model");
++            CHECK(model >= 0);
++            const char* const heard[] = { "TAILPIPE", "REAR", "SIDE", "ENGINE BAY", "DRIVER", "TRACKSIDE", "CHASE",
++                                          "EXHAUST", "REAR", "SIDE", "ENGINE", "CABIN" };
++            for (std::size_t i = 0; i < std::size(heard); ++i)
++            {
++                const char* const camera = heard[i];
++                doc.set(model, i < 7 ? 1.0 : 0.0);
++                doc.set(doc.find("sound.place"), i == 5 ? 3.0 : 0.0);   // (the TUNNEL)
++                engine.player->controls().throttle = i == 3 ? 1.0f : 0.0f;
++                host.tick(5);
++                bool pressed = false;
++                for (const funkgui::A11yItem& it : host.accessibility())
++                    if (it.title == camera && it.visible && !pressed)
++                    {
++                        host.click(it.bounds.centreX(), it.bounds.centreY());
++                        pressed = true;
++                    }
++                CHECK_MSG(pressed, camera);
++                host.moveTo(2.0f, 2.0f);
++                CHECK(engine.follow(build, bike));
++                engine.run(50);   // (the sources' levels settle: a silent one has no name)
++                for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1440, 900 } })
++                {
++                    host.resize(w, h);
++                    host.tick(10);
++                    const funkgui::PrimList& list = TEE_DRAW(host);
++                    const std::string at = std::string(bike) + ", " + camera + ", " + std::to_string(w) + " wide: ";
++                    const std::string why = tee::test::inkOverInk(list, frame.stageRect());
++                    CHECK_MSG(why.empty(), at + why);
++                    bool said = false;
++                    for (const tee::test::InkWord& word : tee::test::inkWords(list))
++                        said = said || word.text == std::string("LISTENER, ") + camera;
++                    CHECK_MSG(said, at + "the listener has no word");
++                }
++            }
++        }
++        return 0;
++    }
++}
+diff --git a/ui/views/listen/ListenWorkspace.cpp b/ui/views/listen/ListenWorkspace.cpp
+index a8fea52a..886d571d 100644
+--- a/ui/views/listen/ListenWorkspace.cpp
++++ b/ui/views/listen/ListenWorkspace.cpp
+@@ -687,6 +687,8 @@ namespace tee::ui
+                     return false;
+             return true;
+         };
++        // Whether a label there is whole: the plan's edge cuts what goes past it.
++        const auto whole = [&](const Rect& r) { return r.x >= plan_.x + 4.0f && r.right() <= plan_.right() - 4.0f; };
+         for (int i = 0; i < kSources; ++i)
+         {
+             const Source& o = s.src[static_cast<std::size_t>(i)];
+@@ -769,8 +771,9 @@ namespace tee::ui
+                                    { q.x + r + 4.0f, q.y + 8.0f, w, h }, { q.x - r - 4.0f - w, q.y + 8.0f, w, h },
+                                    { q.x + r + 4.0f, q.y - 34.0f, w, h }, { q.x - r - 4.0f - w, q.y - 34.0f, w, h },
+                                    { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } };
++            const bool any = std::any_of(std::begin(tries), std::end(tries), [&](const Rect& t) { return free(t) && whole(t); });
+             for (const Rect& t : tries)
+-                if (free(t))
++                if (free(t) && (whole(t) || !any))   // (cut, rather than not said)
+                 {
+                     taken.push_back(t);
+                     c.segment(q.x, q.y, std::clamp(q.x, t.x, t.right()), std::clamp(q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f,
+@@ -787,9 +790,17 @@ namespace tee::ui
+         c.disc(l.x, l.y, 7.0f, p.selected, 2.0f, p.ground);
+         const std::string who = std::string("LISTENER, ") + (s.model == 0 ? kViewWords[std::clamp(s.camera, 0, 4)]
+                                                                           : kCameraWords[std::clamp(s.camera, 0, 7)]);
+-        const Rect lt{ l.x + 12.0f, l.y + 6.0f, c.textWidth(who.c_str(), look::kCaps) + 4.0f, 14.0f };
+-        const Rect alt{ l.x - 12.0f - lt.w, l.y + 6.0f, lt.w, 14.0f };
+-        const Rect& use = free(lt) ? lt : alt;
++        // Beside its point, right or left; where the sources' words stand on both sides (a motorcycle's are close by), the
++        // nearest free place on the plan, above or below, a line at a time. It is always said.
++        const float lw = c.textWidth(who.c_str(), look::kCaps) + 4.0f;
++        const Rect lt{ l.x + 12.0f, l.y + 6.0f, lw, 14.0f }, alt{ l.x - 12.0f - lw, l.y + 6.0f, lw, 14.0f };
++        const auto good = [&](const Rect& r) { return free(r) && whole(r); };
++        Rect use = good(lt) ? lt : alt;
++        for (int line = 1; line <= 40 && !good(use); ++line)
++            for (const float y : { l.y + 6.0f + 7.0f * static_cast<float>(line), l.y - 6.0f - 14.0f - 7.0f * static_cast<float>(line - 1) })
++                for (const float x : { l.x + 12.0f, l.x - 12.0f - lw, l.x - 0.5f * lw })
++                    if (const Rect r{ x, y, lw, 14.0f }; !good(use) && good(r) && r.y > plan_.y + 26.0f && r.bottom() < plan_.bottom() - 34.0f)
++                        use = r;
+         c.text(who.c_str(), use.x + 2.0f, use.y, look::kCaps, p.selected);
+         // The driver's window: a handle on the car's side, down is open.
+         if (!windows_.isEmpty())
+-- 
+2.43.0
+

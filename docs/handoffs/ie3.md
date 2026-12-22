@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 19:14 UTC)
+## State (22 Dec, 19:47 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -21,14 +21,15 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `f08403833754f20042a4ceb9fbb78913c6ba310aafb89049b9dd1fe2cc8471ed`. Its case passes; Whole tier with it: 894 of 894, below |
 | `ie3-pilot-numbers.patch` | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8d4d2f97e5c413e1fcc42dce9660d107f79f2d9515daba949fe4987f6f998e29`. Whole tier with it: 894 of 894, below |
 | `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | Filed, sha256 `d2de1d82cdcefa604a705e8da167487ef67c96a3468e6ec3818a071a91b67c92`. The 433 quick `ui.` cases pass |
-| `ie3-text-cases.patch` (last; tests only) | VER-G's five breaks of the overprints' mends that failed no case | Filed, sha256 `ffea4920797516a1cb3895b22ca7350ea99b96aa5834c3d1bd6393836533e803`. Each fails now; both text cases pass; in no whole tier yet |
+| `ie3-text-cases.patch` (tests only) | VER-G's five breaks of the overprints' mends that failed no case | Filed, sha256 `ffea4920797516a1cb3895b22ca7350ea99b96aa5834c3d1bd6393836533e803`. Each fails now; both text cases pass; in no whole tier yet |
+| `ie3-framedoc-cases.patch` (last; tests only) | VER-G's three breaks of the revision's wrapper that failed no case | Filed, sha256 `6056003869fc68f4ff7a211d20296ab1352ce9f8b5ba32c5b891a7a079b21d36`. ENGINE's cases pass; in no whole tier yet |
 
 `ie3-pilot-overprint` and `ie3-pilot-numbers` are **refiled over the split** (they were `90ef8e8f` and `7dcbcaa8`): their test file's lines moved with it, no line of `ui/` differs.
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for the overprints (its own tier 861 of 861, nightly 5 of 5) and for the eight of the pilot and the section; the split, the pilot's overprint, numbers and revision, and the text cases have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
 
-**Order** (plain `git am`; all 18 tried so, on the branch at 19:08, which has IE-1's twelve, IE-2's all and IE-C's pilot and band): `ie3-engine-overprints`, `ie3-text-split`; the pilot, the inks, the watch, the
-reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases.
+**Order** (plain `git am`; all 19 tried so, on the branch at 19:08, which has IE-1's twelve, IE-2's all and IE-C's pilot and band): `ie3-engine-overprints`, `ie3-text-split`; the pilot, the inks, the watch, the
+reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases, the wrapper's.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -40,7 +41,7 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | The same on the later tip `58f50dbc` (IE-C's second lobe and bench words landed) | the 428 quick `ui.` cases only: **428 of 428**, no warning, lint ok (675 sources) | not run |
 | **The 20 that are left, on `4b708a1a` (IE-1's twelve landed)** | **890 of 890** (1179 s) | **5 of 5** |
 | **The whole order of 21, on the tip fetched at 17:41** (the numbers' patch as `8de07bb8`: a comment has changed since) | **894 of 894** (1220 s) | **5 of 5** |
-| **The 17 that are left, on the tip fetched at 18:45** | running, no count | not yet |
+| **The first 17 of the order, on the tip fetched at 18:45** | **901 of 901** (1426 s) | **6 of 6**, the whole text sweep among them |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -232,7 +233,8 @@ ENGINE looked at its model, and so asked, at every turn. It sees the document th
 
 **Twice on a frame that is drawn, not once.** Two cases on the branch hold that a drawing shows the document as it is that moment, with no step between (`build.engine.boreline`'s typed bore, `engine.warnings`). Asked only at the step, both failed. So a drawing asks once itself.
 
-`ui.engine.edit.asks` counts the asks on both stages, at rest, drawn and in a drag. Broken: the model asking the document itself, no look at a step, none at a drawing, the handles on the document itself, their writes past the wrapper: each fails it. **Held by reading alone:** the wrapper is a
+`ui.engine.edit.asks` counts the asks on both stages, at rest, drawn and in a drag. **VER-G looked for a stale picture and found none** (a real build, a random script with and without the patch, 4,800 steps twice over, today's stage and the pilot's): the same picture at every step. Where another writer's change and a press fall in one frame, a drag may end elsewhere, as it goes by
+the drawing the person still saw (4 steps of 4,800; judged no fault). Broken: the model asking the document itself, no look at a step, none at a drawing, the handles on the document itself, their writes past the wrapper: each fails it. **Held by reading alone:** the wrapper is a
 base of the stage before `Workspace`, so that it outlives the handles, which may close a gesture as they go.
 
 ## The text case, split (`ie3-text-split.patch`)
