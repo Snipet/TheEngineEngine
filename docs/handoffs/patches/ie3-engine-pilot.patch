@@ -1,6 +1,6 @@
-From 69d0cb85d20f744e916f16dfb63395b208b332e2 Mon Sep 17 00:00:00 2001
+From d07170c6f55e9e9632da37058d108ed990167e02 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:49:11 +0000
+Date: Tue, 22 Dec 2026 13:13:30 +0000
 Subject: [PATCH] engine: the cylinder taken by hand, behind --pilot engine:
  bore, stroke, rod and compression on its drawing
 
@@ -15,7 +15,7 @@ the keyboard alone. One drag is one undo step and Escape leaves none.
 - The limits the simulator applies silently stop the handle and are said; the build's oddities are amber and stop
   nothing.
 - The scale and top dead centre stand while a part is held, and the old outline is a ghost.
-- A press on a handle selects nothing: a new selection would open the card of its fields over the drawing.
+- Taking a handle selects the section, so the column shows its fields; no card opens over the drawing (onHandle).
 - The default stage, a rotary and a two-stroke draw what they drew.
 
 Changing a size still remakes the running engine, so a drag can stall it until the simulator changes it in place.
@@ -28,7 +28,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
  app/Options.cpp                               |   2 +-
  tests/ui/build/EngineEditTests.cpp            |  85 ++
- tests/ui/views/EngineEditTests.cpp            | 844 ++++++++++++++++++
+ tests/ui/views/EngineEditTests.cpp            | 870 ++++++++++++++++++
  .../ui/views/golden/engine.edit.held.bore.txt |  11 +
  .../ui/views/golden/engine.edit.held.stop.txt |  11 +
  .../views/golden/engine.edit.held.stroke.txt  |  11 +
@@ -42,10 +42,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
  .../golden/engine.edit.today.own.small.txt    |  11 +
  ui/views/engine/CylinderEdit.cpp              | 260 ++++++
  ui/views/engine/CylinderEdit.h                |  67 ++
- ui/views/engine/EngineWorkspace.cpp           | 418 ++++++++-
+ ui/views/engine/EngineWorkspace.cpp           | 424 ++++++++-
  ui/views/engine/EngineWorkspace.h             |  15 +
  ui/views/engine/pilot.h                       |   1 +
- 19 files changed, 1793 insertions(+), 20 deletions(-)
+ 19 files changed, 1825 insertions(+), 20 deletions(-)
  create mode 100644 tests/ui/build/EngineEditTests.cpp
  create mode 100644 tests/ui/views/EngineEditTests.cpp
  create mode 100644 tests/ui/views/golden/engine.edit.held.bore.txt
@@ -169,10 +169,10 @@ index 0000000..8c9114e
 +}
 diff --git a/tests/ui/views/EngineEditTests.cpp b/tests/ui/views/EngineEditTests.cpp
 new file mode 100644
-index 0000000..9c0d869
+index 0000000..036f974
 --- /dev/null
 +++ b/tests/ui/views/EngineEditTests.cpp
-@@ -0,0 +1,844 @@
+@@ -0,0 +1,870 @@
 +// tests/ui/views/EngineEditTests.cpp: the cylinder in ENGINE taken by hand (package IE-3; docs/handoffs/ie3.md), the
 +// pilot behind `--pilot engine`:
 +//
@@ -301,6 +301,8 @@ index 0000000..9c0d869
 +            ws->place(tee::ui::AppFrame::stageFor(w, h));
 +            host->tick(60);
 +        }
++        // no script here leaves a gesture open
++        ~EditRig() { CHECK_MSG(!doc.gestureOpen(), "a gesture left open"); }
 +        void set(const char* path, double v)
 +        {
 +            const int i = doc.find(path);
@@ -506,6 +508,11 @@ index 0000000..9c0d869
 +            h.rig.host->tick(3);
 +            const int steps = h.rig.doc.steps();
 +            const float perMm = static_cast<float>(h.at().scale * 1e-3);
++            // the pointer over the drawing lights the section; over a grip it is the handle's
++            h.rig.host->move(h.at().centreX, h.at().tdcY + 12.0f);
++            CHECK(h.rig.demo.selection.hovered() == "engine.bore");
++            h.rig.host->move(h.grip(kBore).x, h.grip(kBore).y);
++            CHECK_MSG(h.rig.demo.selection.hovered().empty(), tag + ": the section looks hovered under a handle");
 +            h.take(kBore, 10.0f * 2.7f * 0.5f * perMm, 0.0f, true);
 +            CHECK_MSG(!h.set().takesAllKeys(), tag + ": a drag took the driver's keys");
 +            h.letGo();
@@ -534,8 +541,8 @@ index 0000000..9c0d869
 +            CHECK(h.rig.doc.steps() == steps + 1 && h.rig.doc.canRedo() && h.rig.doc.depth() == 0);
 +            h.rig.doc.redo();
 +            CHECK_NEAR(h.size().stroke, 0.086, 0.0);
-+            // a press on a handle selects nothing: no card opens over the drawing
-+            CHECK_MSG(h.rig.demo.selection.path().empty(), h.rig.demo.selection.path());
++            // a press on a handle selects the section, whose fields the column shows (the card stays shut: edit.frame)
++            CHECK_MSG(h.rig.demo.selection.path() == "engine.bore", h.rig.demo.selection.path());
 +        }
 +        // a listed engine's rod is the simulator's: its number is there, dim, and nothing takes it
 +        Hand h(false);
@@ -545,6 +552,7 @@ index 0000000..9c0d869
 +        h.rig.host->move(n.centreX(), n.centreY());
 +        h.rig.host->tick(90);
 +        CHECK_MSG(h.rig.ws->tooltip().shown() && h.rig.ws->tooltip().text().find("your own engine") != std::string::npos, "nothing says why");
++        h.rig.demo.selection.select("");
 +        h.rig.host->drag(h.at().centreX, h.at().crankY, h.at().centreX, h.at().crankY + 40.0f);
 +        CHECK(h.rig.doc.revision() == rev);
 +        CHECK(h.rig.demo.selection.path() == "engine.bore");   // the drawing's press, as today
@@ -673,6 +681,7 @@ index 0000000..9c0d869
 +        CHECK(set->held() == kBore && demo.doc.get(bore) > was);
 +        CHECK(!frame.keysToText() && !frame.key(up));
 +        CHECK_MSG(!frame.partCard().isOpen(), "a card over the drawing being dragged");
++        CHECK_MSG(frame.inspectorGui(0).find("engine.stroke") != std::string::npos, "the column does not show the cylinder's fields");
 +        host.release();
 +        host.tick(5);
 +        CHECK(!frame.keysToText() && !frame.key(up) && !frame.partCard().isOpen());
@@ -694,12 +703,29 @@ index 0000000..9c0d869
 +        CHECK_MSG(set->held() == kStroke && !frame.partCard().isOpen(), "a card over the drawing being dragged");
 +        host.release();
 +        host.tick(3);
-+        host.click(ws.stage().x + 6.0f, ws.stage().y + 6.0f);   // (after a press on a handle Tab leaves the handles: from the stage it comes to them)
-+        for (int n = 0; n < 200 && !set->takesAllKeys(); ++n)
-+            PRESS_KEYS(host, "tab");
-+        CHECK(frame.keysToText() && frame.key(up));
-+        PRESS_KEYS(host, "escape");
-+        CHECK(!frame.keysToText() && !frame.key(up));
++        // with no pointer at all, in a frame nobody has touched: F6 gives the stage the keys, Tab goes on to the first handle, which
++        // has the arrows until Escape
++        tee::ui::DemoRig bare;
++        tee::ui::FrameServices none;
++        none.app = bare.app;
++        tee::ui::AppFrame fresh(bare.doc, bare.units, bare.engine, std::move(none), &bare.engine, &bare.engine,
++                                tee::ui::slotsWithPilots({ "engine" }, why), 1100, 700);
++        funkgui::HeadlessHost keys(fresh, 0, 1.0f);
++        fresh.show(fresh.find("engine"));
++        keys.tick(10);
++        const tee::ui::HandleSet* first = tee::ui::engineHandles(fresh.workspace(fresh.find("engine")));
++        funkgui::KeyEvent f6;
++        f6.key = funkgui::Key::f6;
++        CHECK(fresh.key(f6));
++        for (int n = 0; n < 40 && !first->takesAllKeys(); ++n)
++            PRESS_KEYS(keys, "tab");
++        CHECK_MSG(first->takesAllKeys() && first->focused() == kBore && fresh.keysToText(), "F6 and Tab do not reach the bore");
++        const double at = bare.doc.get(bore);
++        PRESS_KEYS(keys, "right");
++        CHECK(bare.doc.get(bore) > at);
++        CHECK(fresh.key(up));
++        PRESS_KEYS(keys, "escape");
++        CHECK(!fresh.keysToText() && !fresh.key(up));
 +        return 0;
 +    }
 +
@@ -1019,11 +1045,11 @@ index 0000000..9c0d869
 +}
 diff --git a/tests/ui/views/golden/engine.edit.held.bore.txt b/tests/ui/views/golden/engine.edit.held.bore.txt
 new file mode 100644
-index 0000000..cbcf678
+index 0000000..85fa362
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.bore.txt
 @@ -0,0 +1,11 @@
-+geometry cdc3c7a2744f871b
++geometry 09efcb7af4a60e19
 +text 89346707620e1608
 +statics 1798
 +live 0
@@ -1036,11 +1062,11 @@ index 0000000..cbcf678
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.held.stop.txt b/tests/ui/views/golden/engine.edit.held.stop.txt
 new file mode 100644
-index 0000000..6f9b74b
+index 0000000..7caa23c
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.stop.txt
 @@ -0,0 +1,11 @@
-+geometry 4d5b8c067ace189c
++geometry d85261452bbe7db2
 +text 9e5812274d150842
 +statics 1829
 +live 0
@@ -1053,11 +1079,11 @@ index 0000000..6f9b74b
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/engine.edit.held.stroke.txt b/tests/ui/views/golden/engine.edit.held.stroke.txt
 new file mode 100644
-index 0000000..43d70c3
+index 0000000..8b7b29e
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.stroke.txt
 @@ -0,0 +1,11 @@
-+geometry 3957c962a8cac987
++geometry 5720a09f9266ad99
 +text 6828951376b3a1f9
 +statics 1802
 +live 0
@@ -1544,7 +1570,7 @@ index 0000000..46fdc56
 +    double runsTo(const FieldDoc& doc, double fallback);
 +}
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
-index 83af814..6105758 100644
+index 3920130..d1721bf 100644
 --- a/ui/views/engine/EngineWorkspace.cpp
 +++ b/ui/views/engine/EngineWorkspace.cpp
 @@ -6,6 +6,7 @@
@@ -1607,7 +1633,7 @@ index 83af814..6105758 100644
          }
  
          // The panels drawn now (for tests: no text may cross one's edge).
-@@ -140,6 +163,8 @@ namespace tee::ui
+@@ -141,6 +164,8 @@ namespace tee::ui
              k.mix(std::isfinite(reason) ? static_cast<std::int64_t>(std::lround(reason)) : -1);
              if (model(); limiterFromTelemetry_)
                  k.mix(static_cast<float>(ctx_.live.get(kTelRedline)));
@@ -1616,15 +1642,22 @@ index 83af814..6105758 100644
              k.mix(static_cast<float>(ctx_.live.get(kTelSpeed)));
              k.mix(static_cast<float>(ctx_.live.get(kTelIvo))).mix(static_cast<float>(ctx_.live.get(kTelEvo)));
              for (const char* n : { kTelPowerValve, kTelCrankcase, kTelReed })
-@@ -151,15 +176,25 @@ namespace tee::ui
+@@ -148,19 +173,31 @@ namespace tee::ui
+             return k.h;
+         }
+ 
++        bool onHandle(Point p) const override { return handles_ != nullptr && handles_->contains(p); }
++
+         // Pressing a part selects it: a cylinder, the block (the layout), the ring (the layout), the section (the
          // cylinder's geometry). Elsewhere: the widgets'.
          void pointerDown(const funkgui::PointerEvent& e) override
          {
 +            if (handles_ != nullptr)
 +            {
-+                // The pilot: a handle's press is the handle's, and selects nothing (a new selection opens the card of its first
-+                // fields over the drawing). Any other press ends the typing at one, then does what it does today.
-+                const bool taking = handles_->contains({ e.x, e.y });
++                // The pilot: a handle's press is the handle's (it selects the section: the column shows its fields, and the
++                // frame opens no card over the drawing, onHandle). Any other press ends the typing at one, then does what it
++                // does today.
++                const bool taking = onHandle({ e.x, e.y });
 +                Board::pointerDown(e);
 +                if (taking)
 +                    return;
@@ -1639,12 +1672,11 @@ index 83af814..6105758 100644
          void pointerMove(const funkgui::PointerEvent& e) override
          {
 -            ctx_.selection.hover(hitAt({ e.x, e.y }));
-+            const bool atHandle = handles_ != nullptr && handles_->contains({ e.x, e.y });
-+            ctx_.selection.hover(atHandle ? std::string() : hitAt({ e.x, e.y }));
++            ctx_.selection.hover(onHandle({ e.x, e.y }) ? std::string() : hitAt({ e.x, e.y }));
              Board::pointerMove(e);
          }
  
-@@ -259,6 +294,11 @@ namespace tee::ui
+@@ -260,6 +297,11 @@ namespace tee::ui
                  pv_ = { section_.right() + kGap, in.y, wC, in.h - hDer - kGap };
                  derived_ = { pv_.x, pv_.bottom() + kGap, wC, hDer };
              }
@@ -1656,7 +1688,7 @@ index 83af814..6105758 100644
              const float tw = std::min(84.0f, (ring_.w - 2 * lk::kPad - 8.0f) / 3.0f);
              for (int t = 0; t < 3; ++t)
                  tabs_[t]->setPlace({ ring_.x + lk::kPad + (tw + 4.0f) * static_cast<float>(t), ring_.y + 6.0f, tw, 20.0f }, compact_);
-@@ -282,6 +322,12 @@ namespace tee::ui
+@@ -283,6 +325,12 @@ namespace tee::ui
  
          void step(float dt) override
          {
@@ -1669,7 +1701,7 @@ index 83af814..6105758 100644
              // the Scope, read while shown, again only when a newer copy is in
              const std::uint64_t g = ctx_.scope.generation();
              if (g != seenGeneration_ || !scopeRead_)
-@@ -386,6 +432,8 @@ namespace tee::ui
+@@ -388,6 +436,8 @@ namespace tee::ui
                      lim = ctx_.live.get(kTelRedline);
                      limiterFromTelemetry_ = true;
                  }
@@ -1678,7 +1710,7 @@ index 83af814..6105758 100644
                  model_.derived = derive(model_.layout, model_.cyl, lim);
                  model_.size = sizeOf(ctx_.doc);
                  model_.derived.displacement = model_.size.total;
-@@ -829,8 +877,8 @@ namespace tee::ui
+@@ -831,8 +881,8 @@ namespace tee::ui
  
              // (a line more under the readouts for stage B's reason, when the build has two stages)
              const Stages stg = stagesNow();
@@ -1689,7 +1721,7 @@ index 83af814..6105758 100644
              const Cylinder& cy = m.cyl;
              if (l.rotors > 0 || !cy.known())
              {
-@@ -845,17 +893,14 @@ namespace tee::ui
+@@ -847,17 +897,14 @@ namespace tee::ui
                  return;
              }
              const double ca = std::isfinite(a1) ? l.cylinderAngle(cyl, a1) : 0.0;   // at rest: top dead centre
@@ -1715,7 +1747,7 @@ index 83af814..6105758 100644
              const float headTop = top + static_cast<float>(stems * k), headBot = headTop + static_cast<float>(head * k);
              const float crownTdc = headBot + static_cast<float>(clear * k);
              const float crown = crownTdc + static_cast<float>(pistonDrop(ca, r, L) * k);
-@@ -863,6 +908,8 @@ namespace tee::ui
+@@ -865,6 +912,8 @@ namespace tee::ui
              const float hb = static_cast<float>(B * 0.5 * k), wall = std::max(4.0f, static_cast<float>(0.16 * B * k));
              const float linerBot = crownTdc + static_cast<float>((2.0 * r + skirt) * k);
  
@@ -1724,7 +1756,7 @@ index 83af814..6105758 100644
              // the block's walls and the head
              c.rrect(cx - hb - wall, headBot, wall, linerBot - headBot, 2.0f, p.raised, 1.0f, p.edge);
              c.rrect(cx + hb, headBot, wall, linerBot - headBot, 2.0f, p.raised, 1.0f, p.edge);
-@@ -936,7 +983,9 @@ namespace tee::ui
+@@ -938,7 +987,9 @@ namespace tee::ui
              for (const auto& [y, word] : { std::pair{ crownTdc, "TDC" }, std::pair{ crownBdc, "BDC" } })
              {
                  c.segment(cx - hb - wall - 8.0f, y, cx - hb - wall - 2.0f, y, 1.0f, p.label);
@@ -1735,7 +1767,7 @@ index 83af814..6105758 100644
              }
              // the piston, its rings and pin; the rod; the crank
              const float pinY = crown + static_cast<float>(pinDown * k);
-@@ -955,11 +1004,19 @@ namespace tee::ui
+@@ -957,11 +1008,19 @@ namespace tee::ui
              for (int i = 1; i <= 2; ++i)
                  c.hairlineH(cx - hb + 3.0f, crown + static_cast<float>(0.05 * B * k) * static_cast<float>(i) + 1.0f, 2 * hb - 6.0f, p.dim);
              c.disc(cx, pinY, std::max(2.5f, static_cast<float>(0.09 * B * k)), p.label);
@@ -1756,7 +1788,7 @@ index 83af814..6105758 100644
              const std::string pv = std::isfinite(pa) ? u.number(Quantity::pressure, pa) : "-";
              stage::readout(c, p, rx, gy, "GAS", pv, std::isfinite(pa) ? u.unit(Quantity::pressure).name : "", lk::kNumberS);
              const auto liftText = [&](double f, double full) -> std::pair<std::string, std::string> {
-@@ -994,7 +1051,12 @@ namespace tee::ui
+@@ -996,7 +1055,12 @@ namespace tee::ui
              {
                  stage::readout(c, p, in.x + 2 * colW, ry + 36.0f, "CAM", stg.text, "", lk::kNumberS);
                  if (!stg.why.empty())
@@ -1770,7 +1802,7 @@ index 83af814..6105758 100644
              }
              const std::string geo = u.number(Quantity::length, B) + " x " + u.number(Quantity::length, 2.0 * r) + ", rod "
                  + u.number(Quantity::length, L) + " " + u.unit(Quantity::length).name;
-@@ -1002,6 +1064,304 @@ namespace tee::ui
+@@ -1004,6 +1068,308 @@ namespace tee::ui
              put(c, geo, in.x + c.textWidth("BORE X STROKE", lk::kCaps) + 10.0f, ry + 75.0f, lk::kBody, p.value);
          }
  
@@ -1902,6 +1934,7 @@ index 83af814..6105758 100644
 +            if (comp.valid())
 +                comp.set = [this, write = comp.set](double v) { grab(); write(v); };
 +
++            const auto select = [this] { ctx_.selection.select("engine.bore"); };
 +            const auto size = [this] {
 +                return std::vector<std::pair<std::string, std::string>>{ { "Size", ctx_.units.format(Quantity::volume, model().size.total) } };
 +            };
@@ -1913,17 +1946,20 @@ index 83af814..6105758 100644
 +            b.setPair = [this, &doc](double x, double y) { grab(); writeSize(doc, x, y); };
 +            b.doubt = [this] { return doubt({ EF::bore }); };
 +            b.readout = size;
++            b.taken = select;
 +            boreH_ = handles_->add(std::move(b));
 +            HandleDef s;
 +            s.name = "Stroke";
 +            s.y = stroke;
 +            s.doubt = [this] { return doubt({ EF::stroke }); };
 +            s.readout = size;
++            s.taken = select;
 +            strokeH_ = handles_->add(std::move(s));
 +            HandleDef l;
 +            l.name = "Rod";
 +            l.y = rod;
 +            l.doubt = [this] { return doubt({ EF::rod }); };
++            l.taken = select;
 +            rodH_ = handles_->add(std::move(l));
 +            HandleDef c;
 +            c.name = "Compression";
@@ -1934,6 +1970,7 @@ index 83af814..6105758 100644
 +                const double clear = stroke2 / (from - 1.0) - 0.25 * static_cast<double>(now.y - at.y) / k;
 +                return 1.0 + stroke2 / std::max(clear, 1e-4 * stroke2);
 +            };
++            c.taken = select;
 +            compH_ = handles_->add(std::move(c));
 +        }
 +        // Where each is now: its dimension's line and level number, its grip on something that stands still.
@@ -1999,8 +2036,7 @@ index 83af814..6105758 100644
 +            c.grip = { right + 13.0f, deck };
 +            c.yPerPx = 1.0;   // (which way it goes; `read` says how far)
 +            c.number = { rx + 6.0f, deck };
-+            c.wordsSide = -1;
-+            handles_->place(compH_, c);
++            handles_->place(compH_, c);   // (its words to the right: at the left they cover the chamber)
 +        }
 +
 +        // The cylinder as it was when the hand took it, at the scale held: its walls, its crown at both ends of the
@@ -2075,7 +2111,7 @@ index 83af814..6105758 100644
          // Two-stage cams (the lab's valve.stages): the stage in use ("STAGE A", "STAGE B", "-"), and while the speed is
          // past the stage speed with A still in, the oil's reason in VALVES' words ("" : none to give).
          struct Stages
-@@ -1492,6 +1852,14 @@ namespace tee::ui
+@@ -1494,6 +1860,14 @@ namespace tee::ui
          bool scopeRead_ = false;
          std::uint32_t scopeVersion_ = 0;
          // the build's engine, by the document's revision
@@ -2090,7 +2126,7 @@ index 83af814..6105758 100644
          std::string refusal_;   // why the last press of a page button was refused ("": it was done)
          mutable Model model_;
          mutable std::uint64_t modelRevision_ = 0;
-@@ -1501,6 +1869,18 @@ namespace tee::ui
+@@ -1504,6 +1878,18 @@ namespace tee::ui
      };
  
      std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c); }
@@ -2110,7 +2146,7 @@ index 83af814..6105758 100644
      std::vector<funkgui::Rect> enginePanels(const Workspace& w)
      {
 diff --git a/ui/views/engine/EngineWorkspace.h b/ui/views/engine/EngineWorkspace.h
-index 2e388bd..597969c 100644
+index 3ad4daf..79c77d7 100644
 --- a/ui/views/engine/EngineWorkspace.h
 +++ b/ui/views/engine/EngineWorkspace.h
 @@ -22,6 +22,10 @@
@@ -2124,7 +2160,7 @@ index 2e388bd..597969c 100644
      // For tests: the panels drawn now (no text may cross one's edge), and whether the stage is the small one (the block
      // over a panel of tabs: FIRING, P-V LOOP, DERIVED).
      std::vector<funkgui::Rect> enginePanels(const Workspace& w);
-@@ -34,4 +38,15 @@ namespace tee::ui
+@@ -36,4 +40,15 @@ namespace tee::ui
      // For tests: the cam stage the section names ("STAGE A", "STAGE B"; "" without two stages) and why B is held
      // while the speed asks for it (VALVES' words; "" none).
      std::pair<std::string, std::string> engineStageWords(const Workspace& w);

@@ -1,0 +1,213 @@
+From c7b0ede39e29dae71858d0756acc7cbbf6b84e17 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:40:56 +0000
+Subject: [PATCH] ui/app: a page gone within half a second of a step on it no
+ longer kills undo
+
+A controller's steps on a table's cell are a gesture until they have rested
+for half a second, and the table closes it in its own tick. A page that is
+not shown is not ticked, and a page made again is gone: a table left within
+that half second (back to its rows, another page, another workspace, the
+settings) kept the document's gesture open for good. Undo does nothing while
+a gesture is open, so there was no undo for the rest of the session.
+
+The same without leaving anything: a notch of the wheel, or a controller's
+step, on a row whose field decides the page (the cylinders, the displacement,
+the bore) makes the page again, and the row's burst went with it (the
+reviewer's finding).
+
+The frame closes the bursts of the rows, the card and the table before it
+leaves a page and before it makes the pages again. The table's was found by
+the watch the tests' rigs are to have on the document's gesture.
+
+Tests: build.table.left, build.row.remade, each way on a document of its own.
+
+[soak]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/TableLeftTests.cpp | 104 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp               |  19 ++++--
+ ui/app/AppFrame.h                 |   4 ++
+ 3 files changed, 122 insertions(+), 5 deletions(-)
+ create mode 100644 tests/ui/build/TableLeftTests.cpp
+
+diff --git a/tests/ui/build/TableLeftTests.cpp b/tests/ui/build/TableLeftTests.cpp
+new file mode 100644
+index 00000000..94fabb87
+--- /dev/null
++++ b/tests/ui/build/TableLeftTests.cpp
+@@ -0,0 +1,104 @@
++// tests/ui/build/TableLeftTests.cpp: a page of the inspector gone within the half second of a step on it (IE-1). A table
++// left right after a step on its cell (found by tests/ui/GestureWatch.h); a row whose own step makes its page again (the
++// reviewer's finding). The table's burst closes by itself once it has rested, but a page that is not shown is not
++// ticked and a page made again is gone, so the gesture stayed open for good: undo did nothing for the rest of the session.
++#include "BuildKit.h"
++
++#include <functional>
++
++namespace
++{
++    using tee::ui::EditCommand;
++
++    // Left by a controller's back, by another page, by another workspace, by the units: the step is made, nothing is open,
++    // and undo takes it back. Fails under: AppFrame::showInspectorPage or makeInspector without its closeInspectorBursts().
++    BUILD_TEST(tableLeftTest, "build.table.left")
++    {
++        const std::vector<std::pair<const char*, std::function<void(tee::ui::AppFrame&, int)>>> ways = {
++            { "back", [](tee::ui::AppFrame& f, int) { f.edit(EditCommand::back); } },
++            { "another page", [](tee::ui::AppFrame& f, int rows) { f.showInspectorPage(rows); } },
++            { "another workspace", [](tee::ui::AppFrame& f, int) { f.show(f.find("car")); } },
++            { "the settings", [](tee::ui::AppFrame& f, int) { f.showUnits(true); } },
++        };
++        for (const auto& [what, leave] : ways)
++        {
++            rig.reset();   // each on a document of its own
++            tee::ui::AppFrame& f = *rig.frame;
++            f.show(f.find("exhaust"));
++            rig.host->tick(5);
++            int first = -1, rowsPage = -1;
++            for (int p = 0; p < f.inspectorPageCount() && first < 0; ++p)
++            {
++                f.showInspectorPage(p);
++                rig.host->tick(2);
++                if (tee::ui::RowsPage* rows = f.inspectorRows(); rows != nullptr && !rows->tables().empty())
++                {
++                    first = rows->tables().front().fields.front();
++                    rowsPage = p;
++                    CHECK(rows->focusTable(first));
++                }
++            }
++            CHECK_MSG(first >= 0, "no page of EXHAUST holds a table");
++            if (first < 0)
++                return 0;
++            CHECK(f.edit(EditCommand::activate));
++            rig.host->tick(2);
++            const double was = rig.doc->get(first);
++            const std::uint64_t step = rig.build->undoStep();
++            CHECK(f.edit(EditCommand::valueUpCoarse));
++            CHECK(rig.doc->gestureOpen() && rig.doc->get(first) != was);
++            leave(f, rowsPage);
++            rig.host->tick(60);
++            CHECK_MSG(!rig.doc->gestureOpen(), std::string("a table left by ") + what + ": its gesture is open for good");
++            CHECK_MSG(rig.build->undoStep() != step, std::string("left by ") + what + ", the step was not made");
++            PRESS_KEYS(*rig.host, "cmd+z");
++            CHECK_MSG(rig.doc->get(first) == was, std::string("after a table left by ") + what + ", undo does nothing");
++        }
++        return 0;
++    }
++
++    // A step on a row whose field decides the page (the cylinders, the displacement, the bore): the page is made again
++    // under the row's own burst, by the wheel and by a controller (the reviewer's finding: one notch over the cylinders, and
++    // no undo for the session). Nothing stays open, and undo takes the step back; the compression, which remakes nothing, too.
++    // Fails under: AppFrame::makeInspector without its closeInspectorBursts().
++    BUILD_TEST(rowRemadeTest, "build.row.remade")
++    {
++        for (const char* path : { "engine.cylinders", "engine.displacement", "engine.bore", "engine.compression" })
++            for (const bool wheel : { true, false })
++            {
++                rig.reset();
++                tee::ui::AppFrame& f = *rig.frame;
++                const std::string what = std::string(path) + (wheel ? ", a notch of the wheel" : ", a controller's step");
++                std::vector<std::string> warnings;
++                std::string error;
++                if (std::string(path) == "engine.bore")   // on the page of an engine of one's own that states it
++                    CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/twin-cam-roadster-18.json",
++                                                  tee::BuildPart::Whole, warnings, error), error);
++                else
++                    rig.doc->set(rig.doc->find("engine.custom"), 1.0);
++                f.show(f.find("engine"));
++                rig.host->tick(30);
++                const int field = rig.doc->find(path);
++                const auto opened = f.openInspectorValue(path);
++                CHECK_MSG(field >= 0 && opened == tee::ui::AppFrame::Opened::typing, what + ": " + tee::ui::AppFrame::openedWords(opened));
++                if (opened != tee::ui::AppFrame::Opened::typing)
++                    continue;
++                PRESS_KEYS(*rig.host, "escape");
++                rig.host->tick(20);
++                const double was = rig.doc->get(field);
++                const std::uint64_t step = rig.build->undoStep();
++                const funkgui::Rect v = f.inspectorValueRect(path);
++                if (wheel)
++                    rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++                else
++                    CHECK(f.edit(EditCommand::valueUp));
++                CHECK_MSG(rig.doc->get(field) != was, what + " did nothing");
++                rig.host->tick(180);
++                CHECK_MSG(!rig.doc->gestureOpen(), what + ": the gesture is open for good");
++                CHECK_MSG(rig.build->undoStep() != step, what + ": the step was not made");
++                PRESS_KEYS(*rig.host, "cmd+z");
++                CHECK_MSG(rig.doc->get(field) == was, what + ", then undo: nothing");
++            }
++        return 0;
++    }
++}
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 81954845..bb8deb00 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -811,6 +811,7 @@ namespace tee::ui
+     // ---- the inspector ----------------------------------------------------------------------------------------------
+     void AppFrame::makeInspector()
+     {
++        closeInspectorBursts();
+         ++inspectorMade_;
+         for (Page& p : pages_)
+         {
+@@ -1236,6 +1237,8 @@ namespace tee::ui
+     {
+         if (p < 0 || p >= inspectorPageCount())
+             return;
++        if (p != page_)
++            closeInspectorBursts();
+         if (FieldPage* was = inspector(); was != nullptr && p != page_)
+         {
+             was->pointerExit();
+@@ -2291,17 +2294,23 @@ namespace tee::ui
+         panes_->keysLost();
+     }
+ 
+-    void AppFrame::closeBursts()
++    void AppFrame::closeInspectorBursts()
+     {
+-        // The pointer holds a control: that is a drag, and stays.
+-        if (pointerHeld_ || !doc_.gestureOpen())
+-            return;
+         // The rows', the card's and a table's: each closes its own when told an undo comes, and leaves the undo.
+         if (RowsPage* rows = inspectorRows())
+             rows->rows().edit(EditCommand::undo, false);
+-        cardItem_->edit(EditCommand::undo, false);
++        if (cardItem_ != nullptr)
++            cardItem_->edit(EditCommand::undo, false);
+         if (Item* table = tableItem())
+             table->edit(EditCommand::undo, false);
++    }
++
++    void AppFrame::closeBursts()
++    {
++        // The pointer holds a control: that is a drag, and stays.
++        if (pointerHeld_ || !doc_.gestureOpen())
++            return;
++        closeInspectorBursts();
+         // The stage's and the page's: every item a key or the wheel holds lets go (Board::closeGestures: Item::keysLost,
+         // the gesture controller), focused or not; a handle keeps its focus.
+         panes_->closeGestures();
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 9342a34c..15093cb4 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -441,6 +441,10 @@ namespace tee::ui
+         // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
+         // until it has rested) closed now; a drag with the pointer left as it is.
+         void closeBursts();
++        // The inspector's part of it (the rows, the card, a table): also before a page is left or the pages are made again.
++        // A burst closes itself once it has rested, but a page not shown is not ticked, and one made again is gone: its
++        // gesture would stay open for good, and undo do nothing.
++        void closeInspectorBursts();
+         void keysToNextPane(bool back);  // F6 and Shift+F6: the keys from the inspector to the stage and on round
+         // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
+         // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).
+-- 
+2.43.0
+
