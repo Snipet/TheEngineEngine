@@ -470,11 +470,21 @@ namespace
         CHECK(texts(dual.scale()).find("Not drawn: bends, the car.") != std::string::npos);
         setAll(dual.doc, { { "exhaust.mufKind[0]", 1 }, { "exhaust.mufKind[1]", 3 } });
         CHECK_MSG(texts(dual.scale()).find("A packed shell's size is not known. A three-pass is shown unfolded.") != std::string::npos, texts(dual.scale()));
+        // each drawing's scale is in the unit its numbers are in
+        CHECK_MSG(texts(dual.scale()).find("1 px = ") != std::string::npos && texts(dual.scale()).find(" in") == std::string::npos, texts(dual.scale()));
+        dual.demo.units.choose(tee::ui::Quantity::length, "in");
+        const std::string inches = texts(dual.scale());
+        CHECK_MSG(inches.find("HEADER, CLOSER   1 px = 0.") != std::string::npos && inches.find(" in. Strong") != std::string::npos
+                      && inches.find("WHOLE SYSTEM   1 px = 0.") != std::string::npos && inches.find(" mm") == std::string::npos, inches);
+        dual.demo.units.choose(tee::ui::Quantity::length, "mm");
         // a turbo of the older boost model stands as a narrowing the drawing does not have: said, and only then
         const char* const narrow = "The collectors' pipes run narrower than drawn";
         CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
-        setAll(dual.doc, { { "boost.kind", 2 } });
-        CHECK_MSG(texts(dual.scale()).find(narrow) != std::string::npos, texts(dual.scale()));
+        for (const double turbos : { 1.0, 2.0 })   // (one turbo, and one a bank)
+        {
+            setAll(dual.doc, { { "boost.kind", turbos } });
+            CHECK_MSG(texts(dual.scale()).find(narrow) != std::string::npos, std::to_string(turbos) + ": " + texts(dual.scale()));
+        }
         setAll(dual.doc, { { "boost.model", 1 } });
         CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
         setAll(dual.doc, { { "boost.kind", 0 }, { "boost.model", 0 } });

@@ -163,8 +163,8 @@ namespace tee::ui::exhaust
             }
             void scaleTitle(const Rect& r, const char* title, float k, const char* rest)
             {
-                char t[96];
-                std::snprintf(t, sizeof t, "1 px = %.1f mm%s", 1000.0 / static_cast<double>(k), rest);
+                const std::string unit = u.unit(Quantity::length).name;
+                const std::string t = "1 px = " + u.number(Quantity::length, 1.0 / static_cast<double>(k), unit == "mm" ? 1 : 3) + " " + unit + rest;
                 say(r.x, r.y, -1, { { std::string(title) + "   ", Ink::stated }, { t, Ink::derived } });
             }
 
