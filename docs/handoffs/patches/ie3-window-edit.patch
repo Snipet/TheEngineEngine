@@ -1,0 +1,112 @@
+From bd905434d95b5ca68e4e6041be9e0469659da027 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:32:50 +0000
+Subject: [PATCH] app, tests/shell: the window's script moves the pointer;
+ ENGINE's cylinder taken by hand in the real window
+
+A window's --script read its `pointer` lines and did nothing with them, and said nothing: app/Script.h gives the verb for both
+programs, and tee-headless has it. The window now gives the pointer's moves and the left button to SDL's queue, as it does a
+windowkey and a drop.
+
+shell.window.edit: the bore's grip pressed, dragged and let go in the application's window, the engine running: the size
+reaches the simulator while it is held, stays, and the engine still runs. It fails without the pointer's lines, and without
+--pilot engine. It is the window's eighteenth test: build.yml counts them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ app/Main.cpp                        | 23 +++++++++++++++++++++++
+ tests/shell/CMakeLists.txt          | 12 ++++++++++++
+ tests/shell/scripts/engine-edit.txt | 23 +++++++++++++++++++++++
+ 3 files changed, 58 insertions(+)
+ create mode 100644 tests/shell/scripts/engine-edit.txt
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 30381103..374e9a3b 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -986,6 +986,29 @@ namespace
+                     else
+                         std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+                 }
++                else if (e.kind == app::ScriptEvent::Kind::pointer && window != nullptr)
++                {
++                    // the left button and the pointer as SDL delivers them to the window (a click: down and up)
++                    SDL_Event m{};
++                    m.motion.windowID = SDL_GetWindowID(window->sdlWindow());
++                    m.type = SDL_EVENT_MOUSE_MOTION;
++                    m.motion.x = static_cast<float>(e.a);
++                    m.motion.y = static_cast<float>(e.b);
++                    SDL_PushEvent(&m);
++                    for (const bool down : { true, false })
++                        if (e.name == "click" || e.name == (down ? "down" : "up"))
++                        {
++                            SDL_Event b{};
++                            b.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
++                            b.button.windowID = SDL_GetWindowID(window->sdlWindow());
++                            b.button.button = SDL_BUTTON_LEFT;
++                            b.button.down = down;
++                            b.button.clicks = 1;
++                            b.button.x = static_cast<float>(e.a);
++                            b.button.y = static_cast<float>(e.b);
++                            SDL_PushEvent(&b);
++                        }
++                }
+                 else if (e.kind == app::ScriptEvent::Kind::await)
+                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
+                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 03478c2f..9fd2a45d 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -476,6 +476,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
++    # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
++    # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
++    # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
++    add_test(NAME shell.window.edit
++      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
++              --first-build "${PROJECT_SOURCE_DIR}/content/builds/first.json" --workspace engine --pilot engine
++              --size 1600x1000 --frames 10 --script "${_scripts}/engine-edit.txt"
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.window.edit PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edit-no-settings"
++      PASS_REGULAR_EXPRESSION "script: 15 of 15 lines run, 7 of 7 checks\nchecks: 7, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
++      FAIL_REGULAR_EXPRESSION "tee-app: FAILED")
+     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
+     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
+     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
+diff --git a/tests/shell/scripts/engine-edit.txt b/tests/shell/scripts/engine-edit.txt
+new file mode 100644
+index 00000000..18bcd016
+--- /dev/null
++++ b/tests/shell/scripts/engine-edit.txt
+@@ -0,0 +1,23 @@
++# The cylinder taken by hand in the real window (shell.window.edit; --pilot engine, the first build, 1600x1000): the pointer,
++# as SDL delivers it, presses the bore's grip, goes six px to the right and lets go, the engine running. The size must reach
++# the simulator while it is held and stay after it, and the engine must still run. What it holds is the way from the hand to
++# the engine; what the engine makes of a size is the simulator's tests' and ui.build.enginenightly.listen's.
++# (The first build's TRY FIRST note stands over the stage in the window, so the grip is lower than in tee-headless.)
++0.10 key return down
++0.40 key return up
++0.40 await engine.state == 2 within 20
++0.50 expect sent engine.bore < 0.083
++1.00 pointer move 739 526
++1.20 pointer down 739 526
++1.40 pointer move 741 526
++1.60 pointer move 743 526
++1.80 pointer move 745 526
++# held: what the hand has done so far is sent, and is no step of undo yet
++1.80 await sent engine.bore >= 0.088 within 3
++2.00 pointer up 745 526
++2.20 expect sent engine.bore >= 0.088
++2.20 expect sent engine.bore < 0.097
++# (the simulator makes its other sizes half a second after the last write)
++4.00 expect engine.state == 2
++4.00 expect rpm > 500
++4.50 end
+-- 
+2.43.0
+

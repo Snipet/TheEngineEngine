@@ -1,0 +1,24 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 33e9ec6e..9065939a 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -702,8 +702,8 @@ jobs:
+         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         continue-on-error: true
+         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
+-        # than the seventeen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+-        # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, await.minimised, open, detached,
++        # than the eighteen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
++        # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached,
+         # detached.scaled, probe.none, probe.virtual)
+         run: |
+           log="$RUNNER_TEMP/ctest-window.log"
+@@ -713,7 +713,7 @@ jobs:
+           rc=${PIPESTATUS[0]}
+           set -e
+           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
+-          [ "$ran" -eq 17 ] || { echo "::error::the window's tests: $ran ran, not 17 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
++          [ "$ran" -eq 18 ] || { echo "::error::the window's tests: $ran ran, not 18 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
+           exit $rc
+ 
+       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit

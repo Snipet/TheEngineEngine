@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 22:00 UTC)
+## State (22 Dec, 22:33 UTC)
 
-**All of it but the listening case is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the two last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -25,11 +25,12 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | **ON THE BRANCH**, `b1eee948` |
 | `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
 | `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
-| `ie3-listen-case.patch` (last; tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Filed, sha256 `59c1f9004349d269b0083643709f5365e2ca00ff26913f33a7185d121f05d469`. Red without the glide, green with it |
+| `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Filed, sha256 `59c1f9004349d269b0083643709f5365e2ca00ff26913f33a7185d121f05d469`. Red without the glide, green with it |
+| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, sha256 `ad0114c4fd27ecc237e7259a37921ec6f096121a732ce5dc5f4a9065863c8b8c`. All 18 window tests pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**What is left:** `ie3-listen-case` after N1's glide; the window test `shell.window.edit`, being written.
+**What is left:** `ie3-listen-case` after N1's glide; the window test.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -46,7 +47,7 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | The first 17 of the order, on the tip fetched at 18:45 | **901 of 901** (1426 s) | **6 of 6**, the whole text sweep among them |
 | All 19, on `56f5bc32`: the new simulator, before its bake | 970 of 971: `host.sim.bakes`, the shipped tables not yet baked (`EngineTest.cpp:1399`, five times). **No case and no golden of ENGINE's moved** | **6 of 6** |
 | **All 19, on the baked tip `3395bd17`** | **971 of 971** (1996 s); no case and no golden of ENGINE's moved | **6 of 6** |
-| What was pushed, `2855b76c`, with IE-C's three | running | not yet |
+| **What was pushed, `2855b76c`, with IE-C's three** | **982 of 982** (2052 s) | **6 of 6** |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -259,6 +260,14 @@ base of the stage before `Workspace`, so that it outlives the handles, which may
 | `ui.build.enginenightly.text`, nightly | all 155, 5 sizes, each tab, both units | 24.5 s |
 
 The nightly reverse run leaves the second out, as TUNE's.
+
+## In the real window (`ie3-window-edit.patch`)
+
+**A finding:** the window's `--script` read `pointer`, `wheel` and `shot` lines and did nothing with them, without a word; only `tee-headless` acts on them. So no window test could have dragged anything. The patch gives the window `pointer` (move, down, up, click), as SDL
+delivers them, beside `windowkey` and `drop`. **`wheel` and `shot` are still ignored there.**
+
+`shell.window.edit` (20 s): the application's window, the first build, the engine running; the bore's grip pressed, dragged six px, let go. The size is at the simulator while the hand holds it and after; the engine runs. It fails without the pointer's lines and without `--pilot engine`.
+It holds the way from the hand to the engine, not the old stall: so short a drag did not stop the engine on the old simulator either (MEASURED). It is the eighteenth of the window's tests, which `build.yml` counts by number and by name.
 
 ## Left alone
 
