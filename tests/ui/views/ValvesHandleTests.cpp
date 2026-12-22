@@ -31,6 +31,8 @@
 //   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
 //   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
 //   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
+//   .band.more  the band on stage B's own lobe, after a new fatness; stage B's amber; the draw key; two doubts at once
+//   .ghost.was  the lobe as it was lies where it was, for every handle; Delete on a free valve's peak
 //   .undo      an undo right after a step undoes that step
 //   .card      a press on a handle opens no card of the frame's over the drawing
 //   .ghost     the lobe as it was, drawn while it moves and gone after
@@ -1311,6 +1313,144 @@ namespace
             golden("valves.edit." + tag + ".held", *at.host);
             at.host->release();
         }
+        return 0;
+    }
+
+    // The band where the reviewer's breaks got through (docs/handoffs/ver-g.md, section 2; its four lines on the pilot after).
+    VIEW_TEST(testValvesEditBandMore, "valves.edit.band.more")
+    {
+        const auto stopFor = [](double ramp, double lift, double fat) { return std::ceil(ramp / (1.0 - vv::rampBand(lift, fat).least)); };
+        const auto pulledIn = [](EditRig& rig, int h, const char* seat) {
+            const funkgui::Point p = rig.at(h);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + (h == inClose ? -150.0f : 150.0f), p.y, 12);
+            const double at = rig.get(seat);
+            const std::string said = rig.set_.said();
+            rig.host->moveTo(p.x, p.y, 6);
+            rig.host->release();
+            return std::pair(at, said);
+        };
+        // stage B's marks stop where stage B's lobe does, on a build whose two stages differ
+        for (const bool intake : { true, false })
+        {
+            EditRig rig(Kind::stageB);
+            const std::string cam = intake ? "valve.in" : "valve.ex";
+            rig.set((cam + "Lift").c_str(), 0.0160);
+            rig.set((cam + "LiftB").c_str(), 0.0060);
+            rig.set((cam + "DurSeatB").c_str(), 260.0);
+            rig.set((cam + "Dur1mmB").c_str(), 210.0);
+            rig.host->tick(3);
+            const double fat = rig.get(cam + "Fat"), want = stopFor(50.0, 0.0060, fat);
+            CHECK_MSG(std::fabs(want - stopFor(50.0, 0.0160, fat)) >= 5.0, "the two stages' lobes stop alike: the case shows nothing");
+            const auto [at, said] = pulledIn(rig, intake ? inClose : exOpen, (cam + "DurSeatB").c_str());
+            CHECK_MSG(at == want, cam + ": " + std::to_string(at) + ", wanted " + std::to_string(want));
+            // both figures of the sentence
+            CHECK_MSG(said.find(std::to_string(static_cast<int>(want)) + " deg at the seat for " + std::to_string(static_cast<int>(want) - 50) + " deg at 1 mm") != std::string::npos, said);
+        }
+        // a new fatness has its own band, at once
+        {
+            EditRig rig;
+            rig.set("valve.inLift", 0.0086);
+            rig.set("valve.inDurSeat", 320.0);
+            rig.set("valve.inDur1mm", 270.0);
+            for (const double fat : { 0.5, 0.0, 1.0 })
+            {
+                rig.set("valve.inFat", fat);
+                rig.host->tick(3);
+                const double at = pulledIn(rig, inClose, "valve.inDurSeat").first;
+                CHECK_MSG(at == stopFor(50.0, 0.0086, fat), "fatness " + std::to_string(fat) + ": " + std::to_string(at) + ", wanted " + std::to_string(stopFor(50.0, 0.0086, fat)));
+            }
+            CHECK(stopFor(50.0, 0.0086, 0.0) != stopFor(50.0, 0.0086, 1.0));
+        }
+        // stage B's lobes made otherwise are said, each by its name, though stage A runs
+        {
+            EditRig rig;
+            rig.set("valve.inDur1mmB", 200.0);
+            rig.set("valve.exDur1mmB", 200.0);
+            rig.host->tick(3);
+            const std::vector<std::string> w = tee::ui::valvesWarnings(*rig.ws);
+            CHECK_MSG(w.size() == 2 && w[0].find("INTAKE B RUNS ") == 0 && w[1].find("EXHAUST B RUNS ") == 0, w.empty() ? std::string("nothing said") : w[0]);
+        }
+        // just under the redline is under it; and a reading that moves is drawn
+        {
+            EditRig rig;
+            const auto say = [&](const char* name, double rpm) {
+                rig.engine.set(name, rpm * vv::kPi / 30.0);
+                rig.ctx.live.reset();
+                rig.host->tick(2);
+                return tee::ui::valvesWarnings(*rig.ws).size();
+            };
+            say("engine.redline", 7000.0);
+            CHECK(say("valve.floatSpeed", 6990.0) == 1 && say("valve.floatSpeed", 7010.0) == 0);
+            std::uint64_t key = rig.ws->drawKey();
+            for (const char* name : { "engine.redline", "valve.floatSpeedEx" })
+            {
+                say(name, 6000.0);
+                CHECK_MSG(rig.ws->drawKey() != key, std::string(name) + " moves and nothing is drawn again");
+                key = rig.ws->drawKey();
+            }
+        }
+        // both doubts at once: the piston, and the lobe made otherwise
+        {
+            EditRig rig;
+            rig.set("valve.inDur1mm", 200.0);
+            rig.set("valve.inCentre", 80.0);
+            rig.set("valve.inLift", 0.0180);
+            rig.host->tick(3);
+            const std::string d = rig.set_.doubted(rig.grip(inPeak));
+            CHECK_MSG(d.find("piston") != std::string::npos && d.find("; runs ") != std::string::npos, d);
+        }
+        return 0;
+    }
+
+    // Delete on a free valve's peak; and the lobe as it was, drawn where it was: every piece of it over the one drawn before
+    // the hand took it.
+    VIEW_TEST(testValvesEditGhostWas, "valves.edit.ghost.was")
+    {
+        for (const bool intake : { true, false })
+        {
+            EditRig rig(Kind::freeValves);
+            const char *open = intake ? "valve.freeInOpen" : "valve.freeExOpen", *close = intake ? "valve.freeInClose" : "valve.freeExClose";
+            const double o = rig.get(open), c = rig.get(close);
+            rig.set(open, o + 31.0);
+            rig.set(close, c + 31.0);
+            rig.host->tick(3);
+            PRESS_KEYS(*rig.host, intake ? "tab,delete" : "tab,tab,tab,tab,delete");
+            CHECK_MSG(rig.get(open) == o && rig.get(close) == c, std::to_string(rig.get(open)) + " to " + std::to_string(rig.get(close)));
+        }
+        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+        const auto packed = [](funkgui::Col c) {
+            return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+        };
+        for (const Kind kind : { Kind::stageA, Kind::freeValves })
+            for (int h = inPeak; h <= exClose; ++h)
+            {
+                EditRig rig(kind);
+                rig.engine.set("valve.inPhase", 0.0);
+                rig.engine.set("valve.exPhase", 0.0);
+                rig.ctx.live.reset();
+                rig.host->tick(3);
+                const auto pieces = [&](funkgui::Col ink) {
+                    std::vector<funkgui::Point> at;
+                    for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                        if (static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::segment) && g.c0 == packed(ink))
+                            at.push_back({ 0.5f * (g.x0 + g.x1), 0.5f * (g.y0 + g.y1) });
+                    return at;
+                };
+                const std::string where = std::string(kind == Kind::stageA ? "a cam" : "free") + ", handle " + std::to_string(h);
+                const bool intake = h < exPeak;
+                const std::vector<funkgui::Point> lobe = pieces(intake ? p.cold : p.hot);
+                const funkgui::Point from = rig.at(h);
+                rig.host->press(from.x, from.y);
+                rig.host->moveTo(from.x + 24.0f, from.y - (h % 3 == 0 ? 12.0f : 0.0f), 6);
+                rig.host->tick(3);
+                const std::vector<funkgui::Point> was = pieces(p.over(intake ? p.cold : p.hot, 0.6f));
+                int off = 0;
+                for (const funkgui::Point& q : was)
+                    off += std::none_of(lobe.begin(), lobe.end(), [&](const funkgui::Point& l) { return std::fabs(l.x - q.x) < 0.3f && std::fabs(l.y - q.y) < 0.3f; });
+                CHECK_MSG(was.size() > 100 && off == 0, where + ": " + std::to_string(off) + " of " + std::to_string(was.size()) + " pieces lie off the lobe that was");
+                rig.host->release();
+            }
         return 0;
     }
 }
