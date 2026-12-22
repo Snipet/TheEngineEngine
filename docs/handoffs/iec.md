@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 16:01 UTC)
+## State (22 Dec, 16:11 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -22,7 +22,9 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
 | `iec-valves-band-2.patch` (on the band; tests only) | Filed 15:10. VER-G's breaks that failed no test, held: below |
 | `iec-valves-inks.patch` (on that; tests only) | Filed 15:10. What is amber, strong and faint, by the ink, both themes: below |
-| `iec-bench-words.patch` (on the branch's tip, today's stage; also last in the stack) | Filed 15:10. The flow bench's two "D/4" words stand apart when the valves are nearly of a size; **no golden moved**. `valves.benchwords`; three breaks fail it. 255 of 255 view cases. **The whole tier 803 of 803 on `d606f5e`, the nightly cases 5 of 5** |
+| `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
+| `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
+| `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
 | **The whole stack** | On `327926c`, to the bench's words: **the whole tier 878 of 878, the nightly cases 5 of 5**. Applied again on `9a06187` with `iec-never-float` last |
 | `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten:** view cases pass, `build.lobe.free` and `build.lobe.law` pass, lint ok (670), no warning. **Whole tier and nightly cases queued** |
 | `iec-free-valve-stage.patch` (last of mine, after the short-ramp two) | **Refiled 15:10** (it replaces 37ea2fd6): stage A's fields that do nothing are out too, on the lead's word of 14:40. **Not to land alone**: in one step with S1's `s1-free-valve-stage`. On the whole stack with S1's five: 301 of 301 view cases, `build.lobe.free` and `build.lobe.law` pass. **Whole tier and nightly cases queued** |
@@ -75,6 +77,8 @@ aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.
 3654380136713b56c19825df9791f55fff680b9ff46a4f685637cfd4e5b27f3f  iec-valves-head-2.patch
 4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
+89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
+640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)

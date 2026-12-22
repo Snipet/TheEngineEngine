@@ -1,0 +1,63 @@
+From 2e9959c05a163c03d7bf383afe3d267817f07a35 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:07:25 +0000
+Subject: [PATCH] ui/views/valves: the flow bench's D/4 marks held where they
+ belong; a guard that nothing could reach is gone
+
+The reviewer's breaks that failed no test: the marks drawn at the places of their words, which step aside when two
+valves are nearly of a size, and so at a wrong lift. valves.benchwords holds each mark at a quarter of its diameter.
+The guard that kept the pair of words inside the plot's right end is dropped: at the most the fields allow, two
+valves of 70 mm, the words stand well inside it, and the case draws that pair.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesTests.cpp      | 11 ++++++++++-
+ ui/views/valves/ValvesWorkspace.cpp |  2 +-
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
+index 16971d9..cb71ad4 100644
+--- a/tests/ui/views/ValvesTests.cpp
++++ b/tests/ui/views/ValvesTests.cpp
+@@ -696,7 +696,8 @@ namespace
+         const auto packed = [](funkgui::Col c) {
+             return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+         };
+-        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.0695 } };
++        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.070 }, { 0.080, 0.070 } };   // (the last two: as far right as two valves nearly of a size go, and the fields' ends)
++        double perM = 0.0, zero = 0.0;   // the lift's axis, from the first pair's marks
+         for (const auto& [dIn, dEx] : sizes)
+         {
+             LabRig rig(1100, 700, 1.0f);
+@@ -738,6 +739,14 @@ namespace
+             const Drawn in = drawn(p.cold), ex = drawn(p.hot);
+             CHECK_MSG(in.right - in.left < 40.0f && ex.right - ex.left < 40.0f && std::fabs(in.y - ex.y) < 1.0f, at + ": not the words looked for");
+             CHECK_MSG(dIn == dEx || (dIn > dEx) == (in.left > ex.left), at + ": the words in the other order than the sizes");
++            // the marks stay at a quarter of each diameter, whatever their words do
++            if (perM == 0.0)
++            {
++                perM = static_cast<double>(in.mark - ex.mark) / (0.25 * (dIn - dEx));
++                zero = static_cast<double>(in.mark) - perM * 0.25 * dIn;
++            }
++            CHECK_MSG(std::fabs(in.mark - (zero + perM * 0.25 * dIn)) < 0.3 && std::fabs(ex.mark - (zero + perM * 0.25 * dEx)) < 0.3,
++                      at + ": marks at " + std::to_string(in.mark) + " and " + std::to_string(ex.mark));
+             if (dIn == 0.045)   // room for both: over their marks
+                 CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
+                           std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 7ba991f..52f1f60 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -1067,7 +1067,7 @@ namespace tee::ui
+             const float apart = c.textWidth("D/4", lk::kUnit) + 6.0f;
+             if (std::max(b.dIn, b.dEx) * 0.25 < lmax && std::fabs(wordIn - wordEx) < apart)
+             {
+-                const float mid = std::min(0.5f * (wordIn + wordEx), plot.right() - apart), side = b.dIn < b.dEx ? -0.5f : 0.5f;
++                const float mid = 0.5f * (wordIn + wordEx), side = b.dIn < b.dEx ? -0.5f : 0.5f;
+                 wordIn = mid + side * apart;
+                 wordEx = mid - side * apart;
+             }
+-- 
+2.43.0
+
