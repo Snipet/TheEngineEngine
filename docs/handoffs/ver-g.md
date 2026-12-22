@@ -216,8 +216,8 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 
 MEDIUM: the three in bold on the left. The code is right in all seven. The cases may follow the landing.
 
-**For every stage (READ): `textFaults` does not see a small overprint.** It trims each glyph by 1.5 px a side and wants more than 1 px of overlap left (`tests/ui/views/EngineTests.cpp:274`, `:305`), so two lines up to about 4 px into one another pass. That is why this fault was
-never caught, and why its own new case does not hold it.
+**For every stage: `textFaults` does not see a small overprint** (corrected at 16:41; I first wrote "about 4 px", reading the glyphs' quads as ink). A quad carries 7 texels of the atlas's padding a side, some 1.5 px on the 10 px type, which its trim of 1.5 px takes off; what it then
+forgives is the 1 px of overlap it allows (`tests/ui/views/EngineTests.cpp:274`, `:305`; READ). On larger type the trim is less than the padding. This fault's overprint passes it (MEASURED: my break puts it back and the case stays green).
 
 ## 10. Not shown
 
