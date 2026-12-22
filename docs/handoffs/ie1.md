@@ -94,9 +94,16 @@ host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
 end.of(*watch);
 ```
 
-## Not filed yet
+## Filed, NOT TO LAND before the simulator's cure for the stall
 
-- `ie1-page-held`: **not to land before the simulator's cure for the stall.** Its own test passes and its break fails; its whole tier runs after the nightly cases.
+| `patches/` | What | Test | sha256 |
+|---|---|---|---|
+| `ie1-page-held.patch` (over the twelve; filed 22 Dec, 15:11 UTC) | The inspector's page is not made again while a gesture is open | `build.page.held`; its break fails it | `49fd3bc6df446f35fbd0cd6a3a3f02460c4eca9641d1cb76a631ee940ef9f039` |
+
+**Whole dev tier 780 of 780**, 1047 s (Linux; `628d4d6`, exactly as filed). The count is the twelve's because `build.page.held` runs inside `ui.build`. **Not run on it:** the application's
+tree, the window tests, the nightly cases. Until the stall (fault 1 of [v-drag-defects.md](v-drag-defects.md)) is cured, this fault hides that one on the bore and the stroke.
+
+**On the tip `327926c9`:** the four, then this one, apply in order; the four's changes are the same as those tested (`git range-diff`); lint ok on the four. Not built there yet.
 
 ### Their cures, each broken once
 
