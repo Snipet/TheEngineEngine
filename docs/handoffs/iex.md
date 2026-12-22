@@ -26,6 +26,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
+| `iex-exhaust-listen.patch` (tests only; its line in `tests/ui/CMakeLists.txt` asked for, not granted yet) | the pilot's five; last | `63d4c4ffb151229873ff085a617dfc3312fb281ff6d88cca466c03112fa4192d` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -318,6 +319,25 @@ The queue applies in the lead's order, and with the three overprint patches toge
 
 - **Broken once each,** fourteen ways of this patch and four of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
 
+
+## The pipes' sizes, listened to (`iex-exhaust-listen.patch`)
+
+**The pilot writes nothing into the engine,** nor do EXHAUST and AIR: a press selects a part, no more. The pipes' and runners' sizes are written by the inspector's rows beside them. Held by `ui.build.exhauststill` (some 3 s of its own).
+
+`ui.build.exhaustnightly.listen`, 56 s: nine sizes, each moved for a second in an idling engine; five seconds against the same engine left alone. The sharpest corner, over the idle's own (the page's figures; the case's limit is 3 times, or a twentieth of the idle's loudest sample in a very smooth idle):
+
+| Dragged for a second | roadster | `first.json` |
+|---|---|---|
+| the primaries' bore, 38 to 48 mm; to 30 mm; one alone | 0.88; 1.78; 1.00 | 1.05; 1.86; 0.95 |
+| the primaries' length, 0.60 to 0.85 m | 0.92 | 1.09 |
+| the main pipe's bore, 50 to 65 mm; its length, 1.6 to 1.1 m | 0.88; 1.21 | 1.09; 1.22 |
+| the tail's bore, 45 to 60 mm | 1.51 | 4.88 (0.00058, a third of the limit there) |
+| the runners' bore, 40 to 50 mm; their length, 0.45 to 0.30 m | 1.05; 0.94 | 1.06; 1.03 |
+
+- **No drag ticks,** nor on `v12-65`, heard once. The exhaust glides its own sizes in some 0.2 s (`slots.fm`, `glide1`).
+- **A finding for the simulator's owner, not held by the case: the tail's bore changed in ONE frame ticks,** as a number typed or an undo does it: 45 to 60 mm, a corner of 0.0028 on `first.json` (23 times the idle's; the case's limit there 0.0018) and 0.0056 on the roadster (3.7 times). It comes 0.04 s after the change, as the glide sets off. The other eight sizes changed in one frame stay under the limit.
+- **Broken:** the glide taken away: the main pipe's bore and the tail's fail in both engines, the tail's by 0.12. A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
+- **Before the second simulator window** (N1's glide of the engine's own pipes). To be heard again on its tip.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 
