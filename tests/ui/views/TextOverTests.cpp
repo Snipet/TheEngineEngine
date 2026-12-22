@@ -1,9 +1,11 @@
 // tests/ui/views/TextOverTests.cpp: words that lay over one another (VER-G's list, docs/handoffs/ver-g.md, section 10: T3,
 // T9, T10, T11), read from the ink of their glyphs (tests/ui/TextInk.h) in the frame over the demo, at every size from the
-// smallest window up.
+// smallest window up. Each case asks as well that its words are there, by name: a word taken out lies over nothing.
 #include "ViewKit.h"
 
 #include "../TextInk.h"
+
+#include <set>
 
 namespace
 {
@@ -38,6 +40,22 @@ namespace
                 }
             return false;
         }
+        // The words that begin in `where`; the one that is `text`, else nullptr; how many are.
+        std::vector<tee::test::InkWord> words(const funkgui::Rect& where)
+        {
+            std::vector<tee::test::InkWord> all = tee::test::inkWords(TEE_DRAW(*host));
+            std::erase_if(all, [&](const tee::test::InkWord& w) { return !where.contains({ w.x0, w.y0 }); });
+            return all;
+        }
+        static const tee::test::InkWord* named(const std::vector<tee::test::InkWord>& all, const std::string& text)
+        {
+            const auto it = std::find_if(all.begin(), all.end(), [&](const tee::test::InkWord& w) { return w.text == text; });
+            return it == all.end() ? nullptr : &*it;
+        }
+        static long count(const std::vector<tee::test::InkWord>& all, const std::string& text)
+        {
+            return std::count_if(all.begin(), all.end(), [&](const tee::test::InkWord& w) { return w.text == text; });
+        }
         // `seen(w, h)` at every width and height a window may have, in steps, and the five sizes people have.
         template <class F>
         void sizes(F&& seen)
@@ -56,13 +74,15 @@ namespace
 
     // T9: the tachometer's unit and LIMITER, or SHIFT, on a truck's slow diesel: its scale in hundreds has the longer unit,
     // and the engine brake's lamps leave the bar the least room.
-    // Fails under: RpmBar::draw writing the word beside the lights always.
+    // Fails under: RpmBar::draw writing the word beside the lights always; leaving it out where it has no room there; LIMITER
+    // in SHIFT's ink.
     VIEW_TEST(testLimiterOver, "over.limiter")
     {
         constexpr double kRpm = 3.14159265358979323846 / 30.0;
         FrameOver f("drive");
         f.demo.doc.set(f.demo.doc.find("car.kind"), 1.0);
         f.demo.engine.set("ecu.brakeCylinders", 0.0);
+        std::set<std::uint32_t> inks[2];   // LIMITER's, SHIFT's: one each, wherever the word stands, and not the same
         for (const double red : { 1800.0, 2300.0, 3900.0, 6800.0 })
             for (const bool limiter : { true, false })
             {
@@ -71,15 +91,24 @@ namespace
                 f.demo.engine.set("engine.flags", limiter ? 1.0 : 0.0);
                 f.sizes([&](const std::string& size) {
                     const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->rpmBar().bounds());
-                    CHECK_MSG(why.empty(), size + ", redline " + std::to_string(static_cast<int>(red)) + (limiter ? ", LIMITER: " : ", SHIFT: ") + why);
+                    const std::string at = size + ", redline " + std::to_string(static_cast<int>(red)) + (limiter ? ", LIMITER: " : ", SHIFT: ");
+                    CHECK_MSG(why.empty(), at + why);
+                    const auto words = f.words(f.frame->cockpitRect());
+                    const tee::test::InkWord* word = FrameOver::named(words, limiter ? "LIMITER" : "SHIFT");
+                    CHECK_MSG(word != nullptr && FrameOver::named(words, limiter ? "SHIFT" : "LIMITER") == nullptr, at + "not said, or both");
+                    CHECK_MSG(FrameOver::named(words, red < 4000.0 ? "X100 RPM" : "X1000 RPM") != nullptr, at + "the scale has no unit");
+                    if (word != nullptr)
+                        inks[limiter ? 0 : 1].insert(word->colour);
                 });
             }
+        CHECK_MSG(inks[0].size() == 1 && inks[1].size() == 1 && inks[0] != inks[1], "LIMITER and SHIFT: one ink each, and two");
         return 0;
     }
 
     // T3: the two axles' torques of an all-wheel drive; every other layout too. And no box over another's words: the centre
     // differential's lay over the rear one's in every window from about 1340 wide.
-    // Fails under: CarWorkspace.cpp's one wording for the titles; its centre box whether or not it fits before the rear's.
+    // Fails under: CarWorkspace.cpp's one wording for the titles, the longest or the shortest; no titles; its centre box
+    // whether or not it fits before the rear's, or never, or against it; the split not said in the gearbox, or without its "*".
     VIEW_TEST(testAxlesOver, "over.axles")
     {
         FrameOver f("car");
@@ -90,15 +119,58 @@ namespace
             f.demo.doc.set(drive, d);
             f.sizes([&](const std::string& size) {
                 const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
-                CHECK_MSG(why.empty(), size + ", drive " + std::to_string(static_cast<int>(d)) + ": " + why);
+                const std::string at = size + ", drive " + std::to_string(static_cast<int>(d)) + ": ";
+                CHECK_MSG(why.empty(), at + why);
+                const auto words = f.words(f.frame->stageRect());
+                if (d != 2.0)
+                {
+                    CHECK_MSG(FrameOver::named(words, d == 1.0 ? "FRONT AXLE TORQUE" : "REAR AXLE TORQUE") != nullptr, at + "its axle's title");
+                    return;
+                }
+                const tee::test::InkWord *front = nullptr, *rear = nullptr;
+                for (const char* const w : { "FRONT AXLE TORQUE", "FRONT TORQUE", "TORQUE" })
+                    front = front == nullptr ? FrameOver::named(words, w) : front;
+                for (const tee::test::InkWord& w : words)
+                    if (front != nullptr && &w != front && std::fabs(w.baseline - front->baseline) < 1.0f
+                        && (w.text == "REAR AXLE TORQUE" || w.text == "REAR TORQUE" || w.text == "TORQUE"))
+                        rear = &w;
+                CHECK_MSG(front != nullptr && rear != nullptr, at + "the two axles' titles");
+                if (front == nullptr || rear == nullptr)
+                    return;
+                // The longest pair is 108 and 102 px wide, 12 between: there wherever it has that room, a shorter one only where not.
+                const float room = rear->x1 - front->x0;
+                const bool longest = front->text == "FRONT AXLE TORQUE" && rear->text == "REAR AXLE TORQUE";
+                CHECK_MSG(longest || room < 226.0f, at + "a short title with room for the long one: " + std::to_string(room));
+                CHECK_MSG(FrameOver::named(words, "40* % FRONT") != nullptr || FrameOver::named(words, "40*% FRONT") != nullptr, at + "the centre's split");
+                CHECK_MSG(FrameOver::named(words, "REAR") != nullptr, at + "the rear differential's name");
             });
         }
+        // The centre differential's own box, on a stage wide enough: whole, and a gap clear of the rear's (104 px wide each).
+        f.demo.doc.set(drive, 2.0);
+        int own = 0;
+        for (int w = 2000; w <= 2800; w += 10)
+        {
+            f.host->resize(w, 1000);
+            f.host->tick(20);
+            const auto words = f.words(f.frame->stageRect());
+            const tee::test::InkWord* centre = FrameOver::named(words, "CENTRE");
+            if (centre == nullptr)
+                continue;
+            ++own;
+            float apart = 0.0f;
+            for (const tee::test::InkWord& r : words)
+                if (r.text == "REAR" && std::fabs(r.baseline - centre->baseline) < 1.0f)
+                    apart = 0.5f * (r.x0 + r.x1 - centre->x0 - centre->x1);
+            CHECK_MSG(apart >= 104.0f + 15.0f, std::to_string(w) + " wide: the centre's box and the rear's are " + std::to_string(apart) + " px apart, middle to middle");
+        }
+        CHECK_MSG(own >= 20, "the centre differential has a box of its own at " + std::to_string(own) + " widths of 81");
         return 0;
     }
 
     // T10: the tunnel's two walls, and the street's two facades, from every camera (the farther it stands, the nearer the
     // walls are on the plan), and the garage's name.
-    // Fails under: ListenWorkspace::drawPlace writing the walls' words inside always; the garage's in its upper corner always.
+    // Fails under: ListenWorkspace::drawPlace writing the walls' words inside always, or leaving them out outside; the garage's
+    // in its upper corner always, or in the lower one always.
     VIEW_TEST(testWallsOver, "over.walls")
     {
         for (const char* place : { "TUNNEL", "STREET", "GARAGE" })
@@ -110,7 +182,22 @@ namespace
                 CHECK_MSG(f.press(camera), camera);
                 f.sizes([&](const std::string& size) {
                     const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
-                    CHECK_MSG(why.empty(), size + ", " + place + ", " + camera + ": " + why);
+                    const std::string at = size + ", " + place + ", " + camera + ": ";
+                    CHECK_MSG(why.empty(), at + why);
+                    const auto words = f.words(f.frame->stageRect());
+                    const std::string name = place, eye = camera;
+                    if (name == "TUNNEL")
+                        CHECK_MSG(FrameOver::count(words, "TUNNEL WALL") == 2, at + "a wall without its word");
+                    else if (name == "STREET")
+                        CHECK_MSG(FrameOver::count(words, "FACADE") >= 1, at + "no facade has its word");
+                    else
+                    {
+                        const tee::test::InkWord *garage = FrameOver::named(words, "GARAGE 6 X 7 M"), *front = FrameOver::named(words, "FRONT");
+                        CHECK_MSG(garage != nullptr && front != nullptr, at + "the garage's name, or the car's FRONT");
+                        // (the car stands low in the garage as these see it: FRONT is not in the upper corner)
+                        if (garage != nullptr && front != nullptr && (eye == "SIDE" || eye == "ENGINE BAY" || eye == "DRIVER" || eye == "FREE"))
+                            CHECK_MSG(garage->y0 < front->y0, at + "the garage's name is not in its upper corner");
+                    }
                 });
             }
         }
@@ -119,7 +206,7 @@ namespace
 
     // T11: the pressure plot's PEAK and the valves' events, in the small half of a stage of three plots (PRESSURE chosen last)
     // and as SCOPE opens, at several moments of the demo's script (the peak moves with the load).
-    // Fails under: PEAK written beside its point whatever stands there.
+    // Fails under: PEAK written beside its point whatever stands there, or left out when the first place is taken.
     VIEW_TEST(testPeakOver, "over.peak")
     {
         for (const char* first : { "", "P-V", "WAVE" })
@@ -132,7 +219,9 @@ namespace
                 f.demo.engine.advance(0.0);
                 f.sizes([&](const std::string& size) {
                     const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
-                    CHECK_MSG(why.empty(), size + ", " + first + " at " + std::to_string(t).substr(0, 3) + ": " + why);
+                    const std::string at = size + ", " + first + " at " + std::to_string(t).substr(0, 3) + ": ";
+                    CHECK_MSG(why.empty(), at + why);
+                    CHECK_MSG(FrameOver::named(f.words(f.frame->stageRect()), "PEAK") != nullptr, at + "the peak has no word");
                 });
             }
         }

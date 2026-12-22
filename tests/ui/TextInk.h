@@ -5,7 +5,8 @@
 //   A word: glyphs drawn one after another on one baseline, of one size and one colour, each to the right of the last by
 //     less than 2.6 times the size: "FLOATS AT" is one, a value and its unit are two.
 //   Over: glyphs of two words share more than one texel of each (the antialiased edge: 0.4 px on 10 px type), in both
-//     directions at once.
+//     directions at once. Two letters of one word too: two texts of one style drawn one after the other, the second over the
+//     end of the first, read as one word (VER-E's find).
 //   Covered: something opaque drawn between the two hides the shared place (a card, a help bubble). Not a fault to a reader
 //     of the frame, unless what is hidden should have been seen: ask with `covered` to have those too.
 // Text all but clear (alpha under 40) and the chat's own face (PrimList's text runs) are not looked at.
@@ -145,7 +146,7 @@ namespace tee::test
         };
         std::vector<InkOver> out;
         for (std::size_t i = 0; i < words.size(); ++i)
-            for (std::size_t j = i + 1; j < words.size(); ++j)
+            for (std::size_t j = i; j < words.size(); ++j)
             {
                 const InkWord &a = words[i], &b = words[j];
                 if (std::min(a.x1, b.x1) <= std::max(a.x0, b.x0) || std::min(a.y1, b.y1) <= std::max(a.y0, b.y0))
@@ -154,6 +155,8 @@ namespace tee::test
                 for (const Ink& g : a.ink)
                     for (const Ink& k : b.ink)
                     {
+                        if (k.at <= g.at)
+                            continue;   // (each two once; in one word, the later letter over the earlier)
                         const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1);
                         const float edge = g.texel + k.texel, deep = std::min(x1 - x0, y1 - y0);
                         if (deep <= edge || (!covered && hidden(g, k, x0, y0, x1, y1)))
