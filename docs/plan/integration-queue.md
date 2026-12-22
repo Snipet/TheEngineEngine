@@ -3093,6 +3093,44 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:51 UTC (the lead, by `date -u`). P's SEVEN AND THE PAGE ARE ON THE BRANCH: tip 76ce2081 (11:50), one `[soak]`
+line. B's `b-absorb-name-notes` has the next word when P's Linux and Windows jobs have started; then C's
+`PeakPlace.h` commit and, if C's read is GO, H2's undo guard. Nobody else pushes code. `main` = 8ea7ca74.**
+
+- **P's push, read back by the lead:** `b05169d1..76ce2081`: aedae5c1, 4b2819f5, 02c2bf34, ff0778aa, 5acb4744,
+  bd7b0d1e, 5b5908da (`[soak]` alone on its last line), and 76ce2081, `docs/manual/validation.md` made again ("Run
+  at commit `5b5908da`"; "31 archetypes, 878 targets, 108 missed", P's words, the same 108 rows as its rehearsal).
+  `content` d294b9bd, `host` 0ead4774, `scripts` 08f0ed66: the lead's rehearsed trees; `tests` 3fda6fee. **The only
+  difference outside documents between the pushed tip and the lead's rehearsed whole stack (767 of 767 on the
+  baked tip) is B's one test file.** P's local copies of C's four had the same patch-ids as C's commits.
+- **CI.** B's a418911a: Linux 760 and Windows 750 green (the steward's reads); its macOS job replaced by C's.
+  C's 68d34b28 (run 51045308897): macOS in progress since 11:43:36, Linux since 11:45:06, Windows since 11:49:49;
+  C's own tier on that tip: 760 of 760. P's 76ce2081 (run 51050198741): waiting behind C's on each platform.
+  **One long run for the window:** each `[soak]` push replaces the one waiting; the newest tip is soaked when
+  the scheduled run (51034450396) lets the group go, about 12:40.
+- **`main`'s own run 51049067851** (8ea7ca74): Linux and Windows in progress since 11:45; macOS waits for a runner.
+- **A second reviewer is started: VER-F** (`session_01LFAGgSRpGn3X1Hm2P3zuPB`, 11:50): the exhaust's three
+  patches, ENGINE's stage, the head from below, M3's and W's. VER-E keeps the binding, the shared handle and the
+  cams. **VER** (the simulator's reviewer) reads N1's `n1-geometry-in-place-029.patch` (e0a7d0d8…; on G's
+  item-17 stack: sim 762afb2d, tests 31e1e316; N1's words: the 306 hashes unmoved, six fast and two nightly
+  cases passing, one signature line extended in `EngineTest.cpp:775`).
+- **IE-X's three patches** (its words): `iex-silencer-by-hand` (today's stage; 761 of 761; no golden moved);
+  `iex-custom-engine` (today's stage: the v16 showed eight primaries and "V8 crossplane, 8 into 2", now sixteen;
+  28 builds corrected: **an intended change to what a person sees**); `iex-pilot-to-scale` (behind `--pilot
+  exhaust`; ten new goldens; 5,342 pipes on the 300 builds within 0.2 % of the running simulator but the
+  collectors' pipes on the 12 builds with the older boost model). Two more faults of today's stage, not mended:
+  behind turbines the simulator puts every crossover after the main pipes whatever `crossAt` says
+  (`slots.fm:543`) and the stage draws it at the head; the fixture x025 gets a two-stroke's pipe.
+- **Ruled since the last entry.** A press that a handle took opens no card (IE-C ran the application with
+  `--pilot valves`: the frame's card lay over the other lobe; IE-1 adds the one question to the workspace; a
+  workspace that does not answer keeps today's behaviour). **F6 and the case of 17 Dec**
+  (`WindowStateTest.cpp:446`, "F2..F10, F12 and Insert ... are inert"): the lead read the case; F6 leaves its
+  list by the F6 commit itself, and `frame.f6` keeps what the case proved for it (the build's hash and dirty mark
+  unchanged; nothing asked of the host). Two tops are said "6200 or 5160 rpm", one form everywhere (W). The
+  `--pilot` help line gains each pilot's name in its own patch, in the order the pilots land (VALVES, ENGINE,
+  EXHAUST). C and H2 settle whether `canUndo()` and `canRedo()` go false under an open gesture (C's view) or
+  stay (H2's patch): C owns `host/` and rules it with who reads them.
+
 **22 Dec, 11:45 UTC (the lead, by `date -u`). `main` = 8ea7ca74: THE SIMULATOR WINDOW AND ITS BAKE ARE ON `main`
 (moved 11:44:53, a fast-forward from 1dbaddde, never forced). The host window goes on: C's four are on the branch
 (68d34b28); P has the next word when C's Linux and Windows jobs have started. Nobody else pushes code.**
