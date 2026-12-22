@@ -74,20 +74,20 @@ namespace
             InkRig rig(theme);
             const double in1mm = rig.demo.doc.get(rig.demo.doc.find("valve.inDur1mm")), ex1mm = rig.demo.doc.get(rig.demo.doc.find("valve.exDur1mm"));
             CHECK_MSG(rig.amber() == 0 && tee::ui::valvesWarnings(*rig.ws).empty(), in + std::to_string(rig.amber()) + " amber letters on a calm build");
-            // one line, every letter of it
+            // one line, every letter of it; and the springs' panel: the margin to float, three figures, within 500 rpm of it
             rig.say("valve.floatSpeedEx", 5350.0);
             std::vector<std::string> w = tee::ui::valvesWarnings(*rig.ws);
-            CHECK_MSG(w.size() == 1 && rig.amber() == letters(w[0]), in + std::to_string(rig.amber()) + " amber letters");
+            CHECK_MSG(w.size() == 1 && rig.amber() == letters(w[0]) + 3, in + std::to_string(rig.amber()) + " amber letters");
             // more than fit: the first and the count of the rest
             rig.set("valve.inDur1mm", 200.0);
             rig.set("valve.exDur1mm", 200.0);
             w = tee::ui::valvesWarnings(*rig.ws);
-            CHECK_MSG(w.size() == 3 && rig.amber() == letters(w[0]) + letters("+2 MORE"), in + std::to_string(rig.amber()) + " amber letters of " + std::to_string(w.size()) + " lines");
+            CHECK_MSG(w.size() == 3 && rig.amber() == letters(w[0]) + letters("+2 MORE") + 3, in + std::to_string(rig.amber()) + " amber letters of " + std::to_string(w.size()) + " lines");
             rig.set("valve.inDur1mm", in1mm);
             rig.set("valve.exDur1mm", ex1mm);
             rig.say("valve.floatSpeedEx", 9000.0);
             CHECK(rig.amber() == 0);
-            // the springs' panel: the margin to float is amber within 500 rpm of it, and the page's line with it
+            // the same of the intake's
             rig.say("valve.floatSpeed", 5350.0);
             w = tee::ui::valvesWarnings(*rig.ws);
             CHECK_MSG(w.size() == 1 && rig.amber() == letters(w[0]) + 3, in + std::to_string(rig.amber()) + " amber letters near float");

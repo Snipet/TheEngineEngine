@@ -4,6 +4,7 @@
 //
 //   valves.free.page   the panel's pages offer none of those, on either valve, say why in a line and answer a search for
 //                      them, and offer them again for a cam; a page made again when a valve's actuation changes
+//   valves.free.float  the speed the other kind floats at; never, and why, with both free
 //   valves.free.search in the frame, a search for one of them answers with the reason
 #include "ViewKit.h"
 
@@ -11,13 +12,20 @@
 #include "app/ViewWorkspace.h"
 
 #include "views/valves/ValvesDemo.h"
+#include "views/valves/ValvesModel.h"
 #include "views/valves/ValvesWorkspace.h"
 
 #include <algorithm>
 
+namespace tee::test::u2
+{
+    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
+}
+
 namespace
 {
     using namespace tee::test::views;
+    namespace vv = tee::ui::valves;
 
     VIEW_TEST(testValvesFreePage, "valves.free.page")
     {
@@ -60,6 +68,7 @@ namespace
                 CHECK_MSG((page("valve.intake").find("A free valve has its events, not a lobe") != std::string::npos) == freeIn, std::to_string(free));
                 CHECK_MSG((page("valve.phasers").find("result \"\" \"Both valves are free") != std::string::npos) == (freeIn && freeEx), page("valve.phasers"));
                 CHECK(page("valve.intake").find("color=yellow") == std::string::npos);
+                CHECK((page("valve.intake").find("crank") != std::string::npos) == freeIn);   // the flanks' unit, in words
                 // a free valve's own events are on its page
                 CHECK_MSG((page("valve.intake").find(" valve.freeInOpen ") != std::string::npos) == freeIn, std::to_string(free));
                 // what still works stays: the actuation, to go back, and the lift
@@ -109,6 +118,42 @@ namespace
         }
         CHECK_MSG(answer("stage speed").find("no second cam") != std::string::npos, answer("stage speed"));
         frame.inspectorRows()->rows().setFilter("");
+        return 0;
+    }
+
+    // Float with free valves: one has no cam to leave, so the simulator says 0 of it and the other kind's speed is what the
+    // springs' panel shows; both free, never, and why.
+    VIEW_TEST(testValvesFreeFloat, "valves.free.float")
+    {
+        StageRig rig(tee::ui::makeValvesPilotWorkspace, FrameSize::large, 1.0f);
+        rig.demo.doc.set(rig.demo.doc.find("valve.inCentre"), 125.0);
+        const auto say = [&](double in, double ex) {
+            rig.demo.engine.set("valve.floatSpeed", in * vv::kPi / 30.0);
+            rig.demo.engine.set("valve.floatSpeedEx", ex * vv::kPi / 30.0);
+            rig.demo.ctx.live.reset();
+            rig.host->tick(5);
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
+            CHECK_MSG(why.empty(), std::to_string(in) + ", " + std::to_string(ex) + ": " + why);
+            return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
+        };
+        // the one that floats first is the one shown
+        const auto exhaust = say(9000.0, 8000.0);
+        CHECK(say(9500.0, 8000.0) == exhaust);          // the intake's is not
+        CHECK(say(0.0, 8000.0) == exhaust);             // nor a free intake's
+        CHECK(say(9000.0, 8100.0) != exhaust);
+        const auto intake = say(8000.0, 9000.0);
+        CHECK(intake != exhaust);                       // it says which
+        CHECK(say(8000.0, 0.0) == intake && say(8000.0, 9500.0) == intake);
+        // none of them: never, for the reason there is
+        for (const char* p : { "valve.inKind", "valve.exKind" })
+            rig.demo.doc.set(rig.demo.doc.find(p), 1.0);
+        const auto free = say(0.0, 0.0);
+        rig.demo.doc.set(rig.demo.doc.find("valve.springRate"), 0.0);
+        CHECK(say(0.0, 0.0) == free);                   // (both free is the reason, a spring or none)
+        for (const char* p : { "valve.inKind", "valve.exKind" })
+            rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
+        CHECK(say(0.0, 0.0) != free);
+        CHECK(tee::ui::valvesWarnings(*rig.ws).empty());
         return 0;
     }
 }

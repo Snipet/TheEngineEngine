@@ -238,7 +238,7 @@ namespace tee::ui
                                           : sec("FREE EXHAUST", { VF::exKind, VF::freeExOpen, VF::freeExClose, VF::freeFlank, VF::exLift,
                                                                   VF::exDurSeat, VF::exDur1mm, VF::exCentre, VF::exFat }, own);
                 s.after.push_back(pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
-                                               "stage, are kept in the build and do nothing."));
+                                               "stage, are kept in the build and do nothing. Its flanks are in crank degrees, not a time."));
                 return s;
             };
             const pages::Section inA = partOf(true), exA = partOf(false);
@@ -1633,6 +1633,8 @@ namespace tee::ui
         // Why the valves never float (sim/valvetrain/float.fm, speedFor); "" when the build does not say.
         const char* neverWords() const
         {
+            if (valves::fieldValue(ctx_.doc, VF::inKind) >= 0.5 && valves::fieldValue(ctx_.doc, VF::exKind) >= 0.5)
+                return "FREE VALVES: NO CAM TO LEAVE";
             if (fieldValue(ctx_.doc, VF::train) >= 3.5)
                 return "AIR SPRINGS: NO FLOAT";
             const double rate = fieldValue(ctx_.doc, VF::springRate);
@@ -1655,13 +1657,16 @@ namespace tee::ui
             const Rect in = content(live_);
             const Units& u = ctx_.units;
             // valve float: the speed it would float at, and how far below it the engine is
-            const double fl = ctx_.live.get(kTelFloat), w = ctx_.live.get(en::kTelSpeed);
+            // (of the two kinds the one that floats first; one at 0 never does: a free valve has no cam to leave)
+            const double flIn = ctx_.live.get(kTelFloat), flEx = ctx_.live.get(kTelFloatEx), w = ctx_.live.get(en::kTelSpeed);
+            const bool byExhaust = std::isfinite(flEx) && flEx > 0.0 && !(flIn > 0.0 && flIn <= flEx);
+            const double fl = byExhaust ? flEx : flIn;
             // (0 from the simulator: they never float, and there is no margin to it. The words take the margin's place)
             const bool floating = ctx_.live.get(kTelFloating) >= 0.5;
             const bool never = !floating && (std::isfinite(fl) ? fl <= 0.0 : *neverWords() != 0);
             const double margin = std::isfinite(fl) && std::isfinite(w) && !never ? fl - w : en::kNaN;
             const bool near = floating || (std::isfinite(margin) && margin < 500.0 * stage::kPi / 30.0);
-            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
+            const float wa = stage::readout(c, p, in.x, in.y, byExhaust ? "EXHAUST FLOATS AT" : "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
                                          never ? "" : u.unit(Quantity::rotation).name, lk::kNumberS);
             const float xMargin = in.x + std::max(96.0f, wa + 24.0f);
             if (never)
