@@ -18,7 +18,7 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 - **Nightly cases that open or drive ENGINE, 5 of 5:** `shell.workspace.engine`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`.
 - **After that tier, tests only:** one check added to `engine.edit.drag` (a break had slipped through). ENGINE's 26 cases then pass, and the application's two runs below were made after it.
 - **What it stood on:** IE-1's seven (`a1ce298b` and `527815e7` for the two refiled last), IE-2's four (`5132f1ad`), `iec-valves-corners` (since landed), IE-C's pilot `d8512991` and band `5b931fbe`.
-- **Since then** the exhaust's three, two host commits and a new `iec-valves-band` (`cf63fdb1`) have come. Mine applies over them all (`git am`, 13:47); that tree is **not built**.
+- **Since then** the exhaust's three, two host commits and a new `iec-valves-band` (`cf63fdb1`) have come. Mine applies over them all (`git am`, tried just before this filing); that tree is **not built**.
 - **Compiled by the dev tree** (the lead's rule of 12:42): every file it changes, `app/Options.cpp` among them (read in its `compile_commands.json`).
 
 **Not run:** macOS, Windows, a real window, a person's hand.
