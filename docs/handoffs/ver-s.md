@@ -225,7 +225,11 @@ macOS and Windows; the release preset; the other nightly cases; the CPU cost; a 
 
 ---
 
-# P's `p-free-rev-measure.patch` (3d10a6fb): GO
+# P's `p-free-rev-measure.patch`: GO, refiled as 9a0588a9 (19:35 UTC)
+
+**The refile, MEASURED:** the first commit is the same to the byte as in 3d10a6fb, which the rest of this section measured; the second changes the pickup's note alone, in the generator and in its file. The
+generator's check passes. The note's new claim holds here on the shipped simulator: the key let go at 1.8 and 1.9 s gives -53.1 dB, at 2.0 (the scenario's), 2.1 and 2.2 gives -42.7. "Old and new" is only
+half mine: I have no stack to run. **LOW, READ, no reason to hold it:** the note says "a nearly stopped compressor"; N2 has it at 2426 rad/s, some 85 m/s at the tip: slow, not stopped.
 
 *22 Dec, 19:22 UTC. Validation targets only: `content/validation/archetypes/`, two commits on 9d437fba. Nothing under `sim/`, `host/` or `tools/`.*
 
@@ -245,4 +249,4 @@ macOS and Windows; the release preset; the other nightly cases; the CPU cost; a 
 - **The window, MEASURED:** all 31 use the one scenario, `p-free-rev.json`, and the pedal is floored from 5.15 to 9 s in it. Every engine is on its limiter for most of it. The slow ones climb first: the kei
   is at 3498 rpm at 6 s, 7446 at 7 and 7952 at 8. Leaving out the first half second moves the level by 0.46 dB at most (the unequal boxer; P says within 0.4).
 - **NOT MEASURED: anything on the next window's stack.** 6fcebfc0 is not in the repository I can reach, so -38.19 dB for the diesel 2.0 and -53.07 dB (a MISS) for the pickup's idle are P's alone.
-- **LOW, READ: the note calls it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation. Worth a word when N2's mend lands; no reason to hold this.
+- **LOW, READ, mended in the refile: the first note called it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation.
