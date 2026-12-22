@@ -711,7 +711,7 @@ namespace tee::ui
             const Point front = toPx(0.0, s.length);
             taken.push_back({ front.x - 24.0f, front.y - 17.0f, 48.0f, 14.0f });
         }
-        // Rings of distance round the listener, numbered at their tops where the number has room.
+        // Rings of distance round the listener, numbered at their tops; at the foot where another word stands at the top.
         for (const double d : { 1.0, 2.0, 5.0, 10.0, 20.0, 30.0 })
         {
             const float r = static_cast<float>(d * scale_);
@@ -719,12 +719,14 @@ namespace tee::ui
                 continue;
             c.arcDotted(l, r, 0.0f, 6.2831853f, 6.0f, 1.5f, p.dim);
             const std::string t = fmt("%.0f", d) + " m";
-            const Rect tr{ l.x + 2.0f, l.y - r - 14.0f, c.textWidth(t.c_str(), look::kUnit) + 4.0f, 13.0f };
-            if (free(tr))
-            {
-                taken.push_back(tr);
-                c.text(t.c_str(), tr.x + 1.0f, tr.y, look::kUnit, p.label);
-            }
+            const float w = c.textWidth(t.c_str(), look::kUnit) + 4.0f;
+            for (const float y : { l.y - r - 14.0f, l.y + r + 2.0f })
+                if (const Rect tr{ l.x + 2.0f, y, w, 13.0f }; free(tr))
+                {
+                    taken.push_back(tr);
+                    c.text(t.c_str(), tr.x + 1.0f, tr.y, look::kUnit, p.label);
+                    break;
+                }
         }
         // Sources at one place (within 15 cm) share a label: their names joined, the loudest's level.
         std::array<bool, kSources> done{};

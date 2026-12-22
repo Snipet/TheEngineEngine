@@ -158,4 +158,32 @@ namespace
             }
         return 0;
     }
+
+    // Nothing gives way for a place's words (T10): in the TUNNEL from the TRACKSIDE at 1280x800 the right wall's word stands at
+    // the top of the 2 m ring, the only one whose number is on the plan there, and "2 m" goes to the ring's foot. Every other
+    // word of the HALL's plan is in the tunnel's too, but the room's own.
+    // Fails under: ListenWorkspace::drawPlan numbering the rings at their tops alone ("2 m" gone, and no ring says what it is).
+    VIEW_TEST(testRingKept, "over.walls.ring")
+    {
+        const auto words = [](const char* place) {
+            FrameOver f("listen");
+            CHECK(f.press(place) && f.press("TRACKSIDE"));
+            f.host->resize(1280, 800);
+            f.host->tick(60);
+            std::vector<std::string> all;
+            for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(*f.host)))
+                if (f.frame->stageRect().contains({ w.x0, w.y0 }))
+                    all.push_back(w.text);
+            std::sort(all.begin(), all.end());
+            return all;
+        };
+        const std::vector<std::string> open = words("HALL"), tunnel = words("TUNNEL");
+        CHECK(std::find(open.begin(), open.end(), "2 m") != open.end());
+        std::string gone;
+        for (const std::string& w : open)
+            if (w != "HALL: THE REFERENCE'S ROOM" && std::find(tunnel.begin(), tunnel.end(), w) == tunnel.end())
+                gone += w + "; ";
+        CHECK_MSG(gone.empty(), "in the HALL and not in the TUNNEL: " + gone);
+        return 0;
+    }
 }
