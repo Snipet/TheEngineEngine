@@ -106,7 +106,7 @@ host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
 end.of(*watch);
 ```
 
-## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, not landed
+## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, landed 18:32 (`a561c6a7`, `630723a0..a561c6a7`)
 
 `ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. **Whole dev tier 845 of 845**, 1014 s (Linux; `f51aeaf`, exactly as filed; no warning; lint ok). Not run: the application's tree, the nightly cases.
 
@@ -147,7 +147,10 @@ and by M3 (READ: [h2.md](h2.md), 5b; its cure is filed as `h2-load-waits-2` and 
 
 Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `ie1-frame-cases-2` each apply over it. `iex-engine-named` does not, and did not apply on the tip without it either.
 
-## Two more over `ie1-overprints`, filed 22 Dec, 18:19 UTC, not landed; their whole tier is running
+## Two more over `ie1-overprints`, filed 22 Dec, 18:19 UTC, not landed
+
+**The three together (Linux, `31d37d7`, exactly as filed): whole dev tier 866 of 866**, 1031 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16** (`shell.workspace.tune` among them). No warning, lint ok.
+At 18:50 UTC all three and the check applied in order on the tip, over IE-2's seven and IE-C's two; **not built there.**
 
 | In this order | What | Case; its break | sha256 |
 |---|---|---|---|
@@ -182,6 +185,8 @@ printed a build's warnings; the filed one was built, and run as the quick case a
 | **new** | **TUNE** | **LIMITER over "spark cut at 7000 rpm"**, `inline-five-turbo-rally` at full throttle on its limiter | 0.79 px | 1440x900 |
 
 The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: the lamp's words when on are chosen to fit, but not this longest one. Mended since in `ie1-tune-lamp`.
+
+**Its second run, as filed now (`7f1b879`), whole: 473 s, the same 306 builds and 36,155 frames.** TUNE's row is gone; the ten others are as above, and nothing is new.
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
