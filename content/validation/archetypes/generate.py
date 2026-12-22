@@ -24,6 +24,7 @@ SC = "validation/scenarios/"
 BASIS = {
     "Starts cold": "judgement", "Starts hot": "judgement", "Hot idle": "judgement",
     "Sound: a free rev is loud enough": "judgement", "Sound: the idle is audible": "judgement",
+    "Sound: the limiter a guard on a floored free rev": "judgement",
     "Peak power": "recalled", "Speed at peak power": "recalled", "Peak torque": "recalled",
     "Speed at peak torque": "recalled",
     "Warm idle": "recalled", "Idle steadiness": "judgement", "Idle low point": "judgement",
@@ -283,13 +284,29 @@ def targets(slug, b):
         source="02-contracts.md, section 1: what process writes is within +-1")
     # ---- the sound's level: floors beside the cap (the lead, 20:11: with L's listener on, a first launch played 23 to
     # 30 dB under the reference mix, near silent, and no row caught it) --------------------------------------------
-    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.2, 1],
-        source="the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under "
-               "0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)")
+    # the level checks as guards from L's table of 29 Nov (a810e825 and 1ece2054, hand edits of the files, put back
+    # here on 22 Dec: the files are the truth)
+    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.08, 1],
+        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
+               "under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) "
+               "under true levels with one fixed staging and the owner's choice B; it guards against level lost by "
+               "accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of "
+               "full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, "
+               "then while the limiter held the loud ones down")
+    add(name="Sound: the limiter a guard on a floored free rev", scenario=SC + "p-free-rev.json", tel="sound.limiter",
+        measure="mean", during=[5, 9], range=[-13.5, 0], unit="dB",
+        source="the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a "
+               "ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in "
+               "L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which "
+               "also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the "
+               "median: the validator has no median (the lead, 29 Nov 16:32)")
     add(name="Sound: the idle is audible", scenario=SC + "p-idle-warm.json", audio="rms", during=[8, 14],
-        range=[-40, 0], unit="dB",
-        source="the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full "
-               "scale (judgement: a quiet room's background against a full-scale peak)")
+        range=[-46, 0], unit="dB",
+        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
+               "under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) "
+               "under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by "
+               "accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn "
+               "for levels (the lead, 29 Nov)")
     gov = s["ecu"].get("governor") == "Electronic"
     if gov:
         # a governed diesel: its limit is the governor's high idle (rated x 1.06), read absolutely: tel.engine.redline
