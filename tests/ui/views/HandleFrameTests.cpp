@@ -136,6 +136,27 @@ namespace
         return 0;
     }
 
+    // Escape always reaches the handle in a drag, a Tab pressed before it too (the board would move the focus off it).
+    VIEW_TEST(testHandleTabInDrag, "handle.frame.tab")
+    {
+        FrameRig r;
+        const double was = r.value();
+        const int steps = r.demo.doc.steps();
+        for (const char* tab : { "tab", "shift+tab" })
+        {
+            r.host->press(grip.x, grip.y);
+            r.host->moveTo(grip.x + 10.0f, grip.y);
+            CHECK(r.value() != was);
+            PRESS_KEYS(*r.host, tab);
+            CHECK(set->held() == 0 && !r.frame->keysToText());
+            PRESS_KEYS(*r.host, "escape");
+            CHECK_MSG(r.value() == was, std::string("Escape did not take the drag back after ") + tab);
+            r.host->release();
+            CHECK(!r.open() && !set->typing() && r.demo.doc.steps() == steps);
+        }
+        return 0;
+    }
+
     // Within the half second another control is taken: two steps, each its own; and Escape takes back the drag alone.
     VIEW_TEST(testHandleBurstApart, "handle.frame.apart")
     {
