@@ -352,7 +352,8 @@ def targets(slug, b):
                "modern truck diesel 20 to 25: %s, ch. 2)" % (src, tlo * k, thi * k, HEYWOOD))
     add(name="Speed at peak torque", dyno=dyno, measure="speedAtMaxTorque",
         range=[round(trlo * RPM, 1), round(trhi * RPM, 1)], unit="rad/s",
-        source="%s: %d to %d rpm (a turbocharged engine's plateau: its whole span)" % (src, trlo, trhi))
+        source="%s: %d to %d rpm%s" % (src, trlo, trhi,
+                                        " (a turbocharged engine's plateau: its whole span)" if boosted else ""))
 
     # ---- idle -------------------------------------------------------------------------------------------------
     add(name="Warm idle", scenario=SC + "p-idle-warm.json", tel="engine.speed", measure="mean", during=[8, 14],

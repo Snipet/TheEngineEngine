@@ -228,7 +228,7 @@
         733.0
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures, looked up): 6496 cc: 5500 to 7000 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/Ferrari_F140_engine (F12 544 kW at 8250, 690 N m at 6000; 812 588 kW at 8500, 718 N m at 6750); en.wikipedia.org/wiki/Lamborghini_Aventador (515-566 kW, 690-720 N m at 5500-6750); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures, looked up): 6496 cc: 5500 to 7000 rpm; looked up: en.wikipedia.org/wiki/Ferrari_F140_engine (F12 544 kW at 8250, 690 N m at 6000; 812 588 kW at 8500, 718 N m at 6750); en.wikipedia.org/wiki/Lamborghini_Aventador (515-566 kW, 690-720 N m at 5500-6750); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

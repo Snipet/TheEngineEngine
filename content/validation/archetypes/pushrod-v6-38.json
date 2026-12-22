@@ -228,7 +228,7 @@
         439.8
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 3800 to 4200 rpm (a turbocharged engine's plateau: its whole span); looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 3800 to 4200 rpm; looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

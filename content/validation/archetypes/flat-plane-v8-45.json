@@ -228,7 +228,7 @@
         680.7
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (the maker's figures, firm): 4497 cc: 5500 to 6500 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/Ferrari_458 (419 kW at 9000, 540 N m at 6000); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (the maker's figures, firm): 4497 cc: 5500 to 6500 rpm; looked up: en.wikipedia.org/wiki/Ferrari_458 (419 kW at 9000, 540 N m at 6000); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {
