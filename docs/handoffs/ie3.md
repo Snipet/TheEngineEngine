@@ -3,11 +3,12 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 17:05 UTC)
+## State (22 Dec, 17:41 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
+| `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. The 398 quick `ui.` cases pass, lint ok (663 sources); **its whole tier is running, no count** |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 | `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
@@ -178,6 +179,28 @@ The section drew every engine's valves at 0.40 and 0.34 of the bore. Both stages
 | The stage draws the plug on the axis; its spark there (two breaks) | EW 984; 993, 994 | the eleven goldens; `drawn` |
 
 Compiled by the dev tree: every file it changes. Linux only; nobody but me has looked at its picture.
+
+## No text over text (`ie3-engine-overprints.patch`, today's stage)
+
+VER-G's five ([ver-g.md](ver-g.md), section 10), each seen here in a picture before and after. **No golden moves.** T1 is older than `ie3-derived-redline`: VER-G measured it on the code before; it is the third column at 1920 wide.
+
+| | Mended by |
+|---|---|
+| T1 the piston speed's words over the next figure's | each figure's words are the longest of its wordings that its column holds: "at 6800 rpm (redline)" for "2 S N, at 6800 rpm (redline)" |
+| T7, T8 the banks' names and degrees | rows too close are parted; where the panel has no room for that, a line each: "A -52.5" |
+| T6 "1" over "2" on the pins | they are two throws at one place along the crank, each with its own pin: their circles lay over one another too. Side by side now, about that place |
+| T12 INTAKE over EXHAUST | above a bore narrower than the two, each from the middle out |
+
+A row is parted by one rule, moved as little as parts it, and left to the bit when nothing in it meets. `ui.build.engine.text` looks at every shipped build's engine (155 different ones in 306 files) at five window sizes, at each tab, metric and
+imperial: no glyph shares more than a texel with another, by VER-G's rule and within a word too. It also checks that nothing was left out to make room. The simulator does not run in it: the redline is set to 10,500 rpm and the crank is the stand-in's.
+
+| Broken (`EngineWorkspace.cpp`) | At | Fails (`EngineTextTests.cpp`) |
+|---|---|---|
+| The long words whatever the column; no shorter ones | 889; 859 | 104; 129 |
+| Pins at one place; the pair as large as the others | 645; 638 | 104; 119 |
+| The rows not parted; no line each; the room not kept to | 811; 812; 82 | 104; 113; 104 |
+| Parted from the first on, not about the middle | 94 | 123 |
+| The two names as they were | 1003 | 104 |
 
 ## Left alone
 
