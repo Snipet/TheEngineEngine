@@ -1,10 +1,13 @@
-# A peak said as its place, in the interface's words (W, first report, 22 Dec 2026)
+# A peak said as its place, in the interface's words (W, 22 Dec 2026)
 
-Documents only: no code is pushed. This is the ruling's point 5 (the queue, "how a speed at peak is read on a flat top").
-**Three answers are needed before I build: section 2, (a), (b) and (c).**
+The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
+"Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-What I had: the branch at `ee88d47e`, with C's three host patches, B's `b-absorb-name-notes-029` and `c-peak-place.patch`
-applied in a local tree. (C's three and `peakPlace` have since landed: `68d34b28`.) "Measured" means I ran it there. "Read" means the source only. "Judgement" is marked.
+**State:** built in my local tree on the branch's code of `3e30e077`, over **a local copy** of C's `PeakPlace.h` (the plain-list
+`peakPlace` and `peakBridge`), which is not on the branch yet. No build warning, lint ok (640 sources), the new cases pass, every
+break fails its case. **The whole default tier and the nightly cases that cover a curve's peak are still to be read; the
+patch is not filed, and not called ready.** The nightly cases: `GarageCurveTest.cpp:209` (a 9,000 rpm build's card), `:223`
+(the cards after a QUALITY change), `GarageLibraryTest.cpp:216` (every shipped build's curve).
 
 ## 1. Every place that says or draws a speed at peak
 
@@ -32,121 +35,128 @@ DYNO sweep has a point every 10 rad/s (95 rpm); a stepped run has one every 500 
 - The assistant's `run_dyno` returns points and names no peak.
 - `tee-dyno` prints points and names no peak. `tee-validate`'s row is P's patch. `tools/` is frozen in any case.
 
-## 2. What the lead must rule
+## 2. The rule
 
-**(a) The bridge is counted in points, so on the interface's coarse curve it hides the second top.** Measured, straight pipes'
-power:
+**Where a peak is** is the host's `peakPlace`, for every reader. The interface and the assistant pass it these:
+- **The share:** 2 %, as ruled.
+- **The bridge is a width, 530 rpm**, not a count of points: `peakBridge(speeds)` is 530 rpm over the curve's median step, less one,
+  held to 0 to 2.
 
-| Grid | Bridge of two points (as ruled) | No bridge |
-|---|---|---|
-| 48 points, step 111 rpm | "6200 or 5204" | not run |
-| the interface's 16, step 347 rpm | **"5150–6400": one top, over a trough 5 % down** | "6200 or 5160" (worked out by hand from the printed points) |
+**Why a width.** The ruling's "two points" was measured on the validation's fine grids, 144 to 176 rpm a step. On the interface's
+16 points it spans about 1000 rpm and hides a second top. Measured, straight pipes' power: "6200 or 5204" at 48 points;
+at 16 points one top, 5150 to 6400, over a trough 5 % down.
 
-The bridge was ruled on P's validation grids, whose steps are about 145 rpm for the same class of engine, so it spans about 450 rpm there. On the
-interface's grid it spans about 1000. On 37 shipped builds (the 31 archetypes and 6 others; 74 curves):
+**Why 530.** Three steps of the widest fine grid (176 rpm) fit in it, so it is a bridge of two on all of them; 450 gave one on any
+step over 150. On the interface's grid 450 and 530 read the same on all 84 curves measured (42 shipped builds).
 
-| | one speed | one span | several tops |
+| 84 curves at the interface's 16 points | curves given this bridge |
+|---|---|
+| none | 70 |
+| one (the seven diesels have all the steps under 200 rpm) | 2 |
+| two | 12 |
+
+**Read at both grids** (16 points against 48):
+
+| Curve | 16 points | 48 points | The number of tops |
 |---|---|---|---|
-| bridge 2, or 1 | 43 | 28 | 3 |
-| bridge 0 | 43 | 22 | 9 |
-| **a bridge no wider than 450 rpm** | 43 | 24 | 7 |
+| straight pipes, power | 6200 or 5160 | 6200 or 5204 | agrees |
+| flat-plane-v8-45, power | 8700 or 7673 | 8550–8900 or 7553 | agrees |
+| rotary-twin-13, torque | 2340 or 3680 | 3400–5000 or 2150–2850 | agrees; the order swaps |
+| **rotary-twin-na-side-port, torque** | 6650–8700 or 5107 | 5260 | **still differs** |
 
-Four curves read at both grids, the narrow bridge at 16 points against bridge 2 at 48. The number of tops agrees on three:
-straight pipes' power, flat-plane-v8-45's power, rotary-twin-13's torque. It differs on rotary-twin-na-side-port's torque
-(two at 16 points, one at 48).
-**My recommendation (judgement):** the interface and the assistant pass `peakPlace` a bridge of `450 rpm / the curve's step - 1`,
-from 0 to 2. C's function takes `bridge` already, so nothing in it changes. 450 rpm is my reading of P's grid, not a
-measured optimum.
+The side-port rotary's torque is flat within about 2.3 % from 5100 to 8700 rpm, so which points are inside 2 % is each grid's choice.
 
-**(b) The views cannot call `peakPlace` today.** It lives in `tee_host`, and `tee_ui_app` (the views, the ribbon) does not
-link the host; only `tee_ui_build` does. Three ways:
-1. **Recommended:** C moves the plain-list `peakPlace` and its structs, unchanged, into a header of their own
-   (`host/include/tee/PeakPlace.h`), which `Predict.h` includes. It is arithmetic on two lists. The interface then takes
-   that header alone, as it takes `shell/include` today. One definition, no new link. It is C's edit, in `host/`.
-2. The host's sources fill the places into `DynoTrace`. Then the demo's curves and the tests have none.
-3. Link the host into the views. `ui/` could no longer build alone.
-
-**(c) Where the shared function lives.** I propose two new files, `ui/app/PeakWords.h` and `.cpp`. `ui/app/` is IE-1's.
+**The validation's count and this width are the same rule on its fine grids.** They differ on its nine-step boosted rows, 600 to 700 rpm
+apart: there the width would bridge nothing, while the validation keeps the two points it was ruled and measured on, because
+a boosted engine's plateau is read whole there. That is P's page, and this work does not change it.
 
 ## 3. The words
 
-- **One speed**, when no point of the curve lies strictly between the span's ends (so the span is no wider than one step):
-  "at 4520 rpm", the highest point's own speed, as today.
-- **A span**: "at 6600–7850 rpm", its ends to the nearest 50 rpm (P's 6622 to 7847). The points are too far apart for more.
-- **Several tops**: "at 6200 or 5160 rpm", the highest first. Each is a speed or a span by the same rule.
-- **Power still rising at the curve's end** keeps "top of the range", on the pilot's card too.
-- **The peak's value** does not change anywhere. DYNO's disc stays on the highest point, which is the value it labels.
-- **Spoken** (accessibility): "6600 to 7850 rpm", with no dash.
-
-Real examples, `tee-dyno --predict` on the interface's own grid:
-
-| | Build | Today | Proposed |
+| The top | Said | Real example (the interface's own grid) | Before |
 |---|---|---|---|
-| Sharp | pushrod-v6-38, power | at 4520 rpm | at 4520 rpm |
-| Flat | pushrod-v6-38, torque | at 2760 rpm | at 2450–3050 rpm |
-| Flat | straight-six-32-high-rev, torque | at 6360 rpm | at 5900–6800 rpm |
-| Two tops | exhausts/straight-pipes, power | at 6200 rpm | at 6200 or 5160 rpm, with (a); at 5150–6400 rpm without it |
+| no wider than the curve's step | "at 4520 rpm" | pushrod-v6-38, power | at 4520 rpm |
+| flat | "at 5900–6800 rpm", ends to the nearest 50 | straight-six-32-high-rev, torque | at 6360 rpm |
+| two tops, the highest first | "6200 or 5160 rpm" | exhausts/straight-pipes, power | at 6200 rpm |
+| power still rising at the curve's end | "top of the range" | GARAGE's card only, as before | the same |
 
-**Units.** DYNO follows the chosen unit; the cards and the ribbon always say rpm, whatever is chosen (read), though
-`docs/ui/garage.md` says "in the user's units". I would make all of them follow it; at the default nothing moves. In rad/s the
-ends round to 5.
+"No wider than the step" means no point of the curve lies strictly between the top's ends.
 
-**The dash.** The interface has no locale setting (read). The en dash is in the font and is as wide as the hyphen (measured).
+**Two tops: one form everywhere. The two candidates, in the narrowest card** (100 px for the words; the narrowest a real window gives is 101,
+at 2560 px wide; 111 at 1280 and at 1600):
 
-**The assistant.** `peakTorque` and `peakPower` keep `Nm`/`kW` and `rpm`, and gain
-`"places": [{"from_rpm": 6600, "to_rpm": 7850}]`, the highest first. The note gains: "where `places` is a range or more than
-one, the top is flat: give the range, not one speed". **A fault found (read, not run):** its peak does not leave out the
-limiter's points, as every other reader does. `peakPlace` on a predicted curve does, so the move cures it.
+| Candidate | In GARAGE's card | In DYNO's sentence | Width |
+|---|---|---|---|
+| with a stroke | POWER 250 kW / at 6200 / 5160 rpm | "Engine 1 is in: 498 Nm at 2050–4100 rpm; 250 kW at 6200 / 5160 rpm" | **106 px: does not fit** |
+| **without "at"** | POWER 250 kW / 6200 or 5160 rpm | "Engine 1 is in: 498 Nm at 2050–4100 rpm; 250 kW, 6200 or 5160 rpm" | **94 px: fits** |
 
-## 4. How wide, and where it does not fit
+**I recommend the second, and the patch has it in every place.** It fits, and "or" cannot be read as a ratio. In a sentence a comma takes the
+place of "at", so the two peaks are parted by a semicolon.
 
-Text widths measured with FunkGui's own function. Room worked out from the layout code, not from pictures.
+**Less room:** each top as its highest point; then the first top alone; then its highest point. Always whole, never cut. Two tops
+that are ranges (153 px) take the second form on a narrow card, and so does a superbike's "at 13250–14500 rpm" (106 px).
 
-| Place | Room | "at 7700 rpm" | "at 6600–7850 rpm" | "at 6200 or 5160 rpm" |
-|---|---|---|---|---|
-| GARAGE's card, narrowest (232 px) | 100 px | 64 | 94, fits | **112, does not** |
-| The ribbon, open (no "at", no "rpm") | 158 px | fits | 64, fits | 82, fits |
-| DYNO's header, smallest window | title 227 px, 277 left today | - | both peaks spans: 217 left, **the title is cut by 10** | worse |
-| DYNO's message, smallest window | two lines, 392 px | about 367 | **421, does not** (a run with its fuel's name) | worse |
-| The ribbon, folded | **10 px** (30 in a large window) | 156 | 210 | 226 |
+**The unit** is the person's own for rotation, everywhere: the cards and the ribbon said rpm whatever was chosen. In rad/s the ends
+go to the nearest 5. The ribbon still leaves "rpm" out, as before, and names any other unit.
 
-- **When it does not fit**, the function tries in order: the whole; without "at" (94 px for two tops, which fits the card);
-  each top as its highest point; the first top alone. Never cut in the middle of a number.
-- **DYNO's message** drops the run's fuel name first: the row beside it has it.
-- **An old fault (worked out from the code, not pictured):** the folded ribbon gives its peaks `rib.w - 330` px, which leaves
-  10 to 30, so it can only draw "...". It is not this change's. The line is IE-1's (`AppFrame.cpp:2010`).
+**DYNO:** the title is "TORQUE AND POWER" where the readouts leave less than its whole. The message of a run that has landed leaves
+out the fuel in the run's name (its row beside it has it), and says the highest points alone when two lines hold no more.
 
-## 5. The goldens that will move
+**The assistant's `predict_curve`:** `peakTorque` and `peakPower` keep their value and `rpm`, and gain `places`, the highest first:
+`{"from_rpm": 5900, "to_rpm": 6800}` or `{"rpm": 4520}`. The note tells Claude to give a range, or both tops, and not one speed.
+**Its fault is cured:** the limiter's points are no longer read as the engine's peak.
 
-Measured with a throwaway prototype in my local tree, since removed: GARAGE and DYNO in one run, the ribbon in another. 179
-view tests ran each time; all 179 pass without it. Only the tests that hold these goldens failed. The prototype used a bridge of one point;
-the demo's step is 250 rpm, where the 450 rpm rule gives none, so **I will measure the list again on the ruled bridge
-before I ask for a push**. The reason is the same for all 34: a peak's speed becomes its place.
+## 4. The goldens: 34, no other moved
 
-- **GARAGE, 9:** `garage.stage`, `garage.large`, `garage.frame.small`, `garage.frame.large` (each with its `.dpi1`), `garage.paper`.
-- **DYNO, 5:** `dyno.stage`, `dyno.large` (each with its `.dpi1`), `dyno.paper`.
-- **The ribbon, 20:** `frame.` `air`, `car`, `engine`, `exhaust`, `help.dial`, `listen`, `scope`, `tune`, `valves` (each with its
-  `.dpi1`), `frame.ribbon`, `frame.ribbon.unsettled`.
+Measured again on the ruled bridge: the same 34 as in the first report. The reason for all: a peak's speed becomes its place. In each, the text's
+fingerprint and count move; in DYNO's five the geometry does too, because the row's line sample sits left of the wider words.
 
-A golden is a fingerprint, not text. On the demo's curve the ribbon's power goes from "@ 5000" to "@ 4750–5500" and its
-torque stays "@ 4000". I will give each card's old and new words with the patch.
+- **DYNO, 5** (`dyno.stage`, `dyno.large`, each with `.dpi1`; `dyno.paper`): PEAK POWER "at 5000 rpm" to "at 4750–5500 rpm". Torque
+  stays "at 4000 rpm".
+- **The ribbon, 20** (`frame.` `air`, `car`, `engine`, `exhaust`, `help.dial`, `listen`, `scope`, `tune`, `valves`, each with `.dpi1`;
+  `frame.ribbon`, `frame.ribbon.unsettled`): power "@ 5000" to "@ 4750–5500". Torque stays "@ 4000".
+- **GARAGE, 9** (`garage.stage`, `garage.large`, `garage.frame.small`, `garage.frame.large`, each with `.dpi1`; `garage.paper`): the cards
+  in view, of these:
 
-**Not run:** the other `ui` test programs, the picture-only cases, and the whole default tier.
-
-## 6. My file list
-
-| File | Change | Whose |
+| Card | Torque, old to new (rpm) | Power, old to new (rpm) |
 |---|---|---|
-| `ui/app/PeakWords.h`, `.cpp` (new) | the one function | in IE-1's directory: needs the word |
-| `ui/CMakeLists.txt` | the include path of the header in (b) 1 | needs the word |
-| `ui/views/garage/GarageWorkspace.cpp`, `GarageView.cpp` | 1, 2, 3 | - |
-| `ui/views/dyno/DynoWorkspace.cpp` | 4, 5 | - |
-| `ui/app/Cockpit.cpp`, lines 337 to 347 and 354 to 362 | 7, 8 | IE-1's: needs the word |
-| `assistant/src/Tools.cpp`, lines 1255 to 1272 | 9 | needs the word |
-| `tests/ui/views/PeakWordsTests.cpp` (new), `GarageTests.cpp`, `GarageViewTests.cpp`, `DynoTests.cpp`, `FrameTests.cpp`, `tests/assistant/ToolsTest.cpp` | the cases | `FrameTests.cpp` is the frame's: needs the word |
-| the 34 goldens above; `docs/ui/garage.md`, `docs/ui/dyno.md` | | - |
+| Street V8 | at 3750, stays | at 5500 to 5000–6000 |
+| Hot Six | at 3750 to 3750–4250 | at 5750 to 5250–6250 |
+| Rally Four | at 3750 to 3750–4250 | at 5750 to 5500–6250 |
+| Big Block | at 4500 to 3750–5000 | at 6250 to 5750–6500 |
+| Grand Tourer V12 | at 4500 to 4000–5250 | "top of the range", stays |
+| Supercharged V6 | at 3500 to 2750–4250 | at 5750 to 5250–6000 |
+| Tow Diesel | at 3000 to 2500–3250 | at 3500, stays |
+| My V10 | at 4500 to 4000–5250 | at 6500 to 6000–6750 |
 
-Not in it: `ui/views/engine`, `valves`, `exhaust`, `ui/kit`, and everything under `sim/`, `host/`, `tools/`, `content/`.
+`FrameTests.cpp` needs no change: no golden's name moves, and what it reads of the ribbon's text is its ending.
 
-**Order proposed:** the function and its tests first, moving no golden; then GARAGE, DYNO, the ribbon and the assistant, a commit
-each, so each commit moves only its own goldens.
+## 5. The tests, and each cure broken once
+
+`tests/ui/views/PeakWordsTests.cpp` (`ui.peak.words`, `.units`, `.fit`, `.garage`, `.dyno`, `.ribbon`) and one case in
+`tests/assistant/ToolsTest.cpp`. The stage cases read the words from the glyphs drawn.
+
+| Broken | Fails (`PeakWordsTests.cpp`, or `ToolsTest.cpp` where named) |
+|---|---|
+| the limiter's points read | :145 |
+| the bridge a count of two | :136, :141 and eleven more |
+| the ends not rounded | :132, :140 and five more |
+| two neighbouring points a range | :129, :136 and six more |
+| "at" kept for two tops | :136, :141 and seven more |
+| the room ignored | :180, :181, :182 |
+| the ribbon drops "rad/s" | :163 |
+| GARAGE's card says the point | :208, :209, :210 |
+| the pilot's card says the point | :208, :209, :210 |
+| DYNO's title whole where it does not fit | :239 |
+| the fuel left in DYNO's message | :233, :234, :249 |
+| DYNO's shorter message never used | :249 |
+| the assistant's bridge a count of two | `ToolsTest.cpp:631` |
+| the assistant's ends not rounded | `ToolsTest.cpp:627` |
+| `peakPlace` reads the limiter's points on a predicted curve (C's function) | `ToolsTest.cpp:620`, `:621`, `:622` |
+
+## 6. For other owners
+
+- **IE-1, `ui/app/AppFrame.cpp:2010`:** the folded ribbon gives its peaks `rib.w - 330` px, which leaves 10 to 30, so it can only draw
+  "..." (read and worked out, not pictured).
+- **The pilot's owner, `ui/views/garage/GarageView.cpp`:** its card has no "top of the range" for a power still rising at the curve's end;
+  today's card has.
+- **The host, C:** `peakPlace` on plain lists and `peakBridge` in `host/include/tee/PeakPlace.h`. The patch needs that commit.

@@ -1,0 +1,128 @@
+From 10dab0e56af1e0b462d20a0d2b48f27ac419588a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:31:54 +0000
+Subject: [PATCH 2/3] host: Build::undo and redo are refused while a gesture is
+ open
+
+With a knob held, undo() took back the step under the drag and the drag went on (IE-1's find, 22 Dec). Measured: 90,
+dragged to 95, undo (80 under the hand), on to 99, let go: the drag's step then goes back to 90, and 80 cannot be
+reached again. Abandoned instead, the document stood at 90 with the 90's own step on the redo stack, and the redo
+from before the drag was gone, which abandonGesture promises back.
+Both now return false and move nothing while a gesture is open, as the interface's in-memory document does. canUndo
+and canRedo go on saying whether there is a step. The assistant's card already asked gestureOpen() before its undo.
+Case: "undo and redo are refused while a gesture is open, and go on after it".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ host/include/tee/Build.h |  3 +++
+ host/src/Build.cpp       |  4 +--
+ tests/host/BuildTest.cpp | 56 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 61 insertions(+), 2 deletions(-)
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index dc76336..9e17559 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -99,6 +99,9 @@ namespace tee
+         // ---- undo -----------------------------------------------------------------------------------------------
+         void beginGesture();
+         void endGesture();
++        // Take back the top step, or put back the last one taken back. False, nothing moved, when there is none, and while
++        // a gesture is open (a knob held): its changes are not a step yet, and the values they are to be taken back to
++        // are those of the steps under it. canUndo() and canRedo() say whether there is a step, open gesture or not.
+         bool undo();
+         bool redo();
+         bool canUndo() const noexcept { return !undo_.empty(); }
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 40c2261..061cbc8 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -606,7 +606,7 @@ namespace tee
+ 
+     bool Build::undo()
+     {
+-        if (undo_.empty())
++        if (gestureDepth_ > 0 || undo_.empty())
+             return false;
+         forgetEnded();
+         std::vector<Change> step = std::move(undo_.back());
+@@ -620,7 +620,7 @@ namespace tee
+ 
+     bool Build::redo()
+     {
+-        if (redo_.empty())
++        if (gestureDepth_ > 0 || redo_.empty())
+             return false;
+         forgetEnded();
+         std::vector<Change> step = std::move(redo_.back());
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 586b017..b8b5d14 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -341,6 +341,62 @@ TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; th
+     }
+ }
+ 
++// Undo and redo while a knob is held (IE-1's find, 22 Dec: the interface's own document refuses them, this one did not):
++// refused, nothing moved. The step under the drag holds the values the drag set out from, so taking it back in the
++// middle left the drag's step going back to a value the document no longer had, and abandonGesture without the redo
++// steps it promises back.
++TEST_CASE("undo and redo are refused while a gesture is open, and go on after it", "[build][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    b.set("engine.idle", 90);
++    const std::uint64_t first = b.undoStep();
++    b.set("engine.redline", 700);
++    REQUIRE(b.undo());                    // a redo to keep: the 700
++    const std::uint64_t toRedo = b.redoStep();
++    const double redline = b.get("engine.redline");
++
++    b.beginGesture();                     // the knob pressed, not moved yet
++    CHECK_FALSE(b.undo());
++    CHECK_FALSE(b.redo());
++    CHECK(b.get("engine.idle") == 90);
++    CHECK(b.get("engine.redline") == redline);
++    CHECK(b.undoStep() == first);
++    CHECK(b.redoStep() == toRedo);
++    b.set("engine.idle", 95);
++    b.beginGesture();                     // a nested one: still open at its end
++    CHECK_FALSE(b.undo());
++    b.endGesture();
++    CHECK_FALSE(b.undo());
++    CHECK(b.get("engine.idle") == 95);
++    CHECK(b.undoStep() == first);
++
++    SECTION("ended: the drag is one step, from where it set out")
++    {
++        b.set("engine.idle", 99);
++        b.endGesture();
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.idle") == 90);
++        CHECK(b.undoStep() == first);
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.idle") == 80);
++        REQUIRE(b.redo());
++        REQUIRE(b.redo());
++        CHECK(b.get("engine.idle") == 99);
++    }
++    SECTION("abandoned: the steps and the redo as they were before it")
++    {
++        REQUIRE(b.abandonGesture());
++        CHECK_FALSE(b.redo());            // (taken back, and still open)
++        b.endGesture();
++        CHECK(b.get("engine.idle") == 90);
++        CHECK(b.undoStep() == first);
++        CHECK(b.redoStep() == toRedo);
++        REQUIRE(b.redo());
++        CHECK(b.get("engine.redline") == 700);
++    }
++}
++
+ // Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
+ // it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
+ // Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
+-- 
+2.43.0
+

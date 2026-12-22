@@ -1,0 +1,126 @@
+From f6af64129a972049d5f497c867d5f81d62b06f11 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:31:54 +0000
+Subject: [PATCH 1/3] host: a stroke that moves a derived redline sets a stale
+ baked table aside
+
+unfitBy() says which edits make a stale baked table unfit to play on while the new one bakes. For a redline the
+program derives (redlineSpeed 0) it listed the displacement and the bore-stroke, and not engine.stroke, which is
+what the redline of an engine of one's own follows once its bore and stroke are stated (session V's read, 22 Dec).
+Shown on the V12 with redlineSpeed and limiter.speed 0: stroke 76.4 to 60 mm takes the redline from 9817 to 12500
+rpm, and the cam and spark tables played on. engine.stroke is in the list now.
+Case: "a stroke that moves a derived redline sets both tables aside, and says so", and two lines in the fit rule's.
+A build that states its redline is judged as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ host/include/tee/Bake.h   |  2 +-
+ host/src/Bake.cpp         |  5 ++--
+ tests/host/EngineTest.cpp | 53 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 57 insertions(+), 3 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index c1051c8..21d7aeb 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -386,7 +386,7 @@ namespace tee
+ 
+     // The fields whose change makes a stale table unfit to play on (BakeStatus): what moves its axes or its meaning:
+     // spec.engine.cylinders, layout, cycle; the redline's (redlineSpeed, redlineTrim, and with redlineSpeed 0 the
+-    // displacement and boreStroke the redline then follows); spec.ecu.idle.speed; spec.boost.kind's class (none, a
++    // displacement, boreStroke and stroke the redline then follows); spec.ecu.idle.speed; spec.boost.kind's class (none, a
+     // turbine, a supercharger) and spec.boost.layout; spec.fuel.kind; each model switch the keys hold (valve, intake,
+     // boost, exhaust, fuel, ecu). The first of them that differs between `then` and `now`, or "" when none does.
+     std::string unfitBy(const Build& then, const Build& now);
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 640bc30..26da8b7 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -1623,9 +1623,10 @@ namespace tee
+                               "engine.redlineTrim"})
+             if (differs(f))
+                 return std::string("spec.") + f;
+-        // a redline the program derives from the stroke (redlineSpeed 0) follows the displacement and the bore-stroke
++        // a redline the program derives from the stroke (redlineSpeed 0) follows the displacement and the bore-stroke,
++        // and an engine of one's own by its stated stroke (sim/engine.fm, boreStroke())
+         if (get(then, "engine.redlineSpeed") == 0.0 || get(now, "engine.redlineSpeed") == 0.0)
+-            for (const char* f : {"engine.displacement", "engine.boreStroke"})
++            for (const char* f : {"engine.displacement", "engine.boreStroke", "engine.stroke"})
+                 if (differs(f))
+                     return std::string("spec.") + f;
+         if (differs("ecu.idle.speed"))
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1bad31b..8f63e80 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -1504,6 +1504,17 @@ TEST_CASE("the fit rule: each field of a table's axes or meaning, a line each; c
+         moved->set(f, base.get(f) * 1.05);
+         CHECK(unfitBy(*derived, *moved) == std::string("spec.") + f);
+     }
++    // an engine of one's own with its stroke stated: its derived redline follows that stroke, whatever the dials say
++    {
++        auto stated = copyOf(base);
++        stated->set("engine.stroke", base.get("engine.stroke") * 1.05);
++        CHECK(unfitBy(base, *stated).empty());   // the redline stated: fit
++        auto derived = copyOf(base);
++        derived->set("engine.redlineSpeed", 0.0);
++        auto moved = copyOf(*derived);
++        moved->set("engine.stroke", base.get("engine.stroke") * 1.05);
++        CHECK(unfitBy(*derived, *moved) == "spec.engine.stroke");
++    }
+     // compression: a key's field, fit (the table plays on while it bakes)
+     {
+         auto now = copyOf(base);
+@@ -1555,6 +1566,48 @@ TEST_CASE("an edit of a table's axes or meaning sets it aside, and says which fi
+     }
+ }
+ 
++// An engine of one's own whose redline is the program's (redlineSpeed 0, no limiter speed stated): 25 m/s of piston speed
++// over its own stroke. A stroke edited moves that redline, and with it the speeds a baked table should span, so neither
++// table may play on (session V's read, 22 Dec: unfitBy listed the displacement and the bore-stroke, not the stroke).
++TEST_CASE("a stroke that moves a derived redline sets both tables aside, and says so", "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    ShippedV12 v(compiled(simDir(), {}, error));
++    // the V12 with its redline left to the program, its tables made this build's by their keys (what is asked here is
++    // the rule, not the tables' values: no bake runs)
++    v.build.set("engine.redlineSpeed", 0.0);
++    v.build.set("ecu.limiter.speed", 0.0);
++    v.build.set("ecu.maps.camInKey", static_cast<double>(intakeCamKey(v.build, *v.sim)));
++    v.build.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(v.build, *v.sim)));
++    // the redline the simulator then runs at, rpm
++    const auto redline = [&](const Build& b) {
++        DynoPlan plan;
++        plan.steps = {300.0};
++        plan.fields = {"engine.redline"};
++        DynoCurve c;
++        REQUIRE(runDyno(v.sim, b, plan, c, error));
++        REQUIRE(c.points.size() == 1);
++        REQUIRE(c.points[0].fields.size() == 1);
++        return c.points[0].fields[0] * 60.0 / (2.0 * 3.14159265358979323846);
++    };
++    const double before = redline(v.build);
++    CHECK(std::fabs(before - 25.0 * 30.0 / v.build.get("engine.stroke")) < 5.0);
++    CalibrationBakeService bakes(v.sim, slowToStart());
++    REQUIRE(bakes.consider(v.build) == KnockBakeState::Current);
++    v.build.set("engine.stroke", 0.060);
++    CHECK(redline(v.build) > before + 2000.0);
++    CHECK(bakes.consider(v.build) == KnockBakeState::Waiting);
++    CHECK(v.build.get("ecu.maps.camInAuto") == 1.0);
++    CHECK(v.build.get("ecu.maps.knockLimitAuto") == 1.0);
++    const BakeStatus s = bakes.status();
++    CHECK_FALSE(s.camStale);
++    CHECK_FALSE(s.sparkStale);
++    CHECK(s.camSetAsideBy == "spec.engine.stroke");
++    CHECK(s.sparkSetAsideBy == "spec.engine.stroke");
++}
++
+ TEST_CASE("a loaded build plays on no table this service did not see current; a first launch as before",
+           "[engine][sim][bake]")
+ {
+-- 
+2.43.0
+
