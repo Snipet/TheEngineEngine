@@ -1,0 +1,246 @@
+From 20344adaf3d68e7e3dbab1495c4cd800c501de83 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 23:02:36 +0000
+Subject: [PATCH] tests/ui: ui.build split so that no entry nears 90 s on CI's
+ slowest runner, and every case in exactly one entry
+
+On 00255944's Windows job ui.build took 112.5 s and ui.build.tune 87.2 s. Four
+entries more: ui.build.dyno, .valves, .listen and .tune.rows (one case, by its
+whole name). No case dropped, none run twice, none changed: ui.build.entries
+holds it, tests/shell/EntriesOnce.cmake asked of a program that is not Catch2's.
+
+A new group is now one line of TEE_BUILD_GROUPS: a nightly one is left out of
+ui.build.reverse by its name. tee-ui-build-tests prints each case's seconds,
+--list takes the other arguments' choice, and --except a case's whole name; a
+group has a builds folder of its own, as the entries run side by side.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/EntriesOnce.cmake | 12 +++++--
+ tests/ui/BuildTests.cpp       | 63 +++++++++++++++++++++++------------
+ tests/ui/CMakeLists.txt       | 57 ++++++++++++++++++++++++++-----
+ 3 files changed, 99 insertions(+), 33 deletions(-)
+
+diff --git a/tests/shell/EntriesOnce.cmake b/tests/shell/EntriesOnce.cmake
+index d1ebf63..90c1aa6 100644
+--- a/tests/shell/EntriesOnce.cmake
++++ b/tests/shell/EntriesOnce.cmake
+@@ -4,12 +4,18 @@
+ # green so, 22 Dec: tests lost, tests run twice).
+ #
+ #   cmake -DEXE=<the program> -DENTRIES=<file> -DALL=<the spec of what the entries must cover; empty: every case that is
+-#         not hidden> -P EntriesOnce.cmake
++#         not hidden> [-DLIST=<how the program is asked for the names>] -P EntriesOnce.cmake
++#
++# LIST, when not given, is Catch2's; tee-ui-build-tests, which is not Catch2's, takes --list. The program prints the names
++# its other arguments choose, a line each.
+ #
+ # ENTRIES is written where the entries are registered, a line each with the very arguments ctest gives the program:
+ #   entry(<name> <argument>...)
+ cmake_minimum_required(VERSION 3.30)     # (a -P script has no policies else: IN_LIST is an error before CMake 4)
+ 
++if("${LIST}" STREQUAL "")
++  set(LIST --list-tests --verbosity quiet)
++endif()
+ foreach(_need EXE ENTRIES)
+   if("${${_need}}" STREQUAL "")
+     message(FATAL_ERROR "entries: -D${_need}=... is needed")
+@@ -19,10 +25,10 @@ endforeach()
+ # The cases the program lists for these arguments, as a list in `out` (a name's own ; [ ] are written , ( ) in it: they
+ # would break a CMake list).
+ function(cases out)
+-  execute_process(COMMAND "${EXE}" ${ARGN} --list-tests --verbosity quiet
++  execute_process(COMMAND "${EXE}" ${ARGN} ${LIST}
+                   OUTPUT_VARIABLE _names ERROR_VARIABLE _err RESULT_VARIABLE _rc)
+   if(NOT _rc EQUAL 0)
+-    message(FATAL_ERROR "entries: ${EXE} ${ARGN} --list-tests: ${_rc}\n${_err}")
++    message(FATAL_ERROR "entries: ${EXE} ${ARGN} ${LIST}: ${_rc}\n${_err}")
+   endif()
+   if(_err MATCHES "does not guarantee disjoint coverage")     # Catch2's own warning: shards of a shuffled list
+     message(FATAL_ERROR "entries: '${ARGN}' is a shard of a shuffled list: give it --order decl")
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 1999475..2533438 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -519,38 +519,58 @@ int main(int argc, char** argv)
+     using namespace tee::test::build;
+     const funkgui::HeadlessGuiScope gui;
+     const std::string name = argc > 1 ? argv[1] : "all";
+-    if (name == "--list")
+-    {
+-        for (const auto& t : tests())
+-            std::printf("%s\n", t.first.c_str());
+-        return 0;
+-    }
+-    Rig rig;
+-    if (!rig.open())
+-        return 1;
+-    // "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one by name.
+-    // A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its time):
+-    // "--group build.engine." runs every case whose name starts so; "all --except build.engine." leaves them out
+-    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS).
++    // Which cases: "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one
++    // by name. A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its
++    // time): "--group build.engine." runs every case whose name starts so; "--except" leaves cases out of any of these, a
++    // group ("build.engine.", with its last dot) or one case by its whole name ("build.tune.rows")
++    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS and TEE_BUILD_ALONE).
++    // With "--list" the names are printed and nothing is run: those the other arguments choose, or every one.
+     const bool reverse = name == "--reverse";
+     const std::string group = name == "--group" && argc > 2 ? argv[2] : std::string();
+     std::vector<std::string> except;
+-    for (int a = 2; a + 1 < argc; ++a)
+-        if (std::string(argv[a]) == "--except")
++    bool list = false;
++    for (int a = 1; a < argc; ++a)
++    {
++        list = list || std::string(argv[a]) == "--list";
++        if (std::string(argv[a]) == "--except" && a + 1 < argc)
+             except.push_back(argv[++a]);
+-    const auto inGroup = [&](const std::string& n, const std::string& g) { return !g.empty() && n.rfind(g, 0) == 0; };
++    }
++    const auto inGroup = [](const std::string& n, const std::string& g) {
++        return !g.empty() && (g.back() == '.' ? n.rfind(g, 0) == 0 : n == g);
++    };
+     const auto excepted = [&](const std::string& n) {
+         return std::any_of(except.begin(), except.end(), [&](const std::string& g) { return inGroup(n, g); });
+     };
++    // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
++    const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
++    const auto chosen = [&](const std::string& n) {
++        return name == n || name == "--list"
++               || ((name == "all" || reverse || inGroup(n, group)) && !pictures(n) && !excepted(n));
++    };
+     std::vector<std::pair<std::string, Test>> order = tests();
+     if (reverse)
+         std::reverse(order.begin(), order.end());
++    if (list)
++    {
++        for (const auto& t : order)
++            if (chosen(t.first))
++                std::printf("%s\n", t.first.c_str());
++        return 0;
++    }
++    Rig rig;
++    // CTest runs the entries side by side: a group's builds folder is its own (build.files writes and removes a file in
++    // its, which another process's garage would see come and go)
++    if (!group.empty())
++        rig.user += "-" + group.substr(0, group.find_last_not_of('.') + 1);
++    using Clock = std::chrono::steady_clock;
++    const auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
++    const auto opening = Clock::now();
++    if (!rig.open())
++        return 1;
++    std::printf("sim/ compiled and a frame made: %.1f s\n", since(opening));
+     bool found = false, first = true;
+-    // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
+-    const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
+     for (const auto& t : order)
+-        if (((name == "all" || reverse) && !pictures(t.first) && !excepted(t.first)) || (inGroup(t.first, group) && !pictures(t.first))
+-            || name == t.first)
++        if (chosen(t.first))
+         {
+             found = true;
+             if (!first)
+@@ -558,9 +578,10 @@ int main(int argc, char** argv)
+             first = false;
+             const int before = fails();
+             std::printf("ui.%s\n", t.first.c_str());
++            const auto from = Clock::now();
+             t.second(rig);
+             rig.watch->finish();   // the case's scripts left no gesture open
+-            std::printf("  %s\n", fails() == before ? "ok" : "FAILED");
++            std::printf("  %s  %.1f s\n", fails() == before ? "ok" : "FAILED", since(from));   // (the time, for the split)
+         }
+     if (!found)
+         std::printf("no test named %s (--list)\n", name.c_str());
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index df510a5..56b146b 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -156,34 +156,73 @@ if(TARGET tee_ui_build)
+   # lead's ruling of 22 Dec 18:41.)
+   # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
+   # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
++  # (build.dyno, build.valves, build.listen, and build.tune.rows alone: M3's split of 22 Dec. An entry costs the compile of
++  # sim/ first, some 7 s on 4 free cores and about 18 s on CI's slowest runner, which is about 2.5 times slower than those
++  # cores: keep an entry's cases under 20 s there and it stays near 60 s on that runner. Each case's time is in the log.)
++  # A NEW GROUP is one line in this list and nothing else: ui.build leaves it out, one whose name ends in "nightly" runs
++  # nightly and is left out of ui.build.reverse too, and ui.build.entries holds that every case is in exactly one entry.
++  set(TEE_BUILD_GROUPS
++    "build.engine"
++    "build.enginenightly"
++    "build.tune"
++    "build.tunenightly"
++    "build.overprint"
++    "build.dyno"
++    "build.valves"
++    "build.listen")
++  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
++  set(TEE_BUILD_ALONE "build.tune.rows")
++
++  # Each entry's own arguments are written down as it is made, for ui.build.entries.
++  set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")
++  file(WRITE "${_tee_build_entries}" "")
++  function(tee_ui_build_entry name)
++    add_test(NAME ${name} COMMAND tee-ui-build-tests ${ARGN})
++    list(JOIN ARGN " " _line)
++    file(APPEND "${_tee_build_entries}" "entry(${name} ${_line})\n")
++  endfunction()
++
++  set(_tee_build_alone "")
+   set(_tee_build_except "")
++  set(_tee_build_nightly "")
++  foreach(_t IN LISTS TEE_BUILD_ALONE)
++    if(NOT _t IN_LIST TEE_BUILD_TESTS)
++      message(FATAL_ERROR "tests/ui: TEE_BUILD_ALONE names ${_t}, and no BUILD_TEST has that name")
++    endif()
++    list(APPEND _tee_build_alone --except "${_t}")
++    tee_ui_build_entry(ui.${_t} "${_t}")
++  endforeach()
+   foreach(_g IN LISTS TEE_BUILD_GROUPS)
+     set(_has FALSE)
+     foreach(_t IN LISTS TEE_BUILD_TESTS)
+-      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$")
++      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$" AND NOT _t IN_LIST TEE_BUILD_ALONE)
+         set(_has TRUE)
+       endif()
+     endforeach()
+     if(_has)
+       list(APPEND _tee_build_except --except "${_g}.")
+-      add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
++      tee_ui_build_entry(ui.${_g} --group "${_g}." ${_tee_build_alone})
+       if(_g MATCHES "nightly$")
++        list(APPEND _tee_build_nightly --except "${_g}.")
+         set_tests_properties(ui.${_g} PROPERTIES LABELS nightly)
+       endif()
+     endif()
+   endforeach()
+-  add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
+-  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
+-  # ENGINE's likewise:
+-  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
+-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
++  tee_ui_build_entry(ui.build all ${_tee_build_except} ${_tee_build_alone})
++  # (the nightly reverse run is the second run of every default case, on purpose, so it is no line of ui.build.entries. It
++  # leaves out the nightly groups, each run once a night on its own: with TUNE's nightly proof run twice it took 1085 s;
++  # the lead's ruling of 11 Dec)
++  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse ${_tee_build_nightly})
+   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
+   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
+   foreach(_t IN LISTS TEE_BUILD_TESTS)
+     if(_t MATCHES "\\.pictures$")
+-      add_test(NAME ui.${_t} COMMAND tee-ui-build-tests ${_t})
++      tee_ui_build_entry(ui.${_t} "${_t}")
+       set_tests_properties(ui.${_t} PROPERTIES LABELS nightly TIMEOUT 1800)
+     endif()
+   endforeach()
++  # every case of the program, nightly ones and pictures too, in exactly one of the entries above
++  add_test(NAME ui.build.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-ui-build-tests>"
++           "-DENTRIES=${_tee_build_entries}" -DALL= -DLIST=--list -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
++  set_tests_properties(ui.build.entries PROPERTIES TIMEOUT 60)
+ endif()
+-- 
+2.43.0
+
