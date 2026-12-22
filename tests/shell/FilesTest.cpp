@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 using namespace tee;
@@ -139,6 +140,18 @@ TEST_CASE("shell: a PNG reads back as the picture that was written", "[shell][fi
     CHECK_FALSE(why.empty());
     CHECK(files::writePng((outDir() / "test-noise.png").string(), rgba.data(), w, h, why));
     CHECK(readFile(outDir() / "test-noise.png") == png);
+
+    // a name outside the ANSI code page ("Δέλτα Łukáš.png"): that file, written wide on Windows (RecorderTest.cpp's case
+    // says what went wrong before and that only a Windows runner shows it); the words name it as it is
+    STATIC_CHECK(std::is_same_v<decltype(&files::writePng),
+                                bool (*)(const std::filesystem::path&, const std::uint8_t*, int, int, std::string&)>);
+    const std::filesystem::path named(u8"\u0394\u03AD\u03BB\u03C4\u03B1 \u0141uk\u00E1\u0161.png");
+    std::error_code ec;
+    std::filesystem::remove(outDir() / named, ec);          // (an earlier run's must not answer for this one)
+    CHECK(files::writePng(outDir() / named, rgba.data(), w, h, why));
+    CHECK(readFile(outDir() / named) == png);
+    CHECK_FALSE(files::writePng(outDir() / "no-such-folder" / named, rgba.data(), w, h, why));
+    CHECK(why.find("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 \xC5\x81uk\xC3\xA1\xC5\xA1.png") != std::string::npos);
 }
 
 TEST_CASE("shell: a WAV file's header says what was written", "[shell][files]")
