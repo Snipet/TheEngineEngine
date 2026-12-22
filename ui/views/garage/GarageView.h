@@ -168,6 +168,7 @@ namespace tee::ui
         const garage::Library* hayOf_ = nullptr;
         std::vector<garage::Difference> diffs_;
         int columns_ = 1;
+        float peakRoom_ = 100.0f;                 // px for one peak's words on a card (buildStage)
         double mostPower_ = 1.0;
         std::uint64_t libSeen_ = 0, docSeen_ = 0, unitsSeen_ = 0, paintSeen_ = 0;
     };

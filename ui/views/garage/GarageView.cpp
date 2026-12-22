@@ -2,12 +2,15 @@
 #include "views/garage/GarageView.h"
 
 #include "app/Look.h"
+#include "app/PeakWords.h"
 #include "app/Sheet.h"
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/ScopePlot.h"
 
 #include <funkgui/params/GestureController.h>
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/TextFit.h>
 
 #include <algorithm>
 #include <chrono>
@@ -395,6 +398,8 @@ namespace tee::ui
         const float dw = comparing_ ? 0.0f : std::clamp(st.w * 0.28f, 280.0f, 360.0f);
         const float listW = st.w - 2 * kGap - (comparing_ ? 0.0f : dw + kGap);
         columns_ = std::max(1, static_cast<int>((listW + kGap) / (kCardW + kGap)));
+        // half a card's inside, less 4 px between its two peaks
+        peakRoom_ = ((listW + kGap) / static_cast<float>(columns_) - kGap - 2 * look::kPad) * 0.5f - 4.0f;
 
         Element body = comparing_ ? compareBody(cx)
                                   : div().flex().flexRow().gap(kGap).flex1().minH(0)
@@ -519,7 +524,7 @@ namespace tee::ui
         if (b.part == Part::whole || b.part == Part::engine)
         {
             const Units& u = ctx_.units;
-            const auto peak = [&](const char* word, Quantity q, const DynoTrace::Peak& pk) {
+            const auto peak = [&](const char* word, Quantity q, const DynoTrace::Peak& pk, const std::vector<double>& v) {
                 const bool has = std::isfinite(pk.value);
                 return div().flex1().basis(0).minW(0).flex().flexCol()
                     .child(text(word).cls(sheet::cls::caps).textColor(ink.label()))
@@ -527,12 +532,13 @@ namespace tee::ui
                                .child(text(has ? u.number(q, pk.value, 0) : std::string("-")).cls(sheet::cls::numS)
                                           .textColor(has ? ink.value() : ink.dim()))
                                .child(text(u.unit(q).name).cls(sheet::cls::unit).textColor(ink.label())))
-                    .child(text(std::isfinite(pk.speed) ? "at " + look::num(pk.speed * kRpmPerRad) + " rpm" : std::string())
-                               .cls(sheet::cls::unit).textColor(ink.label()));
+                    .child(text(peakWordsWithin(peakSpeedWords(b.curve, v, u), peakRoom_, [](const std::string& s) {
+                               return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), look::kUnit);
+                           })).cls(sheet::cls::unit).textColor(ink.label()).nowrap());
             };
             e.child(div().flex().flexRow().shrink0()
-                        .child(peak("TORQUE", Quantity::torque, b.curve.peakTorque()))
-                        .child(peak("POWER", Quantity::power, b.curve.peakPower())));
+                        .child(peak("TORQUE", Quantity::torque, b.curve.peakTorque(), b.curve.torque))
+                        .child(peak("POWER", Quantity::power, b.curve.peakPower(), b.curve.power)));
         }
         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power.
         const auto speed = std::make_shared<std::vector<double>>(b.curve.speed);

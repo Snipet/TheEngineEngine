@@ -4,6 +4,8 @@
 
 #include "app/Look.h"
 #include "app/PeakWords.h"
+#include "views/garage/GarageView.h"
+#include "views/garage/GarageWorkspace.h"
 
 #include <funkgui/text/FontService.h>
 #include <funkgui/text/TextFit.h>
@@ -53,6 +55,49 @@ namespace tee::test::views
             }
             return t;
         }
+
+        // Whether the frame draws `s` in `style`: its glyphs (their places in the font's atlas) in a row, whole.
+        bool draws(const funkgui::PrimList& list, const std::string& s, const funkgui::TextStyle& style)
+        {
+            const auto glyphs = [](const funkgui::PrimList& l) {
+                std::vector<std::pair<float, float>> out;
+                for (const funkgui::Prim& p : l.prims)
+                    if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text))
+                        out.push_back({ p.d0[0], p.d0[1] });
+                return out;
+            };
+            funkgui::Canvas c(funkgui::FontService::get().atlas());
+            funkgui::FrameInfo info;
+            info.logicalW = info.logicalH = 2000;
+            c.begin(info);
+            c.text(s.c_str(), 10.0f, 10.0f, style, funkgui::Col{ 255, 255, 255, 255 });
+            const auto want = glyphs(c.end()), have = glyphs(list);
+            return !want.empty() && std::search(have.begin(), have.end(), want.begin(), want.end()) != have.end();
+        }
+
+        // One build whose curve is given, and nothing else.
+        struct OneBuild final : tee::ui::garage::Library
+        {
+            std::vector<tee::ui::garage::BuildSummary> all;
+            explicit OneBuild(DynoTrace t)
+            {
+                tee::ui::garage::BuildSummary b;
+                b.id = b.name = "Straight pipes";
+                b.curve = std::move(t);
+                all.push_back(std::move(b));
+            }
+            const std::vector<tee::ui::garage::BuildSummary>& builds() const override { return all; }
+            std::uint64_t revision() const override { return 1; }
+            bool load(const std::string&, tee::ui::garage::Part, std::string&) override { return false; }
+            bool save(std::string&) override { return false; }
+            bool saveAs(const std::string&, std::string&) override { return false; }
+            bool duplicate(const std::string&, std::string&, std::string&) override { return false; }
+            bool remove(const std::string&, std::string&) override { return false; }
+            bool revert(std::string&) override { return false; }
+            bool unsaved() const override { return false; }
+            std::string notes() const override { return {}; }
+            void setNotes(const std::string&) override {}
+        };
     }
 
     VIEW_TEST(testPeakWords, "peak.words")
@@ -120,6 +165,47 @@ namespace tee::test::views
         };
         CHECK(real("at 6600\u20137850 rpm") <= 100.0f && real("6200 or 5160 rpm") <= 100.0f);
         CHECK(real("at 6200 or 5160 rpm") > 100.0f && real("at 6200 / 5160 rpm") > 100.0f);   // (why "at" is left out)
+        return 0;
+    }
+
+    VIEW_TEST(testPeakGarage, "peak.garage")
+    {
+        OneBuild library(straightPipes());
+        for (const bool pilot : { false, true })
+        {
+            StageRig rig(pilot ? tee::ui::WorkspaceFactory(tee::ui::makeGarageViewWorkspace) : tee::ui::WorkspaceFactory(tee::ui::makeGarageWorkspace),
+                         FrameSize::smallest);
+            rig.demo.ctx.library = &library;
+            if (pilot)   // (the View takes its library when it is made: again, its host gone first)
+            {
+                rig.host.reset();
+                rig.open(tee::ui::makeGarageViewWorkspace, 1100, 700, tee::ui::AppFrame::stageFor(1100, 700), 2.0f);
+            }
+            rig.settle();
+            const std::string which = pilot ? "the pilot's card" : "the card";
+            CHECK_MSG(draws(TEE_DRAW(*rig.host), "6200 or 5160 rpm", tee::ui::look::kUnit), which);
+            CHECK_MSG(draws(TEE_DRAW(*rig.host), "at 2050\u20134100 rpm", tee::ui::look::kUnit), which);
+            CHECK_MSG(!draws(TEE_DRAW(*rig.host), "at 6200 rpm", tee::ui::look::kUnit), which);
+            // in the person's unit (a card said rpm whatever was chosen)
+            CHECK(rig.demo.ctx.units.choose(Quantity::rotation, "rad/s"));
+            rig.settle();
+            CHECK_MSG(draws(TEE_DRAW(*rig.host), "649 or 540 rad/s", tee::ui::look::kUnit), which);
+        }
+        // a narrow card (254 px, in a 1280 x 800 window: 111 px for each peak): two long tops, 153 px, take the shorter
+        // words and do not run into the power beside them
+        OneBuild longer(trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 200 }));
+        for (const bool pilot : { false, true })
+        {
+            const tee::ui::WorkspaceFactory make = pilot ? tee::ui::WorkspaceFactory(tee::ui::makeGarageViewWorkspace)
+                                                         : tee::ui::WorkspaceFactory(tee::ui::makeGarageWorkspace);
+            StageRig rig(make, FrameSize::smallest);
+            rig.demo.ctx.library = &longer;
+            rig.host.reset();
+            rig.open(make, 1280, 800, tee::ui::AppFrame::stageFor(1280, 800), 2.0f);
+            const std::string which = pilot ? "the pilot's narrow card" : "the narrow card";
+            CHECK_MSG(draws(TEE_DRAW(*rig.host), "1850 or 3600 rpm", tee::ui::look::kUnit), which);
+            CHECK_MSG(!draws(TEE_DRAW(*rig.host), "1850\u20132550 or", tee::ui::look::kUnit), which);
+        }
         return 0;
     }
 }

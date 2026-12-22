@@ -1,6 +1,7 @@
 // ui/views/garage/GarageWorkspace.cpp: see GarageWorkspace.h.
 #include "views/garage/GarageWorkspace.h"
 
+#include "app/PeakWords.h"
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/Layout.h"
@@ -734,20 +735,22 @@ namespace tee::ui
         // Peak torque and power, with their speeds.
         const DynoTrace::Peak tq = b.curve.peakTorque(), pw2 = b.curve.peakPower();
         const Units& u = ctx_.units;
-        const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk) {
+        const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk, const std::vector<double>& v) {
             look::readout(c, p, at, y, label, std::isfinite(pk.value) ? u.number(q, pk.value, 0) : "-", u.unit(q).name,
                           look::kNumberS);
             const std::string sp = !std::isfinite(pk.speed) ? std::string()
                                    : q == Quantity::power && garage::peakAtTop(b.curve)
                                        ? std::string("top of the range")   // the curve cut short, still rising (the
                                                                             // half card holds no more; the a11y says it whole)
-                                       : "at " + look::num(pk.speed * kRpmPerRad) + " rpm";
+                                       : peakWordsWithin(peakSpeedWords(b.curve, v, u), w * 0.5f - 4.0f, [&c](const std::string& s) {
+                                             return c.textWidth(s.c_str(), look::kUnit);
+                                         });
             c.text(fit(c, sp, look::kUnit, w * 0.5f - 4.0f).c_str(), at, y + 32.0f, look::kUnit, p.label);
         };
         if (b.part == Part::whole || b.part == Part::engine)
         {
-            peak(x, "TORQUE", Quantity::torque, tq);
-            peak(x + w * 0.5f, "POWER", Quantity::power, pw2);
+            peak(x, "TORQUE", Quantity::torque, tq, b.curve.torque);
+            peak(x + w * 0.5f, "POWER", Quantity::power, pw2, b.curve.power);
         }
         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
         // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
