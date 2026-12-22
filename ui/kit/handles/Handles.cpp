@@ -744,6 +744,15 @@ namespace tee::ui
         keyed_ = false;
     }
 
+    void HandleSet::focusCame(int step)
+    {
+        if (step > 0 || !tell_)                          // (not new: round to the set that has it already)
+            return;
+        for (int i = 0; i < count(); ++i)
+            if (takes(i))
+                focus_ = i;
+    }
+
     void HandleSet::keysLost()
     {
         closeBurst();

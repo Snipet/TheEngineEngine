@@ -24,7 +24,7 @@
 // over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
 // step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
 //
-// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
+// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on; Shift+Tab back, entering at the last. Reached by Tab a handle takes the
 // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
 // gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
 // Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
@@ -195,6 +195,7 @@ namespace tee::ui
         void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
                                                           // frame's undo counts on it); a press's end after it is no hand's
         void focusChanged(bool focused) override;
+        void focusCame(int step) override;                // by Shift+Tab: at its last handle, and on back through them
         // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
         // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
         bool edit(EditCommand cmd, bool fine) override;

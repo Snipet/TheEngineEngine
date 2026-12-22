@@ -437,6 +437,70 @@
         return 0;
     }
 
+    // Three handles between two buttons: Tab goes in at the first and out after the last, Shift+Tab in at the last and out
+    // before the first; one that is not shown or fixed is passed over at either end. The part of the handle reached is taken.
+    TEST(testHandleTabWays, "handle.tabways")
+    {
+        tee::ui::MemoryDoc doc{ HandleRig::fields() };
+        tee::ui::Units units;
+        struct Stage final : tee::ui::Board
+        {
+            using Board::Board, Board::focusByKey;
+        } board{ 800, 600 };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host{ watch, 0, 2.0f };
+        auto& before = board.make<tee::ui::Button>("Before");
+        auto& set = board.make<tee::ui::HandleSet>(doc, units);
+        auto& after = board.make<tee::ui::Button>("After");
+        std::string taken;
+        for (const char* path : { "engine.bore", "engine.stroke", "engine.compression" })
+        {
+            tee::ui::HandleDef d;
+            d.name = path;
+            d.x = tee::ui::fieldValue(doc, path);
+            d.taken = [&taken, path] { taken = path; };
+            set.add(d);
+        }
+        const auto place = [&](int i, bool shown, bool fixed) {
+            tee::ui::HandlePlace p;
+            p.grip = { 200.0f + 150.0f * static_cast<float>(i), 200.0f };
+            p.xPerPx = 0.001;
+            p.number = { p.grip.x, 240.0f };
+            p.shown = shown;
+            p.fixed = fixed;
+            set.place(i, p);
+        };
+        for (int i = 0; i < 3; ++i)
+            place(i, true, false);
+        before.setPlace({ 10, 10, 80, 24 }, true);
+        after.setPlace({ 700, 10, 80, 24 }, true);
+        set.setPlace({ 0, 0, 800, 600 }, true);
+        host.tick(2);
+        // the stop the keys are at: 0 the button before, 1 to 3 the handles, 4 the button after
+        const auto at = [&] { return board.focus() == 0 ? 0 : board.focus() == 2 ? 4 : board.focus() == 1 ? set.focused() + 1 : -1; };
+        const auto go = [&](const char* key) {
+            PRESS_KEYS(host, key);
+            host.tick(1);
+            return at();
+        };
+        for (const int want : { 0, 1, 2, 3, 4 })
+            CHECK_MSG(go("tab") == want, "Tab to " + std::to_string(want) + ": " + std::to_string(at()));
+        for (const int want : { 3, 2, 1, 0 })
+        {
+            CHECK_MSG(go("shift+tab") == want, "Shift+Tab to " + std::to_string(want) + ": " + std::to_string(at()));
+            if (want == 3)
+                CHECK_MSG(taken == "engine.compression" && set.takesAllKeys(), taken);
+        }
+        place(0, false, false);
+        place(2, true, true);
+        CHECK(go("tab") == 2 && go("tab") == 4);
+        CHECK(go("shift+tab") == 2 && go("shift+tab") == 0);
+        // a stage that keeps an order of its own says which way too (Board::focusByKey)
+        place(0, true, false);
+        CHECK(board.focusByKey(1, -1) && at() == 2 && board.focusByKey(0) && board.focusByKey(1) && at() == 1);
+        return 0;
+    }
+
     // What an ink says, on graphite and on paper (a fingerprint and a golden record no colour): a doubt and a stop are amber,
     // their words and the hatched edge, and nothing else is; what is refused is in the error's ink; a derived size is dim
     // and a stated one is not; the name is the label's and the number the value's.
