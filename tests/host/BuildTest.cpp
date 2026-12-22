@@ -4,6 +4,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
+
 using namespace tee;
 using namespace tee::test;
 
@@ -764,6 +766,187 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
         b.endGesture();
         CHECK(b.save() == before);
     }
+}
+
+// A gesture held by its owner's lifetime (the lead's ruling, 22 Dec, on IE-1's find: a row remade under the wheel's
+// burst left its gesture open for good): GestureScope ends it once, by end() or by its own end; gestureDepth() counts
+// the open levels; closeAllGestures() ends them all and says how many.
+TEST_CASE("a gesture's scope ends it when its owner goes, mid-drag; the depth is counted; closeAllGestures says how many",
+          "[build][undo]")
+{
+    const auto sim = standinSim();
+    const auto fresh = [&] { return Build(sim->fields()); };
+    SECTION("a row destroyed in the middle of its drag: the gesture ends, one step, taken back whole")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        auto row = std::make_unique<GestureScope>(b.gesture());   // (a row that owns its drag)
+        CHECK(b.gestureDepth() == 1);
+        CHECK(row->active());
+        b.set("engine.idle", idle + 5);
+        b.set("engine.idle", idle + 9);
+        row.reset();                       // the frame remakes the page under the wheel's burst
+        CHECK(b.gestureDepth() == 0);
+        CHECK_FALSE(b.gestureOpen());
+        CHECK(b.get("engine.idle") == idle + 9);
+        REQUIRE(b.undo());                 // undo works: one step, the whole drag
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.canUndo());
+    }
+    SECTION("ended once: end() then the scope's end do nothing more; a moved-from scope ends nothing")
+    {
+        Build b = fresh();
+        b.beginGesture();                  // an outer gesture of a bare caller's, around the scope's
+        {
+            GestureScope a = b.gesture();
+            CHECK(b.gestureDepth() == 2);
+            GestureScope c = std::move(a);
+            CHECK_FALSE(a.active());
+            CHECK(c.active());
+            CHECK(b.gestureDepth() == 2);
+            c.end();
+            CHECK(b.gestureDepth() == 1);
+            c.end();
+            CHECK(b.gestureDepth() == 1);   // (not the outer's: ended once)
+        }
+        CHECK(b.gestureDepth() == 1);       // a and c gone: still the outer's alone
+        b.endGesture();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("a scope assigned over an open one ends the old first")
+    {
+        Build b = fresh();
+        GestureScope x = b.gesture();
+        x = b.gesture();
+        CHECK(b.gestureDepth() == 1);
+        x.end();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("a scope whose gesture was closed over its head ends nothing later, not the next one's (IE-1)")
+    {
+        Build b = fresh();
+        GestureScope old = b.gesture();
+        CHECK(b.closeAllGestures() == 1);
+        GestureScope next = b.gesture();
+        old.end();
+        CHECK(b.gestureDepth() == 1);   // the next one's still open
+        next.end();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("outer ended first: the gesture stays open, the inner's; the inner's end ends it, one step")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        GestureScope outer = b.gesture();
+        b.set("engine.idle", idle + 50.0);
+        GestureScope inner = b.gesture();
+        b.set("engine.idle", idle + 100.0);
+        outer.end();
+        CHECK(b.gestureDepth() == 1);
+        CHECK_FALSE(b.undo());          // (still in a gesture: undo refused)
+        inner.end();
+        CHECK(b.gestureDepth() == 0);
+        inner.end();                    // (once only)
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);   // one step, both moves
+    }
+    SECTION("a bare gesture ended before a scope begun inside it: the bare end takes its own level, not the scope's (H2)")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        b.beginGesture();
+        GestureScope kept = b.gesture();
+        b.set("engine.idle", idle + 50.0);
+        b.endGesture();
+        CHECK(b.gestureDepth() == 1);   // the scope's, still open
+        kept.end();
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);
+    }
+    SECTION("a bare gesture left open inside a scope that goes: the bare one's level stays, its end ends it")
+    {
+        Build b = fresh();
+        {
+            GestureScope g = b.gesture();
+            b.beginGesture();
+        }
+        CHECK(b.gestureDepth() == 1);
+        b.endGesture();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("closeAllGestures: every level ended, one step, how many said; at rest, 0")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        CHECK(b.closeAllGestures() == 0);
+        b.beginGesture();
+        b.beginGesture();
+        b.set("engine.idle", idle + 5);
+        b.beginGesture();                  // three begins, no end: a leak
+        CHECK(b.gestureDepth() == 3);
+        CHECK(b.closeAllGestures() == 3);
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.canUndo());
+    }
+}
+
+TEST_CASE("a gesture's scope that cannot make its step for memory takes the gesture back whole and closes it",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());   // a new build: the step's room is an allocation
+    const double idle = b.get("engine.idle");
+    const std::string saved = b.save();
+    {
+        GestureScope g = b.gesture();
+        b.set("spec.engine.idle", idle + 10);
+        tee::test::AllocationCounter::failThisThreadAfter(1);
+        g.end();                           // never throws
+        tee::test::AllocationCounter::failThisThreadAfter(0);
+    }
+    CHECK(b.gestureDepth() == 0);          // no level left open behind it
+    CHECK(b.get("engine.idle") == idle);   // taken back whole
+    CHECK(b.save() == saved);
+    CHECK_FALSE(b.canUndo());
+}
+
+TEST_CASE("closeAllGestures that cannot make the step for memory takes the gesture back whole, closes every level, counts "
+          "them",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());   // a new build: the step's room is an allocation
+    const double idle = b.get("engine.idle");
+    const std::string saved = b.save();
+    b.beginGesture();
+    b.beginGesture();
+    b.set("spec.engine.idle", idle + 10);
+    int closed = -1;
+    bool threw = false;
+    tee::test::AllocationCounter::failThisThreadAfter(1);
+    try
+    {
+        closed = b.closeAllGestures();
+    }
+    catch (const std::bad_alloc&)
+    {
+        threw = true;
+    }
+    tee::test::AllocationCounter::failThisThreadAfter(0);
+    CHECK_FALSE(threw);
+    CHECK(closed == 2);
+    CHECK(b.gestureDepth() == 0);
+    CHECK(b.get("engine.idle") == idle);   // taken back whole
+    CHECK(b.save() == saved);
+    CHECK_FALSE(b.canUndo());
 }
 
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")

@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace tee
@@ -530,12 +531,32 @@ namespace tee
 
     void Build::beginGesture()
     {
+        beginLevel(0);
+    }
+
+    // A bare end ends the innermost bare level (H2, 22 Dec: a bare gesture ended before a scope begun inside it must not
+    // take the scope's number, or the scope's end then finds nothing and the gesture stays open for good); the innermost
+    // of any kind only when no bare one is open.
+    void Build::endGesture()
+    {
+        if (gestureDepth_ == 0)
+            return;
+        const auto bare = std::find(gestureLevels_.rbegin(), gestureLevels_.rend(), std::uint64_t{0});
+        if (bare != gestureLevels_.rend())
+            std::rotate(std::prev(bare.base()), bare.base(), gestureLevels_.end());   // (its 0 last: the one endLevel takes)
+        endLevel();
+    }
+
+    void Build::beginLevel(std::uint64_t number)
+    {
+        gestureLevels_.push_back(number);   // (first: the one thing that can throw, before anything moves)
         if (gestureDepth_ == 0)
             forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
         ++gestureDepth_;
     }
 
-    void Build::endGesture()
+    // The innermost level's end (the last number in gestureLevels_): the one step when it was the last level.
+    void Build::endLevel()
     {
         if (gestureDepth_ == 0)
             return;
@@ -548,7 +569,9 @@ namespace tee
             undo_.reserve(undo_.size() + 1);
             undoIds_.reserve(undoIds_.size() + 1);
         }
-        if (--gestureDepth_ > 0)
+        --gestureDepth_;
+        gestureLevels_.pop_back();
+        if (gestureDepth_ > 0)
             return;
         if (!gesture_.empty())
         {
@@ -582,6 +605,74 @@ namespace tee
         std::erase_if(gesture_, [](const Change& c) {
             return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
         });
+    }
+
+    GestureScope Build::gesture()
+    {
+        const std::uint64_t number = nextLevel_++;
+        beginLevel(number);
+        return GestureScope(*this, number);
+    }
+
+    int Build::closeAllGestures()
+    {
+        int closed = 0;
+        while (gestureDepth_ > 0)
+        {
+            try
+            {
+                endGesture();
+            }
+            catch (...)
+            {
+                // (as GestureScope::end: the outermost level's end failed for memory, the gesture still open with all
+                // it holds; taken back whole and closed, so no level is left open behind the count)
+                abandonGesture();
+                endGesture();
+            }
+            ++closed;
+        }
+        return closed;
+    }
+
+    GestureScope& GestureScope::operator=(GestureScope&& other) noexcept
+    {
+        if (this != &other)
+        {
+            end();
+            build_ = other.build_;
+            level_ = other.level_;
+            other.build_ = nullptr;
+        }
+        return *this;
+    }
+
+    void GestureScope::end() noexcept
+    {
+        Build* const build = build_;
+        build_ = nullptr;
+        if (build == nullptr)
+            return;
+        // its own level alone; nothing when its level was closed over its head. Levels opened inside it and still open
+        // keep the gesture open: the step ends when the last level does, whichever order they end in.
+        auto& levels = build->gestureLevels_;
+        const auto at = std::find(levels.begin(), levels.end(), level_);
+        if (at == levels.end())
+            return;
+        std::rotate(at, at + 1, levels.end());   // (its number last: the one endLevel takes away)
+        try
+        {
+            build->endLevel();
+        }
+        catch (...)
+        {
+            // (the step's room, or a source put back (dropUnchanged), failed: the gesture is still open, with all it
+            // holds; taken back whole, it is empty, and its end then allocates nothing. Should the take-back's own
+            // put-back fail too, memory gone for good, the throw leaves this noexcept end and ends the application:
+            // accepted (H2, 22 Dec), as with any allocation the frame cannot do without)
+            build->abandonGesture();
+            build->endLevel();   // (its own: still last)
+        }
     }
 
     bool Build::abandonGesture()
