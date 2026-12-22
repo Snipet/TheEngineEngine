@@ -11,6 +11,7 @@
 //   valves.edit.head.look    the pictures: on the small stage, and held on the large
 #include "ViewKit.h"
 
+#include "app/Look.h"
 #include "app/ViewWorkspace.h"
 #include "kit/handles/Handles.h"
 #include "views/engine/EngineModel.h"
@@ -30,6 +31,11 @@ namespace
     namespace vv = tee::ui::valves;
 
     constexpr int kIn = 18, kEx = 19;   // in the set: after the cams' three times six
+
+    uint32_t packed(funkgui::Col c)
+    {
+        return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+    }
 
     // The pilot's stage, its head shown.
     struct HeadRig : StageRig
@@ -100,6 +106,13 @@ namespace
             // the large: its own panel, no tab
             HeadRig r(FrameSize::large);
             fits(r, "large");
+            // the pointer on a rim is on the head, and no cam lights up
+            for (const bool intake : { true, false })
+            {
+                r.host->moveTo(r.rim(intake).x, r.rim(intake).y);
+                r.host->tick(1);
+                CHECK_MSG(r.demo.selection.hovered() == "valve.head", r.demo.selection.hovered());
+            }
             CHECK(!r.press("Head") && !r.press("Bench"));
         }
         {
@@ -182,10 +195,23 @@ namespace
             const double most = std::min(bore, r.demo.doc.info(r.demo.doc.find(field)).max);
             CHECK_NEAR(r.get(field), most, 0.0005);
             CHECK(r.get(field) <= most);
-            CHECK_MSG(!r.set_.said().empty() && (most < bore || r.set_.said().find("used at the bore") != std::string::npos), r.set_.said());
+            CHECK_MSG(r.set_.said().find(most < bore ? "the most it takes" : "used at the bore") != std::string::npos, r.set_.said());
+            // the edge it stands at is hatched on the side the rim cannot go: right of an intake's, left of an exhaust's
+            const auto hatched = [&] {
+                r.host->tick(1);
+                const uint32_t amber = packed(tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning);
+                const float at = r.set_.gripRect(g).centreX();
+                int side = 0;
+                for (const funkgui::Prim& q : TEE_DRAW(*r.host).prims)
+                    if (static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::segment) && q.c0 == amber && std::fabs(0.5f * (q.x0 + q.x1) - at) < 20.0f)
+                        side += 0.5f * (q.x0 + q.x1) > at ? 1 : -1;
+                return side;
+            };
+            CHECK_MSG(hatched() * (intake ? 1 : -1) >= 5, std::to_string(hatched()));
             r.host->moveTo(p.x - way * 280.0f, p.y, 20);
             CHECK_NEAR(r.get(field), 0.001, 1e-9);
             CHECK_MSG(r.set_.said().find("simulator's own") != std::string::npos, r.set_.said());
+            CHECK_MSG(hatched() * (intake ? 1 : -1) <= -5, std::to_string(hatched()));
             // the simulator runs so small a valve as it is stated: a doubt, no stop
             r.host->tick(1);
             CHECK_MSG(r.set_.doubted(g).find("under 10") != std::string::npos, r.set_.doubted(g));

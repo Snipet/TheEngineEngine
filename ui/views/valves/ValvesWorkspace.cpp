@@ -880,16 +880,11 @@ namespace tee::ui
             d.name = intake ? "Intake diameter" : "Exhaust diameter";
             d.x = valueOf(intake ? VF::dIn : VF::dEx);
             d.x.derived = [kind] { return kind().d; };
-            d.x.stops = [this, kind] {
+            d.x.stops = [this] {
                 Stops s;
                 s.lo = kLeastValve;
                 s.loWhy = ctx_.units.format(Quantity::length, kLeastValve) + " at the least; Delete gives the simulator's own size";
-                if (const HeadSizes h = headOf(ctx_.doc); h.bore > kind().most)
-                {
-                    s.hi = kind().most;   // (the field's own range, on a big bore)
-                    s.hiWhy = ctx_.units.format(Quantity::length, s.hi) + " at most";
-                }
-                else if (h.bore > 0.0)
+                if (const HeadSizes h = headOf(ctx_.doc); h.bore > 0.0)   // (on a big bore the field's own range comes first)
                 {
                     s.hi = h.bore;
                     s.hiWhy = "a valve is used at the bore, " + ctx_.units.format(Quantity::length, h.bore) + ", at most";
