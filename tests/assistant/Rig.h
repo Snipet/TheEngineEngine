@@ -117,7 +117,7 @@ namespace tee::test
         std::unique_ptr<files::BuildFile> file;
         std::unique_ptr<files::BuildLibrary> library;
         Inbox inbox;
-        double clock = 0.0;                     // the simulated clock: frames / 60
+        std::atomic<double> clock{0.0};         // the simulated clock: frames / 60 (atomic: a call's worker reads it too)
         long frames = 0;
         std::vector<float> left = std::vector<float>(kFrame), right = std::vector<float>(kFrame);
         fs::path user;
@@ -157,7 +157,7 @@ namespace tee::test
                       *library,
                       [this]() -> SimHost* { return sim->ready() ? &sim->host() : nullptr; },
                       [this]() { return sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(); },
-                      now ? std::move(now) : std::function<double()>([this]() { return clock; }),
+                      now ? std::move(now) : std::function<double()>([this]() { return clock.load(); }),
                       [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
                           questions.push_back(q);
                           withdrawals.push_back(std::move(withdrawn));

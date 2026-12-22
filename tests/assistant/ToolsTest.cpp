@@ -554,6 +554,20 @@ TEST_CASE("assistant: a load waits while a control is held, and never joins its 
         CHECK(rig.questions.empty());
         rig.build().endGesture();
     }
+    SECTION("cancelled while it waits: ended, nothing loaded")
+    {
+        const std::uint64_t hash = rig.build().hash();
+        rig.build().beginGesture();
+        Load pending(rig);
+        lookedAgain();
+        pending.stop = true;
+        const Result r = finish(pending);
+        INFO(r.text());
+        CHECK(r.isError);
+        rig.build().endGesture();
+        rig.frame();
+        CHECK(rig.build().hash() == hash);
+    }
     SECTION("held as the owner answers: waits there too")
     {
         rig.build().set(path, fields[0].second);   // unsaved: the owner is asked
@@ -620,6 +634,7 @@ TEST_CASE("assistant: a load's two jobs are given two jobs' waits and one gestur
         const std::lock_guard<std::mutex> lock(mutex);
         return given.size();
     };
+    const double from = realSeconds();
     auto pending = std::async(std::launch::async, [&] { return rig.tools->call("load_build", {{"name", "v10"}}); });
     while (count() < 1)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -634,6 +649,8 @@ TEST_CASE("assistant: a load's two jobs are given two jobs' waits and one gestur
     CHECK(given[0].second == l.jobSeconds + l.gestureSeconds);
     CHECK(given[1].second >= l.jobSeconds);
     CHECK(given[1].second <= 2.0 * l.jobSeconds + l.gestureSeconds - (stalled - given[0].first));
+    // and not less than is left: the first took at most all the time from the call to here (VER-F, 22 Dec)
+    CHECK(given[1].second >= 2.0 * l.jobSeconds + l.gestureSeconds - (given[1].first - from));
 }
 
 namespace
@@ -685,7 +702,7 @@ void everyToolEndsInRealTime(Frames frames)
         {"engine", {{"action", "start"}}, l.jobSeconds + l.engineSeconds},
     };
     REQUIRE(calls.size() == rig.tools->list().size());
-    const double frozen = rig.clock;
+    const double frozen = rig.clock.load();
     const auto timed = [&](const Call& c) {
         const auto t0 = std::chrono::steady_clock::now();
         auto f = std::async(std::launch::async, [&] { return rig.tools->call(c.name, c.args); });
@@ -701,7 +718,7 @@ void everyToolEndsInRealTime(Frames frames)
     {
         for (const Call& c : calls)
             CHECK(timed(c).isError);   // nothing was taken: nothing was done
-        CHECK(rig.clock == frozen);
+        CHECK(rig.clock.load() == frozen);
     }
     if (frames == Frames::Drained)
     {
@@ -723,7 +740,7 @@ void everyToolEndsInRealTime(Frames frames)
         wake.end();
         rig.othersBusy = false;
         rig.build().endGesture();
-        CHECK(rig.clock == frozen);
+        CHECK(rig.clock.load() == frozen);
     }
     if (frames == Frames::Occluded)
     {
@@ -786,7 +803,8 @@ TEST_CASE("assistant: a turn's limits hold, and one driver at a time", "[assista
     limits.resultBytes = 1024;
     Rig rig("limits", limits);
     Drivers drivers;
-    const auto clock = [&] { return rig.clock; };
+    double t = 0.0;   // the turn's clock, stepped here alone: how long a call took is no part of what is held (VER-F, 22 Dec)
+    const auto clock = [&] { return t; };
     {
         Turn turn(*rig.tools, drivers, Driver::Desktop, clock);
         REQUIRE(turn.active());
@@ -801,13 +819,13 @@ TEST_CASE("assistant: a turn's limits hold, and one driver at a time", "[assista
         CHECK(chat.call("get_status").isError);
     }
     {
-        // the frame's clock: a turn past its seconds is refused
+        // its clock: a turn past its seconds is refused
         Turn turn(*rig.tools, drivers, Driver::Chat, clock);
         REQUIRE(turn.active());
         CHECK_FALSE(rig.whileFrames([&] { return turn.call("get_status"); }).isError);
-        const double from = rig.clock;
-        while (rig.clock - from < 1.1)
-            rig.frame();
+        t += 0.9;
+        CHECK_FALSE(rig.whileFrames([&] { return turn.call("get_status"); }).isError);
+        t += 0.2;
         const Result late = rig.whileFrames([&] { return turn.call("get_status"); });
         CHECK(late.isError);
         CHECK(late.value["error"].get<std::string>().find("out of time") != std::string::npos);
@@ -1452,49 +1470,74 @@ TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says
     CHECK_FALSE(rig.tools->curveRunning());
 }
 
+// The clock is the case's own, stepped by hand once the job has looked, so that nothing here is how long a machine took
+// (VER-F, 22 Dec: on the rig's clock a worker 4 ms late to post failed "at once", which had room for under three frames).
 TEST_CASE("assistant: get_status waits for the app to settle when asked, at most its seconds, and not while minimised",
           "[assistant][sharedsim]")
 {
-    long settlesAt = 0;            // the frame at which the frame's work is done
-    std::string words = "the bake (Baking the cam 3 of 56)";
-    Rig* at = nullptr;
-    Rig rig("settle-wait", {}, {}, {}, [&] { return at != nullptr && at->frames >= settlesAt ? std::string() : words; });
-    at = &rig;
+    std::string words = "the bake (Baking the cam 3 of 56)";   // the frame's thread's, as what follows
+    int looks = 0;
+    std::atomic<double> t{100.0};   // (a call takes its start on its worker)
+    Rig rig("settle-wait", {}, [&] { return t.load(); }, {}, [&] {
+        ++looks;
+        return words;
+    });
+    const auto waiting = [&](double seconds) {
+        return std::async(std::launch::async, [&rig, seconds] { return rig.tools->call("get_status", {{"wait_seconds", seconds}}); });
+    };
+    const auto ready = [](std::future<Result>& f) { return f.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
+    const auto lookAgain = [&](std::future<Result>& f) {   // the job has looked once more, or is answered
+        const int had = looks;
+        while (looks == had && !ready(f))
+        {
+            rig.frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    };
 
     SECTION("settles while it waits: answered settled, before its time")
     {
-        settlesAt = rig.frames + 90;   // 1.5 s of the rig's clock
-        const Result r = rig.call("get_status", {{"wait_seconds", 10}});
+        auto f = waiting(10.0);
+        lookAgain(f);
+        t = t + 1.5;
+        lookAgain(f);
+        CHECK_FALSE(ready(f));
+        words.clear();
+        const Result r = rig.whileFrames([&] { return f.get(); });
         INFO(r.text());
         CHECK(r.value["settled"] == true);
-        CHECK(r.value["waited"].get<double>() > 1.0);
-        CHECK(r.value["waited"].get<double>() < 3.0);
+        CHECK(r.value["waited"] == 1.5);
     }
     SECTION("never settles: answered at its seconds, still waiting, in the frame's words")
     {
-        settlesAt = rig.frames + 1000000;
-        const Result r = rig.call("get_status", {{"wait_seconds", 0.5}});
+        auto f = waiting(0.5);
+        lookAgain(f);
+        t = t + 0.4;
+        lookAgain(f);
+        CHECK_FALSE(ready(f));
+        t = t + 0.2;
+        const Result r = rig.whileFrames([&] { return f.get(); });
         INFO(r.text());
         CHECK(r.value["settled"] == false);
         CHECK(r.value["waitingOn"] == words);
-        CHECK(r.value["waited"].get<double>() >= 0.5);
-        CHECK(r.value["waited"].get<double>() < 1.0);
+        CHECK(r.value["waited"] == 0.6);
     }
     SECTION("minimised: answered at once, since waiting does not help")
     {
-        settlesAt = rig.frames + 1000000;
         words = "the window is minimised: the bake is asked for and taken in only while the window is shown (Baking)";
-        const Result r = rig.call("get_status", {{"wait_seconds", 20}});
+        const Result r = rig.call("get_status", {{"wait_seconds", 20}});   // (no time passes: a wait would never end)
         INFO(r.text());
+        REQUIRE_FALSE(r.isError);
         CHECK(r.value["settled"] == false);
-        CHECK(r.value["waited"].get<double>() < 0.1);
+        CHECK(r.value["waited"] == 0.0);
+        CHECK(looks == 1);
     }
     SECTION("no wait asked: answered at once, as before")
     {
-        settlesAt = rig.frames + 1000000;
         const Result r = rig.call("get_status");
         CHECK(r.value["settled"] == false);
         CHECK_FALSE(r.value.contains("waited"));
+        CHECK(looks == 1);
         CHECK(rig.call("get_status", {{"wait_seconds", "soon"}}).isError);   // a number, or nothing
     }
 }
@@ -1654,7 +1697,7 @@ TEST_CASE("assistant: list_builds answers a library of any size in pages, throug
         std::ofstream(rig.user / ("own " + std::to_string(i) + ".json"), std::ios::binary) << root.dump(2);
     }
     Drivers drivers;
-    const auto clock = [&] { return rig.clock; };
+    const auto clock = [&] { return rig.clock.load(); };
     std::set<std::string> names;
     int pages = 0;
     for (int page = 1; page <= 20; ++page)
