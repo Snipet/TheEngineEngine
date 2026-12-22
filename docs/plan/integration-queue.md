@@ -3121,6 +3121,19 @@ in the integrator's session; nothing under `sim/` is pushed. Meanwhile the host 
   **Not ruled.** It is also a looser test (3 % gives 7 misses): the lead has asked P for the eight rows it newly
   passes (plateau's span beside the band's width) and for a guard that keeps it able to fail, and C for the
   predictor's side and what GARAGE's "predicted peak at N rpm" should say on a flat top. The host window's ruling.
+- **Added 00:10, filed since (documents only), not yet run by the lead:** C's `c-endgesture-reserve.patch`
+  (e1120b21..., one commit on its two, `[soak]`): `endGesture` reserves before the depth comes down (without it
+  `BuildTest.cpp:434`, `:437` fail, C's words); the merge and same-source case (against the old `change()` the
+  same-source pass fails `:496`, `:497`, `:504`); "far from the cut, bit for bit" as a case on a new
+  `DynoPlan::cutApproachRpm` (`EngineTest.cpp:919` to `:921`); the comment mended; left: the rally five's and the
+  twin-turbo six's figures. C's tier on the three: 750 of 750 on its base. Whether it closes the lead's gap (the
+  two reserves of `change()` outside a gesture) is C's to answer from a break. **P's answer on the guard**
+  (`p-peak-place-measure.md` section 6, 3c3f69c6): six of the eight rows the plateau measure newly passes have a
+  plateau wider than their band, so the objection holds; P proposes "the plateau reaches into the band AND its
+  centre lies within the band widened by half the BAND's width": 14 misses of 34 (today 19), 4 unstable of 68
+  (today 8), no row that passes today fails. **Under it the six's power row misses on all three grids, before and
+  after the bake** (centre 7234 to 7395 rpm against 7400 to 8200): a real miss that today's last-point reading
+  hid, and N1's for its plan. Still not ruled; C's read first.
 - **State.** `main` = 1dbaddde, green in its own run. The branch's code = e22b5cff. The window's page and files
   stand as filed; every owner holds its rehearsal; the integrator holds all 25 applied on a scratch tree (row 25's
   trees, lint ok) for the owner's word.
