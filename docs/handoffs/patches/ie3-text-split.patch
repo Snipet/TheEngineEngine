@@ -1,0 +1,145 @@
+From 8124cf6d6389cb859b2bb76a86b25233880c8120 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:02:59 +0000
+Subject: [PATCH] tests/ui/build: ENGINE's text: a quick case for each day,
+ every shipped build at night
+
+ui.build.engine.text looked at all 155 shipped engines at five window sizes: 20 s in a container, two to three times that
+on CI's Windows, in the default tier. It looks at twelve now, those that had text over text and one of each kind besides, at
+the three sizes and each tab that showed it: 2 s of its group's. The whole is ui.build.enginenightly, nightly, left out of the
+nightly reverse run as TUNE's is.
+
+Each of the nine breaks of the mend fails the quick case.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/CMakeLists.txt            | 11 +++++---
+ tests/ui/build/EngineTextTests.cpp | 42 +++++++++++++++++++++++-------
+ 2 files changed, 39 insertions(+), 14 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 7e9abb1f..c9e30554 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -152,7 +152,9 @@ if(TARGET tee_ui_build)
+   # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
+   # (build.tune: TUNE's rows, T1 (a), some 17 s, default tier. build.tunenightly: T1 (b), each of TUNE's shown rows
+   # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly")
++  # (build.enginenightly: ENGINE's text looked at over every shipped build; build.engine has the quick case. IE-3's, the
++  # lead's ruling of 22 Dec 18:41.)
++  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly")
+   set(_tee_build_except "")
+   foreach(_g IN LISTS TEE_BUILD_GROUPS)
+     set(_has FALSE)
+@@ -164,15 +166,16 @@ if(TARGET tee_ui_build)
+     if(_has)
+       list(APPEND _tee_build_except --except "${_g}.")
+       add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
+-      if(_g STREQUAL "build.tunenightly")
++      if(_g MATCHES "nightly$")
+         set_tests_properties(ui.${_g} PROPERTIES LABELS nightly)
+       endif()
+     endif()
+   endforeach()
+   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
+-  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own:
++  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
++  # ENGINE's likewise:
+   # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
+-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly.)
++  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
+   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
+   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
+   foreach(_t IN LISTS TEE_BUILD_TESTS)
+diff --git a/tests/ui/build/EngineTextTests.cpp b/tests/ui/build/EngineTextTests.cpp
+index 85854369..349a43f7 100644
+--- a/tests/ui/build/EngineTextTests.cpp
++++ b/tests/ui/build/EngineTextTests.cpp
+@@ -1,9 +1,11 @@
+ // tests/ui/build/EngineTextTests.cpp: no text over text on ENGINE's stage, whatever is loaded (package IE-3; VER-G's finding).
+ //
+-//   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial: no
+-//                           glyph's ink on another's
++//   ui.build.engine.text          the engines that had text over text and a handful of others, at the sizes that showed it
++//   ui.build.enginenightly.text   nightly: every shipped build's engine at five sizes and each tab
+ //
+-// Inside CTest's one ui.build.engine (BuildKit.h). By hand: tee-ui-build-tests build.engine.text
++// Metric and imperial, both: no glyph's ink on another's.
++//
++// Inside CTest's ui.build.engine and ui.build.enginenightly (tests/ui/CMakeLists.txt). By hand: tee-ui-build-tests build.engine.text
+ #include "build/BuildKit.h"
+ 
+ #include "app/Demo.h"
+@@ -67,13 +69,17 @@ namespace
+         return x;
+     }
+ 
+-    BUILD_TEST(engineTextTest, "build.engine.text")
++    using Size = std::pair<int, int>;
++
++    // The builds named (a folder and a file), or every one shipped when none is, each engine once; at each of `sizes`, and at each tab when asked.
++    void lookAt(Rig& rig, const std::vector<std::string>& named, const std::vector<Size>& sizes, bool eachTab)
+     {
+         int builds = 0, looks = 0, tabs = 0, held = 0;
+         std::set<std::string> seen;   // (a car, its parts and its tunes have one engine: it is looked at once)
+         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+         {
+-            if (e.path().extension() != ".json")
++            const std::string file = e.path().generic_string();
++            if (e.path().extension() != ".json" || (!named.empty() && std::none_of(named.begin(), named.end(), [&](const std::string& n) { return file.ends_with("/" + n + ".json"); })))
+                 continue;
+             tee::Build b(rig.sim->fields());
+             std::vector<std::string> notes;
+@@ -93,7 +99,7 @@ namespace
+             tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
+             const auto stage = tee::ui::makeEngineWorkspace(ctx);
+             funkgui::HeadlessHost host(*stage, 0, 1.0f);
+-            for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
++            for (const auto& [w, h] : sizes)
+             {
+                 host.resize(w, h);
+                 stage->place(tee::ui::AppFrame::stageFor(w, h));
+@@ -129,7 +135,7 @@ namespace
+                     CHECK_MSG(n == (w == 1600 ? 207 : 192), std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
+                     ++held;
+                 }
+-                for (int tab = 6; tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
++                for (int tab = 6; eachTab && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
+                 {
+                     const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
+                     host.click(at.x, at.y);
+@@ -143,10 +149,26 @@ namespace
+                 CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
+             }
+         }
+-        CHECK_MSG(builds > 250, std::to_string(builds));
+-        CHECK(held == 4);
+-        CHECK_MSG(seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
++        CHECK_MSG(held == 4, std::to_string(held) + " of the four that must be looked at closely");
++        if (named.empty())
++            CHECK_MSG(builds > 250 && seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
++        else
++            CHECK_MSG(seen.size() == named.size(), std::to_string(seen.size()) + " engines of " + std::to_string(named.size()) + " named");
+         std::printf("  %d builds, %d engines, %d looks, %d of them at a tab\n", builds, static_cast<int>(seen.size()), looks, tabs);
++    }
++
++    // Two pins at one place, narrow angles and a W, a bore narrower than its valves' names; and a single, a four, a big V8, a
++    // rotary and a two-stroke. DERIVED goes to three columns at 1920.
++    BUILD_TEST(engineTextTest, "build.engine.text")
++    {
++        lookAt(rig, { "engines/bike-v4-bigbang", "engines/w16", "engines/w12", "archetypes/vr6-28", "engines/v16-45", "archetypes/v12-65", "findings/x007-heavy-piston",
++                      "engines/bike-single", "archetypes/turbo-four-20-gdi", "archetypes/big-bore-70-pushrod-v8", "archetypes/rotary-twin-13", "engines/two-stroke-triple" },
++               { { 1100, 700 }, { 1600, 1000 }, { 1920, 1080 } }, true);
++        return 0;
++    }
++    BUILD_TEST(engineTextAllTest, "build.enginenightly.text")
++    {
++        lookAt(rig, {}, { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } }, true);
+         return 0;
+     }
+ }
+-- 
+2.43.0
+

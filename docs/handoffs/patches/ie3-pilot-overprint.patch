@@ -1,4 +1,4 @@
-From 0ea956a109d0cdb8f789d089ce0fb515f59a4463 Mon Sep 17 00:00:00 2001
+From 486e084e442f1a4d7201db99ed8b633485133454 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:47:04 +0000
 Subject: [PATCH] engine: the pilot: GAS stands clear of EXHAUST over a narrow
@@ -12,31 +12,30 @@ ui.build.engine.text looks at the pilot's stage as well as today's.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- tests/ui/build/EngineTextTests.cpp  | 104 +++++++++++++++-------------
+ tests/ui/build/EngineTextTests.cpp  | 102 +++++++++++++++-------------
  ui/views/engine/EngineWorkspace.cpp |   2 +-
- 2 files changed, 56 insertions(+), 50 deletions(-)
+ 2 files changed, 55 insertions(+), 49 deletions(-)
 
 diff --git a/tests/ui/build/EngineTextTests.cpp b/tests/ui/build/EngineTextTests.cpp
-index 85854369..a68aad03 100644
+index 349a43f7..6e70926b 100644
 --- a/tests/ui/build/EngineTextTests.cpp
 +++ b/tests/ui/build/EngineTextTests.cpp
-@@ -1,7 +1,7 @@
- // tests/ui/build/EngineTextTests.cpp: no text over text on ENGINE's stage, whatever is loaded (package IE-3; VER-G's finding).
+@@ -3,7 +3,7 @@
+ //   ui.build.engine.text          the engines that had text over text and a handful of others, at the sizes that showed it
+ //   ui.build.enginenightly.text   nightly: every shipped build's engine at five sizes and each tab
  //
--//   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial: no
--//                           glyph's ink on another's
-+//   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial,
-+//                           today's and the pilot's: no glyph's ink on another's
+-// Metric and imperial, both: no glyph's ink on another's.
++// Metric and imperial, today's stage and the pilot's: no glyph's ink on another's.
  //
- // Inside CTest's one ui.build.engine (BuildKit.h). By hand: tee-ui-build-tests build.engine.text
+ // Inside CTest's ui.build.engine and ui.build.enginenightly (tests/ui/CMakeLists.txt). By hand: tee-ui-build-tests build.engine.text
  #include "build/BuildKit.h"
-@@ -91,60 +91,66 @@ namespace
+@@ -97,59 +97,65 @@ namespace
              tee::ui::DemoRig demo;
              demo.engine.set("engine.redline", 1099.6);   // 10500 rpm: as wide as a redline is written
              tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
 -            const auto stage = tee::ui::makeEngineWorkspace(ctx);
 -            funkgui::HeadlessHost host(*stage, 0, 1.0f);
--            for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
+-            for (const auto& [w, h] : sizes)
 +            for (const tee::ui::WorkspaceFactory make : { &tee::ui::makeEngineWorkspace, &tee::ui::makeEnginePilotWorkspace })
              {
 -                host.resize(w, h);
@@ -55,7 +54,7 @@ index 85854369..a68aad03 100644
 +                const bool pilot = make == &tee::ui::makeEnginePilotWorkspace;
 +                const auto stage = make(ctx);
 +                funkgui::HeadlessHost host(*stage, 0, 1.0f);
-+                for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
++                for (const auto& [w, h] : sizes)
                  {
 -                    const auto x = across(inks(TEE_DRAW(host)), { block.right() - 62.0f, block.y + 45.0f, 62.0f, block.h * 0.62f - 45.0f });
 -                    CHECK_MSG(x.size() == 24, "the W16's banks: " + std::to_string(x.size()) + " glyphs");
@@ -77,7 +76,7 @@ index 85854369..a68aad03 100644
 -                    CHECK_MSG(n == (w == 1600 ? 207 : 192), std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
 -                    ++held;
 -                }
--                for (int tab = 6; tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
+-                for (int tab = 6; eachTab && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
 -                {
 -                    const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
 -                    host.click(at.x, at.y);
@@ -119,7 +118,7 @@ index 85854369..a68aad03 100644
 +                        CHECK_MSG(n == want, std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
 +                        ++held;
 +                    }
-+                    for (int tab = 6; !pilot && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
++                    for (int tab = 6; eachTab && !pilot && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
 +                    {
 +                        const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
 +                        host.click(at.x, at.y);
@@ -138,12 +137,11 @@ index 85854369..a68aad03 100644
 -                CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
              }
          }
-         CHECK_MSG(builds > 250, std::to_string(builds));
--        CHECK(held == 4);
-+        CHECK(held == 8);
-         CHECK_MSG(seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
-         std::printf("  %d builds, %d engines, %d looks, %d of them at a tab\n", builds, static_cast<int>(seen.size()), looks, tabs);
-         return 0;
+-        CHECK_MSG(held == 4, std::to_string(held) + " of the four that must be looked at closely");
++        CHECK_MSG(held == 8, std::to_string(held) + " of the eight that must be looked at closely");
+         if (named.empty())
+             CHECK_MSG(builds > 250 && seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
+         else
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
 index 947ad3f0..10deef4e 100644
 --- a/ui/views/engine/EngineWorkspace.cpp

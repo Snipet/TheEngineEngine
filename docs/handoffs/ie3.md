@@ -3,12 +3,13 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 18:36 UTC)
+## State (22 Dec, 19:14 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
 | `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. Alone on the tip of 17:16: **whole tier 860 of 860** (1389 s), **nightly 5 of 5**, no warning, lint ok (663 sources) |
+| `ie3-text-split.patch` (straight after the overprints; tests only, and `tests/ui/CMakeLists.txt`) | The overprints' case split: a quick one for each day, the whole sweep nightly (the lead's word, 18:41) | Filed, sha256 `0a51ca81aa7cd540b4b6aa81ba2f03372a75715f1aaaeef32db4d6bbb0222803`. Each of the mend's nine breaks fails the quick one |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 | `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
@@ -17,13 +18,17 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
 | `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **Refiled** on the overprints, sha256 `ad5b52884099f4f33f4acab74d0b541f53076689e76c68e1a0d6891994ef9ba6`; it replaces `c2196532`: every added and removed line is the same, its context alone moved. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
 | `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
-| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; Whole tier with it: 894 of 894, below |
-| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `7dcbcaa81380437955bef00cf147436378362c744edbb132371c0e71d1ffae4b`. Whole tier with it: 894 of 894, below |
+| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `f08403833754f20042a4ceb9fbb78913c6ba310aafb89049b9dd1fe2cc8471ed`. Its case passes; Whole tier with it: 894 of 894, below |
+| `ie3-pilot-numbers.patch` | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8d4d2f97e5c413e1fcc42dce9660d107f79f2d9515daba949fe4987f6f998e29`. Whole tier with it: 894 of 894, below |
+| `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | Filed, sha256 `a7a1e00e9352575c38247bb056dd5629da23926e0da3262d7ce299bd49a4590d`. The 433 quick `ui.` cases pass |
+| `ie3-text-cases.patch` (last; tests only) | VER-G's five breaks of the overprints' mends that failed no case | Filed, sha256 `ffea4920797516a1cb3895b22ca7350ea99b96aa5834c3d1bd6393836533e803`. Each fails now; both text cases pass; in no whole tier yet |
 
-**Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
+`ie3-pilot-overprint` and `ie3-pilot-numbers` are **refiled over the split** (they were `90ef8e8f` and `7dcbcaa8`): their test file's lines moved with it, no line of `ui/` differs.
 
-**Order** (plain `git am`; all 21 tried so; IE-1's twelve, IE-2's first four and IE-C's pilot and band are on the branch): `ie3-engine-overprints`; IE-2's six that are left; the pilot, the inks, the watch, the
-reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, the pilot's numbers.
+**Verdicts** ([ver-g.md](ver-g.md)): GO for the overprints (its own tier 861 of 861, nightly 5 of 5) and for the eight of the pilot and the section; the split, the pilot's overprint, numbers and revision, and the text cases have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
+
+**Order** (plain `git am`; all 18 tried so, on the branch at 19:08, which has IE-1's twelve, IE-2's all and IE-C's pilot and band): `ie3-engine-overprints`, `ie3-text-split`; the pilot, the inks, the watch, the
+reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -35,6 +40,7 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | The same on the later tip `58f50dbc` (IE-C's second lobe and bench words landed) | the 428 quick `ui.` cases only: **428 of 428**, no warning, lint ok (675 sources) | not run |
 | **The 20 that are left, on `4b708a1a` (IE-1's twelve landed)** | **890 of 890** (1179 s) | **5 of 5** |
 | **The whole order of 21, on the tip fetched at 17:41** (the numbers' patch as `8de07bb8`: a comment has changed since) | **894 of 894** (1220 s) | **5 of 5** |
+| **The 17 that are left, on the tip fetched at 18:45** | running, no count | not yet |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -213,11 +219,30 @@ imperial: no glyph shares more than a texel with another, by VER-G's rule and wi
 | Parted from the first on, not about the middle | 94 | 123 |
 | The two names as they were | 1003 | 104 |
 
-## A finding, not mine to mend: what asking a build for its revision costs
+## What asking a build for its revision costs, and how seldom ENGINE asks now (`ie3-pilot-revision.patch`)
 
-`BuildDoc::revision()` is `Build::hash()`, which prints every value of the build into a string and hashes that. MEASURED here (this container, `v10-52`, 200 ticks): **0.5 ms each time it is asked.** A stage asks at every look at its model, so
-ENGINE at rest costs 0.5 ms a tick today and **2.5 ms with the pilot**, which looks more often. READ: the stages, the kit and the frame ask in 22 places. A number that moves at each write would cost nothing and serve every view; it belongs to
-`host/` and `ui/kit/bind`. `hash()` itself is also the dyno curves' key and must stay as it is. `ui.build.engine.text` takes 65 s here for the same reason (20 s with today's stage alone).
+`BuildDoc::revision()` is `Build::hash()`, which prints every value of the build and hashes the text: about 0.5 ms here. A counter in `Build` is C's, for the next host window; `hash()` stays, as the dyno's curves are keyed by it.
+ENGINE looked at its model, and so asked, at every turn. It sees the document through `FrameDoc.h` now, which asks again only after a step, as a drawing or a page of words begins, and after a write of the stage's own.
+
+| MEASURED, `v10-52`, this container | Before | After (a tier running beside it) |
+|---|---|---|
+| Today's stage: a tick; a drawing | 0.5 to 0.6; 5.4 to 5.6 ms | 0.9; **1.0 to 1.1 ms** |
+| The pilot's: a tick; a drawing | 2.5 to 2.7; 6.5 to 7.3 ms | 1.1 to 1.5; **1.3 to 2.0 ms** |
+| Asked a frame, today's stage: at rest; drawn (the pointer moving) | 6; 18 | **1; 2** |
+
+**Twice on a frame that is drawn, not once.** Two cases on the branch hold that a drawing shows the document as it is that moment, with no step between (`build.engine.boreline`'s typed bore, `engine.warnings`). Asked only at the step, both failed. So a drawing asks once itself.
+
+`ui.engine.edit.asks` counts the asks on both stages, at rest, drawn and in a drag. Broken: the model asking the document itself, no look at a step, none at a drawing, the handles on the document itself, their writes past the wrapper: each fails it. **Held by reading alone:** the wrapper is a
+base of the stage before `Workspace`, so that it outlives the handles, which may close a gesture as they go.
+
+## The text case, split (`ie3-text-split.patch`)
+
+| Case | Looks at | Time here, alone, with the pilot's stage and the asks mended |
+|---|---|---|
+| `ui.build.engine.text`, default tier | 12 engines: each fault's and one of each kind; 3 sizes, each tab, both units | 10.3 s, of it some 6.6 the simulator compiled, which its group shares |
+| `ui.build.enginenightly.text`, nightly | all 155, 5 sizes, each tab, both units | 24.5 s |
+
+The nightly reverse run leaves the second out, as TUNE's.
 
 ## Left alone
 
