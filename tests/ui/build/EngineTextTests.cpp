@@ -1,9 +1,11 @@
 // tests/ui/build/EngineTextTests.cpp: no text over text on ENGINE's stage, whatever is loaded (package IE-3; VER-G's finding).
 //
-//   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial: no
-//                           glyph's ink on another's
+//   ui.build.engine.text          the engines that had text over text and a handful of others, at the sizes that showed it
+//   ui.build.enginenightly.text   nightly: every shipped build's engine at five sizes and each tab
 //
-// Inside CTest's one ui.build.engine (BuildKit.h). By hand: tee-ui-build-tests build.engine.text
+// Metric and imperial, both: no glyph's ink on another's.
+//
+// Inside CTest's ui.build.engine and ui.build.enginenightly (tests/ui/CMakeLists.txt). By hand: tee-ui-build-tests build.engine.text
 #include "build/BuildKit.h"
 
 #include "app/Demo.h"
@@ -67,13 +69,17 @@ namespace
         return x;
     }
 
-    BUILD_TEST(engineTextTest, "build.engine.text")
+    using Size = std::pair<int, int>;
+
+    // The builds named (a folder and a file), or every one shipped when none is, each engine once; at each of `sizes`, and at each tab when asked.
+    void lookAt(Rig& rig, const std::vector<std::string>& named, const std::vector<Size>& sizes, bool eachTab)
     {
         int builds = 0, looks = 0, tabs = 0, held = 0;
         std::set<std::string> seen;   // (a car, its parts and its tunes have one engine: it is looked at once)
         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
         {
-            if (e.path().extension() != ".json")
+            const std::string file = e.path().generic_string();
+            if (e.path().extension() != ".json" || (!named.empty() && std::none_of(named.begin(), named.end(), [&](const std::string& n) { return file.ends_with("/" + n + ".json"); })))
                 continue;
             tee::Build b(rig.sim->fields());
             std::vector<std::string> notes;
@@ -93,7 +99,7 @@ namespace
             tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
             const auto stage = tee::ui::makeEngineWorkspace(ctx);
             funkgui::HeadlessHost host(*stage, 0, 1.0f);
-            for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
+            for (const auto& [w, h] : sizes)
             {
                 host.resize(w, h);
                 stage->place(tee::ui::AppFrame::stageFor(w, h));
@@ -129,7 +135,7 @@ namespace
                     CHECK_MSG(n == (w == 1600 ? 207 : 192), std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
                     ++held;
                 }
-                for (int tab = 6; tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
+                for (int tab = 6; eachTab && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
                 {
                     const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
                     host.click(at.x, at.y);
@@ -143,10 +149,26 @@ namespace
                 CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
             }
         }
-        CHECK_MSG(builds > 250, std::to_string(builds));
-        CHECK(held == 4);
-        CHECK_MSG(seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
+        CHECK_MSG(held == 4, std::to_string(held) + " of the four that must be looked at closely");
+        if (named.empty())
+            CHECK_MSG(builds > 250 && seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
+        else
+            CHECK_MSG(seen.size() == named.size(), std::to_string(seen.size()) + " engines of " + std::to_string(named.size()) + " named");
         std::printf("  %d builds, %d engines, %d looks, %d of them at a tab\n", builds, static_cast<int>(seen.size()), looks, tabs);
+    }
+
+    // Two pins at one place, narrow angles and a W, a bore narrower than its valves' names; and a single, a four, a big V8, a
+    // rotary and a two-stroke. DERIVED goes to three columns at 1920.
+    BUILD_TEST(engineTextTest, "build.engine.text")
+    {
+        lookAt(rig, { "engines/bike-v4-bigbang", "engines/w16", "engines/w12", "archetypes/vr6-28", "engines/v16-45", "archetypes/v12-65", "findings/x007-heavy-piston",
+                      "engines/bike-single", "archetypes/turbo-four-20-gdi", "archetypes/big-bore-70-pushrod-v8", "archetypes/rotary-twin-13", "engines/two-stroke-triple" },
+               { { 1100, 700 }, { 1600, 1000 }, { 1920, 1080 } }, true);
+        return 0;
+    }
+    BUILD_TEST(engineTextAllTest, "build.enginenightly.text")
+    {
+        lookAt(rig, {}, { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } }, true);
         return 0;
     }
 }
