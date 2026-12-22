@@ -371,6 +371,17 @@ The five, none of them a size: the big block at idle, both 1 mm durations longer
 | `seat-stop.txt` | 1.34 | 1.12 | 1.11 |
 | the bore | **953** at 5.038 s | 4.29 | 1.00 |
 
+**The bore and the stroke with N1's `n1-pipes-glide` `3dc0b05b`** (the same trials, 15 mm either way, idle and held at 3,000; a measure, not a verdict: no tier and no breaks of mine). The largest reading of each engine, today and with it:
+
+| | Idle, today | Idle, glide | 3,000 rpm, today | 3,000 rpm, glide |
+|---|---|---|---|---|
+| `first` | 6,075 | **56.5** (one write of a larger bore), 14 by hand | 565 | 11.4 |
+| `twin-cam-roadster-18` | 555 | 8.2 | 114 | 3.2 |
+| `big-block-74-pushrod-v8` | 379 | 4.5 | 60 | 4.2 |
+| `v10-52` | 106 | 4.4 | 38 | 3.4 |
+
+**A smaller bore or stroke clicks too today,** on the engines larger than the reference: 374 on the big block, 75 to 84 on the V10; N1's page says a smaller one never moves the pipes, which holds for `first` and the roadster only. The glide cures those as well.
+
 The probe: `probes/verg-ticks.cpp.txt`. Not tried: a loaded engine in a car, two fields at once, sizes left at 0 (the build's own rule) changed by a new bore.
 
 ## 16. Not shown
