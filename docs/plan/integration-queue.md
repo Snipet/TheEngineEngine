@@ -3093,6 +3093,93 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 09:59 UTC (the lead, by `date -u`). THE OWNER HAS DECIDED: item 17's pair may shift the shipped figures. It is
+prepared now, as patches, for the NEXT simulator window; nothing of it is pushed. The baked tip 8ea7ca74 is being
+judged (run 51027313604); everything stays frozen until then.**
+
+- **The question the lead put, and the answer (22 Dec about 09:58 UTC).** "May the exhaust-valve fix shift shipped
+  power figures by up to about 3% in the next simulator update?" The owner: "Allow the shift". What the owner
+  was shown, from G's table of 21 Dec (`item17-hold-impact.md`, 83 builds): typically 0.5 % of peak power and
+  0.1 % of peak torque; 17 builds over 1 %; the largest the 7.0 pushrod V8 (406 to 395 kW) and the 2.0 turbo four
+  (189 to 194 kW).
+- **What that allows, and its bound.** Item 17 (the exhaust valve's converged solve) with its pair: N1's exhaust
+  hold, G's counters (`g-hold-telemetry-029`), X's `x-060-rate`, and a bake of its own. **The allowance is "up to
+  about 3 %"**: G measures the 83 again on the stack as it will land (on the baked tip); a build that moves more
+  than 3 % in peak power or torque goes back to the owner by name before the window is called.
+- **Order of windows, as it stands:** (1) the tip now judged, then `main`; (2) the host window (assembled and
+  measured, the entries below); (3) the next simulator window: item 17's pair, and the cure for the engine
+  stalling under a drag of its geometry if it is ready (session V's finding; its owner is named when V's page is
+  filed). Each with `[soak]`.
+
+**22 Dec, 09:55 UTC (the lead, by `date -u`). THE BAKE IS PUSHED WITH `[soak]`: tip 8ea7ca74 (09:53). `sim/`, `host/`,
+`tools/` AND THE BAKED TABLES ARE FROZEN AGAIN until this tip is judged: three platforms and the long run, then
+`main` moves. `main` = 1dbaddde.**
+
+- **The push, read back by the lead:** the baked commit 6ced75ef (parent 1e9cef33) and P's merge of the documents
+  above it, 8ea7ca74. 58 files changed outside documents, all under `content/`; `content` = **9dae35e7, the
+  rehearsal's baked tree exactly**; `sim` 9be9960e, `tests` 4e81d2dc, `ui` 423416ae, `scripts` 2184115e, `host`
+  af9a7561, `tools` b953fe4a, `app` 5ec979c5, `shell` 67b6f609: as the window's tip. One `[soak]` line among the
+  commits brought. P kept its rehearsal commit (25fc3e85) and put it on the tip: not baked again.
+- **P's words on it (09:30):** all 44 keys moved; values moved in two tables, both the high-rev straight six's
+  (`camIn` rows 5 and 8, -5 deg; `knockLimit` row 1 col 7 1.80 -> 2.23, row 4 col 8 2.83 -> 3.09, the load axis in
+  the fourth decimal). **A correction by P to its rehearsal report:** one more cell of the six's knock table moved,
+  by 0.0005 deg (row 1 col 8), which "every other cell is the same" had missed; the baked content is the
+  rehearsed one. P's whole tier on the baked tree before the push: its count is asked.
+- **Run 51027313604 on 8ea7ca74** (09:53:45): Linux fast and the long run (`linux-x64-soak`) started 09:53:52;
+  macOS queued; Windows waits for the earlier run's Windows job, in flight.
+- **Run 51021076245 on the unbaked 1e9cef33:** Linux 759 of 760, the one red `host.sim.bakes` at
+  `EngineTest.cpp:1290` (the key), the window step 17 of 17, lint ok (the steward's read): as expected, nothing
+  else. **macOS was never given a runner**: GitHub cancelled the job at 09:37:00 after 15 minutes ("The job was
+  not acquired by Runner of type hosted even after multiple attempts", with its notice on macOS arm64 capacity),
+  no step run. Not started again by the lead: that tip is not the one judged, and a restart would compete with the
+  baked tip's macOS job. If the baked tip's macOS job goes the same way, the standing rule applies (one cancelled
+  unacquired with no step run may be started again, and is recorded).
+- **The integrator's push line, for the record:** `97b31862..1e9cef33  HEAD -> claude/awesome-gates-ntdb58`
+  (09:21:46). X, K: their commits on the branch as filed (their reads).
+- **Session V's first findings** (the study on editing the engine on the stage; counted, read and measured are
+  V's labels): 445 fields a person can set (290 numbers, 12 integers, 70 choices, 34 switches, 31 arrays, 8 maps);
+  by workspace, from the running frame's pages: ENGINE 107, VALVES 75, AIR 60, EXHAUST 50, TUNE 79, CAR 74,
+  LISTEN 17, DRIVE 5. `docs/parameters.md` is stale (68 lines; V regenerates it, documents only). Editing on the
+  stage exists in four places already (VALVES' cam handles, the two-stroke's port marks, TUNE's map cells,
+  LISTEN's listener). **Two defects in today's application, measured by V on the window's tip with scripted
+  drags** (whether they are older than the window is asked): (1) dragging ROD LENGTH (and bore, stroke, piston
+  mass, flywheel inertia at 10 writes a second or more) stalls the engine and it does not come back
+  (`engine.fm:967` remakes the engine at every change with no rest; displacement waits 0.15 s): a simulator item;
+  (2) a drag of BORE or STROKE in the right-side editor stops following the hand after 3 px
+  (`AppFrame.cpp:2104` rebuilds the page under the drag): the frame's. 2 does not land before 1.
+
+**22 Dec, 09:28 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS PUSHED: all 25 in the integrator's one push, on
+the owner's word. Tip 1e9cef33. P's bake is next, on the lead's word, with `[soak]`. `sim/` IS OPEN ONLY TO THAT
+BAKE; `host/` and `tools/` stay frozen. `main` = 1dbaddde.**
+
+- **The owner's word.** To the lead, 22 Dec about 09:20 UTC: "I allowed it". In the integrator's session, as the
+  integrator reports it: "Push all 25 steps". Nobody pushed around a rule: X pushed nothing (its three commits
+  rode in the integrator's push as filed), and the lead pushed nothing of the stack.
+- **The push, read back by the lead** (09:23): tip 1e9cef33; 25 code commits above e22b5cff; no `[soak]` line.
+  `sim` 9be9960e, `tests` 4e81d2dc, `ui` 423416ae, `scripts` 2184115e: row 25 of `sim-window-1221.md` exactly.
+  `app` 5ec979c5, `shell` 67b6f609, `host` af9a7561, `tools` b953fe4a, `content` fdbdae87: unchanged. **The pushed
+  code differs from the lead's rehearsed 25-step tree by nothing** (a diff of everything but documents: empty).
+  The integrator's own output line is asked for the record.
+- **Run 51021076245 on 1e9cef33** (queued 09:21:52; Linux and Windows running at 09:26, macOS queued): **red on
+  `host.sim.bakes` by the key on each platform, expected**; any other red is a finding. Never re-run, never
+  cancelled.
+- **Next.** P puts its baked commit on the tip (or bakes again if its container lost it), checks that values move
+  only in the high-rev straight six's two tables, runs the whole tier, and pushes with `[soak]` on its own line on
+  the lead's word, which comes when macOS of 51021076245 has started. That tip is judged: three platforms and the
+  long run; then `main` moves. Then X's 384 on the baked tree; then the host window (its stack is assembled and
+  measured, the entries below).
+- **Two more instructions from the owner, 22 Dec about 09:22 UTC, verbatim.** (1) "Is there anything else you need
+  from me?", and a newer model named for implementation sessions (its name is kept out of the repository, as every
+  model's is): new implementation sessions are started on it from today; sessions already running keep theirs (the lead cannot change a running
+  session's model). (2) "Also, now that we have a foundation in place, I'd like to transition away from the
+  rightside parameter editor as a means of editing the engine and move towards more intuitive and interactive
+  editing." **For (2) a study is started, documents only, nothing built before the owner has seen the plan**:
+  session V, "TEE V: editing the engine on the stage (study and plan)" (`session_01LFAGgRSd7Qa5fMp4QsN58J`,
+  09:28): the inventory of every value the right-side editor edits, the interaction proposed for each group, what
+  each needs (FunkGui: findings only, rule 1), a pilot with an estimate, the phases after it, the owner's
+  questions, and how it bears on the five open questions of the phase 2 proposal; its text to
+  `docs/plan/interactive-editing.md`, its pictures on a private page for the owner (never committed).
+
 **22 Dec, 02:13 UTC (the lead, by `date -u`). THE HOST WINDOW'S STACK IS ASSEMBLED AND MEASURED over the simulator
 window's 25: 766 of 767 in the lead's run, the one red the key's. One gap found in the last patch's test, back
 with P. Patches only; the simulator window is still HELD AT STEP 1; `main` = 1dbaddde.**

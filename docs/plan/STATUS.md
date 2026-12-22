@@ -58,6 +58,20 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 09:59 UTC: the owner allows the exhaust-valve fix to shift shipped figures ("Allow the shift", to "up to
+about 3%").** It goes into the next simulator window with its own re-bake, after the window now being judged and
+the host window. It is re-measured on all 83 shipped builds as it will land; a build that moves more than 3 % comes
+back to the owner by name first.
+
+**22 Dec 09:28 UTC: the simulator update is on the working branch (25 commits, one push by the integrator, on the
+owner's word); the stored tables are re-baked next, then it is judged on three platforms and the long run before
+`main` moves.** What it holds: valves and runners capped at the bore; the pipes' ends at the outside's pressure;
+overrun mends; a governed diesel's real top speed; six diesels' reference turbo; the direct injector's fuel cut;
+two cures for an old intake instability. The pushed code is the lead's rehearsed tree to the byte. **Also from the
+owner today:** engine editing is to move away from the right-side parameter editor toward editing on the drawing
+itself: a design study has started (documents and pictures only; the owner sees the plan before anything is
+built).
+
 **22 Dec 00:40 UTC: ruled, for the window after the simulator's: how "speed at peak power" (and torque) is read on an
 engine whose top is flat.** Today one point decides it, and on 9 of 68 checked rows that point changes side when
 the measuring grid moves 8 rpm; GARAGE's cards print "at N rpm" from the same point. The ruling: one function in
