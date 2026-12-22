@@ -884,7 +884,7 @@ namespace
         // picture read back, a window minimised) is set aside here and done by the next turn's beforeTick, outside any
         // frame (`deferred`, below).
         const auto frameWork = [&] {
-            commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
+            commands.dropComplete(dropRefused());   // a drop's files that came with no completion
             if (std::string title = app::windowTitle(shown.document != nullptr,
                                                      shown.document != nullptr ? shown.document->title() : std::string());
                 title != titleShown && window != nullptr)
@@ -949,14 +949,21 @@ namespace
                 }
                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
                 {
-                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
-                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
-                    // script's own, alive for the run (SDL frees only what it allocated).
-                    SDL_Event d{};
-                    d.type = SDL_EVENT_DROP_FILE;
-                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
-                    d.drop.data = e.name.c_str();
-                    SDL_PushEvent(&d);
+                    // files dropped as SDL delivers them (SDL_SendDrop): the drop's beginning, an event a file, its
+                    // completion, so that a line is one drop and two lines of one frame are two. On the window, or
+                    // with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent takes both.
+                    // The paths are the script's own, alive for the run (SDL frees only what it allocated).
+                    const auto push = [&e, &window](SDL_EventType type, const char* file) {
+                        SDL_Event d{};
+                        d.type = type;
+                        d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+                        d.drop.data = file;
+                        SDL_PushEvent(&d);
+                    };
+                    push(SDL_EVENT_DROP_BEGIN, nullptr);
+                    for (const std::string& file : e.files)
+                        push(SDL_EVENT_DROP_FILE, file.c_str());
+                    push(SDL_EVENT_DROP_COMPLETE, nullptr);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
                 {
