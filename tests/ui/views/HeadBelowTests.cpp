@@ -1,6 +1,6 @@
 // tests/ui/views/HeadBelowTests.cpp: the head from below (ui/views/valves/HeadBelow.h; docs/handoffs/ieh.md): what the build
-// says of a head, the ring its valves are drawn in, a rim under a grip and back, the words, and the pictures (the software
-// rasteriser's). The drawing is on no stage yet: HeadStage below holds it alone.
+// says of a head, the ring its valves are drawn in, a rim under a grip and back, the words and their inks, and the pictures
+// (the software rasteriser's). The drawing is on no stage yet: HeadStage below holds it alone.
 //
 // Its goldens, each for what no other shows:
 //   valves.head.four       the usual head, at the least size it is made for (300 x 180), density 2
@@ -18,6 +18,7 @@
 
 #include <funkgui/canvas/Prim.h>
 
+#include <algorithm>
 #include <limits>
 #include <optional>
 
@@ -87,6 +88,11 @@ namespace
         return StageRig(makeHeadStage, w, h, dpi);
     }
 
+    // A colour as a primitive holds it. A golden records shapes and text and no colour: what an ink says is checked by it.
+    std::uint32_t packed(funkgui::Col c)
+    {
+        return static_cast<std::uint32_t>(c.r) | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16 | 0xFF000000u;
+    }
     bool isKind(const funkgui::Prim& p, funkgui::PrimKind k) { return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(k); }
 
     // What the build says: the split by the count, the simulator's own sizes, a stated one, one over the bore; and why
@@ -244,6 +250,14 @@ namespace
         // the two grips of a two-valve head are apart: on one line they would be the gap's 2.6 mm from one another
         const vv::HeadPlaces two = vv::placesOf(head(2, 0.1048, 0.056, 0.041), at);
         CHECK(std::hypot(two.in.rim.x - two.ex.rim.x, two.in.rim.y - two.ex.rim.y) > 40.0f);
+        // which valve carries the grip and which side of it: two valves, the intake's up and to the right, the exhaust's down
+        // and to the left; a pair, its upper intake or its lower exhaust; three intakes, the middle one, at the far left
+        CHECK(two.in.rim.x > two.in.centre.x && two.in.rim.y < two.in.centre.y - 10.0f);
+        CHECK(two.ex.rim.x < two.ex.centre.x && two.ex.rim.y > two.ex.centre.y + 10.0f);
+        const vv::HeadPlaces four = vv::placesOf(head(4, 0.0825, 0.0338, 0.028), at), five = vv::placesOf(head(5, 0.086, 0.0275, 0.0284), at);
+        CHECK(four.in.centre.y < four.centre.y - 10.0f && four.ex.centre.y > four.centre.y + 10.0f);
+        CHECK_NEAR(five.in.centre.y, five.centre.y, 0.01);
+        CHECK(five.in.centre.x < five.centre.x - 10.0f && five.ex.centre.y > five.centre.y + 10.0f);
         // past the bore it goes on, so that a handle meets its stop; it keeps to the field's range; never NaN
         const HeadSizes s = head(2, B, 0.03, 0.03);
         const float full = vv::placesOf(head(2, B, B, 0.03), at).in.rim.x;
@@ -310,15 +324,54 @@ namespace
         return 0;
     }
 
+    // The words' inks, on both themes: INTAKE and EXHAUST each in its valves' own, on their own lines; the doubt, all of it
+    // and nothing else, in amber; no amber when the valves fit.
+    VIEW_TEST(testHeadInks, "valves.head.inks")
+    {
+        const auto letters = [](const std::string& t) { return static_cast<int>(t.size()) - static_cast<int>(std::count(t.begin(), t.end(), ' ')); };
+        for (int theme = 0; theme < 2; ++theme)
+            for (const bool touching : { false, true })
+            {
+                const HeadSizes s = touching ? head(4, 0.086, 0.041, 0.035) : head(4, 0.0825, 0.0338, 0.028);
+                StageRig rig = shown(s, 1.0f);
+                funkgui::HeadlessHost host(*rig.ws, theme, 1.0f);
+                host.resize(300, 180);
+                host.tick(60);
+                const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(theme));
+                struct Found
+                {
+                    int n = 0;
+                    float top = 1e9f, bottom = -1e9f;
+                };
+                const auto in = [&](funkgui::Col ink) {
+                    Found f;
+                    for (const funkgui::Prim& g : TEE_DRAW(host).prims)
+                        if (isKind(g, funkgui::PrimKind::text) && g.c0 == packed(ink))
+                            f = { f.n + 1, std::min(f.top, g.y0), std::max(f.bottom, g.y1) };
+                    return f;
+                };
+                std::string doubt;
+                for (const vv::HeadWord& w : vv::headWords(s, rig.demo.units))
+                    if (w.kind == vv::HeadWord::Kind::doubt)
+                        doubt += w.text;
+                const Found cold = in(p.cold), hot = in(p.hot), amber = in(p.warning);
+                const std::string what = "theme " + std::to_string(theme) + (touching ? ", touching: " : ", fitting: ");
+                CHECK_MSG(cold.n == letters("INTAKE"), what + std::to_string(cold.n) + " glyphs in the intake's ink");
+                CHECK_MSG(hot.n == letters("EXHAUST"), what + std::to_string(hot.n) + " glyphs in the exhaust's ink");
+                CHECK_MSG(hot.top > cold.top + 10.0f && hot.bottom < 50.0f, what + "INTAKE is the line over EXHAUST");
+                CHECK_MSG(doubt.empty() != touching, what + doubt);
+                CHECK_MSG(amber.n == letters(doubt), what + std::to_string(amber.n) + " glyphs in amber");
+            }
+        return 0;
+    }
+
     // The pictures, and what only they can say: amber on the valves that overlap and nowhere else, the ghost's rims.
     VIEW_TEST(testHeadPictures, "valves.head")
     {
         const auto rims = [](funkgui::HeadlessHost& host, funkgui::Col ink) {
-            const std::uint32_t want = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
-                                     | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
             int n = 0;
             for (const funkgui::Prim& p : TEE_DRAW(host).prims)
-                n += isKind(p, funkgui::PrimKind::rrect) && p.c1 == want && p.d2[0] > 0.0f;
+                n += isKind(p, funkgui::PrimKind::rrect) && p.c1 == packed(ink) && p.d2[0] > 0.0f;
             return n;
         };
         const tee::ui::look::Palette dark = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
@@ -331,6 +384,8 @@ namespace
             CHECK(rims(*rig.host, dark.dim) == 4);
             golden("valves.head.ghost", *rig.host);
             g_before = head(2, 0.0825, 0.030, 0.028);   // another head's sizes are no ghost of this one
+            CHECK(rims(*rig.host, dark.dim) == 0);
+            g_before = head(4, 0.0800, 0.030, 0.028);   // nor another bore's: its scale is another
             CHECK(rims(*rig.host, dark.dim) == 0);
         }
         {
