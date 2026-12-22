@@ -3093,6 +3093,57 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 19:32 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS CALLED (19:30:14). A HOLD: after M3's twelve
+commits, NOBODY BUT THE INTEGRATOR AND THE BAKE'S SESSION PUSHES CODE until the bake is in and its three jobs have left
+"pending". `main` = d606f5e4; the checkpoint waiting to move it is 56280731 (Linux 874 and Windows 864 green on CI; the
+lead's whole tier on its exact trees 874 of 874; its macOS queued; 112c1e17's long run in progress since 19:13:23).**
+
+- **THE DIESELS' SOUND ROWS ARE CLOSED AS A REASON TO WAIT, AND THE LEAD'S 19:08 LINE IS CORRECTED.** The lead wrote at
+  19:08 that the owner decides whether the update ships with the pickup diesel ten decibels quieter at idle. VER's
+  independent measure (its own tree, taken before reading G's): both solves reach exactly the same two idle states
+  (-42.66 and -53.07 dB), and which one the validator's single start lands in flips with 0.1 s of the key's release,
+  on the base and on the pair alike (release 1.9 s: base MISS, pair pass; 2.0 s: base pass, pair MISS; 2.1 s: both
+  pass); the ten decibels are a 17.8 Hz line that is no engine order (crank 12.4 Hz, firing 37.3 Hz), 56 % of the audio
+  energy, boost swinging 1.5 kPa; the exhaust valve's flow at idle differs by about 1 %; `valveSolve` at Passes gives
+  the base to the digit in a 96,000-row file. SO THE PAIR CHANGES NOTHING A PERSON HEARS: no decision of the owner's
+  hangs on it; the owner is told. The pair stands as filed.
+- **WHAT IS REALLY THERE, OLDER THAN THE WINDOW (N2, `docs/handoffs/n2-idle-surge.md`):** the "surge" flag at idle is
+  `machine.fm:1428`'s first clause: REVERSE FLOW through a nearly stopped compressor (ratio 1.10, under the 1.15 the
+  other clause needs); the same mean flow in both states: an oscillation's amplitude, driven by the model's positive
+  slope from shut-off to the knee at every tip speed and an unthrottled diesel's pulses; B at the pickup's idle about
+  0.7 to 1.0, at the critical value (Vc unsourced). diesel-20-common-rail is in the loud state at every air tried.
+  AND: without the oscillation the diesels idle TOO QUIETLY (the quiet pickup 17 to 24 dB under the petrol sixes; the
+  2.0 about 7 dB under the petrol 2.0s), where real diesels idle louder than petrol engines of like size (SAE 790442's
+  abstract; more to be opened and read). RULED: the flag's floor goes to the next window; THE LOW-SPEED MEND WAITS until
+  a diesel's idle has a sourced level and an owner, and lands with it, so that no diesel ever idles quieter than
+  today's; N2 writes the research page (the diesel at idle: measured levels against petrol, what makes them, what the
+  model has in that slot, the gap per build); VER reads N2's page against its own channels.
+- **`p-free-rev-measure` (3d10a6fb, P; two commits under `content/validation/`): VER-S GO; it joins the window, last
+  in the integrator's order.** The free-rev guard reads the rms over the floored 5 to 9 s, at least -39.2 dB (the 2.0
+  diesel, the quietest, is 1.03 dB over it on the shipped simulator); "within full scale" keeps the peak; the pickup's
+  idle row keeps its -46 dB guard, reads as it falls, and carries a note. No bake key moves.
+- **THE WINDOW'S ORDER:** `item17-pair-stack-ec89855c` (76b93442, seven commits), N1's four, S1's eleven with IE-C's
+  four and `iex-scope-events` interleaved, `h2-spark-key`, `p-free-rev-measure`; the integrator's whole check on the
+  tip after M3's push, the owner's permission in its session, one push; then P's bake WITH `[soak]`. Between the two
+  pushes the fast jobs are expected red on `host.sim.bakes` (the tables' key) and nothing else. P decides whether the
+  rehearsal's bake (6fcebfc0) is carried over if the final `sim/` tree is the rehearsal's, checked by the gate, the 32
+  proofs and the tier on the baked tree, or baked afresh. The aim: P's baked tip is the pending long run when
+  112c1e17's ends (no earlier than about 20:40).
+- **LANDED SINCE 19:08:** H2's de1554d6 (`h2-load-waits-3`) and a6a9e227 (`h2-assistant-waits`), read back by the lead
+  (the six files identical to what it built; VER-F and C GO on each). M3's twelve (the eleven and `m3-clock-waits`,
+  VER-F GO on all) were released at 19:21:23 to follow with `[soak]`. The lead's build of both groups: 134 of 134
+  shell, docs and assistant entries; 26 of 26 window and probe tests with the nightly ones; breaks caught; whole tier
+  running.
+- **96b86de0's long run ended green: 236 of 236** (9250 s on a host 1.8 times slow; nothing hung, nothing timed out).
+- **VERDICTS IN, WAITING FOR THE HOLD'S END AND THE LEAD'S BUILD:** VER-G GO on `ie3-engine-overprints` (45914ec4; it
+  lands in one push with `ie3-text-split` 0a51ca81, which makes its case quick and its sweep nightly), on
+  `iec-valves-overprints` (a974fe10), `iec-overprints-cases` (f6d08536), `iec-window-cases` (00f53638) and the window's
+  four; VER-E GO on `ie1-overprints` (31b30d11; LISTEN's commit in one push with `ie1-overprints-2`; MEDIUM: ten of its
+  thirteen breaks fail no test, because the `over.*` cases pass when a word is deleted: IE-1 writes
+  `ie1-over-cases`; a new older row, LISTEN on a motorcycle, is IE-1's as `ie1-listen-bike`); VER-F GO on
+  `iex-overprints` (5d15ed24), `h2-assistant-waits-2` (625f8adf), `m3-clock-waits`; H2 GO on `c-host-waits`
+  (07c7c74b). IE-C's next wave 886 of 886; IE-3's order of 18; IE-X's queue 876 of 876.
+
 **22 Dec, 19:08 UTC (the lead, by `date -u`). THE CHECKPOINT'S TIP IS 56280731 (run 51141024147): THE HOLD IS ON IT until
 its Linux, macOS and Windows have left "pending". It goes to `main` when those three are green and 112c1e17's long run
 is green. NOTHING WITH `[soak]` AND NOTHING UNDER `sim`, `content`, `host`, `tools`, `app`, `shell`, `scripts` OR
