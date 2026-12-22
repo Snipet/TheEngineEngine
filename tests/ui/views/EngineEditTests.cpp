@@ -294,7 +294,7 @@ namespace
         h.rig.doc.undo();
         h.rig.host->tick(3);
         CHECK(h.at().scale == at.scale);
-        h.take(kStroke, 0.0f, 10.0f * mm);
+        h.take(kStroke, 0.0f, 11.0f * mm);   // (to 97 mm; at 96 its redline is 7812.5 rpm, which a last bit prints as 7812 or 7813)
         {
             // let go, with nothing in the build moved, the stage asks to be drawn: its ghost goes and it fits again
             Hand k(true);
@@ -304,10 +304,10 @@ namespace
             CHECK_MSG(k.rig.doc.revision() == rev && k.rig.ws->drawKey() != held, "the held picture would stay");
         }
         b = h.at();
-        CHECK_NEAR(h.size().stroke, 0.096, 0.0);
+        CHECK_NEAR(h.size().stroke, 0.097, 0.0);
         CHECK(still(b) && b.wallX == at.wallX);
-        CHECK_NEAR(b.bdcY - at.bdcY, 0.010 * at.scale, 0.01);
-        CHECK_NEAR(b.crankY - at.crankY, 0.005 * at.scale, 0.01);   // the crank follows
+        CHECK_NEAR(b.bdcY - at.bdcY, 0.011 * at.scale, 0.01);
+        CHECK_NEAR(b.crankY - at.crankY, 0.0055 * at.scale, 0.01);   // the crank follows
         golden("engine.edit.held.stroke", *h.rig.host);
         h.letGo();
         h.rig.doc.undo();
@@ -1037,7 +1037,7 @@ namespace
     }
 
     // Your own engine's redline follows its stroke (25 m/s of piston) until it has one of its own. Fails under: the speed at
-    // the redline telemetry has, which is the engine's before the change.
+    // the redline telemetry has, which is the engine's before the change; the size taken back out of the volume by a cube root.
     VIEW_TEST(testEngineEditFigures, "engine.edit.figures")
     {
         tee::ui::DemoRig demo;
@@ -1055,6 +1055,14 @@ namespace
         {
             en::writeSize(doc, 0.086, stroke);
             CHECK_NEAR(speed(doc), 25.0, 0.01);
+        }
+        // A stated size is itself, to the last bit, on every machine: 96 mm makes 7812.5 rpm, printed 7812 or 7813 by that bit.
+        for (int mm = 60; mm <= 120; ++mm)
+        {
+            const double stroke = mm / 1000.0;
+            en::writeSize(doc, 0.086, stroke);
+            const en::EngineSize z = en::sizeOf(doc);
+            CHECK_MSG(z.bore == 0.086 && z.stroke == stroke, std::to_string(mm) + " mm of stroke came back another");
         }
         CHECK_NEAR(speed(demo.doc), 2.0 * 0.0884 * 7000.0 / 60.0, 1e-6);   // a stand-in: the fallback
         return 0;
