@@ -1,0 +1,95 @@
+From a3267df03998b17ce556dfc52449a44db6152d9d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 18:33:58 +0000
+Subject: [PATCH] tests/ui: a free valve's own rows, its reason not to float, a
+ lobe with no 1 mm duration
+
+The reviewer's three breaks of the simulator window's patches that failed no test (docs/handoffs/ver-g.md, section 11):
+the FLANKS row out of a free valve's page; "NO CAM TO LEAVE" said with one valve free; a lobe with no 1 mm duration
+stated taking the branch for ramps too short. Tests only: valves.free.page, valves.free.float, ui.build.lobe.law.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/LobeLawTests.cpp    | 15 +++++++++++++++
+ tests/ui/views/ValvesFreeTests.cpp | 24 +++++++++++++++++++++++-
+ 2 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/build/LobeLawTests.cpp b/tests/ui/build/LobeLawTests.cpp
+index e53eeb1..036d4cd 100644
+--- a/tests/ui/build/LobeLawTests.cpp
++++ b/tests/ui/build/LobeLawTests.cpp
+@@ -63,6 +63,21 @@ namespace
+             CHECK_MSG(worst * m.lift < 0.005, which + ": the drawn lift is " + std::to_string(worst * m.lift) + " mm off the one run (k "
+                                                   + std::to_string(drawn.k) + " drawn, " + std::to_string(k) + " run)");
+         }
++        // A lobe with no 1 mm duration stated is no cam of the simulator's to match (it always has one): it keeps the
++        // reference's ramp as the solve leaves it, and is never the one made for ramps too short.
++        for (const double fat : { 0.0, 0.5, 1.0 })
++        {
++            tee::ui::valves::Lobe none;
++            none.durSeat = 60.0;
++            none.lift = 0.002;
++            none.centre = 470.0;
++            none.fat = fat;
++            none.build();
++            tee::ui::valves::Lobe stated = none;
++            stated.dur1mm = none.durSeat * 212.0 / 231.0;   // the same ratio, asked for: too short a ramp for this lobe
++            stated.build();
++            CHECK_MSG(stated.k < 10.0 && none.k > 50.0, "fatness " + std::to_string(fat) + ": k " + std::to_string(none.k) + " with none stated, " + std::to_string(stated.k) + " stated");
++        }
+         return 0;
+     }
+ }
+diff --git a/tests/ui/views/ValvesFreeTests.cpp b/tests/ui/views/ValvesFreeTests.cpp
+index 4822538..373a51e 100644
+--- a/tests/ui/views/ValvesFreeTests.cpp
++++ b/tests/ui/views/ValvesFreeTests.cpp
+@@ -70,7 +70,10 @@ namespace
+                 CHECK(page("valve.intake").find("color=yellow") == std::string::npos);
+                 CHECK((page("valve.intake").find("crank") != std::string::npos) == freeIn);   // the flanks' unit, in words
+                 // a free valve's own events are on its page
+-                CHECK_MSG((page("valve.intake").find(" valve.freeInOpen ") != std::string::npos) == freeIn, std::to_string(free));
++                for (const char* p : { "valve.freeInOpen", "valve.freeInClose", "valve.freeFlank" })
++                    CHECK_MSG((page("valve.intake").find(" " + std::string(p) + " ") != std::string::npos) == freeIn, std::string(p) + ", free " + std::to_string(free));
++                for (const char* p : { "valve.freeExOpen", "valve.freeExClose", "valve.freeFlank" })
++                    CHECK_MSG((page("valve.exhaust").find(" " + std::string(p) + " ") != std::string::npos) == freeEx, std::string(p) + ", free " + std::to_string(free));
+                 // what still works stays: the actuation, to go back, and the lift
+                 for (const char* p : { "valve.inKind", "valve.inLift" })
+                     CHECK_MSG(page("valve.intake").find(" " + std::string(p) + " ") != std::string::npos, p);
+@@ -136,6 +139,16 @@ namespace
+             CHECK_MSG(why.empty(), std::to_string(in) + ", " + std::to_string(ex) + ": " + why);
+             return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
+         };
++        // the dim letters of the springs' panel: its reason, and "OUTLINED: MAY REST"
++        const auto dim = [&] {
++            const funkgui::Col c = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).dim;
++            const uint32_t ink = static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
++            const funkgui::Rect live = tee::ui::valvesPanels(*rig.ws)[4];
++            std::size_t n = 0;
++            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
++                n += static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == ink && live.contains({ g.x0, g.y0 });
++            return n;
++        };
+         // the one that floats first is the one shown
+         const auto exhaust = say(9000.0, 8000.0);
+         CHECK(say(9500.0, 8000.0) == exhaust);          // the intake's is not
+@@ -153,6 +166,15 @@ namespace
+         for (const char* p : { "valve.inKind", "valve.exKind" })
+             rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
+         CHECK(say(0.0, 0.0) != free);
++        // one free and the other on a cam with no spring: the reason is the spring's, not that there is no cam
++        const std::size_t spring = dim();
++        for (const char* p : { "valve.inKind", "valve.exKind" })
++        {
++            rig.demo.doc.set(rig.demo.doc.find(p), 1.0);
++            say(0.0, 0.0);
++            CHECK_MSG(dim() == spring, std::string(p) + " free alone: " + std::to_string(dim()) + " letters of the reason, " + std::to_string(spring) + " with no spring");
++            rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
++        }
+         CHECK(tee::ui::valvesWarnings(*rig.ws).empty());
+         return 0;
+     }
+-- 
+2.43.0
+

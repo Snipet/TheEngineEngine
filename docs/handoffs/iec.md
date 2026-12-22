@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 18:18 UTC)
+## State (22 Dec, 18:36 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -34,6 +34,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
 | `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
 | `iec-valves-cases.patch` (after `iec-bench-words-2`; tests only) | Filed 18:18. VER-G's LOW: the pair of words pushed aside fails `valves.benchwords` now, at 30 px and at 4. View cases pass, lint ok. Whole tier not run |
+| `iec-window-cases.patch` (after `iec-free-valve-float`, WITH or after the simulator window's push; tests only) | Filed 18:36. VER-G's three breaks of the window's four that failed no case: each fails one now. 294 of 294 view cases and `build.lobe.law` pass on the window's step, lint ok (665). **The window's push does not need it** |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
 | **The whole stack** | On `327926c`, to the bench's words: **the whole tier 878 of 878, the nightly cases 5 of 5**. Applied again on `9a06187` with `iec-never-float` last |
 | `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten: the whole tier 899 of 900** (`host.sim.bakes`, as it must until the tables are baked again), **the nightly cases 5 of 5**, lint ok (670), no warning |
@@ -70,6 +71,7 @@ cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve
 4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
 ```
 **Tried again at 16:51 on `865935b6`** (IE-1's four landed): both lists still apply, with the two follow-ups and without. The pilot's whole order applies there too, 307 of 307 view cases.
+**VER-G, 18:31: GO on the four of the second list**, with S1's in one push and the bake after (884 of 885, `host.sim.bakes` the one red; 17 window tests; nightly 5 of 5).
 **What needs what of S1's:** `iec-lobe-short-ramp` goes with `s1-short-ramp`; the free valve's stage with `s1-free-valve-stage`; the free valve's float with `s1-free-valve-float` and `s1-valve-telemetry`. One without its partner fails `ui.build` (`build.lobe.law`, `build.lobe.free`).
 **The golden that moves:** `valves.lab`, once, in the free valve's stage; the same file by either list. No other.
 **Mind:** `RampBand::kSoftest` (the band's margin) may go once `s1-soft-ramp` is on the branch; it is harmless until then and is not in this push. If the first list lands, my pilot and all after it are refiled on it: tell me. Mixed states (the pilot without the band) I have not tried.
@@ -115,6 +117,7 @@ a974fe1043229881365961758cced4715a674db405503c7789ab0d88051bb567  iec-valves-ove
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
 89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
 bb6987b2d613a83cfbeb68939c1991a858c385561ffe1fea7d778caef0e06a1a  iec-valves-cases.patch
+00f53638dbb7c9478dbdf95d0a77268e25252cf404a1a95afb6b638c02634f06  iec-window-cases.patch
 640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
 cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve-stage-today.patch
 4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
