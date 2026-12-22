@@ -1,8 +1,8 @@
 diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
-index c5b076ec..c1623463 100644
+index c5b076ec..0d3e75f2 100644
 --- a/tests/ui/InspectTests.inc
 +++ b/tests/ui/InspectTests.inc
-@@ -144,6 +144,16 @@
+@@ -144,6 +144,43 @@
          rig.host.doubleClick(b.centreX(), b.centreY());
          CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
          PRESS_KEYS(rig.host, "escape");
@@ -16,11 +16,38 @@ index c5b076ec..c1623463 100644
 +        rig.host.doubleClick(b.centreX(), b.centreY());
 +        CHECK(rig.doc.depth() == 0 && rig.col->typing());
 +        PRESS_KEYS(rig.host, "escape");
++        // Shift gears ten to one what follows it: in mid-scrub the value there stays, both ways.
++        {
++            const auto to = [&](float dx, bool shift) {
++                funkgui::PointerEvent e;
++                e.x = b.centreX() + dx;
++                e.y = b.centreY();
++                e.mods.shift = shift;
++                rig.board.pointerDrag(e);
++            };
++            const double at = rig.value("boost.level");
++            rig.host.press(b.centreX(), b.centreY());
++            to(24, false);                                // a tenth of the travel: 20 kPa
++            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
++            to(24, true);
++            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
++            to(48, true);
++            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
++            to(48, false);
++            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
++            to(36, false);
++            CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
++            rig.host.release();
++            rig.host.press(b.centreX(), b.centreY());
++            to(24, true);                                 // before the first move: all of the travel
++            CHECK_NEAR(rig.value("boost.level"), at + 14e3, 1.0);
++            rig.host.release();
++        }
          // A switch flips on a click.
          const funkgui::Rect sw = rig.valueBox("boost.blowOff");
          rig.host.click(sw.centreX(), sw.centreY());
 diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
-index 24a184f4..e4a06357 100644
+index 24a184f4..38e4f26c 100644
 --- a/ui/kit/inspect/FieldInspector.cpp
 +++ b/ui/kit/inspect/FieldInspector.cpp
 @@ -15,6 +15,7 @@
@@ -56,15 +83,27 @@ index 24a184f4..e4a06357 100644
          }
      }
  
-@@ -1115,7 +1125,6 @@ namespace tee::ui
+@@ -1115,11 +1125,16 @@ namespace tee::ui
                  return;
              if (editing_ >= 0)
                  editing_ = -1;
 -            doc_.beginGesture();             // the drag is one undo step
              scrubbing_ = true;
++            scrubFine_ = e.mods.shift;       // pressed before the first move, it gears all of the travel
++        }
++        const float v01 = press01_ + dx / 240.0f * (scrubFine_ ? 0.1f : 1.0f);
++        if (e.mods.shift != scrubFine_)
++        {
++            press01_ = std::clamp(v01, 0.0f, 1.0f);   // in mid-scrub it gears what follows, and what is there stays
++            pressAt_ = { e.x, e.y };
++            scrubFine_ = e.mods.shift;
          }
-         const float fine = e.mods.shift ? 0.1f : 1.0f;
-@@ -1134,9 +1143,8 @@ namespace tee::ui
+-        const float fine = e.mods.shift ? 0.1f : 1.0f;
+-        const float v01 = press01_ + dx / 240.0f * fine;
+         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+     }
+ 
+@@ -1134,9 +1149,8 @@ namespace tee::ui
                  press(*a);                   // nothing of this widget after it
              return;
          }
@@ -77,12 +116,18 @@ index 24a184f4..e4a06357 100644
              const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
              if (onScreen(r.value).contains({ e.x, e.y }))
 diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
-index d94b28f0..6d841164 100644
+index d94b28f0..1529d982 100644
 --- a/ui/kit/inspect/FieldInspector.h
 +++ b/ui/kit/inspect/FieldInspector.h
-@@ -258,6 +258,8 @@ namespace tee::ui
-         funkgui::Point pressAt_{};
-         float press01_ = 0.0f;
+@@ -255,9 +255,12 @@ namespace tee::ui
+         int refusedField_ = -1;
+         // a press: scrub (sideways on a value) or a click
+         int pressRow_ = -1;
+-        funkgui::Point pressAt_{};
+-        float press01_ = 0.0f;
++        funkgui::Point pressAt_{};           // where the travel is measured from: the press, or where Shift last changed
++        float press01_ = 0.0f;               // the value there, of its travel
++        bool scrubFine_ = false;
          bool scrubbing_ = false;
 +        bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
 +        void closePress();
