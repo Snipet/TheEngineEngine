@@ -208,6 +208,99 @@ The running state (the gas, the waves, the ECU) is not compared; it is the in-pl
 The order I would build in: the custom fields with the equality case, then the dial, then the rest rules, then the
 rotary, then the two-stroke last. The first two carry the editing's "as the hand moves" for nearly every engine.
 
+## (7) The results (22 Dec, on G's item-17 stack on 8ea7ca74; the patch `n1-geometry-in-place-029`)
+
+**How measured:**
+- V's renderer scenarios (`v-drag-defects.md`, generated as V's script gives them) with `tee-render`, on the twin-cam
+  roadster, on the bench held at 2500 rpm and at idle.
+- Each drive was run on the base (G's stack, sim 4e98a1f8) and on the patch. Each has a **null drive**: the same
+  writes with the value unchanged, so the bench's and the idle's own ripple is read alongside.
+- Speeds come from the CSV, the level from the WAV, against the 1 s before the first write.
+
+**V's drives** (lowest speed, against the speed before):
+
+| drive | base | patch | patch's null |
+|---|---|---|---|
+| bench: bore at 60, 10 a second; stroke, rod, piston, flywheel at 60 | 0 rpm (stalled) | −1.6 to −2.4 % | −1.9 % |
+| bench: bore at 4, 2 a second | −37 %, −36 % | −2.2 %, −2.3 % | −1.9 % |
+| bench: bore once, +3.6 % | −37 % (2509 → 1573) | −2.3 % | −1.9 % |
+| idle: bore once, +3.6 % | −52 % (856 → 408) | −3.7 % | −2.4 % |
+| idle: rod 133 → 170 mm in 0.5 s (V's application drive) | 0 rpm (stalled) | −4.6 % | −2.4 % |
+| idle: bore +10 % over 1.5 s | 0 rpm (stalled) | −5.7 % | −2.4 % |
+| two-stroke: exhaust port 185 → 200°, belly 0.10 → 0.16 m, at 60 | level −33, −30 dB | level −8.0, −8.2 dB | level −7.8 dB |
+
+No drive reaches state 0. The two-stroke bench does not hold its speed in either tree; its null reads the same swing.
+
+**Against the predictions of (4):**
+- **State 0: never.** Met.
+- **Idle's lowest:** rod, masses, flywheel within 5 %: rod −4.6 %, met. Bore ±10 % within 10 %: −5.7 %, met.
+- **Bench within 3 %:** −1.6 to −2.4 %, met.
+- **The level, "within 3 dB in 1 s windows", as stated:** every four-stroke drive within 0.5 dB (the null 0.3).
+  Met.
+  - **A correction of my own report of 11:08:** I first measured in 0.1 s windows, not the 1 s the page states, and
+    reported a 3.2 dB "miss" (bore at 60, stroke) against 3 dB. That was the wrong window, not a miss of the stated
+    measure.
+  - **In 0.1 s windows the null itself swings −2.8 to +2.6 dB on the bench.** Stated against the null, as it should
+    have been (the lead's 11:13): each drive's 0.1 s level lies within 0.6 dB of the null's range in the same windows
+    (bore at 60 −3.2 against −2.8; stroke +3.2 against +2.6). At idle, within 1.1 dB (the null −0.5 to +0.1).
+- **No tone at rate/16:** the 2.8 to 3.2 kHz and 5.8 to 6.2 kHz bands during the drags are within 1 dB of the null's.
+  Met.
+- **A single bore change at idle:** within 5 % (−3.7 %), level within 3 dB (+0.9 at most), settled under 1 s. Met.
+  On the roadster only; V's other nine engines are not yet run.
+- **A layout stream of 20 writes a second for 2 s:** 4 remakes during it, 4 in all, never state 0. The lowest was
+  616 rpm, the dip each remake costs. Met.
+  - My first drive of this case alternated the pin between 190 and 180, the configured value, and read 0 remakes:
+    a stream that returns to the configured layout between writes owes none.
+  - The drive is restated as a monotone stream (181, 182, … 220); the bounds are unchanged.
+- **The two-stroke's pipe remade alone:** the drives sit on their null (−8.0 and −8.2 dB against −7.8), with no
+  remake of the engine (`nMade` unchanged). There was no prediction (new).
+- **Not yet measured:** the energy account over a drag (D's 1 %), and V's ten engines for the single change. These
+  are the next runs.
+
+**The lead's ten-second drag at idle** (the pilot's point of done): bore 83 → 86 mm over 5 s and back over 5 s, 60
+writes a second.
+- Base: the roadster stalls and stays stopped.
+- Patch:
+  - lowest −2.5 % (the null −2.4 %), highest +3.8 % (the null +0.4 %): the idle rises a little with the bore and the
+    loop takes it back;
+  - after release, by the second: 832 rpm (sd 13.1), 840 (8.3), 850 (6.5), 851 (6.4), 850 (6.4); the null is 850
+    (sd 6.4) throughout.
+  - So it is back on the null in about 2 s, monotone, with no hunting.
+
+**The remake's guarantee: equal to the bit.** After a change has landed, 42 fields made by `configure()` equal a fresh
+start's of the changed build:
+- the cylinders' `vd`, `vc`, `rr` and valves;
+- bore, stroke, `boreSq`, `smBs`, `rodRatio`;
+- the bases;
+- the masses, `jFly`, the dyno's inertia;
+- the pipes' sizes, the runners', the throttle's, the plenum's;
+- `gearTq`, `clatSize`, `mech.jBase`.
+
+Tested for bore, stroke, rod, piston mass and flywheel on the roadster, and for the displacement dial on a listed engine
+(`combo/small-four`, 1.6 → 1.8 L). On a two-stroke, after V's port and belly drags, its port tables and chamber sections
+equal a fresh start's.
+- One field I first listed, the header's impedance `exh.prim[0].z`, differed even after a flywheel change. It follows
+  the gas's temperature, so it is running state, not a size; it was replaced by the header's diameter.
+- **A rotary's port edges** land on every rotor within a second, with no remake.
+
+**Two faults of my own, found by the drives and mended, each measured before and after:**
+1. **`massesInPlace()` took the crank's inertia from `mm.setup()`, without the bench's load term.** The crank's step
+   puts that term into `mm.j0` every 16 samples (`engine.fm`, `mm.j0 = jFly · (1 + 5 · load) + …`). The step then
+   saw a J 2.4 times larger, conserved the energy across it, and the speed fell to 0.64 of itself at each call, a
+   stall of my own making (bisected: without `mm.setup()` the drive was clean). The load term is now set before the
+   inertia is taken.
+2. **A float glide stalls short of its target.** Its step falls under half the last digit at about 1e-4 of the
+   target, so the shape never landed and the equality failed by 1e-4. It now lands when within 1e-4 or when a step no
+   longer moves it.
+
+**What it moves: nothing shipped.**
+- `[.simhash]` with the parts over the 306: 0 moved with the custom part. The final tree, with the dial, the rotary
+  and the two-stroke, is stated in the patch's message when its run is in.
+- The break: on the base, the new rod-drag case reads lowest 0 rpm.
+- **The time:** custom fields and equality about 1.5 h; the dial, the rest rules, the rotary and the two-stroke
+  under 1 h together. That is inside the estimate; the two-stroke was smaller than feared (`twostroke.fm`'s
+  `cy[c].setup()` leaves the gas, and `ch[c].build()` clears only its own pipe).
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
