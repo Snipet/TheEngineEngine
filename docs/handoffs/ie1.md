@@ -1,6 +1,6 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
-**THE EIGHTH IS FILED, 22 Dec, 13:49 UTC: `ie1-table-left`, ITS WHOLE DEV TIER RUNNING, NO COUNT YET.** The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
+**ALL EIGHT ARE THROUGH, 22 Dec, 14:08 UTC: whole dev tier 773 of 773, the application's window tests 17 of 17.** The eighth, `ie1-table-left`, is as filed at `e8efd614`. The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
 **all eight land in one push** (the lead's ruling, 13:49): none of them was built or tested without those after it. Base `a9f28d6`; all eight applied in order on the tip `246e663d`.
 
 | # | `patches/` | What | sha256 |
@@ -28,11 +28,12 @@ does nothing. The host's guard is on the branch since `fecf6ce0`. The frame now 
 Broken once each: `makeInspector` without the call fails `build.row.remade` and two ways of `build.table.left`; `showInspectorPage` without it, the other two.
 
 **Other ways a page or a panel can go, by reading; no case tries these after a burst:** the units changed, a selection, an action's row: all go through `makeInspector`, covered. The stage's
-own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered:** the
+own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered** (the next patch, `ie1-bursts-chat-window`, written, not proved): the
 chat opened without the pointer (by the keyboard, or an accessibility press) within the half second: the row's page is not ticked until the chat closes, and undo waits until then. The window minimised in the
 half second: the same, until it is back. The window's quit: nothing is lost but the step. A stage's item destroyed with its burst open: its owner's (the lead asks IE-2).
 
-**Run so far, on the eight (`15c5cab`, the same tree as filed):** the application's tree built, its window tests **17 of 17**. The whole dev tier is running.
+**Run so far, on the eight (`15c5cab`, the same tree as filed):** the application's tree built, its window tests **17 of 17**; the whole dev tier **773 of 773**, 1011 s (`host.sim.bakes` and
+`shell.app.window` passed; no golden moved; no warning in our sources; lint ok). The two new cases run inside `ui.build`, so the number is the seven's. Not run on the eight: the nightly cases (run on the seven).
 
 ### What was built and run on the seven alone, `ed4d00f` (exactly as filed; Linux)
 
