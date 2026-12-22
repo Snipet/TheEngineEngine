@@ -530,6 +530,11 @@ namespace tee::ui
         // when it moves (Panel::needsDraw). Items' own drawKey()s are mixed by the frame; this is for drawStage's.
         virtual std::uint64_t drawKey() const { return 0; }
 
+        // Whether a press at `p` (window px) on its stage is taken by a handle (ui/kit/handles: a grip or a number), asked
+        // before a left press is passed on. The part is selected and the panel shows it as ever, but the frame opens no card
+        // of its fields over the drawing: the handle stands in for it. Default: no handles.
+        virtual bool onHandle(funkgui::Point /*p*/) const { return false; }
+
         // The frame shows it (true) or another (false): a workspace that reads the Scope or a list of files starts and
         // stops here.
         virtual void shownChanged(bool /*shown*/) {}

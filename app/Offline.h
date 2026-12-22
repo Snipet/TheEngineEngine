@@ -74,6 +74,9 @@ namespace tee::app
         // A text field of the frame has the keyboard (AppFrame::keysToText, U1's: one rule down the focus chain, every
         // item that takes all keys while editing): no key drives the car meanwhile (app/WindowEvents.h). Empty: never.
         std::function<bool()> keysToText;
+        // A control of the frame is being dragged with the pointer (AppFrame::dragOpen): a Shift pressed then is the
+        // drag's, not the driver's (app/WindowEvents.h).
+        std::function<bool()> dragOpen;
         // A question of the application's own to the owner, through the frame's dialog (AppFrame::ask: the words for
         // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
         std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;

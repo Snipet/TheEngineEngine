@@ -165,6 +165,40 @@ on a private page; the lead has the link.*
 
 So ENGINE's section, today, moves a resting cylinder 1's exhaust valve, and shows neither the second event nor float. These are for the simulator's owner and ENGINE's; I changed nothing.
 
+### How it was measured, for S1's cases
+
+A scratch file in `tests/sim/valvetrain/` on the package's own `Rig` (`Engine.h`), run on 22 Dec at 14:29 UTC on the branch's simulator of that morning, not kept. `r.ctl().scopeOn = 1` before `start()`; then the whole of
+`scope.liftIntake[d]` or `scope.liftExhaust[d]`, d from 0 to 719, read with `r.field(...)`: its greatest share, the degree it is at, and the first and last degree over 0. The
+Scope is written when cylinder 1's cycle comes round, so play at least two cycles after a change.
+
+```cpp
+// 1. a resting cylinder's exhaust
+Rig r("default", {{"valve.model", 1.0}, {"valve.deacMask", 255.0}});
+r.ctl().scopeOn = 1;  r.start(0.5);  r.torqueAt(1800.0, 0.25, 2.0, 0.3);
+// vt.lab.offIn[0] 1, vt.lab.offEx[0] 1, tel.valve.active 0
+// 2. the second exhaust event
+Rig r("default", {{"valve.model", 1.0}, {"valve.auxOn", 1.0}, {"valve.auxOpen", 560.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+r.ctl().scopeOn = 1;  r.start(1.0);
+// 3. float
+Rig r("engines/ref-05-inline-4", {{"valve.model", 1.0}, {"valve.train", 0.0}, {"valve.springRate", 30000.0}, {"valve.springPreload", 250.0},
+                                  {"valve.valveMass", 0.10}, {"valve.inDurSeat", 270.0}, {"valve.inDur1mm", 238.0}});
+r.ctl().scopeOn = 1;  r.start(0.3);  const double f = r.tel("valve.floatSpeed") * 30.0 / 3.14159265;
+r.torqueAt(k * f, 1.0, 1.0, 0.3);    // k 0.90, then 1.08; the tail: vt.lab.tab[vt.lab.useIn[0]].tailDeg
+```
+
+| Run | The Scope read | Beside it |
+|---|---|---|
+| 1, intake | 0 throughout | `offIn[0]` 1 |
+| 1, exhaust | peak 0.9091 at 250, over 0 from 125 to 375 | `offEx[0]` 1: the simulator's area is 0 |
+| 2, exhaust | peak 0.9091 at 250, over 0 from 125 to 375; **0 from 560 to 660** | a 6 mm event asked there |
+| 3, intake, k 0.90 | peak 0.8333 at 470, over 0 from 318 to 622 | intake tail 0 degrees; float speed 5446 rpm |
+| 3, intake, k 1.08 | **the same to the degree** | intake tail 33.0 degrees |
+
+- **What was not measured:** the areas themselves. That they are 0 in run 1 and hold the event in run 2 is read (`lab.fm:297-303`).
+- **`floating` was 1 already at k 0.90:** on that build the exhaust floats first, and the flag is either valve's. A case for the intake must not lean on the flag.
+- **0.9091 and 0.8333** are 10 mm over B's unused defaults, 11 and 12 mm. If the share's scale is ever changed, ENGINE's rule for it (`EngineWorkspace.cpp:394-404`) must change in the same step.
+- **A second event may be taller than the main lobe, or overlap it.** What the Scope should then say is S1's to state: its area is the sum of the two.
+
 ### What I would draw
 
 **A strip above the plan, at the same scale.** Each valve stands straight over its own circle, on its seat, and drops by its lift. A pair stands one behind the other, so two valves show as
@@ -189,6 +223,12 @@ one. In the plan an open valve's face is filled more strongly.
 | The valve's cant, the seat's width and angle, the stem | A true section, and valve to piston | No field exists. Upright plain shapes, and the drawing says so |
 
 ENGINE's section also draws its valves at nominal sizes, 0.40 and 0.34 of the bore (`EngineWorkspace.cpp:910-911`), whatever the build states. Beside a head drawn to scale, that will be seen. `headOf` already gives the sizes.
+
+### The lead's rulings (22 Dec, 14:40)
+
+1. The Scope's three misreadings go to S1, for the next simulator window if ready and read in time.
+2. ENGINE's section takes the build's own diameters: IE-3 writes it on its pilot, and names ENGINE's goldens that move first.
+3. The strip, and a slowed angle for VALVES, wait for the owner's answer on the later phases.
 
 ### My recommendation
 

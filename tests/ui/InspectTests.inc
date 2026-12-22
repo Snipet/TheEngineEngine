@@ -88,6 +88,8 @@
                 void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
                 void beginGesture() override { m.beginGesture(); }
                 void endGesture() override { m.endGesture(); }
+                bool gestureOpen() const override { return m.gestureOpen(); }
+                bool abandonGesture() override { return m.abandonGesture(); }
                 std::uint64_t revision() const override { return m.revision(); }
                 bool accepts(int i, double si, std::string* why) const override
                 {
@@ -444,6 +446,8 @@
         void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
         void beginGesture() override { m.beginGesture(); }
         void endGesture() override { m.endGesture(); }
+        bool gestureOpen() const override { return m.gestureOpen(); }
+        bool abandonGesture() override { return m.abandonGesture(); }
         std::uint64_t revision() const override { return m.revision(); }
         bool accepts(int i, double si, std::string* why) const override
         {

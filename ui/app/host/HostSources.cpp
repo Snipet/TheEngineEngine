@@ -82,6 +82,7 @@ namespace tee::ui
         // An edit (any change of the build's hash, an undo and a load too): wait for a quiet, then ask. The first
         // build is asked for at once.
         const std::uint64_t h = build_.hash();
+        before_.watch(h, build_.gestureOpen());
         if (h != seen_)
         {
             seen_ = h;
@@ -94,32 +95,22 @@ namespace tee::ui
             quiet_ = 0.0;
             request_ = predict_.request(build_);
             requestedHash_ = build_.hash();
+            before_.asked(requestedHash_);
             ++requests_;
             ++revision_;
         }
         // Each curve for the newest request: the coarse one at once, then filled in, then refined. The first curve of
-        // a new build keeps the last refined one before it as the ghost.
+        // a new build brings its ghost with it (BeforeCurve).
         tee::PredictCurve curve;
         while (predict_.take(curve))
         {
             if (curve.request != request_)
                 continue;
-            if (refinedFor_ != request_)   // the first curve of this request
-            {
-                if (!lastRefined_.empty())
-                {
-                    before_ = lastRefined_;
-                    before_.name = "before";
-                    before_.source = "predicted, before the last edit";
-                }
-                refinedFor_ = request_;
-            }
             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
             predicted_.source = dynoPredictedSource(predicted_);
             predictedFor_ = requestedHash_;
             refined_ = curve.refined;
-            if (refined_)
-                lastRefined_ = predicted_;
+            before_.arrived(predicted_, refined_);
             ++revision_;
         }
         if (predict_.revision() != predictRevision_)

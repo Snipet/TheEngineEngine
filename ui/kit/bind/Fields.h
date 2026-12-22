@@ -95,6 +95,20 @@ namespace tee::ui
         // A run of writes that is one step of undo (a drag); they nest, and the outermost end closes the step.
         virtual void beginGesture() = 0;
         virtual void endGesture() = 0;
+        // A gesture is open (a beginGesture without its endGesture yet, any writer's: a control held): a change made now
+        // joins it. Pure, as abandonGesture is: a document that wraps another passes both on, and one through which
+        // nothing can be set says false.
+        virtual bool gestureOpen() const = 0;
+        // Take a gesture back as if it had never begun (Escape in a drag). The contract is tee::Build::abandonGesture's
+        // (host/include/tee/Build.h): every value it changed is put back, no step is made or kept, and the redo stack is
+        // as it was before the gesture began.
+        // - A gesture is open: all it holds goes, from its outermost beginGesture. It STAYS OPEN: each beginGesture still
+        //   owes its endGesture, and a change made before that end joins it afresh.
+        // - None is open, and the top step is the one a gesture just made with nothing since (no change, undo, redo or new
+        //   gesture): that step is taken back.
+        // True when a gesture was open (an empty one too) or a step was taken back; false when there was nothing it may
+        // take back.
+        virtual bool abandonGesture() = 0;
         // Moves at every change, from any writer.
         virtual std::uint64_t revision() const = 0;
     };
@@ -122,6 +136,8 @@ namespace tee::ui
         void setMap(int i, const Map16& m) override;
         void beginGesture() override;
         void endGesture() override;
+        bool gestureOpen() const override { return depth_ > 0; }
+        bool abandonGesture() override;
         std::uint64_t revision() const override { return revision_; }
 
         bool canUndo() const noexcept { return !undo_.empty(); }
@@ -141,10 +157,17 @@ namespace tee::ui
             bool operator==(const State&) const = default;
         };
         void changed();
+        void forgetEnded();
+        // A write inside the open gesture, or a step of its own when none is open (which abandonGesture never takes back).
+        template <typename Write>
+        void write(Write&& w);
 
         std::vector<FieldInfo> fields_;
         State now_, before_;
         std::vector<State> undo_, redo_;
+        // abandonGesture's: the top step is the one a gesture just made, and the redo stack that gesture dropped.
+        bool justEnded_ = false;
+        std::vector<State> heldRedo_;
         int depth_ = 0;
         std::uint64_t revision_ = 1;
     };

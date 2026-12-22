@@ -299,6 +299,9 @@ namespace tee::ui::exhaust
             void setMap(int, const Map16&) override {}
             void beginGesture() override {}
             void endGesture() override {}
+            // read-only: no gesture can begin here
+            bool gestureOpen() const override { return false; }
+            bool abandonGesture() override { return false; }
             std::uint64_t revision() const override { return 1; }
 
         private:

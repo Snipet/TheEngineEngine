@@ -43,6 +43,8 @@ namespace tee::ui
         void setMap(int i, const Map16& m) override;
         void beginGesture() override { build_.beginGesture(); }
         void endGesture() override { build_.endGesture(); }
+        bool gestureOpen() const override { return build_.gestureOpen(); }
+        bool abandonGesture() override { return build_.abandonGesture(); }   // (a field's source put back with its value)
         std::uint64_t revision() const override { return build_.hash(); }
 
         tee::Build& build() noexcept { return build_; }

@@ -1,5 +1,8 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
+**THE EIGHT ARE ON THE BRANCH since 22 Dec, 14:40 UTC** (`3db2867e..d606f5e4`, on the lead's word): `3ad82bdd`, `bebff816`, `344f2d16`, `23f388c1`, `1e128b50`, `17c3ce97`, `12ff884a`, `36d58d8f`, in the
+order of the table. Sixteen nightly cases on the eight exactly as filed before the push: **16 of 16**. The four after them are filed, not landed.
+
 **ALL EIGHT ARE THROUGH, 22 Dec, 14:08 UTC: whole dev tier 773 of 773, the application's window tests 17 of 17.** The eighth, `ie1-table-left`, is as filed at `e8efd614`. The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
 **all eight land in one push** (the lead's ruling, 13:49): none of them was built or tested without those after it. Base `a9f28d6`; all eight applied in order on the tip `246e663d`.
 
@@ -33,7 +36,7 @@ chat opened without the pointer (by the keyboard, or an accessibility press) wit
 half second: the same, until it is back. The window's quit: nothing is lost but the step. A stage's item destroyed with its burst open: its owner's (the lead asks IE-2).
 
 **Run so far, on the eight (`15c5cab`, the same tree as filed):** the application's tree built, its window tests **17 of 17**; the whole dev tier **773 of 773**, 1011 s (`host.sim.bakes` and
-`shell.app.window` passed; no golden moved; no warning in our sources; lint ok). The two new cases run inside `ui.build`, so the number is the seven's. Not run on the eight: the nightly cases (run on the seven).
+`shell.app.window` passed; no golden moved; no warning in our sources; lint ok). The two new cases run inside `ui.build`, so the number is the seven's. The nightly cases on the eight: 16 of 16.
 
 ### What was built and run on the seven alone, `ed4d00f` (exactly as filed; Linux)
 
