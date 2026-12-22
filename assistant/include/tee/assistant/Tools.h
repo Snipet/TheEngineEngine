@@ -46,6 +46,7 @@
 namespace tee
 {
     class SimHost;
+    struct PredictCurve;
     class Sim;
     namespace files
     {
@@ -137,6 +138,12 @@ namespace tee::assistant
         nlohmann::json value;        // the structured answer ({"error": "..."} for an error)
         std::string text() const { return dumpText(value); }
     };
+
+    // What predict_curve says of its curve's peaks: {"peakTorque": {"Nm", "rpm", "places"}, "peakPower": {"kW", "rpm",
+    // "places"}}. `rpm` is the highest point's; `places` where the peak is, the highest top first (tee/PeakPlace.h, as the
+    // cards say it): {"from_rpm", "to_rpm"} a flat top, to the nearest 50, {"rpm"} one no wider than the curve's step. The
+    // limiter's points and invalid ones are no part of it.
+    nlohmann::json peaksOf(const PredictCurve& curve);
 
     // ToolInfo, the table itself: ToolTable.h (one source with tee-mcp).
 

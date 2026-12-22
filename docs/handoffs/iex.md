@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Twelve patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 14:18 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Thirteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 14:47 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -18,10 +18,11 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
-| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `b901f87d2543f7b5f3c6600f5763b64c235abe3ae4d719c1e822aeba4d45455d` |
+| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `7c3ea4eeb5d053432a88523b5c0f3152aa5a739486c87fde2c1abfd92b09b409` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
+| `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -37,6 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
+| pilot, gesture | Nothing: a case fails that leaves a gesture open | its exhaust cases only; the whole run on the tip is queued | after it |
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
@@ -247,6 +249,9 @@ A golden of the pilot's own (`exhaust.scale.tt-v8-x`, on no branch yet) has that
 
 **VER-F's two LOWs on it** (`iex-pilot-third.patch`): with inches chosen the scale still said "1 px = 1.2 mm" (now "1 px = 0.047 in"; in millimetres as it was, no golden moves), and the narrowing was held for a turbo a bank only.
 Each put back fails `ui.exhaust.scale.numbers`, at `ExhaustScaleTests.cpp:478` and :486. Left: the ruler under the whole system is in metres whatever the unit.
+
+**IE-1's gesture watch** is in the pilot's rig (`iex-pilot-gesture.patch`): a press made to open a gesture and not close it fails `ui.exhaust.scale.live` and `.select` (`ExhaustScaleTests.cpp:160`).
+The pilot's four apply in order on the branch's tip of 14:45, over `ie1-bursts-chat-window`, `ie1-frame-cases` and `ie1-gesture-closed`; the exhaust and gesture cases pass there.
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 

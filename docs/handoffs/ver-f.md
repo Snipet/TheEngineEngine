@@ -18,7 +18,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
 | `w-peak-words.patch` (run as `d4a67ce5…`; now `028495f1…`, tests added) | **GO** |
 | `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
-| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled (now `5e942291…`): read, nothing against it; its tier is running |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled twice, now `5e942291…`: **GO** (section 14) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -241,3 +241,21 @@ No finding left.
 
 - **Taken:** sha256 `fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379`; clean; tests only; section 11's stack.
 - The five breaks of section 6 that failed no test each fail one now, run again: `HeadBelowTests.cpp:389`, `:255`, `:259`, `:359`, `:363`. The amber words and both kinds' inks are held by the drawn glyphs.
+
+## 14. `iex-cylinder-count.patch`, as last refiled: GO
+
+- **Taken:** sha256 `5e9422912e5d3c32ba28a0d3934c2502d4502607b59a68fb96bb72c60cb81d9a`; clean over `iex-custom-cases` and `iex-air-custom-engine` on the branch as it was at 14:10. No warning, lint ok (642), **the whole default tier
+  792 of 792**, no golden moved. The dev tree compiles every file.
+- **Nightly:** `shell.workspace.` `scope`, `tune`, `engine`, `air` and `exhaust`, `ui.scope.pictures`, `ui.frame.pictures`, `ui.build.reverse`, `ui.build.tunenightly`: 9 of 9.
+- **Against the running simulator (MEASURED):** the chambers it counts are the engine's on **all 306 shipped builds**, two-strokes included. `engine.cylinders` by itself was wrong on 21.
+
+| My break | Fails (`CylinderCountTests.cpp`) |
+|---|---|
+| Two faces a rotor | `:80`, `:107` |
+| TUNE held to twelve bars; SCOPE's knock figures to eight | `:107`; `:80` |
+| The firing rate by chambers | `:79`, `:81` |
+| The engine brake's lamp by rotors | **NO TEST FAILS** |
+
+- LOW: that last one. It needs an engine brake on a rotary, which no shipped build has.
+- LOW, known to its author: SCOPE's firing rate is half on a custom rotary; `iex-engine-named` mends it.
+- **Colour:** the patch says nothing by colour.

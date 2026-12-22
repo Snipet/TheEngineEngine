@@ -8,6 +8,7 @@
 // (the curve before the newest edit) and the runs. What a run is planned with is this workspace's own (DynoRequest):
 // it is not a Spec field, so it is set on the stage, not in the inspector.
 #include "app/Look.h"
+#include "app/PeakWords.h"
 #include "app/Workspace.h"
 #include "kit/widgets/Basic.h"
 #include "views/dyno/Chart.h"
@@ -350,7 +351,10 @@ namespace tee::ui
                 pendingLimit_ = std::nan("");
                 selected_ = i;
                 const DynoTrace& t = trace(i);
-                message_ = rows_.back().name + " is in: " + peakWords(t);
+                // (the fuel in the run's name is said by its row beside this; the shorter words for a narrow plan box)
+                const std::string in = rows_.back().name.substr(0, rows_.back().name.find(',')) + " is in: ";
+                message_ = in + peakWords(t, false);
+                landed_ = { message_, in + peakWords(t, true) };
             }
             if (gearStep_->shown() != plan_.chassis)
                 gearStep_->setPlace(gearStep_->bounds(), plan_.chassis);
@@ -728,12 +732,15 @@ namespace tee::ui
             return stepped_ ? plan_.from : std::min(plan_.to, plan_.from + plan_.rate * runTime_);
         }
         bool canSave() const { return ctx_.services != nullptr && static_cast<bool>(ctx_.services->saveText); }
-        std::string peakWords(const DynoTrace& t) const
+        // Both peaks and their places (PeakWords.h) in a sentence; `brief`: the shortest words of each place.
+        std::string peakWords(const DynoTrace& t, bool brief) const
         {
-            const auto tq = t.peakTorque(), pw = t.peakPower();
-            return ctx_.units.format(Quantity::torque, tq.value) + " at " + ctx_.units.format(Quantity::rotation, tq.speed, 0) +
-                   ", " + ctx_.units.format(Quantity::power, pw.value) + " at " +
-                   ctx_.units.format(Quantity::rotation, pw.speed, 0);
+            const auto phrase = [&](Quantity q, double value, const std::vector<double>& v) {
+                const std::vector<std::string> words = peakSpeedWords(t, v, ctx_.units);
+                return peakPhrase(ctx_.units.format(q, value), words.empty() ? std::string() : brief ? words.back() : words.front());
+            };
+            return phrase(Quantity::torque, t.peakTorque().value, t.torque) + "; "
+                 + phrase(Quantity::power, t.peakPower().value, t.power);
         }
 
         // ---- scales ------------------------------------------------------------------------------------------------
@@ -788,16 +795,18 @@ namespace tee::ui
             const auto tq = t.peakTorque(), pw = t.peakPower();
             const Units& u = ctx_.units;
             float x = header_.right();
-            const auto block = [&](const char* label, double si, Quantity q, double at) {
+            const auto block = [&](const char* label, double si, Quantity q, const std::vector<double>& v) {
                 const std::string n = look::num(u.toUser(q, si), u.toUser(q, si) < 10.0 ? "%.2f" : "%.0f");
-                const std::string unit = std::string(u.unit(q).name) + "  at " + u.format(Quantity::rotation, at, 0);
+                const std::vector<std::string> words = peakSpeedWords(t, v, u);
+                const std::string unit = std::string(u.unit(q).name) + "  "
+                                       + (words.empty() ? "at " + u.format(Quantity::rotation, std::nan(""), 0) : words.front());
                 const float w = c.textWidth(n.c_str(), look::kNumberL) + 6.0f + c.textWidth(unit.c_str(), look::kUnit);
                 x -= std::max(w, c.textWidth(label, look::kCaps));
                 look::readout(c, p, x, header_.y, label, n, unit, look::kNumberL);
                 x -= 28.0f;
             };
-            block("PEAK POWER", pw.value, Quantity::power, pw.speed);
-            block("PEAK TORQUE", tq.value, Quantity::torque, tq.speed);
+            block("PEAK POWER", pw.value, Quantity::power, t.power);
+            block("PEAK TORQUE", tq.value, Quantity::torque, t.torque);
             const std::string whose = upper(rowName(lead));
             const Stroke s = strokeOf(p, lead);
             float ww = c.textWidth(whose.c_str(), look::kCaps);
@@ -817,7 +826,10 @@ namespace tee::ui
             // The title and a sentence in what is left at the left (the sentence only where it fits whole).
             const float room = x - ww - 20.0f - header_.x;
             const Canvas::ClipScope clip(c, { header_.x, header_.y - 4.0f, std::max(0.0f, room), header_.h + 8.0f });
-            c.text("TORQUE AND POWER AT THE CRANK", header_.x, header_.y + 2.0f, look::kTitle, p.text);
+            // (the peaks' places in words may leave less than the whole title: then its first half, whole)
+            const char* title = c.textWidth("TORQUE AND POWER AT THE CRANK", look::kTitle) <= room ? "TORQUE AND POWER AT THE CRANK"
+                                                                                                   : "TORQUE AND POWER";
+            c.text(title, header_.x, header_.y + 2.0f, look::kTitle, p.text);
             const std::string sub = ctx_.dyno.busy()
                                         ? "Predicting the build as it stands: " + look::num(ctx_.dyno.progress() * 100.0) + " %"
                                         : !ctx_.dyno.error().empty() ? "No prediction: " + ctx_.dyno.error()
@@ -1477,10 +1489,13 @@ namespace tee::ui
                                                                                  : "An engine run in steps, cold walls (reads low)")
                                                : "An engine run: the crank held and swept") +
                         " at " + look::num(plan_.pedal * 100.0) + " % pedal.";
-            // Two lines at most, cut at a space.
-            std::string a = words, b;
-            if (c.textWidth(a.c_str(), look::kBody) > w)
-            {
+            // Two lines at most, cut at a space; a landed run's shorter words where the whole ones need more.
+            std::string a, b;
+            const auto split = [&] {
+                a = words;
+                b.clear();
+                if (c.textWidth(a.c_str(), look::kBody) <= w)
+                    return;
                 std::size_t cut = a.size();
                 while (cut > 0 && (a[cut - 1] != ' ' || c.textWidth(a.substr(0, cut - 1).c_str(), look::kBody) > w))
                     --cut;
@@ -1489,6 +1504,12 @@ namespace tee::ui
                     b = a.substr(cut);
                     a = a.substr(0, cut - 1);
                 }
+            };
+            split();
+            if (words == landed_.first && c.textWidth(b.c_str(), look::kBody) > w)
+            {
+                words = landed_.second;
+                split();
             }
             c.text(a.c_str(), x, wordsY_, look::kBody, p.text);
             if (!b.empty())
@@ -1509,6 +1530,7 @@ namespace tee::ui
         int selected_ = -2, extra_ = 0, cursorPx_ = -1;
         float runTime_ = 0.0f;
         std::string runName_, message_;
+        std::pair<std::string, std::string> landed_;   // the last run's message, whole and brief (drawPlan takes what fits)
 
         std::unique_ptr<PlanPort> fromPort_, toPort_, ratePort_, pedalPort_, gearPort_, dwellPort_;
         Button *sweepBtn_ = nullptr, *stepsBtn_ = nullptr, *settleBtn_ = nullptr;

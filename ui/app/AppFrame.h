@@ -24,6 +24,7 @@
 // cockpit) over Panes (the workspace's stage and the inspector's FieldPage). Smallest window 1100 x 700; the rail
 // narrows to short words under 1280 wide. needsDraw() is true only when something drawn changed: an input, an ease
 // still moving, a live value, a field, the dyno. As every Panel: time only from tick(dt), draw() changes nothing.
+// F6 (Shift: back) moves the keyboard between the inspector and the stage, where Tab goes from handle to handle.
 // The keys of docs/controls.md are the shell's: the frame takes only Cmd/Ctrl-Z (undo, Shift: redo) and Cmd/Ctrl-Y,
 // and lets every other key through unless a text field has the caret.
 #pragma once
@@ -208,6 +209,11 @@ namespace tee::ui
         // Panel answers false. None other holds a text entry today (29 Nov): every workspace is a Board, and only the
         // frame has an inner Panel (its Panes).
         bool keysToText() const;
+        // Whether a control is being dragged with the pointer: held, and its gesture open on the document (a handle opens
+        // it at the press, so that a Shift between the press and the first move is the drag's too). While it is, a Shift pressed is the drag's own, its
+        // fine step, and not the driver's clutch (the lead's ruling, 22 Dec; the application's loop asks:
+        // app/WindowEvents.h). A burst of the wheel or of the keys is a gesture and no drag.
+        bool dragOpen() const { return pointerHeld_ && doc_.gestureOpen(); }
         // For a test that types (B's, through real SDL events; frame.keys.text): each opens a text entry as a person
         // would (the wheel over the inspector to bring a value's row into view; a press and a release at its place,
         // through the frame's own pointer handling) and says what came of it, so a failure says which step failed. By
@@ -432,6 +438,17 @@ namespace tee::ui
         std::string tryFirstNotes_;           // what the card shows now (empty: none)
         bool tryFirstClosed_ = false, sawRunning_ = false;
         void closeTryFirst();
+        // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
+        // until it has rested) closed now; a drag with the pointer left as it is.
+        void closeBursts();
+        // The inspector's part of it (the rows, the card, a table): also before a page is left or the pages are made again.
+        // A burst closes itself once it has rested, but a page not shown is not ticked, and one made again is gone: its
+        // gesture would stay open for good, and undo do nothing.
+        void closeInspectorBursts();
+        void keysToNextPane(bool back);  // F6 and Shift+F6: the keys from the inspector to the stage and on round
+        // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
+        // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).
+        void undoRedo(bool redo);
         void writeHelp();                // hover help for the frame's own items
         std::string bakeWords() const;   // the bake's state as the status line says it (empty: nothing to say)
         BakeStatus bakeStatus() const;   // FrameServices::bakeStatus, else its sparkMap parsed (BakeStatus.h)

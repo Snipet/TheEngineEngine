@@ -1199,6 +1199,30 @@ namespace tee::assistant
         return r;
     }
 
+    json peaksOf(const PredictCurve& curve)
+    {
+        std::vector<double> speeds;   // those peakPlace reads on a predicted curve
+        for (const PredictPoint& p : curve.points)
+            if (p.valid && !p.limited)
+                speeds.push_back(p.speed);
+        const auto peak = [&](PeakOf quantity, const char* unit, double scale) {
+            const PeakPlace place = peakPlace(curve, quantity, kPeakShare, peakBridge(speeds));
+            json places = json::array();
+            for (const PeakSpan& s : place.spans)
+            {
+                const auto fifty = [](double w) { return std::round(w / kRpmToRad / 50.0) * 50.0; };
+                if (std::any_of(speeds.begin(), speeds.end(), [&](double w) { return w > s.from && w < s.to; }))
+                    places.push_back({{"from_rpm", fifty(s.from)}, {"to_rpm", fifty(s.to)}});
+                else
+                    places.push_back({{"rpm", std::round(s.speed / kRpmToRad)}});
+            }
+            return json{{unit, std::round(place.value / scale * 10.0) / 10.0},
+                        {"rpm", std::round(place.speed / kRpmToRad)},
+                        {"places", std::move(places)}};
+        };
+        return {{"peakTorque", peak(PeakOf::torque, "Nm", 1.0)}, {"peakPower", peak(PeakOf::power, "kW", 1000.0)}};
+    }
+
     Result Tools::predict(const json&, const std::atomic<bool>* cancel)
     {
         auto copy = std::make_shared<Copy>();
@@ -1253,7 +1277,6 @@ namespace tee::assistant
         if (!okRun)
             return error("this build cannot be put on the predictor");
         json points = json::array();
-        double peakTorque = 0.0, peakTorqueRpm = 0.0, peakPower = 0.0, peakPowerRpm = 0.0;
         for (const PredictPoint& p : curve.points)
         {
             if (!std::isfinite(p.torque) || !std::isfinite(p.power))
@@ -1261,15 +1284,12 @@ namespace tee::assistant
             const double rpm = p.speed / kRpmToRad;
             points.push_back({{"rpm", std::round(rpm)}, {"torqueNm", std::round(p.torque * 10.0) / 10.0},
                               {"powerKW", std::round(p.power / 100.0) / 10.0}, {"settled", p.settled}});
-            if (p.torque > peakTorque)
-                peakTorque = p.torque, peakTorqueRpm = rpm;
-            if (p.power > peakPower)
-                peakPower = p.power, peakPowerRpm = rpm;
         }
-        return ok({{"points", std::move(points)},
-                   {"peakTorque", {{"Nm", std::round(peakTorque * 10.0) / 10.0}, {"rpm", std::round(peakTorqueRpm)}}},
-                   {"peakPower", {{"kW", std::round(peakPower / 100.0) / 10.0}, {"rpm", std::round(peakPowerRpm)}}},
-                   {"note", "full throttle, a warm engine held at each speed; the build's copy, not the engine playing"}});
+        json out = peaksOf(curve);
+        out["points"] = std::move(points);
+        out["note"] = "full throttle, a warm engine held at each speed; the build's copy, not the engine playing. A peak whose "
+                      "`places` hold a range or more than one place has a flat top: give the range or both, not one speed";
+        return ok(out);
     }
 
     Result Tools::dyno(const json& a, const std::atomic<bool>* cancel)

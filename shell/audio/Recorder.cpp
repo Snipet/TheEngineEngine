@@ -15,7 +15,7 @@ namespace tee::audio
         stop();
     }
 
-    bool Recorder::start(const std::string& path, int rate, std::string& why)
+    bool Recorder::start(const std::filesystem::path& path, int rate, std::string& why)
     {
         stop();
         if (!wav_.open(path, rate, why))

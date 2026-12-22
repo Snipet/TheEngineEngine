@@ -1,6 +1,8 @@
 // ui/app/Cockpit.cpp: see Cockpit.h.
 #include "app/Cockpit.h"
 
+#include "app/PeakWords.h"
+
 #include <funkgui/core/Ease.h>
 
 #include <algorithm>
@@ -340,9 +342,11 @@ namespace tee::ui
         if (d.empty())
             return dyno_.error().empty() ? "no curve yet" : dyno_.error();
         const DynoTrace::Peak t = d.peakTorque(), w = d.peakPower();
-        const auto rpm = [](double s) { return look::num(s * 30.0 / kPi, "%.0f"); };
-        return units_.format(Quantity::torque, t.value, 0) + " @ " + rpm(t.speed) + "   "
-             + units_.format(Quantity::power, w.value, 0) + " @ " + rpm(w.speed);
+        const auto phrase = [&](Quantity q, double value, const std::vector<double>& v) {
+            const std::vector<std::string> words = peakSpeedWords(d, v, units_, PeakStyle::plot);
+            return peakPhrase(units_.format(q, value, 0), words.empty() ? std::string("@ -") : words.front());
+        };
+        return phrase(Quantity::torque, t.value, d.torque) + "   " + phrase(Quantity::power, w.value, d.power);
     }
 
     void DynoRibbon::draw(funkgui::Canvas& c, const funkgui::Theme& th, bool) const
@@ -353,13 +357,18 @@ namespace tee::ui
         const DynoTrace& was = dyno_.before();
         // The peaks, over the plot: torque in the value's ink, power in the text's, each with its word.
         const DynoTrace::Peak tq = now.peakTorque(), pw = now.peakPower();
-        const auto rpm = [](double s) { return look::num(s * 30.0 / kPi, "%.0f"); };
+        const auto place = [&](const std::vector<double>& v) {
+            const std::vector<std::string> words = peakSpeedWords(now, v, units_, PeakStyle::plot);
+            return words.empty() ? std::string("@ -") : peakWordsWithin(words, b.w * 0.5f - 4.0f, [&c](const std::string& t) {
+                return c.textWidth(t.c_str(), look::kUnit);
+            });
+        };
         look::readout(c, p, b.x, b.y, "TORQUE", units_.number(Quantity::torque, tq.value, 0), units_.unit(Quantity::torque).name,
                       look::kNumberM);
-        c.text(("@ " + rpm(tq.speed)).c_str(), b.x, b.y + 37.0f, look::kUnit, p.label);
+        c.text(place(now.torque).c_str(), b.x, b.y + 37.0f, look::kUnit, p.label);
         look::readout(c, p, b.x + b.w * 0.5f, b.y, "POWER", units_.number(Quantity::power, pw.value, 0), units_.unit(Quantity::power).name,
                       look::kNumberM, p.text);
-        c.text(("@ " + rpm(pw.speed)).c_str(), b.x + b.w * 0.5f, b.y + 37.0f, look::kUnit, p.label);
+        c.text(place(now.power).c_str(), b.x + b.w * 0.5f, b.y + 37.0f, look::kUnit, p.label);
         if (dyno_.busy())
         {
             const funkgui::Rect pr{ b.right() - 60.0f, b.y + 2.0f, 60.0f, 4.0f };

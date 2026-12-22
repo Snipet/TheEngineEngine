@@ -1,6 +1,7 @@
 // app/Engine.cpp: Engine.h.
 #include "Engine.h"
 
+#include "files/BuildFiles.h"
 #include "player/RefAdapter.h"
 #include "player/SilentPlayer.h"
 #include "player/SimAdapter.h"
@@ -217,7 +218,7 @@ namespace tee::app
             const std::string entry = o.engine == "sim" ? "engine.fm" : "ref/program.fm";
             if (e.simDir.empty())
                 e.error = o.sim.empty()
-                    ? "no sim/" + entry + " beside the executable (" + executableDir().string()
+                    ? "no sim/" + entry + " beside the executable (" + files::utf8(executableDir())
                           + "): the simulator's source is missing. --sim DIR names another place."
                     : "no " + entry + " in " + o.sim;
             else if (o.engine == "sim")

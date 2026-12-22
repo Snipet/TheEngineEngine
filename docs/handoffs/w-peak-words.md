@@ -3,15 +3,14 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (14:13 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
-`028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. **The code is the one called ready at 14:04; two cases are added,
-and its last runs are still going.**
+**State (14:47 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
+`028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. **On the branch, on the lead's word: `0fce6a23..d7eb2ebc`** (`fb90e987` the function, `17503ecd` GARAGE, `aa813373` DYNO, `2bc57446` the ribbon, `d7eb2ebc` the assistant); its code is the tree of the 809 below. CI is not read yet.
 
 | Filing (sha256) | What it is | Read by |
 |---|---|---|
 | `d4a67ce5…` | the first, before C's header landed | VER-F: GO, 807 of 807 in a stack, exactly the 34 goldens |
 | `b9605bb4…` | over C's `f58bfcf4`; two cases more (the open ribbon's drawn words; a card in rad/s) | the runs in the table below |
-| **`028495f1…`** | the same code; the cases for VER-F's two breaks that failed no test (the ribbon's words, or a card's, given more room than they have) | each commit alone, and the whole tier over IE-1's eight: **running** |
+| **`028495f1…`** | the same code; the cases for VER-F's two breaks that failed no test (the ribbon's words, or a card's, given more room than they have) | VER-F: the GO covers it (88 view cases run on it). Each commit alone: no warning, the 198 view tests, its own cases. **The whole default tier over IE-1's eight as filed: "100% tests passed, 0 tests failed out of 809"**, no warning, lint ok (650 sources) |
 
 
 | Measured, on `b9605bb4…` | Result |

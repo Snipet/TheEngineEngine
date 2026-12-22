@@ -129,6 +129,113 @@ loose; tightened, it failed on that drawing (line 306 as it then was), and the w
 
 **Not tested:** any pointer or handle (IE-C's), the real GPU, macOS, Windows. Nobody has looked at it on a screen.
 
+## Study: a valve's lift against its seat (22 Dec, 14:30 UTC; asked by the lead at 14:29)
+
+*A study. No code. **Measured** means run on today's simulator (dev build, Linux) in a scratch test, not kept. **Read** means in the code. The rest is judgement. The sketch is
+on a private page; the lead has the link.*
+
+**In short**
+- **ENGINE already draws it:** its section shows both valves from the side, opening as the crank turns, live or slowed (read).
+- **It can be drawn today with no simulator change,** for cylinder 1.
+- **Telemetry has no lift now.** `tel.valve.lift` is the continuous lift's *command*, a share, and not a valve's place.
+- **In three cases the simulator's own lift record is wrong or silent:** a resting cylinder's exhaust, the second exhaust event, and a floating valve.
+- **I would add a strip above the plan, not a second side view beside it.** I would not start before the head from below has been seen.
+
+### Where a lift can be read today
+
+| Source | What it gives | What it lacks |
+|---|---|---|
+| **The Scope:** `liftIntake`, `liftExhaust` (`sim/spec/scope.fm:21-22`) | Cylinder 1's last whole cycle, a value a degree, each a share of full lift. ENGINE uses it, slid to `valve.ivo` and `valve.evo` so that a phaser shows at once | Metres. An engine that stands still: it keeps the last cycle, so an edit does not show |
+| **The cam editor's lobes:** `Lobe::liftAt` (`ui/views/valves/ValvesModel.cpp`) | Metres at any angle, from the build, by the simulator's own cam law; the second event and free valves too. The flow bench's discs use it with `engine.crank`, `valve.inPhase` and `valve.exPhase` | What happens as it runs: a resting cylinder, float, the continuous lift |
+| **Telemetry:** `engine.crank`, `valve.inPhase`, `.exPhase`, `.stage`, `.active`, `.floating`, `.lift`, `.ivo`, `.ivc`, `.evo`, `.evc` | Everything the lobes need to stand where they run now | A lift |
+
+**S1's three fields** (`s1-valve-telemetry.patch`, not landed) are not needed to draw the lift, but two things around it need them:
+- `floatSpeedEx`: today only the intake's float speed is told, while `floating` is either's. So the drawing could not say which valve floats.
+- `inDur1mm`, `exDur1mm`: the lobe as made. It is a check that the drawn lobe is the one that runs. By S1's page `Lobe::build` gives the same figure until `s1-short-ramp` lands, and must change with it.
+
+### What goes wrong if the Scope is simply believed
+
+| Case | What the Scope says | What is so | How known |
+|---|---|---|---|
+| **One cam stage** | The share is of the taller of stages A and B, **even with stages off** | Kei triple turbo: lift 7.5 mm, B's unused default 12 mm; the peak reads 0.625 and not 1. 96 of the 134 shipped builds on the lab valvetrain are like this | Measured; the count from the files. ENGINE allows for it (`EngineWorkspace.cpp:394-404`) |
+| **A resting cylinder** | The intake shut, **the exhaust still opening**, peak 0.909 | Both shut: `areaEx` gives 0 while `offEx` is set | Measured, a V8 with all eight resting; `liftEx` (`valvetrain.fm:285`) lacks the intake's check |
+| **The second exhaust event** | Nothing: 0 from 560 to 660 degrees with a 6 mm event there | The valve opens; its area is added in `areaEx` (`lab.fm:302`) | Measured |
+| **Float** | The same shut angle as below the float speed | The valve lands 33 degrees later at 1.08 of the float speed | Measured: the tail is in the area table alone |
+| **The cam dial** (`valve.model` 0) | A share only | There is no lift in metres. ENGINE says so in words | Read |
+
+So ENGINE's section, today, moves a resting cylinder 1's exhaust valve, and shows neither the second event nor float. These are for the simulator's owner and ENGINE's; I changed nothing.
+
+### How it was measured, for S1's cases
+
+A scratch file in `tests/sim/valvetrain/` on the package's own `Rig` (`Engine.h`), run on 22 Dec at 14:29 UTC on the branch's simulator of that morning, not kept. `r.ctl().scopeOn = 1` before `start()`; then the whole of
+`scope.liftIntake[d]` or `scope.liftExhaust[d]`, d from 0 to 719, read with `r.field(...)`: its greatest share, the degree it is at, and the first and last degree over 0. The
+Scope is written when cylinder 1's cycle comes round, so play at least two cycles after a change.
+
+```cpp
+// 1. a resting cylinder's exhaust
+Rig r("default", {{"valve.model", 1.0}, {"valve.deacMask", 255.0}});
+r.ctl().scopeOn = 1;  r.start(0.5);  r.torqueAt(1800.0, 0.25, 2.0, 0.3);
+// vt.lab.offIn[0] 1, vt.lab.offEx[0] 1, tel.valve.active 0
+// 2. the second exhaust event
+Rig r("default", {{"valve.model", 1.0}, {"valve.auxOn", 1.0}, {"valve.auxOpen", 560.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+r.ctl().scopeOn = 1;  r.start(1.0);
+// 3. float
+Rig r("engines/ref-05-inline-4", {{"valve.model", 1.0}, {"valve.train", 0.0}, {"valve.springRate", 30000.0}, {"valve.springPreload", 250.0},
+                                  {"valve.valveMass", 0.10}, {"valve.inDurSeat", 270.0}, {"valve.inDur1mm", 238.0}});
+r.ctl().scopeOn = 1;  r.start(0.3);  const double f = r.tel("valve.floatSpeed") * 30.0 / 3.14159265;
+r.torqueAt(k * f, 1.0, 1.0, 0.3);    // k 0.90, then 1.08; the tail: vt.lab.tab[vt.lab.useIn[0]].tailDeg
+```
+
+| Run | The Scope read | Beside it |
+|---|---|---|
+| 1, intake | 0 throughout | `offIn[0]` 1 |
+| 1, exhaust | peak 0.9091 at 250, over 0 from 125 to 375 | `offEx[0]` 1: the simulator's area is 0 |
+| 2, exhaust | peak 0.9091 at 250, over 0 from 125 to 375; **0 from 560 to 660** | a 6 mm event asked there |
+| 3, intake, k 0.90 | peak 0.8333 at 470, over 0 from 318 to 622 | intake tail 0 degrees; float speed 5446 rpm |
+| 3, intake, k 1.08 | **the same to the degree** | intake tail 33.0 degrees |
+
+- **What was not measured:** the areas themselves. That they are 0 in run 1 and hold the event in run 2 is read (`lab.fm:297-303`).
+- **`floating` was 1 already at k 0.90:** on that build the exhaust floats first, and the flag is either valve's. A case for the intake must not lean on the flag.
+- **0.9091 and 0.8333** are 10 mm over B's unused defaults, 11 and 12 mm. If the share's scale is ever changed, ENGINE's rule for it (`EngineWorkspace.cpp:394-404`) must change in the same step.
+- **A second event may be taller than the main lobe, or overlap it.** What the Scope should then say is S1's to state: its area is the sum of the two.
+
+### What I would draw
+
+**A strip above the plan, at the same scale.** Each valve stands straight over its own circle, on its seat, and drops by its lift. A pair stands one behind the other, so two valves show as
+one. In the plan an open valve's face is filled more strongly.
+
+- **Why above and not beside:** a side view beside the plan needs 90 px or more of width, and IE-C's rects have none to spare beside the words.
+- **What it costs is height:** about a third more than the bore's circle. In the 300 x 254 rect it fits as it is. At 180 px high the circle would shrink from 174 px to about 130, and
+  10.7 mm of lift would be about 17 px. Enough to see; a grip on a rim gets harder.
+- **From the lobes, not the Scope.** VALVES' curves come from the lobes, so the strip, the curve and the bench's disc could not disagree. It would hold a resting cylinder shut (`valve.active`),
+  scale the intake by the continuous lift's command, and say FLOATING rather than draw a guess.
+- **Slowed, or it is a strobe.** At 3000 rpm the crank turns 300 degrees between two frames at 60 a second. ENGINE's SLOW is the answer there; VALVES has none. The strip
+  would need one, or show the lift at a mark the person drags along the curve.
+
+### What is missing
+
+| Missing | Needed for | Who |
+|---|---|---|
+| A slowed crank angle that VALVES can use | Any moving picture there | The interface; ENGINE has its own |
+| The exhaust's resting check in `liftEx`, and the second event | ENGINE's section being right | The simulator's owner; two small changes, in a window |
+| The late landing as a lift | Drawing float instead of saying it | The simulator's owner. Only its area is kept today, so this is new physics to state |
+| Other cylinders | Any but cylinder 1 | Nothing in the simulator: the lobes shifted by `engine.firingAngle`, shut by `valve.active` |
+| The valve's cant, the seat's width and angle, the stem | A true section, and valve to piston | No field exists. Upright plain shapes, and the drawing says so |
+
+ENGINE's section also draws its valves at nominal sizes, 0.40 and 0.34 of the bore (`EngineWorkspace.cpp:910-911`), whatever the build states. Beside a head drawn to scale, that will be seen. `headOf` already gives the sizes.
+
+### The lead's rulings (22 Dec, 14:40)
+
+1. The Scope's three misreadings go to S1, for the next simulator window if ready and read in time.
+2. ENGINE's section takes the build's own diameters: IE-3 writes it on its pilot, and names ENGINE's goldens that move first.
+3. The strip, and a slowed angle for VALVES, wait for the owner's answer on the later phases.
+
+### My recommendation
+
+1. **First mend what is there:** the resting exhaust and the second event in the Scope, and ENGINE's section at the build's own diameters. Small, and right whether or not the strip is built.
+2. **Then the strip,** if the owner takes the later phases, with a slowed angle, in VALVES.
+3. **Not a second side view in ENGINE.** It has one.
+
 ## First report (22 Dec, 11:11 UTC): documents only, no code written
 
 **In short**

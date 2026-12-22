@@ -2,6 +2,7 @@
 // 1950) of stored deflate blocks (RFC 1951, section 3.2.4: at most 65535 bytes each), over the rows, each with filter
 // byte 0 (none) before its pixels.
 #include "files/Png.h"
+#include "audio/WriteFile.h"
 
 #include <array>
 #include <cstdio>
@@ -107,25 +108,25 @@ namespace tee::files
         return out;
     }
 
-    bool writePng(const std::string& path, const std::uint8_t* rgba, int w, int h, std::string& why)
+    bool writePng(const std::filesystem::path& path, const std::uint8_t* rgba, int w, int h, std::string& why)
     {
         const std::vector<std::uint8_t> bytes = encodePng(rgba, w, h);
         if (bytes.empty())
         {
-            why = "no picture to write to " + path;
+            why = "no picture to write to " + audio::inWords(path);
             return false;
         }
-        std::FILE* f = std::fopen(path.c_str(), "wb");
+        std::FILE* f = audio::openToWrite(path);
         if (f == nullptr)
         {
-            why = "cannot write " + path;
+            why = "cannot write " + audio::inWords(path);
             return false;
         }
         const bool wrote = std::fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
         const bool closed = std::fclose(f) == 0;
         if (!wrote || !closed)
         {
-            why = "cannot write " + path;
+            why = "cannot write " + audio::inWords(path);
             return false;
         }
         return true;

@@ -1,0 +1,135 @@
+From 1221f303d16d5a059a6099b1f929638d15632416 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:59:16 +0000
+Subject: [PATCH] tests/ui: what the shared handle's inks say, held on both
+ themes (IE-2)
+
+A fingerprint and a golden record no colour, so a doubt or a stop could lose its amber and no test failed (the reviewer's
+finding). handle.inks counts the letters and the strokes drawn in each ink, on graphite and on paper: a doubt's and a stop's
+words and the hatched edge amber and nothing else; a refusal in the error's ink; a derived size dim, a stated one not. Tests
+only.
+
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/CMakeLists.txt  |  2 +-
+ tests/ui/HandleTests.inc | 78 ++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 77 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 3ea4cdaf..402f85de 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -54,7 +54,7 @@ set(TEE_UI_TESTS
+   table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+-  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
++  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
+   # FG4: keys
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index 3955f443..45e5f609 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -33,14 +33,14 @@
+         tee::ui::Units units;
+         tee::ui::Board board{ 800, 600 };
+         tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+-        funkgui::HeadlessHost host{ watch, 0, 2.0f };
++        funkgui::HeadlessHost host;
+         tee::ui::HandleSet* set = nullptr;
+         int bore = -1, peak = -1, runner = -1, taken = 0;
+         double boreMost = 1.0;                           // a stop that moves (m)
+         std::string doubt;
+         tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
+ 
+-        explicit HandleRig()
++        explicit HandleRig(int theme = 0) : host(watch, theme, 2.0f)
+         {
+             using namespace tee::ui;
+             set = &board.make<HandleSet>(doc, units);
+@@ -427,6 +427,80 @@
+         return 0;
+     }
+ 
++    // What an ink says, on graphite and on paper (a fingerprint and a golden record no colour): a doubt and a stop are amber,
++    // their words and the hatched edge, and nothing else is; what is refused is in the error's ink; a derived size is dim
++    // and a stated one is not; the name is the label's and the number the value's.
++    TEST(testHandleInks, "handle.inks")
++    {
++        const auto pack = [](funkgui::Col c) {
++            return static_cast<std::uint32_t>(c.r) | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16;
++        };
++        const auto lettersOf = [](const std::string& s) {
++            return static_cast<int>(std::count_if(s.begin(), s.end(), [](char c) { return c != ' '; }));
++        };
++        for (const int theme : { 0, 1 })
++        {
++            const tee::ui::Look l = tee::ui::Look::of(funkgui::Theme::byIndex(theme));
++            const bool paper = l.ground.r > 128;
++            CHECK(paper == (theme == 1));
++            const std::uint32_t amber = pack(paper ? funkgui::Col{ 0x9A, 0x62, 0x00, 0xFF } : funkgui::Col{ 0xF2, 0xB3, 0x3D, 0xFF });
++            const std::string on = paper ? "on paper: " : "on graphite: ";
++            HandleRig r(theme);
++            // the marks of a kind drawn in an ink, within a box (all of it when empty)
++            const auto drawn = [&](funkgui::PrimKind kind, std::uint32_t ink, const funkgui::Rect& in, bool edge = false) {
++                int n = 0;
++                for (const funkgui::Prim& p : TEE_DRAW(r.host).prims)
++                    if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(kind) && ((edge ? p.c1 : p.c0) & 0xFFFFFFu) == ink
++                        && (in.isEmpty() || in.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f })))
++                        ++n;
++                return n;
++            };
++            const auto letters = [&](std::uint32_t ink, const funkgui::Rect& in = {}) { return drawn(funkgui::PrimKind::text, ink, in); };
++            const auto lines = [&](std::uint32_t ink) { return drawn(funkgui::PrimKind::segment, ink, {}); };
++            const funkgui::Rect n = r.set->numberRect(r.bore), d = r.set->numberRect(r.runner);
++            // at rest: a stated size in the text's ink, a derived one dim, its word too; no amber, no error
++            CHECK_MSG(letters(pack(l.text), n) == lettersOf("83.3 mm") && letters(pack(l.dim), n) == 0, on + "the stated number");
++            CHECK_MSG(letters(pack(l.dim), d) == lettersOf("333.0 mm derived") && letters(pack(l.text), d) == 0, on + "the derived number");
++            CHECK_MSG(letters(amber) == 0 && lines(amber) == 0 && letters(pack(l.error)) == 0, on + "at rest");
++            // under the pointer, in doubt: the doubt's words amber, the number not
++            r.doubt = "A wide one";
++            r.host.move(300, 200);
++            r.host.tick(1);
++            CHECK_MSG(letters(amber) == lettersOf(r.doubt), on + "a doubt: " + std::to_string(letters(amber)));
++            CHECK_MSG(letters(pack(l.value), n) == lettersOf("83.3 mm") && lines(amber) == 0, on + "the number in doubt");
++            r.doubt.clear();
++            // held: the name in the label's ink, its number in the value's; well, so nothing amber
++            r.boreMost = 0.090;
++            r.host.press(300, 200);
++            r.host.moveTo(304, 200);
++            const funkgui::Rect words{ 320, 205, 260, 200 };
++            CHECK_MSG(letters(pack(l.label), words) == lettersOf("Bore was 83.3 mm Size") && letters(pack(l.value), words) == lettersOf("87.0 mm"),
++                      on + "the words while it is held");
++            CHECK(letters(amber) == 0 && lines(amber) == 0);
++            // at the stop: the reason's words and the hatched edge (five strokes and the edge they stand on)
++            r.host.moveTo(340, 200);
++            const std::string said = r.set->said();
++            CHECK_MSG(said == "Bore stops at 90.0 mm: the block's end", said);
++            CHECK_MSG(letters(amber) == lettersOf(said), on + "a stop's words: " + std::to_string(letters(amber)));
++            CHECK_MSG(lines(amber) == 6, on + "the hatched edge: " + std::to_string(lines(amber)));
++            CHECK_MSG(letters(pack(l.error)) == 0, on + "a stop is no error");
++            // a doubt with it: both amber
++            r.doubt = "A wide one";
++            CHECK_MSG(letters(amber) == lettersOf(said + r.doubt), on + "a stop and a doubt");
++            r.doubt.clear();
++            r.host.moveTo(300, 200);
++            r.host.release();
++            // typed and refused: the reason and the box's edge in the error's ink, no amber
++            r.host.click(300, 200);
++            TYPE_TEXT(r.host, "95\n");
++            CHECK_MSG(r.set->typing() && letters(pack(l.error)) == lettersOf(r.set->said()), on + "a refusal: " + r.set->said());
++            CHECK_MSG(drawn(funkgui::PrimKind::rrect, pack(l.error), r.set->numberRect(r.bore), true) == 1, on + "the refused box's edge");
++            CHECK_MSG(letters(amber) == 0 && lines(amber) == 0, on + "a refusal is no stop");
++            PRESS_KEYS(r.host, "escape");
++        }
++        return 0;
++    }
++
+     // busy(): the held handle, and the one a burst is open on until it rests: the view keeps its scale as long.
+     TEST(testHandleBusy, "handle.busy")
+     {
+-- 
+2.43.0
+

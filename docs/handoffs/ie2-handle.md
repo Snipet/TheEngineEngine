@@ -2,26 +2,33 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 14:18 UTC)
+## State (22 Dec, 14:59 UTC)
 
-Not pushed as code. Six patches, a commit each for `git am`, in this order over IE-1's eight (`ie1-table-left` the last):
+Not pushed as code. A commit each for `git am`. IE-1's eight are on the branch, so the first five go straight on the tip; the rest need IE-1's four after them
+(`ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`). All of them applied in this order on `f47c2a0f`.
 
-| Patch (`patches/`) | What | sha256 |
+| # | Patch (`patches/`) | What | sha256 |
+|---|---|---|---|
+| 1 | `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
+| 2 | `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
+| 3 | `ie2-rows-press.patch` | The inspector's rows open theirs at the press too; Shift in mid-scrub gears what follows; the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
+| 4 | `ie2-burst.patch` | A burst is no held drag; a trackpad's small events add up; back where it began; the reviewer's gaps | `5132f1ad2b38c3ee856a18901db8e6f1844ee3f28e253273b77407093fb25085` |
+| 5 | `ie2-burst-owner.patch` | Whoever opened a gesture closes it when it is destroyed; a drag back to its start is taken back whole | `7408d238c180f292f4c35261098bfc33bdada941a6e5c146b76953d69971babe` |
+| | *IE-1's four* | | |
+| 6 | `ie2-tab-case.patch` | One case, tests only: drag, Tab, Escape | `3852d01711eed10a0b59ec566438158e8904b5e6c161e125126041473cade4bb` |
+| 7 | `ie2-gesture-watch.patch` | Tests only: no script of mine leaves a gesture open | `aaa445d820be62b0c5e8c6ea5ef2c130b271fb1790b6e388da0242012caaa85d` |
+| 8 | `ie2-handle-inks.patch` | Tests only: what the handle's inks say, on both themes | `0f2546c0c156353d00436a5dcd1aa49910e09adcd11584f83d79f1898916c16c` |
+| 9 | `ie2-shift-tab-in.patch` | Shift+Tab into a stage's handles begins at the last | `fba483dbdbb4df430742cf0c339d9d000a00e4f6698d59a8f784c72ff24950f0` |
+
+| Built and run (Linux dev, no warning, no golden moved, lint ok) | The whole default tier | Nightly |
 |---|---|---|
-| `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
-| `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
-| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
-| `ie2-burst.patch` | A burst is no held drag; a trackpad's small events add up; back where it began; the reviewer's gaps. Needs the three above | `5132f1ad2b38c3ee856a18901db8e6f1844ee3f28e253273b77407093fb25085` |
-| `ie2-burst-owner.patch` | Whoever opened a gesture closes it when it is destroyed; a drag back to its start is taken back whole. Needs the four above | `7408d238c180f292f4c35261098bfc33bdada941a6e5c146b76953d69971babe` |
-| `ie2-tab-case.patch` | One case, tests only. **After IE-1's patch for Tab in a drag**, which is not filed yet: it fails without it | `3852d01711eed10a0b59ec566438158e8904b5e6c161e125126041473cade4bb` |
+| 1 to 3, on IE-1's mended first patch | 783 of 783 | 6 of 6 |
+| 1 to 4, on IE-1's seven of 12:33 | 814 of 814, 1321 s | 7 of 7 |
+| **1 to 5, on IE-1's eight as they landed**, at `e8efd614` | **825 of 825** | **7 of 7** |
+| 1 to 9, with IE-1's four | their own cases pass; **the tier is running, no count yet** | after it |
 
-- **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
-- **All three, on IE-1's mended patch: the whole default tier, 783 of 783**, 1345 s, Linux dev, no warning, no golden moved, lint ok.
-- **Nightly, on the same files: six of six:** `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`,
-  `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`.
-- **The four (not the Tab case), over IE-1's seven of 12:33, on `1359ecaf`: the whole default tier, 814 of 814**, 1321 s, Linux dev, no warning, no
-  golden moved, lint ok. **Nightly, seven of seven:** the six above and `ui.frame.pictures`.
-- **The five, over IE-1's eight, on `e8efd614`:** their own cases pass, lint ok. **The whole tier and the seven nightly cases are running: no count yet.**
+The seven nightly cases: `ui.build.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`, `.reverse`; `shell.app.cases.nightly`; `ui.frame.pictures`.
+
 - Every file of these patches is compiled by the dev tree; none is the application's alone.
 - **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
   handle, Escape).
@@ -78,6 +85,16 @@ written, as a handle does; a press the window takes away keeps the last real mov
   Neither was enough: the first write had already removed the field's source. Now the gesture is taken back (`abandonGesture()`) and the source is there again, on a handle and
   on a row, with or without `h2-empty-gesture`. A handle of two values does so when both are back; with one back, that one is written exactly. A press that never moves writes nothing.
 - **Outside my paths**, on the lead's word for the table: `ui/kit/widgets/Tables.{h,cpp}`, and three lines in `ui/kit/bind/Binding.cpp` (IE-1's, which has no objection), where a page's tables are made.
+
+## The four small ones (6 to 9)
+
+- **`ie2-tab-case`** passes on `ie1-shift-tab`; it failed without it.
+- **`ie2-gesture-watch`:** IE-1's `GestureWatch` in the rigs of `HandleTests.inc`, `InspectTests.inc` and `HandleFrameTests.cpp`. No case of mine left a gesture open. Shown to
+  bite: a release that forgets to end the drag fails `handle.drag` by name of the press.
+- **`ie2-handle-inks`:** the doubt's and the stop's words and the hatched edge are amber on graphite and on paper, and nothing else is; a refusal is the error's; a derived size is dim.
+- **`ie2-shift-tab-in`:** a set gave any focus to its first handle, so Shift+Tab from the button after it passed all the others. An item is not told which way a Tab came, so the
+  board now says it: `Item::focusCame(step)`, nothing by default. A stage with an order of its own passes the step: `focusByKey(item, -1)`.
+- **Outside my paths, to be confirmed:** `ui/kit/gui/Items.h` (the new call), `ui/kit/widgets/Board.{h,cpp}` (who makes it), and one more include in `tests/ui/Tests.cpp`.
 
 ## In short
 
@@ -312,6 +329,29 @@ The first nine were broken before the last cases were added, so their test lines
 
 The last two came with the refiling; the lines in `Tables.cpp` and `Binding.cpp` above them are some lines earlier than in the file filed.
 
+### The inks and Shift+Tab
+
+| Broken | Line | Fails |
+|---|---|---|
+| A doubt in the error's ink | `Handles.cpp` 1003 | `handle.inks` |
+| A doubt in the label's ink | `Handles.cpp` 1003 | `handle.inks` |
+| A stop's words in the error's ink | `Handles.cpp` 1000 | `handle.inks` |
+| A refusal's words amber | `Handles.cpp` 1000 | `handle.inks` |
+| The hatched edge in the accent | `Handles.cpp` 958 | `handle.inks` |
+| No edge under the hatching | `Handles.cpp` 970 | `handle.inks` |
+| Paper takes graphite's amber | `Handles.cpp` 43 | `handle.inks` |
+| Graphite takes paper's amber | `Handles.cpp` 43 | `handle.inks` |
+| A derived size as strong as a stated one | `Handles.cpp` 937 | `handle.inks` |
+| The word derived as strong | `Handles.cpp` 939 | `handle.inks` |
+| The number in doubt or held not the value's | `Handles.cpp` 937 | `handle.inks` |
+| The name in the value's ink | `Handles.cpp` 1043 | `handle.inks` |
+| The refused box's edge in the accent | `Handles.cpp` 929 | `handle.inks` |
+| Shift+Tab enters at the first | `Handles.cpp` 749 | `handle.tabways` |
+| At one not shown or fixed | `Handles.cpp` 752 | `handle.tabways` |
+| The board does not say which way | `Board.cpp` 136 | `handle.tabways` |
+| Tab enters at the last too | `Handles.cpp` 749 | `handle.tabways` |
+| A stage's own order does not say which way | `Board.cpp` 256 | `handle.tabways` |
+
 ## The headers
 
 `ui/kit/handles/Handles.h`:
@@ -343,7 +383,7 @@ The last two came with the refiling; the lines in `Tables.cpp` and `Binding.cpp`
 // over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
 // step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
 //
-// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
+// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on; Shift+Tab back, entering at the last. Reached by Tab a handle takes the
 // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
 // gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
 // Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
@@ -514,6 +554,7 @@ namespace tee::ui
         void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
                                                           // frame's undo counts on it); a press's end after it is no hand's
         void focusChanged(bool focused) override;
+        void focusCame(int step) override;                // by Shift+Tab: at its last handle, and on back through them
         // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
         // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
         bool edit(EditCommand cmd, bool fine) override;

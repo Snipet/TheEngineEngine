@@ -1,0 +1,109 @@
+From f467966661c980e7cb22a1cf6e6ade94df42494f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:34:55 +0000
+Subject: [PATCH] ui/views/valves: a free valve run longer than it was asked
+ says so, in amber
+
+A free valve shorter than its two flanks and a degree is run at that length, about the same middle (sim/valvetrain/
+cam.fm, CamShape::build; S1 measured it): 400 to 460 with flanks of 40 is open for 81 degrees. The pilot draws it so
+since `iec-second-lobe`, and now says why the marks stand inside the lobe: over the plot, and at the valve's handles.
+
+Test: valves.edit.short.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 29 ++++++++++++++++++++++++++++
+ ui/views/valves/ValvesModel.h        |  2 ++
+ ui/views/valves/ValvesWorkspace.cpp  |  8 ++++++++
+ 3 files changed, 39 insertions(+)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index 3360737..14f99f4 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -31,6 +31,7 @@
+ //   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
+ //   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
+ //   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
++//   .short     a free valve run longer than asked, for its flanks: amber on the page and at its handles
+ //   .undo      an undo right after a step undoes that step
+ //   .card      a press on a handle opens no card of the frame's over the drawing
+ //   .ghost     the lobe as it was, drawn while it moves and gone after
+@@ -1121,6 +1122,34 @@ namespace
+         return 0;
+     }
+ 
++    // A free valve shorter than its two flanks and a degree: run longer, about the same middle (cam.fm, CamShape::build), and said.
++    VIEW_TEST(testValvesEditShort, "valves.edit.short")
++    {
++        EditRig rig(Kind::freeValves);
++        const auto said = [&] {
++            rig.host->tick(3);
++            std::string all;
++            for (const std::string& w : tee::ui::valvesWarnings(*rig.ws))
++                if (w.find("FREE") == 0)
++                    all += w + "|";
++            return all;
++        };
++        CHECK_MSG(said().empty(), said());
++        rig.set("valve.freeInOpen", 400.0);
++        rig.set("valve.freeInClose", 481.0);   // two flanks of 40 and a degree: as asked
++        CHECK_MSG(said().empty() && rig.set_.doubted(12).find("flanks") == std::string::npos, said());
++        rig.set("valve.freeInClose", 460.0);
++        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH|", said());
++        CHECK_MSG(rig.set_.doubted(12).find("runs 81 deg, not 60: its flanks need 40 each") != std::string::npos, rig.set_.doubted(12));
++        CHECK_MSG(rig.set_.doubted(15).empty(), rig.set_.doubted(15));
++        rig.set("valve.freeExOpen", 200.0);
++        rig.set("valve.freeExClose", 230.0);
++        CHECK_MSG(said().find("FREE EXHAUST RUNS 81 DEG, NOT 30") != std::string::npos, said());
++        const std::string faults = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
++        CHECK_MSG(faults.empty(), faults);
++        return 0;
++    }
++
+     VIEW_TEST(testValvesEditStage, "valves.edit.stage")
+     {
+         EditRig rig;
+diff --git a/ui/views/valves/ValvesModel.h b/ui/views/valves/ValvesModel.h
+index 13c297e..e4b259c 100644
+--- a/ui/views/valves/ValvesModel.h
++++ b/ui/views/valves/ValvesModel.h
+@@ -148,6 +148,8 @@ namespace tee::ui::valves
+         void build();
+         // The ramps asked for are not the ones made (cam.fm's `reached` 0, by its tolerance: 0.002 of the seat's duration).
+         bool remade() const noexcept { return !free && std::isfinite(dur1mm) && std::isfinite(made1mm) && std::fabs(made1mm - dur1mm) >= 0.002 * durSeat; }
++        // A free valve asked to be shorter than its two flanks and a degree: the simulator runs `span`, about the same middle.
++        bool longer() const noexcept { return free && span >= durSeat + 0.5; }
+         // The lift as a share of `lift` at the cycle's angle a (0 off the event).
+         double lift01(double a) const;
+         // The lift (m) at a; a share when `lift` is not known.
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 15747e5..a6af259 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -973,6 +973,8 @@ namespace tee::ui
+         // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
+         std::string remadeWords(const Lobe& l) const
+         {
++            if (l.known() && l.longer())
++                return "runs " + deg(l.span) + " deg, not " + deg(l.durSeat) + ": its flanks need " + deg(l.flank) + " each";
+             return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
+         }
+         // The page's amber lines, the pilot's: a valve that floats under the redline; a lobe made other than asked.
+@@ -990,6 +992,12 @@ namespace tee::ui
+                 if (l.known() && l.remade())
+                     w.push_back(std::string(cam) + " RUNS " + deg(l.made1mm) + " DEG AT 1 MM, NOT " + deg(l.dur1mm));
+             };
++            const auto freeOnes = [&](const char* cam, const Lobe& l) {
++                if (l.known() && l.longer())
++                    w.push_back(std::string(cam) + " RUNS " + deg(l.span) + " DEG, NOT " + deg(l.durSeat) + ": ITS FLANKS NEED " + deg(l.flank) + " EACH");
++            };
++            freeOnes("FREE INTAKE", t.in);
++            freeOnes("FREE EXHAUST", t.ex);
+             lobes(t.stages ? "INTAKE A" : "INTAKE", t.in);
+             lobes(t.stages ? "EXHAUST A" : "EXHAUST", t.ex);
+             if (t.stages)
+-- 
+2.43.0
+

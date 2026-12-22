@@ -1,0 +1,72 @@
+diff --git a/tests/host/GProbe.cpp b/tests/host/GProbe.cpp
+new file mode 100644
+index 0000000..dd80082
+--- /dev/null
++++ b/tests/host/GProbe.cpp
+@@ -0,0 +1,66 @@
++// H2's probes of c-gesture-scope on h2-empty-gesture: H2's, for C (docs/handoffs/h2.md, item 6); [.g], never run by default
++#include "Support.h"
++#include "tee/Build.h"
++#include <catch2/catch_test_macros.hpp>
++#include <cstdio>
++#include <memory>
++using namespace tee; using namespace tee::test;
++namespace
++{
++    struct Doc
++    {
++        std::shared_ptr<Sim> sim = standinSim(); Build b{sim->fields()}; double idle, red, fr; std::uint64_t top, redo; std::string saved;
++        Doc()
++        {
++            REQUIRE(b.setSource("engine.idle", {"the maker's sheet, long enough to need memory of its own", "published"}));
++            b.set("engine.redline", 700); b.set("engine.redline", 720); REQUIRE(b.undo());
++            idle = b.get("engine.idle"); red = b.get("engine.redline"); fr = b.get("engine.friction");
++            top = b.undoStep(); redo = b.redoStep(); saved = b.save();
++        }
++        void untouched() { CHECK(b.gestureDepth() == 0); CHECK(b.save() == saved); CHECK(b.undoStep() == top); CHECK(b.redoStep() == redo); }
++        void outBack() { b.set("spec.engine.idle", idle + 10); b.set("spec.engine.idle", idle); }
++    };
++}
++TEST_CASE("G1 a scope at depth 1 whose every change came back", "[.g]") { Doc d; { auto g = d.b.gesture(); d.outBack(); } d.untouched(); REQUIRE(d.b.redo()); CHECK(d.b.get("engine.redline") == 720); }
++TEST_CASE("G2 a scope destroyed inside an outer bare gesture", "[.g]")
++{
++    Doc d; d.b.beginGesture(); { auto g = d.b.gesture(); d.b.set("engine.idle", d.idle + 10); }
++    CHECK(d.b.gestureDepth() == 1); CHECK(d.b.undoStep() == d.top); d.b.set("engine.idle", d.idle); d.b.endGesture(); d.untouched();
++}
++TEST_CASE("G3 closeAllGestures on three levels, out and back", "[.g]")
++{
++    Doc d; d.b.beginGesture(); d.b.beginGesture(); d.outBack(); d.b.beginGesture(); CHECK(d.b.closeAllGestures() == 3); d.untouched();
++}
++TEST_CASE("G4 closeAllGestures, one of two fields back", "[.g]")
++{
++    Doc d; d.b.beginGesture(); d.b.beginGesture(); d.outBack(); d.b.set("engine.friction", d.fr + 0.1); CHECK(d.b.closeAllGestures() == 2);
++    CHECK(d.b.undoStep() != d.top); Build::FieldSource s; CHECK(d.b.source("engine.idle", s)); REQUIRE(d.b.undo()); CHECK(d.b.save() == d.saved);
++}
++TEST_CASE("G5 abandoned after a scope's end", "[.g]") { Doc d; { auto g = d.b.gesture(); d.b.set("engine.idle", d.idle + 10); } REQUIRE(d.b.abandonGesture()); d.untouched(); }
++TEST_CASE("G6 the put-back's allocation fails once in end()", "[.g]")
++{
++    if (!AllocationCounter::available()) SKIP("");
++    Doc d; { auto g = d.b.gesture(); d.outBack(); AllocationCounter::failThisThreadAfter(1); g.end(); AllocationCounter::failThisThreadAfter(0); } d.untouched();
++}
++TEST_CASE("G7 a scope that outlives closeAllGestures and another's gesture", "[.g]")
++{
++    Doc d; auto row = std::make_unique<GestureScope>(d.b.gesture()); d.b.set("engine.idle", d.idle + 5);
++    CHECK(d.b.closeAllGestures() == 1);          // the frame, at its safe moment; the row still lives
++    d.b.beginGesture(); d.b.set("engine.friction", d.fr + 0.05);   // another control pressed
++    row.reset();                                 // the page made again
++    CHECK(d.b.gestureDepth() == 1);              // the other hand's gesture is its own
++    d.b.set("engine.friction", d.fr + 0.1); d.b.endGesture();
++    REQUIRE(d.b.undo()); CHECK(d.b.get("engine.friction") == d.fr);   // that drag is one step
++}
++TEST_CASE("G8 assigned over an open one: two gestures or one", "[.g]")
++{
++    Doc d; GestureScope x = d.b.gesture(); d.b.set("engine.idle", d.idle + 5); x = d.b.gesture(); d.b.set("engine.friction", d.fr + 0.1); x.end();
++    REQUIRE(d.b.undo()); CHECK(d.b.get("engine.friction") == d.fr); CHECK(d.b.get("engine.idle") == d.idle + 5);   // the old gesture its own step
++}
++TEST_CASE("G9 closeAllGestures when the step's room fails", "[.g]")
++{
++    if (!AllocationCounter::available()) SKIP("");
++    const auto sim = standinSim(); Build b(sim->fields()); b.beginGesture(); b.beginGesture(); b.set("spec.engine.idle", 99);
++    bool threw = false; int n = -1; AllocationCounter::failThisThreadAfter(1); try { n = b.closeAllGestures(); } catch (const std::bad_alloc&) { threw = true; } AllocationCounter::failThisThreadAfter(0);
++    std::printf("closeAllGestures under a failed allocation: threw %d, said %d, depth %d\n", threw, n, b.gestureDepth()); CHECK_FALSE(threw); CHECK(b.gestureDepth() == 0);
++}
