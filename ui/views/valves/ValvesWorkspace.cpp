@@ -1062,7 +1062,16 @@ namespace tee::ui
                 const double l = lmax * i / 4.0;
                 put(c, u.number(Quantity::length, l), X(l), plot.bottom() + 4.0f, lk::kUnit, p.label, Align::centre);
             }
-            const auto trace = [&](const std::array<double, 16>& q, double d, Col ink, const char* word, float ky) {
+            // the two D/4 words, each over its mark; nearly of a size, they stand apart about the marks' middle
+            float wordIn = X(b.dIn * 0.25), wordEx = X(b.dEx * 0.25);
+            const float apart = c.textWidth("D/4", lk::kUnit) + 6.0f;
+            if (std::max(b.dIn, b.dEx) * 0.25 < lmax && std::fabs(wordIn - wordEx) < apart)
+            {
+                const float mid = std::min(0.5f * (wordIn + wordEx), plot.right() - apart), side = b.dIn < b.dEx ? -0.5f : 0.5f;
+                wordIn = mid + side * apart;
+                wordEx = mid - side * apart;
+            }
+            const auto trace = [&](const std::array<double, 16>& q, double d, float d4, Col ink, const char* word, float ky) {
                 float xs[17], ys[17];
                 xs[0] = plot.x;
                 ys[0] = plot.bottom();
@@ -1076,12 +1085,12 @@ namespace tee::ui
                 if (d * 0.25 < lmax)
                 {
                     c.segment(X(d * 0.25), plot.bottom() - 6.0f, X(d * 0.25), plot.bottom(), 1.5f, ink);
-                    put(c, "D/4", X(d * 0.25), plot.bottom() - 18.0f, lk::kUnit, ink, Align::centre);
+                    put(c, "D/4", d4, plot.bottom() - 18.0f, lk::kUnit, ink, Align::centre);
                 }
                 put(c, word, plot.x + 8.0f, ky, lk::kCaps, ink);
             };
-            trace(b.flowIn, b.dIn, p.cold, b.nIn > 1 ? "INTAKE VALVES" : "INTAKE VALVE", plot.y + 6.0f);
-            trace(b.flowEx, b.dEx, p.hot, b.nEx > 1 ? "EXHAUST VALVES" : "EXHAUST VALVE", plot.y + 20.0f);
+            trace(b.flowIn, b.dIn, wordIn, p.cold, b.nIn > 1 ? "INTAKE VALVES" : "INTAKE VALVE", plot.y + 6.0f);
+            trace(b.flowEx, b.dEx, wordEx, p.hot, b.nEx > 1 ? "EXHAUST VALVES" : "EXHAUST VALVE", plot.y + 20.0f);
             // the lift now on each, from the cam and the crank
             const double a = crankAngle();
             if (std::isfinite(a) && metres(t.in))
