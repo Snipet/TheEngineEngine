@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 16:48 UTC)
+## State (22 Dec, 16:51 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -27,7 +27,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
 | **The whole stack** | On `327926c`, to the bench's words: **the whole tier 878 of 878, the nightly cases 5 of 5**. Applied again on `9a06187` with `iec-never-float` last |
-| `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten:** view cases pass, `build.lobe.free` and `build.lobe.law` pass, lint ok (670), no warning. **Whole tier and nightly cases queued** |
+| `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten: the whole tier 899 of 900** (`host.sim.bakes`, as it must until the tables are baked again), **the nightly cases 5 of 5**, lint ok (670), no warning |
 | `iec-free-valve-stage.patch` (last of mine, after the short-ramp two) | **Refiled 15:10** (it replaces 37ea2fd6): stage A's fields that do nothing are out too, on the lead's word of 14:40. **Not to land alone**: in one step with S1's `s1-free-valve-stage`. On the whole stack with S1's five: 301 of 301 view cases, `build.lobe.free` and `build.lobe.law` pass. **Whole tier and nightly cases queued** |
 | `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. **The whole tier 852 of 852 (with IE-1's eighth in the stack), the nightly cases 5 of 5.** A run in the application: below |
 
@@ -46,7 +46,7 @@ filed before, which differ by a line in `app/` only; the VALVES, handle, card an
 | 2 | | `iec-lobe-short-ramp-pilot` |
 | 3 | `iec-free-valve-stage-today` | `iec-free-valve-stage` |
 | 4 | `iec-free-valve-float-today` | `iec-free-valve-float` |
-| Tried on | `e16117e9` and S1's ten after them: builds, no warning, lint ok (661), 268 of 268 view cases, `build.lobe.free` passes; whole tier not run | `9a061877`, S1's ten between 2 and 3: builds, no warning, lint ok (670), view cases pass, `build.lobe.free` and `build.lobe.law` pass; whole tier running |
+| Tried on | `e16117e9` and S1's ten after them: builds, no warning, lint ok (661), 268 of 268 view cases, `build.lobe.free` passes; whole tier not run | `9a061877`, S1's ten between 2 and 3: builds, no warning, lint ok (670). **Whole tier 899 of 900, the nightly cases 5 of 5.** The one red is `host.sim.bakes` (`knockLimitCurrent`: the baked tables are keyed to the simulator, which this step changes): the integrator's bake cures it, not mine |
 
 The sums:
 ```
@@ -58,6 +58,7 @@ b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve
 cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve-stage-today.patch
 4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
 ```
+**Tried again at 16:51 on `865935b6`** (IE-1's four landed): both lists still apply, with the two follow-ups and without. The pilot's whole order applies there too, 307 of 307 view cases.
 **What needs what of S1's:** `iec-lobe-short-ramp` goes with `s1-short-ramp`; the free valve's stage with `s1-free-valve-stage`; the free valve's float with `s1-free-valve-float` and `s1-valve-telemetry`. One without its partner fails `ui.build` (`build.lobe.law`, `build.lobe.free`).
 **The golden that moves:** `valves.lab`, once, in the free valve's stage; the same file by either list. No other.
 **Mind:** `RampBand::kSoftest` (the band's margin) may go once `s1-soft-ramp` is on the branch; it is harmless until then and is not in this push. If the first list lands, my pilot and all after it are refiled on it: tell me. Mixed states (the pilot without the band) I have not tried.

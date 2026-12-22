@@ -1185,6 +1185,15 @@ namespace tee::ui
             }
         }
 
+        // Why the valves never float (sim/valvetrain/float.fm, speedFor); "" when the build does not say.
+        const char* neverWords() const
+        {
+            if (fieldValue(ctx_.doc, VF::train) >= 3.5)
+                return "AIR SPRINGS: NO FLOAT";
+            const double rate = fieldValue(ctx_.doc, VF::springRate);
+            return std::isfinite(rate) && rate <= 0.0 ? "SPRING RATE 0: NO FLOAT" : "";
+        }
+
         // ---- live: float and deactivation --------------------------------------------------------------------------------
         void drawLive(Canvas& c, const lk::Palette& p, const Train&) const
         {
@@ -1200,17 +1209,20 @@ namespace tee::ui
             const Units& u = ctx_.units;
             // valve float: the speed it would float at, and how far below it the engine is
             const double fl = ctx_.live.get(kTelFloat), w = ctx_.live.get(en::kTelSpeed);
-            const double margin = std::isfinite(fl) && std::isfinite(w) ? fl - w : en::kNaN;
+            // (0 from the simulator: they never float, and there is no margin to it. The words take the margin's place)
             const bool floating = ctx_.live.get(kTelFloating) >= 0.5;
+            const bool never = !floating && (std::isfinite(fl) ? fl <= 0.0 : *neverWords() != 0);
+            const double margin = std::isfinite(fl) && std::isfinite(w) && !never ? fl - w : en::kNaN;
             const bool near = floating || (std::isfinite(margin) && margin < 500.0 * stage::kPi / 30.0);
-            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
-                                         u.unit(Quantity::rotation).name, lk::kNumberS);
-            stage::readout(c, p, in.x + std::max(96.0f, wa + 24.0f), in.y, floating ? "FLOATING NOW" : near ? "NEAR FLOAT" : "MARGIN",
+            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
+                                         never ? "" : u.unit(Quantity::rotation).name, lk::kNumberS);
+            const float xMargin = in.x + std::max(96.0f, wa + 24.0f);
+            if (never)
+                put(c, neverWords(), xMargin, in.y + 17.0f, lk::kCaps, p.dim);
+            else
+                stage::readout(c, p, xMargin, in.y, floating ? "FLOATING NOW" : near ? "NEAR FLOAT" : "MARGIN",
                         std::isfinite(margin) ? u.number(Quantity::rotation, margin) : "-", u.unit(Quantity::rotation).name,
                         lk::kNumberS, near ? p.warning : kClear);
-            const double rate = fieldValue(ctx_.doc, VF::springRate);
-            if (std::isfinite(rate) && rate <= 0.0)
-                put(c, "SPRING RATE 0: NO FLOAT", in.x, in.y + 36.0f, lk::kCaps, p.dim);
             // deactivation: each cylinder, those that can rest outlined, those resting now hatched and named
             const en::Layout lay = en::layoutOf(ctx_.doc);
             const double mask = fieldValue(ctx_.doc, VF::deacMask), act = ctx_.live.get(kTelActive);

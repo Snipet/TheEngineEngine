@@ -14,6 +14,7 @@
 | `ie1-frame-cases.patch` | `59e547bc…` | **GO** |
 | `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
 | `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
+| `ie2-burst-owner.patch` | `7408d238…` | **GO WITH** `ie2-scrub-back` (`de2a8c96…`); corrected 16:58 UTC from GO |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -177,7 +178,7 @@ Five of the fourth:
 
 ## 4. IE-1's four after the eight (verdicts 16:30 UTC)
 
-**GO for each of the four.** No fault found in the code. Six breaks fail no test, each LOW.
+**GO for each of the four.** No fault found in the code. Five breaks fail no test, each LOW (a sixth, corrected 16:57 UTC, changes nothing).
 
 ### Applied and run
 
@@ -199,18 +200,46 @@ Five of the fourth:
 | Tab still in a drag, Shift+Tab not | caught, `HandleKeysTests.cpp` 819, 821 |
 | The watch never finds a gesture left open at rest | caught, `HandleKeysTests.cpp` 690 |
 | The handle asked also for a press off the stage or on the open card | **NO TEST FAILS** (as in section 2) |
-| The keyboard lost closes the inspector's bursts only, not the stage's | **NO TEST FAILS** |
+| The keyboard lost closes the inspector's bursts only, not the stage's | no test fails, and rightly: equivalent. `panes_->keysLost()` in the same function tells the stage's items too (IE-1's point, 16:49; I had missed that line) |
 | Tab does nothing also within the half second after a wheel's step | **NO TEST FAILS** |
 | Shift+Tab goes back in whichever pane has the keys; with a button of the frame focused; with the stage in a window of its own | **NO TEST FAILS**, each of the three |
 
 The last three, run after the verdicts: a watch that takes the pointer as still held after its release: caught, `HandleKeysTests.cpp` 165. A leak put into the rows (a burst that rests five
 seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 141, 145) and by the watch, which names it (`HandleKeysTests.cpp` 165: "opened at or after the wheel"). A watch that does not pass on a key's release:
-**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 7 not.
+**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 1 equivalent, 6 not.
 
 ### Findings
 
 | | Weight | |
 |---|---|---|
-| The six above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
+| The five above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
 | Tab in mid-drag, then Escape | cured | MEASURED on a stand-in handle in the frame (`frame.tab.drag`). On the real handle: VER-G's measurement, not mine; `ie2-tab-case` is next |
 | The watch passes on every call of FunkGui's `Panel` | | READ: it hides nothing from the cases under it |
+
+## 5. Whoever opened a gesture closes it: `ie2-burst-owner` (verdict 16:50 UTC)
+
+**GO WITH `ie2-scrub-back.patch` (`de2a8c96…`), not without it** (corrected 16:58 UTC; my verdict of 16:50 was GO, and said no fault was in the code).
+
+**The fault, MEDIUM, READ; found by IE-2 behind one of my gaps.** A row dragged a few pixels with Shift, and Shift let go of before the button: "back at the start" is then judged by the coarse
+half pixel, and the small change just made is thrown away with no word. I had named the line as untested and said the code was right in it, without following it through. This patch brings
+the fault; the four on the branch do not have it. A handle does not do it. Three breaks fail no test.
+
+- **Applied** on the eight, IE-2's four and IE-1's four, no conflict; also with no conflict on the tip `bcee76df`, not built there. Paths outside IE-2's own: `ui/kit/widgets/Tables.{h,cpp}` and
+  `ui/kit/bind/Binding.cpp`, on the lead's word and with IE-1's consent.
+- **Run:** the chain of section 4 is this patch's, exactly as stacked here: 803 of 803, nightly 8 of 8, the application's tree 17 of 17, no warning. No changed `.cpp` is compiled only there.
+- **READ:** each owner ends its own gesture when it is destroyed. The table's own class does not: a workspace's source may go before its items, and the patch leaves that end to the owner whose
+  source outlives it. `abandonGesture()` in the middle of a drag leaves the gesture open in both documents, so the drag may go on.
+
+| Broken | Result |
+|---|---|
+| Destroyed and not closed: a handle's burst; a row's scrub; a row's burst; a map's burst and drag; an array's; a curve's point | caught, each: `HandleTests.inc` 418; `InspectTests.inc` 407, 447, 471 |
+| The keyboard lost: the row's burst, the table's, left open | caught, `InspectTests.inc` 404, 447 |
+| A handle brought back to its start: not taken back whole; one axis back counted as both | caught, `DragBackTests.cpp` 65, 66; `HandleTests.inc` 805 |
+| A handle pressed and not yet moved, then destroyed: its gesture left open | **NO TEST FAILS**, LOW |
+| A row dragged slowly, with Shift: "back at the start" ten times too wide, so that a small change made on purpose is taken back | **NO TEST FAILS**; the fault above lies behind it |
+| A row forgets, at every other move, that the drag has written something: brought back, it is then not taken back | **NO TEST FAILS**, LOW |
+| "Has written" not cleared at the handle's press | no test fails; READ: equivalent, an empty gesture taken back is nothing |
+
+**What it cures.** A drag out and back to the start left an undo step that changed nothing and dropped the redo steps (MEDIUM in section 1, for the handles and the rows): held on the real
+document by `build.dragback`, and seen to matter by a break. The cams' stage of today has drags of its own, which this does not touch.
+**Not run:** the patch without IE-1's four under it, except by IE-2; macOS, Windows, a real window.
