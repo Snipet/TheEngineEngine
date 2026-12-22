@@ -606,9 +606,20 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
   the old simulator did the same is not measured.
 - **Not done here:** the throttle's area and the plenum stay one-step. On the roadster they do not click. The 29-build
   table (bore ±5/10/20 %, stroke −10/+10/+20 %, head against mend) answers it for the rest, and follows.
-- **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095` (sim `c1029b6e`, tests `9e6a84d0`),
-  sha256 `ca84c5c35eb2737a287de1d161583004588f75b89308bc1ddffe9ea477d4bec1`. It is under `sim/`, so every bake key
-  moves.
+- **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095`. It is under `sim/`, so every bake
+  key moves.
+  - **First filing** (sha256 `ca84c5c3…`, sim `c1029b6e`): **withdrawn, on VER's read.** `configure` set the targets
+    before its own scaling, so every engine bigger than its layout's glided its pipes down to the layout's own at rest,
+    with no write:
+    - the 6.7 L diesel's 86.08 mm → 60.00, its output at rest 0.0016 → 0.0053;
+    - the big-bore V8's 69.92 → 64.00;
+    - the census caught it too: 84 of the 302 builds it reached moved.
+
+    I had predicted 0 of 306 and was wrong. The roadster, at scale 1, could not show it, and none of my cases ran an
+    engine bigger than its layout's at rest.
+  - **Refiled:** the targets are set after the scaling, and a case holds the 6.7 L diesel's pipes at rest to the bit
+    (it fails on the first filing, passes refiled). sha256
+    `3dc0b05ba874dae2bd45db253483d70e533ffb72e71bf0666b07cf5f3fea390d`, sim `e206eb4d`, tests `05fd091c`.
 
 ## (6) Order
 
