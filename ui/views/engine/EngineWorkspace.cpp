@@ -6,6 +6,7 @@
 // they always agree. Time comes only from step(dt); drawing changes nothing.
 #include "views/engine/EngineWorkspace.h"
 
+#include "views/engine/CylinderEdit.h"
 #include "views/engine/EngineModel.h"
 #include "views/engine/EngineSidebar.h"
 #include "views/engine/PageText.h"
@@ -14,10 +15,12 @@
 #include "views/valves/ValvesModel.h"
 
 #include "app/Look.h"
+#include "kit/handles/Handles.h"
 #include "kit/widgets/Basic.h"
 
 #include <algorithm>
 #include <functional>
+#include <initializer_list>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -103,10 +106,28 @@ namespace tee::ui
         }
     }
 
+    namespace
+    {
+        // A place that says something when the pointer rests on it, and does nothing else: a press there is the stage's.
+        class HelpSpot final : public Widget
+        {
+        public:
+            using Widget::Widget;
+            bool focusable() const override { return false; }
+            void draw(Canvas&, const funkgui::Theme&, bool) const override {}
+            void accessibility(std::vector<funkgui::A11yItem>&) const override {}   // (the handles read it aloud)
+            bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+
+        protected:
+            const char* kind() const override { return "help"; }
+        };
+        constexpr const char* kListedRod = "A listed engine's rod is the layout's: 3.3 times the crank's radius. Make it your own engine to change it.";
+    }
+
     class EngineWorkspace final : public Workspace
     {
     public:
-        explicit EngineWorkspace(WorkspaceContext& c) : Workspace(c)
+        explicit EngineWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c), pilot_(pilot)
         {
             live_ = &make<Button>("Live", [this] { slow_ = false; });
             slowBtn_ = &make<Button>("Slow", [this] { slow_ = true; });
@@ -139,6 +160,8 @@ namespace tee::ui
             tabs_[0]->setHelp("Show the firing ring: each cylinder's place in its cycle, in firing order");
             tabs_[1]->setHelp("Show the P-V loop: cylinder 1's pressure against its volume over a cycle");
             tabs_[2]->setHelp("Show the numbers derived from the build: displacement, bore and stroke, ratios");
+            if (pilot_)
+                addHandles();
         }
 
         // The panels drawn now (for tests: no text may cross one's edge).
@@ -179,6 +202,8 @@ namespace tee::ui
             k.mix(std::isfinite(reason) ? static_cast<std::int64_t>(std::lround(reason)) : -1);
             if (model(); limiterFromTelemetry_)
                 k.mix(static_cast<float>(ctx_.live.get(kTelRedline)));
+            if (handles_ != nullptr)
+                k.mix(holding_).mix(handles_->hot() == compH_);
             k.mix(static_cast<float>(ctx_.live.get(kTelSpeed)));
             k.mix(static_cast<float>(ctx_.live.get(kTelIvo))).mix(static_cast<float>(ctx_.live.get(kTelEvo)));
             for (const char* n : { kTelPowerValve, kTelCrankcase, kTelReed })
@@ -186,19 +211,31 @@ namespace tee::ui
             return k.h;
         }
 
+        bool onHandle(Point p) const override { return handles_ != nullptr && handles_->contains(p); }
+
         // Pressing a part selects it: a cylinder, the block (the layout), the ring (the layout), the section (the
         // cylinder's geometry). Elsewhere: the widgets'.
         void pointerDown(const funkgui::PointerEvent& e) override
         {
+            if (handles_ != nullptr)
+            {
+                // The pilot: a handle's press is the handle's (it selects the section: the column shows its fields, and the
+                // frame opens no card over the drawing, onHandle). Any other press ends the typing at one, then does what it
+                // does today.
+                const bool taking = onHandle({ e.x, e.y });
+                Board::pointerDown(e);
+                if (taking)
+                    return;
+            }
             const std::string hit = hitAt({ e.x, e.y });
             if (!hit.empty())
                 ctx_.selection.select(hit);
-            else
+            else if (handles_ == nullptr)
                 Board::pointerDown(e);
         }
         void pointerMove(const funkgui::PointerEvent& e) override
         {
-            ctx_.selection.hover(hitAt({ e.x, e.y }));
+            ctx_.selection.hover(onHandle({ e.x, e.y }) ? std::string() : hitAt({ e.x, e.y }));
             Board::pointerMove(e);
         }
 
@@ -298,6 +335,11 @@ namespace tee::ui
                 pv_ = { section_.right() + kGap, in.y, wC, in.h - hDer - kGap };
                 derived_ = { pv_.x, pv_.bottom() + kGap, wC, hDer };
             }
+            if (handles_ != nullptr)
+            {
+                handles_->setPlace(s, true);   // (the whole stage: its words may stand beside the section)
+                placeHandles();
+            }
             const float tw = std::min(84.0f, (ring_.w - 2 * lk::kPad - 8.0f) / 3.0f);
             for (int t = 0; t < 3; ++t)
                 tabs_[t]->setPlace({ ring_.x + lk::kPad + (tw + 4.0f) * static_cast<float>(t), ring_.y + 6.0f, tw, 20.0f }, compact_);
@@ -321,6 +363,12 @@ namespace tee::ui
 
         void step(float dt) override
         {
+            if (handles_ != nullptr)
+            {
+                if (holding_ && handles_->busy() < 0)   // let go: the drawing fits its room again
+                    holding_ = false;
+                placeHandles();
+            }
             // the Scope, read while shown, again only when a newer copy is in
             const std::uint64_t g = ctx_.scope.generation();
             if (g != seenGeneration_ || !scopeRead_)
@@ -426,6 +474,8 @@ namespace tee::ui
                     lim = ctx_.live.get(kTelRedline);
                     limiterFromTelemetry_ = true;
                 }
+                if (taken(model_))   // (the build's own redline, at once: telemetry has the engine's before the change)
+                    lim = runsTo(ctx_.doc, lim);
                 model_.derived = derive(model_.layout, model_.cyl, lim);
                 model_.size = sizeOf(ctx_.doc);
                 model_.derived.displacement = model_.size.total;
@@ -913,8 +963,8 @@ namespace tee::ui
 
             // (a line more under the readouts for stage B's reason, when the build has two stages)
             const Stages stg = stagesNow();
-            const float under = stg.on && !m.layout.twoStroke ? 114.0f : 98.0f;
-            const Rect draw{ in.x, in.y + 56.0f, in.w, in.h - 56.0f - under };
+            const bool byHand = taken(m);   // the pilot's: dimensioned, to be taken by hand
+            const Rect draw = sectionRoom(m, stg.on);
             const Cylinder& cy = m.cyl;
             if (l.rotors > 0 || !cy.known())
             {
@@ -929,17 +979,14 @@ namespace tee::ui
                 return;
             }
             const double ca = std::isfinite(a1) ? l.cylinderAngle(cyl, a1) : 0.0;   // at rest: top dead centre
-            const double B = cy.bore, r = cy.radius(), L = std::isfinite(cy.rod) ? cy.rod : 3.3 * r;
-            const double cr = std::isfinite(cy.compression) && cy.compression > 1.05 ? cy.compression : 10.0;
-            const double clear = 2.0 * r / (cr - 1.0);               // the clearance volume as a height in the bore
-            const double stems = 0.42 * B, head = 0.22 * B, pinDown = 0.38 * B, skirt = 0.62 * B, below = 0.2 * B;
-            const double total = stems + head + clear + pinDown + L + 2.0 * r + below;
-            const double wide = B * 1.40;
-            // px a metre, the same both ways: as large as the panel allows, with room for TDC at the left, the gas's
-            // number at the right and the valves' names over the cams
-            const double k = std::min((draw.w - 30.0 - 78.0) / wide, (draw.h - 16.0) / total);
-            const float cx = std::floor(draw.x + 30.0f + (draw.w - 30.0f - 78.0f) * 0.5f);
-            const float top = draw.y + 16.0f + static_cast<float>((draw.h - 16.0 - total * k) * 0.5);
+            const Proportions pr = proportionsOf(cy);
+            const double B = pr.B, r = pr.r, L = pr.L, clear = pr.clear;
+            const double stems = pr.stems, head = pr.head, pinDown = pr.pinDown, skirt = pr.skirt;
+            const Fit fit = byHand ? (holding_ ? fit_ : fitNow(m)) : fitOf(pr, draw, 30.0, 78.0);
+            const double k = fit.k;
+            const float cx = fit.cx;
+            // (held: top dead centre stands still, and what is above it moves)
+            const float top = byHand && holding_ ? fit.tdc - static_cast<float>((stems + head + clear) * k) : fit.top;
             const float headTop = top + static_cast<float>(stems * k), headBot = headTop + static_cast<float>(head * k);
             const float crownTdc = headBot + static_cast<float>(clear * k);
             const float crown = crownTdc + static_cast<float>(pistonDrop(ca, r, L) * k);
@@ -947,6 +994,8 @@ namespace tee::ui
             const float hb = static_cast<float>(B * 0.5 * k), wall = std::max(4.0f, static_cast<float>(0.16 * B * k));
             const float linerBot = crownTdc + static_cast<float>((2.0 * r + skirt) * k);
 
+            if (byHand)
+                c.pushClip({ in.x, draw.y - 4.0f, in.w, draw.h + 8.0f });   // (held, a part may outgrow the room until it is let go)
             // the block's walls and the head
             c.rrect(cx - hb - wall, headBot, wall, linerBot - headBot, 2.0f, p.raised, 1.0f, p.edge);
             c.rrect(cx + hb, headBot, wall, linerBot - headBot, 2.0f, p.raised, 1.0f, p.edge);
@@ -1028,7 +1077,9 @@ namespace tee::ui
             for (const auto& [y, word] : { std::pair{ crownTdc, "TDC" }, std::pair{ crownBdc, "BDC" } })
             {
                 c.segment(cx - hb - wall - 8.0f, y, cx - hb - wall - 2.0f, y, 1.0f, p.label);
-                put(c, word, cx - hb - wall - 10.0f, c.capCentreTop(y, lk::kCaps), lk::kCaps, p.label, Align::right);
+                // (dimensioned, the words stand clear of the line out to the stroke's)
+                const float wordY = c.capCentreTop(y, lk::kCaps) + (!byHand ? 0.0f : y == crownTdc ? -8.0f : 11.0f);
+                put(c, word, cx - hb - wall - 10.0f, wordY, lk::kCaps, p.label, Align::right);
             }
             // the piston, its rings and pin; the rod; the crank
             const float pinY = crown + static_cast<float>(pinDown * k);
@@ -1047,11 +1098,19 @@ namespace tee::ui
             for (int i = 1; i <= 2; ++i)
                 c.hairlineH(cx - hb + 3.0f, crown + static_cast<float>(0.05 * B * k) * static_cast<float>(i) + 1.0f, 2 * hb - 6.0f, p.dim);
             c.disc(cx, pinY, std::max(2.5f, static_cast<float>(0.09 * B * k)), p.label);
+            if (byHand)
+            {
+                if (holding_)
+                    drawGhost(c, p, fit);
+                c.popClip();   // (the dimensions, their numbers and the grips are the handles', drawn over the stage)
+                if (const Rect n = handles_->numberRect(compH_); !n.isEmpty() && handles_->hot() != compH_ && n.right() + 2.0f + c.textWidth(": 1", lk::kUnit) <= section_.right() - 4.0f)
+                    put(c, ": 1", n.right() + 2.0f, c.capCentreTop(n.centreY(), lk::kUnit), lk::kUnit, p.label);
+            }
 
             // beside the bore: the gas's pressure and the valves' lifts, each in its valve's ink
             const Units& u = ctx_.units;
             const float rx = cx + hb + wall + 10.0f;
-            const float gy = std::max(headTop, (headBot + crown) * 0.5f - 16.0f);
+            const float gy = byHand ? top - 10.0f : std::max(headTop, (headBot + crown) * 0.5f - 16.0f);   // (the rod's line is there)
             const std::string pv = std::isfinite(pa) ? u.number(Quantity::pressure, pa) : "-";
             stage::readout(c, p, rx, gy, "GAS", pv, std::isfinite(pa) ? u.unit(Quantity::pressure).name : "", lk::kNumberS);
             const auto liftText = [&](double f, double full) -> std::pair<std::string, std::string> {
@@ -1086,7 +1145,12 @@ namespace tee::ui
             {
                 stage::readout(c, p, in.x + 2 * colW, ry + 36.0f, "CAM", stg.text, "", lk::kNumberS);
                 if (!stg.why.empty())
-                    put(c, stg.why, in.x, ry + 92.0f, lk::kCaps, p.warning);
+                    put(c, stg.why, in.x, ry + (byHand ? 110.0f : 92.0f), lk::kCaps, p.warning);
+            }
+            if (byHand)
+            {
+                drawFigures(c, m, p, in, ry + 72.0f);
+                return;
             }
             const std::string geo = u.number(Quantity::length, B) + " x " + u.number(Quantity::length, 2.0 * r) + ", rod "
                 + u.number(Quantity::length, L) + " " + u.unit(Quantity::length).name;
@@ -1094,6 +1158,308 @@ namespace tee::ui
             put(c, geo, in.x + c.textWidth("BORE X STROKE", lk::kCaps) + 10.0f, ry + 75.0f, lk::kBody, p.value);
         }
 
+        // ---- the section's proportions and scale ------------------------------------------------------------------
+        // The parts drawn, m: the cylinder's own sizes, the rest in shares of its bore.
+        struct Proportions
+        {
+            double B = 0, r = 0, L = 0, clear = 0;
+            double stems = 0, head = 0, pinDown = 0, skirt = 0;
+            double total = 0, wide = 0;
+        };
+        static Proportions proportionsOf(const Cylinder& cy)
+        {
+            Proportions g;
+            g.B = cy.bore;
+            g.r = cy.radius();
+            g.L = std::isfinite(cy.rod) ? cy.rod : 3.3 * g.r;
+            const double cr = std::isfinite(cy.compression) && cy.compression > 1.05 ? cy.compression : 10.0;
+            g.clear = 2.0 * g.r / (cr - 1.0);   // the clearance volume as a height in the bore
+            g.stems = 0.42 * g.B;
+            g.head = 0.22 * g.B;
+            g.pinDown = 0.38 * g.B;
+            g.skirt = 0.62 * g.B;
+            const double below = 0.2 * g.B;
+            g.total = g.stems + g.head + g.clear + g.pinDown + g.L + 2.0 * g.r + below;
+            g.wide = g.B * 1.40;
+            return g;
+        }
+        struct Fit
+        {
+            double k = 0.0;                          // px a metre, the same both ways
+            float cx = 0.0f, top = 0.0f, tdc = 0.0f;   // the bore's axis, the drawing's top, the crown at top dead centre
+        };
+        // As large as the panel allows, with `left` px beside it for TDC (and the stroke's dimension), `right` for the
+        // gas's number (and the rod's), and the valves' names over the cams.
+        static Fit fitOf(const Proportions& g, const Rect& draw, double left, double right)
+        {
+            Fit f;
+            f.k = std::min((draw.w - left - right) / g.wide, (draw.h - 16.0) / g.total);
+            const float l = static_cast<float>(left), r = static_cast<float>(right);
+            f.cx = std::floor(draw.x + l + (draw.w - l - r) * 0.5f);
+            f.top = draw.y + 16.0f + static_cast<float>((draw.h - 16.0 - g.total * f.k) * 0.5);
+            f.tdc = f.top + static_cast<float>((g.stems + g.head + g.clear) * f.k);
+            return f;
+        }
+        // The drawing's room in the section: under it the readouts, a line more for stage B's reason; the pilot's
+        // figures are taller than the line of sizes they stand in for.
+        Rect sectionRoom(const Model& m, bool stages) const
+        {
+            const Rect in = inner(section_);
+            const float under = (stages && !m.layout.twoStroke ? 114.0f : 98.0f) + (taken(m) ? 14.0f : 0.0f);
+            return { in.x, in.y + 56.0f, in.w, in.h - 56.0f - under };
+        }
+
+        // ---- the cylinder taken by hand (the pilot, docs/handoffs/ie3.md) ------------------------------------------
+        // Whether this section is dimensioned: the pilot's, of a four-stroke piston engine.
+        bool taken(const Model& m) const
+        {
+            return pilot_ && m.layout.rotors == 0 && !m.layout.twoStroke && m.cyl.known();
+        }
+        Fit fitNow(const Model& m) const { return fitOf(proportionsOf(m.cyl), sectionRoom(m, stagesNow().on), 68.0, 78.0); }
+
+        // ---- its handles (ui/kit/handles/Handles.h) ----
+        // Before anything a handle writes: the scale and the size as they are now, held until it is let go.
+        void grab()
+        {
+            if (holding_ || !taken(model()))
+                return;
+            fit_ = fitNow(model());
+            before_ = model().cyl;
+            holding_ = true;
+        }
+        HandleValue length(const char* label, EF field, const char* says, std::function<double()> get, std::function<void(double)> set, Reach (*reach)(const FieldDoc&)) const
+        {
+            HandleValue v;
+            v.info.label = label;
+            v.info.quantity = Quantity::length;
+            v.info.help = says;
+            const int f = findField(ctx_.doc, kEngineFields[static_cast<int>(field)]);
+            v.info.max = f >= 0 ? ctx_.doc.info(f).max : 1.0;   // (the reach holds it closer)
+            v.get = std::move(get);
+            v.set = std::move(set);
+            v.stops = [this, reach] {
+                const Reach r = reach(ctx_.doc);
+                return Stops{ r.lo, r.hi, r.loWhy, r.hiWhy };
+            };
+            return v;
+        }
+        // The build's oddities that concern any of `fields`, as the inspector says them.
+        std::string doubt(std::initializer_list<EF> fields) const
+        {
+            const Model& m = model();
+            std::string out;
+            for (const Warning& w : geometryWarnings(ctx_.doc, m.layout, m.cyl, m.derived))
+                if (std::any_of(fields.begin(), fields.end(), [&](EF f) { return std::find(w.fields.begin(), w.fields.end(), f) != w.fields.end(); }))
+                {
+                    std::string t = w.text;
+                    std::transform(t.begin() + 1, t.end(), t.begin() + 1, [](char ch) { return ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch - 'A' + 'a') : ch; });
+                    out += (out.empty() ? "" : ". ") + t;
+                }
+            return out;
+        }
+        void addHandles()
+        {
+            rodSays_ = &make<HelpSpot>();
+            rodSays_->setTitle("Rod");
+            rodSays_->setHelp(kListedRod);
+            handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
+            FieldDoc& doc = ctx_.doc;
+            // the bore and the stroke: a size stated, or (your own engine, unset) the dials', which the first write states
+            const auto stated = [&doc] { return sizeIn(doc) != SizeIn::ownUnset; };
+            HandleValue bore = length("Bore", EF::bore, "The cylinder's width. Type two numbers, 86 x 86, to set the stroke too.",
+                                      [&doc, stated] { return stated() ? sizeNow(doc).bore : 0.0; },
+                                      [this, &doc](double v) { grab(); writeSize(doc, v, sizeNow(doc).stroke); }, &boreReach);
+            HandleValue stroke = length("Stroke", EF::stroke, "How far the piston travels.",
+                                        [&doc, stated] { return stated() ? sizeNow(doc).stroke : 0.0; },
+                                        [this, &doc](double v) { grab(); writeSize(doc, sizeNow(doc).bore, v); }, &strokeReach);
+            bore.derived = [&doc] { return sizeNow(doc).bore; };
+            stroke.derived = [&doc] { return sizeNow(doc).stroke; };
+            bore.toDefault = stroke.toDefault = [&doc] { clearSize(doc); };
+            // the rod: the simulator's 3.3 crank radii until one is stated
+            const auto rodField = [&doc] { return findField(doc, kEngineFields[static_cast<int>(EF::rod)]); };
+            HandleValue rod = length("Rod", EF::rod, "The connecting rod, from pin to pin.",
+                                     [&doc, rodField] { return rodTaken(doc) ? doc.get(rodField()) : 0.0; },
+                                     [this, &doc, rodField](double v) { grab(); if (rodTaken(doc)) doc.set(rodField(), v); }, &rodReach);
+            rod.derived = [this] { return model().cyl.rod; };
+            rod.toDefault = [&doc, rodField] { if (rodTaken(doc)) doc.set(rodField(), 0.0); };
+            HandleValue comp = tee::ui::fieldValue(doc, fieldPath(doc, EF::compression));
+            if (comp.valid())
+                comp.set = [this, write = comp.set](double v) { grab(); write(v); };
+
+            const auto select = [this] { ctx_.selection.select("engine.bore"); };
+            const auto size = [this] {
+                return std::vector<std::pair<std::string, std::string>>{ { "Size", ctx_.units.format(Quantity::volume, model().size.total) } };
+            };
+            HandleDef b;
+            b.name = "Bore";
+            b.x = bore;
+            b.pair = stroke;
+            b.pairRefused = [&doc](double x, double y) { return refusal(doc, x, y); };
+            b.setPair = [this, &doc](double x, double y) { grab(); writeSize(doc, x, y); };
+            b.doubt = [this] { return doubt({ EF::bore }); };
+            b.readout = size;
+            b.taken = select;
+            boreH_ = handles_->add(std::move(b));
+            HandleDef s;
+            s.name = "Stroke";
+            s.y = stroke;
+            s.doubt = [this] { return doubt({ EF::stroke }); };
+            s.readout = size;
+            s.taken = select;
+            strokeH_ = handles_->add(std::move(s));
+            HandleDef l;
+            l.name = "Rod";
+            l.y = rod;
+            l.doubt = [this] { return doubt({ EF::rod }); };
+            l.taken = select;
+            rodH_ = handles_->add(std::move(l));
+            HandleDef c;
+            c.name = "Compression";
+            c.y = comp;
+            // the deck comes down a quarter of what the hand does: the clearance is some 9 mm
+            c.read = [this](double from, Point at, Point now) {
+                const double stroke2 = 2.0 * model().cyl.radius(), k = holding_ ? fit_.k : fitNow(model()).k;
+                const double clear = stroke2 / (from - 1.0) - 0.25 * static_cast<double>(now.y - at.y) / k;
+                return 1.0 + stroke2 / std::max(clear, 1e-4 * stroke2);
+            };
+            c.taken = select;
+            compH_ = handles_->add(std::move(c));
+        }
+        // Where each is now: its dimension's line and level number, its grip on something that stands still.
+        void placeHandles()
+        {
+            const Model& m = model();
+            const bool on = taken(m);
+            HandlePlace off;
+            off.shown = false;
+            if (!on)
+            {
+                for (const int h : { boreH_, strokeH_, rodH_, compH_ })
+                    handles_->place(h, off);
+                rodSays_->setPlace({}, false);
+                return;
+            }
+            const Fit f = holding_ ? fit_ : fitNow(m);
+            const Proportions g = proportionsOf(m.cyl);
+            const Rect room = sectionRoom(m, stagesNow().on);
+            const double k = f.k;
+            const auto px = [k](double metres) { return static_cast<float>(metres * k); };
+            // (held, a part may outgrow the room: its grip and its line stay at the edge)
+            const auto kept = [&room](float y) { return std::clamp(y, room.y, room.bottom() + 2.0f); };
+            const float hb = px(0.5 * g.B), wall = std::max(4.0f, px(0.16 * g.B));
+            const float left = f.cx - hb - wall, right = f.cx + hb + wall;
+            const float bdc = kept(f.tdc + px(2.0 * g.r)), skirtEnd = kept(f.tdc + px(2.0 * g.r + g.skirt)), deck = f.tdc - px(g.clear);
+            const float pinTop = f.tdc + px(g.pinDown), throwTop = kept(pinTop + px(g.L)), crankY = kept(pinTop + px(g.L + g.r));
+            const float sx = left - 38.0f, rx = right + 42.0f, by = skirtEnd + 10.0f;
+            HandlePlace b;
+            b.grip = { f.cx + hb, (bdc + skirtEnd) * 0.5f };
+            b.xPerPx = 2.0 / k;   // both walls move
+            b.a = { f.cx - hb, by };
+            b.b = { f.cx + hb, by };
+            b.fromA = { f.cx - hb, skirtEnd };
+            b.fromB = { f.cx + hb, skirtEnd };
+            b.number = { sx, by };
+            handles_->place(boreH_, b);
+            HandlePlace s;
+            s.grip = { left - 14.0f, bdc };
+            s.yPerPx = 1.0 / k;
+            s.a = { sx, f.tdc };
+            s.b = { sx, bdc };
+            s.fromA = { left - 2.0f, f.tdc };
+            s.fromB = { left - 2.0f, bdc };
+            s.number = { sx, (f.tdc + bdc) * 0.5f };
+            s.wordsSide = -1;
+            handles_->place(strokeH_, s);
+            HandlePlace l;
+            l.grip = { f.cx, crankY };
+            l.yPerPx = 1.0 / k;
+            l.fixed = !rodTaken(ctx_.doc);   // a listed engine's rod is the simulator's own
+            l.a = { rx, pinTop };
+            l.b = { rx, throwTop };
+            l.fromA = { f.cx + px(0.1 * g.B), pinTop };
+            l.fromB = { f.cx + px(0.1 * g.B), throwTop };
+            l.number = { rx, (pinTop + throwTop) * 0.5f };
+            if (m.cyl.rodDerived)   // the longer words of a derived size, under the line and inside the panel
+                l.number = { std::min(rx, section_.right() - 4.0f - 0.5f * handles_->numberRect(rodH_).w), throwTop + 14.0f };
+            l.wordsSide = -1;
+            handles_->place(rodH_, l);
+            rodSays_->setPlace(handles_->numberRect(rodH_), l.fixed);
+            HandlePlace c;
+            c.grip = { right + 13.0f, deck };
+            c.yPerPx = 1.0;   // (which way it goes; `read` says how far)
+            c.number = { rx + 6.0f, deck };
+            handles_->place(compH_, c);   // (its words to the right: at the left they cover the chamber)
+        }
+
+        // The cylinder as it was when the hand took it, at the scale held: its walls, its crown at both ends of the
+        // stroke, its deck and its crank's circle, in short strokes.
+        void drawGhost(Canvas& c, const lk::Palette& p, const Fit& f) const
+        {
+            const Proportions g = proportionsOf(before_);
+            const auto px = [&](double metres) { return static_cast<float>(metres * f.k); };
+            const auto dashes = [&](Point a, Point b) {
+                const float dx = b.x - a.x, dy = b.y - a.y, n = std::sqrt(dx * dx + dy * dy);
+                for (float s = 0.0f; s < n; s += 7.0f)
+                {
+                    const float e = std::min(s + 4.0f, n);
+                    c.segment(a.x + dx * s / n, a.y + dy * s / n, a.x + dx * e / n, a.y + dy * e / n, 1.0f, p.label);
+                }
+            };
+            const float hb = px(0.5 * g.B), bdc = f.tdc + px(2.0 * g.r), deck = f.tdc - px(g.clear), end = bdc + px(g.skirt);
+            const float crankY = f.tdc + px(g.pinDown + g.L + g.r), web = px(g.r);
+            dashes({ f.cx - hb, deck }, { f.cx - hb, end });
+            dashes({ f.cx + hb, deck }, { f.cx + hb, end });
+            for (const float y : { deck, f.tdc, bdc })
+                dashes({ f.cx - hb, y }, { f.cx + hb, y });
+            const int n = std::clamp(static_cast<int>(web * 2.0f * static_cast<float>(kPi) / 7.0f), 8, 120);
+            for (int i = 0; i < n; ++i)
+            {
+                const Point a = polar({ f.cx, crankY }, 360.0 * i / n, web), b = polar({ f.cx, crankY }, 360.0 * (i + 0.57) / n, web);
+                c.segment(a.x, a.y, b.x, b.y, 1.0f, p.label);
+            }
+        }
+
+        // What follows from the size, under the drawing: the whole engine's, bore and rod over stroke, the mean piston
+        // speed at the speed this build runs to. All from the document, so it moves with the hand.
+        void drawFigures(Canvas& c, const Model& m, const lk::Palette& p, const Rect& in, float y) const
+        {
+            const Units& u = ctx_.units;
+            const bool imperial = std::string_view(u.unit(Quantity::speed).name) == "mph";
+            const double speed = m.derived.pistonSpeed;
+            const double bs = m.cyl.bore / m.cyl.stroke, sb = m.cyl.stroke / m.cyl.bore;
+            const float w = in.w / 4.0f;
+            const bool sized = std::isfinite(m.size.total);
+            stage::readout(c, p, in.x, y, "SIZE", sized ? u.number(Quantity::volume, m.size.total) : "-", u.unit(Quantity::volume).name, lk::kNumberS);
+            stage::readout(c, p, in.x + w * 1.1f, y, "B / S", fmt(bs, "%.2f"), "", lk::kNumberS, sb < 0.5 || sb > 2.0 ? p.warning : lk::kClear);
+            stage::readout(c, p, in.x + w * 1.95f, y, "ROD / S", fmt(m.derived.rodRatio, "%.2f"), "", lk::kNumberS,
+                           m.derived.rodRatio < 1.4 && !m.cyl.rodDerived ? p.warning : lk::kClear);
+            stage::readout(c, p, in.x + w * 2.8f, y, "PISTON SPEED", pistonSpeedText(speed, imperial), imperial ? "ft/min" : "m/s", lk::kNumberS,
+                           speed > 30.0 ? p.warning : lk::kClear);
+        }
+
+    public:
+        HandleSet* handles() const noexcept { return handles_; }
+        EngineSectionPlaces section() const
+        {
+            const Model& m = model();
+            EngineSectionPlaces s;
+            if (!taken(m))
+                return s;
+            const Fit f = holding_ ? fit_ : fitNow(m);
+            const Proportions g = proportionsOf(m.cyl);
+            const auto px = [&](double metres) { return static_cast<float>(metres * f.k); };
+            s.scale = f.k;
+            s.centreX = f.cx;
+            s.tdcY = f.tdc;
+            s.deckY = f.tdc - px(g.clear);
+            s.bdcY = f.tdc + px(2.0 * g.r);
+            s.crankY = f.tdc + px(g.pinDown + g.L + g.r);
+            s.wallX = f.cx + px(0.5 * g.B);
+            s.held = holding_;
+            return s;
+        }
+
+    private:
         // Two-stage cams (the lab's valve.stages): the stage in use ("STAGE A", "STAGE B", "-"), and while the speed is
         // past the stage speed with A still in, the oil's reason in VALVES' words ("" : none to give).
         struct Stages
@@ -1584,6 +1950,14 @@ namespace tee::ui
         bool scopeRead_ = false;
         std::uint32_t scopeVersion_ = 0;
         // the build's engine, by the document's revision
+        // the pilot (makeEnginePilotWorkspace): the section's scale, held while a hand is on a handle, and the size then
+        const bool pilot_ = false;
+        HandleSet* handles_ = nullptr;
+        HelpSpot* rodSays_ = nullptr;   // why a listed engine's rod cannot be taken
+        int boreH_ = -1, strokeH_ = -1, rodH_ = -1, compH_ = -1;
+        bool holding_ = false;
+        Fit fit_{};
+        Cylinder before_{};
         std::string refusal_;   // why the last press of a page button was refused ("": it was done)
         mutable Model model_;
         mutable std::uint64_t modelRevision_ = 0;
@@ -1594,6 +1968,18 @@ namespace tee::ui
     };
 
     std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c); }
+    std::unique_ptr<Workspace> makeEnginePilotWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c, true); }
+
+    EngineSectionPlaces engineSection(const Workspace& w)
+    {
+        const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
+        return e != nullptr ? e->section() : EngineSectionPlaces{};
+    }
+    const HandleSet* engineHandles(const Workspace& w)
+    {
+        const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
+        return e != nullptr ? e->handles() : nullptr;
+    }
 
     std::vector<funkgui::Rect> enginePanels(const Workspace& w)
     {

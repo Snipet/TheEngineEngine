@@ -1,0 +1,11 @@
+geometry afb5c14de7c65e09
+text 06ed5d96c1e06de1
+statics 1657
+live 0
+texts 711
+rrects 70
+segments 876
+areas 0
+shaders 0
+images 0
+size 1600 x 1000
