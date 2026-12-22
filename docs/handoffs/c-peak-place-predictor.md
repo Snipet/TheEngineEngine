@@ -48,7 +48,7 @@ Not as a symmetric scatter. Most points near the top sit much closer than 1 %, b
 
 **(2) A drift test in the settle, for the points that are still moving.**
 - Beside "two cycles within the tolerance", the predictor also asks that the last few settled cycles show no trend: the slope over, say, the last 6 cycles times 6 is under the tolerance. A point that fails holds on until the trend is gone, at most as today's most.
-- The V12's 7963 point fails it: its last six settled cycles fall about 1 % across them. The six's top points pass as they are.
+- Read from the histories only; the test itself has not been run. The V12's 7963 point would fail it: its last settled cycles fall from 701.3 to 695.2, about 0.9 % over four. Whether the six's top points pass it is not measured.
 - **Cost:** only the drifting points run longer, some 1 in 9 near a top, by a second or two of engine time. That is much less than M4's 10 to 20 % on every point, and it takes out the bias, which M4 only shrinks.
 - It changes predicted numbers, so it wants the bake keys' version raised and a null over the shipped builds. That belongs to a host window of its own.
 
