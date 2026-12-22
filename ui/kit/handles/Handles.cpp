@@ -95,6 +95,13 @@ namespace tee::ui
 
     HandleSet::HandleSet(uint32_t id, FieldDoc& doc, const Units& units) : Widget(id), doc_(doc), units_(units) {}
 
+    HandleSet::~HandleSet()
+    {
+        closeBurst();
+        if (mode_ == Mode::pressed || mode_ == Mode::held)
+            doc_.endGesture();
+    }
+
     // ---- what the view says ------------------------------------------------------------------------------------------
     int HandleSet::add(HandleDef def)
     {
@@ -393,7 +400,7 @@ namespace tee::ui
             return;
         focus_ = held_ = i;
         mode_ = Mode::pressed;
-        lost_ = false;
+        lost_ = moved_ = false;
         doc_.beginGesture();                             // at the press: a Shift from now on is this drag's
         taken_ = p;
         Handle& h = handles_[static_cast<std::size_t>(i)];
@@ -443,6 +450,7 @@ namespace tee::ui
             fine_ = e.mods.shift;
         }
         std::string told;
+        bool home = true;                                // every value is back where it began
         int toldStop = 0;
         bool toldY = false;
         for (const bool y : { false, true })
@@ -461,7 +469,10 @@ namespace tee::ui
                     v.set(stored_[y ? 1 : 0]);
             }
             else
-                write(held_, y, near ? at : onStep(held_, y, to, fine_));
+            {
+                home = false;
+                moved_ = write(held_, y, near ? at : onStep(held_, y, to, fine_)) || moved_;
+            }
             if (!said_.empty())
             {
                 told = said_;
@@ -469,6 +480,9 @@ namespace tee::ui
                 toldY = y;
             }
         }
+        // Taken back whole, not only written back: a field's source, which the first write removed, is there again too
+        if (home && std::exchange(moved_, false))
+            doc_.abandonGesture();                       // (the gesture stays open: the drag may go on)
         said_ = told;
         saidOf_ = told.empty() ? -1 : held_;
         stopped_ = toldStop;

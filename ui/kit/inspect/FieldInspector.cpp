@@ -996,6 +996,12 @@ namespace tee::ui
         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
     }
 
+    FieldInspector::~FieldInspector()
+    {
+        closePress();
+        closeWheel();
+    }
+
     void FieldInspector::closeWheel()
     {
         wheel_.rest();
@@ -1112,7 +1118,8 @@ namespace tee::ui
         {
             pressRow_ = i;
             pressAt_ = p;
-            press01_ = norm01(f, doc_.get(r.field));
+            press01_ = start01_ = norm01(f, doc_.get(r.field));
+            scrubMoved_ = false;
             doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
             lost_ = false;
             pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
@@ -1143,10 +1150,22 @@ namespace tee::ui
             pressAt_ = { e.x, e.y };
             scrubFine_ = e.mods.shift;
         }
+        // Back within half a px of where it began: what was there, to the bit, and the field's source with it.
+        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (scrubFine_ ? 0.1f : 1.0f))
+        {
+            if (std::exchange(scrubMoved_, false))
+                doc_.abandonGesture();       // (the gesture stays open: the scrub may go on)
+            return;
+        }
+        scrubMoved_ = true;
         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
     }
 
-    void FieldInspector::keysLost() { lost_ = pressOpen_; }
+    void FieldInspector::keysLost()
+    {
+        closeWheel();
+        lost_ = pressOpen_;
+    }
 
     void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
     {

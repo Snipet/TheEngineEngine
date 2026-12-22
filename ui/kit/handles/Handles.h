@@ -147,7 +147,10 @@ namespace tee::ui
         static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
 
+        // `doc` outlives the set (a stage's document outlives the frame).
         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
+        // Gone with a drag or a burst open (its page remade under it), it ends the gesture it began: what was done is a step.
+        ~HandleSet() override;
 
         // A handle, its index (Tab's order). -1 past kMost, or when neither value is valid.
         int add(HandleDef def);
@@ -245,6 +248,7 @@ namespace tee::ui
         bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        bool moved_ = false;                              // the drag has written something
         double stored_[2]{};                              // and as it was stored (0 where that means derived)
         double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then

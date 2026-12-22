@@ -384,6 +384,46 @@
         return 0;
     }
 
+    // Destroyed with a burst or a drag open, the set ends the gesture it began, whoever forgot to ask: what was done is a
+    // step, and undo takes it back.
+    TEST(testHandleOwner, "handle.owner")
+    {
+        for (const bool drag : { false, true })
+        {
+            tee::ui::MemoryDoc doc{ HandleRig::fields() };
+            tee::ui::Units units;
+            const int bore = doc.find("engine.bore");
+            const double was = doc.get(bore);
+            {
+                Doomed gone;
+                auto board = std::make_unique<tee::ui::Board>(800, 600);
+                auto& set = board->make<tee::ui::HandleSet>(doc, units);
+                tee::ui::HandleDef d;
+                d.name = "Bore";
+                d.x = tee::ui::fieldValue(doc, "engine.bore");
+                const int h = set.add(d);
+                tee::ui::HandlePlace p;
+                p.grip = { 300, 200 };
+                p.xPerPx = 0.001;
+                p.number = { 230, 260 };
+                set.place(h, p);
+                set.setPlace({ 0, 0, 800, 600 }, true);
+                gone.open(std::move(board));
+                if (drag)
+                    gone.drag(300, 200, 10, 0);
+                else
+                    gone.wheel(300, 200);
+                CHECK(doc.gestureOpen() && doc.get(bore) != was);
+                gone.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), drag ? "a drag" : "a burst");
+            }
+            CHECK(doc.steps() == 1);
+            doc.undo();
+            CHECK_NEAR(doc.get(bore), was, 0.0);
+        }
+        return 0;
+    }
+
     // busy(): the held handle, and the one a burst is open on until it rests: the view keeps its scale as long.
     TEST(testHandleBusy, "handle.busy")
     {

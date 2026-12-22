@@ -331,6 +331,150 @@
         return 0;
     }
 
+    // A panel destroyed under a host that lives on, as the frame destroys a page of its own: nothing asks it to close what it
+    // holds first (~HeadlessHost asks its own panel).
+    struct Doomed
+    {
+        tee::ui::Board none{ 10, 10 };
+        funkgui::HeadlessHost host{ none, 0, 2.0f };
+        std::unique_ptr<funkgui::Panel> panel;
+
+        void open(std::unique_ptr<funkgui::Panel> p)
+        {
+            panel = std::move(p);
+            panel->attach(host);
+            tick(3);
+        }
+        void tick(int n)
+        {
+            while (n-- > 0)
+                panel->tick(1.0f / 60.0f);
+        }
+        void wheel(float x, float y)
+        {
+            funkgui::WheelEvent e;
+            e.x = x;
+            e.y = y;
+            e.dy = funkgui::scroll::kWheelNotch;
+            panel->wheel(e);
+            tick(1);
+        }
+        void drag(float x, float y, float dx, float dy)  // and does not let go
+        {
+            funkgui::PointerEvent e;
+            e.x = x;
+            e.y = y;
+            panel->pointerMove(e);
+            panel->pointerDown(e);
+            e.x += dx;
+            e.y += dy;
+            panel->pointerDrag(e);
+            tick(1);
+        }
+    };
+
+    // Destroyed with a burst or a scrub open (a notch over a row that remakes its page), or told that the keys are lost, the
+    // rows end the gesture they began: what was done is a step, and undo takes it back. So does a table of a page.
+    TEST(testInspectOwner, "inspect.owner")
+    {
+        for (const char* how : { "burst", "scrub", "keys" })
+        {
+            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+            tee::ui::Units units;
+            const int f = doc.find("boost.level");
+            const double was = doc.get(f);
+            {
+                Doomed d;
+                auto made = std::make_unique<tee::ui::Board>(600, 900);
+                tee::ui::Board& board = *made;
+                auto& col = board.make<tee::ui::FieldInspector>(doc, units, tee::ui::FieldInspector::Style::rows);
+                col.setOutline(tee::ui::outlineOf(doc, { f }));
+                col.setPlace({ 20, 20, 340, 820 }, true);
+                d.open(std::move(made));
+                funkgui::Rect row, v;
+                CHECK(col.fieldRect(f, row, v));
+                if (how == std::string("scrub"))
+                    d.drag(v.centreX(), v.centreY(), 30.0f, 0.0f);
+                else
+                    d.wheel(v.centreX(), v.centreY());
+                CHECK(doc.gestureOpen() && doc.get(f) != was);
+                if (how == std::string("keys"))
+                {
+                    board.closeGestures();
+                    CHECK_MSG(!doc.gestureOpen(), "the keys lost, the burst stayed open");
+                }
+                d.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), how);
+            }
+            CHECK(doc.steps() == 1);
+            doc.undo();
+            CHECK_NEAR(doc.get(f), was, 0.0);
+        }
+        // a map's table and an array's, as a page makes them: a controller's nudge, or a cell's drag
+        for (const bool array : { false, true })
+            for (const char* how : { "burst", "drag", "keys" })
+            {
+                tee::ui::MemoryDoc doc(array ? mockArrayFields() : tee::test::mockFields());
+                tee::ui::Units units;
+                MockPlayer player;
+                GuiPanel::Options o;
+                o.width = 1400;
+                o.height = 900;
+                auto made = std::make_unique<tee::ui::FieldPage>(
+                    doc, units, player,
+                    Sources{ { "page.gui", array ? tee::ui::pageGui(doc, tee::ui::sectionFields(doc, "cyl"), "cyl")
+                                                 : tee::ui::pageGui(doc, { doc.find("boost.duty") }, {}) } }, o);
+                auto& map = static_cast<tee::ui::MapEdit&>(*made->items()[static_cast<std::size_t>(made->widgets()[0].item)]);
+                Doomed d;
+                d.open(std::move(made));
+                const std::string where = std::string(array ? "an array's " : "a map's ") + how;
+                CHECK(map.focusFirstCell());
+                const double was = map.shownMap().z[0][0];
+                if (how == std::string("drag"))
+                {
+                    const funkgui::Rect c = map.cellRect(0, 0);
+                    d.drag(c.centreX(), c.centreY(), 0.0f, -150.0f);
+                }
+                else
+                    CHECK(map.edit(tee::ui::EditCommand::valueUp, false));
+                CHECK_MSG(doc.gestureOpen() && map.shownMap().z[0][0] != was, where);
+                if (how == std::string("keys"))
+                {
+                    d.panel->closeGestures();
+                    CHECK_MSG(!doc.gestureOpen(), where);
+                }
+                d.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), where);
+                CHECK_MSG(doc.steps() == 1, where);
+            }
+        // a curve's point in mid-drag
+        {
+            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+            tee::ui::Units units;
+            MockPlayer player;
+            GuiPanel::Options o;
+            o.width = 1200;
+            o.height = 700;
+            const int f = doc.find("valve.lift");
+            auto made = std::make_unique<tee::ui::FieldPage>(doc, units, player,
+                                                             Sources{ { "page.gui", tee::ui::pageGui(doc, { f }, {}) } }, o);
+            auto* curve = dynamic_cast<tee::ui::CurveEdit*>(made->items()[static_cast<std::size_t>(made->widgets()[0].item)].get());
+            CHECK(curve != nullptr);
+            if (curve == nullptr)
+                return 0;
+            Doomed d;
+            d.open(std::move(made));
+            const tee::ui::Curve16 was = curve->shownCurve();
+            d.drag(curve->pxX(was.x[3]), curve->pxY(was.y[3]), 0.0f, -30.0f);
+            CHECK(doc.gestureOpen() && doc.curve(f).y[3] != was.y[3]);
+            d.panel.reset();
+            CHECK_MSG(!doc.gestureOpen() && doc.steps() == 1, "a curve's point");
+            doc.undo();
+            CHECK(doc.curve(f).y[3] == was.y[3]);
+        }
+        return 0;
+    }
+
     // The wheel scrolls as every list does (funkgui::scroll::wheelPx; the owner on a Mac, 26 Nov: "it scrolls
     // slowly"): a trackpad's point (a smooth delta of 1/512) one px, a notch of a notched wheel three rows; over a value
     // box the wheel nudges the value and does not scroll.
