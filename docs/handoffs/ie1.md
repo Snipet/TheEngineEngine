@@ -121,6 +121,37 @@ end.of(*watch);
 - **The keyboard's loss** (VER-E's "inspector's bursts only"): that break still fails no case, rightly. `AppFrame::keysLost` reaches the stage by two lines, and with either one gone the burst still closes.
 - **A stage in a window of its own:** the rule matters only for a key that comes before the frame's next tick; after it `Panes::set` has taken the stage's keys away. The case presses at that moment.
 
+## Words over words: four mends, filed 22 Dec, 17:51 UTC, not landed
+
+`ie1-overprints.patch`, four commits, one a stage, over `c5f14d18` (`n-over`, `bea595f`), sha256 `31b30d11791351066a2f422e585b75df361f25593971eeea91def2dd44ebd093`. The rows are VER-G's ([ver-g.md](ver-g.md), section 10); **each was seen
+first, at that page's figure to the hundredth**, and looked at again in a picture after the mend. The cases read the ink of the glyphs (`tests/ui/TextInk.h`) in the frame over the demo, at widths from 1100 to 1920.
+
+| Row | Was | Now | Case |
+|---|---|---|---|
+| T9, the cockpit's bar | LIMITER over X100 RPM, 2.42 px; SHIFT too | Where the unit leaves no room by the lights, the word stands under the digits in RPM's place | `over.limiter` |
+| T3, CAR | the two axles' titles, 3.23 px | The longest of three wordings that fits between the axles | `over.axles` |
+| T10, LISTEN | TUNNEL WALL over itself, 3.11 px | Outside the walls when both have no room inside; the labels keep clear of a place's words | `over.walls` |
+| T11, SCOPE | PEAK over EVO 138, 3.45 px | The first place by its point that no word has | `over.peak` |
+
+**Two more faults, found by the cases and mended in the same commits:**
+- **CAR, all-wheel drive, windows from about 1340 wide:** the centre differential's box lay over the rear one's and hid it. It is drawn in the gearbox, as in a small window, wherever a box of its own does not fit: at all five sizes looked at.
+- **LISTEN, GARAGE:** the garage's name lay over the car's FRONT from the rear and chase cameras.
+
+**One golden moves:** `listen.garage`, which held that second fault. **One thing is lost:** the number of one distance ring, TUNNEL from TRACKSIDE at 1280x800, has no room now (the glyphs counted before and after, 160 scenes of LISTEN).
+
+**Breaks, each failing its case:** the word always beside the lights; one wording; the centre's box whether it fits or not; the walls' words always inside; the garage's always in its upper corner; the place's words not kept clear; PEAK whatever stands there.
+
+**Run (Linux, `bea595f`, exactly as filed):** the whole dev tier **863 of 864**, 974 s. **The one red: `assistant.sim`**, by one case, "a load's two jobs wait two jobs and one gesture at most" (`ToolsTest.cpp:588`, `:590`). It is H2's known one, seen on Windows, by VER-G
+and by M3 (READ: [h2.md](h2.md), 5b; its cure is filed as `h2-load-waits-2` and `-3`); nothing here touches `assistant/`. Not run again. The application's tree built, window tests **17 of 17**; fifteen nightly cases **15 of 15**
+(`ui.frame`, `.scope`, `.listen`, `.dyno.sheet`, `.dyno.framestages`, `.build.inspect`, `.build.rows` pictures, `ui.build.reverse`, `shell.app.cases.nightly`, six `shell.workspace`). No warning, lint ok.
+
+Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `ie1-frame-cases-2` each apply over it. `iex-engine-named` does not, and did not apply on the tip without it either.
+
+## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
+
+`ie1-text-over.patch`, over `ie1-overprints`, commit `5b7a873`, sha256 `048d4926d06293ab9e2624eb2d94031e5d6dbfdbd0e4ac6ab074a8272a0d208f`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok. Refiled to print a build's warnings (lint's rule); that line is not compiled yet. The first
+run over all the builds is going, and its time and list come here after it.
+
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
 | `patches/` | What | Test | sha256 |

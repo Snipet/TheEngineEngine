@@ -1,0 +1,400 @@
+From c45692e9dfb24cc05199c2467fd22fc391298f1c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:41:02 +0000
+Subject: [PATCH] engine: no text over text: narrow angles, pins at one place,
+ narrow bores, and DERIVED's words on a wide window
+
+The reviewer's five overprints, each seen on shipped builds:
+- DERIVED in three columns: the piston speed's words ran into the next figure's, on every build at 1920 wide, and at the
+  tab of a small window. Each figure's words are now the longest of its wordings that its column holds.
+- The banks of a narrow angle or a W: names and degrees over one another. Rows too close are parted; more than the room
+  holds so are a line each, "A -52.5".
+- Two throws at one place along the crank (a V4 whose cylinders have a pin each): circles and numbers over one another.
+  They stand side by side about that place.
+- INTAKE over EXHAUST above a bore narrower than the two names: each from the middle out.
+
+One rule parts a row, moving things as little as it can; a row with nothing over anything is left to the bit, so no golden
+moves. ui.build.engine.text looks at every shipped engine at five window sizes, at each tab, metric and imperial.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/EngineTextTests.cpp  | 152 ++++++++++++++++++++++++++++
+ ui/views/engine/EngineWorkspace.cpp | 146 +++++++++++++++++++++-----
+ 2 files changed, 270 insertions(+), 28 deletions(-)
+ create mode 100644 tests/ui/build/EngineTextTests.cpp
+
+diff --git a/tests/ui/build/EngineTextTests.cpp b/tests/ui/build/EngineTextTests.cpp
+new file mode 100644
+index 00000000..85854369
+--- /dev/null
++++ b/tests/ui/build/EngineTextTests.cpp
+@@ -0,0 +1,152 @@
++// tests/ui/build/EngineTextTests.cpp: no text over text on ENGINE's stage, whatever is loaded (package IE-3; VER-G's finding).
++//
++//   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial: no
++//                           glyph's ink on another's
++//
++// Inside CTest's one ui.build.engine (BuildKit.h). By hand: tee-ui-build-tests build.engine.text
++#include "build/BuildKit.h"
++
++#include "app/Demo.h"
++#include "views/engine/EngineWorkspace.h"
++
++#include <funkgui/text/FontAtlasSdf.h>
++
++#include <algorithm>
++#include <cmath>
++#include <set>
++
++namespace
++{
++    using namespace tee::test::build;
++
++    // A glyph's ink is its quad less the atlas's room round it (the spread and the antialiased edge, in texels).
++    struct Ink
++    {
++        float x0, y0, x1, y1, texel;
++    };
++    std::vector<Ink> inks(const funkgui::PrimList& prims)
++    {
++        std::vector<Ink> all;
++        for (const funkgui::Prim& p : prims.prims)
++        {
++            if (static_cast<int>(p.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
++                continue;
++            const float wide = std::fabs(p.e0[0] - p.d0[0]) * static_cast<float>(funkgui::FontAtlasSdf::kAtlasW);
++            const float texel = wide > 0.0f ? (p.x1 - p.x0) / wide : 0.0f;
++            const float room = texel * static_cast<float>(funkgui::FontAtlasSdf::kSpread + 1);
++            all.push_back({ p.x0 + room, p.y0 + room, p.x1 - room, p.y1 - room, texel });
++        }
++        std::sort(all.begin(), all.end(), [](const Ink& a, const Ink& b) { return a.x0 < b.x0; });
++        return all;
++    }
++    // The first two glyphs whose ink meets, in words; empty: none. Two may share a texel both ways: the edge's.
++    std::string inkOverInk(const std::vector<Ink>& all)
++    {
++        for (std::size_t i = 0; i < all.size(); ++i)
++            for (std::size_t j = i + 1; j < all.size() && all[j].x0 < all[i].x1; ++j)
++            {
++                const Ink &a = all[i], &b = all[j];
++                const float over = std::min(std::min(a.x1, b.x1) - b.x0, std::min(a.y1, b.y1) - std::max(a.y0, b.y0));
++                if (over > std::max(a.texel, b.texel) * 1.05f)
++                {
++                    char s[96];
++                    std::snprintf(s, sizeof s, "%.2f px of ink over ink at %.0f, %.0f", static_cast<double>(over), static_cast<double>(b.x0),
++                                  static_cast<double>(std::max(a.y0, b.y0)));
++                    return s;
++                }
++            }
++        return {};
++    }
++    // The middles (px across) of the glyphs inside `r`, left to right.
++    std::vector<float> across(const std::vector<Ink>& all, const funkgui::Rect& r)
++    {
++        std::vector<float> x;
++        for (const Ink& a : all)
++            if (a.x0 >= r.x && a.x1 <= r.right() && a.y0 >= r.y && a.y1 <= r.bottom())
++                x.push_back(0.5f * (a.x0 + a.x1));
++        return x;
++    }
++
++    BUILD_TEST(engineTextTest, "build.engine.text")
++    {
++        int builds = 0, looks = 0, tabs = 0, held = 0;
++        std::set<std::string> seen;   // (a car, its parts and its tunes have one engine: it is looked at once)
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++        {
++            if (e.path().extension() != ".json")
++                continue;
++            tee::Build b(rig.sim->fields());
++            std::vector<std::string> notes;
++            std::string error;
++            if (!b.loadFile(e.path(), tee::BuildPart::Whole, notes, error))
++                continue;
++            ++builds;
++            tee::ui::BuildDoc doc(b);
++            std::string engine;
++            for (int i = 0; i < doc.count(); ++i)
++                if (const std::string& path = doc.info(i).path; path.starts_with("engine.") || path.starts_with("valve."))
++                    engine += path + "=" + std::to_string(doc.get(i)) + ";";
++            if (!seen.insert(engine).second)
++                continue;
++            tee::ui::DemoRig demo;
++            demo.engine.set("engine.redline", 1099.6);   // 10500 rpm: as wide as a redline is written
++            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++            const auto stage = tee::ui::makeEngineWorkspace(ctx);
++            funkgui::HeadlessHost host(*stage, 0, 1.0f);
++            for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
++            {
++                host.resize(w, h);
++                stage->place(tee::ui::AppFrame::stageFor(w, h));
++                host.tick(3);
++                const auto look = [&](const std::string& what) {
++                    ++looks;
++                    const std::string why = inkOverInk(inks(TEE_DRAW(host)));
++                    CHECK_MSG(why.empty(), e.path().filename().string() + " at " + std::to_string(w) + " x " + std::to_string(h) + ", " + what + ": " + why);
++                };
++                look("the stage");
++                // nothing was left out to make room, on the four that had the most over one another (at the smallest size)
++                const std::string name = e.path().filename().string();
++                const funkgui::Rect block = tee::ui::enginePanels(*stage)[0];
++                if (w == 1100 && name == "w16.json")   // four banks, a line each: "A -52.5"
++                {
++                    const auto x = across(inks(TEE_DRAW(host)), { block.right() - 62.0f, block.y + 45.0f, 62.0f, block.h * 0.62f - 45.0f });
++                    CHECK_MSG(x.size() == 24, "the W16's banks: " + std::to_string(x.size()) + " glyphs");
++                    ++held;
++                }
++                if (w == 1100 && name == "bike-v4-bigbang.json")   // four pins, a pair nearer one another than the next pair
++                {
++                    const auto x = across(inks(TEE_DRAW(host)), { block.x, block.y + block.h * 0.85f, block.w, block.h * 0.15f });
++                    CHECK_MSG(x.size() == 4 && x[1] - x[0] < x[2] - x[1] - 3.0f && x[3] - x[2] < x[2] - x[1] - 3.0f, "the V4's four pins: " + std::to_string(x.size()));
++                    // each pair about its own cylinders' place: their numbers, front to back
++                    const auto bores = across(inks(TEE_DRAW(host)), { block.x + 70.0f, block.y + 45.0f, block.w - 140.0f, block.h * 0.62f - 45.0f });
++                    CHECK_MSG(bores.size() == 4 && x.size() == 4 && std::fabs(x[0] + x[1] - bores[0] - bores[1]) < 2.0f && std::fabs(x[2] + x[3] - bores[2] - bores[3]) < 2.0f,
++                              "the V4's pins stand off their cylinders: " + std::to_string(bores.size()));
++                    ++held;
++                }
++                if (name == "w16.json" && w >= 1600)   // each figure has its words, or shorter: "at 10500 rpm (redline)"; and at 1920 "rod 3.3 r"
++                {
++                    const std::size_t n = across(inks(TEE_DRAW(host)), tee::ui::enginePanels(*stage).back()).size();
++                    CHECK_MSG(n == (w == 1600 ? 207 : 192), std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
++                    ++held;
++                }
++                for (int tab = 6; tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
++                {
++                    const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
++                    host.click(at.x, at.y);
++                    host.tick(3);
++                    look("tab " + std::to_string(tab - 4));
++                    ++tabs;
++                }
++                CHECK(demo.units.choose(tee::ui::Quantity::speed, "mph") && demo.units.choose(tee::ui::Quantity::length, "in"));
++                host.tick(2);
++                look("imperial");
++                CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
++            }
++        }
++        CHECK_MSG(builds > 250, std::to_string(builds));
++        CHECK(held == 4);
++        CHECK_MSG(seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
++        std::printf("  %d builds, %d engines, %d looks, %d of them at a tab\n", builds, static_cast<int>(seen.size()), looks, tabs);
++        return 0;
++    }
++}
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 39201309..9765db27 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -63,6 +63,44 @@ namespace tee::ui
+         {
+             return std::string("BANK ") + static_cast<char>('A' + b);
+         }
++
++        // Things in a row (their middles ascending, each as long as `size` says) moved as little as parts them, inside lo to hi.
++        // A row with nothing over anything is left as it is, to the bit. False: they do not all fit, and none is moved.
++        bool partRow(std::vector<float>& at, const std::vector<float>& size, float lo, float hi)
++        {
++            const std::size_t n = at.size();
++            std::vector<double> off(n, 0.0);   // each one's least distance from the first
++            bool clear = true;
++            for (std::size_t i = 1; i < n; ++i)
++            {
++                off[i] = off[i - 1] + 0.5 * (size[i - 1] + size[i]);
++                clear = clear && at[i] - at[i - 1] >= 0.5f * (size[i - 1] + size[i]);
++            }
++            if (clear)
++                return true;
++            const double least = lo + 0.5 * size.front(), most = hi - 0.5 * size.back() - off.back();
++            if (least > most)
++                return false;
++            // those that meet stand together about the middle of where they were
++            std::vector<std::pair<double, int>> groups;
++            for (std::size_t i = 0; i < n; ++i)
++            {
++                groups.push_back({ at[i] - off[i], 1 });
++                while (groups.size() > 1 && groups[groups.size() - 2].first > groups.back().first)
++                {
++                    const auto b = groups.back();
++                    groups.pop_back();
++                    auto& a = groups.back();
++                    a.first = (a.first * a.second + b.first * b.second) / (a.second + b.second);
++                    a.second += b.second;
++                }
++            }
++            std::size_t i = 0;
++            for (const auto& [x, count] : groups)
++                for (int k = 0; k < count; ++k, ++i)
++                    at[i] = static_cast<float>(std::clamp(x, least, most) + off[i]);
++            return true;
++        }
+     }
+ 
+     class EngineWorkspace final : public Workspace
+@@ -587,10 +625,26 @@ namespace tee::ui
+                     }
+                 }
+                 std::sort(g.throws.begin(), g.throws.end(), [](const Throw& a, const Throw& b) { return a.x < b.x; });
++                // two at one place along the crank (a V4's, each cylinder its own pin) share the room of one, side by side
+                 float gap = pitch;
++                int here = 1, most = 1;
+                 for (std::size_t t = 1; t < g.throws.size(); ++t)
+-                    gap = std::min(gap, g.throws[t].x - g.throws[t - 1].x);
+-                g.throwR = std::clamp(gap * 0.4f, 6.0f, std::min(24.0f, g.pins.h * 0.26f));
++                {
++                    const float d = g.throws[t].x - g.throws[t - 1].x;
++                    here = d < 12.0f ? here + 1 : 1;
++                    most = std::max(most, here);
++                    gap = d < 12.0f ? gap : std::min(gap, d);
++                }
++                g.throwR = std::clamp(gap * 0.4f / static_cast<float>(most), 6.0f, std::min(24.0f, g.pins.h * 0.26f));
++                std::vector<float> at, size;
++                for (const Throw& t : g.throws)
++                {
++                    at.push_back(t.x);
++                    size.push_back(std::max(2.0f * g.throwR + 2.0f, 6.0f * static_cast<float>(t.label.size()) + 1.0f));
++                }
++                if (partRow(at, size, g.pins.x, g.pins.right()))
++                    for (std::size_t t = 0; t < at.size(); ++t)
++                        g.throws[t].x = at[t];
+             }
+             return g;
+         }
+@@ -683,18 +737,8 @@ namespace tee::ui
+             }
+             for (const Rect& d : g.decks)
+                 c.rrect(d.x, d.y, d.w, d.h, std::min(10.0f, d.h * 0.3f), p.raised, 1.0f, p.edge);
+-            for (int b = 0; b < l.banks && l.banks > 1; ++b)
+-            {
+-                const float y = g.rowY[static_cast<std::size_t>(b)];
+-                const float x = g.area.right() - 48.0f;
+-                put(c, bankName(b), x, y - 11.0f, lk::kCaps, p.label);
+-                char ang[24];
+-                std::snprintf(ang, sizeof ang, "%+.1f deg", l.bankAngle[static_cast<std::size_t>(b)]);
+-                std::string s(ang);
+-                if (s.size() > 6 && s.compare(s.size() - 6, 2, ".0") == 0)
+-                    s.erase(s.size() - 6, 2);
+-                put(c, s, x, y + 2.0f, lk::kUnit, p.dim);
+-            }
++            if (l.banks > 1)
++                drawBanks(c, p, l, g, { in.x, in.y + 22.0f, in.w, g.pins.y - in.y - 22.0f });
+             const int selCyl = selectedCylinder();
+             const std::string& hov = ctx_.selection.hovered();
+             if (l.rotors > 0)
+@@ -753,6 +797,39 @@ namespace tee::ui
+             }
+         }
+ 
++        // Each bank's name and lean at the right of its row. Rows too close for that part them (a narrow angle, a W); more than
++        // the room holds so are a line each, the letter and the degrees.
++        static void drawBanks(Canvas& c, const lk::Palette& p, const Layout& l, const BlockGeo& g, const Rect& room)
++        {
++            std::vector<int> order(static_cast<std::size_t>(l.banks));
++            for (int b = 0; b < l.banks; ++b)
++                order[static_cast<std::size_t>(b)] = b;
++            std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return g.rowY[static_cast<std::size_t>(a)] < g.rowY[static_cast<std::size_t>(b)]; });
++            std::vector<float> at;
++            for (const int b : order)
++                at.push_back(g.rowY[static_cast<std::size_t>(b)]);
++            const bool two = partRow(at, std::vector<float>(at.size(), 29.0f), room.y, room.bottom());
++            if (!two && !partRow(at, std::vector<float>(at.size(), 12.0f), room.y, room.bottom()))
++                return;
++            const float x = g.area.right() - 48.0f;
++            for (int b = 0; b < l.banks; ++b)
++            {
++                const float y = at[static_cast<std::size_t>(std::find(order.begin(), order.end(), b) - order.begin())];
++                char ang[24];
++                std::snprintf(ang, sizeof ang, "%+.1f", l.bankAngle[static_cast<std::size_t>(b)]);
++                std::string s(ang);
++                if (s.size() > 2 && s.compare(s.size() - 2, 2, ".0") == 0)
++                    s.erase(s.size() - 2);
++                if (two)
++                {
++                    put(c, bankName(b), x, y - 11.0f, lk::kCaps, p.label);
++                    put(c, s + " deg", x, y + 2.0f, lk::kUnit, p.dim);
++                }
++                else
++                    put(c, bankName(b).substr(5) + " " + s, x, y - 5.0f, lk::kUnit, p.dim);
++            }
++        }
++
+         static std::string pistonSpeedText(double ms, bool imperial)
+         {
+             return std::isfinite(ms) ? fmt(imperial ? ms * 196.850394 : ms, imperial ? "%.0f" : "%.1f") : std::string("-");
+@@ -774,28 +851,31 @@ namespace tee::ui
+             // a piston's speed is quoted in m/s, or ft/min where road speeds are in mph
+             const bool imperial = std::string_view(u.unit(Quantity::speed).name) == "mph";
+             const auto number = [&](Quantity q, double si) { return std::isfinite(si) ? u.number(q, si) : std::string("-"); };
+-            char lim[64] = "at the limiter";
++            // (how each is worked out: the first of its wordings that its column holds)
++            std::vector<std::string> lim{ "at the limiter" };
+             if (std::isfinite(d.limiter))
+-                std::snprintf(lim, sizeof lim, "2 S N, at %s%s", u.format(Quantity::rotation, d.limiter, 0).c_str(),
+-                              limiterFromTelemetry_ ? " (redline)" : "");
++            {
++                const std::string at = "at " + u.format(Quantity::rotation, d.limiter, 0), of = limiterFromTelemetry_ ? " (redline)" : "";
++                lim = { "2 S N, " + at + of, at + of, at };
++            }
+             struct Cell
+             {
+                 const char* label;
+                 std::string value;
+                 std::string unit;
+-                std::string how;
++                std::vector<std::string> how;
+             };
+             const Cell cells[] = {
+                 { "DISPLACEMENT", number(Quantity::volume, d.displacement), u.unit(Quantity::volume).name,
+-                  m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
+-                                                  : std::to_string(m.size.count) + " x pi/4 B^2 S" },
+-                { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" },
+-                { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? "rod 3.3 r, the reference's" : "L / S" },
++                  { m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
++                                                    : std::to_string(m.size.count) + " x pi/4 B^2 S" } },
++                { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", { d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" } },
++                { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? std::vector<std::string>{ "rod 3.3 r, the reference's", "rod 3.3 r" } : std::vector<std::string>{ "L / S" } },
+                 { "MEAN PISTON SPEED", pistonSpeedText(d.pistonSpeed, imperial), imperial ? "ft/min" : "m/s", lim },
+-                { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", "the build's ratio" },
++                { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", { "the build's ratio" } },
+                 { m.size.kind == SizeKind::rotary ? "A CHAMBER" : "SWEPT A CYLINDER", number(Quantity::volume, m.size.swept),
+                   u.unit(Quantity::volume).name,
+-                  m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" },
++                  { m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" } },
+             };
+             const int cols = in.w > 420.0f ? 3 : 2;
+             const int rows = (static_cast<int>(std::size(cells)) + cols - 1) / cols;
+@@ -805,8 +885,10 @@ namespace tee::ui
+                 const float x = in.x + cw * static_cast<float>(i % cols), y = in.y + 4.0f + rh * static_cast<float>(i / cols);
+                 const Cell& k = cells[i];
+                 stage::readout(c, p, x, y, k.label, k.value, k.unit, lk::kNumberM);
+-                if (rh > 52.0f)
+-                    put(c, k.how, x, y + 38.0f, lk::kUnit, p.dim);
++                const float room = i % cols == cols - 1 ? cw : cw - 6.0f;
++                const auto how = std::find_if(k.how.begin(), k.how.end(), [&](const std::string& w) { return c.textWidth(w.c_str(), lk::kUnit) <= room; });
++                if (rh > 52.0f && how != k.how.end())
++                    put(c, *how, x, y + 38.0f, lk::kUnit, p.dim);
+             }
+         }
+ 
+@@ -915,8 +997,16 @@ namespace tee::ui
+             const float nameY = portH >= 12.0f ? c.capCentreTop(portY + portH * 0.5f, lk::kCaps) : top - 14.0f;
+             const bool inPort = portH >= 12.0f && inRoom >= c.textWidth("INTAKE", lk::kCaps);
+             const bool exPort = portH >= 12.0f && exRoom >= c.textWidth("EXHAUST", lk::kCaps);
+-            put(c, "INTAKE", cx - hb - wall + 4.0f, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
+-            put(c, "EXHAUST", cx + hb + wall - 4.0f, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
++            // (over a bore narrower than the two of them, each from the middle out)
++            const float inWide = c.textWidth("INTAKE", lk::kCaps), exWide = c.textWidth("EXHAUST", lk::kCaps);
++            float inX = cx - hb - wall + 4.0f, exX = cx + hb + wall - 4.0f;
++            if (inPort == exPort && inX + inWide + 2.0f > exX - exWide)
++            {
++                inX = cx - 3.0f - inWide;
++                exX = cx + 3.0f + exWide;
++            }
++            put(c, "INTAKE", inX, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
++            put(c, "EXHAUST", exX, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
+             // the spark plug, and the spark at the ECU's advance (a burst and a word)
+             const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k));
+             c.segment(cx, headTop - static_cast<float>(0.06 * B * k), cx, headBot + 1.0f, plugW, p.label);
+-- 
+2.43.0
+

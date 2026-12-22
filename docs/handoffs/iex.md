@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Sixteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 17:30 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 17:53 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -19,7 +19,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
 | `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `30077127ef17641a3a7be16f044b6618895d3c45bb9be7e71d9e04ee04e992d3` |
-| `iex-overprints.patch` (two commits) | the branch (`c5f14d1`); applies over the five waiting too | `03c3e3eadea9ea0d2a0b4215087d92b106cf2329098bfd0860f34297520d1786` |
+| `iex-overprints.patch` (two commits) | the branch (`7c67c08`); applies over the five waiting too | `b3997f0732307e257dad3e81f0c60f19a4b5ffb7fa5b819551b2de9a770781e8` |
 | `iex-scope-events.patch` | the branch (`80b24cf`); lands with S1's `s1-scope-lift` | `6ca5ac7a9129f18b779b03823a547a46ee5cd9908806d34ad9bcea0e870793af` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
@@ -38,7 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
-| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | with the five waiting: running | after it |
+| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one: queued | after it |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
@@ -228,7 +228,12 @@ Each seen in the application first, then with the patch, at the builds and the s
 - **Tests,** by VER-G's rule for ink (a glyph's quad less seven texels a side; one texel each may be shared), stricter in that it asks no two glyphs' word: `ui.build.overprint.exhaust`, two builds at 54 widths and two heights;
   `ui.build.overprint.air`, two builds at three sizes with the two points swept over the whole map, together, side by side and apart. **As it happened:** the check's first form read the wrong atlas's size, saw no ink at all and passed on everything; the breaks showed it. It fails now when it
   sees fewer than a hundred inked glyphs.
-- **Broken once each,** eight ways, all failing: TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
+- **Refiled: the names jumped (VER-G's question).** The first filing chose each place anew every frame. Ten seconds of the running simulator replayed into the page: steady at idle, but at full throttle, where the two points slide past each other, about **100
+  jumps** on `twin-turbo-hot-vee-v8-40`, 65 on `straight-six-twin-turbo-30`. A name keeps its place now while that is free, and one driven from it goes over its point (the second's: under): **one move** each. (That replay was made with one rule more in it, which
+  decided nothing and is out.) Held by `ui.build.overprint.steady`: past each other along the flow, along the ratio, and apart. VER-G's sweep of all 306 builds at five sizes over the first filing: the three gone, no new row; not run over this one.
+- **Broken once each,** ten ways, all failing: the place not kept; no step aside; TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
+- **The one red, named and not run again:** `assistant.sim`, "a load's two jobs wait two jobs and one gesture at most, whatever the frames do", `ToolsTest.cpp:588` and `:590`: the load went through where it should have run out of time. None of these patches touches `assistant/` or `host/`.
+  The case goes by real seconds, and I was building in two other trees beside it. By reading only: the frame that puts the question may serve the second job too, if the answer is back before that frame ends.
 - **Left, seen on the pictures, not on VER-G's list:** a point's dot covers the digits of a speed line's number under it, and CHOKE stands close against the lowest speed line's number.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
