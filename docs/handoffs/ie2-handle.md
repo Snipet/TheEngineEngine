@@ -2,10 +2,10 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 15:44 UTC)
+## State (22 Dec, 16:57 UTC)
 
 **1 to 4 ARE ON THE BRANCH since 15:26 UTC**, push `cd42999d..22535b7a`: `eff01f1e`, `7f9fb020`, `afba026f`, `6e7b2ef0`. The rest is filed, a commit each for `git am`, and waits for the
-lead's word. 5 goes straight on the tip; 6 to 10 need IE-1's four after its eight (`ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`).
+lead's word. IE-1's twelve are on the branch, so they go straight on the tip: all seven applied in order on `4b708a1a`.
 
 | # | Patch (`patches/`) | What | sha256 |
 |---|---|---|---|
@@ -20,6 +20,7 @@ lead's word. 5 goes straight on the tip; 6 to 10 need IE-1's four after its eigh
 | 8 | `ie2-handle-inks.patch` | Tests only: what the handle's inks say, on both themes | `0f2546c0c156353d00436a5dcd1aa49910e09adcd11584f83d79f1898916c16c` |
 | 9 | `ie2-shift-tab-in.patch` | Shift+Tab into a stage's handles begins at the last | `fba483dbdbb4df430742cf0c339d9d000a00e4f6698d59a8f784c72ff24950f0` |
 | 10 | `ie2-wheel-cases.patch` | Tests only: the reviewer's two gaps in the rows' wheel | `37abbf6f97e4c7021894307ed84973915da9ae306f7385938ad774946e40484b` |
+| 11 | `ie2-scrub-back.patch` | **Mends 5:** a small change made with Shift is no return to the start. It also applies right after 5 | `de2a8c96c291e2e82f8e130414a9ffe1e4763393ca5a93091607b31fe4574d8a` |
 
 | Built and run (Linux dev, no warning, no golden moved, lint ok) | The whole default tier | Nightly |
 |---|---|---|
@@ -28,6 +29,8 @@ lead's word. 5 goes straight on the tip; 6 to 10 need IE-1's four after its eigh
 | **1 to 5, on IE-1's eight as they landed**, at `e8efd614` | **825 of 825** | **7 of 7** |
 | **1 to 9, on IE-1's twelve**, at `f47c2a0f` | **844 of 844** | **7 of 7** |
 | 10 | `inspect.wheel` passes; both its breaks fail it (`FieldInspector.cpp` 1220, 1230) | not run |
+| 5 to 10, on `4b708a1a` | 382 of 382 interface cases, without `ui.build.tune` | not run |
+| 5 to 11, on `4b708a1a` | their own cases pass; **the tier is running, no count yet** | after it |
 
 The seven nightly cases: `ui.build.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`, `.reverse`; `shell.app.cases.nightly`; `ui.frame.pictures`.
 
@@ -97,6 +100,22 @@ written, as a handle does; a press the window takes away keeps the last real mov
 - **`ie2-shift-tab-in`:** a set gave any focus to its first handle, so Shift+Tab from the button after it passed all the others. An item is not told which way a Tab came, so the
   board now says it: `Item::focusCame(step)`, nothing by default. A stage with an order of its own passes the step: `focusByKey(item, -1)`.
 - **Outside my paths, confirmed by the lead (15:07):** `ui/kit/gui/Items.h` (the new call), `ui/kit/widgets/Board.{h,cpp}` (who makes it), and one more include in `tests/ui/Tests.cpp`.
+
+## A fault of the fifth patch, and its mend (`ie2-scrub-back.patch`)
+
+A row's scrub is taken back whole when it is within half a px of where it began. While Shift is down that is half a px of the **fine** travel, which is right: one px of the hand is
+already a change. But as soon as Shift was let go of, it was judged by the **plain** step, ten times wider. So a change of up to four px made with Shift was thrown away when
+Shift was let go of before the mouse. Found by VER-E's reading, then reproduced. Now it is judged finely once Shift has left a value of its own. **A handle never had it**, and a case
+holds that now.
+
+| Broken | Line | Fails |
+|---|---|---|
+| Judged by the plain step after Shift | `FieldInspector.cpp` 1155 | `inspect.scrub` |
+| Judged by the plain step under Shift | `FieldInspector.cpp` 1155 | `inspect.scrub` |
+| Ten times too wide always | `FieldInspector.cpp` 1156 | `inspect.scrub` |
+| Out again after it was back, it forgets that it has written | `FieldInspector.cpp` 1162 | `inspect.scrub` |
+| A handle pressed, not yet moved, then destroyed stays open | `Handles.cpp` 100 | `handle.owner` |
+| The handle takes such a change back | `Handles.cpp` 464 | `handle.release` |
 
 ## In short
 
