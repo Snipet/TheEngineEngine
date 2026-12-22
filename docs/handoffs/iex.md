@@ -40,7 +40,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
-| pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | running |
+| pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
