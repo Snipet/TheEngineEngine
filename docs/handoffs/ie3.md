@@ -18,7 +18,7 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
 | `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
 | `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; in no whole tier yet |
-| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `d1e1ac150d803bf2d45e1f19f8ff181d0d531f89164452614d8e03540f1fb6d6`. ENGINE's cases pass; **the whole order with it is building, no count** |
+| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8de07bb87f3f4a3f7904236bc0bee13a4fcd1cf08941822166b50723be308e9f`. ENGINE's cases pass; **the whole order with it is building, no count** |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
 
@@ -198,7 +198,7 @@ VER-G's five ([ver-g.md](ver-g.md), section 10), each seen here in a picture bef
 **The pilot's stage** (`ie3-pilot-overprint`) had one more on `x007-heavy-piston`: GAS on EXHAUST's end, 1.8 px. By hand GAS is level with the valves' names, and EXHAUST now reaches past so narrow a bore's wall. GAS begins after it. Taken out, the case fails at
 the pilot's stage; the two names' mend taken out, at both.
 
-**Seen by VER-G, and by no check of text over text** (`ie3-pilot-numbers`): "77.1 mm derived" stood over the panel's border, on 38 of the 155 engines (MEASURED by the case before the mend); and on `x007-heavy-piston` the compression's number covered
+**Seen by VER-G, and by no check of text over text** (`ie3-pilot-numbers`): "77.1 mm derived" stood over the panel's border, on 37 of the 155 engines (MEASURED by the case before the mend); and on `x007-heavy-piston` the compression's number covered
 the gas's figure. The numbers stand inside the panel, the bore's under its line where it would hide the line's end; GAS is written on one line there. The case looks for all three, and each fails with its mend out.
 
 A row is parted by one rule, moved as little as parts it, and left to the bit when nothing in it meets. `ui.build.engine.text` looks at every shipped build's engine (155 different ones in 306 files) at five window sizes, at each tab, metric and

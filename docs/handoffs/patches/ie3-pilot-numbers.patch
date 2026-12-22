@@ -1,11 +1,11 @@
-From afaa44c8e8775843af1e5145f2abc9e6d9edc4a1 Mon Sep 17 00:00:00 2001
+From f47dc044bfeaf7786b3b08160bf51daf99a7758b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 18:08:05 +0000
 Subject: [PATCH] engine: the pilot: the handles' numbers stay inside the
  panel, and none hides the gas's figure
 
 The reviewer saw both in pictures; no check of text over text could, as one text was covered and the other crossed an edge.
-- "77.1 mm derived", wider than the room beside the cylinder, stood over the panel's border: on 38 of the shipped builds'
+- "77.1 mm derived", wider than the room beside the cylinder, stood over the panel's border: on 37 of the shipped builds'
   engines. The numbers stand inside the panel now, and the bore's goes under its line where it would hide the line's end.
 - Over a small head (x007-heavy-piston) the compression's number covered the gas's figure. GAS is written on one line above it.
 
