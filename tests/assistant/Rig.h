@@ -133,6 +133,7 @@ namespace tee::test
         std::atomic<bool> othersBusy{false};    // the app's own heavy work (the ribbon's curve, the bake), as a test sets it
         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
         std::function<void(const char*)> fault; // Host::fault: a case makes it throw at a named point inside a job
+        std::function<void(double)> jobGiven;   // Host::jobGiven, on the caller's thread: set before the call
 
         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
         // `engine`: the start key (a test's fake); empty, no engine.
@@ -175,6 +176,10 @@ namespace tee::test
                       [this](const char* where) {
                           if (fault)
                               fault(where);
+                      },
+                      [this](double seconds) {
+                          if (jobGiven)
+                              jobGiven(seconds);
                       }};
             tools = std::make_unique<Tools>(host);
             for (int i = 0; i < 6; ++i)

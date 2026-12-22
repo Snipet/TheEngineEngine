@@ -481,8 +481,11 @@ namespace tee::assistant
 
     Result Tools::job(Inbox::Job j, const std::atomic<bool>* cancel, double seconds)
     {
+        const double given = seconds >= 0.0 ? seconds : host_.limits.jobSeconds;
+        if (host_.jobGiven)
+            host_.jobGiven(given);
         Ticket t = host_.inbox.post(std::move(j));
-        return fromReply(t.wait(seconds >= 0.0 ? seconds : host_.limits.jobSeconds, cancel));
+        return fromReply(t.wait(given, cancel));
     }
 
     // ---- reading -----------------------------------------------------------------------------------------------------
