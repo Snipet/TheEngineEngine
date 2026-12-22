@@ -3,23 +3,26 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:58 UTC)
+## State (22 Dec, 12:17 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | **Refiled** on the reviewer's survivors: more cases, no code. Its first filing: the whole tier 764 of 764 |
 | `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00), and what the hand has not moved left untouched | **Refiled** on the reviewer's survivors. Its last filing: the whole tier 768 of 768 |
-| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | **Refiled**: a valve only just over the bore. All three as last filed: the whole tier 769 of 769. **All three as refiled: no warning in the view tests' build, lint ok (637 sources), 225 of 225 view cases, no golden moved; the whole tier and the nightly cases are running** |
-| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 7afa67c2): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The application itself: run, below. **To be refiled** on the three patches above and on IE-1's two to come (F6; `onHandle`, by which a press on a handle opens no card). Its whole tier and nightly cases then |
+| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | **Refiled**: a valve only just over the bore. All three as last filed: the whole tier 769 of 769. **All three as refiled: no warning in the view tests' build, lint ok (637 sources), 225 of 225 view cases, no golden moved. The whole tier: 772 of 772; the nightly cases below pass** |
+| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**: on the refiled three, IE-1's six and IE-2's two; the reviewer's three reads answered. No warning in the view tests' build, lint ok (649 sources), **248 of 248 view cases**, no existing golden moved; the application run again. **Its whole tier and nightly cases are running: no count yet** |
+
+**The pilot's order** (`git am`, on `3a4db99`): my three above; `ie1-fielddoc-gesture`, `ie1-before-curve`, `ie1-handle-keys`, `ie1-undo-in-gesture`, `ie1-f6`, `ie1-shift-in-a-drag`, `ie1-card-on-handle`; `ie2-handle`,
+`ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order.
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
 | | pinned | today | all three | the pilot |
 |---|---|---|---|---|
-| `ui.build.reverse` (the stage over the real Spec, handles dragged) | passes | passes | to run | to run |
-| `shell.workspace.valves` (the application opens VALVES) | passes | passes | to run | to run |
-| `shell.workspace.engine` (ENGINE reads VALVES' model) | passes | passes | to run | to run |
-| `ui.frame.pictures` (pictures; checks nothing) | runs | runs | to run | to run |
+| `ui.build.reverse` (the stage over the real Spec, handles dragged) | passes | passes | passes | running |
+| `shell.workspace.valves` (the application opens VALVES) | passes | passes | passes | running |
+| `shell.workspace.engine` (ENGINE reads VALVES' model) | passes | passes | passes | running |
+| `ui.frame.pictures` (pictures; checks nothing) | runs | runs | runs | running |
 
 No nightly case covers the flow bench by name; `valves.benchcap`, in the default tier, does.
 
@@ -29,7 +32,7 @@ The filed patches' sha256 (a refiled one changes its line here):
 1ef239903c74b6dc78a3f4ba055f0b0e853aefd2245646cd095ca37be5101695  iec-valves-handles-pinned.patch   (refiled 11:58 UTC; it replaces fe99bf21)
 a8d34771db7fdada86b8a7c978fcbfa0b6657f80daf9077b859e18e73bd5153c  iec-valves-today.patch   (refiled 11:58 UTC; it replaces 94e601b7)
 40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc  iec-valves-bench-cap.patch   (refiled 11:58 UTC; it replaces 43033276)
-3f9049d48ad6832007040272a02e567c167228b3444f02d768444eae65b3c20f  iec-valves-pilot.patch   (refiled 11:44 UTC with one more case; it replaces 705136ae)
+1374a59ad999022423162de5efe7a17596b21db740f06d23aa1347c622a7ebe3  iec-valves-pilot.patch   (refiled 12:17 UTC; it replaces 3f9049d4)
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -199,8 +202,8 @@ some 16 px from its middle, where today's takes 11 from the middle; so the press
 | `.limits` | Both ends said, the ramps kept; the 1 mm duration's end said when it comes first; the piston said in amber and passed |
 | `.stage`, `.ghost`, `.a11y`, `.rest`, `.look` | The stage changing in a drag; the old lobe; eight sliders; no frame at rest; the pictures, no text over text |
 
-Sixteen breaks of `ValvesWorkspace.cpp`, each failing its case: the stops, the lift's step, a held mark kept shown, the ghost, the doubt (its words and its threshold), the ramp written, the
-scale held, the selection, the focus let go, stage B as a cam, a free valve's two ends, the redraw, the number hidden while held, Delete's second duration, the scale kept through the wheel. Two of them got through at first
+Twenty-two breaks of `ValvesWorkspace.cpp`, each failing its case: the stops, the lift's step, a held mark kept shown, the ghost, the doubt (its words and its threshold), the ramp written, the
+scale held, the selection, the focus let go, stage B as a cam, a free valve's two ends, the redraw, the number hidden while held, Delete's second duration, the scale kept through the wheel; and `onHandle`, the handles first in Tab's order, the part selected as Tab comes in, and the three of a change of stage. Two of them got through at first
 (the lift's step, the redraw) until the cases were sharpened.
 
 ### The application itself, a drag with the engine running
@@ -223,17 +226,31 @@ On the shared handle a seat mark takes a press up to 15 px either side of its mi
 when the parked overlap at the seat is under some 37 degrees. That is common: on `first.json` they stand 12 px apart there (read off the picture). **The nearer mark wins**, held by `valves.handles.reach` on both
 stages at 8 px. Exactly one on the other, the intake's opening wins; Tab reaches the exhaust's closing all the same.
 
+### The reviewer's three reads (the lead's word, 12:08)
+
+1. **The reach.** Today's figures stay today's: 10 px takes, 12 does not, above and to either side. The pilot's are its own, in the same case: 14 takes, 19 does not. One direction is left out for the pilot, straight up from a ring,
+   because its number stands there and a press on it is the handle's too.
+2. **The order in `pointerMove`.** On today's stage the board is told last again, as it was; first only on the pilot, whose handles learn there where the pointer is.
+3. **A drag held through a change of stage.** Its amber words, its overlap and its lobe separation are now of the lobe in the hand and the other cam on that stage; the simulator's own overlap is used only for the stage it runs.
+   `valves.edit.stage`, broken three ways. The figures over the plot still say the engine's stage, as they should.
+
+### For whoever changes the drag's arithmetic
+
+- `valves.lab` is drawn after a drag, so it holds the drag's last digits. The degrees go through the pixels the marks are drawn at (`angleAt(X(mark) + travel) - mark`); worked straight from the travel they differ in the seventh figure and the golden moves.
+- An axis the hand has not moved must come out as the value itself, not as the value worked out again: the build drops a field's source on any difference. `valves.handles.axis` holds it.
+
 ### Found on the way
 
 1. **The shared handle did not write the release**: let go at a place no move reported, the mark stayed where the last move was. IE-2 has mended it (`ie2-handle-2.patch`), and `valves.handles.release` passes on the pilot unchanged.
 2. **The keyboard alone cannot reach any stage in the frame** (measured on the pilot: 200 Tabs and 200 Shift-Tabs from the start, none on a handle). The frame's Tab begins in the inspector and goes round its own
-   stops. After any press on the stage, Tab goes to the handles. This is the frame's (IE-1's), and older than the pilot: I read it as true of today's stages too. **Ruled (the lead): F6 goes between the inspector and
-   the stage**, in IE-1's next patch; my keyboard case takes that way once it is filed, and this patch will then need that one beneath it.
-3. **The frame's card covers the stage under a drag** (seen in the application at 1100 x 700). A press on a part opens the frame's small card of its fields; a press on a handle selects its part, so it opens too. On the smallest window it
-   lay over the other lobe with its marks, and over half of the handle's own words. Today's VALVES opens it as well (read: `AppFrame.cpp:2228`, `PartCard::afterPress`), but there it hides no numbers. The handle now says and types what the
-   card does. I would have a press on a handle open no card; that wants one question from the frame to its workspace (IE-1's file), and ENGINE's cylinder will want the same.
+   stops. After any press on the stage, Tab goes to the handles. This is the frame's (IE-1's), and older than the pilot: I read it as true of today's stages too. **Mended by IE-1 (F6)**: my keyboard case now goes that way, with no pointer: F6, Tab, and the
+   intake's peak has the keys. The handles come before the small stage's buttons in Tab's order.
+3. **The frame's card covered the stage under a drag** (seen in the application at 1100 x 700, over the other lobe and half of the handle's words). **Ruled and mended**: the frame asks the workspace (`onHandle`, IE-1's), and
+   a press on a handle opens no card and closes one that is open; the part is still selected. `valves.edit.card`, and seen gone in the same picture of the application. A press on the lobe itself still opens it.
 4. **Two faults of my own, mended**: the part under the pointer was not lit on the first move (a case caught it); the words over a drag said the overlap at the seat (72 degrees) where the editor's
    head says it as it runs (112; seen in the picture).
+5. **Shift+Tab leaves the stage in the frame** (measured: from BENCH it goes to the frame's own bars and not back to the handles). `Board::key` asks its own items first for Shift+Tab and the inner panel first for Tab (`Board.cpp`, read). The stage answers rightly when it is
+   asked. IE-1's to weigh; older than the pilot.
 
 Outside my paths: IE-2's own line in `ui/CMakeLists.txt`, and `--pilot`'s help text (`app/Options.cpp:364`, the lead's word), which will name VALVES beside GARAGE. No
 test holds that text (searched).
