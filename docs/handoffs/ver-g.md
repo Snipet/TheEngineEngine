@@ -248,7 +248,9 @@ Where they are drawn (READ): T1 `EngineWorkspace.cpp:833`, `:849`; T2 `ValvesMod
 T11 `ScopeWorkspace.cpp:201`, `:209`; T12 `EngineWorkspace.cpp:918`; T13 `ValvesWorkspace.cpp:945`.
 
 **The probe itself:** `patches/verg-text-over.patch`, sha256 `11ea0e28...`, tests only, NOT TO LAND AS IT IS (it prints and fails nothing). Its rule for a word, a cover and an ink is in the head of `VgText.h`. The 306 builds took 6.5 to 8 minutes as three processes on this 4-core
-machine with other work beside them, 11.5 as two; most of that is the engines' own time (READ).
+machine with other work beside them, 11.5 as two with the pilots (MEASURED).
+
+**T1 is older than today (MEASURED):** on `8ea7ca74`, `main` as it was this morning, the same row on all 306 builds, the same 2.95 px. `ie3-derived-redline` did not bring it.
 
 **The pilots** add no row and cure none; T12 is wider with ENGINE's.
 
