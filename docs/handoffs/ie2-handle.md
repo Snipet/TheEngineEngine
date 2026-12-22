@@ -2,17 +2,40 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 11:25 UTC)
+## State (22 Dec, 11:30 UTC)
 
-`patches/ie2-handle.patch` is filed: on `4d4dce2d`, over `patches/ie1-fielddoc-gesture.patch`. Not pushed as code.
+Not pushed as code. Three patches, applied in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
 
-- **Built** on Linux with clang: no warning; lint ok.
-- **The whole default tier: 771 of 771** at `f789f6c1` with a stand-in for IE-1's part. With IE-1's real patch: the handle's eleven cases and the
-  inspector's pass; the whole tier is running again, and its count goes here.
-- **No golden moves.** Nothing uses the handle yet, and the inspector's typing, now shared, passes its own tests unchanged.
-- **Not run:** macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
+| Patch (`patches/`) | What | sha256 |
+|---|---|---|
+| `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
+| `ie2-handle-2.patch` | The gesture opens at the press; what IE-C and IE-3 asked for | `88ef4ad587cef3965c6bbf47608127fe1bb720f5ca0abf30d586ed19026a7f02` |
+| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too; can be left out | `367f5326e876557fd96225b36b60a5f317f85de607fb693f1ecf134b373a4ea3` |
+
+- **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
+- **All three, on IE-1's mended patch:** the fifteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
+- **Nightly cases that cover this** (rows, typing, the page around them), run after the tier: `ui.build.inspect.pictures`, `ui.build.rows.pictures`,
+  `ui.build.rows.focus.pictures`, `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`. No result yet.
+- **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
   handle, Escape).
 - The pictures of `handle.picture` go to `out/ui/handles.png`; look at them, they are no golden.
+
+## The second patch
+
+Everything is additive: a stage written against the first builds unchanged.
+
+- **The gesture opens at the press** (the lead's ruling, 11:16), so a Shift pressed before the first move is already the drag's. A press that never
+  moves closes it empty, before the typing opens: no undo step, and the redo steps stay. `held()` still begins at the third pixel.
+- **A fault of the first patch, mended:** press, then Shift, then move made the value jump, because the travel up to the first move was not geared.
+- **Escape between the press and the first move** lets go: nothing opens on the release.
+- **`busy()`:** `held()`, else the handle whose wheel or arrow burst is still open. Keep the scale while it is not -1.
+- **`doubted(handle)`:** the doubt as it is said now, for a test.
+- **`HandleDef::pairRefused` and `setPair`:** a typed pair judged together, before anything is written, and written at once. With `pairRefused` this
+  also ends the moment in which the simulator could see half of a refused pair.
+- **`HandlePlace::fixed`:** the dimension and number are drawn and nothing takes them: no press, wheel, Tab or key. A screen reader gets text.
+
+**The rows** (`ie2-rows-press.patch`): the press on a number opens the gesture, the release closes it before the typing. Left as it was: Shift
+pressed in mid-scrub makes a row's value jump, because a row gears the whole travel and not what follows.
 
 ## In short
 
@@ -103,13 +126,19 @@ Each is a choice a person could want the other way.
 - Delete gives the default, or the simulator's own size where there is one.
 - The words while you drag stand beside the handle, over the drawing.
 - A size the simulator works out is written dim, with the word "derived".
+- The cams' lift moves in steps of 0.1 mm, and 0.01 mm with Shift, not the 1 mm other lengths use: a cam card quotes lift in tenths. (IE-C)
+- Keyboard alone: F6 between the panel and the drawing. (IE-1)
+- Shift held in a drag is the fine step, and does not dip the clutch. (IE-1, the lead's ruling)
+- The head from below is drawn evenly spaced; the simulator knows sizes, not places. (IE-H)
+- The head seen from below gets a fourth tab beside Bench, Phasers and Springs on the small stage, and on the large one the space above a
+  shorter flow bench. (IE-C; a plan, not built)
 
 ## Left out of the first build
 
 - The ring on a part the assistant has changed: the document does not say who wrote a value.
-- A screen reader's "press" opens the typing without moving the keyboard to it (the inspector's rows do the same). It needs the
+- A screen reader's "press" opens the typing without moving the keyboard to it (the inspector's rows do the same). The cure is in `Board` (`ui/kit/gui/GuiPanel.cpp`, `a11yAction`): it needs the
   board to give the focus; nothing on the desktop calls it yet.
-- "86 x 900": the pair is judged with both values in place, so the simulator may see the first for a moment before both are taken back.
+- "86 x 900", without `pairRefused`: the pair is judged with both values in place, so the simulator may see the first for a moment before both are taken back.
 - Numbers along a vertical line, and dashed ghosts: FunkGui's M-15 and M-16.
 
 ## Each behaviour broken once (line in the unbroken file, and the test that fails)
@@ -138,6 +167,29 @@ Each is a choice a person could want the other way.
 | Typing does not begin all selected | `ValueEdit.cpp` 164 | `handle.type` 192, `handle.keys` 246 |
 | A typed value out of range is taken | `ValueEdit.cpp` 146 | `handle.type` 216 |
 
+### The second and third patches
+
+| Broken | Line | Fails at (`HandleTests.inc`; the rows in `InspectTests.inc`) |
+|---|---|---|
+| The gesture opens at the first move | `Handles.cpp` 396 | `handle.drag` 106, `handle.press` 163, `handle.escape` 318 |
+| Typing opens before the gesture ends | `Handles.cpp` 465 | `handle.press` 165, `handle.pair` 236, `handle.type` 357 |
+| A Shift before the first move does not gear all the travel | `Handles.cpp` 417 | `handle.press` 182 |
+| Escape before the 1st move ignored | `Handles.cpp` 709 | `handle.press` 170 |
+| A handle hidden while pressed leaves its gesture open | `Handles.cpp` 550 | `handle.press` 191 |
+| `busy()` forgets the burst | `Handles.cpp` 237 | `handle.busy` 208 |
+| Pair judged by the lone stops | `Handles.cpp` 630 | `handle.pair` 252 |
+| Pair written one by one | `Handles.cpp` 639 | `handle.pair` 252 |
+| Fixed number takes the press | `Handles.cpp` 327 | `handle.fixed` 281 |
+| Fixed grip there | `Handles.cpp` 272 | `handle.fixed` 280 |
+| Tab stops on a fixed one | `Handles.cpp` 688 | `handle.fixed` 288 |
+| Fixed read as a slider | `Handles.cpp` 1015 | `handle.fixed` 291 |
+| Reader steps a fixed one | `Handles.cpp` 1044 | `handle.fixed` 293 |
+| Fixed keeps the keys | `Handles.cpp` 661 | `handle.fixed` 302 |
+| Fixed keeps its burst | `Handles.cpp` 555 | `handle.fixed` 302 |
+| Rows: gesture not at the press | `FieldInspector.cpp` 1110 | `inspect.scrub` 135 |
+| Rows: never closed at release | `FieldInspector.cpp` 1146 | `inspect.scrub` 135 |
+| `doubted()` empty | `Handles.cpp` 255 | `handle.busy` 212 |
+
 ## The headers
 
 `ui/kit/handles/Handles.h`:
@@ -161,7 +213,8 @@ Each is a choice a person could want the other way.
 //                    undo steps, Escape, Delete, the number and dimension line, words while it moves, accessibility.
 //
 // THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
-// moves the part. It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
+// moves the part. Its gesture opens at the press (so that a Shift pressed before the first move is already the drag's, not
+// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
 // ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
 // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
 // over a grip or its number steps it; a burst is one undo step until it rests half a second.
@@ -244,6 +297,12 @@ namespace tee::ui
         std::string name;                                 // "Bore": said while it moves, and to a screen reader
         HandleValue x, y;                                 // along the screen's x and y; one may be left empty
         std::optional<HandleValue> pair;                  // the second number of "86 x 86"; empty: y, when both are there
+        // For a typed pair whose limits hang on both numbers (a listed engine's bore over stroke), both optional. pairRefused:
+        // "" when the two may stand together, else why not; it is asked before anything is written and takes the place of the
+        // two values' own `stops` (their ranges and rules still hold). setPair: writes both at once, inside the set's gesture;
+        // empty: the two `set`s in turn.
+        std::function<std::string(double si, double pairSi)> pairRefused;
+        std::function<void(double si, double pairSi)> setPair;
         GripShape grip = GripShape::bar;
         // Another way to read the pointer, for a round or a geared drag (a crank pin about its circle; compression by the
         // clearance): the value (SI) for the pointer now, from the value and the pointer when it was taken. It drives x (y when
@@ -262,6 +321,8 @@ namespace tee::ui
         funkgui::Point grip{};
         double xPerPx = 0.0, yPerPx = 0.0;                // SI a px
         bool shown = true;
+        bool fixed = false;                               // its dimension and number are drawn and nothing takes it: no grip, no
+                                                          // press, no key, no Tab; read aloud as text
         bool lit = false;                                 // drawn in the accent though not touched (a selected part's)
         // The number's place (its box's centre); its box is as wide as its text. No number: numberShown false.
         funkgui::Point number{};
@@ -290,6 +351,8 @@ namespace tee::ui
         // ---- what a view draws by ------------------------------------------------------------------------------------------
         int held() const noexcept;                        // the handle a drag holds, -1: none. While there is one the view keeps
                                                           // its scale, whatever the values say
+        int busy() const noexcept;                        // held(), else the handle a burst of the wheel or the arrows is open on
+                                                          // (until its half second of rest), -1: none
         double before(int handle, bool y = false) const;  // the value (the size in use) when the drag began: the ghost's; NaN
                                                           // when it is not held
         int hot() const noexcept;                         // held, else under the pointer, else focused by the keyboard; -1
@@ -299,6 +362,7 @@ namespace tee::ui
         bool typing() const noexcept;
         const std::string& typed() const noexcept;
         std::string said() const;                         // the refusal or limit as it is said now, "" none
+        std::string doubted(int handle) const;            // its doubt as it is said now, "" none
         std::string numberText(int handle) const;         // "86.0 mm"; "33.0 mm" with derivedNow() when it is the simulator's
         bool derivedNow(int handle, bool y = false) const;
         funkgui::Rect gripRect(int handle) const;
@@ -345,6 +409,7 @@ namespace tee::ui
         const HandleValue& value(int handle, bool y) const;
         bool has(int handle, bool y) const;
         bool shownNow(int handle) const;
+        bool takes(int handle) const;                     // shown, and not fixed
         int at(funkgui::Point p, bool& onNumber) const;
         double inUse(int handle, bool y) const;           // the stored value, or the derived one while it is 0
         // `to` kept off the stops and on the document's rule; false: nothing to write (said why).
