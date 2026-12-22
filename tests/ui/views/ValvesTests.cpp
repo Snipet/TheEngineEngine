@@ -745,3 +745,57 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // Valves that never float (the simulator says 0: no spring stated, or air springs): "never" and why, and no margin and
+    // nothing amber, on an engine that turns; no text over text on either stage.
+    VIEW_TEST(testValvesNeverFloat, "valves.neverfloat")
+    {
+        const auto amber = [](funkgui::HeadlessHost& host) {
+            const funkgui::Col c = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning;
+            const uint32_t ink = static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+            int n = 0;
+            for (const funkgui::Prim& g : TEE_DRAW(host).prims)
+                n += static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == ink;
+            return n;
+        };
+        for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
+            for (const bool air : { false, true })
+            {
+                StageRig rig(tee::ui::makeValvesWorkspace, size, 1.0f);
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.title == "Springs" && it.visible && it.bounds.w > 0.0f)
+                    {
+                        rig.host->press(it.bounds.centreX(), it.bounds.centreY());
+                        rig.host->release();
+                        break;
+                    }
+                const auto set = [&](const char* path, double v) { rig.demo.doc.set(rig.demo.doc.find(path), v); };
+                const auto say = [&](const char* name, double v) {
+                    rig.demo.engine.set(name, v);
+                    rig.demo.ctx.live.reset();
+                    rig.host->tick(5);
+                    return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
+                };
+                const std::string at = std::string(size == FrameSize::smallest ? "small" : "large") + (air ? ", air springs" : ", no spring");
+                set("valve.inCentre", 125.0);   // room over the piston: nothing else is amber
+                const int calm = amber(*rig.host);
+                set(air ? "valve.train" : "valve.springRate", air ? 4.0 : 0.0);
+                const auto never = say("valve.floatSpeed", 0.0);
+                CHECK_MSG(amber(*rig.host) == calm, at + ": " + std::to_string(amber(*rig.host) - calm) + " letters more in amber");
+                const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
+                CHECK_MSG(why.empty(), at + ": " + why);
+                // it says so, and why: other words for the other reason, none of them a number that moves with the engine
+                set(air ? "valve.train" : "valve.springRate", air ? 0.0 : 52500.0);
+                CHECK_MSG(say("valve.floatSpeed", 0.0) != never, at + ": the reason is not said");
+                set(air ? "valve.train" : "valve.springRate", air ? 4.0 : 0.0);
+                // floating all the same, if the simulator says so: said, in amber
+                say("valve.floating", 1.0);
+                CHECK_MSG(funkgui::fingerprint(TEE_DRAW(*rig.host)).text != never, at + ": floating, and still \"never\"");
+                say("valve.floating", 0.0);
+                picture(size == FrameSize::smallest ? "valves.neverfloat.small" : "valves.neverfloat.large", *rig.host);
+            }
+        return 0;
+    }
+}

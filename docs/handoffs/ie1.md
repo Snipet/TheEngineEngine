@@ -108,7 +108,7 @@ end.of(*watch);
 
 ## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, not landed
 
-`ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. Its whole dev tier is running.
+`ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. **Whole dev tier 845 of 845**, 1014 s (Linux; `f51aeaf`, exactly as filed; no warning; lint ok). Not run: the application's tree, the nightly cases.
 
 | Case | Fails when (each broken once) |
 |---|---|

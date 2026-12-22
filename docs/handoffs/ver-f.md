@@ -23,7 +23,13 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-air-two-strokes.patch` (`b87befa0…`) | **GO** |
 | `iex-engine-named.patch` (as refiled, `30077127…`) | **GO** |
 | `m3-names-rest.patch` (`ac4f00ba…`) | **GO** |
-| `m3-review-held.patch` (`39a7dfc9…`, two commits) | **GO** for these two; its author is adding a third, not read |
+| `m3-review-held.patch` (refiled `2ee794d8…`, three commits) | **GO** |
+| `m3-edits-hold.patch` (`f1b22ca9…`) | **GO** (section 20) |
+| `m3-entries-90s.patch` | first filing (`0a4dbad3…`): **NO-GO**, red on CI's CMake. As refiled, `eee7b943…`: **GO** |
+| `iex-scope-events.patch` (`6ca5ac7a…`) | **GO**, with S1's change as its author asks |
+| `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
+| `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **No verdict yet:** read and broken; the whole tier and the window tests on the two together are running |
+| `m3-testing-doc.patch` (`2fcc662d…`) | **No verdict yet:** waits for the two above, which it describes |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -348,3 +354,68 @@ No finding left.
 - **Not run: Windows and macOS.** What the names mend shows on Windows alone, and the menu's cases have never run on either. Read them from CI on the push.
 - `m3-review-held` will get a third commit (its author, 15:11). This GO is for the two commits I ran.
 - **Colour:** neither says anything by colour.
+
+## 20. `shell.window.edits` under load: two controls, and `m3-edits-hold.patch`: GO
+
+The lead's question, from section 15's failure: the load, or the patches? `shell.window.edits` run by turns from two builds, at a lower priority beside a whole tier, as in the run that failed.
+
+| Control | The tip, without the five patches | With them |
+|---|---|---|
+| First, the script as it was | failed, passed, failed | failed, failed (a third run passed, but the tier ended during it) |
+| Second, both with `m3-edits-hold` | **5 of 5 passed** | **5 of 5 passed** |
+
+- In the second every run made all its 46 checks. The engine stopped within 0.07 to 0.70 s, 4 allowed, at 2.2 to 8.0 frames a second. **So the five patches are clear.** Runs 5 and 6 crossed the seconds between two tiers.
+- **Why it failed (READ):** the driver does not count the frame that sees the key go down, and counts at most 0.25 s of the one that sees it come up. On slow frames the script's 1.4 s was less than the driver's one second, or no time at all.
+- **I had two things wrong on the way.** I first gave the script's lateness as the only cause. And I told the lead to await the stop before letting the key go: that can never pass, since the driver stops the engine at the release. M3's
+  cure is neither: four prints in the hold, each of which makes the next line wait for a new frame.
+
+## 21. `m3-review-held.patch`'s third commit, and `m3-entries-90s.patch`: GO
+
+- **`dropEvents` (`2ee794d8…`):** the first two commits are those of section 19. `app/Main.cpp` is compiled by the application's tree alone. Built there with no warning; window tests on the idle machine, nightly ones too, 25 of 25.
+
+| My break | Fails (`WindowStateTest.cpp`) |
+|---|---|
+| A drop completed before its files | `:434` |
+| Only the first event on the window | `:438` |
+
+- **`m3-entries-90s`, first filing: NO-GO.** HIGH, MEASURED: `tests/shell/EntriesOnce.cmake` used `if(IN_LIST)` in a `-P` script with no policy set. CMake 3.31.10 refuses it. CI's Linux job runs **3.31.6** (its log; macOS 4.5.1), so two
+  tests would have been red there at every push, and green on this container's 4.1.3. Refiled with `cmake_minimum_required(VERSION 3.30)`: the same answers on 3.31.10 and 4.1.3.
+- A check of coverage has to fail when coverage is lost, so I broke that most, on both versions:
+
+| My break | Says |
+|---|---|
+| An entry left out: Undo's; the nightly one's | `in no entry` (each) |
+| A group's tag no longer left out of the rest | `again in` |
+| The shard's number worked out wrongly; a shard too few | cases lost, and cases twice; 16 lost |
+| The order not declared | `a shard of a shuffled list` |
+| More shards than cases; a misspelt tag | `has no case` |
+
+- It lists 56 cases of the application's program in 25 entries and 83 of the assistant's in 5. One case is outside it, being hidden: `[.][cost]`, GARAGE's.
+- Its longest entries here, beside my own builds: `assistant.sim.4` 77 s, `shell.app.cases.3` 65 s, `.2` 63 s. LOW: on a slower runner those two come near the 90 s.
+
+## 22. `iex-scope-events.patch`: GO
+
+- **Taken:** sha256 `6ca5ac7a…`. The dev tree compiles it. It changes nothing drawn today: no golden moves.
+
+| My break in `events()` | Fails |
+|---|---|
+| The shortest stretch taken; a stretch cut at the cycle's end; the closing a degree early | `ScopeTests.cpp:226`, `:227`; `:226`; both |
+| Off the seat only above a tenth of the lift | a SCOPE golden |
+
+- **Colour:** it says nothing by colour.
+
+## 23. The exhaust pilot's last three: GO
+
+- **Found in the stack (MEASURED):** with `iex-engine-named` and the pilot both in, `ui.exhaust.scale.goldens` failed on `exhaust.scale.v16` alone: the title is "V16", the golden had "16 cylinders". Each patch is green without the other.
+  `iex-pilot-names` makes that golden again: it is the fingerprint I measured, and I looked at the picture. With it the exhaust, SCOPE, gesture and frame cases are 99 of 99.
+- `iex-pilot-gesture` needs `ie1-gesture-closed`, on the branch since.
+
+| My break | Fails (`ExhaustScaleTests.cpp`) |
+|---|---|
+| The scale's inches to one place | none on `-third`; `:487` with `-names` |
+| The scale said half as big; "mm" whatever the unit | all ten goldens; `:483` |
+| A click, or a hover, that opens a gesture and leaves it | `:161` (each) |
+
+- **Nightly** on the stack of sections 21 to 23, 9 of 9: `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`, `ui.build.reverse`, `shell.workspace.scope` and `.exhaust`,
+  `shell.app.cases.nightly`, `shell.app.pilot.bake`.
+- **Colour:** none of the three says anything by colour.
