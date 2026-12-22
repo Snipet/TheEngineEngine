@@ -287,7 +287,21 @@ No drive reaches state 0. The two-stroke bench does not hold its speed in either
   - So the miss is the controller's step response to a 6 % change of the engine, not a defect of this item. The
     base's −42 to −58 % on the same engines was the remake's. I state the prediction as missed, and do not widen it.
   - Whether the idle loop should take a sudden 6 % without an 8 % undershoot is the ECU's question, its damping
-    (my 7.0 idle loop page of November), not this item's. I name it for the lead.
+    (my 7.0 idle loop page of November), not this item's.
+  - **Ruled by the lead (12:12): its own item for a later window,** not added to this patch. The traces (patch,
+    single bore +3 % at 4.5 s, rpm every 0.1 s), to start it from:
+    - V12: 897 → 918, 961, 970 (+8.8 %), 952, 917, 886, 859, 839, 827 (−7.8 %), 836, 855, 880, 905, 921, then 901.
+    - Economy four: 760 → 779, 797 (+5.8 %), 784, 745, 737, 729, 717 (−6.7 %), then ±20 rpm about 750.
+    - Flat six: 846 → 869, 900 (+7.6 %), 887, 876, 850, 824, 802 (−5.6 %), 814, then about 849.
+    - Three-cylinder turbo: its null alone swings −8.0 %; the step adds 2.1 points.
+    - The renders and scenarios are in my scratch (`vd/ten`); I will hand them over with the item.
+- **Which figure the owner meets.** In a hand's drag the size arrives smoothed at the dials' rate, so what a user
+  hears is the drag's figure, not the single step's:
+  - **a drag** (the ten-second bore drag at idle below): lowest −2.5 %, highest +3.8 %, back within about 2 s;
+  - **a single step** of +3 % bore written at once (a typed value, or the assistant's one write): up to −7.8 % /
+    +8.8 % on the V12, back within 1.2 s, as tabled above.
+
+  Quote each for its own case.
 - **The energy account over a drag: NOT measured. An estimate, labelled as one.**
   - There is no telemetry of it. The work the glide leaves unbooked is the gas's p dV over the geometry's own
     change of volume.
