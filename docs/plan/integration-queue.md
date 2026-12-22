@@ -3093,6 +3093,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 09:59 UTC (the lead, by `date -u`). THE OWNER HAS DECIDED: item 17's pair may shift the shipped figures. It is
+prepared now, as patches, for the NEXT simulator window; nothing of it is pushed. The baked tip 8ea7ca74 is being
+judged (run 51027313604); everything stays frozen until then.**
+
+- **The question the lead put, and the answer (22 Dec about 09:58 UTC).** "May the exhaust-valve fix shift shipped
+  power figures by up to about 3% in the next simulator update?" The owner: "Allow the shift". What the owner
+  was shown, from G's table of 21 Dec (`item17-hold-impact.md`, 83 builds): typically 0.5 % of peak power and
+  0.1 % of peak torque; 17 builds over 1 %; the largest the 7.0 pushrod V8 (406 to 395 kW) and the 2.0 turbo four
+  (189 to 194 kW).
+- **What that allows, and its bound.** Item 17 (the exhaust valve's converged solve) with its pair: N1's exhaust
+  hold, G's counters (`g-hold-telemetry-029`), X's `x-060-rate`, and a bake of its own. **The allowance is "up to
+  about 3 %"**: G measures the 83 again on the stack as it will land (on the baked tip); a build that moves more
+  than 3 % in peak power or torque goes back to the owner by name before the window is called.
+- **Order of windows, as it stands:** (1) the tip now judged, then `main`; (2) the host window (assembled and
+  measured, the entries below); (3) the next simulator window: item 17's pair, and the cure for the engine
+  stalling under a drag of its geometry if it is ready (session V's finding; its owner is named when V's page is
+  filed). Each with `[soak]`.
+
 **22 Dec, 09:55 UTC (the lead, by `date -u`). THE BAKE IS PUSHED WITH `[soak]`: tip 8ea7ca74 (09:53). `sim/`, `host/`,
 `tools/` AND THE BAKED TABLES ARE FROZEN AGAIN until this tip is judged: three platforms and the long run, then
 `main` moves. `main` = 1dbaddde.**

@@ -58,6 +58,11 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 09:59 UTC: the owner allows the exhaust-valve fix to shift shipped figures ("Allow the shift", to "up to
+about 3%").** It goes into the next simulator window with its own re-bake, after the window now being judged and
+the host window. It is re-measured on all 83 shipped builds as it will land; a build that moves more than 3 % comes
+back to the owner by name first.
+
 **22 Dec 09:28 UTC: the simulator update is on the working branch (25 commits, one push by the integrator, on the
 owner's word); the stored tables are re-baked next, then it is judged on three platforms and the long run before
 `main` moves.** What it holds: valves and runners capped at the bore; the pipes' ends at the outside's pressure;
