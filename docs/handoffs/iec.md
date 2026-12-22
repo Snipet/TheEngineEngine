@@ -3,14 +3,14 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:44 UTC)
+## State (22 Dec, 11:58 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
-| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
-| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole default tier, with the pinned patch beneath it: 768 of 768.** |
-| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
-| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 7afa67c2): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The application itself: run, below. **The whole tier and the nightly cases: queued, no count yet** |
+| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | **Refiled** on the reviewer's survivors: more cases, no code. Its first filing: the whole tier 764 of 764 |
+| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00), and what the hand has not moved left untouched | **Refiled** on the reviewer's survivors. Its last filing: the whole tier 768 of 768 |
+| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | **Refiled**: a valve only just over the bore. All three as last filed: the whole tier 769 of 769. **All three as refiled: no warning in the view tests' build, lint ok (637 sources), 225 of 225 view cases, no golden moved; the whole tier and the nightly cases are running** |
+| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 7afa67c2): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The application itself: run, below. **To be refiled** on the three patches above and on IE-1's two to come (F6; `onHandle`, by which a press on a handle opens no card). Its whole tier and nightly cases then |
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -26,11 +26,34 @@ No nightly case covers the flow bench by name; `valves.benchcap`, in the default
 The filed patches' sha256 (a refiled one changes its line here):
 
 ```
-fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
-94e601b73fad61c8e43b93449149803b5309d684ddeed5d6ad7b050809faeb5c  iec-valves-today.patch   (refiled 11:17 UTC; it replaces c34fc528)
-4303327697141ef6f7d68c5a7d6a4664fbb3d3d4a158bc74ef34f42edf70c6b6  iec-valves-bench-cap.patch
+1ef239903c74b6dc78a3f4ba055f0b0e853aefd2245646cd095ca37be5101695  iec-valves-handles-pinned.patch   (refiled 11:58 UTC; it replaces fe99bf21)
+a8d34771db7fdada86b8a7c978fcbfa0b6657f80daf9077b859e18e73bd5153c  iec-valves-today.patch   (refiled 11:58 UTC; it replaces 94e601b7)
+40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc  iec-valves-bench-cap.patch   (refiled 11:58 UTC; it replaces 43033276)
 3f9049d48ad6832007040272a02e567c167228b3444f02d768444eae65b3c20f  iec-valves-pilot.patch   (refiled 11:44 UTC with one more case; it replaces 705136ae)
 ```
+
+## The reviewer's survivors, and what fails now (the lead's word, 11:52)
+
+Each was made again in my tree against the refiled patches. The line numbers in the older tables below are the first filings'.
+
+| Broken | Now fails |
+|---|---|
+| `moved_ = false` out of `take()`: a press after a drag writes | `valves.handles.press`, "a press after a drag wrote" (a drag, then a press whose hand shakes, on one stage) |
+| `closeGestures()` not ending the gesture | `valves.handles.closed`: the next edit joined the drag's step |
+| the same, the drag not let go of | `valves.handles.closed`: the hand still writes after the window took the pointer |
+| a two-stroke's port marks jumping to the hand | `valves.handles.ports`: all four, on the middle and 6 px off; press, travel, and back |
+| the bore's cap from 1.1 times the bore | `valves.benchcap`: 1.0001, 1.01, 1.05 and 1.3 times it |
+| the lift not dragged down | `valves.handles.moves`, now both ways |
+| a reach of 13.5 px (and of 9.5) | `valves.handles.reach`: 10 px takes, 12 does not, above and to either side |
+| Left and Right taken by the stage | `valves.handles.pedals`, all four arrows |
+
+**The fault it measured: a peak dragged straight across wrote the lift too**, a rounding away (0.0124 came back from the pixel as 0.012400000004768), and `Build::change` then drops the lift's noted source. Mended: a drag
+now writes the fields as they were when it began plus the hand's travel, so an axis the hand has not moved is written to the bit as it was, and the build returns before it touches the source (`Build.cpp:420`, read). A drag
+out and back gives back every bit. `valves.handles.axis` holds both, for either cam, either stage and free valves; it fails when the lift, or the centreline, goes by the pixel again. MemoryDoc can show it: the value differs or it does not.
+
+The first form of that mend moved a golden (`valves.lab`, drawn after a drag) by the drag's last digits. The degrees are now worked through the same pixels as before, and no golden moves.
+
+**Seen by the same reading, not mine:** on the real document a drag that goes out and comes back leaves an undo step (the lead has passed it to the host's sessions).
 
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
 
