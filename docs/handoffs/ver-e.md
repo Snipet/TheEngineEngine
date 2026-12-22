@@ -15,6 +15,12 @@
 | `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
 | `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
 | `ie2-burst-owner.patch` | `7408d238…` | **GO WITH** `ie2-scrub-back` (`de2a8c96…`); corrected 16:58 UTC from GO |
+| `ie1-frame-cases-2.patch` | `e75ca90b…` | **GO** |
+| `ie2-tab-case.patch` | `3852d017…` | **GO** |
+| `ie2-gesture-watch.patch` | `aaa445d8…` | **GO** |
+| `ie2-handle-inks.patch` | `0f2546c0…` | **GO** |
+| `ie2-shift-tab-in.patch` | `fba483db…` | **GO** |
+| `ie2-wheel-cases.patch` | `37abbf6f…` | **GO** |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -220,7 +226,7 @@ seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 14
 
 **GO WITH `ie2-scrub-back.patch` (`de2a8c96…`), not without it** (corrected 16:58 UTC; my verdict of 16:50 was GO, and said no fault was in the code).
 
-**The fault, MEDIUM, READ; found by IE-2 behind one of my gaps.** A row dragged a few pixels with Shift, and Shift let go of before the button: "back at the start" is then judged by the coarse
+**The fault, MEDIUM, READ at 16:58, MEASURED at 17:12 (below); found by IE-2 behind one of my gaps.** A row dragged a few pixels with Shift, and Shift let go of before the button: "back at the start" is then judged by the coarse
 half pixel, and the small change just made is thrown away with no word. I had named the line as untested and said the code was right in it, without following it through. This patch brings
 the fault; the four on the branch do not have it. A handle does not do it. Three breaks fail no test.
 
@@ -243,3 +249,41 @@ the fault; the four on the branch do not have it. A handle does not do it. Three
 **What it cures.** A drag out and back to the start left an undo step that changed nothing and dropped the redo steps (MEDIUM in section 1, for the handles and the rows): held on the real
 document by `build.dragback`, and seen to matter by a break. The cams' stage of today has drags of its own, which this does not touch.
 **Not run:** the patch without IE-1's four under it, except by IE-2; macOS, Windows, a real window.
+
+### The mend, `ie2-scrub-back` (17:12 UTC)
+
+**It cures the fault.** IE-2's new cases on the code without the mend: `inspect.scrub` fails (`InspectTests.inc` 214, 216, 217). With it: `inspect.scrub`, `inspect.owner`, `handle.owner` and
+`handle.release` pass, no warning. My own probe, a row where a pixel is one unit and a tenth with Shift, from 100.0:
+
+| The drag | Without the mend | With it |
+|---|---|---|
+| 3 px with Shift, the button let go first | 100.3, one step | the same |
+| 3 px with Shift, Shift let go first, or both with no move told between | **100.0, no step: the edit lost** | 100.3, one step |
+| Shift let go, pressed again, 2 px back; Shift let go before the button | **100.0, no step: lost** | 100.1, one step |
+| Shift let go, pressed again, all the way back | 100.0, no step | the same |
+| 10 px out and back without Shift; the same with Shift tapped on the way, the hand still | 100.0, no step | the same |
+| 10 px out, 4 px with Shift, then 10 px back without | 100.0, no step | 100.4, one step |
+
+The last line is what the condition promises: the small change stays (JUDGEMENT: right). **Not run by me on the mend:** the whole tier, the nightly cases, the application's tree.
+
+## 6. The frame's last gaps: `ie1-frame-cases-2` (verdict 17:12 UTC)
+
+**GO.** Tests only, one file. Applied on IE-1's four and all of IE-2's to `ie2-wheel-cases`, no conflict, no warning; every handle, inspector, frame and watch case passes.
+Each real gap of section 4 put back is caught now, all in `HandleKeysTests.cpp`: the handle asked off the stage; Tab dead in a wheel's half second; Shift+Tab from any pane; from a button of the frame (929);
+with the stage in a window of its own (940); the watch keeping a key's release (958). The keyboard's loss is still not caught, rightly: equivalent.
+**Not run by me:** the whole tier with it (IE-1: 845 of 845).
+
+## 7. IE-2's other five (verdicts 17:18 UTC; the nightly cases green at 17:27)
+
+**GO for each.** Only `ie2-shift-tab-in` changes the product (`ui/kit/gui/Items.h`, `Board`, `Handles`); the other four are tests only.
+
+- **Run**, the five in the page's order on everything up to `ie2-burst-owner`, without `ie2-scrub-back`: no warning, lint ok (653), no golden changed; the default tier 806 of 806, `host.timing` last and alone;
+  nightly 8 of 8 (those of section 4); the application's tree no warning, window and probe cases 17 of 17. No changed `.cpp` is compiled only there. **Not run:** macOS, Windows, a real window.
+- **The open MEDIUM of section 3 is cured, MEASURED on the real handle in the real frame:** Tab or Shift+Tab in mid-drag, then Escape: taken back (`handle.frame.tab`). With Tab let through again it
+  fails (`HandleFrameTests.cpp` 157), and so does `frame.tab.drag`.
+- **My breaks, 11: 10 caught.** Tab let through; both wheel gaps of section 3 (`InspectTests.inc` 532, 540); Shift+Tab entering at a handle that takes nothing (`HandleTests.inc` 487); the way of a Tab lost by the
+  board (480) or by a stage with an order of its own (490); a stop, a refusal, a doubt and the hatched edge in the wrong ink (548, 560, 533, 549).
+- **The one not caught, LOW, its line followed:** Shift+Tab round to a set that already has the keys. It acts only where the set is the board's one Tab stop, and the keys then stay on the handle they were on.
+
+**The mend's breaks** (`ie2-scrub-back`): the fault put back, and the fine rule dropped while Shift is held: caught (`InspectTests.inc` 214, 211); a press destroyed: caught (`HandleTests.inc` 431). "Has written" kept only at
+every other move: no test fails, LOW, followed: the code sets it at every move, and drags of several moves came back whole in my probe.
