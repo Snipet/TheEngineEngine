@@ -1,9 +1,9 @@
 # S1: a seat duration pulled out over the same 1 mm duration
 
-*22 Dec. An investigation: this page and ten patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
-Ten patches, in this order, all in [`patches/`](patches/): `s1-soft-ramp`, `s1-short-ramp`, `s1-valve-telemetry`,
+*22 Dec. An investigation: this page and eleven patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
+Eleven patches, in this order, all in [`patches/`](patches/): `s1-soft-ramp`, `s1-short-ramp`, `s1-valve-telemetry`,
 `s1-two-stage-float`, `s1-free-valve-stage`, `s1-scope-lift`, `s1-free-valve-twice`, `s1-float-by-lobe`, `s1-free-valve-float`,
-`s1-cases-more` (tests only).*
+`s1-cases-more` and `s1-cases-last` (tests only).*
 
 *Corrected the same day: the first version of section 4 gave the band's upper edge wrong (0.909 at 8.6 mm and a fatness of 0.5; the
 simulator makes up to 0.927), and section 3 called the cam made past that edge the nearest one. It is not.*
@@ -413,8 +413,11 @@ Every torque is the same to the printed figure on both trees. (At 6500 rpm the d
 - **The step in a cylinder's area. My first version said it was never larger than that leak. Wrong for an edit taken up while floating** (found by VER-S): a new table was judged shut
   before its bounce was made, and the cylinder landed in mid-bounce, 47 % of the peak area in one tick over my random edits (58 % at VER-S's worst). Now the table has its bounce when it is made: 3.0 %.
   Looking at every tick, and not only where a cylinder changes tables, showed a second and older one: a bounce under way took a new float speed at once, **59 %, today's code too**. The severity now
-  moves 0.0125 a tick at most: **5.5 % at the worst tick**.
-- **How long the take-up of an edit is:** 0.38 of a cycle at most in the lab's case, 0.67 the worst of 300 random rests (VER-S), two cycles the bound the cases hold. What bounds
+  moves 0.0125 a tick at most: **5.5 % at the worst tick** of my case. **That is my case's figure and not a bound:** over 366,000
+  ticks of random edits, speeds and stages VER-S read 59 % on patches 1 to 3, **52 % with the fourth alone**, and **7.8 % with the ten** (5.1 % where a cylinder changes tables). The fourth needs `s1-float-by-lobe`: with
+  small steps one lobe's rise and another's fall cancel in the sum, and the bounce is made again late and all at once. **The two land together.** The step is per tick of 16 samples, so the slew is
+  faster in time at a higher sample rate.
+- **How long the take-up of an edit is:** 0.38 of a cycle at most in the lab's case, 0.76 the worst of 300 random rests with the severity's small steps (VER-S; 0.67 before them), two cycles the bound the cases hold. What bounds
   it: a cylinder waits only while its own valve is open or bouncing, plus one control tick (16 samples) for each table to rebuild. An edit that comes before the
   last one has gone round waits for that first, so two cycles is the bound the cases hold.
 - `floatSpeed` and `floatSpeedEx` are of the lobe in use (cylinder 1's). So the figure on the page changes with the stage.
@@ -488,6 +491,11 @@ out; a valve set free while the engine runs, with two stages; each valve's own m
 counted to 1. Eleven such breaks were made again here: each fails now. **Two pass still, and are harmless:** the severity not reset by a build (the build makes the bounce itself now), and a coarser look-up of the
 bounce's lift (within 0.05 %).
 
+**And `s1-cases-last.patch`, tests only, the eleventh:** VER-S's four last breaks, each failing now: a free valve spared only on pushrods; a cam that states a free valve's own numbers taken for no change; the bounce's
+lift on stage B by A's lobe; the second exhaust event added to the main one in the Scope. `valvetrain.` with it: 35 of 35. The whole tier was not run again, since only two test files change.
+
+**VER-S's verdict (16:04, `ver-s.md`): GO for 4 to 10**, 4 with 8, 5 with 9, 6 with `iex-scope-events`. Its own tier on the ten: 806 of 807 (the bakes' key), nightly 2 of 2.
+
 ### The hashes and the tier of the ten
 
 **The whole fast tier on the ten (on `ace4b86`): 784 of 785**, `valvetrain.` whole in it. The red is `host.sim.bakes`, the same five cases at `EngineTest.cpp:1340`. **The valvetrain's two nightly cases: 2 of 2.** No warning.
@@ -500,9 +508,9 @@ bounce's lift (within 0.05 %).
 |---|---|---|---|---|
 | `parts/cams/turbo-four-20-gdi` | the fourth | 494.1 at 2000, the same | 209.2 kW at 5300, the same | 6400 rpm: 281.3 to 283.8 (+0.9 %) |
 | `parts/cams/tractor-15-inline-six` | the fourth and the eighth | 489.0 at 2500, the same | 187.9 kW at 3800, the same | Only over its float speed, 4233 rpm: 396.1 to 394.4 at 4450; 183.3 to 185.7 at 5100 (+1.3 %) |
-| `parts/cams/pickup-diesel-67-inline-six` | the eighth | 488.2 at 1850, the same | 160.0 kW at 3150, the same | Only over its float speed, 3624 rpm: 159.7 to 158.7 at 4450 (-0.6 %) |
+| `parts/cams/pickup-diesel-67-inline-six` | the eighth | 488.2 at 1850, the same | 160.0 kW at 3150, the same | Only over its float speed, 3624 rpm: 159.7 to 158.7 at 4450 (-0.6 %; VER-S reads -1.3 %, 161.5 to 159.4) |
 
-So the owner's 3 % is not reached.
+The peak powers are the highest of my nine speeds. On a finer grid VER-S reads the tractor's at 201.4 kW at 4150 rpm and the pickup's at 175.5 at 3550, both unmoved. So the owner's 3 % is not reached.
 
 **The first five, before the fourth was mended:**
 
@@ -537,3 +545,4 @@ Written before the runs (12:21, 12:37, 12:46, 13:31 and 13:40 UTC).
 - **Wrong, and reported at 13:42:** that a floating engine never takes up an edited cam. One edit to a cam that does not float is taken up; a drag is not.
 - **Wrong:** that the mended fourth and what follows it would move one build. Three move.
 - **Wrong:** that a cylinder's area never steps by more than the leak.
+- **Wrong:** 5.5 % as the most a cylinder's area steps; it is my case's figure (VER-S: 7.8 %).
