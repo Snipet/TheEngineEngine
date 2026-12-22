@@ -322,6 +322,7 @@ No finding left.
 | One wrong angle in the copied firing table (the V10's) | **NO TEST FAILS** |
 | Two firings under 40 degrees apart taken as together | **NO TEST FAILS** |
 
+- *Said plainly:* I made these breaks on the first filing (`b901f87d…`), and the last three and the refused engine's again on this one, with the same result. Its code differs by one line.
 - LOW: those three. **The table is the one that matters:** `EngineName.h` holds a second copy of `sim/core/layouts.fm`'s firing angles, and only its names are compared. I compared all sixteen by eye and they are right today.
   A case that reads each listed layout's angles from the simulator would hold it.
 - The dial asked first is dead code (MEASURED: no two listed engines are alike by its rule). Harmless.
