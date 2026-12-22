@@ -173,3 +173,101 @@ sixes' −29.6 to −36.4). So it can go in only as a marked known failure, besi
   - EPA-460/3-74-011 pp. 4-23 to 4-26 as page text.
 - The trace of cause (ii) in §3.
 - The clatter's level against rpm and load in the model, measured against S2's map.
+
+## 7. The turbine's 19-30 dB, traced (22 Dec, 19:5x UTC; base sim 9be9960e, scratch content copies only)
+
+Asked by the lead at 19:47: is the 19-30 dB the turbine's law, a stalled turbine at idle flow, or the pipes after it?
+And is it within what a real turbine takes?
+
+**Prediction, before the run:** the petrol turbo builds' tailpipes would rise 5-15 dB with their chargers taken out.
+Wrong: they rose 0.5-5 dB. So the effect is the diesels' own.
+
+**Measured** (p-idle-warm, 8-14 s; tailpipe = `sound.srcLevel[0]` mean, dB). "Natural" is a content copy with
+`boost.kind` set to Natural. "Fixed vanes" is a copy with the diesels' `boost.vanes` set to Fixed.
+
+| build | vanes | as built | fixed vanes | Natural | turbo's take | of which the vanes |
+|---|---|---|---|---|---|---|
+| pickup-diesel-67-inline-six | variable, at floor 0.195 | −47.6 | −25.1 | −17.8 | 29.8 | 22.5 |
+| diesel-20-common-rail | variable, at floor 0.195 | −42.3 | −28.2 | −23.3 | 19.0 | 14.1 |
+| tractor-15-inline-six | variable, 0.195-0.29 | −35.2 | −22.8 | −11.3 | 23.9 | 12.5 |
+| boxer-four-turbo-unequal | fixed | −21.5 | | −20.5 | 1.0 | |
+| flat-plane-v8-39-twin-turbo | fixed | −13.0 | | −9.8 | 3.2 | |
+| inline-five-turbo-rally | fixed | −13.5 | | −13.0 | 0.5 | |
+| kei-660-triple-turbo | fixed | −34.1 | | −32.6 | 1.5 | |
+| rotary-twin-13 | fixed | −31.4 | | −27.2 | 4.2 | |
+| straight-six-twin-turbo-30 | fixed | −26.5 | | −21.5 | 5.0 | |
+| three-cylinder-10-turbo | fixed | −30.3 | | −28.9 | 1.4 | |
+| turbo-four-20-gdi | fixed | −23.6 | | −19.7 | 3.9 | |
+| twin-turbo-hot-vee-v8-40 | fixed | −24.2 | | −19.9 | 4.3 | |
+| v6-35-twin-turbo-pickup | fixed | −23.2 | | −21.6 | 1.6 | |
+| supercharged-v8-62 (no turbine) | | −17.0 | | −16.9 | 0.1 | |
+
+Shaft speed at idle, as built against fixed vanes (`boost.shaftSpeed[0]`, rad/s):
+- pickup: 2426 against 760;
+- 2.0 CR: 2347 against 692;
+- tractor: 3108 against 1120.
+
+The idle mix rises with fixed vanes from −42.7/−43.5/−44.3 to −38.0/−38.0/−36.2 dB.
+
+**Read (measured):**
+- It is the **variable vanes, shut to their floor at idle**. All three diesels, and no petrol build, have variable
+  vanes, and the boost loop shuts them to the 0.195 floor at idle. That accounts for 12.5-22.5 dB.
+- The rest, 5-11.5 dB, is the turbine itself. That is a little above the petrols' 0.5-5 dB.
+- The turbine is not stalled: with the vanes shut it spins 3 times faster than with them open.
+- The pipes after it are the same in every case.
+
+**Against a measured turbine** (source read in full; values read off the figure by eye, ±2 dB):
+- H. Tiikoja, *Experimental Acoustic Characterization of Automotive Inlet and Exhaust System*, PhD thesis, Tallinn
+  University of Technology 2014 (with Paper I: Tiikoja, Rämmal, Åbom, Bodén, "Sound Transmission in Automotive
+  Turbochargers", SAE 2011-01-1525); https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995.
+- *Rig:* KTH CCGEx. Steady air at about 100 °C drove the turbine, with no engine pulses. Acoustic two-port by plane-wave
+  decomposition, loudspeakers as the source, six Kulite transducers. 100-1600 Hz, so **nothing under 100 Hz**.
+- *Turbines:* a Garrett GT1752, and a GT1749V with variable vanes tested shut, 50 % and open.
+- *Downstream transmission loss* (engine to tail; Paper I Fig. 11 and Table 2):
+  - no flow, not turning: 1-3 dB at 100-400 Hz;
+  - vanes **shut**, 0.021 kg/s, 101,900 rpm, pressure ratio 1.49: **11-13 dB** at 100-400 Hz, 20-25 dB near 1 kHz;
+  - 50 % to open, 0.05-0.056 kg/s: 5-8 dB at 100-400 Hz.
+- *The authors' reading:* at low frequency the loss is a plateau made by the flow's losses, rising with mass flow.
+  Standing still it is nearly only the change of area.
+
+**So, against that source:**
+- The vanes' direction is right: shut vanes take more.
+- The size is not. The model takes 19-30 dB at idle, from a tail whose level is carried by the low firing orders.
+  Tiikoja's shut vanes took 11-13 dB at 100-400 Hz, at more flow and about 100,000 rpm, and the loss falls as the flow
+  falls.
+- The suspicion, not measured: the model over-takes by roughly 6-17 dB at idle.
+
+Three things stay unsourced:
+- the loss under 100 Hz, where an idle's firing orders sit;
+- a real idle's vane position (Tiikoja: shut "is used in practice to raise the pressure upstream of the turbine ... at
+  low engine speeds", which is a statement, not an idle measurement);
+- the model's tail spectrum by band.
+
+The fair comparison is next: the model's tail with and without the turbine in third octaves, from 100 to 400 Hz.
+
+**The mend's candidates** (all in sim/boost, mine; none before a window):
+- (a) the vanes' floor at idle (the old item "idle vanes");
+- (b) how the housing's small nozzle reflects the pulses, against Tiikoja's plateau;
+- (c) both.
+
+The choice waits for the band comparison.
+
+## 8. A stationary level by fuel: read, and it points the other way (not at idle)
+
+- Source: S. Grunder (TCS) for BAFU, *Entwicklung der PKW-Lärm-Emissionen bei der Zulassung: Analyse der Stand- und
+  Vorbeifahrtmessung der Jahre 2005 bis 2022*, 31 Dec 2023;
+  https://www.bafu.admin.ch/dam/it/sd-web/dlD1zm0bem77/entwicklung_pkw_laememission_zulassung_tcs_2023.pdf.
+- *Method* (pp. 7-9): the ECE R51 stationary test from Swiss type-approval data, every M1 car registered in each year.
+  Microphone 0.5 m from the tail at 45°. The engine is held at 75 % of rated speed (3750 rpm for rated 5000-7500), then
+  released, and the maximum A-weighted level is taken. **Not idle.**
+- *Result:* per-fuel distributions only (pp. 32-33, read off the figures). In 2005, petrol mode about 83 dB(A) against
+  diesel about 78-80; the gap is smaller by 2022. The text (p. 32): diesel cars "unabhängig vom Jahrgang tendenziell
+  weniger hohe Schallpegel emittieren". The 2015 chart's legend looks swapped, so that year is not used.
+- *Its reasons* (pp. 43-44): particulate filters and converters, softer multiple injection; the turbo "dämpft" the
+  working stroke's noise. Those are cited, not measured.
+
+**Read:** at the tail, at 75 % of rated speed, the measured diesel fleet is 2-5 dB(A) **quieter** than petrol. That is
+the opposite of the idle direction in §2. It does not set the idle guard: it is not idle, and the microphone is at the
+tail, not the bay. But it means a guard that wants a diesel **tailpipe** louder than a petrol's would have no source.
+The §5 guard is on the whole mix. The sourced idle excess (S3, S5) is the knock, which radiates from the block and
+belongs in the bay slots, not the tail.
