@@ -262,6 +262,9 @@ machine with other work beside them, 11.5 as two with the pilots (MEASURED).
 
 **The pilots** add no row and cure none; T12 is wider with ENGINE's.
 
+**Mended, and swept again by the same probe (MEASURED; no tier or breaks of mine, so not verdicts):** `iex-overprints` `03c3e3ea` on `c5f14d18`, AIR and EXHAUST, all 306 builds at five sizes: T4, T5, T14 gone. `ie3-engine-overprints` `45914ec4` on `c514c344`, ENGINE, the same: T1, T6, T7, T8 and, on
+today's stage, T12 gone. Neither brings a new row; both seen in pictures. T14 rests on IE-X's own case, which moves the points: my sweep sees one moment of each build.
+
 **The trim is not what hid these (JUDGEMENT, from the figures).** All fourteen reach more than the 1 px that `textFaults` allows today. It passed because no case shows it these builds, these sizes or these states: the demo engine has no second axle, no W, no cold oil. A tighter trim alone would leave them
 all in place; what would hold them is the check run over the shipped builds.
 
