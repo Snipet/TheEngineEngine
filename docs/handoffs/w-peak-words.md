@@ -3,11 +3,18 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State:** built in my local tree on the branch's code of `3e30e077`, over **a local copy** of C's `PeakPlace.h` (the plain-list
-`peakPlace` and `peakBridge`), which is not on the branch yet. No build warning, lint ok (640 sources), the new cases pass, every
-break fails its case. **The whole default tier and the nightly cases that cover a curve's peak are still to be read; the
-patch is not filed, and not called ready.** The nightly cases: `GarageCurveTest.cpp:209` (a 9,000 rpm build's card), `:223`
-(the cards after a QUALITY change), `GarageLibraryTest.cpp:216` (every shipped build's curve).
+**State (12:09 UTC):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
+`002d46cb` (`host/include/tee/PeakPlace.h`) is on the branch**, and the whole tier is running again on the merged state.
+
+| Measured, always over a local copy of C's header | Result |
+|---|---|
+| The whole default tier, on the branch's code of `3e30e077`, the bridge at 530 rpm | "100% tests passed, 0 tests failed out of 773"; seven are new |
+| At 540 rpm: the words on the 84 curves, the 34 goldens (179 view tests) | nothing differs from 530 |
+| At 540, nightly: `GarageLibraryTest.cpp:216` (every shipped build's curve); `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209` and `:223`); `shell.app.pilot.bake` | all pass |
+| Each of the five commits alone, on the tip with P's seven | no warning; the 179 view tests and its own cases pass |
+| The whole tier on that merged state | running |
+
+The commits: the shared function; GARAGE; DYNO; the ribbon; the assistant. Each moves only its own goldens.
 
 ## 1. Every place that says or draws a speed at peak
 
@@ -39,15 +46,16 @@ DYNO sweep has a point every 10 rad/s (95 rpm); a stepped run has one every 500 
 
 **Where a peak is** is the host's `peakPlace`, for every reader. The interface and the assistant pass it these:
 - **The share:** 2 %, as ruled.
-- **The bridge is a width, 530 rpm**, not a count of points: `peakBridge(speeds)` is 530 rpm over the curve's median step, less one,
+- **The bridge is a width, 540 rpm**, not a count of points: `peakBridge(speeds)` is 540 rpm over the curve's median step, less one,
   held to 0 to 2.
 
 **Why a width.** The ruling's "two points" was measured on the validation's fine grids, 144 to 176 rpm a step. On the interface's
 16 points it spans about 1000 rpm and hides a second top. Measured, straight pipes' power: "6200 or 5204" at 48 points;
 at 16 points one top, 5150 to 6400, over a trough 5 % down.
 
-**Why 530.** Three steps of the widest fine grid (176 rpm) fit in it, so it is a bridge of two on all of them; 450 gave one on any
-step over 150. On the interface's grid 450 and 530 read the same on all 84 curves measured (42 shipped builds).
+**Why 540** (C's caution, the lead's ruling of 11:53). It is three steps of 180 rpm, and the widest fine grid's step is 176, so it is a bridge of two on all
+of them. 450 gave one on any step over 150; 530 was within 2 rpm of doing the same at 176. On the interface's grid 450, 530 and 540 read
+the same on all 84 curves measured (42 shipped builds).
 
 | 84 curves at the interface's 16 points | curves given this bridge |
 |---|---|
