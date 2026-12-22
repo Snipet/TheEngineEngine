@@ -39,6 +39,8 @@ enum { VT_STEPS = 128, VT_POINTS = 129 };
 // The checking heights (m): the seat's (0.006 in) and the 1 mm of the card
 const float kVtSeat = 0.0001524f;
 const float kVtOneMm = 0.001f;
+// Under this ramp sharpness k the ramp's 1 - exp(-x) is taken from its series (CamShape::ramp)
+const float kVtSoftRamp = 0.5f;
 
 // An angle in [0, cyc)
 float vtWrap(float a, float cyc)
@@ -100,19 +102,33 @@ module CamShape
         fat = 1.0f;
     }
 
+    // The ramp's factor, 1 - exp(-kk^2 s^2), at s = sin(pi u). For a soft ramp the exponential is a hair under 1 and the
+    // subtraction keeps only its last few digits (k at the solver's floor, 0.05: steps of 2.4e-5 of the lift), which
+    // the float speed's second difference (float.fm, speedFor) read as the valve's acceleration: a cam whose 1 mm
+    // duration is under some 0.81 of its seat's was said to float a third below its speed. There the series, which
+    // loses nothing (x at most 0.25: what it leaves out is under 1.5e-6 of the sum, and smooth). The cams with k of 0.5 and
+    // more, every shipped one, keep the expression they had, bit for bit.
+    float ramp(float s, float kk)
+    {
+        const float x = kk * kk * s * s;
+        if (kk < kVtSoftRamp)
+            return x * (1.0f - x * (0.5f - x * (0.16666667f - x * (0.041666667f - x * 0.0083333333f))));
+        return 1.0f - expf(-x);
+    }
+
     // The cam's curve (no normalising) at u in [0, 1]
     float raw(float u, float kk)
     {
         const float s = sinf(3.14159265f * u);
         if (s <= 0.0f)
             return 0.0f;
-        return expf(p * logf(s)) * (1.0f - expf(-kk * kk * s * s));
+        return expf(p * logf(s)) * ramp(s, kk);
     }
 
     // Where the curve's rising side reaches h (a share of its most), for the power p and ramp kk: u in [0, 0.5]
     float riseTo(float h, float kk)
     {
-        const float top = 1.0f - expf(-kk * kk);
+        const float top = ramp(1.0f, kk);
         float lo = 0.0f;
         float hi = 0.5f;
         for (int it = 0; it < 40; ++it)
@@ -176,7 +192,7 @@ module CamShape
             k = expf(0.5f * (lo + hi));
             const float rMade = (1.0f - 2.0f * riseTo(h1, k)) / (1.0f - 2.0f * riseTo(hs, k));
             reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
-            kNorm = 1.0f / (1.0f - expf(-k * k));
+            kNorm = 1.0f / ramp(1.0f, k);
             span = durSeat / (1.0f - 2.0f * riseTo(hs, k));
         }
         open = vtWrap(centre - 0.5f * span, 720.0f);
