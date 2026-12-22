@@ -3142,6 +3142,19 @@ AT STEP 1 for the owner's word; `main` = 1dbaddde.**
     row that passes today fails.
   - P's own finding: all 17 NA torque rows' source text carries a sentence meant for the boosted builds; it goes
     in P's next content push and changes no band.
+- **Corrected 00:41, on P's section (9)** (cbd3dfd6, read by the lead): between "every point" and bridging two the
+  net is one more miss, but **three rows move**, each a torque curve with two humps and a trough between.
+  economy-four-15's and hot-hatch-16-16v's torque: in -> out ("every point" joined the humps and put the centre in
+  the trough, where neither engine makes its peak: a pass by width; bridging two stops at the trough).
+  **big-bore-70's torque: out -> in** on all three grids (its upper hump 4979 to 5268 rpm on the band 4600 to 5000,
+  the centre 5123 within half the band of it; the plateau 0.7 of the band, so not by width). So the narrow-rows
+  line above, taken from the "every point" table, is wrong for this row: under the point it is a steady miss by
+  124 rpm, under the rule as ruled it passes, at its band's edge (21 rpm of overlap). **It stays on the rule; P
+  marks it "at the band's edge" on the page**, as the four unstable rows are.
+  - **Two tops within the share** (hot-hatch's torque: the highest point is in the upper hump on two grids and in
+    the lower on the third; the side is steady, the printed span moves 1600 rpm). `peakPlace` returns every span
+    within the share, the highest point's first; validation judges the first and prints the others; what a card
+    says of two tops is U1's wording.
 - **The lead's whole tier on the host window's first three patches over the simulator window's 25:** **763 of
   764** (824 s), the one red `host.sim.bakes` (the key); build no warning, lint ok.
 - **Order for the host window, as it stands:** `c-dyno-cut-approach`, `c-build-journal-first`,
