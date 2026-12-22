@@ -4,14 +4,16 @@
 [interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
 nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
 
-## State (22 Dec, 11:41 UTC)
+## State (22 Dec, 13:22 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier: 766 of 766, no failure, no skip; no golden moved.** Four nightly cases: 4 of 4 |
+| `ieh-head-cases.patch` (on the one above; `HeadBelowTests.cpp` only) | Filed. The five breaks [VER-F](ver-f.md) found that failed no test, each held now (below). Builds with no warning, lint ok (643 sources), the seven head cases pass, no golden changed. **The whole default tier on both is running: no count yet.** |
 
 ```
 fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
+fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379  ieh-head-cases.patch
 ```
 
 The lead's rulings (11:15): the ring is the layout rule, and the drawing says it is a convention; the gap is never a number; amber says the ring cannot
@@ -54,7 +56,7 @@ When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today'
 
 ### Each check broken once in `HeadBelow.cpp`
 
-| Broken (line in the unbroken file) | Fails (`HeadBelowTests.cpp`, line) |
+| Broken (line in the unbroken file) | Fails (`HeadBelowTests.cpp` as in the first patch, line) |
 |---|---|
 | 138, the bore cap dropped | `fields`, 115 |
 | 125, 119, 121, 127: the cam dial, a rotary, a two-stroke, no bore not seen | `fields`, 128, 129, 130, 132 |
@@ -78,6 +80,21 @@ When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today'
 | 304, every rim amber when any valve touches | pictures, 367 |
 | 292, a ghost of another head; no ghost | pictures, 334, 331 |
 | 269, no words when there is no head | golden `none` |
+
+### The breaks VER-F found that failed nothing (`ieh-head-cases.patch`)
+
+A golden records shapes and text and no colour. So `valves.head.inks` reads the ink of each drawn letter, on both themes. That is stronger than having
+`headWords` say which ink it means: the drawing could still use another.
+
+| Broken in `HeadBelow.cpp` (line) | Fails now (`HeadBelowTests.cpp`, line) |
+|---|---|
+| 292, a ghost of another bore drawn | pictures, 389 |
+| 86, a two-valve head's grips upside down | `rim`, 255 and 256 |
+| 73, three intakes gripped by the first | `rim`, 259 |
+| 315, INTAKE and EXHAUST in each other's ink | `inks`, 359 to 361 |
+| 327, the doubt's sentence not amber | `inks`, 363 |
+| 327, every sentence amber (mine) | `inks`, 363 |
+| 304, the valves' rims in each other's ink (mine) | pictures, 422 |
 
 **One fault the tests missed and the pictures showed:** with the most words there are, the sentences ran over the sizes. The words' check was too
 loose; tightened, it failed on that drawing (line 306 as it then was), and the words were cut.
