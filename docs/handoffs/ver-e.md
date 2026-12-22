@@ -178,7 +178,7 @@ Five of the fourth:
 
 ## 4. IE-1's four after the eight (verdicts 16:30 UTC)
 
-**GO for each of the four.** No fault found in the code. Six breaks fail no test, each LOW.
+**GO for each of the four.** No fault found in the code. Five breaks fail no test, each LOW (a sixth, corrected 16:57 UTC, changes nothing).
 
 ### Applied and run
 
@@ -200,19 +200,19 @@ Five of the fourth:
 | Tab still in a drag, Shift+Tab not | caught, `HandleKeysTests.cpp` 819, 821 |
 | The watch never finds a gesture left open at rest | caught, `HandleKeysTests.cpp` 690 |
 | The handle asked also for a press off the stage or on the open card | **NO TEST FAILS** (as in section 2) |
-| The keyboard lost closes the inspector's bursts only, not the stage's | **NO TEST FAILS** |
+| The keyboard lost closes the inspector's bursts only, not the stage's | no test fails, and rightly: equivalent. `panes_->keysLost()` in the same function tells the stage's items too (IE-1's point, 16:49; I had missed that line) |
 | Tab does nothing also within the half second after a wheel's step | **NO TEST FAILS** |
 | Shift+Tab goes back in whichever pane has the keys; with a button of the frame focused; with the stage in a window of its own | **NO TEST FAILS**, each of the three |
 
 The last three, run after the verdicts: a watch that takes the pointer as still held after its release: caught, `HandleKeysTests.cpp` 165. A leak put into the rows (a burst that rests five
 seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 141, 145) and by the watch, which names it (`HandleKeysTests.cpp` 165: "opened at or after the wheel"). A watch that does not pass on a key's release:
-**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 7 not.
+**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 1 equivalent, 6 not.
 
 ### Findings
 
 | | Weight | |
 |---|---|---|
-| The six above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
+| The five above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
 | Tab in mid-drag, then Escape | cured | MEASURED on a stand-in handle in the frame (`frame.tab.drag`). On the real handle: VER-G's measurement, not mine; `ie2-tab-case` is next |
 | The watch passes on every call of FunkGui's `Panel` | | READ: it hides nothing from the cases under it |
 
