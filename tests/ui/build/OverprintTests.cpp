@@ -613,8 +613,10 @@ namespace
                         }
                         ++seen;
                     }
-                // (air pushed back through a compressor is off the map, to its left)
-                nameless += !found && run.get("tel.boost.flow[0]") >= 0.0 && run.get("tel.boost.flow[1]") >= 0.0;
+                // (air pushed back through a compressor is off the map, to its left; one that lowers the pressure, as for a frame of a
+                // blip, is under the map's foot, a ratio of 1: by 0.1 it is among the axis's numbers)
+                const auto onMap = [&](const char* n) { return run.get(std::string("tel.boost.flow[") + n + "]") >= 0.0 && run.get(std::string("tel.boost.ratio[") + n + "]") > 0.9; };
+                nameless += !found && onMap("0") && onMap("1");
             }
             const std::string at = std::string(file) + (sketch ? ", the page's own map: " : ": ");
             CHECK_MSG(worst <= 20.0f, at + "a name " + std::to_string(worst) + " px from its point");
