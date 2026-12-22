@@ -1,0 +1,300 @@
+From df6ac6fd5b806bf8b2f4b3b79c6ce36fdd1b7759 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:04:16 +0000
+Subject: [PATCH] ui/views/valves: a press on a cam handle changes nothing; a
+ drag gives back what it had and stays on its stage
+
+Three faults of the cam editor's handles, measured on today's stage:
+
+- A press that did not move still wrote the pointer's place: 7 px off a ring's
+  middle, the centreline went from 108 to 115.6 degrees; dead on it, the build
+  kept a step of undo that changed nothing one could see. A press now writes
+  nothing until the hand has gone 3 px, as the panel's rows do and the shared
+  handle will; a drag then goes by the hand's whole travel.
+- A seat mark pulled past its range and back lost the lobe's ramps (268 and 244
+  degrees came back as 268 and 248), because the two durations met their limits
+  one after the other. The duration stops at its range, and the 1 mm duration
+  keeps the distance it had when the mark was taken.
+- When the engine changed stage during a drag, the drag went on in the other
+  stage's fields. It now stays in the ones it began in, and its mark with it.
+
+The two-stroke's port marks share the press and the travel.
+
+Tests: valves.handles.press, .release, .range, .stage. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 137 +++++++++++++++++++++++++++
+ ui/views/valves/ValvesWorkspace.cpp  |  54 ++++++++---
+ 2 files changed, 180 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index c160621..f175f87 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -7,6 +7,12 @@
+ //                           step of the hand, not at its release; one step of undo, which puts every value back
+ //   valves.handles.scale    the lift's scale stands still while a hand is on a handle, and refits after
+ //   valves.handles.reach    the nearest handle takes the press, and only within its reach
++//   valves.handles.press    a press that does not move, on a handle's middle or off it, changes nothing and leaves no step;
++//                           nor does a press whose hand shakes by less than 3 px; from 3 px it is a drag, which moves by
++//                           the hand's travel from the press, with no jump
++//   valves.handles.release  what is written last is where the hand let go, whether or not a move said so
++//   valves.handles.range    a seat mark pulled past either end of its range and back: both durations as they were
++//   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
+ //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
+ //
+ // A drag may land on round steps (the shared handle's do; the first ones wrote whatever the pixel gave), so an amount is
+@@ -223,6 +229,137 @@ namespace
+         return 0;
+     }
+ 
++    VIEW_TEST(testValvesHandlesPress, "valves.handles.press")
++    {
++        for (const Stage& s : stages())
++            for (int h = inPeak; h <= exClose; ++h)
++                for (const float off : { 0.0f, 7.0f })
++                {
++                    const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", " + std::to_string(off) + " px off";
++                    Rig rig(s.make);
++                    const std::vector<double> before = rig.values();
++                    const funkgui::Point p = rig.at(h);
++                    rig.host->click(p.x + off, p.y - off);
++                    CHECK_MSG(rig.values() == before, where + ": a press changed the build");
++                    CHECK_MSG(rig.doc.steps() == rig.steps0 && rig.doc.depth() == 0, where + ": a press left a step of undo");
++                    // the same place, dragged: the mark goes as far as the hand, not to it
++                    Rig drag(s.make);
++                    drag.host->drag(p.x + off, p.y - off, p.x + off + 10.0f, p.y - off, 5);
++                    drag.host->tick(3);
++                    CHECK_MSG(std::fabs(drag.at(h).x - p.x - 10.0f) < 0.6f, where + ": the mark went " + std::to_string(drag.at(h).x - p.x) + " px for the hand's 10");
++                }
++        for (const Stage& s : stages())
++            for (int h = inPeak; h <= exClose; ++h)
++            {
++                const std::string where = std::string(s.name) + ", handle " + std::to_string(h);
++                // a hand that shakes: 1 px about, then just under 3, never a drag
++                Rig rig(s.make);
++                const std::vector<double> before = rig.values();
++                const funkgui::Point p = rig.at(h);
++                rig.host->press(p.x, p.y);
++                rig.host->moveTo(p.x + 1.0f, p.y);
++                rig.host->moveTo(p.x, p.y - 1.0f);
++                rig.host->moveTo(p.x - 2.9f, p.y);
++                CHECK_MSG(rig.values() == before, where + ": a shake under 3 px wrote");
++                rig.host->release();
++                CHECK_MSG(rig.values() == before && rig.doc.steps() == rig.steps0 && rig.doc.depth() == 0, where + ": a shake under 3 px left a step");
++                // 3 px: a drag, all of them counted; then back within them it is still a drag
++                rig.host->press(p.x, p.y);
++                rig.host->moveTo(p.x + 3.0f, p.y);
++                CHECK_MSG(std::fabs(rig.at(h).x - p.x - 3.0f) < 0.6f, where + ": the mark went " + std::to_string(rig.at(h).x - p.x) + " px for the hand's 3");
++                rig.host->moveTo(p.x + 1.0f, p.y);
++                CHECK_MSG(std::fabs(rig.at(h).x - p.x - 1.0f) < 0.6f, where + ": 1 px, in a drag, is " + std::to_string(rig.at(h).x - p.x));
++                rig.host->moveTo(p.x + 3.0f, p.y);
++                rig.host->release();
++                CHECK_MSG(rig.doc.steps() == rig.steps0 + 1, where);
++            }
++        return 0;
++    }
++
++    // A window may give the release at a place no move reported: that place is the one written, in the same step.
++    VIEW_TEST(testValvesHandlesRelease, "valves.handles.release")
++    {
++        for (const Stage& s : stages())
++            for (int h = inPeak; h <= exClose; ++h)
++                for (const bool moved : { true, false })   // after a move; and with none at all, the release far from the press
++                {
++                    const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + (moved ? "" : ", no move");
++                    Rig rig(s.make);
++                    const funkgui::Point p = rig.at(h);
++                    funkgui::PointerEvent e;
++                    e.x = p.x;
++                    e.y = p.y;
++                    rig.ws->pointerMove(e);
++                    rig.ws->pointerDown(e);
++                    if (moved)
++                    {
++                        e.x = p.x + 8.0f;
++                        rig.ws->pointerDrag(e);
++                    }
++                    e.x = p.x + 20.0f;
++                    rig.ws->pointerUp(e);
++                    CHECK_MSG(std::fabs(rig.at(h).x - p.x - 20.0f) < 0.6f, where + ": let go at 20 px, the mark at " + std::to_string(rig.at(h).x - p.x));
++                    CHECK_MSG(rig.doc.steps() == rig.steps0 + 1 && rig.doc.depth() == 0, where);
++                }
++        return 0;
++    }
++
++    VIEW_TEST(testValvesHandlesRange, "valves.handles.range")
++    {
++        for (const Stage& s : stages())
++            for (const int h : { inOpen, inClose, exOpen, exClose })
++                for (const float out : { 200.0f, -140.0f })   // past the longest duration, and past the shortest
++                    for (const double ramps : { 24.0, 8.0, 60.0 })   // the demo's; and where the 1 mm duration ends first
++                    {
++                        const std::string cam = h < exPeak ? "valve.in" : "valve.ex";
++                        Rig rig(s.make);
++                        const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", " + std::to_string(out) + " px, ramps of " + std::to_string(ramps);
++                        const double seat = rig.get(cam + "DurSeat"), ramp = ramps;
++                        rig.set((cam + "Dur1mm").c_str(), seat - ramps);
++                        rig.host->tick(2);
++                        const funkgui::Point p = rig.at(h);
++                        rig.host->press(p.x, p.y);
++                        rig.host->moveTo(p.x + (h % 3 == 1 ? -out : out), p.y, 20);
++                        if (ramps == 24.0)
++                        {
++                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - (out > 0.0f ? 360.0 : 140.0)) < 1e-9, where);
++                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps squeezed at the end");
++                        }
++                        rig.host->moveTo(p.x, p.y, 20);
++                        rig.host->release();
++                        CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - seat) < 1e-3, where);
++                        CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps not given back");
++                    }
++        return 0;
++    }
++
++    VIEW_TEST(testValvesHandlesStage, "valves.handles.stage")
++    {
++        for (const Stage& s : stages())
++            for (const bool fromB : { false, true })
++                for (int h = inPeak; h <= exClose; ++h)
++                {
++                    const std::string where = std::string(s.name) + (fromB ? ", B to A" : ", A to B") + ", handle " + std::to_string(h);
++                    Rig rig(s.make, fromB ? Kind::stageB : Kind::stageA);
++                    const std::vector<double> before = rig.values();
++                    const funkgui::Point p = rig.at(h);
++                    rig.host->press(p.x, p.y);
++                    rig.host->moveTo(p.x + 6.0f, p.y, 2);
++                    rig.engine.set("valve.stage", fromB ? 0.0 : 1.0);
++                    rig.ctx.live.reset();
++                    rig.host->tick(3);
++                    const std::vector<double> then = rig.values();
++                    rig.host->moveTo(p.x + 20.0f, p.y, 4);
++                    rig.host->release();
++                    CHECK_MSG(rig.values() != then, where + ": the drag went dead");
++                    for (int i = 0; i < rig.doc.count(); ++i)
++                        if (rig.values()[static_cast<std::size_t>(i)] != before[static_cast<std::size_t>(i)])
++                            CHECK_MSG((rig.doc.info(i).path.back() == 'B') == fromB, where + ": the drag moved " + rig.doc.info(i).path);
++                    CHECK_MSG(rig.doc.steps() == rig.steps0 + 1, where);
++                }
++        return 0;
++    }
++
+     // The arrows are the driver's pedals (app/, the shell's): the frame gives the shell the keys it does not take itself.
+     VIEW_TEST(testValvesHandlesPedals, "valves.handles.pedals")
+     {
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 9ef6152..3ebe525 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -242,7 +242,7 @@ namespace tee::ui
+             const int h = handleAt(pt);
+             if (h >= 0)
+             {
+-                drag_ = h;
++                take(h, pt);
+                 ctx_.doc.beginGesture();
+                 ctx_.selection.select(h >= kPortHandle ? "valve.ports" : h < exPeak ? "valve.intake" : "valve.exhaust");
+                 return;
+@@ -264,7 +264,7 @@ namespace tee::ui
+         {
+             if (drag_ >= 0)
+             {
+-                dragTo({ e.x, e.y });
++                dragTo({ e.x, e.y });   // where it is let go, though no move said so (nothing when it was only a press)
+                 ctx_.doc.endGesture();
+                 drag_ = -1;
+             }
+@@ -500,9 +500,15 @@ namespace tee::ui
+             return stageB(t) ? (intake ? t.in : t.ex) : (intake ? t.inB : t.exB);
+         }
+ 
++        // The lobe the handles stand on and write: the engaged stage's; while one is held, the stage it was taken on.
++        bool editsB(const Train& t) const { return drag_ >= 0 ? heldB_ && t.inB.known() && t.exB.known() : stageB(t); }
++        const Lobe& edited(const Train& t, bool intake) const
++        {
++            return editsB(t) ? (intake ? t.inB : t.exB) : (intake ? t.in : t.ex);
++        }
+         Point handlePoint(int h, const Train& t) const
+         {
+-            const Lobe& l = lobe(t, h < exPeak);
++            const Lobe& l = edited(t, h < exPeak);
+             const int k = h % 3;
+             if (k == 0)
+                 return { X(l.centre), Y(l.liftAt(l.centre)) };
+@@ -552,8 +558,28 @@ namespace tee::ui
+             if (i >= 0)
+                 ctx_.doc.set(i, v);
+         }
++        // How far the hand goes before a press is a drag: the panel's rows' and the shared handle's 3 px. From there the mark has
++        // gone all of the hand's way, those 3 px too.
++        static constexpr float kTakes = 3.0f;
++        // Handle h taken at pt: where on it the hand is, and what the drag must keep of the lobe it began on.
++        void take(int h, Point pt)
++        {
++            const Train t = trainOf(ctx_.doc);
++            heldB_ = stageB(t);
++            const Point q = h >= kPortHandle ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc)) : handlePoint(h, t);
++            grab_ = { q.x - pt.x, q.y - pt.y };
++            taken_ = pt;
++            moved_ = false;
++            drag_ = h;   // from here edited() is the lobe this drag writes, whatever stage runs
++            const Lobe& l = edited(t, h < exPeak);
++            ramp_ = l.durSeat - l.dur1mm;
++        }
+         void dragTo(Point pt)
+         {
++            moved_ = moved_ || std::hypot(pt.x - taken_.x, pt.y - taken_.y) >= kTakes;
++            if (!moved_)
++                return;
++            pt = { pt.x + grab_.x, pt.y + grab_.y };
+             if (drag_ >= kPortHandle)
+             {
+                 // a port's mark: its duration about bottom dead centre (the other mark moves with it)
+@@ -564,8 +590,8 @@ namespace tee::ui
+                 return;
+             }
+             const Train t = trainOf(ctx_.doc);
+-            const bool intake = drag_ < exPeak, b = stageB(t);
+-            const Lobe& l = lobe(t, intake);
++            const bool intake = drag_ < exPeak, b = editsB(t);
++            const Lobe& l = edited(t, intake);
+             const double a = std::clamp(angleAt(pt.x), kA0, span());
+             if (l.free)
+             {
+@@ -593,12 +619,14 @@ namespace tee::ui
+             }
+             else
+             {
+-                // a seat event: the duration about the centreline; the 1 mm duration keeps its distance (the ramps)
+-                const double dur = 2.0 * std::fabs(a - l.centre);
+-                const double ramp = std::isfinite(l.dur1mm) ? l.durSeat - l.dur1mm : en::kNaN;
+-                write(intake ? (b ? VF::inDurSeatB : VF::inDurSeat) : (b ? VF::exDurSeatB : VF::exDurSeat), dur);
+-                if (std::isfinite(ramp))
+-                    write(intake ? (b ? VF::inDur1mmB : VF::inDur1mm) : (b ? VF::exDur1mmB : VF::exDur1mm), dur - ramp);
++                // a seat event: the duration about the centreline, in its range; the 1 mm duration keeps the distance it had
++                // when the mark was taken (the ramps), so a drag past the range and back gives back both
++                const VF seat = intake ? (b ? VF::inDurSeatB : VF::inDurSeat) : (b ? VF::exDurSeatB : VF::exDurSeat);
++                const int f = en::findField(ctx_.doc, path(seat));
++                const double dur = f >= 0 ? clampTo(ctx_.doc.info(f), 2.0 * std::fabs(a - l.centre)) : 2.0 * std::fabs(a - l.centre);
++                write(seat, dur);
++                if (std::isfinite(ramp_))
++                    write(intake ? (b ? VF::inDur1mmB : VF::inDur1mm) : (b ? VF::exDur1mmB : VF::exDur1mm), dur - ramp_);
+             }
+         }
+ 
+@@ -1565,6 +1593,10 @@ namespace tee::ui
+         }
+ 
+         int drag_ = -1, hot_ = -1;
++        // the drag's: the press, the handle's place from it, whether it has moved; the stage and the ramps it was taken with
++        Point taken_{}, grab_{};
++        bool moved_ = false, heldB_ = false;
++        double ramp_ = en::kNaN;
+         double yMax_ = 0.015;
+         Rect editor_{}, plot_{}, ring_{}, bench_{}, phasers_{}, live_{};
+         bool compact_ = false, hasPhasers_ = false, hasLive_ = false, two_ = false;
+-- 
+2.43.0
+

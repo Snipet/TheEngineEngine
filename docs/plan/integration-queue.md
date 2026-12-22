@@ -3093,6 +3093,154 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:18 UTC (the lead, by `date -u`). Unchanged: C has the word for its four once its single whole run is
+green; P is READY behind it (761 of 761 on the stack; the page end to end 878 targets, 108 missed, the same 108
+rows; `docs/manual/validation.md` goes as its eighth commit); B ready behind P. No code has landed since the bake.
+The long run on 8ea7ca74 is in flight; macOS has no result. `main` = 1dbaddde.**
+
+- **N1's geometry in place: measured as curing the stall** (N1's figures, on G's stack on 8ea7ca74, V's drives):
+  on the base every drive of bore, stroke, rod, piston mass and flywheel at 60 writes a second ends at 0 rpm; on
+  the patch none stalls: the bench's lowest -1.6 to -2.4 % against a null drive's -1.9 %, the idle -3.7 to -5.7 %;
+  the level within 2.6 to 3.2 dB against a null of 2.8 (N1's stated 3 dB missed by 0.2 on two drives: not widened,
+  restated against the null, the first statement left marked missed); 42 configured fields equal to a fresh
+  start's to the bit after a change lands. The displacement dial is in place; the rest rules are built; the
+  two-stroke's ports and pipe are easier than estimated (read in `twostroke.fm`). Not filed yet: the lead asked
+  for the custom part as a first patch file when its hash over 306 is in.
+- **Item 17's pair: X's count** on G's refiled stack (`item17-pair-stack-8ea7ca74.patch`, sha256 66dac7c4…, X's
+  refreshed commit 6 in it): the 8700 rpm point over the settle floor in **18 of 153** nudges against the bound of
+  33, all settled (the base alone: 28); X's prediction (10 to 24) held; G measured 18 too.
+- **IE-C's two patches for today's cam stage, read and broken by the lead** (sha256 fe99bf21… and c34fc528…, by
+  `git am` on 8ea7ca74): build no warning, lint ok (637), the 20 VALVES cases pass, no golden file changed.
+  Breaks: the grab offset zeroed fails `ui.valves.handles.press`; the ramps always from stage A fail
+  `ui.valves.handles.moves`; **the release not written: no test fails** (today's behaviour unchanged there; a gap
+  in the cases, LOW). From the read: `moved_` is exact, so a click with one pixel of wobble still writes about a
+  degree and leaves a step (LOW to MEDIUM: the kit's drag-start distance is asked for). Refile asked. The lead's
+  whole tier on the two is running. **A third small patch granted:** VALVES' flow bench does not apply the bore
+  cap (`ValvesModel.cpp:207-208` against `sim/valvetrain/area.fm:72-73`), found by IE-H: a valve stated wider
+  than the bore shows more flow than the engine has; no shipped build states one.
+- **IE-H, the head from below: its report and the rulings.** Read by IE-H: the simulator has one count and two
+  diameters for the whole engine and no places. **Ruled: the layout rule is a ring against the bore's wall
+  (intakes then exhausts, the widest equal gap, no plug), said on the drawing as the drawing's convention; the gap
+  is not shown as a number; amber never stops the hand; IE-H has the word for its three new files.** Measured by
+  IE-H: for 2, 3 and 4 valves the ring accepts exactly what `n1-packing`'s geometry accepts over 200,000 random
+  pairs; for 5 the packing's limit (0.370 of the bore each) refuses some heads the ring fits; all 84 shipped
+  builds that state a valve fit, the smallest gap 1.8 mm. **Beside the unruled packing bound: if it is ever ruled
+  in, the two rules are made one.**
+- **IE-X, the exhaust to scale: its report and the rulings.** Measured by IE-X on all 300 shipped four-stroke
+  builds: nothing on today's stage shares a scale (the roadster: a metre is 337 px of primary, 109 of main pipe,
+  368 of tail); its own derivation of every pipe's size agrees with the simulator within 0.2 % on 283, the other
+  17 explained. **Ruled: go for the two drawings behind `--pilot exhaust`** (the whole system on one scale; the
+  header again, closer); a stated primary shows its stated number and is drawn as built ("built 564" for 600).
+  **Two faults in TODAY's stage:** (a) 28 of the 300 are drawn as another engine's exhaust (the v16, the w12 and
+  the three-rotor as a V8): `resolveExhaust()` reads `engine.layout` and never `engine.custom` (computed, not yet
+  seen on a picture): **its own small patch granted, seen first, goldens named if any move;** (b) on 208 of 211
+  builds with an H-pipe its bore in the simulator is 1.4 to 3.8 mm (`crossKind` defaults to H, the Crossover dial
+  to 0) and the stage draws it 8 px thick: **a question for the exhaust's owner and content's (what should the
+  default be, and what should a closed H look like): asked when G is free; nothing changed.** For the handles:
+  the builder is off on 186 of 300, so a stated length does nothing until `exhaust.model` is Builder.
+- **M3's correction of the lead's brief:** the shipped application carries a UTF-8 manifest, so on Windows 10 1903
+  and later its narrow paths are sound; the `.string()` fault bites before 1903 and in `tee-shell-tests`. Ruled:
+  the recorder's path stays a path down to the open (`shell/audio/Wav.*`, `Recorder.*`), no host include path
+  for the shell's core, `Png.*` and three `.string()` sites each its own commit; LOW; after its mends 3 and 2.
+- **Ruled, the clutch and the fine step:** Left Shift is the clutch and Shift is a drag's fine step. A Shift
+  pressed while a pointer drag of a handle is open is the drag's and does not reach the driver's keys; one
+  already down stays the clutch; one still held at the drag's end is the clutch only from its next press. IE-1
+  builds it (`app/WindowEvents.h` and three lines in `app/Offline.*`, `app/Main.cpp`, by the lead's word; a test
+  with real SDL events) on `AppFrame::dragOpen()`; **the shared handle opens its gesture at the press** so that
+  press, Shift, move is covered. Today, read by IE-1: an inspector row's fine step under Left Shift also has the
+  clutch under it; whether it dips in gear is being measured.
+- **Sketches on private pages (not in the repository):** IE-H's head from below, IE-X's two drawings; the lead has
+  the links for the owner.
+
+**22 Dec, 11:10 UTC (the lead, by `date -u`). THE OWNER ASKS FOR EVERYTHING THAT CAN RUN NOW TO RUN: seven more
+sessions started. The freeze is unchanged: C has the word for its four once its single whole run is green (nothing
+pushed yet); nobody else pushes code; every new package files patches and pushes code only on the lead's word, one
+push at a time. `main` = 1dbaddde.**
+
+- **The owner's words (22 Dec about 11:04 UTC):** "Are there any more TODOs that can be run right now? You have
+  freedom to use as many agents as you need." The ten-session ceiling of 29 Nov is lifted for now by these words;
+  it returns when the owner says so or this burst ends. New implementation sessions run on the model the owner
+  named on 22 Dec.
+- **Started at 11:08 to 11:10, each with paths that overlap no other's:**
+  - **IE-3**, ENGINE's cylinder behind `--pilot engine` (the pilot's goal): `ui/views/engine/**`, a new
+    `tests/ui/views/EngineEditTests.cpp`, later the window test and CI's count 17 to 18 on the lead's word.
+    `session_01LFAGgQkLw99QkXUH6tkp9L`. First what needs no handle: today's SECTION pinned by tests, the
+    dimension lines, the scale held during a drag, the listed engine's arithmetic.
+  - **IE-X**, the exhaust drawn to scale behind `--pilot exhaust`: `ui/views/exhaust/**`. A report and a sketch
+    first; then the drawing on the lead's word; and a separate small patch for today's stage (a two-stroke's
+    silencer that cannot be fitted by hand). `session_01LFAGgNoxAdT4kpC9beX3QE`.
+  - **IE-H**, the head from below (valves inside the bore): NEW FILES ONLY (`ui/views/valves/HeadBelow.*`, its
+    test); a report first (the simulator has sizes, not places: by what layout rule is it drawn; what "valves
+    that touch" means). `session_01LFAGgQH5benoE2wyyRLKzX`.
+  - **IE-X and IE-H are GROUNDWORK AT RISK:** the owner has approved the pilot, not the phases after it. Both
+    change nothing a person sees by default, are told so, and can be shown to the owner or dropped.
+  - **M3**, three small mends in the application, each its own patch: the recordings folder's `.string()` on
+    Windows (`app/Main.cpp:508`, `WindowCommands.cpp:592`: the ANSI code page; the last of B's owed sites: the
+    trial's drop sites are already mended, read by the lead) with a sweep of `app/` and `shell/`; a script's
+    `drop` pushing DROP_BEGIN, DROP_FILE, DROP_COMPLETE as SDL does; a test that keeps `docs/parameters.md` in
+    step. `session_01LFAGgQDtMyRjUmsTgoevNt`.
+  - **H2**, host mends AS PATCH FILES for the next host window, no code pushed: `unfitBy()` without
+    `engine.stroke` (a failing build first; read by the lead at `Bake.cpp:1618`: it lists displacement and
+    bore over stroke only); `Build::undo()` under an open gesture; the find of 10 Dec (an unknown field with "."
+    or "[" dropped silently), if it still stands. C reads them before a window takes them.
+    `session_01LFAGgPeYuNm1DBm6zZhAPk`.
+  - **W**, a peak said as its place in the interface (the ruling of 22 Dec, point 5): a report of every place a
+    speed at peak is printed and its file list first; then one shared function and each place on it; a golden
+    that shows a peak's speed moves as an intended change, each named beforehand.
+    `session_01LFAGgRmFnAguzs1ofByZuh`.
+  - **VER-E**, the independent reviewer of the editing packages' patches: applies each as filed, reads it against
+    the plan and the rulings, builds it, breaks it with mutations the author did not list, and gives a verdict to
+    the lead. First: `iec-valves-handles-pinned.patch` and IE-1's first patch once it is refiled.
+    `session_01LFAGgR5oUf7z64G9Mt4UhA`. The lead still builds and breaks what it gives the word for.
+- **Ruled since the last entry.** F6 moves the keys between the inspector and the stage (IE-1's finding: from a
+  fresh frame 400 Tabs never reach a handle; Tab stays exactly as it is, the owner's report of 29 Nov untouched;
+  its own patch; no pinned key list changed without the lead naming it). IE-C: fault 4 of today's cam stage (a
+  free valve with stage B engaged drawn wrongly) is corrected in the pilot only, its golden (`valves.lab`, if it
+  moves) ruled separately; **faults 1 to 3 of today's cam handles get a separate small patch for today's stage**
+  (a press 7 px off a ring's centre and let go moved the centreline from 108 to 115.6 degrees; a click dead on it
+  leaves an undo step; a seat mark pulled past its range and back gives 268 / 248 for 268 / 244; a drag goes on
+  in stage B's fields when B engages), IE-C's measurements; the `--pilot` help line is IE-C's to extend. X's
+  refreshed `x-060-rate-8ea7ca74.patch` (the 8700 rpm point named by its place in the grid, two or three points)
+  is passed to G for the stack; X counts the 153 on the pair.
+- **For the valvetrain's owner, later:** IE-C read at `lab.fm:170` that the simulator always runs stage B as a
+  cam; whether that is intended for a free valve is asked when N1 is free.
+
+**22 Dec, 10:59 UTC (the lead, by `date -u`). Unchanged: C has the word for its four once its tier is green (its tier
+is running; nothing pushed yet); nobody else pushes code. The long run on the baked tip is in flight; macOS has no
+result. `main` = 1dbaddde. THE NEXT SIMULATOR WINDOW IS NOT CALLED until item 17's two reds are settled.**
+
+- **Item 17's pair on the baked tip, G's page `item17-pair-8ea7ca74.md`** (G's measurements; the lead read the two
+  cases' lines). The six commits apply with no line moved. **The 83 builds against 8ea7ca74:** medians +0.008 % of
+  peak torque and -0.38 % of peak power; over 1 %: 3 in torque, 16 in power; the largest real move the 7.0 pushrod
+  V8, -2.85 % (406.2 to 394.6 kW), as the owner was shown. **One build over the owner's 3 %:
+  `three-cylinder-10-turbo`, +4.61 % on the 12-point probe: RULED the probe's artefact, not a move for the owner**
+  (the curve's top point kept on one run and dropped on the other; at 48 points -0.32 %, the peak at 6400 both
+  ways).
+- **Speeds at peak, at 48 points, said as places (share 0.02, bridging two; G's reading of the rule, C's code not
+  yet on that tree).** MOVE past a step: straight pipes' and open race's power (a flat top: two humps near 5150
+  and 6150 rpm swap), the side-port rotary's torque (the same kind, 0.3 % apart), the twin-turbo six's torque
+  (+182, step 123), the hot-vee V8's torque (-176, step 119), the pickup diesel's torque (-38, one step). STAY:
+  glasspack, sport cat-back, truck stack and every other. New at 48 points: the kei triple's power span +172.
+- **The pair's tier: 753 of 756; beside the key, two reds, each diagnosed to its cause and neither loosened.**
+  (a) `host.sim.cases`, `EngineTest.cpp:611`, `REQUIRE(p.boostHunting)`: C's case of 10 Dec whose fixture is the
+  2.0 turbo four at 1000 rpm, "0.2 kPa". G measured three simulators: the slow boost swing (0.15 Hz) is real in
+  all three, 96 Pa on the base, 77 with item 17 alone, 75 with the pair; chatter with the passes is 0. So item
+  17's converged flow trims a real, small swing by about a fifth, and the fixture sat on the predictor's 200 Pa
+  threshold. **Ruled: not a defect of the pair; C restates the case on a point that hunts clearly, in the same
+  window as the pair.** (b) `ui.build.dyno.limiter`, `DynoLimiterTests.cpp:92` and `:95`: the mark at 4845 rpm
+  is the ECU's own rev limiter (on above 5000, off under 4860): in a sweep the cut drops the crank about 130 rpm
+  in about 10 ms and the hysteresis keeps the flag on, 28 to 29 ms inside the runner's 4845 bin, on the base
+  too; whether a 512-sample block ends in that time is a matter of phase (0, 1 and 1 times on G's three). **So
+  the case's premise ("never under the cut, wherever the bins fall") is false on today's simulator as well; the
+  pair moves a phase.** No cut under the cut. **Ruled: a fragile case and a question for C** (the runner's
+  per-block mark, `Dyno.cpp:380`, against the limiter's hysteresis: what should a pull's point in the bounce
+  say?), asked after C's push; G runs both again on the host window's tip (C's dyno-cut change is in it).
+- **The editing pilot:** IE-1's first patch is filed (`patches/ie1-fielddoc-gesture.patch`; the two signatures
+  pure; six breaks each failing its test, by its own report; its whole tier still running: no word before it).
+  **IE-C, the cams, is started** (`session_01LFAGgT8UWvhw9kMpThwstL`, 10:47): `ui/views/valves/**` and its
+  tests; first, cases that pin today's cam handles; then the shared handle behind `--pilot valves`, no existing
+  golden moved.
+
 **22 Dec, 10:39 UTC (the lead, by `date -u`). THE HOST WINDOW IS CALLED: C HAS THE LEAD'S WORD for its four, once
 its own tier is green. Nobody else pushes code. `main` = 1dbaddde.**
 

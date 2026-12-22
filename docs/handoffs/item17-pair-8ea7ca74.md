@@ -147,3 +147,142 @@ under the cut. They are for the lead, and for the cases' owners, to rule before 
 
 - D's read of the counters (the clear's order; the second k; a stray ';') is still open as recorded in item17-hold-impact.md.
 - The counters move no sample.
+
+## 7. The lead's 10:42 asks: the two reds diagnosed, the 18 moves as places (written 10:57 UTC by date -u)
+
+Everything here is on the 8ea7ca74 stack's own build (wtN). Three sims were run:
+- **base:** 8ea7ca74's sim 9be9960e;
+- **item 17 alone:** sim 51f304f1, the stack's commit 3, before the hold;
+- **the pair:** sim 1c1de639 plus the counters, 4e98a1f8.
+
+The traces come from a scratch probe that was never committed: Bench with TEE_CORE_SIM, so it does take each sim.
+
+### 7.1 host.sim.cases, EngineTest.cpp:611, REQUIRE(boostHunting): item 17's solve, not the hold (measured)
+
+**The predictor's own point** (tee-dyno --predict --steps 104.72, the case's fixture):
+
+| sim | 1000 rpm |
+|---|---|
+| base | **boost hunting**, torque 163.7 to 167.7 N m, swing 0.2 kPa |
+| item 17 alone | **not hunting** |
+| the pair | **not hunting** (the tier's run: torque 163.66 to 168.37 N m, boostSpread 135 Pa) |
+
+**So the hold is not what moved it: item 17 alone does.**
+
+**Why the swing fell** (12 s held at 1000 rpm wide open, boost averaged over 0.12 s windows, one engine cycle):
+
+| sim | slow swing (0.15 Hz line) | cycle-to-cycle step | steps over 200 Pa | cycle torque | X-051 chatter |
+|---|---|---|---|---|---|
+| base (the passes) | **96 Pa** | median 101, max 332 Pa | 18 of 55 | 175.8 to 183.9 N m | — |
+| item 17 alone | **77 Pa** | median 103, max 326 Pa | 18 of 55 | 175.8 to 183.2 N m | 0 |
+| the pair | **75 Pa** | median 95, max 324 Pa | 15 of 55 | 176.5 to 183.4 N m | 0 |
+
+The other lines (4.0 and 2.1 Hz, about 80 and 70 Pa) are the same in all three. They are the windows beating against the
+cycle.
+- **X-051 chatter:** read from the counter on the pair's tree with valveSolve 0. That trace is bit-identical to the base's,
+  and chatter reads **0**.
+- **Not the passes' numerical cycle:** the base's hunting was not X-051 chatter of the unconverged passes.
+- **A real oscillation:** the 0.15 Hz swing of the boost loop is in all three trees. The converged flow shrinks it by about
+  a fifth (96 → 77 Pa), and the hold adds nothing (77 → 75).
+- **The fixture's edge:** the predictor calls a point hunting when its boost moves more than 1 % of max(boost, 20 kPa),
+  200 Pa here (Predict.cpp:440). The fixture sat at that edge ("0.2 kPa" on the base).
+
+**Answer to the lead's either/or:** neither branch exactly.
+- The hold does not damp a real oscillation: item 17 without it gives the same, measured.
+- The passes did not drive a numerical limit cycle: their chatter is 0, measured.
+- The converged exhaust flow changes a real, small, slow boost swing by about 20 %, and that moves a fixture that sat on the
+  predictor's threshold to the other side.
+
+The case is C's (10 Dec). This reads as a fixture to restate on a point that still hunts clearly. That is C's and the lead's
+call, not mine. I have not touched the case.
+
+### 7.2 ui.build.dyno.limiter, DynoLimiterTests.cpp:92 and :95: the ECU's rev limiter, sampled through its own dip (measured)
+
+**Which flag:**
+- **The limiter itself:** the mark is FLAG_LIMITER. For this petrol build that is ecu.limiting, which is Ecu1's
+  limiter.active (engine.fm:2032; comb.droop is 1 off the diesel path).
+- **When it is on:** first.json's limiter is a fuel cut. It is on above the cut (5000 rpm, as the case sets it) and off
+  under cut − 140 (limiter.fm:129–133).
+- **Not the hold:** it reads no limiter.
+- **Not my counters:** nothing reads them.
+
+**Measured with first.json, ecu.model 1 and the cut at 5000 rpm:**
+- **Held at 4845 rpm** (dyno, wide open, 3 s, read every 32 samples): the limiter is never on in base, item 17 alone or the
+  pair. The ECU's speed spans 4815 to 4862 rpm in all three; the ripple is the same.
+- **Swept at 60 rad/s², the runner's rate, from 4500 toward 5400 rpm:** in all three the limiter first fires at 5000/5001
+  rpm.
+  - The fuel cut drops the crank about 120 to 140 rpm within about 10 ms, and the hysteresis holds the flag on to 4860.
+  - The limiter switches on 4 times in each.
+  - Limiter-on time with the crank inside the runner's "4845" bin (505 to 515 rad/s, 4822 to 4918 rpm): **28.0 ms on the
+    base, 29.3 ms on item 17 alone, 28.0 ms on the pair.**
+  - The runner marks a bin if the flag is on at any of its 512-sample block ends inside it (Dyno.cpp:349 and :380).
+  - At one block phase of my drive, block ends land in that time **0 times on the base, once on item 17 alone and once on
+    the pair.**
+
+**So:**
+- **Not a cut under the cut:** there is no cut at 4845. The cut is at 5000, and a driver hears that one on every tree.
+- **Not the hold:** item 17 alone reproduces it.
+- **The case's premise is false on the base too:** "4,844 never is, wherever the bins fall" (DynoLimiterTests.cpp:73–74).
+  On the base there are 28 ms in that bin with the flag on. Whether a block end lands there is the block phase, and the
+  pair's slightly different speeds move that phase.
+- **Whose line (read):** the runner's per-block mark (Dyno.cpp:380, C's) together with the limiter's 140 rpm hysteresis, and
+  the case's premise. I have not touched either.
+
+**Not measured:** my drive approximates the runner's timeline; it is not its exact plan. The host window's dyno change (C's,
+a stepped dyno reaching near the cut from close below) is not on this tree yet. Both cases are to be re-run on the host
+window's tip when it lands.
+
+### 7.3 The 18 peak-speed moves at 48 points, read as places (measured curves; my reading of peakPlace)
+
+The host window has not landed. peakPlace is not in this tree, so I applied the ruling as written
+(c-peak-place-predictor.md, 01:05):
+- the points within share 0.02 of the highest, joined across gaps of up to 2 points;
+- limiter points not read;
+- spans ordered by their height.
+
+A speed **moves** if the first span's centre moves by more than one grid step of that curve. No band test is applied: these
+builds have no cited band. The curves are tee-dyno --predict --points 48, base sim against the pair's, on this tree's content.
+
+**Moves (first span's centre past one step):**
+
+| build | peak | base: first span (centre) | pair: first span (centre) | move / step | what it is |
+|---|---|---|---|---|---|
+| exhausts/straight-pipes | power | 6089–6200 (6144), 251.5 kW; 2nd 5204, 247.1 | 5094–5204 (5149), 245.0 kW | −996 / 112 | **flat top, two humps swap**: the 6150 hump falls under the 5150 one |
+| parts/exhausts/open-race | power | 5979–6400 (6190), 248.1; 2nd 5094–5204, 247.2 | 5094–5204 (5149), 244.8 | −1040 / 112 | **flat top, two humps swap** (0.4 % apart on the base) |
+| parts/engines/rotary-twin-na-side-port | torque | 7226–8900 (8063), 207.3; 2nd 5096–5260, 206.7 | 5260 (5260), 207.6; 2nd 7226–8900, 207.0 | −2803 / 165 | **flat top, two humps swap** (0.3 % apart) |
+| archetypes/straight-six-twin-turbo-30 | torque | 2091–2698 (2394), 562.7 | 2334–2819 (2576), 566.0 | +182 / 123 | the span moves up |
+| archetypes/twin-turbo-hot-vee-v8-40 | torque | 2872–4277 (3574), 731.8 | 2989–3809 (3399), 735.1 | −176 / 119 | the span narrows |
+| archetypes/kei-660-triple-turbo | power | 7557–7900 (7728), 53.2 | 7900 (7900), 53.1 | +172 / 144 | the span shrinks to the curve's last point. **Not one of the 18:** the 12-point table moved its torque, which stays here (3922 both ways); this power move shows only at 48 points |
+| archetypes/pickup-diesel-67-inline-six | torque | 2057–2774 (2416), 1021.6 | 2019–2736 (2378), 1020.6 | −38 / 38 | **exactly one step** (open above both ways) |
+
+**The five open exhausts the lead named:**
+- straight pipes and open race: **flat top, humps swap** (above);
+- glasspack, sport cat-back and truck stack: **stay**. The 5150 hump leads both ways: centres 5149 → 5204, 5149 → 5204 and
+  5149 → 5149, all within one step. Their 12-point "6200 → 5255" was the coarse grid choosing between two humps under 2 %
+  apart.
+
+**Stay (within one step):** every other move from the 12-point table:
+- the kei triple's torque (its 12-point move);
+- dual-x resonated and zoomies torque;
+- long-tube x-pipe torque;
+- the big-block part's torque and power;
+- the big-bore part's power;
+- the tractor six's torque;
+- the five top-point builds of §2.
+
+The full lines are in my scratch file (place48.txt), one per build and peak, with every span.
+
+## 8. X's refreshed rate as commit 6 (written 11:07 UTC by date -u)
+
+X refreshed x-060-rate onto 8ea7ca74: `patches/x-060-rate-8ea7ca74.patch`, sha256 c2a10ff4… (checked). It names X-060's
+point by its place in the grid (points[1], 8700 rpm) instead of the curve's last point. It replaces commit 6.
+- **The new commit 6:** 5d1c32ca. It applies after bc196556 with no conflict and touches tests/host/EngineTest.cpp only.
+- **The tip's trees:** sim 4e98a1f8 (unchanged), **tests 40386dd9**, ui 423416ae, scripts 2184115e, content 9dae35e7.
+- **The refiled whole stack:** `patches/item17-pair-stack-8ea7ca74.patch`, six commits, sha256 66dac7c44bb38b3f….
+- **Lint:** ok.
+
+Measured on it:
+- **X-060's nightly case:** passes, **18 of 153** nudges over the settle floor against its bound of 33.
+- **host.sim.cases:** fails on EngineTest.cpp:611 only, the boost-hunting fixture of §7.1. X-060's day case prints its draw
+  (standard error 2.090 against the floor 1.956) and passes.
+- **Not re-run:** the rest of the tier. Only tests/host changed since §4's run.
