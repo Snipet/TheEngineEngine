@@ -1,0 +1,296 @@
+From 6b669a4aa4d5547919fb16e63103f069bba01885 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:11:03 +0000
+Subject: [PATCH 1/2] tests: the grouped entries over 90 s on CI are split, no
+ case and no assertion changed
+
+On CI's runners shell.app.assistant, .garage, .pilot, .bake and .cases and assistant.sim took 93 to 165 s, over the 90 s
+a grouped entry may take. Each group is several entries now: Catch2's shards of its list, in the order declared (its
+default shuffle differs a process, and shards of a shuffle lose cases and repeat others). The bake's cases write one
+file, so ctest never runs two of its entries at once. shell.app entries print each case's seconds, as assistant.sim's do.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/assistant/CMakeLists.txt | 13 +++++--
+ tests/shell/CMakeLists.txt     | 67 ++++++++++++++++++++--------------
+ 2 files changed, 50 insertions(+), 30 deletions(-)
+
+diff --git a/tests/assistant/CMakeLists.txt b/tests/assistant/CMakeLists.txt
+index cdee334..693b8ac 100644
+--- a/tests/assistant/CMakeLists.txt
++++ b/tests/assistant/CMakeLists.txt
+@@ -2,7 +2,7 @@
+ #
+ #   tee-tests-assistant   Catch2. The inbox, the names and the drivers alone (discovered, a process each: no simulator);
+ #                         the tools on a real simulator, document and library, on a simulated clock of 60 frames a
+-#                         second as tee-headless runs (tagged [sharedsim]: one ctest entry, one process, one compile,
++#                         second as tee-headless runs (tagged [sharedsim]: assistant.sim.1 to .5, one compile a process,
+ #                         tests/shell/support/SharedSim.h).
+ if(TARGET tee-tests-assistant)
+   return()
+@@ -24,8 +24,15 @@ endif()
+ if(TARGET CURL::libcurl AND NOT WIN32)   # the real transport, tested against a loopback server
+   target_compile_definitions(tee-tests-assistant PRIVATE TEE_TEST_CURL=1)
+ endif()
+-add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+-set_tests_properties(assistant.sim PROPERTIES TIMEOUT 600 LABELS assistant)
++# (five entries: together they took 107 to 133 s on CI's runners, over the 90 s a grouped entry may take
++# (docs/plan/01-rules.md 3). Catch2's own shards of the list in the order declared, so that each case is in exactly one
++# (it shuffles by default, each process its own way); each compiles the simulator once, some 7 s)
++foreach(_shard RANGE 1 5)
++  math(EXPR _index "${_shard} - 1")
++  add_test(NAME assistant.sim.${_shard} COMMAND tee-tests-assistant "[sharedsim]~[nightly]" --order decl
++           --shard-count 5 --shard-index ${_index} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++  set_tests_properties(assistant.sim.${_shard} PROPERTIES TIMEOUT 600 LABELS assistant)
++endforeach()
+ catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
+   TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)
+ 
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index a32e068..d994365 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -142,36 +142,49 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
+   target_compile_definitions(tee-shell-app-tests PRIVATE
+     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
+-  # Six entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+-  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
+-  # (shell.app.window) and its commands (shell.app.commands), and the rest (shell.app.cases). The [nightly] cases, the whole
+-  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+-  # settings and user folders, as ctest -j may run them side by side.
+-  function(tee_shell_app_entry test spec folder labels)
+-    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+-    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+-      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
++  # Groups by tag: the assistant's cases (shell.app.assistant), GARAGE's (shell.app.garage), its Undo past a bake
++  # (shell.app.undo), the bake's clean mark (shell.app.bake), the window's (shell.app.window) and its commands
++  # (shell.app.commands), GARAGE's pilot (shell.app.pilot), and the rest (shell.app.cases). The [nightly] cases, the whole
++  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly).
++  # A grouped entry may take 90 s on a CI runner (docs/plan/01-rules.md 3), and most cases here take 10 to 35 s, each
++  # with an engine of its own, so a group is several entries: `shards` of them, <name>.1, <name>.2 ..., Catch2's own
++  # shards of the group's list, in the order declared: each case is then in exactly one, whatever is added (Catch2 shuffles
++  # by default, each process its own way, and shards of different orders lose some cases and run others twice). More
++  # cases, more shards: a shard near 60 s on this list's machine is near 90 s on CI's slowest.
++  # Each entry has its own settings and user folders, as ctest -j runs them side by side.
++  function(tee_shell_app_entry test spec folder labels shards)
++    foreach(_shard RANGE 1 ${shards})
++      set(_name ${test})
++      set(_own "${folder}")
++      set(_args "")
++      if(shards GREATER 1)
++        math(EXPR _index "${_shard} - 1")
++        set(_name ${test}.${_shard})
++        set(_own "${folder}-${_shard}")
++        set(_args --order decl --shard-count ${shards} --shard-index ${_index})
++      endif()
++      add_test(NAME ${_name} COMMAND tee-shell-app-tests "${spec}" ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++      set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "${labels}"
++        ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
++    endforeach()
+   endfunction()
+-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" "" "shell;app")
+-  # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
+-  # at 89.7 s under -j4, the lead's measure of 21 Dec)
+-  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
+-  # (the window's commands: its drops and its recorder)
+-  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app")
+-  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
+-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
+-                      "shell;app")
+-  # (the bake's clean mark: each case waits out a real bake, some 17 s; an entry of its own, B's b-bake-clean)
+-  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app")
+-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
++                      "shell;app" 5)
++  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
++  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
++  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
++  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot]" "-garage" "shell;app" 2)
++  # (the owner's Undo past a bake: one case, half a minute)
++  tee_shell_app_entry(shell.app.undo "[garage][bake][undo]~[nightly]~[pilot]" "-undo" "shell;app" 1)
++  # (the bake's clean mark: each case waits out a real bake, some 17 s. They write one file, out/shell/app-bake-stale.json,
++  # so its entries never run side by side)
++  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
++  set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
++  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
+   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
+   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+-  add_test(NAME shell.app.pilot COMMAND tee-shell-app-tests "[pilot]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+-  add_test(NAME shell.app.pilot.bake COMMAND tee-shell-app-tests "[pilot][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+-  set_tests_properties(shell.app.pilot shell.app.pilot.bake PROPERTIES TIMEOUT 600
+-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-user")
+-  set_tests_properties(shell.app.pilot PROPERTIES LABELS "shell;app")
+-  set_tests_properties(shell.app.pilot.bake PROPERTIES LABELS "shell;app;nightly")
++  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
++  tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
+ endif()
+ 
+ # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
+-- 
+2.43.0
+
+
+From 5c0116ff3c49ac20beb61e69535e3d18ddf4192d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:21:51 +0000
+Subject: [PATCH 2/2] tests: every case of a split program is in exactly one of
+ its entries, checked by a test
+
+shell.app.entries and assistant.sim.entries list what each registered entry would run, with its own arguments, and fail
+on a case in no entry or in two, or on a shard of a shuffled list. A split without the order declared was green while
+it lost cases and ran others twice.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/assistant/CMakeLists.txt | 12 +++++-
+ tests/shell/CMakeLists.txt     |  9 +++++
+ tests/shell/EntriesOnce.cmake  | 73 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 92 insertions(+), 2 deletions(-)
+ create mode 100644 tests/shell/EntriesOnce.cmake
+
+diff --git a/tests/assistant/CMakeLists.txt b/tests/assistant/CMakeLists.txt
+index 693b8ac..f10f9e9 100644
+--- a/tests/assistant/CMakeLists.txt
++++ b/tests/assistant/CMakeLists.txt
+@@ -27,12 +27,20 @@ endif()
+ # (five entries: together they took 107 to 133 s on CI's runners, over the 90 s a grouped entry may take
+ # (docs/plan/01-rules.md 3). Catch2's own shards of the list in the order declared, so that each case is in exactly one
+ # (it shuffles by default, each process its own way); each compiles the simulator once, some 7 s)
++set(_tee_sim_entries "${CMAKE_CURRENT_BINARY_DIR}/assistant-sim-entries.cmake")
++file(WRITE "${_tee_sim_entries}" "")
+ foreach(_shard RANGE 1 5)
+   math(EXPR _index "${_shard} - 1")
+-  add_test(NAME assistant.sim.${_shard} COMMAND tee-tests-assistant "[sharedsim]~[nightly]" --order decl
+-           --shard-count 5 --shard-index ${_index} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++  set(_args "[sharedsim]~[nightly]" --order decl --shard-count 5 --shard-index ${_index})
++  string(REPLACE ";" " " _words "${_args}")
++  file(APPEND "${_tee_sim_entries}" "entry(assistant.sim.${_shard} ${_words})\n")
++  add_test(NAME assistant.sim.${_shard} COMMAND tee-tests-assistant ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+   set_tests_properties(assistant.sim.${_shard} PROPERTIES TIMEOUT 600 LABELS assistant)
+ endforeach()
++# every such case in exactly one of them (tests/shell/EntriesOnce.cmake)
++add_test(NAME assistant.sim.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-tests-assistant>"
++         "-DENTRIES=${_tee_sim_entries}" "-DALL=[sharedsim]~[nightly]" -P "${PROJECT_SOURCE_DIR}/tests/shell/EntriesOnce.cmake")
++set_tests_properties(assistant.sim.entries PROPERTIES TIMEOUT 60 LABELS assistant)
+ catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
+   TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)
+ 
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d994365..63ce4e8 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -152,6 +152,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # by default, each process its own way, and shards of different orders lose some cases and run others twice). More
+   # cases, more shards: a shard near 60 s on this list's machine is near 90 s on CI's slowest.
+   # Each entry has its own settings and user folders, as ctest -j runs them side by side.
++  # And every case is in exactly one entry, nightly ones too: shell.app.entries (tests/shell/EntriesOnce.cmake), which is
++  # given each entry's own arguments.
++  set(_tee_app_entries "${CMAKE_CURRENT_BINARY_DIR}/shell-app-entries.cmake")
++  file(WRITE "${_tee_app_entries}" "")
+   function(tee_shell_app_entry test spec folder labels shards)
+     foreach(_shard RANGE 1 ${shards})
+       set(_name ${test})
+@@ -163,6 +167,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+         set(_own "${folder}-${_shard}")
+         set(_args --order decl --shard-count ${shards} --shard-index ${_index})
+       endif()
++      string(REPLACE ";" " " _words "${_args}")
++      file(APPEND "${_tee_app_entries}" "entry(${_name} \"${spec}\" ${_words})\n")
+       add_test(NAME ${_name} COMMAND tee-shell-app-tests "${spec}" ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+       set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+         ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
+@@ -185,6 +191,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
+   tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
++  add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
++           "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
++  set_tests_properties(shell.app.entries PROPERTIES TIMEOUT 60 LABELS "shell;app")
+ endif()
+ 
+ # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
+diff --git a/tests/shell/EntriesOnce.cmake b/tests/shell/EntriesOnce.cmake
+new file mode 100644
+index 0000000..b240209
+--- /dev/null
++++ b/tests/shell/EntriesOnce.cmake
+@@ -0,0 +1,73 @@
++# tests/shell/EntriesOnce.cmake: a test program registered as several ctest entries (groups by tag, shards of a group)
++# runs every one of its cases in exactly one of them. A case no entry has is never run and nothing says so; shards lose
++# and repeat cases when each process has its own order, which is Catch2's default (the first split of these entries was
++# green so, 22 Dec: tests lost, tests run twice).
++#
++#   cmake -DEXE=<the program> -DENTRIES=<file> -DALL=<the spec of what the entries must cover; empty: every case that is
++#         not hidden> -P EntriesOnce.cmake
++#
++# ENTRIES is written where the entries are registered, a line each with the very arguments ctest gives the program:
++#   entry(<name> <argument>...)
++foreach(_need EXE ENTRIES)
++  if("${${_need}}" STREQUAL "")
++    message(FATAL_ERROR "entries: -D${_need}=... is needed")
++  endif()
++endforeach()
++
++# The cases the program lists for these arguments, as a list in `out` (a name's own ; [ ] are written , ( ) in it: they
++# would break a CMake list).
++function(cases out)
++  execute_process(COMMAND "${EXE}" ${ARGN} --list-tests --verbosity quiet
++                  OUTPUT_VARIABLE _names ERROR_VARIABLE _err RESULT_VARIABLE _rc)
++  if(NOT _rc EQUAL 0)
++    message(FATAL_ERROR "entries: ${EXE} ${ARGN} --list-tests: ${_rc}\n${_err}")
++  endif()
++  if(_err MATCHES "does not guarantee disjoint coverage")     # Catch2's own warning: shards of a shuffled list
++    message(FATAL_ERROR "entries: '${ARGN}' is a shard of a shuffled list: give it --order decl")
++  endif()
++  string(REPLACE "\r" "" _names "${_names}")
++  string(REPLACE ";" "," _names "${_names}")
++  string(REPLACE "[" "(" _names "${_names}")
++  string(REPLACE "]" ")" _names "${_names}")
++  string(REGEX REPLACE "\n+$" "" _names "${_names}")
++  string(REGEX REPLACE "\n+" ";" _names "${_names}")
++  set(${out} "${_names}" PARENT_SCOPE)
++endfunction()
++
++set(_ran "")
++set(_repeated "")
++set(_count 0)
++macro(entry _name)
++  math(EXPR _count "${_count} + 1")
++  cases(_these ${ARGN})
++  if(_these STREQUAL "")
++    message(FATAL_ERROR "entries: ${_name} has no case")
++  endif()
++  foreach(_case IN LISTS _these)
++    if(_case IN_LIST _ran)
++      string(APPEND _repeated "  again in ${_name}: ${_case}\n")
++    endif()
++    list(APPEND _ran "${_case}")
++  endforeach()
++endmacro()
++include("${ENTRIES}")
++
++if(ALL STREQUAL "")
++  cases(_all)
++else()
++  cases(_all "${ALL}")
++endif()
++set(_lost "")
++foreach(_case IN LISTS _all)
++  if(NOT _case IN_LIST _ran)
++    string(APPEND _lost "  in no entry: ${_case}\n")
++  endif()
++endforeach()
++list(LENGTH _all _listed)
++if(_listed EQUAL 0)
++  message(FATAL_ERROR "entries: ${EXE} lists no case")
++endif()
++if(NOT "${_lost}${_repeated}" STREQUAL "")
++  message(FATAL_ERROR "entries: not every case is in exactly one entry\n${_lost}${_repeated}")
++endif()
++message(STATUS "entries: ${_listed} cases, each in one of ${_count} entries")
+-- 
+2.43.0
+
