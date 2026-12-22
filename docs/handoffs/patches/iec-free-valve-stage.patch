@@ -1,0 +1,350 @@
+From 35d846fd670f8d681850d16bf06b4f599602b6fa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:19:44 +0000
+Subject: [PATCH] ui/views/valves: a free valve is the same valve on both
+ stages, drawn so and offered so
+
+With `s1-free-valve-stage` the simulator runs a free valve as it is on either stage. The pilot drew its stage B as
+the cam the simulator used to run there, today's stage as a free valve at stage B's lift: both draw what is run.
+
+The panel left the fields that then do nothing in reach. They are left out, on the parts' pages and the generated
+one: stage B's durations, lift and centreline of a valve that is free, and TWO STAGES' three when both are. The
+page is made again when a valve's actuation changes.
+
+To land in one step with S1's patch: ui.build.lobe.free now holds both stages of the free valves against the
+simulator's own requests, and fails on a simulator without it.
+
+One golden moves, meant: valves.lab, whose faint stage B of a free intake stood at stage B's lift.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/LobeFreeTests.cpp     |  9 ++--
+ tests/ui/views/ValvesFreeTests.cpp   | 62 ++++++++++++++++++++++++++++
+ tests/ui/views/ValvesHandleTests.cpp |  9 ++--
+ tests/ui/views/golden/valves.lab.txt | 12 +++---
+ ui/views/valves/ValvesModel.cpp      | 24 ++++++++---
+ ui/views/valves/ValvesModel.h        |  9 ++--
+ ui/views/valves/ValvesWorkspace.cpp  | 33 ++++++++++-----
+ 7 files changed, 124 insertions(+), 34 deletions(-)
+ create mode 100644 tests/ui/views/ValvesFreeTests.cpp
+
+diff --git a/tests/ui/build/LobeFreeTests.cpp b/tests/ui/build/LobeFreeTests.cpp
+index 8465ead..1095015 100644
+--- a/tests/ui/build/LobeFreeTests.cpp
++++ b/tests/ui/build/LobeFreeTests.cpp
+@@ -2,7 +2,8 @@
+ // (package IE-C): trainOf (ui/views/valves/ValvesModel.cpp) against sim/valvetrain/lab.fm's own requests, compiled and called.
+ //
+ //   ui.build.lobe.free   the second exhaust event (a compression brake's lobe) and the two free valves: where each leaves the
+-//                        seat and lands, and its lift through the event, the same in both, over the fields' ranges
++//                        seat and lands, and its lift through the event, the same in both, over the fields' ranges;
++//                        and with two stages a free valve the same on both
+ #include "build/BuildKit.h"
+ 
+ #include "views/valves/ValvesDemo.h"
+@@ -52,7 +53,7 @@ namespace
+             tee::ui::MemoryDoc doc(tee::ui::valvesDemoFields());
+             const double close = std::fmod(m.open + m.dur, 720.0);
+             for (const auto& [name, value] : std::vector<std::pair<std::string, double>>{
+-                     { "auxOn", 1 }, { "auxOpen", m.open }, { "auxDur", m.dur }, { "auxLift", m.lift }, { "freeFlank", m.flank },
++                     { "auxOn", 1 }, { "auxOpen", m.open }, { "auxDur", m.dur }, { "auxLift", m.lift }, { "freeFlank", m.flank }, { "stages", 1 },
+                      { "inKind", 1 }, { "freeInOpen", m.open }, { "freeInClose", close }, { "inLift", m.lift },
+                      { "exKind", 1 }, { "freeExOpen", m.open }, { "freeExClose", close }, { "exLift", m.lift } })
+             {
+@@ -62,9 +63,9 @@ namespace
+             }
+             apply(lab.data(), spec.data(), 0);
+             const vv::Train t = vv::trainOf(doc);
+-            for (const auto& [which, drawn] : { std::pair<int, const vv::Lobe*>{ 0, &t.in }, { 2, &t.ex }, { 4, &t.aux } })
++            for (const auto& [which, drawn] : { std::pair<int, const vv::Lobe*>{ 0, &t.in }, { 1, &t.inB }, { 2, &t.ex }, { 3, &t.exB }, { 4, &t.aux } })
+             {
+-                const std::string at = "cam[" + std::to_string(which) + "]", what = (which == 0 ? "free intake" : which == 2 ? "free exhaust" : "second event")
++                const std::string at = "cam[" + std::to_string(which) + "]", what = (which == 0 ? "free intake" : which == 1 ? "free intake, stage B" : which == 2 ? "free exhaust" : which == 3 ? "free exhaust, stage B" : "second event")
+                                      + std::string(", ") + std::to_string(m.dur) + " deg, " + std::to_string(m.lift * 1e3) + " mm, flanks " + std::to_string(m.flank);
+                 tee::Schema::Handle first;
+                 CHECK_MSG(labSchema->find(at + ".kind", first, error), error);
+diff --git a/tests/ui/views/ValvesFreeTests.cpp b/tests/ui/views/ValvesFreeTests.cpp
+new file mode 100644
+index 0000000..60487ed
+--- /dev/null
++++ b/tests/ui/views/ValvesFreeTests.cpp
+@@ -0,0 +1,62 @@
++// tests/ui/views/ValvesFreeTests.cpp: a free valve on an engine with two stages (package IE-C). The simulator runs the same
++// free valve on both (sim/valvetrain/lab.fm, apply()), so its stage B cam's fields do nothing, nor do the two stages' own
++// when both valves are free.
++//
++//   valves.free.page   the panel's pages offer none of those, on either valve, and offer them again for a cam; a page made
++//                      again when a valve's actuation changes
++#include "ViewKit.h"
++
++#include "views/valves/ValvesDemo.h"
++#include "views/valves/ValvesWorkspace.h"
++
++#include <algorithm>
++
++namespace
++{
++    using namespace tee::test::views;
++
++    VIEW_TEST(testValvesFreePage, "valves.free.page")
++    {
++        const std::vector<std::string> in = { "valve.inDurSeatB", "valve.inDur1mmB", "valve.inLiftB", "valve.inCentreB" };
++        const std::vector<std::string> ex = { "valve.exDurSeatB", "valve.exDur1mmB", "valve.exLiftB", "valve.exCentreB" };
++        const std::vector<std::string> both = { "valve.stages", "valve.stageSpeed", "valve.stageHyst" };
++        for (const tee::ui::WorkspaceFactory make : { tee::ui::makeValvesWorkspace, tee::ui::makeValvesPilotWorkspace })
++        {
++            StageRig rig(make, FrameSize::large, 1.0f);
++            tee::ui::MemoryDoc& doc = rig.demo.doc;
++            std::vector<std::uint64_t> keys;
++            for (int free = 0; free < 4; ++free)
++            {
++                const bool freeIn = (free & 1) != 0, freeEx = (free & 2) != 0;
++                doc.set(doc.find("valve.inKind"), freeIn ? 1.0 : 0.0);
++                doc.set(doc.find("valve.exKind"), freeEx ? 1.0 : 0.0);
++                keys.push_back(rig.ws->inspectorKey());
++                const std::vector<std::string> omitted = rig.ws->sectionOmits("valve");
++                const auto page = [&](const char* part) {
++                    rig.demo.selection.select(part);
++                    return rig.ws->inspectorPage();
++                };
++                const auto fields = [&](const std::vector<std::string>& paths, bool unread, const char* part) {
++                    const std::string text = page(part);
++                    for (const std::string& p : paths)
++                    {
++                        const std::string at = p + " on " + part + ", free " + std::to_string(free);
++                        CHECK_MSG(doc.find(p) >= 0, at);
++                        CHECK_MSG((text.find(" " + p + " ") == std::string::npos) == unread, at);
++                        CHECK_MSG((std::find(omitted.begin(), omitted.end(), p) != omitted.end()) == unread, at);
++                    }
++                };
++                fields(in, freeIn, "valve.intake");
++                fields(ex, freeEx, "valve.exhaust");
++                fields(both, freeIn && freeEx, "valve.phasers");
++                // what still works stays: the actuation, to go back, and the lift
++                for (const char* p : { "valve.inKind", "valve.inLift" })
++                    CHECK_MSG(page("valve.intake").find(" " + std::string(p) + " ") != std::string::npos, p);
++                CHECK(std::find(omitted.begin(), omitted.end(), "valve.inKind") == omitted.end());
++            }
++            std::sort(keys.begin(), keys.end());
++            CHECK(std::unique(keys.begin(), keys.end()) == keys.end());
++        }
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index 5566d10..1597689 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -78,7 +78,7 @@ namespace
+ 
+     constexpr double kHalfDegree = 0.5 + 0.01, kHalfLift = 0.00005 + 0.000005;   // half a step, and the pixel's rounding
+     enum Which : int { inPeak, inOpen, inClose, exPeak, exOpen, exClose };
+-    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B (a cam) engaged
++    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B engaged: the same valves
+ 
+     // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
+     struct Rig
+@@ -137,8 +137,8 @@ namespace
+             Rig rig(stage.make, kind);
+             const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : kind == Kind::freeValves ? ", free" : ", free with stage B")
+                                     + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
+-            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
+-            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB || kind == Kind::freeStageB ? "B" : "";
++            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves || kind == Kind::freeStageB;
++            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
+             const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
+             // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
+             const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
+@@ -203,12 +203,11 @@ namespace
+     VIEW_TEST(testValvesHandlesMove, "valves.handles.moves")
+     {
+         for (const Stage& s : stages())
+-            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
++            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves, Kind::freeStageB })
+             {
+                 dragEach(s, k, 15.0f, -30.0f);
+                 dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
+             }
+-        dragEach(stages().back(), Kind::freeStageB, 15.0f, -30.0f);   // the pilot's alone: today's stage draws B as a free valve there
+         return 0;
+     }
+ 
+diff --git a/tests/ui/views/golden/valves.lab.txt b/tests/ui/views/golden/valves.lab.txt
+index b4814db..929600a 100644
+--- a/tests/ui/views/golden/valves.lab.txt
++++ b/tests/ui/views/golden/valves.lab.txt
+@@ -1,10 +1,10 @@
+-geometry eb052eb6ad4f649c
+-text 19eeba60e1952f05
+-statics 4484
++geometry d7fe3f24b199cf53
++text 8458975c00b814e3
++statics 4504
+ live 0
+-texts 703
+-rrects 47
+-segments 2414
++texts 720
++rrects 52
++segments 2412
+ areas 1320
+ shaders 0
+ images 0
+diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
+index 4379ee4..1e5a529 100644
+--- a/ui/views/valves/ValvesModel.cpp
++++ b/ui/views/valves/ValvesModel.cpp
+@@ -159,11 +159,11 @@ namespace tee::ui::valves
+     double Lobe::seatClose() const { return known() ? wrap(centre + 0.5 * durSeat, 720.0) : kNaN; }
+ 
+     // ---- the train -------------------------------------------------------------------------------------------------
+-    Train trainOf(const FieldDoc& doc, bool stageBIsCam)
++    Train trainOf(const FieldDoc& doc)
+     {
+         Train t;
+         const auto v = [&](VF f) { return fieldValue(doc, f); };
+-        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind, bool cam = false) {
++        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind) {
+             Lobe l;
+             l.durSeat = v(dur);
+             l.dur1mm = v(d1);
+@@ -172,7 +172,7 @@ namespace tee::ui::valves
+             l.centre = std::isfinite(c) ? (intake ? 360.0 + c : 360.0 - c) : kNaN;
+             const double f = v(fat);
+             l.fat = std::isfinite(f) ? f : 0.5;
+-            l.free = !cam && v(kind) >= 0.5;
++            l.free = v(kind) >= 0.5;
+             if (l.free)
+             {
+                 // a free valve: where it opens and closes outright (the cycle's degrees), over its flanks
+@@ -185,6 +185,7 @@ namespace tee::ui::valves
+                 const double fl = v(VF::freeFlank);
+                 if (std::isfinite(fl))
+                     l.flank = fl;
++                l.lift = v(intake ? VF::inLift : VF::exLift);   // (one lift, on either stage)
+             }
+             l.build();
+             return l;
+@@ -212,8 +213,8 @@ namespace tee::ui::valves
+         t.stages = v(VF::stages) >= 0.5;
+         if (t.stages)
+         {
+-            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind, stageBIsCam);
+-            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind, stageBIsCam);
++            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind);
++            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind);
+         }
+         if (v(VF::auxOn) >= 0.5)
+         {
+@@ -235,6 +236,19 @@ namespace tee::ui::valves
+         return t;
+     }
+ 
++    std::vector<VF> unreadByFree(const FieldDoc& doc)
++    {
++        std::vector<VF> out;
++        const bool in = fieldValue(doc, VF::inKind) >= 0.5, ex = fieldValue(doc, VF::exKind) >= 0.5;
++        if (in)
++            out.insert(out.end(), { VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB });
++        if (ex)
++            out.insert(out.end(), { VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB });
++        if (in && ex)
++            out.insert(out.end(), { VF::stages, VF::stageSpeed, VF::stageHyst });
++        return out;
++    }
++
+     Events eventsOf(const Lobe& in, const Lobe& ex)
+     {
+         Events e;
+diff --git a/ui/views/valves/ValvesModel.h b/ui/views/valves/ValvesModel.h
+index 13c297e..893e9c2 100644
+--- a/ui/views/valves/ValvesModel.h
++++ b/ui/views/valves/ValvesModel.h
+@@ -182,9 +182,12 @@ namespace tee::ui::valves
+         double stageSpeed = kNaN;                                   // rad/s
+         bool editable = false;       // the handles have fields to write
+     };
+-    // `stageBIsCam`: stage B a cam whatever stage A's valves are, as the simulator runs it (sim/valvetrain/lab.fm, apply());
+-    // false: drawn as today, a free valve when stage A's is one.
+-    Train trainOf(const FieldDoc& doc, bool stageBIsCam = false);
++    // A free valve has no second lobe: with two stages it is the same valve on both (sim/valvetrain/lab.fm, apply()).
++    Train trainOf(const FieldDoc& doc);
++
++    // The fields the simulator reads nothing from in this build because a valve is free: its stage B cam's four, and the two
++    // stages' own when both valves are.
++    std::vector<VF> unreadByFree(const FieldDoc& doc);
+ 
+     // The events as a cam card quotes them (degrees): IVO before top, IVC after bottom, EVO before bottom, EVC after top;
+     // the overlap at the seat; the lobe separation.
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 27c14e4..5154519 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -118,16 +118,28 @@ namespace tee::ui
+                 default: return {};
+             }
+         }
+-        // ... and leaves out the dial where nothing reads it (the cams are the page's next sections).
++        // ... and leaves out the dial where nothing reads it (the cams are the page's next sections), and what a free valve
++        // leaves unread.
+         std::vector<std::string> sectionOmits(const std::string& section) const override
+         {
+-            if (section != "valve" || dial() != Dial::labDead)
+-                return {};
+-            const int f = en::findField(ctx_.doc, path(VF::cam));
+-            return f >= 0 ? std::vector<std::string>{ ctx_.doc.info(f).path } : std::vector<std::string>{};
++            std::vector<std::string> out;
++            if (section != "valve")
++                return out;
++            std::vector<VF> unread = unreadByFree(ctx_.doc);
++            if (dial() == Dial::labDead)
++                unread.push_back(VF::cam);
++            for (const VF x : unread)
++                if (const int f = en::findField(ctx_.doc, path(x)); f >= 0)
++                    out.push_back(ctx_.doc.info(f).path);
++            return out;
++        }
++        // The model switched (or the engine became a rotary), a valve made free or a cam's: the pages say so at once, not at
++        // the next selection.
++        std::uint64_t inspectorKey() const override
++        {
++            const auto isFree = [this](VF kind) { return valves::fieldValue(ctx_.doc, kind) >= 0.5 ? std::uint64_t{ 1 } : std::uint64_t{ 0 }; };
++            return 1 + static_cast<std::uint64_t>(dial()) + 8 * isFree(VF::inKind) + 16 * isFree(VF::exKind);
+         }
+-        // The model switched (or the engine became a rotary): the pages say so at once, not at the next selection.
+-        std::uint64_t inspectorKey() const override { return 1 + static_cast<std::uint64_t>(dial()); }
+         bool moving() const override { return drag_ >= 0 || Workspace::moving(); }
+         HandleSet* handles() const noexcept { return handles_; }
+         // A handle takes this press: the frame opens no card of the part over the drawing.
+@@ -189,6 +201,7 @@ namespace tee::ui
+         std::string inspectorPage() const override
+         {
+             const std::string& s = ctx_.selection.path();
++            const std::vector<VF> unread = unreadByFree(ctx_.doc);   // (no row for what the simulator reads nothing from)
+             // the sections, each field's label short (its section names the valve): the order a cam card reads in
+             const auto sec = [&](const char* title, std::initializer_list<VF> l, std::vector<std::string> labels) {
+                 pages::Section s;
+@@ -196,7 +209,7 @@ namespace tee::ui
+                 std::size_t k = 0;
+                 for (VF x : l)
+                 {
+-                    if (std::string q = en::fieldPath(ctx_.doc, path(x)); !q.empty())
++                    if (std::string q = en::fieldPath(ctx_.doc, path(x)); !q.empty() && std::find(unread.begin(), unread.end(), x) == unread.end())
+                     {
+                         s.paths.push_back(std::move(q));
+                         s.labels.push_back(k < labels.size() ? labels[k] : std::string());
+@@ -516,9 +529,7 @@ namespace tee::ui
+         // A lobe as it runs now: shifted by its phaser (the intake's advances, the exhaust's retards).
+         static double phaseShift(bool intake, double phase) { return std::isfinite(phase) ? (intake ? -phase : phase) : 0.0; }
+ 
+-        // The valvetrain as the build has it. The pilot draws stage B as the cam the simulator runs (sim/valvetrain/lab.fm:
+-        // a free valve is stage A's alone); today's stage draws it as a free valve when stage A's is one.
+-        Train train() const { return trainOf(ctx_.doc, handles_ != nullptr); }
++        Train train() const { return trainOf(ctx_.doc); }
+ 
+         // Stage B is what runs (and what the handles edit) while telemetry says it is engaged.
+         // What holds the cams back, in the words the PHASERS AND STAGES panel shows ("" : nothing)
+-- 
+2.43.0
+
