@@ -129,6 +129,9 @@ namespace tee::assistant
         // Tests only (empty in the app): called at named points inside a job ("set_fields: before a change",
         // "save_build_as: before the save"); a test makes it throw to show what a fault part-way leaves behind.
         std::function<void(const char* where)> fault{};
+        // Tests only (empty in the app): told the seconds a job is given to be answered in, on the worker's thread as its
+        // wait begins, so that a case may judge the limits by what was given and not by how long anything took.
+        std::function<void(double seconds)> jobGiven{};
     };
 
     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.

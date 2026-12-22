@@ -210,7 +210,7 @@ namespace
         {
             options.sleep = [this](double s, const std::atomic<bool>&) { slept.push_back(s); };
             chat = std::make_unique<Chat>(*rig.tools, drivers, &transport, [] { return kKey; },
-                                          systemPromptFor(rig.build().fields()), [this] { return rig.clock; }, options);
+                                          systemPromptFor(rig.build().fields()), [this] { return rig.clock.load(); }, options);
         }
 
         // Sends and runs the frame until the turn has ended; `during` is called each frame.
@@ -797,7 +797,7 @@ TEST_CASE("assistant: the saved key is read off the window's thread, once, and a
     Rig rig("chat-keyread");
     const auto partsFor = [&rig] {
         return SessionParts{*rig.file, *rig.library, [&rig]() -> SimHost* { return &rig.sim->host(); },
-                            [&rig] { return rig.sim->host().sim(); }, [&rig] { return rig.clock; }, nullptr, nullptr,
+                            [&rig] { return rig.sim->host().sim(); }, [&rig] { return rig.clock.load(); }, nullptr, nullptr,
                             McpLinkOptions{(std::filesystem::path(TEE_SOURCE_DIR) / "out" / "assistant" / "link-keyread").string(), -1,
                                            "0.2.0", {}}};
     };

@@ -222,3 +222,21 @@ Six fail a case, ten do not. For m05, m11, f01 and f02 the figures are measured;
 ## Not done
 
 macOS and Windows; the release preset; the other nightly cases; the CPU cost; a listen; the mends of findings 2, 3, 5 and 6 against the hashes or the cases.
+
+---
+
+# P's `p-free-rev-measure.patch` (3d10a6fb): GO
+
+*22 Dec, 19:22 UTC. Validation targets only: `content/validation/archetypes/`, two commits on 9d437fba. Nothing under `sim/`, `host/` or `tools/`.*
+
+- **MEASURED: it applies by `git am`**, and `generate.py --check` passes on the base and after each commit.
+- **MEASURED, every file compared row by row:** in all 31 the only row changed by the first commit is "Sound: a free rev is loud enough" (`audio`, `during`, `range`, `unit`, `source`). The second changes one
+  row's `source`, the pickup diesel's idle, and no figure.
+- **MEASURED on the shipped simulator (sim 9be9960e, content d294b9bd), all 31 free revs run here:** every rms agrees with P's table to the printed figure, and every peak to its rounding. All 31 pass. The
+  quietest is the diesel 2.0 at -38.17 dB, 1.03 dB over the guard. The pickup's idle is -42.66 dB, a pass.
+- **The break, MEASURED:** with the guard at -38.0 dB the shipped diesel 2.0 is a MISS.
+- **READ:** the window, 5 to 9 s, is the scenario's floored stretch (the pedal goes down at 5.0 with a 0.15 s ramp and up at 9.0). The note's figures (-42.66, about -53, 22 %, 5 Pa) are those of
+  `item17-pair-8ea7ca74.md` 10.2, and N2 has reproduced them (`n2-idle-surge.md`).
+- **NOT MEASURED: anything on the next window's stack.** 6fcebfc0 is not in the repository I can reach, so -38.19 dB for the diesel 2.0 and -53.07 dB (a MISS) for the pickup's idle are P's alone.
+- **LOW, READ: the note calls it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation. Worth a word when N2's mend lands; no reason to hold this.
+- **JUDGEMENT:** the change is right for what the guard is for. It stays a single floor for all: the loudest builds could lose some 20 dB and still pass, as they could with the peak.
