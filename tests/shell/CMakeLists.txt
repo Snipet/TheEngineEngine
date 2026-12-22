@@ -135,15 +135,16 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   if(TEE_BUILD_APP)
     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
     funkgui_compile_shaders(tee-shell-app-tests)
-    # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
-    target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
-    target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   endif()
+  # the window's commands (app/WindowCommands.cpp: its drop route and its recorder, WindowStateTest.cpp). They need SDL's
+  # events and FunkGui's core, no window, so they are in every tree: CI builds this program in the dev tree alone.
+  target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
+  target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  # Five entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+  # Six entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
   # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
-  # (shell.app.window), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # (shell.app.window) and its commands (shell.app.commands), and the rest (shell.app.cases). The [nightly] cases, the whole
   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
   # settings and user folders, as ctest -j may run them side by side.
   function(tee_shell_app_entry test spec folder labels)
@@ -151,10 +152,12 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[nightly]~[pilot]" "" "shell;app")
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" "" "shell;app")
   # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
   # at 89.7 s under -j4, the lead's measure of 21 Dec)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
+  # (the window's commands: its drops and its recorder)
+  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app")
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
   tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
                       "shell;app")
