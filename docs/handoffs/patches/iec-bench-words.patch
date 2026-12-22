@@ -1,0 +1,128 @@
+From feb05c5423b8a7ac7f5687a9a0d5f26d72c96684 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:51:14 +0000
+Subject: [PATCH] ui/views/valves: the flow bench's two D/4 words no longer lie
+ over one another
+
+Each valve's quarter of its diameter is marked on the lift's axis with "D/4" over it. With an intake and an exhaust
+nearly of a size the two words lay over one another. They stand apart now about the middle of the two marks, the
+smaller valve's at the left, and stay in the panel; with room for both nothing moves, and no golden does.
+
+Test: valves.benchwords.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesTests.cpp      | 60 +++++++++++++++++++++++++++++
+ ui/views/valves/ValvesWorkspace.cpp | 17 ++++++--
+ 2 files changed, 73 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
+index 0d4a64a..16971d9 100644
+--- a/tests/ui/views/ValvesTests.cpp
++++ b/tests/ui/views/ValvesTests.cpp
+@@ -685,3 +685,63 @@ namespace
+         return 0;
+     }
+ }
++
++namespace
++{
++    // The flow bench's two "D/4" words: each over its mark where there is room, apart where the valves are nearly of a size,
++    // never one over the other nor out of the panel; the smaller valve's at the left.
++    VIEW_TEST(testValvesBenchWords, "valves.benchwords")
++    {
++        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
++        const auto packed = [](funkgui::Col c) {
++            return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
++        };
++        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.0695 } };
++        for (const auto& [dIn, dEx] : sizes)
++        {
++            LabRig rig(1100, 700, 1.0f);
++            rig.doc.set(rig.doc.find("valve.dIn"), dIn);
++            rig.doc.set(rig.doc.find("valve.dEx"), dEx);
++            rig.host->tick(5);
++            const std::string at = std::to_string(dIn) + " and " + std::to_string(dEx);
++            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
++            CHECK_MSG(why.empty(), at + ": " + why);
++            // the lowest letters in a valve's ink are its D/4; the lowest line in it, its mark
++            struct Drawn
++            {
++                float y = 0.0f, left = 1e9f, right = 0.0f, mark = 0.0f, markY = 0.0f;
++            };
++            const auto drawn = [&](funkgui::Col ink) {
++                Drawn d;
++                for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
++                {
++                    if (g.c0 != packed(ink) || g.x0 < 760.0f)   // the bench is at the right
++                        continue;
++                    const auto kind = static_cast<int>(g.d2[2] + 0.5f);
++                    if (kind == static_cast<int>(funkgui::PrimKind::segment) && g.y1 >= d.markY && g.x1 - g.x0 < 6.0f)
++                    {
++                        d.markY = g.y1;
++                        d.mark = 0.5f * (g.x0 + g.x1);
++                    }
++                    if (kind != static_cast<int>(funkgui::PrimKind::text))
++                        continue;
++                    if (g.y0 > d.y + 4.0f)
++                        d = { g.y0, 1e9f, 0.0f, d.mark, d.markY };
++                    if (g.y0 > d.y - 4.0f)
++                    {
++                        d.left = std::min(d.left, g.x0);
++                        d.right = std::max(d.right, g.x1);
++                    }
++                }
++                return d;
++            };
++            const Drawn in = drawn(p.cold), ex = drawn(p.hot);
++            CHECK_MSG(in.right - in.left < 40.0f && ex.right - ex.left < 40.0f && std::fabs(in.y - ex.y) < 1.0f, at + ": not the words looked for");
++            CHECK_MSG(dIn == dEx || (dIn > dEx) == (in.left > ex.left), at + ": the words in the other order than the sizes");
++            if (dIn == 0.045)   // room for both: over their marks
++                CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
++                          std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));
++        }
++        return 0;
++    }
++}
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 5829651..7ba991f 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -1062,7 +1062,16 @@ namespace tee::ui
+                 const double l = lmax * i / 4.0;
+                 put(c, u.number(Quantity::length, l), X(l), plot.bottom() + 4.0f, lk::kUnit, p.label, Align::centre);
+             }
+-            const auto trace = [&](const std::array<double, 16>& q, double d, Col ink, const char* word, float ky) {
++            // the two D/4 words, each over its mark; nearly of a size, they stand apart about the marks' middle
++            float wordIn = X(b.dIn * 0.25), wordEx = X(b.dEx * 0.25);
++            const float apart = c.textWidth("D/4", lk::kUnit) + 6.0f;
++            if (std::max(b.dIn, b.dEx) * 0.25 < lmax && std::fabs(wordIn - wordEx) < apart)
++            {
++                const float mid = std::min(0.5f * (wordIn + wordEx), plot.right() - apart), side = b.dIn < b.dEx ? -0.5f : 0.5f;
++                wordIn = mid + side * apart;
++                wordEx = mid - side * apart;
++            }
++            const auto trace = [&](const std::array<double, 16>& q, double d, float d4, Col ink, const char* word, float ky) {
+                 float xs[17], ys[17];
+                 xs[0] = plot.x;
+                 ys[0] = plot.bottom();
+@@ -1076,12 +1085,12 @@ namespace tee::ui
+                 if (d * 0.25 < lmax)
+                 {
+                     c.segment(X(d * 0.25), plot.bottom() - 6.0f, X(d * 0.25), plot.bottom(), 1.5f, ink);
+-                    put(c, "D/4", X(d * 0.25), plot.bottom() - 18.0f, lk::kUnit, ink, Align::centre);
++                    put(c, "D/4", d4, plot.bottom() - 18.0f, lk::kUnit, ink, Align::centre);
+                 }
+                 put(c, word, plot.x + 8.0f, ky, lk::kCaps, ink);
+             };
+-            trace(b.flowIn, b.dIn, p.cold, b.nIn > 1 ? "INTAKE VALVES" : "INTAKE VALVE", plot.y + 6.0f);
+-            trace(b.flowEx, b.dEx, p.hot, b.nEx > 1 ? "EXHAUST VALVES" : "EXHAUST VALVE", plot.y + 20.0f);
++            trace(b.flowIn, b.dIn, wordIn, p.cold, b.nIn > 1 ? "INTAKE VALVES" : "INTAKE VALVE", plot.y + 6.0f);
++            trace(b.flowEx, b.dEx, wordEx, p.hot, b.nEx > 1 ? "EXHAUST VALVES" : "EXHAUST VALVE", plot.y + 20.0f);
+             // the lift now on each, from the cam and the crank
+             const double a = crankAngle();
+             if (std::isfinite(a) && metres(t.in))
+-- 
+2.43.0
+
