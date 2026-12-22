@@ -1,0 +1,79 @@
+// tests/ui/views/TextOverTests.cpp: words that lay over one another (VER-G's list, docs/handoffs/ver-g.md, section 10: T3,
+// T9, T10, T11), read from the ink of their glyphs (tests/ui/TextInk.h) in the frame over the demo, at every size from the
+// smallest window up.
+#include "ViewKit.h"
+
+#include "../TextInk.h"
+
+namespace
+{
+    using namespace tee::test::views;
+    using tee::ui::AppFrame;
+    using tee::ui::DemoHooks;
+
+    struct FrameOver
+    {
+        tee::ui::DemoRig demo;
+        std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+
+        explicit FrameOver(const char* workspace) : demo(4.6, DemoHooks::of({ workspace }))
+        {
+            demo.engine.hold(true);
+            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine, &demo.engine,
+                                               tee::ui::defaultSlots(), 1100, 700);
+            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            frame->show(frame->find(workspace));
+            host->tick(60);
+        }
+        bool press(const char* title)
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.title == title && it.visible && !it.bounds.isEmpty())
+                {
+                    host->click(it.bounds.centreX(), it.bounds.centreY());
+                    host->moveTo(2.0f, 2.0f);   // (off the button: its help lies over what is under it, opaque)
+                    host->tick(60);
+                    return true;
+                }
+            return false;
+        }
+        // `seen(w, h)` at every width and height a window may have, in steps, and the five sizes people have.
+        template <class F>
+        void sizes(F&& seen)
+        {
+            std::vector<std::pair<int, int>> at = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } };
+            for (int w = 1100; w <= 1920; w += 80)
+                at.push_back({ w, 700 });
+            for (const auto& [w, h] : at)
+            {
+                host->resize(w, h);
+                host->tick(30);
+                seen(std::to_string(w) + "x" + std::to_string(h));
+            }
+        }
+    };
+
+    // T9: the tachometer's unit and LIMITER, or SHIFT, on a truck's slow diesel: its scale in hundreds has the longer unit,
+    // and the engine brake's lamps leave the bar the least room.
+    // Fails under: RpmBar::draw writing the word beside the lights always.
+    VIEW_TEST(testLimiterOver, "over.limiter")
+    {
+        constexpr double kRpm = 3.14159265358979323846 / 30.0;
+        FrameOver f("drive");
+        f.demo.doc.set(f.demo.doc.find("car.kind"), 1.0);
+        f.demo.engine.set("ecu.brakeCylinders", 0.0);
+        for (const double red : { 1800.0, 2300.0, 3900.0, 6800.0 })
+            for (const bool limiter : { true, false })
+            {
+                f.demo.engine.set("engine.redline", red * kRpm);
+                f.demo.engine.set("engine.speed", red * kRpm);
+                f.demo.engine.set("engine.flags", limiter ? 1.0 : 0.0);
+                f.sizes([&](const std::string& size) {
+                    const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->rpmBar().bounds());
+                    CHECK_MSG(why.empty(), size + ", redline " + std::to_string(static_cast<int>(red)) + (limiter ? ", LIMITER: " : ", SHIFT: ") + why);
+                });
+            }
+        return 0;
+    }
+}
