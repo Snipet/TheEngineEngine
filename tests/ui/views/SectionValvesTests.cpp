@@ -119,6 +119,12 @@ namespace
         CHECK_MSG(said(s) == "VALVES 60.0 / 30.0 mm, HELD AT THE BORE" && s.overlap && s.words.back().ink == en::SectionValves::Word::Ink::doubt, said(s));
         s = of(0.060, 2, 0.040, 0.030);
         CHECK_MSG(said(s) == "VALVES 40.0 / 30.0 mm, OVERLAPPING", said(s));
+        s = of(0.060, 2, 0.030, 0.068);
+        CHECK_MSG(said(s) == "VALVES 30.0 / 60.0 mm, HELD AT THE BORE", said(s));   // the exhaust's alone too
+        // two small intakes and two large exhausts cross in the cut, clear in the head: one gap between them and to each wall
+        s = of(0.060, 4, 0.010, 0.040);
+        CHECK_NEAR(s.xIn, 0.030 - 0.010 / 3.0 - 0.005, 1e-9);
+        CHECK_NEAR(s.xEx, 0.030 - 0.010 / 3.0 - 0.020, 1e-9);
         // the cam dial: the usual sizes, and it says there are none; a document that says nothing of valves: as it was
         s = of(0.086, 4, 0.034, 0.028, 0.0);
         CHECK_NEAR(s.dIn, 0.40 * 0.086, 1e-12);
@@ -133,6 +139,14 @@ namespace
                 bare.push_back(f);
         s = en::sectionValves(MemoryDoc(bare), 0.086, units);
         CHECK(s.words.empty() && s.dIn == 0.40 * 0.086 && s.dEx == 0.34 * 0.086);
+        // nor of a cam dial that is all it names
+        bare.clear();
+        for (const FieldInfo& f : withValves(demo.doc))
+            if (f.path != "valve.valves")
+                bare.push_back(f);
+        MemoryDoc dial(bare);
+        dial.set(dial.find("valve.model"), 0.0);
+        CHECK_MSG(en::sectionValves(dial, 0.086, units).words.empty(), said(en::sectionValves(dial, 0.086, units)));
         return 0;
     }
 
@@ -157,6 +171,24 @@ namespace
     {
         const std::pair<float, float> x = across(host, section, ink, funkgui::PrimKind::rrect);
         return x.second - x.first;
+    }
+
+    // The words written in `ink` in the section, over the line of sizes left out: their box. None: empty.
+    funkgui::Rect words(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
+    {
+        const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
+                                   | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
+        float x0 = 1e9f, y0 = 1e9f, x1 = 0.0f, y1 = 0.0f;
+        for (const funkgui::Prim& p : TEE_DRAW(host).prims)
+            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && p.c0 == packed && section.contains({ p.x0, p.y0 })
+                && p.y0 > section.y + 92.0f && p.y0 < section.y + 0.6f * section.h)
+            {
+                x0 = std::min(x0, p.x0);
+                y0 = std::min(y0, p.y0);
+                x1 = std::max(x1, p.x1);
+                y1 = std::max(y1, p.y1);
+            }
+        return x1 > 0.0f ? funkgui::Rect{ x0, y0, x1 - x0, y1 - y0 } : funkgui::Rect{};
     }
 
     VIEW_TEST(testSectionValvesDrawn, "engine.section.drawn")
@@ -242,6 +274,50 @@ namespace
                     const float gap0 = across(host, section, p.cold, funkgui::PrimKind::rrect).second, gap1 = across(host, section, p.hot, funkgui::PrimKind::rrect).first;
                     CHECK_MSG(burst.second > 0.0f && std::fabs(0.5f * (burst.first + burst.second) - 0.5f * (gap0 + gap1)) < 0.6f,
                               tag + ": the spark " + std::to_string(burst.first) + " to " + std::to_string(burst.second) + ", the gap " + std::to_string(gap0) + " to " + std::to_string(gap1));
+                    const funkgui::Rect spark = words(host, section, p.warning);   // its word beside it
+                    const float right = spark.x - 0.5f * (gap0 + gap1);
+                    CHECK_MSG(spark.w > 0.0f && std::fabs(right - 5.5f) < 1.5f, tag + ": SPARK " + std::to_string(right) + " px right of the plug");
+                    // each valve's name is in its port only where the head leaves it room, and over the cams with the widest
+                    for (const bool intake : { true, false })
+                    {
+                        float over = 0.0f;
+                        for (const double d : { 0.060, 0.054, 0.048, 0.042, 0.036, 0.030, 0.020, 0.014 })
+                        {
+                            set("valve.dIn", intake ? d : 0.020);
+                            set("valve.dEx", intake ? 0.020 : d);
+                            const funkgui::Rect name = words(host, section, intake ? p.cold : p.hot);
+                            const std::pair<float, float> head = across(host, section, intake ? p.cold : p.hot, funkgui::PrimKind::rrect);
+                            over = d == 0.060 ? name.y : over;
+                            const bool inPort = name.y > over + 20.0f;
+                            const std::string at = tag + ", " + (intake ? "INTAKE at " : "EXHAUST at ") + std::to_string(d * 1e3);
+                            CHECK_MSG(!inPort || (intake ? name.x + name.w < head.first + 1.0f : name.x > head.second - 1.0f), at + ": over its head");
+                            // (today's drawing on a large window has ports tall enough to write in)
+                            if (d == 0.014 && make == &tee::ui::makeEngineWorkspace && size == FrameSize::large)
+                                CHECK_MSG(inPort, at + ": not in its port, with room there");
+                        }
+                    }
+                    // a two-stroke has no such valves: the same stage as with a document that says nothing of them, another cylinder's words up
+                    std::vector<FieldInfo> bare;
+                    for (int i = 0; i < doc.count(); ++i)
+                        if (doc.info(i).path != "valve.dIn" && doc.info(i).path != "valve.dEx" && doc.info(i).path != "valve.valves")
+                            bare.push_back(doc.info(i));
+                    funkgui::Fingerprint seen[2];
+                    for (int k = 0; k < 2; ++k)
+                    {
+                        tee::ui::DemoRig own;
+                        MemoryDoc d(k == 0 ? withValves(own.doc) : bare);
+                        d.set(d.find("engine.cycle"), 1.0);
+                        d.set(d.find("valve.model"), 0.0);   // (the one case with words for them)
+                        own.selection.select("engine.cylinder[2]");
+                        tee::ui::WorkspaceContext c{ d, own.engine, own.engine, own.engine, own.units, own.selection, own.app };
+                        auto two = make(c);
+                        funkgui::HeadlessHost h2(*two, theme, 1.0f);
+                        h2.resize(w, h);
+                        two->place(tee::ui::AppFrame::stageFor(w, h));
+                        h2.tick(5);
+                        seen[k] = funkgui::fingerprint(TEE_DRAW(h2));
+                    }
+                    CHECK_MSG(seen[0].text == seen[1].text && seen[0].geometry == seen[1].geometry, tag + ": a two-stroke's section changed by its valves' sizes");
                 }
         return 0;
     }
