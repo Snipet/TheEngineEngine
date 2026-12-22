@@ -57,7 +57,7 @@ namespace tee::app
             audio::Request request;                   // what the device was opened with
             audio::Recorder* recorder = nullptr;
             settings::Settings* settings = nullptr;   // what is remembered: changed here, saved by the caller
-            std::string recordFolder;                 // where the recorder's files go (the user's folder)
+            std::filesystem::path recordFolder;       // where the recorder's files go (the user's folder)
             std::function<void(const std::string&)> say;        // a line for the status bar and the console
             std::function<void()> audioChanged;                 // the device was opened again (its line changed)
             std::function<int()> quality;                       // the engine's quality, 0 full, 1 economy (none: no item)

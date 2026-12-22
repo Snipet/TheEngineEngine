@@ -31,6 +31,7 @@
 #include <future>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 using namespace tee;
@@ -366,6 +367,8 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     ctx.document = &doc;
     ctx.library = rig.shown.library;
     ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    // (the recordings' folder stays a path all the way to the recorder: RecorderTest.cpp has the case)
+    STATIC_CHECK(std::is_same_v<decltype(ctx.recordFolder), fs::path>);
     app::WindowCommands commands(std::move(ctx));
     commands.attach(rig.host.get());
 

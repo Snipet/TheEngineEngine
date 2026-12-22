@@ -505,7 +505,7 @@ namespace
         commandsContext.request = request;
         commandsContext.recorder = &recorder;
         commandsContext.settings = &now;
-        commandsContext.recordFolder = (Presets::userDirectory().parent_path() / "recordings").string();
+        commandsContext.recordFolder = Presets::userDirectory().parent_path() / "recordings";
         commandsContext.say = [&](const std::string& line) {
             note = line;
             showStatus();
