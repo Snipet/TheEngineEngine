@@ -104,7 +104,8 @@ anew for a bank of cylinders with twin turbos; a refused geometry left to the di
 - **Checked on all 300 four-stroke builds:** the interface's own code joins every primary to the collector the running simulator joins it to, and has as many sides.
 - **Tests:** `ui.exhaust.custom`, `ui.exhaust.custom.stage` (the V16's sixteen primaries pressed at both stages). Broken once each, in `ExhaustModel.cpp`, failing in `ExhaustCustomTests.cpp`:
   the call at 369 (:115, :117, :165), the refusal at 99 (:134), the kept split at 108 (:116), twins at 119 (:124) and 122 (:126), the topology at 125 (:116), the name at 211 (:117).
-- **Left as it is:** the stage takes `engine.cycle` without `engine.custom`, where the simulator needs both. No shipped build does that (not counted by program); a line of its own if wanted.
+- **Left as it is:** the stage takes `engine.cycle` without `engine.custom`, where the simulator needs both and no rotors.
+  One shipped build is drawn wrongly by it, a test fixture: `combo/findings/x025-two-stroke-rotary-silent`, a rotary the simulator runs as itself. A line of its own if wanted.
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 
