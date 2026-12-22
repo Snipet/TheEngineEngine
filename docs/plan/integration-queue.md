@@ -3093,6 +3093,42 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 10:59 UTC (the lead, by `date -u`). Unchanged: C has the word for its four once its tier is green (its tier
+is running; nothing pushed yet); nobody else pushes code. The long run on the baked tip is in flight; macOS has no
+result. `main` = 1dbaddde. THE NEXT SIMULATOR WINDOW IS NOT CALLED until item 17's two reds are settled.**
+
+- **Item 17's pair on the baked tip, G's page `item17-pair-8ea7ca74.md`** (G's measurements; the lead read the two
+  cases' lines). The six commits apply with no line moved. **The 83 builds against 8ea7ca74:** medians +0.008 % of
+  peak torque and -0.38 % of peak power; over 1 %: 3 in torque, 16 in power; the largest real move the 7.0 pushrod
+  V8, -2.85 % (406.2 to 394.6 kW), as the owner was shown. **One build over the owner's 3 %:
+  `three-cylinder-10-turbo`, +4.61 % on the 12-point probe: RULED the probe's artefact, not a move for the owner**
+  (the curve's top point kept on one run and dropped on the other; at 48 points -0.32 %, the peak at 6400 both
+  ways).
+- **Speeds at peak, at 48 points, said as places (share 0.02, bridging two; G's reading of the rule, C's code not
+  yet on that tree).** MOVE past a step: straight pipes' and open race's power (a flat top: two humps near 5150
+  and 6150 rpm swap), the side-port rotary's torque (the same kind, 0.3 % apart), the twin-turbo six's torque
+  (+182, step 123), the hot-vee V8's torque (-176, step 119), the pickup diesel's torque (-38, one step). STAY:
+  glasspack, sport cat-back, truck stack and every other. New at 48 points: the kei triple's power span +172.
+- **The pair's tier: 753 of 756; beside the key, two reds, each diagnosed to its cause and neither loosened.**
+  (a) `host.sim.cases`, `EngineTest.cpp:611`, `REQUIRE(p.boostHunting)`: C's case of 10 Dec whose fixture is the
+  2.0 turbo four at 1000 rpm, "0.2 kPa". G measured three simulators: the slow boost swing (0.15 Hz) is real in
+  all three, 96 Pa on the base, 77 with item 17 alone, 75 with the pair; chatter with the passes is 0. So item
+  17's converged flow trims a real, small swing by about a fifth, and the fixture sat on the predictor's 200 Pa
+  threshold. **Ruled: not a defect of the pair; C restates the case on a point that hunts clearly, in the same
+  window as the pair.** (b) `ui.build.dyno.limiter`, `DynoLimiterTests.cpp:92` and `:95`: the mark at 4845 rpm
+  is the ECU's own rev limiter (on above 5000, off under 4860): in a sweep the cut drops the crank about 130 rpm
+  in about 10 ms and the hysteresis keeps the flag on, 28 to 29 ms inside the runner's 4845 bin, on the base
+  too; whether a 512-sample block ends in that time is a matter of phase (0, 1 and 1 times on G's three). **So
+  the case's premise ("never under the cut, wherever the bins fall") is false on today's simulator as well; the
+  pair moves a phase.** No cut under the cut. **Ruled: a fragile case and a question for C** (the runner's
+  per-block mark, `Dyno.cpp:380`, against the limiter's hysteresis: what should a pull's point in the bounce
+  say?), asked after C's push; G runs both again on the host window's tip (C's dyno-cut change is in it).
+- **The editing pilot:** IE-1's first patch is filed (`patches/ie1-fielddoc-gesture.patch`; the two signatures
+  pure; six breaks each failing its test, by its own report; its whole tier still running: no word before it).
+  **IE-C, the cams, is started** (`session_01LFAGgT8UWvhw9kMpThwstL`, 10:47): `ui/views/valves/**` and its
+  tests; first, cases that pin today's cam handles; then the shared handle behind `--pilot valves`, no existing
+  golden moved.
+
 **22 Dec, 10:39 UTC (the lead, by `date -u`). THE HOST WINDOW IS CALLED: C HAS THE LEAD'S WORD for its four, once
 its own tier is green. Nobody else pushes code. `main` = 1dbaddde.**
 
