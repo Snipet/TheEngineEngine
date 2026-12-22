@@ -1,4 +1,4 @@
-From 9a5a7efee248d944d40dbc13f34a02a551650cf8 Mon Sep 17 00:00:00 2001
+From aa0bca3df45c57f1c522cd7aa5fc7a9ef0f80d02 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:07:26 +0000
 Subject: [PATCH] ui/app: F6 moves the keyboard between the inspector and the
@@ -25,11 +25,11 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
  docs/controls.md                    |  1 +
- tests/shell/app/WindowStateTest.cpp |  8 +--
- tests/ui/views/HandleKeysTests.cpp  | 77 +++++++++++++++++++++++++++++
- ui/app/AppFrame.cpp                 | 25 ++++++++++
+ tests/shell/app/WindowStateTest.cpp |  8 ++-
+ tests/ui/views/HandleKeysTests.cpp  | 89 +++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                 | 27 +++++++++
  ui/app/AppFrame.h                   |  2 +
- 5 files changed, 110 insertions(+), 3 deletions(-)
+ 5 files changed, 124 insertions(+), 3 deletions(-)
 
 diff --git a/docs/controls.md b/docs/controls.md
 index e853ae1f..01e03c7b 100644
@@ -70,10 +70,10 @@ index 52c099f9..ea7bc3f2 100644
      for (const auto& [key, name] : keys)
      {
 diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
-index 742931c4..4d915831 100644
+index 973666fa..6a24a21e 100644
 --- a/tests/ui/views/HandleKeysTests.cpp
 +++ b/tests/ui/views/HandleKeysTests.cpp
-@@ -242,6 +242,83 @@ namespace
+@@ -262,6 +262,95 @@ namespace
          return 0;
      }
  
@@ -139,6 +139,18 @@ index 742931c4..4d915831 100644
 +            PRESS_KEYS(*rig.host, "escape");
 +            CHECK(f6(shift));
 +        }
++        // Right after a step whose burst has not rested: the burst is closed, and the keys go (a burst is no drag).
++        CHECK(f6(false));
++        PRESS_KEYS(*rig.host, "tab");
++        handle->bursts = true;
++        PRESS_KEYS(*rig.host, "up");
++        CHECK(handle->takesAllKeys() && rig.demo.doc.gestureOpen());
++        CHECK(f6(false));
++        CHECK_MSG(!rig.demo.doc.gestureOpen() && !f.keysToText(), "F6 within a burst's half second did nothing");
++        handle->bursts = false;
++        CHECK(f6(true));
++        PRESS_KEYS(*rig.host, "escape");
++        CHECK(f6(true));
 +        // A held F6 moves the keys once; and in a drag not at all, so that Escape still takes the drag back.
 +        CHECK(f6(false) && f6(false, true));
 +        PRESS_KEYS(*rig.host, "tab");
@@ -158,11 +170,11 @@ index 742931c4..4d915831 100644
      // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
      // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index d4d36a09..34b9fc2f 100644
+index 059b86b8..36d342c8 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -2284,6 +2284,23 @@ namespace tee::ui
-         panes_->keysLost();
+@@ -2301,6 +2301,23 @@ namespace tee::ui
+         panes_->closeGestures();
      }
  
 +    void AppFrame::keysToNextPane(bool back)
@@ -185,7 +197,7 @@ index d4d36a09..34b9fc2f 100644
      void AppFrame::undoRedo(bool redo)
      {
          const std::function<void()>& step = redo ? services_.redo : services_.undo;
-@@ -2332,6 +2349,14 @@ namespace tee::ui
+@@ -2348,6 +2365,16 @@ namespace tee::ui
                  services_.toggleFullScreen();
              return true;
          }
@@ -193,6 +205,8 @@ index d4d36a09..34b9fc2f 100644
 +        // or a handle that takes every key sees it. The first Tab after it is that pane's own.
 +        if (e.key == funkgui::Key::f6 && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl)
 +        {
++            if (!e.repeat)
++                closeBursts();
 +            if (!e.repeat && !doc_.gestureOpen())   // (in a drag the keys stay where Escape takes it back)
 +                keysToNextPane(e.mods.shift);
 +            return true;
@@ -201,7 +215,7 @@ index d4d36a09..34b9fc2f 100644
              return true;
          if (e.key == funkgui::Key::escape && card_->isOpen())
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 8e697ae9..517d43c4 100644
+index 2f5b524c..0472895c 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
 @@ -24,6 +24,7 @@
@@ -212,13 +226,13 @@ index 8e697ae9..517d43c4 100644
  // The keys of docs/controls.md are the shell's: the frame takes only Cmd/Ctrl-Z (undo, Shift: redo) and Cmd/Ctrl-Y,
  // and lets every other key through unless a text field has the caret.
  #pragma once
-@@ -432,6 +433,7 @@ namespace tee::ui
-         std::string tryFirstNotes_;           // what the card shows now (empty: none)
-         bool tryFirstClosed_ = false, sawRunning_ = false;
-         void closeTryFirst();
+@@ -435,6 +436,7 @@ namespace tee::ui
+         // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
+         // until it has rested) closed now; a drag with the pointer left as it is.
+         void closeBursts();
 +        void keysToNextPane(bool back);  // F6 and Shift+F6: the keys from the inspector to the stage and on round
          // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
-         // and nothing while a gesture is open (FieldDoc::gestureOpen: a drag under way).
+         // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).
          void undoRedo(bool redo);
 -- 
 2.43.0

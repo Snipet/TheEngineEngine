@@ -1,4 +1,4 @@
-From 13d520082b6fef8debbd1c3c03148dd8f2dd417e Mon Sep 17 00:00:00 2001
+From 03ba2694d6b1fa6350e55eca1d5ae0e98f24508d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:16:33 +0000
 Subject: [PATCH] app, ui/app: a Shift pressed in a drag is the drag's, not the
@@ -224,10 +224,10 @@ index 34b31609..1f0bb92e 100644
 +    }
 +}
 diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
-index 4d915831..deb6e975 100644
+index 6a24a21e..f51484c6 100644
 --- a/tests/ui/views/HandleKeysTests.cpp
 +++ b/tests/ui/views/HandleKeysTests.cpp
-@@ -319,6 +319,41 @@ namespace
+@@ -351,6 +351,41 @@ namespace
          return 0;
      }
  
@@ -270,7 +270,7 @@ index 4d915831..deb6e975 100644
      // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
      // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 517d43c4..ccc718b4 100644
+index 0472895c..9342a34c 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
 @@ -209,6 +209,11 @@ namespace tee::ui

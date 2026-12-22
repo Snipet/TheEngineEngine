@@ -1,33 +1,38 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
-**`patches/ie1-fielddoc-gesture.patch`: MENDED**, sha256 `e5a290f5a558c583f9d9c1db030e225cbff389f516f9ceb994bb9e4083ad7ed6`
-(commit `1a29400` in my tree, base `a9f28d6`). It replaces the file pushed in `3a4db99`; only a test moved, no code under `ui/` changed.
+**ALL SEVEN REFILED, 22 Dec, 12:33 UTC: MENDED.** They replace every earlier filing. Apply in this order with `git am`; **they land together, in one
+push:** none of them was built or tested without those after it. Base `a9f28d6`; they applied in order on the tip `4c265d6d`.
 
-**Whole default tier, Linux, dev, on that commit: 761 of 761, 982 s; `host.sim.bakes` passed; no golden moved; no warning; lint ok.** The file it
-replaces: 759 of 760, the one red `ui.names` (last section). Not run: macOS, Windows.
+| # | `patches/` | What | sha256 |
+|---|---|---|---|
+| 1 | `ie1-fielddoc-gesture.patch` | A document says whether a gesture is open, and takes one back | `bf25897011d76b0178f9488614c7bf90c716ece9c34c378eb0fa5b6b71aaa3f4` |
+| 2 | `ie1-before-curve.patch` | The curve shown as "before" is the one from when a drag began | `9f3628ed5834e977c9b64f467e8b8652b2e53a7ee5e80523ad9169ffe18bfb34` |
+| 3 | `ie1-handle-keys.patch` | Test cases only: who has the keyboard at a handle | `4c466981527c83003ff4cb2a6764b3efc25cf65a737a6a94f0fb04210f19d5a2` |
+| 4 | `ie1-undo-in-gesture.patch` | Undo and redo do nothing while a control is held; a burst of steps is closed first | `c43b46faeb3e3f334171aa7741a1fec79abca845f7a5c21f547a05dd3a2c6b47` |
+| 5 | `ie1-f6.patch` | F6 moves the keyboard between the inspector and the stage | `ca3523b7da543c3014113adf5a7dc26762ff8c2ac0bae801d7c51eeae6eabefb` |
+| 6 | `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `74d1f597bb5ff7e36fc03c0d7cb71ac956f2a37c8183b1e06df768ce98aea5d7` |
+| 7 | `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `2f2ec54dce5018166b6931df5b7a888688177360f119cd0e1a612ece83552a27` |
+
+**Whole default tier of the seven (Linux, dev): 773 of 773, 923 s; `host.sim.bakes` and `shell.app.window` passed; no golden moved; no warning; lint
+ok.** It ran on `753f7f3`; the filed ones differ from it by one comment in `tests/ui/build/GestureTests.cpp`. **Not run:** macOS, Windows, a real window; the seven built on today's tip.
+
+**Nightly cases that cover this, RUNNING, no count yet:** `ui.frame.pictures`; `ui.dyno.sheet.pictures`, `.framestages.pictures`; `ui.build.reverse`, `.inspect.pictures`,
+`.rows.pictures`, `.rows.focus.pictures`, `.dyno.unsteady.pictures`, `ui.build.tunenightly`; `shell.app.cases.nightly`, `shell.app.pilot.bake`; `shell.workspace.engine`,
+`.valves`, `.dyno`, `.drive`, `.scope`.
+
+**What changed since the filing of 12:09:** a burst of steps (the wheel, the arrows, a controller; a gesture until half a second of rest) swallowed an undo or
+an F6 that came right after it (the reviewer's finding, with IE-2's handle). `AppFrame::closeBursts()` closes it before an undo, a redo, F6, and every press of the
+pointer (else a wheel step and the drag after it were one step; IE-2's finding). It leaves a drag held by the pointer alone. Patch 1 gained a
+test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a window of its own: today only SCOPE has one, and it edits nothing.
 
 *Package IE-1 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 5 and 6): `ui/kit/bind`,
 `ui/app` and their tests. Patches only; no code pushed.*
 
-## State (22 Dec, 12:08 UTC)
+## Not filed yet
 
-Apply in this order (`git am`), over `ie1-fielddoc-gesture.patch`; base `a9f28d6`. They applied in order on the tip `2782eb64`, step 1 first.
-
-| Patch (`patches/`) | What | sha256 |
-|---|---|---|
-| `ie1-before-curve.patch` | The curve shown as "before" is the one from when a drag began | `9bb66ccaa6642a3c492bb522478cbc9f1f4e41ebd72dbfecb073193402862dd9` |
-| `ie1-handle-keys.patch` | Test cases only: who has the keyboard at a handle | `ca012ac51e0b3a37b425a3d914173855903687a582b35428442c01361e380b76` |
-| `ie1-undo-in-gesture.patch` | Undo and redo do nothing while a control is held | `5de35cab283b66f635616010acc817e7000935dfb16449a3362f60e7bfb5ea55` |
-| `ie1-f6.patch` | F6 moves the keyboard between the inspector and the stage | `85efb1259ebce3c6007d328c0694e28f018ada3952de30e9be6038e7def4d0c8` |
-| `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `382493f3cd33862f5ec565eeba8b67b63cf16eed595a69d1de5df00ed9f6a043` |
-| `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `6dd0113104be7ae7ffca77a608c57b7ac4b44dfb4e190da15fcd553b953ef855` |
-
-**Whole default tier of the six together, on step 1 (Linux, dev, `8f62832` in my tree): 770 of 770, 923 s; `host.sim.bakes` passed; no golden
-moved; no warning; lint ok.** The run before it was 768 of 769: `shell.app.window` said that F6 is inert; F6 is bound now, and the case was
-corrected on the lead's word, inside the F6 patch. **Not run:** a whole tier, or a build, of each patch without the ones after it; macOS, Windows, a real window.
-
-The held page (`ie1-page-held.patch`, **not to land before the simulator's cure for the stall**): its own test passes and its break fails; its
-whole tier is running, so it is not filed yet.
+- `ie1-gesture-closed` (tests only): no script in a test leaves a gesture open (`tests/ui/GestureWatch.h`). Written, not compiled.
+- Shift+Tab back through the stage's stops, and Tab in a drag does nothing. Written, not compiled.
+- `ie1-page-held`: **not to land before the simulator's cure for the stall.** Its own test passes and its break fails; its whole tier is still to run.
 
 ### Their cures, each broken once
 
@@ -38,7 +43,11 @@ whole tier is running, so it is not filed yet.
 | `Demo.cpp`, `HostSources.cpp`: the gesture is not told to the rule | `before.drag`; `build.dyno.before` |
 | `AppFrame.cpp`, `keysToTextIn`: a focused item's keys do not count | `handle.keys.typing`, `handle.keys.tab` |
 | `Board.cpp`: Escape keeps the focus; a focused item gets no key | `handle.keys.tab`; `handle.keys.drag` |
-| `AppFrame::undoRedo`: not held back in a gesture; a wheel's burst not closed first | `frame.undo.gesture` (each) |
+| `AppFrame::undoRedo`: not held back in a gesture; bursts not closed first | `frame.undo.gesture` (each) |
+| `AppFrame::closeBursts`: the stage not told; the rows not told; also in a drag | `frame.undo.burst`; `frame.undo.gesture`; `frame.undo.gesture` |
+| `AppFrame::pointerDown`, F6: bursts not closed first | `frame.burst.drag`; `frame.f6` |
+| `MemoryDoc`: `undo()` alone, or the constructor, leaves "just ended" set; a step taken back moves no revision | `fielddoc.abandon.after` (each) |
+| `MemoryDoc::redo()` leaves "just ended" set | nothing, rightly: a gesture that made a step empties the redo stack, so `redo()` returns before that line (the reviewer agrees) |
 | `AppFrame::key`: F6 does nothing; moves in a drag; repeats while held; writes a value | `frame.f6` (each) |
 | `AppFrame::dragOpen`: without the gesture; without the pointer | `frame.dragopen` (each) |
 | `WindowEvents::handle`: without its Shift clause | "keys: a Shift pressed in a drag..." |
