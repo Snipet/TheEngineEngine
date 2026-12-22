@@ -76,4 +76,23 @@ namespace
             }
         return 0;
     }
+
+    // T3: the two axles' torques of an all-wheel drive; every other layout too. And no box over another's words: the centre
+    // differential's lay over the rear one's in every window from about 1340 wide.
+    // Fails under: CarWorkspace.cpp's one wording for the titles; its centre box whether or not it fits before the rear's.
+    VIEW_TEST(testAxlesOver, "over.axles")
+    {
+        FrameOver f("car");
+        const int drive = f.demo.doc.find("car.drive");
+        CHECK(drive >= 0);
+        for (const double d : { 2.0, 1.0, 0.0 })
+        {
+            f.demo.doc.set(drive, d);
+            f.sizes([&](const std::string& size) {
+                const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
+                CHECK_MSG(why.empty(), size + ", drive " + std::to_string(static_cast<int>(d)) + ": " + why);
+            });
+        }
+        return 0;
+    }
 }
