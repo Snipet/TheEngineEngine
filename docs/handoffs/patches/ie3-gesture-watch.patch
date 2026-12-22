@@ -1,0 +1,149 @@
+From f93ede7755b38d8de4361a22849f1421cd3dfb65 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:33:31 +0000
+Subject: [PATCH] tests/ui/views: ENGINE's pilot: no script leaves a gesture
+ open; Escape after a Tab in a drag; the wheel in the frame
+
+The rig and the frame's cases stand under IE-1's GestureWatch. engine.edit.frame gains two checks, both in the
+application's frame: Tab pressed in a drag of each of the four handles, then Escape, takes the drag back with no step
+(ie1-shift-tab's cure); and a notch of the wheel over the bore's or the stroke's grip, which makes the column's page anew
+under an open burst, leaves nothing open and is undone by one undo, at once or after its rest. Tests only.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/EngineEditTests.cpp | 60 +++++++++++++++++++++++++++---
+ 1 file changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/views/EngineEditTests.cpp b/tests/ui/views/EngineEditTests.cpp
+index 08ac3ff..ada70ac 100644
+--- a/tests/ui/views/EngineEditTests.cpp
++++ b/tests/ui/views/EngineEditTests.cpp
+@@ -17,6 +17,7 @@
+ //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
+ //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
+ //   ui.engine.edit.figures      the piston speed follows the stroke at once
++#include "GestureWatch.h"
+ #include "ViewKit.h"
+ 
+ #include "app/Look.h"
+@@ -105,7 +106,9 @@ namespace
+         MemoryDoc doc;
+         tee::ui::WorkspaceContext ctx;
+         std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script here leaves a gesture open
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+ 
+         EditRig(tee::ui::WorkspaceFactory make, bool own, FrameSize size, float dpi = 1.0f, double crank = 60.0)
+             : doc(specFields(demo.doc)), ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app }
+@@ -126,14 +129,14 @@ namespace
+             }
+             demo.engine.set("engine.crank", crank);
+             ws = make(ctx);
+-            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, dpi);
++            watch = std::make_unique<tee::test::GestureWatch>(*ws, doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
++            end.of(*watch);
+             const int w = size == FrameSize::smallest ? 1100 : 1600, h = size == FrameSize::smallest ? 700 : 1000;
+             host->resize(w, h);
+             ws->place(tee::ui::AppFrame::stageFor(w, h));
+             host->tick(60);
+         }
+-        // no script here leaves a gesture open
+-        ~EditRig() { CHECK_MSG(!doc.gestureOpen(), "a gesture left open"); }
+         void set(const char* path, double v)
+         {
+             const int i = doc.find(path);
+@@ -244,7 +247,7 @@ namespace
+                 e.y = g.y + dy * static_cast<float>(i) / 10.0f;
+                 e.mods = m;
+                 last = { e.x, e.y };
+-                rig.ws->pointerDrag(e);
++                rig.watch->pointerDrag(e);
+                 rig.host->tick(1);
+             }
+         }
+@@ -489,10 +492,15 @@ namespace
+         std::string why;
+         tee::ui::FrameServices services;
+         services.app = demo.app;
++        services.undo = [&demo] { demo.doc.undo(); };
++        services.redo = [&demo] { demo.doc.redo(); };
+         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                 tee::ui::slotsWithPilots({ "engine" }, why), 1100, 700);
+         CHECK_MSG(why.empty(), why);
+-        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost host(watch, 0, 1.0f);
++        tee::test::GestureWatch::End end;
++        end.of(watch);
+         frame.show(frame.find("engine"));
+         host.tick(10);
+         tee::ui::Workspace& ws = frame.workspace(frame.find("engine"));
+@@ -521,6 +529,23 @@ namespace
+         demo.doc.set(bore, 0.095);
+         host.tick(3);
+         CHECK_MSG(set->numberText(kBore) == "95.0 mm", set->numberText(kBore));
++        // Tab pressed in a drag does nothing, and Escape after it still takes the drag back: each of the four
++        for (const int h : { kBore, kStroke, kRod, kCompression })
++        {
++            const char* fields[] = { "engine.bore", "engine.stroke", "engine.rod", "engine.compression" };
++            const int field = demo.doc.find(fields[h]), before = demo.doc.steps();
++            const double from = demo.doc.get(field);
++            const funkgui::Rect at = set->gripRect(h);
++            host.press(at.centreX(), at.centreY());
++            host.moveTo(at.centreX() + 8.0f, at.centreY() + 8.0f, 8);
++            CHECK_MSG(set->held() == h && demo.doc.get(field) != from, kHandleNames[h]);
++            PRESS_KEYS(host, "tab");
++            PRESS_KEYS(host, "escape");
++            CHECK_MSG(demo.doc.get(field) == from, std::string(kHandleNames[h]) + ": Escape after a Tab does not take the drag back");
++            host.release();
++            host.tick(3);
++            CHECK_MSG(demo.doc.get(field) == from && demo.doc.steps() == before && !demo.doc.gestureOpen(), kHandleNames[h]);
++        }
+         // the card opens as today when the drawing itself is pressed
+         host.click(tee::ui::engineSection(ws).centreX, tee::ui::engineSection(ws).tdcY + 12.0f);
+         host.tick(3);
+@@ -534,6 +559,26 @@ namespace
+         CHECK_MSG(set->held() == kStroke && !frame.partCard().isOpen(), "a card over the drawing being dragged");
+         host.release();
+         host.tick(3);
++        // the wheel over the bore's and the stroke's grip: each notch makes the column's page anew under an open burst. At once
++        // and after its rest, undo takes that step back and nothing is left open; with the section selected and with nothing
++        for (const char* selected : { "engine.bore", "" })
++            for (const int h : { kBore, kStroke })
++                for (const int rest : { 0, 60 })
++                {
++                    demo.selection.select(selected);
++                    host.tick(60);
++                    const int field = demo.doc.find(h == kBore ? "engine.bore" : "engine.stroke"), before = demo.doc.steps();
++                    const double from = demo.doc.get(field);
++                    const funkgui::Rect at = set->gripRect(h);
++                    const std::string what = std::string(selected) + " " + kHandleNames[h] + " " + std::to_string(rest);
++                    host.wheel(at.centreX(), at.centreY(), 1.0f);
++                    host.tick(rest);
++                    CHECK_MSG(demo.doc.get(field) > from, what + ": no step");
++                    CHECK_MSG(rest == 0 || !demo.doc.gestureOpen(), what + ": the burst is left open");
++                    PRESS_KEYS(host, "cmd+z");
++                    host.tick(1);
++                    CHECK_MSG(demo.doc.get(field) == from && demo.doc.steps() == before && !demo.doc.gestureOpen(), what + ": undo");
++                }
+         // with no pointer at all, in a frame nobody has touched: F6 gives the stage the keys, Tab goes on to the first handle, which
+         // has the arrows until Escape
+         tee::ui::DemoRig bare;
+@@ -541,7 +586,10 @@ namespace
+         none.app = bare.app;
+         tee::ui::AppFrame fresh(bare.doc, bare.units, bare.engine, std::move(none), &bare.engine, &bare.engine,
+                                 tee::ui::slotsWithPilots({ "engine" }, why), 1100, 700);
+-        funkgui::HeadlessHost keys(fresh, 0, 1.0f);
++        tee::test::GestureWatch freshWatch(fresh, bare.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost keys(freshWatch, 0, 1.0f);
++        tee::test::GestureWatch::End freshEnd;
++        freshEnd.of(freshWatch);
+         fresh.show(fresh.find("engine"));
+         keys.tick(10);
+         const tee::ui::HandleSet* first = tee::ui::engineHandles(fresh.workspace(fresh.find("engine")));
+-- 
+2.43.0
+
