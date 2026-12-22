@@ -3093,6 +3093,38 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 09:28 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS PUSHED: all 25 in the integrator's one push, on
+the owner's word. Tip 1e9cef33. P's bake is next, on the lead's word, with `[soak]`. `sim/` IS OPEN ONLY TO THAT
+BAKE; `host/` and `tools/` stay frozen. `main` = 1dbaddde.**
+
+- **The owner's word.** To the lead, 22 Dec about 09:20 UTC: "I allowed it". In the integrator's session, as the
+  integrator reports it: "Push all 25 steps". Nobody pushed around a rule: X pushed nothing (its three commits
+  rode in the integrator's push as filed), and the lead pushed nothing of the stack.
+- **The push, read back by the lead** (09:23): tip 1e9cef33; 25 code commits above e22b5cff; no `[soak]` line.
+  `sim` 9be9960e, `tests` 4e81d2dc, `ui` 423416ae, `scripts` 2184115e: row 25 of `sim-window-1221.md` exactly.
+  `app` 5ec979c5, `shell` 67b6f609, `host` af9a7561, `tools` b953fe4a, `content` fdbdae87: unchanged. **The pushed
+  code differs from the lead's rehearsed 25-step tree by nothing** (a diff of everything but documents: empty).
+  The integrator's own output line is asked for the record.
+- **Run 51021076245 on 1e9cef33** (queued 09:21:52; Linux and Windows running at 09:26, macOS queued): **red on
+  `host.sim.bakes` by the key on each platform, expected**; any other red is a finding. Never re-run, never
+  cancelled.
+- **Next.** P puts its baked commit on the tip (or bakes again if its container lost it), checks that values move
+  only in the high-rev straight six's two tables, runs the whole tier, and pushes with `[soak]` on its own line on
+  the lead's word, which comes when macOS of 51021076245 has started. That tip is judged: three platforms and the
+  long run; then `main` moves. Then X's 384 on the baked tree; then the host window (its stack is assembled and
+  measured, the entries below).
+- **Two more instructions from the owner, 22 Dec about 09:22 UTC, verbatim.** (1) "Is there anything else you need
+  from me?", and a newer model named for implementation sessions (its name is kept out of the repository, as every
+  model's is): new implementation sessions are started on it from today; sessions already running keep theirs (the lead cannot change a running
+  session's model). (2) "Also, now that we have a foundation in place, I'd like to transition away from the
+  rightside parameter editor as a means of editing the engine and move towards more intuitive and interactive
+  editing." **For (2) a study is started, documents only, nothing built before the owner has seen the plan**:
+  session V, "TEE V: editing the engine on the stage (study and plan)" (`session_01LFAGgRSd7Qa5fMp4QsN58J`,
+  09:28): the inventory of every value the right-side editor edits, the interaction proposed for each group, what
+  each needs (FunkGui: findings only, rule 1), a pilot with an estimate, the phases after it, the owner's
+  questions, and how it bears on the five open questions of the phase 2 proposal; its text to
+  `docs/plan/interactive-editing.md`, its pictures on a private page for the owner (never committed).
+
 **22 Dec, 02:13 UTC (the lead, by `date -u`). THE HOST WINDOW'S STACK IS ASSEMBLED AND MEASURED over the simulator
 window's 25: 766 of 767 in the lead's run, the one red the key's. One gap found in the last patch's test, back
 with P. Patches only; the simulator window is still HELD AT STEP 1; `main` = 1dbaddde.**
