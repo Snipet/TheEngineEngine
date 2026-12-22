@@ -99,6 +99,9 @@ namespace tee
         // ---- undo -----------------------------------------------------------------------------------------------
         void beginGesture();
         void endGesture();
+        // Take back the top step, or put back the last one taken back. False, nothing moved, when there is none, and while
+        // a gesture is open (a knob held): its changes are not a step yet, and the values they are to be taken back to
+        // are those of the steps under it. canUndo() and canRedo() say whether there is a step, open gesture or not.
         bool undo();
         bool redo();
         bool canUndo() const noexcept { return !undo_.empty(); }

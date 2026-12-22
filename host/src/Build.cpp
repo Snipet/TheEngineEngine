@@ -606,7 +606,7 @@ namespace tee
 
     bool Build::undo()
     {
-        if (undo_.empty())
+        if (gestureDepth_ > 0 || undo_.empty())
             return false;
         forgetEnded();
         std::vector<Change> step = std::move(undo_.back());
@@ -620,7 +620,7 @@ namespace tee
 
     bool Build::redo()
     {
-        if (redo_.empty())
+        if (gestureDepth_ > 0 || redo_.empty())
             return false;
         forgetEnded();
         std::vector<Change> step = std::move(redo_.back());

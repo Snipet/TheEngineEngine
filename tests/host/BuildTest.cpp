@@ -341,6 +341,62 @@ TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; th
     }
 }
 
+// Undo and redo while a knob is held (IE-1's find, 22 Dec: the interface's own document refuses them, this one did not):
+// refused, nothing moved. The step under the drag holds the values the drag set out from, so taking it back in the
+// middle left the drag's step going back to a value the document no longer had, and abandonGesture without the redo
+// steps it promises back.
+TEST_CASE("undo and redo are refused while a gesture is open, and go on after it", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    b.set("engine.idle", 90);
+    const std::uint64_t first = b.undoStep();
+    b.set("engine.redline", 700);
+    REQUIRE(b.undo());                    // a redo to keep: the 700
+    const std::uint64_t toRedo = b.redoStep();
+    const double redline = b.get("engine.redline");
+
+    b.beginGesture();                     // the knob pressed, not moved yet
+    CHECK_FALSE(b.undo());
+    CHECK_FALSE(b.redo());
+    CHECK(b.get("engine.idle") == 90);
+    CHECK(b.get("engine.redline") == redline);
+    CHECK(b.undoStep() == first);
+    CHECK(b.redoStep() == toRedo);
+    b.set("engine.idle", 95);
+    b.beginGesture();                     // a nested one: still open at its end
+    CHECK_FALSE(b.undo());
+    b.endGesture();
+    CHECK_FALSE(b.undo());
+    CHECK(b.get("engine.idle") == 95);
+    CHECK(b.undoStep() == first);
+
+    SECTION("ended: the drag is one step, from where it set out")
+    {
+        b.set("engine.idle", 99);
+        b.endGesture();
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == 90);
+        CHECK(b.undoStep() == first);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == 80);
+        REQUIRE(b.redo());
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.idle") == 99);
+    }
+    SECTION("abandoned: the steps and the redo as they were before it")
+    {
+        REQUIRE(b.abandonGesture());
+        CHECK_FALSE(b.redo());            // (taken back, and still open)
+        b.endGesture();
+        CHECK(b.get("engine.idle") == 90);
+        CHECK(b.undoStep() == first);
+        CHECK(b.redoStep() == toRedo);
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.redline") == 700);
+    }
+}
+
 // Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
 // it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
 // Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
