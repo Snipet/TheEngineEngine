@@ -358,7 +358,26 @@ module ValveLab
         return liftOn != 0 && liftThr != 0 ? 1 : 0;
     }
 
-    // The lift (m) of table t's valve at angle a (its cam's curve, by the table's 129 points; the float's tail left out)
+    // The lift (m) at which a valve's own table has the area given (m^2): between the points of its rising half
+    float liftOf(AreaTable* tb, CamShape* c, float area)
+    {
+        int lo = 0;
+        int hi = VT_STEPS / 2;
+        for (int it = 0; it < 6; ++it)
+        {
+            const int mid = (lo + hi) / 2;
+            if (tb->a[mid] < area)
+                lo = mid;
+            else
+                hi = mid;
+        }
+        const float x = (area - tb->a[lo]) / fmaxf(tb->a[hi] - tb->a[lo], 1.0e-12f);
+        return c->lift * (c->shape[lo] + (c->shape[hi] - c->shape[lo]) * fminf(fmaxf(x, 0.0f), 1.0f));
+    }
+
+    // The lift (m) of table t's valve at angle a, for the Scope: its cam's curve, by the table's 129 points, and past
+    // the event a floating valve's bounce, whose lift is the one that has the bounce's area. (Its leak after that is a
+    // loss, not a place the valve stands at: none here)
     float liftAt(int t, float a)
     {
         AreaTable* tb = &tab[t];
@@ -366,7 +385,7 @@ module ValveLab
         if (s < 0.0f)
             s += cyc;
         if (s >= tb->span)
-            return 0.0f;
+            return s - tb->span < tb->tailDeg ? liftOf(tb, &cam[t % VT_PROFILES], tb->at(a, cyc)) : 0.0f;
         CamShape* c = &cam[t % VT_PROFILES];
         const float x = s * tb->k;
         int i = (int)fminf(fmaxf(x, 0.0f), (float)(VT_STEPS - 1));

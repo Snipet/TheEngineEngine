@@ -523,3 +523,92 @@ TEST_CASE("a person drags a cam to cure the float they hear, and the float ends"
     CHECK(before < 0.0);
     CHECK(after > 160.0);
 }
+
+namespace
+{
+    // Cylinder 1's lift by the Scope over its last whole cycle, by degree
+    std::vector<double> scopeLift(Rig& r, const std::string& valve)
+    {
+        r.ctl().scopeOn = 1;
+        r.play(0.3);
+        std::vector<double> out;
+        for (int d = 0; d < 720; ++d)
+            out.push_back(r.field("scope.lift" + valve + "[" + std::to_string(d) + "]"));
+        r.ctl().scopeOn = 0;
+        return out;
+    }
+
+    double mostOver(const std::vector<double>& l, int from, int to)
+    {
+        double m = 0.0;
+        for (int d = from; d < to; ++d)
+            m = std::max(m, l[static_cast<std::size_t>(d % 720)]);
+        return m;
+    }
+} // namespace
+
+TEST_CASE("the Scope's lift: a resting cylinder's valves are both shut", "[valvetrain][integrated][part-3]")
+{
+    // Every cylinder of the default V8 may rest; held at 2000 rpm at a light load, warm
+    Rig r("v8", {{"valve.model", 1.0}, {"valve.deacMask", 255.0}, {"valve.deacLoad", 0.9}, {"valve.deacLow", 100.0},
+                 {"valve.deacHigh", 600.0}});
+    r.start(0.3);
+    r.torqueAt(2000.0, 0.1, 0.8, 0.1);
+    REQUIRE(r.tel("valve.active") == 0.0);
+    CHECK(mostOver(scopeLift(r, "Exhaust"), 0, 720) == 0.0);
+    CHECK(mostOver(scopeLift(r, "Intake"), 0, 720) == 0.0);
+}
+
+TEST_CASE("the Scope's lift: the second exhaust event shows, where and as high as it is", "[valvetrain][integrated][part-3]")
+{
+    // 6 mm from 560 to 660 degrees, past the main event (shut by some 390), beside a 10 mm main and an 11 mm stage B
+    const Fields lab = {{"valve.model", 1.0}};
+    const Fields second = with(lab, {{"valve.auxOn", 1.0}, {"valve.auxOpen", 560.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+    std::vector<double> without;
+    {
+        Rig r("v8", lab);
+        r.start(0.3);
+        r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+        without = scopeLift(r, "Exhaust");
+    }
+    Rig r("v8", second);
+    r.start(0.3);
+    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+    const auto l = scopeLift(r, "Exhaust");
+    CHECK(mostOver(without, 500, 720) == 0.0);
+    CHECK(mostOver(l, 500, 560) == 0.0);
+    CHECK(mostOver(l, 661, 720) == 0.0);
+    CHECK(mostOver(l, 560, 660) == Catch::Approx(0.006 / 0.011).epsilon(0.001));
+    CHECK(l[610] == Catch::Approx(0.006 / 0.011).epsilon(0.001));
+    CHECK(mostOver(l, 0, 500) == Catch::Approx(mostOver(without, 0, 500)).margin(1e-6));   // the main event as it was
+}
+
+TEST_CASE("the Scope's lift: a floating valve is seen to land late and bounce", "[valvetrain][integrated][part-3]")
+{
+    const Fields springs = {{"valve.model", 1.0}, {"valve.train", 0.0}, {"valve.springRate", 30000.0},
+                            {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}};
+    Rig r("engines/ref-05-inline-4", springs);
+    r.start(0.3);
+    const double rf = r.tel("valve.floatSpeed") * 30.0 / 3.14159265358979;
+    for (const double share : {0.9, 1.08})
+    {
+        r.torqueAt(share * rf, 1.0, 0.8, 0.1);
+        const auto l = scopeLift(r, "Intake");
+        const double severity = std::max(share * share - 1.0, 0.0);
+        const double tail = severity > 0.0 ? 15.0 + 130.0 * severity : 0.0;       // float.fm: the bounce's degrees
+        const int shut = static_cast<int>(std::ceil(r.tel("valve.ivc"))) + 1;
+        const double bounce = mostOver(l, shut, shut + static_cast<int>(tail) + 1);
+        std::printf("[e] the Scope at %.2f of the float speed: shut at %d, then %.3f of full lift over %.0f degrees\n", share, shut,
+                    bounce, tail);
+        CHECK(r.tel("valve.floating") == (share > 1.0 ? 1.0 : 0.0));
+        CHECK(mostOver(l, shut + static_cast<int>(tail) + 1, 720 + 300) == 0.0);  // on its seat after it, to the next opening
+        if (share < 1.0)
+            CHECK(bounce == 0.0);
+        else
+        {
+            // a third of the most area (2 s of it): the lift that has it, a fifth to a third of the full lift
+            CHECK(bounce > 0.15);
+            CHECK(bounce < 0.35);
+        }
+    }
+}

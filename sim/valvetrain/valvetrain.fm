@@ -281,12 +281,19 @@ module Valvetrain
         return model == 1 ? lab.plateOpen() : 0;
     }
 
-    // The lift (0 to 1 of the valve's largest) at angle a: the Scope's
+    // The lift at angle a, as a share of the taller of the two stages' cams: the Scope's. As the areas have it: a resting
+    // valve shut, the second exhaust event (over 1 when it is lifted higher than the cams), a floating valve's bounce
     float liftEx(int c, float a)
     {
         if (model == 0)
             return cyl[c].lift(a, cyl[c].evo, cyl[c].edur);
-        return lab.liftAt(lab.useEx[c], a) / fmaxf(fmaxf(lab.cam[VT_EX_A].lift, lab.cam[VT_EX_B].lift), 1.0e-6f);
+        if (lab.offEx[c] != 0)
+            return 0.0f;
+        // (the second event is the same valve's: where the two meet it stands at the higher)
+        float l = lab.liftAt(lab.useEx[c], a);
+        if (lab.auxOn != 0)
+            l = fmaxf(l, lab.liftAt(lab.newest(VT_AUX), a));
+        return l / fmaxf(fmaxf(lab.cam[VT_EX_A].lift, lab.cam[VT_EX_B].lift), 1.0e-6f);
     }
 
     float liftIn(int c, float a)

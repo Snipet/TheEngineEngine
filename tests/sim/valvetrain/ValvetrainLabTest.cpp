@@ -1118,3 +1118,37 @@ TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[va
     CHECK(moved < 0.035);
     CHECK(stayed < 0.07);
 }
+
+TEST_CASE("a floating valve's lift is the one that has its bounce's area", "[valvetrain][float]")
+{
+    V8Lab v;
+    v.spec.set("springRate", 52540.0);
+    v.spec.set("springPreload", 534.0);
+    v.start();
+    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+    auto* lift = v.lab.fn<float(void*, int, float)>("liftAt");
+    auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
+    Obj head(labProgram(), "Head");
+    head.call<void>("setup", 2, 0.1016f, 0.0f, 0.0f, static_cast<float>(v.spec.get("portIn")), static_cast<float>(v.spec.get("portEx")));
+    auto* headArea = head.fn<float(void*, float)>("areaIn");
+    for (int i = 0; i < 4; ++i)
+        control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+    const float omega = static_cast<float>(1.1 * v.lab.get("flt.omegaIn"));
+    for (int i = 0; i < 100; ++i)
+        control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+    REQUIRE(v.lab.get("floating") == 1.0);
+    const double end = v.lab.get("tab[0].openNow") + v.lab.get("tab[0].span");
+    const double tail = v.lab.get("tab[0].tailDeg");
+    REQUIRE(tail > 30.0);
+    for (double s = 1.0; s < tail; s += 1.0)
+    {
+        const float a = static_cast<float>(std::fmod(end + s, 720.0));
+        INFO(s << " degrees after the event: " << 1000.0 * lift(v.lab.data(), 0, a) << " mm");
+        CHECK(headArea(head.data(), lift(v.lab.data(), 0, a)) ==
+              Catch::Approx(area(v.lab.data(), 0, a)).epsilon(0.0005).margin(1e-5 * v.lab.get("tab[0].peak")));
+    }
+    // after it the valve leaks, and stands on its seat
+    const float after = static_cast<float>(std::fmod(end + tail + 5.0, 720.0));
+    CHECK(area(v.lab.data(), 0, after) > 0.0f);
+    CHECK(lift(v.lab.data(), 0, after) == 0.0f);
+}
