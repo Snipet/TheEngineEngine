@@ -54,6 +54,14 @@ SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from 
 PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
                "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
                "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
+# a row's reading explained beside it, the row left to read as it falls (the lead, 22 Dec 19:06: no guard re-set to pass
+# on the quiet side by luck)
+ROW_NOTES = {("pickup-diesel-67-inline-six", "Sound: the idle is audible"):
+             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an "
+             "oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle "
+             "reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release "
+             "(docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with "
+             "the boost model (N2); this guard is not re-set to pass on either side of it"}
 SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
 # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
 # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
@@ -280,6 +288,8 @@ def targets(slug, b):
         if slug in FITTED and name in FITTED_ROWS:
             k["basis"] = "judgement"
             k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
+        if (slug, name) in ROW_NOTES:
+            k["source"] = k["source"] + "; " + ROW_NOTES[(slug, name)]
         if (slug, name) in PLACE_POINT:
             k["place"] = "point"
             k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
