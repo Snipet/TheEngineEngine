@@ -4,16 +4,18 @@
 [interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
 nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
 
-## State (22 Dec, 13:41 UTC)
+## State (22 Dec, 14:03 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier: 766 of 766, no failure, no skip; no golden moved.** Four nightly cases: 4 of 4 |
 | `ieh-head-cases.patch` (on the one above; `HeadBelowTests.cpp` only) | Filed. The five breaks [VER-F](ver-f.md) found that failed no test, each held now (below). Builds with no warning, lint ok (643 sources), the seven head cases pass, no golden changed. **The whole default tier on both: 794 of 794, no failure, no skip.** The four nightly cases: 4 of 4 |
+| `ieh-head-derived.patch` (on the two above; the lead's word, 14:01) | Filed. A size the simulator chose itself is dim, and words say so. Builds with no warning, lint ok (643 sources), the seven head cases pass, every break fails. **The whole default tier on the three is running: no count yet.** |
 
 ```
 fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
 fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379  ieh-head-cases.patch
+a1f609ced8e8e7e4a1f39a755be0a8df7c1e849a83472757869f886d492a41a5  ieh-head-derived.patch
 ```
 
 The lead's rulings (11:15): the ring is the layout rule, and the drawing says it is a convention; the gap is never a number; amber says the ring cannot
@@ -54,19 +56,31 @@ What looking found, and what it did not: the sentences over the sizes (below) we
 VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. Run after the tier: 4 of 4 pass.
 When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
 
-### On IE-C's pilot stage (`iec-valves-head.patch`; checked 22 Dec, 13:55 UTC)
+### A size the simulator chose itself (`ieh-head-derived.patch`)
 
-The words' check, run in a scratch build at the three rects IE-C gives the drawing, with the most words there are (a valve stated over the bore, and valves that touch),
-for two, four and five valves, in mm and in inches. Every word stays in the rect, off the bore and off the others. **Not in a filed patch yet.**
+With `dIn` or `dEx` at 0 the simulator chooses the size from the bore, and the drawing wrote it exactly as a stated one (IE-C's finding). Now it is in dim ink, and words say what dim means:
 
-| Rect | Left free between the sizes and the sentences |
+| The head | The words |
 |---|---|
-| 363 x 189 (the smallest window's tab) | 36 px |
-| 304 x 180 (the large window's panel) | 14 px |
-| 300 x 254 (a wide, low stage) | 88 px |
+| Both sizes the simulator's | "Dim: the simulator's own sizes." |
+| One of them | "Dim: the simulator's own size." |
+| One, and the other stated over the bore | "Intake stated 78.0 mm, used at the bore; exhaust the simulator's own." One sentence, as the least rect has no room for two beside the doubt |
 
-**Open, for the lead:** a size the simulator chose itself reads the same as one a person stated (found by IE-C). Dim ink alone would move no golden, as they record no colour, but
-colour may not be the only sign (`ui/app/Look.h`). I propose dim ink and a few words saying so; that moves two of this drawing's own goldens, `two` and `five`.
+**Two goldens moved and were blessed anew, both this drawing's own and neither on the branch:** `valves.head.two` and `valves.head.five`. The reason is the same for both: they show the
+simulator's own sizes, so each gains the sentence (and the dim ink, which a golden does not record). Looked at by this session, an agent, before blessing. No other golden moved.
+
+**The words' case** now runs at four rects (300 x 180, and the pilot's 363 x 189, 304 x 180 and 300 x 254), for seven heads of two, four and five valves, in mm and inches: no word leaves the
+rect, meets the bore or meets another.
+
+| Broken in `HeadBelow.cpp` (line) | Fails (`HeadBelowTests.cpp`, line) |
+|---|---|
+| 325, a derived size in the plain ink; every size dim | `inks`, 405; 384 and 405 |
+| 249, the intake's mark on the exhaust's line | `words`, 304; `inks`, 405 |
+| 262, the sentence not said | `words`, 300, 301, 330; goldens `two`, `five` |
+| 263, one size called both | `words`, 301 |
+| 258, not said beside a held size | `words`, 302 and 303 |
+| 260, a second sentence beside a held size | `words`, 343 (words over words) |
+| 273, lines a pixel taller | `words`, 343 (no room left) |
 
 ### Each check broken once in `HeadBelow.cpp`
 
