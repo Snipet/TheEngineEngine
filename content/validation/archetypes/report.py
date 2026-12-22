@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 RPM = math.pi / 30.0
 ROW = re.compile(r"\s(\S+)\s+(pass|FAIL|MISS|n/a)(\s|$)")
+# tee-validate's speed at peak, read as its place (Validation.cpp readPlace)
+PLACE_TEXT = re.compile(r"place: (\d+) to (\d+) rpm, centre (\d+) \(highest point (\d+)\)")
 
 
 CONTENT = None
@@ -366,6 +368,16 @@ def parse(text, targets):
         # counts when an earlier run's output is re-read
         if val is not None and st in ("pass", "FAIL") and "range" in t:
             st = "pass" if min(t["range"]) <= val <= max(t["range"]) else "FAIL"
+            # a speed at peak read as its place (tee-validate's row says the span): judged again by the ruled test
+            pl = PLACE_TEXT.search(line)
+            if pl and t.get("place") != "point":
+                span = {"from": float(pl.group(1)) * RPM, "to": float(pl.group(2)) * RPM,
+                        "centre": float(pl.group(3)) * RPM}
+                lo, hi = sorted(t["range"])
+                st = "pass" if place_passes(span, lo, hi) else "FAIL"
+                tops = re.search(r"two tops: ([\d to,]+)", line)
+                t = dict(t, shown="%s to %s rpm, centre %s (highest point %s)" % pl.groups()
+                         + ("; two tops: " + tops.group(1).strip() if tops else ""))
         rows.append((t, val, st))
     return rows
 
