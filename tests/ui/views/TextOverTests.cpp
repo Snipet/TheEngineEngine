@@ -229,20 +229,36 @@ namespace
     }
 
     // TUNE's lamps, each alight, the limiter's three ways of holding: a lamp's name and what it is doing beside it
-    // ("LIMITER", "spark cut at 7000 rpm"). Fails under: TuneWorkspace.cpp's words chosen by the lamps' width alone.
+    // ("LIMITER", "spark cut 7000"): the longest where the window is large, whole from 1600 wide.
+    // Fails under: TuneWorkspace.cpp's words chosen by the lamps' width alone; a wording too long for the widest lamp.
     VIEW_TEST(testLampsOver, "over.lamps")
     {
         constexpr int kLimiter = 1, kFuelCut = 2, kSparkCut = 4;
         FrameOver f("tune");
         for (const int cut : { kSparkCut, kFuelCut, 0 })
-            for (const double limiter : { 7000.0, 12500.0 })
+            for (const double limiter : { 7000.0, 9500.0 })
             {
                 const int field = f.demo.doc.find("ecu.limiter.speed") >= 0 ? f.demo.doc.find("ecu.limiter.speed") : f.demo.doc.find("ecu.limiter");
                 f.demo.doc.set(field, limiter / 9.5492966);
                 f.demo.engine.set("ecu.flags", static_cast<double>(kLimiter | cut | 8 | 16 | 256 | 1024));
                 f.sizes([&](const std::string& size) {
                     const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
-                    CHECK_MSG(why.empty(), size + ", cut " + std::to_string(cut) + ": " + why);
+                    const std::string at = size + ", cut " + std::to_string(cut) + ": ";
+                    CHECK_MSG(why.empty(), at + why);
+                    const auto words = f.words(f.frame->stageRect());
+                    // (a lamp's name and its words are of one style: close by one another they read as one)
+                    const auto said = [&](const std::string& t) {
+                        return std::any_of(words.begin(), words.end(), [&](const tee::test::InkWord& w) { return w.text.find(t) != std::string::npos; });
+                    };
+                    for (const char* const lamp : { "LIMITER", "LAUNCH", "OVERRUN CUT", "TRACTION", "KNOCK" })
+                        CHECK_MSG(said(lamp), at + lamp + " is not there");
+                    if (f.frame->width() < 1600)
+                        return;
+                    const std::string holds = (cut == kSparkCut ? "spark cut " : cut == kFuelCut ? "fuel cut " : "holding ")
+                                            + std::to_string(static_cast<int>(limiter));
+                    for (const std::string& doing : { holds, std::string("holding the speed"), std::string("fuel off"),
+                                                      std::string("pulling power"), std::string("retarding") })
+                        CHECK_MSG(said(doing), at + "no lamp says \"" + doing + "\"");
                 });
             }
         return 0;

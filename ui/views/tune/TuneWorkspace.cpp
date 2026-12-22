@@ -1665,16 +1665,16 @@ namespace tee::ui
                 const char* word;
                 bool on;
                 Col ink;
-                std::string active, shorter;   // what it is doing while alight, and where that has no room; else "on"
+                std::string active, shorter;   // what it is doing while alight, and where that has no room; else "on" (190 px at most)
             };
             const bool cut = known && (flags & kFlagFuelCut) != 0, spark = known && (flags & kFlagSparkCut) != 0;
             const std::string limiting = spark ? "spark cut" : cut ? "fuel cut" : "holding";
             const L lamps[] = {
                 { "LIMITER", known && (flags & kFlagLimiter) != 0, p.warning,
-                  limiting + (std::isfinite(limiter) && limiter > 0.0 ? " at " + ctx_.units.format(Quantity::rotation, limiter, 0) : ""),
+                  limiting + (std::isfinite(limiter) && limiter > 0.0 ? " " + ctx_.units.number(Quantity::rotation, limiter, 0) : ""),
                   limiting },
-                { "LAUNCH", known && (flags & kFlagLaunch) != 0, p.selected, "holding the launch speed", "holding" },
-                { "OVERRUN CUT", known && (flags & kFlagOverrun) != 0, p.hot, "fuel off, lift", "fuel off" },
+                { "LAUNCH", known && (flags & kFlagLaunch) != 0, p.selected, "holding the speed", "holding" },
+                { "OVERRUN CUT", known && (flags & kFlagOverrun) != 0, p.hot, "fuel off", "" },
                 { "TRACTION", known && (flags & kFlagTraction) != 0, p.warning, "pulling power", "" },
                 { "KNOCK", known && (flags & kFlagKnock) != 0, p.warning, "retarding", "" },
             };
