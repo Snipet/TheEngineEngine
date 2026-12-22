@@ -13,7 +13,8 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**: on the refiled three, IE-1's six and IE-2's two; the reviewer's three reads answered. No warning in the view tests' build, lint ok (649 sources), **248 of 248 view cases**, no existing golden moved; the application run again. **Its whole tier and nightly cases are running: no count yet** |
 
 **The pilot's order** (`git am`, on `3a4db99`): my three above; `ie1-fielddoc-gesture`, `ie1-before-curve`, `ie1-handle-keys`, `ie1-undo-in-gesture`, `ie1-f6`, `ie1-shift-in-a-drag`, `ie1-card-on-handle`; `ie2-handle`,
-`ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order.
+`ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order. **IE-1 is refiling its six** (12:17: an undo right after a step
+by arrow or wheel on a handle was swallowed); names and order stay, their sums change. The pilot was built and is being tested on the six as filed at `64a8d656`; it is tried again on the new ones when they are filed.
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
