@@ -3093,6 +3093,86 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 23:22 UTC (the lead, by `date -u`). `main` = 56280731. THE SECOND WINDOW IS CHECKED AND WAITS FOR THE OWNER'S
+WORD IN THE INTEGRATOR'S SESSION (asked at 23:03; that session is idle on its question). THE HOLD STANDS: nobody but
+the integrator and P pushes code. EVERY TIP SINCE THE ENGINE PILOT LANDED IS RED ON macOS AND WINDOWS BY ONE CASE
+(`ui.engine.edit.hold`); its mend, `ie3-held-edge` 5e787373, is the first push after the hold. No tip above 56280731
+goes to `main` before that mend is in and a baked tip has its long run.**
+
+- **THE SECOND WINDOW'S CHECK (the integrator, 23:00:44, read by the lead in that session's record).** e2263be7 +
+  `n1-pipes-glide` 6bdb86c9, one commit, local head 10d2d8f0: trees sim e206eb4d, content d88ed93b, host 9358a6a5,
+  tools b953fe4a, tests 2f73bc77, ui d769271d, app 7ccc93ed, shell d8279f06, scripts 08f0ed66; both trees 0 warnings;
+  lint 0 (697); WHOLE TIER 981 of 982, the one red `host.sim.bakes` (the key: `EngineTest.cpp:1412, :1574, :1696,
+  :1730, :1790`); 17 window tests of 17; no `[soak]` line. P'S BAKE IS READY on the same trees (23:17): content/builds
+  53b1c02e as in the rehearsal, proofs 32 of 32 Current, idle check 31 archetypes, WHOLE TIER 982 of 982 with
+  `host.sim.bakes` passing (80 s) and the eleven geometry-in-place cases. Still owed after both pushes: the lead's
+  read-back of the trees and its own run on the baked tip.
+- **THE RED ON macOS AND WINDOWS: `ui.engine.edit.hold` (golden `engine.edit.held.stroke`).** The steward: 00255944's
+  macOS (982 of 983) and Windows (973 of 974) and 935196e9's macOS (984 of 985) fail by it alone, all with text hash
+  d0642f0c327d23f8 against the golden's b2cfb5b3b7d91328; Linux passes (935196e9: 986 of 986). THE LEAD'S FIRST WORD
+  ON IT WAS WRONG (22:48: "a rounding edge on arm64", and "no Windows job has run it yet"): Windows x64 and macOS
+  arm64 AGREE and Linux alone matched the golden, which was made on Linux. THE CAUSE (IE-3, from the kept macOS
+  picture, reproduced in ten lines): MEAN PISTON SPEED's line prints the redline at 25 m/s; the case's drag ended on
+  a stroke of 96 mm, where 25 x 30 / 0.096 = 7812.5 exactly; `sizeOf` (`ui/views/engine/EngineModel.cpp`) took the
+  stroke back from a volume through `std::cbrt`, whose last bit is each C library's own: glibc 0.09599999999999999
+  (7813), the others 0.096 (7812). THE MEND, `ie3-held-edge` 5e787373: a stated bore and stroke that nothing holds to
+  another are used as stated; the drag ends at 97 mm (7732 rpm); a check holds 61 strokes to the last bit; `golden()`
+  prints the frame's words with their places when the text differs and writes `<name>.words.txt` beside the picture.
+  ONE GOLDEN MOVES, the pilot's own `engine.edit.held.stroke`, for the drag's new end. With the mend alone Linux
+  draws d0642f0c327d23f8, the other platforms' hash (IE-3). VER-G: GO (95 of 95 ENGINE, frame and stage cases; seven
+  breaks caught; its whole tier running). THE LEAD'S BUILD, on tip + glide + the four waiting patches + this: 0
+  warnings, lint 0 (700), 461 of 461 `ui.` default entries; BREAK (the two assignments taken out) fails
+  `ui.engine.edit.figures`. macOS and Windows themselves are proved only by CI on the pushed commit.
+  THE CLASS (IE-3, all 349 cases against libm one bit up and down and every printed number a trillionth either way):
+  ENGINE's eleven goldens move in none; `scope.*` and `peak.*` print exact halves that CI's three libraries round
+  alike; `exhaust.*`, `dyno.*`, `garage.*.compare`, `scope.*` have a place on an edge of the geometry's hash; `air.*`
+  and `engine.twostroke.large` take an axis's decimals from `floor(log10(step))` unguarded. LOW; the table is on
+  IE-3's page ("One digit on two machines"); `tests/ui/Tests.cpp`'s twin of `golden()` is lent to IE-3 for the words.
+  RULE: a new golden is made off any tie (no printed figure within a last bit of a half), and a failing golden case
+  prints the words that differ.
+- **TIMES OVER THE 90 s RULE ON WINDOWS** (the steward, 00255944's job): `ui.build` 112.49 s, `ui.build.tune` 87.20,
+  `ui.build.overprint` 49.11 (Linux 72.61, -, 28.70). M3's `m3-ui-entries` 32461db6 splits both (new default entries
+  `ui.build.dyno`, `.valves`, `.listen`, `.tune.rows`) and holds the count by `ui.build.entries` (63 default cases,
+  72 with nightly and pictures, each in one entry); Windows ESTIMATED 32 to 77 s per entry. VER-F: its count equals
+  M3's; four breaks caught; three LOW not caught (a misspelt group falls back into `ui.build` in silence; a default
+  group labelled nightly; the reverse run's own list); its tier running. It collides by one line with
+  `iec-listen-case`: the second to land refiles.
+- **WAITING FOR THE HOLD TO END, in this order:** `ie3-held-edge` (first); `iex-air-vanes` d3dabf39 (VER-F GO);
+  `iec-listen-case` efa7cc0d (VER-G GO at 22:55: 986 of 986, nightly 7 of 7); `ie3-listen-case` refiled 332da555
+  (VER-G reading; the first form 59c1f900 was refused); `m3-ui-entries`; `ie1-text-over` 2694dbbf last, its six
+  parts run again on the baked tip. THE LEAD'S NIGHTLY RUN on tip + glide + the four (23:10): 8 of 8:
+  `ui.build.enginenightly` 55 s, `ui.build.valvesnightly` 37 s, `ui.frame.text.over.1` to `.6` (262 to 336 s each).
+  NOT READY: `ie3-window-edit` c74f80ed (a new window test, 17 to 18): M3's read: a window's `pointer` line does
+  nothing in silence in three cases (a knob's drag; a display scale of 2; a press outside); lines that mend them are
+  `m3-ie3-pointer.diff`, IE-3's to take and refile; it changes `app/Main.cpp`, so it carries `[soak]`.
+  `ie1-page-held` 49fd3bc6 comes after the bake: on today's tip its drag reaches the click (0.643 against 0.035).
+- **FOR THE THIRD WINDOW, as measured tonight.**
+  (1) S1's `s1-listen-notanumber` 61a7f14d (refiled 23:20): a value planted in each of 16 stores at 44.1, 48, 88.2 and
+  96 kHz is told as one fault, silent in that call and for the half second after; 0 of 306 hashes moved; tier 985 of
+  986 (the bakes' key); a new telemetry field `dropped` appended to `tel.sound` (granted; C: nothing in the host
+  reads it by count or place); waits for VER-S. `s1-guard-carriers` not filed: the guard to see "not finite OR beyond
+  a bound no engine reaches" (1e18 came out at 0.99 untold); S1's own mistake there caught by the census (a bound in
+  the wrong unit stopped 14 of 306 good builds; mended, 0 of 306); its `recover()` goes further than ruled
+  (`sim/engine.fm`, the integrator's to judge). `s1-reset-paths` not filed (15 reds of its own in the listener's rig).
+  (2) N1's `n1-pipes-smooth` (not filed): a 4 s smoothstep ramp for the pipes and the turbo's sizing. Against the
+  filed glide: `first.json` +18 % one write from +24.1/+28.3 dB over the null (4 to 8 / 8 to 16 kHz), step x9.8, to
+  +3.9/+2.7, x1.2; every step x1.3 or under on first, roadster, V10 and the hot-vee V8. Its case (the band within 5 dB
+  of the null, the step within 1.5x) fails on the filed glide and passes on the design, but for ONE: the hot-vee
+  V8's one write, step x1.66: the shape's own 80 ms glide, before the pipes' ramp starts. RULED (A): file as it is;
+  that one named in the case with its figure, no bound loosened; the shape's glide is the next item, with a page
+  first (it trades against how fast the sound follows the hand). ITS CENSUS IS NOT DONE (a first read of 51 of 306
+  was on two different binaries and proves nothing): not ready until it is 0. Its cost, to be told: the exhaust's
+  note takes 4 s to follow a size.
+  (3) THE WALL-FILTER SWITCH (`sim/exhaust/duct.fm:329`; IE-X). All 308 files from a cold start (2 do not load, 6 do
+  not run, 300 heard; 16 s each): 56 engines switch by themselves, 249 times; 248 are at most 1.13 times their
+  neighbours. ONE CLICKS UNPROMPTED: `parts/engines/kei-660-triple-turbo.json`, 0.556 s into a cold start, the
+  sharpest corner 0.156 against 0.001 with the filters always on. The lead told the owner at 22:48 that none did:
+  corrected to the owner at 23:21. Limits: one start each; the first half second not covered; a click under the
+  engine's own edges passes; not yet run on `main`'s `sim/`; a jolt of 0.32 in `parts/cams/kei-660-triple-turbo.json`
+  with no switch is unexplained. A sharper run is under way. The cause goes to the integrator after its push.
+- **`main`'s macOS:** still no Mac build of 56280731 (cancelled unacquired twice); the owner is asked whether the
+  lead goes on restarting it; no third restart without that word.
+
 **22 Dec, 22:30 UTC (the lead, by `date -u`). `main` = 56280731 (moved at 21:15:55). THE SECOND SIMULATOR WINDOW IS CALLED
 (22:17:20): ONE FILE, `n1-pipes-glide` at 6bdb86c9. A HOLD SINCE 22:30: NOBODY BUT THE INTEGRATOR AND P PUSHES CODE
 until P's bake is in and its three jobs have left "pending". `main` does not take either window before that baked
