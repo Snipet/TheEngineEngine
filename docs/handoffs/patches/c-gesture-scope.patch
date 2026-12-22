@@ -1,4 +1,4 @@
-From 5acffcf318c2133b86ba1274b86bb4f9a39082cf Mon Sep 17 00:00:00 2001
+From fd25dd3a751a05ea3956b329942eabfbfe278249 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 14:00:16 +0000
 Subject: [PATCH] host: a gesture held by its owner's lifetime (GestureScope),
@@ -15,7 +15,9 @@ held for minutes a real one); these let the callers make a leak impossible, find
   Each level has its own number (IE-1, 22 Dec): a scope ends its own level alone, and nothing once that level was
   closed over its head (closeAllGestures, then another gesture begun: the old scope's end leaves the new one open).
   Ended outer first, the gesture stays open, the inner's, and the one step ends with the last level. The Build must
-  outlive the scope (IE-2), as any reference.
+  outlive the scope (IE-2), as any reference. Bare levels carry 0 (H2, 22 Dec): a bare endGesture ends the innermost
+  bare level, the innermost of any kind only when no bare one is open, so a bare gesture ended before a scope begun
+  inside it (AppFrame's round a call) cannot take the scope's number and leave the gesture open for good.
 - gestureDepth(): the open levels, 0 at rest: for tests, so a scripted interaction that leaks one fails where it is made.
 - closeAllGestures(): every open level ended (one step, if the gesture changed something), the count returned: 0 at
   rest, anything else a begin whose end never came, for the frame to name. For the frame's safe moments (IE-1 wires them).
@@ -23,27 +25,29 @@ held for minutes a real one); these let the callers make a leak impossible, find
   closed and counted, nothing thrown.
 Cases [build][undo]: a row destroyed mid-drag (the gesture ends, one step, undone whole); ended once (end() then the
 scope's end; a moved-from scope; inside a bare caller's outer gesture); assigned over an open one (one level left, the new one's); closed over its head, then a new gesture (the old scope's
-end leaves it open); outer ended first (still open, undo refused; the inner's end makes one step); closeAllGestures on
+end leaves it open); a bare gesture ended before a scope begun inside it (the scope's end ends it, one step); a bare one
+left open inside a scope that goes (its own end ends it); outer ended first (still open, undo refused; the inner's end makes one step); closeAllGestures on
 three leaked levels (3, one step) and at rest (0); closeAllGestures with the step's room failing (2 closed, depth 0,
 taken back, nothing thrown); the scope's end with its step's allocation failing (taken back, depth
 0). Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live :784, :793,
-:794, :804, :812; no count :864; no take-back :888 to :890. An end that ignores its number (ends the innermost
+:794, :804, :812; no count :889; no take-back :913 to :915. An end that ignores its number (ends the innermost
 anyway) fails :832; one that ends the innermost level, not its own, :823, :848, :850, :851; a move-assign that keeps the
-old number :823; closeAllGestures rethrowing :919 to :923. On h2-empty-gesture (the window's order).
+old number :823; closeAllGestures rethrowing :944 to :948; a bare end that takes
+the innermost level, a scope's, :864, :865. On h2-empty-gesture (the window's order).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/Build.h |  49 ++++++++++++
- host/src/Build.cpp       |  72 +++++++++++++++++-
- tests/host/BuildTest.cpp | 158 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 278 insertions(+), 1 deletion(-)
+ host/include/tee/Build.h |  54 ++++++++++++
+ host/src/Build.cpp       |  95 +++++++++++++++++++-
+ tests/host/BuildTest.cpp | 183 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 330 insertions(+), 2 deletions(-)
 
 diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
-index e93a6cf7..bb821142 100644
+index e93a6cf7..d13005e5 100644
 --- a/host/include/tee/Build.h
 +++ b/host/include/tee/Build.h
-@@ -58,6 +58,41 @@ namespace tee
+@@ -58,6 +58,43 @@ namespace tee
      // Whether a field is saved and loaded: not a hidden one (working state), save a hidden fingerprint (unit "hash").
      bool inFile(const FieldInfo& f) noexcept;
  
@@ -57,7 +61,9 @@ index e93a6cf7..bb821142 100644
 +    // must not end another's begun since): each level has its own number, and a scope whose level is no longer open ends
 +    // nothing. A scope ends its own level alone: an outer scope gone before an inner one leaves the gesture open, the
 +    // inner's, and the one step ends with the last of them (so `x = b.gesture();` over an open x leaves one level open:
-+    // the new one is begun inside the old before the old is ended).
++    // the new one is begun inside the old before the old is ended). A bare endGesture ends the innermost bare level, never
++    // a scope's while a bare one is open (H2, 22 Dec: AppFrame's bare gesture round a call in which an item begins a scope
++    // and keeps it).
 +    // The Build must outlive the scope (IE-2, 22 Dec): a scope held by an item that outlives its document, or ended
 +    // through an object already gone, is the holder's fault, as any dangling reference.
 +    // The bare beginGesture/endGesture stay for the callers that pair them themselves.
@@ -85,7 +91,7 @@ index e93a6cf7..bb821142 100644
      class Build
      {
      public:
-@@ -116,6 +151,17 @@ namespace tee
+@@ -116,6 +153,17 @@ namespace tee
          std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
          // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
          bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
@@ -103,29 +109,73 @@ index e93a6cf7..bb821142 100644
          // Take a gesture back as if it had never begun: a batch that failed part-way (the assistant's set_fields, a load
          // that threw). Every value and source it changed is put back (and sent), NO step is made or kept, nothing goes
          // on the redo stack, and the redo stack is put back as it was before the gesture began (its first change had
-@@ -238,6 +284,9 @@ namespace tee
+@@ -223,6 +271,9 @@ namespace tee
+         void revert(const std::vector<Change>& step);
+         // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
+         void dropUnchanged();
++        // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
++        void beginLevel(std::uint64_t number);
++        void endLevel();
+         void dropRedo();
+         void restoreRedo();
+         void forgetEnded();
+@@ -238,6 +289,9 @@ namespace tee
          std::uint64_t nextStep_ = 1;
          std::vector<Change> gesture_;
          int gestureDepth_ = 0;
-+        std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first (GestureScope's)
++        std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
 +        std::uint64_t nextLevel_ = 1;
 +        friend class ::tee::GestureScope;
          // abandonGesture's: the redo stack the open (or just-ended) gesture dropped, and the step that gesture made
          std::vector<std::vector<Change>> heldRedo_;
          std::vector<std::uint64_t> heldRedoIds_;
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index efb5c821..e8be47c9 100644
+index efb5c821..6ad6dac6 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
-@@ -530,6 +530,7 @@ namespace tee
+@@ -11,6 +11,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <fstream>
++#include <iterator>
+ #include <sstream>
+ 
+ namespace tee
+@@ -530,12 +531,32 @@ namespace tee
  
      void Build::beginGesture()
      {
-+        gestureLevels_.push_back(nextLevel_++);   // (first: the one thing that can throw, before anything moves)
++        beginLevel(0);
++    }
++
++    // A bare end ends the innermost bare level (H2, 22 Dec: a bare gesture ended before a scope begun inside it must not
++    // take the scope's number, or the scope's end then finds nothing and the gesture stays open for good); the innermost
++    // of any kind only when no bare one is open.
++    void Build::endGesture()
++    {
++        if (gestureDepth_ == 0)
++            return;
++        const auto bare = std::find(gestureLevels_.rbegin(), gestureLevels_.rend(), std::uint64_t{0});
++        if (bare != gestureLevels_.rend())
++            std::rotate(std::prev(bare.base()), bare.base(), gestureLevels_.end());   // (its 0 last: the one endLevel takes)
++        endLevel();
++    }
++
++    void Build::beginLevel(std::uint64_t number)
++    {
++        gestureLevels_.push_back(number);   // (first: the one thing that can throw, before anything moves)
          if (gestureDepth_ == 0)
              forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
          ++gestureDepth_;
-@@ -548,7 +549,9 @@ namespace tee
+     }
+ 
+-    void Build::endGesture()
++    // The innermost level's end (the last number in gestureLevels_): the one step when it was the last level.
++    void Build::endLevel()
+     {
+         if (gestureDepth_ == 0)
+             return;
+@@ -548,7 +569,9 @@ namespace tee
              undo_.reserve(undo_.size() + 1);
              undoIds_.reserve(undoIds_.size() + 1);
          }
@@ -136,14 +186,15 @@ index efb5c821..e8be47c9 100644
              return;
          if (!gesture_.empty())
          {
-@@ -584,6 +587,73 @@ namespace tee
+@@ -584,6 +607,74 @@ namespace tee
          });
      }
  
 +    GestureScope Build::gesture()
 +    {
-+        beginGesture();
-+        return GestureScope(*this, gestureLevels_.back());
++        const std::uint64_t number = nextLevel_++;
++        beginLevel(number);
++        return GestureScope(*this, number);
 +    }
 +
 +    int Build::closeAllGestures()
@@ -191,10 +242,10 @@ index efb5c821..e8be47c9 100644
 +        const auto at = std::find(levels.begin(), levels.end(), level_);
 +        if (at == levels.end())
 +            return;
-+        std::rotate(at, at + 1, levels.end());   // (its number last: the one endGesture takes away)
++        std::rotate(at, at + 1, levels.end());   // (its number last: the one endLevel takes away)
 +        try
 +        {
-+            build->endGesture();
++            build->endLevel();
 +        }
 +        catch (...)
 +        {
@@ -203,7 +254,7 @@ index efb5c821..e8be47c9 100644
 +            // put-back fail too, memory gone for good, the throw leaves this noexcept end and ends the application:
 +            // accepted (H2, 22 Dec), as with any allocation the frame cannot do without)
 +            build->abandonGesture();
-+            build->endGesture();
++            build->endLevel();   // (its own: still last)
 +        }
 +    }
 +
@@ -211,7 +262,7 @@ index efb5c821..e8be47c9 100644
      {
          if (gestureDepth_ > 0)
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index ae88e0d3..d6e17582 100644
+index ae88e0d3..e71970f4 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
 @@ -4,6 +4,8 @@
@@ -223,7 +274,7 @@ index ae88e0d3..d6e17582 100644
  using namespace tee;
  using namespace tee::test;
  
-@@ -766,6 +768,162 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
+@@ -766,6 +768,187 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
      }
  }
  
@@ -309,6 +360,31 @@ index ae88e0d3..d6e17582 100644
 +        CHECK(b.gestureDepth() == 0);
 +        REQUIRE(b.undo());
 +        CHECK(b.get("engine.idle") == idle);   // one step, both moves
++    }
++    SECTION("a bare gesture ended before a scope begun inside it: the bare end takes its own level, not the scope's (H2)")
++    {
++        Build b = fresh();
++        const double idle = b.get("engine.idle");
++        b.beginGesture();
++        GestureScope kept = b.gesture();
++        b.set("engine.idle", idle + 50.0);
++        b.endGesture();
++        CHECK(b.gestureDepth() == 1);   // the scope's, still open
++        kept.end();
++        CHECK(b.gestureDepth() == 0);
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.idle") == idle);
++    }
++    SECTION("a bare gesture left open inside a scope that goes: the bare one's level stays, its end ends it")
++    {
++        Build b = fresh();
++        {
++            GestureScope g = b.gesture();
++            b.beginGesture();
++        }
++        CHECK(b.gestureDepth() == 1);
++        b.endGesture();
++        CHECK(b.gestureDepth() == 0);
 +    }
 +    SECTION("closeAllGestures: every level ended, one step, how many said; at rest, 0")
 +    {
