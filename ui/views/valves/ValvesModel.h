@@ -182,9 +182,14 @@ namespace tee::ui::valves
         double stageSpeed = kNaN;                                   // rad/s
         bool editable = false;       // the handles have fields to write
     };
-    // `stageBIsCam`: stage B a cam whatever stage A's valves are, as the simulator runs it (sim/valvetrain/lab.fm, apply());
-    // false: drawn as today, a free valve when stage A's is one.
-    Train trainOf(const FieldDoc& doc, bool stageBIsCam = false);
+    // A free valve has no second lobe: with two stages it is the same valve on both (sim/valvetrain/lab.fm, apply()).
+    Train trainOf(const FieldDoc& doc);
+
+    // The fields the simulator reads nothing from in this build because a valve is free: its lobe's four and its stage B
+    // cam's four, and the two stages' own when both valves are.
+    std::vector<VF> unreadByFree(const FieldDoc& doc);
+    // Why, for one of them, in a sentence.
+    const char* whyUnread(VF f);
 
     // The events as a cam card quotes them (degrees): IVO before top, IVC after bottom, EVO before bottom, EVC after top;
     // the overlap at the seat; the lobe separation.

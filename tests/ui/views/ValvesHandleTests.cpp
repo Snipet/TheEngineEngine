@@ -80,7 +80,7 @@ namespace
 
     constexpr double kHalfDegree = 0.5 + 0.01, kHalfLift = 0.00005 + 0.000005;   // half a step, and the pixel's rounding
     enum Which : int { inPeak, inOpen, inClose, exPeak, exOpen, exClose };
-    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B (a cam) engaged
+    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B engaged: the same valves
 
     // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
     struct Rig
@@ -139,8 +139,8 @@ namespace
             Rig rig(stage.make, kind);
             const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : kind == Kind::freeValves ? ", free" : ", free with stage B")
                                     + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
-            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
-            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB || kind == Kind::freeStageB ? "B" : "";
+            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves || kind == Kind::freeStageB;
+            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
             const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
             // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
             const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
@@ -205,12 +205,11 @@ namespace
     VIEW_TEST(testValvesHandlesMove, "valves.handles.moves")
     {
         for (const Stage& s : stages())
-            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
+            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves, Kind::freeStageB })
             {
                 dragEach(s, k, 15.0f, -30.0f);
                 dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
             }
-        dragEach(stages().back(), Kind::freeStageB, 15.0f, -30.0f);   // the pilot's alone: today's stage draws B as a free valve there
         return 0;
     }
 
