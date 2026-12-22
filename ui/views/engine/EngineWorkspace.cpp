@@ -1123,7 +1123,7 @@ namespace tee::ui
 
             // beside the bore: the gas's pressure and the valves' lifts, each in its valve's ink
             const Units& u = ctx_.units;
-            const float rx = cx + hb + wall + 10.0f;
+            const float rx = std::max(cx + hb + wall + 10.0f, byHand ? exX + 8.0f : 0.0f);   // (by hand it is level with EXHAUST, which a narrow bore puts past the wall)
             const float gy = byHand ? top - 10.0f : std::max(headTop, (headBot + crown) * 0.5f - 16.0f);   // (the rod's line is there)
             const std::string pv = std::isfinite(pa) ? u.number(Quantity::pressure, pa) : "-";
             stage::readout(c, p, rx, gy, "GAS", pv, std::isfinite(pa) ? u.unit(Quantity::pressure).name : "", lk::kNumberS);

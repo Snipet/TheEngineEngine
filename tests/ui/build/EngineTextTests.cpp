@@ -3,7 +3,7 @@
 //   ui.build.engine.text          the engines that had text over text and a handful of others, at the sizes that showed it
 //   ui.build.enginenightly.text   nightly: every shipped build's engine at five sizes and each tab
 //
-// Metric and imperial, both: no glyph's ink on another's.
+// Metric and imperial, today's stage and the pilot's: no glyph's ink on another's.
 //
 // Inside CTest's ui.build.engine and ui.build.enginenightly (tests/ui/CMakeLists.txt). By hand: tee-ui-build-tests build.engine.text
 #include "build/BuildKit.h"
@@ -97,59 +97,65 @@ namespace
             tee::ui::DemoRig demo;
             demo.engine.set("engine.redline", 1099.6);   // 10500 rpm: as wide as a redline is written
             tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
-            const auto stage = tee::ui::makeEngineWorkspace(ctx);
-            funkgui::HeadlessHost host(*stage, 0, 1.0f);
-            for (const auto& [w, h] : sizes)
+            for (const tee::ui::WorkspaceFactory make : { &tee::ui::makeEngineWorkspace, &tee::ui::makeEnginePilotWorkspace })
             {
-                host.resize(w, h);
-                stage->place(tee::ui::AppFrame::stageFor(w, h));
-                host.tick(3);
-                const auto look = [&](const std::string& what) {
-                    ++looks;
-                    const std::string why = inkOverInk(inks(TEE_DRAW(host)));
-                    CHECK_MSG(why.empty(), e.path().filename().string() + " at " + std::to_string(w) + " x " + std::to_string(h) + ", " + what + ": " + why);
-                };
-                look("the stage");
-                // nothing was left out to make room, on the four that had the most over one another (at the smallest size)
-                const std::string name = e.path().filename().string();
-                const funkgui::Rect block = tee::ui::enginePanels(*stage)[0];
-                if (w == 1100 && name == "w16.json")   // four banks, a line each: "A -52.5"
+                const bool pilot = make == &tee::ui::makeEnginePilotWorkspace;
+                const auto stage = make(ctx);
+                funkgui::HeadlessHost host(*stage, 0, 1.0f);
+                for (const auto& [w, h] : sizes)
                 {
-                    const auto x = across(inks(TEE_DRAW(host)), { block.right() - 62.0f, block.y + 45.0f, 62.0f, block.h * 0.62f - 45.0f });
-                    CHECK_MSG(x.size() == 24, "the W16's banks: " + std::to_string(x.size()) + " glyphs");
-                    ++held;
-                }
-                if (w == 1100 && name == "bike-v4-bigbang.json")   // four pins, a pair nearer one another than the next pair
-                {
-                    const auto x = across(inks(TEE_DRAW(host)), { block.x, block.y + block.h * 0.85f, block.w, block.h * 0.15f });
-                    CHECK_MSG(x.size() == 4 && x[1] - x[0] < x[2] - x[1] - 3.0f && x[3] - x[2] < x[2] - x[1] - 3.0f, "the V4's four pins: " + std::to_string(x.size()));
-                    // each pair about its own cylinders' place: their numbers, front to back
-                    const auto bores = across(inks(TEE_DRAW(host)), { block.x + 70.0f, block.y + 45.0f, block.w - 140.0f, block.h * 0.62f - 45.0f });
-                    CHECK_MSG(bores.size() == 4 && x.size() == 4 && std::fabs(x[0] + x[1] - bores[0] - bores[1]) < 2.0f && std::fabs(x[2] + x[3] - bores[2] - bores[3]) < 2.0f,
-                              "the V4's pins stand off their cylinders: " + std::to_string(bores.size()));
-                    ++held;
-                }
-                if (name == "w16.json" && w >= 1600)   // each figure has its words, or shorter: "at 10500 rpm (redline)"; and at 1920 "rod 3.3 r"
-                {
-                    const std::size_t n = across(inks(TEE_DRAW(host)), tee::ui::enginePanels(*stage).back()).size();
-                    CHECK_MSG(n == (w == 1600 ? 207 : 192), std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
-                    ++held;
-                }
-                for (int tab = 6; eachTab && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
-                {
-                    const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
-                    host.click(at.x, at.y);
+                    host.resize(w, h);
+                    stage->place(tee::ui::AppFrame::stageFor(w, h));
                     host.tick(3);
-                    look("tab " + std::to_string(tab - 4));
-                    ++tabs;
+                    const auto look = [&](const std::string& what) {
+                        ++looks;
+                        const std::string why = inkOverInk(inks(TEE_DRAW(host)));
+                        CHECK_MSG(why.empty(), e.path().filename().string() + " at " + std::to_string(w) + " x " + std::to_string(h) + (pilot ? ", the pilot, " : ", ") + what + ": " + why);
+                    };
+                    look("the stage");
+                    // nothing was left out to make room, on the four that had the most over one another (at the smallest size)
+                    const std::string name = e.path().filename().string();
+                    const funkgui::Rect block = tee::ui::enginePanels(*stage)[0];
+                    if (w == 1100 && name == "w16.json")   // four banks, a line each: "A -52.5"
+                    {
+                        const auto x = across(inks(TEE_DRAW(host)), { block.right() - 62.0f, block.y + 45.0f, 62.0f, block.h * 0.62f - 45.0f });
+                        CHECK_MSG(x.size() == 24, "the W16's banks: " + std::to_string(x.size()) + " glyphs");
+                        ++held;
+                    }
+                    if (w == 1100 && name == "bike-v4-bigbang.json")   // four pins, a pair nearer one another than the next pair
+                    {
+                        const auto x = across(inks(TEE_DRAW(host)), { block.x, block.y + block.h * 0.85f, block.w, block.h * 0.15f });
+                        CHECK_MSG(x.size() == 4 && x[1] - x[0] < x[2] - x[1] - 3.0f && x[3] - x[2] < x[2] - x[1] - 3.0f, "the V4's four pins: " + std::to_string(x.size()));
+                        // each pair about its own cylinders' place: their numbers, front to back
+                        const auto bores = across(inks(TEE_DRAW(host)), { block.x + 70.0f, block.y + 45.0f, block.w - 140.0f, block.h * 0.62f - 45.0f });
+                        CHECK_MSG(bores.size() == 4 && x.size() == 4 && std::fabs(x[0] + x[1] - bores[0] - bores[1]) < 2.0f && std::fabs(x[2] + x[3] - bores[2] - bores[3]) < 2.0f,
+                                  "the V4's pins stand off their cylinders: " + std::to_string(bores.size()));
+                        ++held;
+                    }
+                    if (name == "w16.json" && w >= 1600)   // each figure has its words, or shorter: "at 10500 rpm (redline)"; and at 1920 "rod 3.3 r"
+                    {
+                        const std::size_t n = across(inks(TEE_DRAW(host)), tee::ui::enginePanels(*stage).back()).size();
+                        // (the pilot goes by the build's own redline: a digit fewer, and so room at 1600 for "2 S N," too)
+                        const std::size_t want = w == 1600 ? (pilot ? 210 : 207) : (pilot ? 191 : 192);
+                        CHECK_MSG(n == want, std::to_string(n) + " glyphs in DERIVED at " + std::to_string(w));
+                        ++held;
+                    }
+                    for (int tab = 6; eachTab && !pilot && tee::ui::engineCompact(*stage) && tab <= 8; ++tab)   // P-V LOOP, DERIVED, and FIRING again (a large window shows all three)
+                    {
+                        const funkgui::Point at = stage->item(tab == 8 ? 5 : tab).centre();
+                        host.click(at.x, at.y);
+                        host.tick(3);
+                        look("tab " + std::to_string(tab - 4));
+                        ++tabs;
+                    }
+                    CHECK(demo.units.choose(tee::ui::Quantity::speed, "mph") && demo.units.choose(tee::ui::Quantity::length, "in"));
+                    host.tick(2);
+                    look("imperial");
+                    CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
                 }
-                CHECK(demo.units.choose(tee::ui::Quantity::speed, "mph") && demo.units.choose(tee::ui::Quantity::length, "in"));
-                host.tick(2);
-                look("imperial");
-                CHECK(demo.units.choose(tee::ui::Quantity::speed, "km/h") && demo.units.choose(tee::ui::Quantity::length, "mm"));
             }
         }
-        CHECK_MSG(held == 4, std::to_string(held) + " of the four that must be looked at closely");
+        CHECK_MSG(held == 8, std::to_string(held) + " of the eight that must be looked at closely");
         if (named.empty())
             CHECK_MSG(builds > 250 && seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
         else
