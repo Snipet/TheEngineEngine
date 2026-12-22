@@ -1,0 +1,11 @@
+# Lines that cannot do what they say, each failed by its number: shell.headless.says (the tone: no simulator and no
+# document). What needs no run to tell (a key no board has) is refused before it starts: tests/shell/FilesTest.cpp.
+0.10  set nosuch 1
+0.20  open content/builds/v8.json
+0.30  quality economy
+0.40  windowkey f11
+0.50  windowclose
+0.60  drop content/builds/v8.json
+0.70  await rpm >= 0 within 1
+0.80  expect peak >= 0                         # the run goes on, and this holds
+1.00  end

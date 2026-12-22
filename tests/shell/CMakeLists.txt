@@ -99,6 +99,12 @@ add_test(NAME shell.headless.short
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.headless.short PROPERTIES TIMEOUT 120 LABELS shell
   PASS_REGULAR_EXPRESSION "FAILED: script line 18 was never run.*tee-offline: FAILED [^\n]*checks=1 failed=[0-9]+")
+# A line that cannot do what it says fails by its number, one failure each, and the run goes on to its last check.
+add_test(NAME shell.headless.says
+  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/says.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.says PROPERTIES TIMEOUT 120 LABELS shell
+  PASS_REGULAR_EXPRESSION "line 3: no parameter 'nosuch'\nFAILED: script line 4: no document to open [^\n]+\nFAILED: script line 5: no simulator [^\n]+\nFAILED: script line 6: windowkey is the window's[^\n]+\nFAILED: script line 7: windowclose is [^\n]+\nFAILED: script line 8: drop is [^\n]+\nFAILED: script line 9: await is .*script: 8 of 8 lines run, 2 of 2 checks\n.*tee-offline: FAILED [^\n]*checks=2 failed=7 ")
 add_test(NAME shell.headless.error
   COMMAND tee-headless --sim "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/broken" --keep-going --frames 6
           --shot "${_out}/compile-error.png"
@@ -485,7 +491,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 2 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the

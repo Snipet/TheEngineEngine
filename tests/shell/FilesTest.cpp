@@ -261,6 +261,18 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
 
+    // a key no board has, a windowkey past f12: refused with the line's number, before any run
+    for (const char* line : { "key retrun down", "tap ee", "tap ee 0.3", "windowkey f13", "windowkey f0", "windowkey f1.5",
+                              "windowkey f", "windowkey 11" })
+    {
+        INFO(line);
+        why.clear();
+        CHECK_FALSE(app::parseScript(std::string("0.5 tap e\n0.6 ") + line + "\n", s, why));
+        CHECK(why.find("line 2") != std::string::npos);
+    }
+    REQUIRE(app::parseScript("0.5 windowkey F12\n", s, why));
+    CHECK(s.events[0].a == 12.0);
+
     // a line after the end is refused, with its number (it was dropped in silence)
     CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
     CHECK(why.find("line 2") != std::string::npos);
