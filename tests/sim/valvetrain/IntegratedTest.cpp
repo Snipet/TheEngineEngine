@@ -433,3 +433,204 @@ TEST_CASE("13: past the float speed the power falls; nothing goes non-finite at 
     CHECK(std::isfinite(r.tel("engine.torque")));
     CHECK(r.tel("valve.floating") == 1.0);
 }
+
+TEST_CASE("a cam asked for ramps too short for its lobe still runs the engine", "[valvetrain][integrated][part-3]")
+{
+    // The 1.8 L roadster, its intake at 240 degrees: its lobe can make some 222.6 at 1 mm; 223 and more gave a dead
+    // engine at every speed (-14.5 N m at 3000 rpm; docs/handoffs/s1-seat-duration.md)
+    const char* build = "archetypes/twin-cam-roadster-18";
+    const std::vector<double> rpms = {3000.0, 4475.0};
+    const auto can = curve(build, {{"valve.inDur1mm", 222.5}}, rpms);
+    const auto past = curve(build, {{"valve.inDur1mm", 230.0}}, rpms);
+    std::printf("[e] the roadster at 240/222.5: %.1f, %.1f N m; asked for 230: %.1f, %.1f\n", can[0], can[1], past[0], past[1]);
+    for (std::size_t i = 0; i < rpms.size(); ++i)
+    {
+        CHECK(can[i] > 150.0);
+        CHECK(past[i] == Catch::Approx(can[i]).epsilon(0.03));
+    }
+}
+
+TEST_CASE("float: the exhaust's speed is reported beside the intake's, and is the one the flag goes up at", "[valvetrain][integrated][part-3]")
+{
+    // A short exhaust cam beside a long intake's: its valves float first, and before floatSpeedEx nothing said
+    // where (docs/handoffs/s1-seat-duration.md)
+    const char* build = "engines/ref-05-inline-4";
+    const double rpm = 30.0 / 3.14159265358979;
+    const Fields cams = {{"valve.model", 1.0},       {"valve.train", 0.0},     {"valve.springRate", 30000.0},
+                         {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}, {"valve.inDurSeat", 270.0},
+                         {"valve.inDur1mm", 238.0},  {"valve.exDurSeat", 200.0},    {"valve.exDur1mm", 176.0}};
+    Rig r(build, cams);
+    r.start(0.3);
+    const double in = r.tel("valve.floatSpeed") * rpm;
+    const double ex = r.tel("valve.floatSpeedEx") * rpm;
+    std::printf("[e] float: the intake's at %.0f rpm, the exhaust's at %.0f\n", in, ex);
+    REQUIRE(ex > 1500.0);
+    REQUIRE(ex < 0.9 * in);
+    r.torqueAt(0.95 * ex, 1.0, 1.0, 0.5);
+    CHECK(r.tel("valve.floating") == 0.0);
+    r.torqueAt(1.05 * ex, 1.0, 1.0, 0.5);
+    CHECK(r.tel("valve.floating") == 1.0);
+}
+
+TEST_CASE("the 1 mm durations as made are reported: as asked, and where no ramp of the lobe can make it", "[valvetrain][integrated][part-3]")
+{
+    // The roadster's intake as shipped (240/204) and with its seat pulled out (264/204, made at 212.6); its exhaust 236/200
+    const char* build = "archetypes/twin-cam-roadster-18";
+    for (const auto& [seat, made] : {std::pair{240.0, 204.0}, std::pair{264.0, 212.6}})
+    {
+        Rig r(build, {{"valve.inDurSeat", seat}});
+        r.start(0.3);
+        INFO("the seat at " << seat);
+        CHECK(r.tel("valve.inDur1mm") == Catch::Approx(made).margin(0.1));
+        CHECK(r.tel("valve.exDur1mm") == Catch::Approx(200.0).margin(0.1));
+    }
+}
+
+TEST_CASE("two stages: a sharp first lobe does not float the engine on its second", "[valvetrain][integrated][part-3]")
+{
+    // The two-stage 2.0, held at 8400 rpm on stage B: its stage A made to float at 8065 rpm took 198 N m to 104
+    // (docs/handoffs/s1-seat-duration.md, section 6)
+    const char* build = "archetypes/two-stage-cam-20";
+    const std::vector<double> rpms = {8400.0};
+    const auto shipped = curve(build, {}, rpms);
+    const auto sharp = curve(build, {{"valve.inDurSeat", 224.0}, {"valve.inDur1mm", 208.0}}, rpms);
+    std::printf("[e] the two-stage 2.0 at 8400 rpm: %.1f N m, with a sharp stage A %.1f\n", shipped[0], sharp[0]);
+    CHECK(shipped[0] > 150.0);
+    CHECK(sharp[0] == Catch::Approx(shipped[0]).epsilon(0.02));
+}
+
+TEST_CASE("a person drags a cam to cure the float they hear, and the float ends", "[valvetrain][integrated][part-3]")
+{
+    // The 1.8 L roadster held at 6000 rpm, its intake at 220/204 (it floats at 4851 rpm). The seat is dragged out to 229
+    // degrees, thirty steps a second; the first ones still float. Without the cure the first step was never read, the
+    // table queue waited for it for good, and the engine stayed at -17 N m on the sound cam under the hand
+    // (docs/handoffs/s1-seat-duration.md, section 6)
+    const double rpm = 6000.0;
+    Rig r("archetypes/twin-cam-roadster-18", {{"valve.inDurSeat", 220.0}, {"valve.inDur1mm", 204.0}});
+    r.start(0.3);
+    const double before = r.torqueAt(rpm, 1.0, 0.8, 0.3);
+    REQUIRE(r.tel("valve.floating") == 1.0);
+    for (int i = 1; i <= 12; ++i)
+    {
+        r.set("valve.inDurSeat", 220.0 + 0.75 * i);
+        r.play(1.0 / 30.0);
+    }
+    // the hand rests: two cycles and a block
+    r.play(2.0 * 120.0 / rpm + double(Rig::kBlock) / Rig::kRate);
+    CHECK(r.tel("valve.floating") == 0.0);
+    const double after = r.torqueAt(rpm, 1.0, 0.4, 0.3);
+    std::printf("[e] the roadster at 6000 rpm: floating %.1f N m, its cam dragged out of it %.1f\n", before, after);
+    CHECK(before < 0.0);
+    CHECK(after > 160.0);
+}
+
+namespace
+{
+    // Cylinder 1's lift by the Scope over its last whole cycle, by degree
+    std::vector<double> scopeLift(Rig& r, const std::string& valve)
+    {
+        r.ctl().scopeOn = 1;
+        r.play(0.3);
+        std::vector<double> out;
+        for (int d = 0; d < 720; ++d)
+            out.push_back(r.field("scope.lift" + valve + "[" + std::to_string(d) + "]"));
+        r.ctl().scopeOn = 0;
+        return out;
+    }
+
+    double mostOver(const std::vector<double>& l, int from, int to)
+    {
+        double m = 0.0;
+        for (int d = from; d < to; ++d)
+            m = std::max(m, l[static_cast<std::size_t>(d % 720)]);
+        return m;
+    }
+} // namespace
+
+TEST_CASE("the Scope's lift: a resting cylinder's valves are both shut", "[valvetrain][integrated][part-3]")
+{
+    // Every cylinder of the default V8 may rest; held at 2000 rpm at a light load, warm
+    Rig r("v8", {{"valve.model", 1.0}, {"valve.deacMask", 255.0}, {"valve.deacLoad", 0.9}, {"valve.deacLow", 100.0},
+                 {"valve.deacHigh", 600.0}});
+    r.start(0.3);
+    r.torqueAt(2000.0, 0.1, 0.8, 0.1);
+    REQUIRE(r.tel("valve.active") == 0.0);
+    CHECK(mostOver(scopeLift(r, "Exhaust"), 0, 720) == 0.0);
+    CHECK(mostOver(scopeLift(r, "Intake"), 0, 720) == 0.0);
+}
+
+TEST_CASE("the Scope's lift: the second exhaust event shows, where and as high as it is", "[valvetrain][integrated][part-3]")
+{
+    // 6 mm from 560 to 660 degrees, past the main event (shut by some 390), beside a 10 mm main and an 11 mm stage B
+    const Fields lab = {{"valve.model", 1.0}};
+    const Fields second = with(lab, {{"valve.auxOn", 1.0}, {"valve.auxOpen", 560.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+    std::vector<double> without;
+    {
+        Rig r("v8", lab);
+        r.start(0.3);
+        r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+        without = scopeLift(r, "Exhaust");
+    }
+    Rig r("v8", second);
+    r.start(0.3);
+    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+    const auto l = scopeLift(r, "Exhaust");
+    CHECK(mostOver(without, 500, 720) == 0.0);
+    CHECK(mostOver(l, 500, 560) == 0.0);
+    CHECK(mostOver(l, 661, 720) == 0.0);
+    CHECK(mostOver(l, 560, 660) == Catch::Approx(0.006 / 0.011).epsilon(0.001));
+    CHECK(l[610] == Catch::Approx(0.006 / 0.011).epsilon(0.001));
+    CHECK(mostOver(l, 0, 500) == Catch::Approx(mostOver(without, 0, 500)).margin(1e-6));   // the main event as it was
+}
+
+TEST_CASE("the Scope's lift: a floating valve is seen to land late and bounce", "[valvetrain][integrated][part-3]")
+{
+    const Fields springs = {{"valve.model", 1.0}, {"valve.train", 0.0}, {"valve.springRate", 30000.0},
+                            {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}};
+    Rig r("engines/ref-05-inline-4", springs);
+    r.start(0.3);
+    const double rf = r.tel("valve.floatSpeed") * 30.0 / 3.14159265358979;
+    for (const double share : {0.9, 1.08})
+    {
+        r.torqueAt(share * rf, 1.0, 0.8, 0.1);
+        const auto l = scopeLift(r, "Intake");
+        const double severity = std::max(share * share - 1.0, 0.0);
+        const double tail = severity > 0.0 ? 15.0 + 130.0 * severity : 0.0;       // float.fm: the bounce's degrees
+        const int shut = static_cast<int>(std::ceil(r.tel("valve.ivc"))) + 1;
+        const double bounce = mostOver(l, shut, shut + static_cast<int>(tail) + 1);
+        std::printf("[e] the Scope at %.2f of the float speed: shut at %d, then %.3f of full lift over %.0f degrees\n", share, shut,
+                    bounce, tail);
+        CHECK(r.tel("valve.floating") == (share > 1.0 ? 1.0 : 0.0));
+        CHECK(mostOver(l, shut + static_cast<int>(tail) + 1, 720 + 300) == 0.0);  // on its seat after it, to the next opening
+        if (share < 1.0)
+            CHECK(bounce == 0.0);
+        else
+        {
+            // a third of the most area (2 s of it): the lift that has it, a fifth to a third of the full lift
+            CHECK(bounce > 0.15);
+            CHECK(bounce < 0.35);
+        }
+    }
+}
+
+TEST_CASE("the Scope's lift: where the second exhaust event meets the main one, the higher of the two", "[valvetrain][integrated][part-3]")
+{
+    // The main event shuts at 376; the second is 6 mm from 300 to 400, on an 11 mm stage B's scale
+    Rig r("v8", {{"valve.model", 1.0}, {"valve.auxOpen", 300.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+    r.start(0.3);
+    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+    const auto main = scopeLift(r, "Exhaust");
+    r.set("valve.auxOn", 1.0);
+    r.play(0.3);
+    const auto both = scopeLift(r, "Exhaust");
+    int seconds = 0;
+    for (int d = 0; d < 720; ++d)
+    {
+        const auto i = static_cast<std::size_t>(d);
+        INFO(d << " degrees: main " << main[i] << ", both " << both[i]);
+        CHECK(both[i] >= main[i] - 0.01);
+        CHECK(both[i] <= std::max(main[i], 0.006 / 0.011) + 0.01);      // (0.01: a sample is not always at the same place in its degree)
+        seconds += both[i] > main[i] + 0.02 ? 1 : 0;
+    }
+    CHECK(seconds > 30);
+}

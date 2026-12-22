@@ -29,9 +29,12 @@
 
 module ValveFloat
 {
-    float omegaIn;      // the speed (crank rad/s) where each valve begins to float (0: never)
+    float omega[4];     // the speed (crank rad/s) where each lobe's valve begins to float (0: never), by lab.fm's
+                        // profiles: the intake's A and B, the exhaust's A and B
+    float sev[4];       // how far past it each is, now (0: not floating)
+    float omegaIn;      // the lobes in use: the speed of cylinder 1's, and the most any cylinder's is past its own
     float omegaEx;
-    float sevIn;        // how far past it, now (0: not floating)
+    float sevIn;
     float sevEx;
 
     // The effective mass (kg) of a valve of diameter d (m), mass (0: from the diameter), and its train's kind
@@ -50,10 +53,10 @@ module ValveFloat
     }
 
     // The float speed (crank rad/s) for a cam, a spring (rate N/m, preload N) and an effective mass (kg): 0 when the
-    // spring is unset or pneumatic. Scans the curve (off the per-sample path: when the Spec moves)
+    // spring is unset or pneumatic, or the valve free (it has no cam to leave: its actuator's own limit is its flank). Scans the curve (off the per-sample path: when the Spec moves)
     float speedFor(CamShape* cam, float rate, float preload, float mass, int kind)
     {
-        if (kind == 4 || rate <= 0.0f || mass <= 0.0f)
+        if (cam->kind == 1 || kind == 4 || rate <= 0.0f || mass <= 0.0f)
             return 0.0f;
         const int n = 720;
         const float h = cam->span / (float)n;           // degrees

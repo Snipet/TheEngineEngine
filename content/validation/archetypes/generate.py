@@ -54,6 +54,14 @@ SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from 
 PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
                "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
                "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
+# a row's reading explained beside it, the row left to read as it falls (the lead, 22 Dec 19:06: no guard re-set to pass
+# on the quiet side by luck)
+ROW_NOTES = {("pickup-diesel-67-inline-six", "Sound: the idle is audible"):
+             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an "
+             "oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle "
+             "reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release "
+             "(docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with "
+             "the boost model (N2); this guard is not re-set to pass on either side of it"}
 SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
 # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
 # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
@@ -280,6 +288,8 @@ def targets(slug, b):
         if slug in FITTED and name in FITTED_ROWS:
             k["basis"] = "judgement"
             k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
+        if (slug, name) in ROW_NOTES:
+            k["source"] = k["source"] + "; " + ROW_NOTES[(slug, name)]
         if (slug, name) in PLACE_POINT:
             k["place"] = "point"
             k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
@@ -294,13 +304,17 @@ def targets(slug, b):
     # 30 dB under the reference mix, near silent, and no row caught it) --------------------------------------------
     # the level checks as guards from L's table of 29 Nov (a810e825 and 1ece2054, hand edits of the files, put back
     # here on 22 Dec: the files are the truth)
-    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.08, 1],
-        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
-               "under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) "
-               "under true levels with one fixed staging and the owner's choice B; it guards against level lost by "
-               "accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of "
-               "full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, "
-               "then while the limiter held the loud ones down")
+    # the free rev's level as its loudness over the floored seconds, not its largest sample (the lead, 22 Dec 19:06, on
+    # G's item17-pair-8ea7ca74.md 10.3: item 17's converged flow moved single-sample crests by -17 to +40 % at the same
+    # energy; the guard is for a level lost by accident, which the energy shows and a crest does not)
+    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="rms", during=[5, 9],
+        range=[-39.2, 0], unit="dB",
+        source="a guard against level lost by accident, not a statement of how loud an engine should be: the mean square "
+               "of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped "
+               "simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the "
+               "single largest sample (0.08 of full scale, from L's table of 29 Nov, "
+               "docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to "
+               "+40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06")
     add(name="Sound: the limiter a guard on a floored free rev", scenario=SC + "p-free-rev.json", tel="sound.limiter",
         measure="mean", during=[5, 9], range=[-13.5, 0], unit="dB",
         source="the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a "

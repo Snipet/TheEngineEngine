@@ -222,6 +222,38 @@ module Engine
     float ripTh;        // the crank angle the cycle's spread was started at
     float geoSig;       // a custom engine's geometry as read (geometry()), and as configured: a change is made under the fade
     float geoUsed;
+    // (card N1, a custom four-stroke's geometry in place, docs/handoffs/n1-geometry-in-place.md: its layout's part of
+    // geometry() is remade, after a rest; its shape (bore, stroke, rod) and its masses follow in the running engine)
+    int nIvc[MAX_CYL];  // each cylinder's intakes closed since the program started (for the tests: a rotary's port edges taken in
+                        // place must neither skip nor double one)
+    int nMade;          // the remakes a running engine has taken under the fade since the program started (what a stream of
+                        // writes costs, for the tests; a configure while stopped is not one)
+    float laySig;       // the layout's part (counts, banks, pins, firing) as read, as configured, as last seen moving
+    float layUsed;
+    float laySeen;
+    float layRest;      // s since it last moved; s since it first differed from the configured one
+    float layWait;
+    float shapeSig;     // the shape's and the masses' part as read, and as the sizes that follow it were made
+    float shapeUsed;
+    float shapeSeen;
+    float shapeRest;
+    float shapeWait;
+    float massSig;      // the masses', the flywheel's and the places' part as read, and as the mechanics were set
+    float massUsed;
+    float smSwept;      // m^3 a cylinder: the bore and the stroke's, smoothed at the dials' rate, and as last set
+    float lastSwept;
+    float smRod;        // m: the rod's, smoothed, and as the cylinders were last set
+    float tsLaySig;     // a two-stroke's fields in three parts (its cylinders and firing; its ports; its pipe): as read and
+    float tsLayUsed;    // as made, each with the time since it last moved and since it first differed (as the layout's)
+    float tsPortSig;
+    float tsPortUsed;
+    float tsPipeSig;
+    float tsPipeUsed;
+    float tsSeen[3];
+    float tsRest[3];
+    float tsWait[3];
+    float pipeD0;       // the layout's pipes before the size scales them (configure), to scale them again in place
+    float tailD0;
     float hostRateSeen; // the host's rate, as init was given it
     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
     float clickAmpC;
@@ -426,6 +458,18 @@ module Engine
         layoutRefused = 0;
         geoUsed = geometry();
         geoSig = geoUsed;
+        laySig = layoutGeometry();
+        layUsed = laySig;
+        laySeen = laySig;
+        layRest = 0.0f;
+        layWait = 0.0f;
+        shapeSig = shapeGeometry();
+        shapeUsed = shapeSig;
+        shapeSeen = shapeSig;
+        shapeRest = 0.0f;
+        shapeWait = 0.0f;
+        massSig = massGeometry();
+        massUsed = massSig;
         if (customUse != 0)
             customLayout();
         lastLayout = set.layout;
@@ -460,8 +504,12 @@ module Engine
         // of its size over the layout's (its flow's area: a 6.7 L six's 86 mm, a 15 L truck's 124, as theirs are some
         // 100 and 127; through the layout's 60 mm its gas ran at near half the speed of sound, a hiss)
         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
+        pipeD0 = lay.pipeD;
+        tailD0 = lay.tailD;
         lay.pipeD *= kPipe;
         lay.tailD *= kPipe;
+        smSwept = swept;
+        lastSwept = swept;
         smCR = fminf(fmaxf(set.comp, 6.0f), 25.0f);
         lastCR = smCR;
         // the torque the car's gears are chosen for: the full load's, for this engine (peakTorque's, at its new size; a
@@ -479,6 +527,7 @@ module Engine
         rodRatio = 3.3f;
         if (customUse != 0 && lay.rotary == 0 && spec.engine.rodLength > 0.0f)
             rodRatio = fminf(fmaxf(spec.engine.rodLength / (0.5f * strokeUse), 2.2f), 6.0f);
+        smRod = spec.engine.rodLength;
         // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
         ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
         ecu.redRpm = ecu.redlineFor(redBase + set.redline);
@@ -507,7 +556,7 @@ module Engine
             exh.portBank[i] = 0;
         for (int c = 0; c < lay.n; ++c)
             exh.portBank[lay.port[c]] = lay.bank[c];
-        valves();
+        valvesMade();
         if (ecu.state != 0)
         {
             // running (a new layout or size under the fade): each cylinder's charge from where it stands (a fresh one at
@@ -580,6 +629,20 @@ module Engine
             scope.inletOpen[d] = 0.0f;
         }
         tsSig = two.signature(&spec.engine);
+        tsLaySig = tsLayoutOf(&spec.engine);
+        tsLayUsed = tsLaySig;
+        tsPortSig = tsPortsOf(&spec.engine);
+        tsPortUsed = tsPortSig;
+        tsPipeSig = tsPipeOf(&spec.engine);
+        tsPipeUsed = tsPipeSig;
+        for (int k = 0; k < 3; ++k)
+        {
+            tsRest[k] = 0.0f;
+            tsWait[k] = 0.0f;
+        }
+        tsSeen[0] = tsLaySig;
+        tsSeen[1] = tsPortSig;
+        tsSeen[2] = tsPipeSig;
         if (cycleUse != 0)
         {
             two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, spec.env.pressure, heat.tAmb);
@@ -590,6 +653,302 @@ module Engine
                 lay.fire[c] = c == 0 ? 0.0f : 360.0f - two.offset[c];
             mechanicsSetup();
         }
+    }
+
+    // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
+
+    // Whether a custom engine's layout wants a remake now (every 16 samples). Its layout's part of geometry() (counts,
+    // banks, pins, firing; and, on an engine that cannot take its shape in place, the shape's too) is remade once it has
+    // stood still 0.15 s, as the size dial is, or 0.5 s after it first moved, whichever comes first: a stream of writes
+    // never leaves the sound more than half a second behind, nor remakes more than twice a second. (A remake a sample,
+    // as each write asked before, set every cylinder up again mid-cycle and cleared the pipes: V's drags stalled it)
+    bool layoutDue(float d16)
+    {
+        shapeSig = shapeGeometry();
+        if (laySig != laySeen)
+        {
+            laySeen = laySig;
+            layRest = 0.0f;
+        }
+        else
+            layRest += d16;
+        if (shapeSig != shapeSeen)
+        {
+            shapeSeen = shapeSig;
+            shapeRest = 0.0f;
+        }
+        else
+            shapeRest += d16;
+        const bool want = laySig != layUsed || (!shapeInPlaceOk() && shapeSig != shapeUsed);
+        layWait = want ? layWait + d16 : 0.0f;
+        return want && ((layRest > 0.15f && (shapeInPlaceOk() || shapeRest > 0.15f)) || layWait > 0.5f);
+    }
+
+    // One step of a shape's glide toward its target at the dials' rate, landing on it exactly: once within 1e-4 of it, or
+    // when the step no longer moves it (a float's glide stalls short, its step under half the last digit)
+    float glide(float x, float t)
+    {
+        const float nx = x + (t - x) * kDial;
+        return nx == x || fabsf(t - nx) <= 1.0e-4f * fabsf(t) ? t : nx;
+    }
+
+    // The swept volume a custom engine's bore and stroke give (configure's, clamped as there)
+    float sweptOf()
+    {
+        if (customUse != 0 && lay.rotary == 0 && spec.engine.bore > 0.0f && spec.engine.stroke > 0.0f)
+            return fminf(fmaxf(0.78539816f * spec.engine.bore * spec.engine.bore * spec.engine.stroke, 3.0e-5f), 5.0e-3f);
+        const float litres = fminf(fmaxf(set.size, 0.05f), 30.0f);
+        return fminf(fmaxf(litres * 0.001f / (lay.rotary != 0 ? 2.0f : (float)lay.n), 3.0e-5f), 5.0e-3f);
+    }
+
+    // Every 16 samples, a custom four-stroke's shape follows its fields in the running engine. The swept volume (the bore
+    // and the stroke's) and the rod glide at the dials' rate and land on their targets exactly; the cylinders take them
+    // as they take compression (Cylinder::setup: the gas in them, its mass and energy, kept; the volume's jump taken as
+    // the piston's), the valves and the bore with them. The masses, the flywheel and the places as written, the crank
+    // keeping its speed. The sizes that follow the swept volume (the pipes, the throttle, the plenum, the gearing, the
+    // flywheel's base, the boost machine) once the shape has stood still 0.15 s, or 0.5 s after it first moved
+    void shapeInPlace(float d16)
+    {
+        const EngineSpec* s = &spec.engine;
+        int moved = 0;
+        {
+            const float t = sweptOf();
+            smSwept = glide(smSwept, t);
+            if (smSwept != lastSwept && (fabsf(smSwept - lastSwept) > 2.0e-4f * lastSwept || smSwept == t))
+                moved = 1;
+        }
+        // (the bore over the stroke, smoothed above as the dial's: landed exactly here, so a resting engine's bore is the
+        // fresh start's to the bit)
+        const float bs = bsOf();
+        if (smBs != bs && glide(smBs, bs) == bs)
+        {
+            smBs = bs;
+            moved = 1;
+        }
+        if (s->rodLength > 0.0f)
+        {
+            smRod = glide(smRod, s->rodLength);
+        }
+        if (moved != 0)
+        {
+            vTotal = smSwept * (float)lay.n;
+            boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
+            lastSwept = smSwept;
+            boreStroke();
+        }
+        const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
+        if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
+        {
+            rodRatio = rr;
+            for (int c = 0; c < lay.n; ++c)
+                cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
+            // (the valves' areas go with the bore: a rod alone moves none of them)
+            if (moved != 0)
+                valves();
+            massesInPlace();
+        }
+        else if (massSig != massUsed)
+            massesInPlace();
+        shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
+        // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
+        // shape first moved, again then until it lands)
+        const int landed = smSwept == sweptOf() && smBs == bs && (customUse == 0 || s->rodLength <= 0.0f || smRod == s->rodLength)
+                           ? 1 : 0;
+        if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
+            sizesInPlace(landed);
+    }
+
+    // The mechanics' masses as the Spec and the shape now give them (mechanicsSetup's, without its resets), the crank's
+    // inertia at its angle taken at once from them so that its speed carries over (MovingMasses::advance keeps the
+    // kinetic energy: a flywheel grown by two thirds would otherwise slow it by a fifth in one sample)
+    void massesInPlace()
+    {
+        const float rodLen = rodRatio * 0.5f * strokeUse;
+        jFly = customUse != 0 && spec.engine.flywheelInertia > 0.0f ? spec.engine.flywheelInertia
+                                                                    : mech.jBase * expf(1.6094379f * (set.inertia - 0.5f));
+        if (customUse == 0 || layoutRefused != 0 || (cycleUse != 0 && geo.n != lay.n))
+            geo.fromTable(lay.n, lay.cyc, lay.rotary, &lay.fire[0]);
+        else
+            geo.derive(&spec.engine);
+        mm.setup(&spec.engine, &geo, bore, strokeUse, rodLen, smCR, jFly);
+        shake.setup(&spec.engine, &geo, mm.mRec, mm.sc.r, mm.sc.lam);
+        fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
+        wall.size(bore, cyl[0].vd, lay.n);
+        dyno.j = customUse != 0 ? mm.jMean : jFly;
+        // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
+        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
+        // root each time this runs)
+        if (customUse != 0)
+        {
+            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
+            const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
+            mm.torque(sinf(th), cosf(th), crank.omega);
+        }
+        massUsed = massSig;
+    }
+
+    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
+    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
+    void sizesInPlace(int landed)
+    {
+        const float swept = sweptOf();
+        const float scale = swept / lay.swept;
+        const float vT = swept * (float)lay.n;
+        const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
+        lay.pipeD = pipeD0 * kPipe;
+        lay.tailD = tailD0 * kPipe;
+        {
+            const float bg = aspUse == 0 ? 0.0f : (aspUse == 4 ? 0.25f + 0.75f * set.turbo : 0.35f + 1.05f * set.turbo);
+            gearTq = (fuelUse != 0 ? 0.5f : 1.0f) * 1.6f * 0.6f * 1.0e6f * vT * 0.0795775f * (1.0f + 0.8f * bg);
+        }
+        ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
+        ecu.redRpm = ecu.redlineFor(redBase + set.redline);
+        intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
+        intk.aBypass = 0.045f * intk.aThrottle;
+        intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
+        intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+        clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+        mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+        ex.setClatter(fuelUse, swept);
+        showRed = ecu.redRpm;
+        // (the headers' gas the reference's pipes are timed by: running state, kept across the builder's build below)
+        const float tHeaders = exh.tUse[0];
+        const int rebuilt = landed != 0 && exh.model == 0 ? 1 : 0;
+        if (landed != 0)
+        {
+            // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
+            // builds at a configure and leaves idle since (Exhaust::builderPipes), built again; the runners' wall loss
+            // made again for their landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set))
+            if (exh.model == 0)
+                exh.needBuild = 1;
+            for (int i = 0; i < lay.ports; ++i)
+                if (intk.run[i].wallWhole != 0)
+                    intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
+        }
+        pipes();
+        // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small four:
+        // on model 0 that is the running reference's gas, and it timed every pipe colder for a second after a dial's
+        // landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put back)
+        if (rebuilt != 0)
+            exh.tUse[0] = tHeaders;
+        work.setup(lay.n, swept, lay.cyc);
+        massesInPlace();
+        boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
+        boost.peakSpeed(&spec.ecu, spec.engine.compression);
+        boost.applyMachine(&spec.boost, vT, ecu.redRef, spec.env.pressure, heat.tAmb);
+        ecu.overBoostRef = boost.overBoostLevel();
+        shapeWait = 0.0f;
+        if (landed != 0)
+        {
+            shapeUsed = shapeSig;
+            lastSize = set.size;
+            sizeSeen = set.size;
+            if (laySig == layUsed)
+                geoUsed = geoSig;
+        }
+    }
+
+    // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
+    // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
+    // own waves started at rest: the cylinders and the crankcase run on)
+    float tsLayoutOf(const EngineSpec* s)
+    {
+        return (float)s->tsCylinders * 1.1f + (float)s->tsFiring * 2.3f;
+    }
+
+    float tsPortsOf(const EngineSpec* s)
+    {
+        return s->tsExhaustDur * 0.013f + s->tsExhaustWidth * 3.1f + s->tsExhaustRadius * 4.7f + s->tsTransferDur * 0.017f
+               + s->tsTransferWidth * 2.9f + s->tsTransferRadius * 5.3f + s->tsPortCd * 6.1f + s->tsCrankcaseRatio * 7.3f
+               + (float)s->tsInletKind * 8.9f + s->tsInletArea * 977.0f + s->tsDiscOpen * 0.019f + s->tsDiscDur * 0.023f
+               + s->tsPistonDur * 0.029f;
+    }
+
+    float tsPipeOf(const EngineSpec* s)
+    {
+        return two.signature(s) - tsLayoutOf(s) - tsPortsOf(s);
+    }
+
+    // Each part's rest (0.15 s after its last change) or cap (0.5 s after its first unmade one): k 0, 1, 2
+    int tsDue(int k, float sig, float used, float d16)
+    {
+        if (sig != tsSeen[k])
+        {
+            tsSeen[k] = sig;
+            tsRest[k] = 0.0f;
+        }
+        else
+            tsRest[k] += d16;
+        tsWait[k] = sig != used ? tsWait[k] + d16 : 0.0f;
+        return sig != used && (tsRest[k] > 0.15f || tsWait[k] > 0.5f) ? 1 : 0;
+    }
+
+    // Every 16 samples on a two-stroke: its cylinders or firing remade, after a rest; its ports and its pipe in place
+    // (before, any of its fields remade the whole engine at once, under the fade: V's drag of a port took the sound down
+    // some 20 dB for as long as it moved)
+    void twoStrokeInPlace(float d16)
+    {
+        const EngineSpec* s = &spec.engine;
+        tsLaySig = tsLayoutOf(s);
+        tsPortSig = tsPortsOf(s);
+        tsPipeSig = tsPipeOf(s);
+        if (tsDue(0, tsLaySig, tsLayUsed, d16) != 0)
+            cutWant |= 1;
+        if (tsDue(1, tsPortSig, tsPortUsed, d16) != 0)
+        {
+            for (int c = 0; c < two.n; ++c)
+            {
+                two.cy[c].setup(s, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR);
+                two.cy[c].exhaustEdge(two.exDur);
+            }
+            two.vd = two.cy[0].sc.vd;
+            tsPortUsed = tsPortSig;
+        }
+        if (tsDue(2, tsPipeSig, tsPipeUsed, d16) != 0)
+        {
+            for (int c = 0; c < two.n; ++c)
+                two.ch[c].build(s, two.cSet);
+            tsPipeUsed = tsPipeSig;
+        }
+        if (tsLaySig == tsLayUsed && tsPortSig == tsPortUsed && tsPipeSig == tsPipeUsed)
+            tsSig = two.signature(s);
+    }
+
+    // A custom rotary's port edges, as customPorts() sets them, taken rotor by rotor while its ports are shut by both the
+    // edges it has and the new ones (between its intake's closing and its exhaust's opening): an edge moved past the
+    // rotor's own angle would skip an event or count one twice
+    void rotaryPortsInPlace()
+    {
+        const EngineSpec* s = &spec.engine;
+        for (int k = 0; k < lay.n; ++k)
+        {
+            Cylinder* cy = &cyl[k];
+            const float evo = s->portExDur > 0.0f ? s->portExOpen : cy->evo;
+            const float edur = s->portExDur > 0.0f ? s->portExDur : cy->edur;
+            const float ivo = s->portInDur > 0.0f ? s->portInOpen : cy->ivo;
+            const float idur = s->portInDur > 0.0f ? s->portInDur : cy->idur;
+            if (evo == cy->evo && edur == cy->edur && ivo == cy->ivo && idur == cy->idur)
+                continue;
+            if (portsShut(cy->ang, cy->ivo, cy->idur, cy->evo, cy->cyc) && portsShut(cy->ang, ivo, idur, evo, cy->cyc))
+            {
+                cy->evo = evo;
+                cy->edur = edur;
+                cy->ivo = ivo;
+                cy->idur = idur;
+            }
+        }
+    }
+
+    // Whether an angle lies where both ports are shut: after the intake's closing and before the exhaust's opening
+    bool portsShut(float a, float ivo, float idur, float evo, float cyc)
+    {
+        float ivc = ivo + idur;
+        ivc -= cyc * floorf(ivc / cyc);
+        float span = evo - ivc;
+        span -= cyc * floorf(span / cyc);
+        float d = a - ivc;
+        d -= cyc * floorf(d / cyc);
+        return d > 1.0f && d < span - 1.0f;
     }
 
     // ---- card D: the mechanics (docs/models/mechanics.md) ----
@@ -647,6 +1006,50 @@ module Engine
             g += k * (0.31f * (float)s->bank[c] + 0.0137f * s->pin[c] + 0.59f * (float)s->fireRev[c] + 0.83f * s->place[c]);
         }
         return g;
+    }
+
+    // geometry()'s parts (card N1): the layout's (remade), the shape's and masses' (in place), the masses' alone. Each 0
+    // while custom is off
+    float layoutGeometry()
+    {
+        const EngineSpec* s = &spec.engine;
+        if (!s->custom)
+            return 0.0f;
+        float g = 1.0f + 3.0f * (float)s->cylinders + 5.0f * (float)s->rotors;
+        for (int b = 0; b < ENGINE_MAX_BANKS; ++b)
+            g += (0.37f + 0.11f * (float)b) * s->bankAngle[b];
+        for (int c = 0; c < MAX_CYL; ++c)
+        {
+            const float k = 1.0f + 0.173f * (float)c;
+            g += k * (0.31f * (float)s->bank[c] + 0.0137f * s->pin[c] + 0.59f * (float)s->fireRev[c]);
+        }
+        return g;
+    }
+
+    float massGeometry()
+    {
+        const EngineSpec* s = &spec.engine;
+        if (!s->custom)
+            return 0.0f;
+        float g = 17.0f * s->pistonMass + 19.0f * s->rodMass + 23.0f * s->rodRecip + 29.0f * s->flywheelInertia;
+        for (int c = 0; c < MAX_CYL; ++c)
+            g += (1.0f + 0.173f * (float)c) * 0.83f * s->place[c];
+        return g;
+    }
+
+    float shapeGeometry()
+    {
+        const EngineSpec* s = &spec.engine;
+        if (!s->custom)
+            return set.size;
+        return set.size + massGeometry() + 7.0f * s->bore + 11.0f * s->stroke + 13.0f * s->rodLength;
+    }
+
+    // Whether this engine takes its shape in place: a four-stroke piston engine, custom or from the layout list (its size
+    // dial). A rotary's ports and size and a two-stroke's sections are remade, after a rest, as a layout is
+    bool shapeInPlaceOk()
+    {
+        return lay.rotary == 0 && cycleUse == 0;
     }
 
     // A custom engine's layout from its geometry (spec.engine's banks, pins, revolutions, places; or its rotors), over
@@ -839,12 +1242,35 @@ module Engine
         }
     }
 
-    // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm)
-    void valves()
+    // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm), made with a
+    // cylinder set up afresh: Valvetrain::events() gives each its first spark and burn (20 degrees, 50), the reference's.
+    // configure()'s
+    void valvesMade()
     {
         vt.events(&cyl[0], lay.n, lay.rotary, lay.cyc, bore, vTotal);
         if (customUse != 0 && lay.rotary != 0)
             customPorts();
+    }
+
+    // The same in the running engine (the cam dial, the bore over the stroke, a custom engine's shape in place): each
+    // cylinder's spark and burn kept as Combustion set them for its cycle. events() puts them back to 20 and 50 degrees;
+    // taken mid-cycle after Combustion had set them, that cylinder fired late or not at all, a one-cycle dip at each call
+    // while a dial moved (card N1, found on VER's slow drags under load; the cam handles' drag today the same)
+    void valves()
+    {
+        float spark[MAX_CYL];
+        float burn[MAX_CYL];
+        for (int c = 0; c < lay.n; ++c)
+        {
+            spark[c] = cyl[c].sparkAt;
+            burn[c] = cyl[c].burnDur;
+        }
+        valvesMade();
+        for (int c = 0; c < lay.n; ++c)
+        {
+            cyl[c].sparkAt = spark[c];
+            cyl[c].burnDur = burn[c];
+        }
     }
 
     // The pipes' sizes for the layout and the dials, and their lengths at the gas's temperatures now
@@ -964,7 +1390,7 @@ module Engine
         }
         else
             sizeRest += d16;
-        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || (fabsf(set.size - lastSize) > 0.001f && sizeRest > 0.15f)
+        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || layoutDue(d16) || (!shapeInPlaceOk() && fabsf(set.size - lastSize) > 0.001f && sizeRest > 0.15f)
             || (ecu.state == 0 && fabsf(set.ambF - heat.ambSeen) > 0.25f))
             cutWant |= 1;
         // the dials that shape the pipes and the cams, smoothed
@@ -991,12 +1417,20 @@ module Engine
             boreStroke();
             valves();
         }
+        // (card N1: a custom four-stroke's shape and masses in the running engine)
+        if (shapeInPlaceOk())
+            shapeInPlace(d16);
         // (card T: the two-stroke's power valve, pipes' gas and flows' losses; its fields made under the fade, as the
         // layout is)
         if (cycleUse != 0)
             two.control16(&spec.engine, crank.omega, d16, heat.tSurf, heat.tAmb);
-        if ((spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0) != cycleUse || (cycleUse != 0 && two.signature(&spec.engine) != tsSig))
+        if ((spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0) != cycleUse)
             cutWant |= 1;
+        else if (cycleUse != 0)
+            twoStrokeInPlace(d16);
+        // (card N1: a custom rotary's port edges, rotor by rotor, while its ports are shut)
+        if (customUse != 0 && lay.rotary != 0)
+            rotaryPortsInPlace();
         float ped = ecu.driver(d16, set.drive, set.bend, set.bendRange, set.keys, lay.rotary, lay.n);
         car.traction(spec.ecu.model != 0 && spec.ecu.traction.on, spec.ecu.traction.slip, spec.ecu.model != 0 && spec.ecu.launch.on, spec.ecu.launch.speed);   // (card I: a launch)
         if (set.drive != 0)
@@ -1444,6 +1878,7 @@ module Engine
             }
             if (cy->ivcNow)
             {
+                nIvc[c] += 1;
                 work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, spec.env.pressure, heat.tAmb);
                 airTrapped += (double)fmaxf(cy->m - cy->mInert, 0.0f);
                 wall.ivc(c, cy->p, cy->v, cy->t);
@@ -1558,7 +1993,10 @@ module Engine
                 // (a new engine fills its pipes over a few firings: it comes back slower, over 80 ms)
                 cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
                 if ((cutWant & 1) != 0)
+                {
                     configure();
+                    nMade += 1;
+                }
                 vUse = vw;
                 cutWant = 0;
             }
@@ -1724,6 +2162,9 @@ module Engine
         if (moved(0, spec.engine.rev))
         {
             geoSig = geometry();
+            laySig = layoutGeometry();
+            shapeSig = shapeGeometry();
+            massSig = massGeometry();
             s->layout = spec.engine.layout;
             s->size = spec.engine.displacement * 1000.0f;                  // m^3 to litres
             s->bs = spec.engine.boreStroke;
@@ -1798,6 +2239,17 @@ module Engine
         // once above, with no configure to follow it; while running a held switch leaves them as they were)
         physicalCylinder();
         exh.implied = builderImplied();
+        // (G's lines for X-051 and X-060, the integrator's file: each valve converges under its own side's model, and the
+        // exhaust's backflow (exhaust.fm, faceK) reckons the converged valve's face by the same one expression. The exhaust
+        // model's own: a build that runs the builder's pipes under boost.model alone (builderImplied) keeps the passes and
+        // the clamp, as designed (X-051, 27 Nov). The intake's half waits for N1's spec.intake.valveSolve)
+        const int convE = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
+        for (int i = 0; i < MAX_CYL; ++i)
+        {
+            cyl[i].vE.conv = convE;
+            cyl[i].vI.conv = 0;
+        }
+        exh.faceK = convE;
     }
 
     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
@@ -1985,6 +2437,33 @@ module Engine
         const bool driven = set.drive != 0;
         tel.engine.state = ecu.state;
         tel.engine.speed = crank.rpm * 0.10471976f;
+        {
+            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed over the
+            // engine's cylinders; each counts since its cylinder's last reset, Cylinder::reset)
+            float nc = 0.0f;
+            float nf = 0.0f;
+            float no = 0.0f;
+            for (int i = 0; i < lay.n; ++i)
+            {
+                nc += cyl[i].vE.nChat;
+                nf += cyl[i].vE.nFloor;
+                no += cyl[i].vE.nOut;
+            }
+            tel.exhaust.valveChatter = nc;
+            tel.exhaust.valveFloored = nf;
+            tel.exhaust.valveRanOut = no;
+            // (G's lines, the integrator's file: the exhaust valve's converged flow held in the cylinder, X-051 with X-089's hold)
+            float nh = 0.0f, nc2 = 0.0f, dh = 0.0f;
+            for (int i = 0; i < lay.n; ++i)
+            {
+                nh += (float)cyl[i].nHeldE;
+                nc2 += (float)cyl[i].nCycHeldE;
+                dh = fmaxf(dh, cyl[i].dpHeldE);
+            }
+            tel.exhaust.valveHeld = nh;
+            tel.exhaust.valveHeldCycles = nc2;
+            tel.exhaust.valveHeldMax = dh;
+        }
         tel.engine.redline = ecu.redRpm * 0.10471976f;
         tel.engine.idle = ecu.idleRpm * 0.10471976f;
         tel.engine.throttle = ecu.throttle;

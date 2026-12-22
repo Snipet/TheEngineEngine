@@ -10,7 +10,7 @@
 // (control): a Spec change becomes a new copy, one table a tick at most (a queue, and only the profiles whose request
 // changed); the phasers move toward their targets; the stage, the lift command and the deactivation are decided; and
 // each cylinder moves to the table it should read (the stage's, its newest copy) only while the valve it changes is
-// shut in both. So no lift jumps and nothing needs a crossfade, whether a stage changes or a cam is edited while the
+// shut in both (a floating valve: open no further than it leaks). So no lift jumps and nothing needs a crossfade, whether a stage changes or a cam is edited while the
 // engine runs, and a change goes round the engine in a cycle, as a real cam change does. A cylinder is deactivated in
 // its power stroke (both valves shut, its exhaust next): its exhaust then stays shut, keeping the burned gas as a
 // spring, and its intake with it; it comes back in the same place, the exhaust first. Combustion asks active(c) as
@@ -43,6 +43,9 @@ enum
     VT_TABLES = 20,     // two copies of each: profile i's are tab[i] and tab[i + VT_PROFILES]
     VT_MAXCYL = 16
 };
+
+// The most a lobe's severity moves a tick (16 samples): a bounce already under way grows or shrinks, it does not jump
+const float kVtSevStep = 0.0125f;
 
 module ValveLab
 {
@@ -99,7 +102,7 @@ module ValveLab
     float liftCmd;      // 0 to 1 of the lift steps' range
     float liftMade;     // the command inLive was made for (-1: none)
     int floating;
-    float sevMade;      // the severity the tables' tails were made for
+    float sevMade[4];   // each lobe's severity its tables' tails were made for (-1: to make)
     float clatter;      // 0 to 1: how hard the floating valves land, for the sound
     // what it shows (telemetry)
     float showIvo;      // the four events (degrees of the cylinder's cycle) of cylinder 0 as they are now
@@ -107,6 +110,8 @@ module ValveLab
     float showEvo;
     float showEvc;
     float overlap1mm;   // degrees both valves are above 1 mm
+    float showIn1mm;    // degrees each valve's own lobe is above 1 mm, as made (cylinder 0's)
+    float showEx1mm;
     int activeMask;     // a bit a cylinder: firing
 
     // In init: the engine's bore (m), its cylinders and its cycle's degrees
@@ -134,10 +139,14 @@ module ValveLab
         liftCmd = 1.0f;
         liftMade = -1.0f;
         floating = 0;
-        sevMade = -1.0f;
         clatter = 0.0f;
         flt.sevIn = 0.0f;
         flt.sevEx = 0.0f;
+        for (int i = 0; i < 4; ++i)
+        {
+            flt.sev[i] = 0.0f;
+            sevMade[i] = -1.0f;
+        }
     }
 
     // The newest copy of profile i
@@ -167,8 +176,15 @@ module ValveLab
             cam[VT_EX_A].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
         else
             cam[VT_EX_A].request(s->exDurSeat, s->exDur1mm, s->exLift, 360.0f - s->exCentre, s->exFat);
-        cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
-        cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
+        // (a free valve has no second lobe to change to: with two stages it goes on as it is, whatever the other valve does)
+        if (s->inKind == 1)
+            cam[VT_IN_B].requestFree(s->freeInOpen, s->freeInClose, s->inLift, s->freeFlank);
+        else
+            cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
+        if (s->exKind == 1)
+            cam[VT_EX_B].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
+        else
+            cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
         cam[VT_AUX].requestFree(s->auxOpen, s->auxOpen + s->auxDur, s->auxLift, fminf(0.4f * s->auxDur, s->freeFlank));
         phIn.setup(s->inPhaseRange, s->phaseRate);
         phEx.setup(s->exPhaseRange, s->phaseRate);
@@ -260,9 +276,13 @@ module ValveLab
         const int t = i + VT_PROFILES * (1 - front[i]);
         tab[t].build(&cam[i], &head, i >= VT_EX_A && i <= VT_AUX ? 1 : 0);
         tab[t].noTail();
+        // (its lobe's bounce as it is now, before a cylinder is judged shut on it)
+        if (i <= VT_EX_B)
+            flt.tailFor(&tab[t], flt.sev[i]);
         tab[t].place(shiftOf(i), cyc);
         front[i] = 1 - front[i];
-        sevMade = -1.0f;
+        if (i <= VT_EX_B)
+            sevMade[i] = -1.0f;
         liftMade = -1.0f;
     }
 
@@ -274,6 +294,17 @@ module ValveLab
         if (i == VT_AUX)
             return 0.0f;
         return phEx.phase;
+    }
+
+    // The lobe cylinder c's valves are on now: VT_IN_A or _B, VT_EX_A or _B
+    int lobeIn(int c)
+    {
+        return liftOn == 0 && useIn[c] % VT_PROFILES == VT_IN_B ? VT_IN_B : VT_IN_A;
+    }
+
+    int lobeEx(int c)
+    {
+        return useEx[c] % VT_PROFILES == VT_EX_B ? VT_EX_B : VT_EX_A;
     }
 
     // The intake's table cylinder c reads now
@@ -330,7 +361,26 @@ module ValveLab
         return liftOn != 0 && liftThr != 0 ? 1 : 0;
     }
 
-    // The lift (m) of table t's valve at angle a (its cam's curve, by the table's 129 points; the float's tail left out)
+    // The lift (m) at which a valve's own table has the area given (m^2): between the points of its rising half
+    float liftOf(AreaTable* tb, CamShape* c, float area)
+    {
+        int lo = 0;
+        int hi = VT_STEPS / 2;
+        for (int it = 0; it < 6; ++it)
+        {
+            const int mid = (lo + hi) / 2;
+            if (tb->a[mid] < area)
+                lo = mid;
+            else
+                hi = mid;
+        }
+        const float x = (area - tb->a[lo]) / fmaxf(tb->a[hi] - tb->a[lo], 1.0e-12f);
+        return c->lift * (c->shape[lo] + (c->shape[hi] - c->shape[lo]) * fminf(fmaxf(x, 0.0f), 1.0f));
+    }
+
+    // The lift (m) of table t's valve at angle a, for the Scope: its cam's curve, by the table's 129 points, and past
+    // the event a floating valve's bounce, whose lift is the one that has the bounce's area. (Its leak after that is a
+    // loss, not a place the valve stands at: none here)
     float liftAt(int t, float a)
     {
         AreaTable* tb = &tab[t];
@@ -338,7 +388,7 @@ module ValveLab
         if (s < 0.0f)
             s += cyc;
         if (s >= tb->span)
-            return 0.0f;
+            return s - tb->span < tb->tailDeg ? liftOf(tb, &cam[t % VT_PROFILES], tb->at(a, cyc)) : 0.0f;
         CamShape* c = &cam[t % VT_PROFILES];
         const float x = s * tb->k;
         int i = (int)fminf(fmaxf(x, 0.0f), (float)(VT_STEPS - 1));
@@ -394,11 +444,13 @@ module ValveLab
             buildNext();
         else if (floatDirty != 0)
         {
-            floatDirty = 0;
+            // (stage A's lobes in one tick, stage B's in the next, if there are two stages)
+            const int b = floatDirty == 2 ? 1 : 0;
+            floatDirty = b == 0 && stagesOn != 0 ? 2 : 0;
             const float mIn = flt.massOf(head.dIn, valveMass, train);
             const float mEx = flt.massOf(head.dEx, valveMass * (head.dEx / head.dIn) * (head.dEx / head.dIn), train);
-            flt.omegaIn = flt.speedFor(&cam[VT_IN_A], springRate, springPre, mIn, train);
-            flt.omegaEx = flt.speedFor(&cam[VT_EX_A], springRate, springPre, mEx, train);
+            flt.omega[VT_IN_A + b] = flt.speedFor(&cam[VT_IN_A + b], springRate, springPre, mIn, train);
+            flt.omega[VT_EX_A + b] = flt.speedFor(&cam[VT_EX_A + b], springRate, springPre, mEx, train);
         }
         // the phasers
         const float share = omega / fmaxf(redline, 1.0f);
@@ -469,15 +521,17 @@ module ValveLab
                                    || load > deacLoad + 0.05f || tOil < 333.0f))
             deacWant = 0;
         // each cylinder moves to what it should read while the valve it changes is shut in both tables
+        // (shut: open no further than a floating valve leaks. Asked for no area at all, an engine that floated never took its
+        // second stage, nor a cam edited under it, until it slowed)
         const int tIn = newest(VT_IN_A + stageWant);
         const int tEx = newest(VT_EX_A + stageWant);
         int mask = 0;
         for (int c = 0; c < nCyl; ++c)
         {
             const float a = ang[c];
-            if (useIn[c] != tIn && tab[useIn[c]].at(a, cyc) <= 0.0f && tab[tIn].at(a, cyc) <= 0.0f)
+            if (useIn[c] != tIn && tab[useIn[c]].shut(a, cyc) != 0 && tab[tIn].shut(a, cyc) != 0)
                 useIn[c] = tIn;
-            if (useEx[c] != tEx && tab[useEx[c]].at(a, cyc) <= 0.0f && tab[tEx].at(a, cyc) <= 0.0f)
+            if (useEx[c] != tEx && tab[useEx[c]].shut(a, cyc) != 0 && tab[tEx].shut(a, cyc) != 0)
                 useEx[c] = tEx;
             const int rest = deacWant != 0 && (deacMask & (1 << c)) != 0 ? 1 : 0;
             if (rest != offEx[c] && powerStroke(c, a) != 0)
@@ -489,23 +543,33 @@ module ValveLab
                 mask = mask | (1 << c);
         }
         activeMask = mask;
-        // float: past its speed the valves land late and bounce
-        flt.sevIn = flt.severity(omega, flt.omegaIn);
-        flt.sevEx = flt.severity(omega, flt.omegaEx);
+        // float: past its speed the valves land late and bounce. Each lobe has its own speed and its own table's tail, so
+        // while a stage changes each cylinder bounces, or not, on the lobe it is on, and the flag stands for any of them.
+        // (Under continuous lift the intake's lobe is A's.)
+        for (int i = 0; i < 4; ++i)
+        {
+            // (past 1 the bounce has long been at its most: float.fm)
+            const float want = fminf(flt.severity(omega, flt.omega[i]), 1.0f);
+            flt.sev[i] += fminf(fmaxf(want - flt.sev[i], -kVtSevStep), kVtSevStep);
+        }
+        flt.sevIn = 0.0f;
+        flt.sevEx = 0.0f;
+        for (int c = 0; c < nCyl; ++c)
+        {
+            flt.sevIn = fmaxf(flt.sevIn, flt.sev[lobeIn(c)]);
+            flt.sevEx = fmaxf(flt.sevEx, flt.sev[lobeEx(c)]);
+        }
+        flt.omegaIn = flt.omega[lobeIn(0)];
+        flt.omegaEx = flt.omega[lobeEx(0)];
         floating = flt.sevIn > 0.0f || flt.sevEx > 0.0f ? 1 : 0;
         clatter = fminf(fmaxf(flt.sevIn, flt.sevEx), 1.0f);
-        const float sevNow = flt.sevIn + flt.sevEx;
-        if (fabsf(sevNow - sevMade) > 0.01f || (sevNow == 0.0f && sevMade != 0.0f))
-        {
-            sevMade = sevNow;
-            for (int g = 0; g < 2; ++g)
+        for (int i = 0; i < 4; ++i)
+            if (fabsf(flt.sev[i] - sevMade[i]) > 0.01f || (flt.sev[i] == 0.0f && sevMade[i] != 0.0f))
             {
-                flt.tailFor(&tab[VT_IN_A + VT_PROFILES * g], flt.sevIn);
-                flt.tailFor(&tab[VT_IN_B + VT_PROFILES * g], flt.sevIn);
-                flt.tailFor(&tab[VT_EX_A + VT_PROFILES * g], flt.sevEx);
-                flt.tailFor(&tab[VT_EX_B + VT_PROFILES * g], flt.sevEx);
+                sevMade[i] = flt.sev[i];
+                flt.tailFor(&tab[i], flt.sev[i]);
+                flt.tailFor(&tab[i + VT_PROFILES], flt.sev[i]);
             }
-        }
         show();
     }
 
@@ -529,5 +593,7 @@ module ValveLab
         if (ov < -360.0f)
             ov += cyc;
         overlap1mm = fmaxf(ov, 0.0f);
+        showIn1mm = ti->span * (1.0f - 2.0f * ci->rise1 / ci->span);
+        showEx1mm = ce->span - 2.0f * ce->rise1;
     }
 };

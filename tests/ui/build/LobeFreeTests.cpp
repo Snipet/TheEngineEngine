@@ -2,7 +2,8 @@
 // (package IE-C): trainOf (ui/views/valves/ValvesModel.cpp) against sim/valvetrain/lab.fm's own requests, compiled and called.
 //
 //   ui.build.lobe.free   the second exhaust event (a compression brake's lobe) and the two free valves: where each leaves the
-//                        seat and lands, and its lift through the event, the same in both, over the fields' ranges
+//                        seat and lands, and its lift through the event, the same in both, over the fields' ranges;
+//                        and with two stages a free valve the same on both
 #include "build/BuildKit.h"
 
 #include "views/valves/ValvesDemo.h"
@@ -52,7 +53,7 @@ namespace
             tee::ui::MemoryDoc doc(tee::ui::valvesDemoFields());
             const double close = std::fmod(m.open + m.dur, 720.0);
             for (const auto& [name, value] : std::vector<std::pair<std::string, double>>{
-                     { "auxOn", 1 }, { "auxOpen", m.open }, { "auxDur", m.dur }, { "auxLift", m.lift }, { "freeFlank", m.flank },
+                     { "auxOn", 1 }, { "auxOpen", m.open }, { "auxDur", m.dur }, { "auxLift", m.lift }, { "freeFlank", m.flank }, { "stages", 1 },
                      { "inKind", 1 }, { "freeInOpen", m.open }, { "freeInClose", close }, { "inLift", m.lift },
                      { "exKind", 1 }, { "freeExOpen", m.open }, { "freeExClose", close }, { "exLift", m.lift } })
             {
@@ -62,9 +63,9 @@ namespace
             }
             apply(lab.data(), spec.data(), 0);
             const vv::Train t = vv::trainOf(doc);
-            for (const auto& [which, drawn] : { std::pair<int, const vv::Lobe*>{ 0, &t.in }, { 2, &t.ex }, { 4, &t.aux } })
+            for (const auto& [which, drawn] : { std::pair<int, const vv::Lobe*>{ 0, &t.in }, { 1, &t.inB }, { 2, &t.ex }, { 3, &t.exB }, { 4, &t.aux } })
             {
-                const std::string at = "cam[" + std::to_string(which) + "]", what = (which == 0 ? "free intake" : which == 2 ? "free exhaust" : "second event")
+                const std::string at = "cam[" + std::to_string(which) + "]", what = (which == 0 ? "free intake" : which == 1 ? "free intake, stage B" : which == 2 ? "free exhaust" : which == 3 ? "free exhaust, stage B" : "second event")
                                      + std::string(", ") + std::to_string(m.dur) + " deg, " + std::to_string(m.lift * 1e3) + " mm, flanks " + std::to_string(m.flank);
                 tee::Schema::Handle first;
                 CHECK_MSG(labSchema->find(at + ".kind", first, error), error);

@@ -184,7 +184,7 @@ switch; the vehicle's speed is the ECU's to add). Engine hands the valvetrain th
 oil's is read. (Before: the oil above 60 C, judgement: a cold start held the stage off for 180 s at 6700 rpm.)
 `tel.valve.waiting` says why the cams are not where asked (bits: 1 and 2 a phaser parked for oil pressure, 4 slowed by
 cold oil, 8 the stage waiting for the coolant, 16 for oil pressure), `tel.valve.waitTemp` the coolant it waits for. Each cylinder takes the new profile, intake and exhaust apart, at the first tick where its old and
-its new table both give no area at its angle, so the change needs no crossfade and goes round the engine in a cycle
+its new table both read shut at its angle (no area; while a valve floats, no more than it leaks), so the change needs no crossfade and goes round the engine in a cycle
 (**measured**: test `two stages:`, every sample's step of area within what the tables' own slopes allow, with a
 phaser moving meanwhile; the last cylinder changed within 720 degrees and a tick of the want).
 
@@ -216,6 +216,8 @@ opening, every change made with the valve shut, all eight back under load.
   valve, pushrod: 7000 rpm (**measured**). Cam makers recommend springs of that order for cams of that size run to
   some 6000 to 6800 rpm: the right neighbourhood, but recalled, not checked against a source here.
 - Rises with the spring and preload, falls with the mass and with a sharper cam (**measured**, test `float:`).
+- With two stages each lobe has its own speed and its own bounce, and a cylinder floats by the lobe it is on (**measured**, test `float: with two stages`).
+  A bounce grows and shrinks by 0.0125 of severity a tick at most, so an edit never makes a cylinder's area jump (**measured**: 5.5 % of its peak a tick).
 - Past it (`s = (w / w_float)^2 - 1 > 0`): a tail of area after the event, bounces of 0.15 s of the peak area (at
   most 0.3) over 10 + 30 s degrees (at most 40), and `clatter` for the sound (**judgement**, all three). No damage.
   The power falling over must come out of the gas model (test 13, integrated).

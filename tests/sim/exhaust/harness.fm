@@ -11,6 +11,9 @@
 module XTest
 {
     XBuild b;
+    Valve vt;           // X-051's lone valve (valveSolve)
+    float vtR;
+    float vtG;
     Duct probe;         // one pipe alone, for the passivity sweep
     ExhaustSpec spec;   // the Spec's exhaust section, as the engine holds it
     RefExh r;
@@ -49,6 +52,56 @@ module XTest
         if (rate <= 0.0f)
             init(96000.0f);
         return b.burnTime(0.0005f, 1000.0f, 1.0f, xb, own);
+    }
+
+    // X-051: one valve's flow solved alone (ValveTest.cpp): the converged solve (conv 1) from a stated memory, or the
+    // passes; vtR and vtG its r and g
+    float valveSolve(float pc, float tc, float b, float z, float area, float tp, int ex, int conv, float wq0, float ws0,
+                     int warm)
+    {
+        vt.conv = conv;
+        vt.wq = wq0;
+        vt.ws = ws0;
+        vt.wOn = warm;
+        const float q = vt.flow(pc, tc, b, z, area, tp, ex);
+        vtR = vt.r;
+        vtG = vt.g;
+        return q;
+    }
+
+    // F at the converged solve's starting top, over C psi* (out of the volume; X-051's bracket): the warm top C psi* / pq or
+    // the cold one C Psi(r0) / pq. Under 0, the root lies above the top and the solve closes under it, counted finished
+    float valveTopF(float pc, float tc, float b, float z, float area, int ex, int warm)
+    {
+        const float pql = vt.outside() + 2.0f * b;
+        const float pq = vt.faceP(pql);
+        const float rc = ex != 0 ? 0.5457f : 0.5300f;
+        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+        const float r0 = pq / pc;
+        const float kd = r0 < rc ? 0.9f : (r0 < rc + 0.15f ? 0.9f + 0.6666667f * (r0 - rc) : 1.0f);
+        const float C = kd * area * pc * sqrtf(287.0f * tc);
+        const float hi = warm != 0 ? C * psiMax / pq : C * vt.psiOf(r0, ex) / pq;
+        const float gg = fminf(1.0f + vt.gkOf(z) * hi, 1.6f);
+        const float pp = vt.faceP(pql + z * gg * hi);
+        return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
+    }
+
+    // The valve's face pressure under a stated outside (X-060's tail; 0 hands it nothing, the guard's 101325)
+    float valveFace(float pAmb, float pl)
+    {
+        vt.pAmb = pAmb;
+        const float p = vt.faceP(pl);
+        vt.pAmb = 0.0f;
+        return p;
+    }
+
+    // valveSolve under a stated outside (item 15: the solve's pipe at rest is the outside's plus twice the wave)
+    float valveSolveAt(float pAmb, float pc, float tc, float b, float z, float area, int conv)
+    {
+        vt.pAmb = pAmb;
+        const float q = valveSolve(pc, tc, b, z, area, tc, 1, conv, 0.0f, 0.0f, 0);
+        vt.pAmb = 0.0f;
+        return q;
     }
 
     void init(float rateIn)

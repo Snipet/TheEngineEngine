@@ -80,7 +80,7 @@ namespace
 
     constexpr double kHalfDegree = 0.5 + 0.01, kHalfLift = 0.00005 + 0.000005;   // half a step, and the pixel's rounding
     enum Which : int { inPeak, inOpen, inClose, exPeak, exOpen, exClose };
-    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B (a cam) engaged
+    enum class Kind { stageA, stageB, freeValves, freeStageB };   // freeStageB: free valves, and stage B engaged: the same valves
 
     // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
     struct Rig
@@ -139,8 +139,8 @@ namespace
             Rig rig(stage.make, kind);
             const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : kind == Kind::freeValves ? ", free" : ", free with stage B")
                                     + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
-            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
-            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB || kind == Kind::freeStageB ? "B" : "";
+            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves || kind == Kind::freeStageB;
+            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
             const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
             // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
             const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
@@ -205,12 +205,11 @@ namespace
     VIEW_TEST(testValvesHandlesMove, "valves.handles.moves")
     {
         for (const Stage& s : stages())
-            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
+            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves, Kind::freeStageB })
             {
                 dragEach(s, k, 15.0f, -30.0f);
                 dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
             }
-        dragEach(stages().back(), Kind::freeStageB, 15.0f, -30.0f);   // the pilot's alone: today's stage draws B as a free valve there
         return 0;
     }
 
@@ -947,9 +946,9 @@ namespace
         };
         for (const Made& m : { Made{ 240, 204, 8.6, 0.5, 204.00, true }, { 253, 204, 8.6, 0.5, 204.00, true }, { 254, 204, 8.6, 0.5, 204.58, false },
                                { 264, 204, 8.6, 0.5, 212.64, false }, { 264, 224.4, 8.6, 0.5, 224.40, true }, { 300, 204, 8.6, 0.5, 241.64, false },
-                               { 222, 204, 8.6, 0.5, 204.00, true }, { 216, 204, 8.6, 0.5, 196.27, false }, { 240, 222.5, 8.6, 0.5, 222.50, true },
-                               { 240, 225, 8.6, 0.5, 218.08, false }, { 275.9, 239.1, 11.7, 0.5, 239.10, true }, { 303.5, 239.1, 11.7, 0.5, 251.83, false },
-                               { 260, 220, 12, 0.5, 220.00, true }, { 240, 190, 10, 0, 192.83, false }, { 240, 210, 10, 0, 207.16, false },
+                               { 222, 204, 8.6, 0.5, 204.00, true }, { 216, 204, 8.6, 0.5, 200.38, false }, { 240, 222.5, 8.6, 0.5, 222.50, true },
+                               { 240, 225, 8.6, 0.5, 222.65, false }, { 275.9, 239.1, 11.7, 0.5, 239.10, true }, { 303.5, 239.1, 11.7, 0.5, 251.83, false },
+                               { 260, 220, 12, 0.5, 220.00, true }, { 240, 190, 10, 0, 192.83, false }, { 240, 210, 10, 0, 210.00, true },
                                { 240, 230, 10, 1, 230.00, true } })
         {
             vv::Lobe l;
@@ -973,10 +972,10 @@ namespace
         {
             double lift, fat, least, most;
         };
-        for (const Edge& e : { Edge{ 7, 0, 0.771, 0.837 }, { 7, 0.5, 0.785, 0.912 }, { 7, 1, 0.807, 0.991 }, { 8.6, 0, 0.790, 0.858 },
-                               { 8.6, 0.5, 0.804, 0.927 }, { 8.6, 1, 0.826, 0.993 }, { 10, 0, 0.802, 0.871 }, { 10, 0.5, 0.816, 0.936 },
-                               { 10, 1, 0.839, 0.994 }, { 12, 0, 0.816, 0.886 }, { 12, 0.5, 0.830, 0.945 }, { 12, 1, 0.853, 0.995 },
-                               { 14, 0, 0.826, 0.897 }, { 14, 0.5, 0.841, 0.950 }, { 14, 1, 0.863, 0.996 } })
+        for (const Edge& e : { Edge{ 7, 0, 0.771, 0.858 }, { 7, 0.5, 0.785, 0.916 }, { 7, 1, 0.807, 0.991 }, { 8.6, 0, 0.790, 0.875 },
+                               { 8.6, 0.5, 0.804, 0.930 }, { 8.6, 1, 0.826, 0.993 }, { 10, 0, 0.802, 0.886 }, { 10, 0.5, 0.816, 0.938 },
+                               { 10, 1, 0.839, 0.994 }, { 12, 0, 0.816, 0.898 }, { 12, 0.5, 0.830, 0.948 }, { 12, 1, 0.853, 0.995 },
+                               { 14, 0, 0.826, 0.907 }, { 14, 0.5, 0.841, 0.954 }, { 14, 1, 0.863, 0.996 } })
         {
             const vv::RampBand b = vv::rampBand(e.lift * 1e-3, e.fat);
             const std::string which = std::to_string(e.lift) + " mm, " + std::to_string(e.fat) + ": " + std::to_string(b.least) + " to " + std::to_string(b.most);
