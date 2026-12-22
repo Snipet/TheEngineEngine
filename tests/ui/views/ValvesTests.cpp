@@ -13,6 +13,9 @@
 
 #include <funkgui/core/Theme.h>
 
+#include <algorithm>
+#include <cstring>
+
 namespace
 {
     using namespace tee::test::views;
@@ -796,6 +799,92 @@ namespace
                 say("valve.floating", 0.0);
                 picture(size == FrameSize::smallest ? "valves.neverfloat.small" : "valves.neverfloat.large", *rig.host);
             }
+        return 0;
+    }
+}
+
+namespace
+{
+    // The springs' panel by its letters: what a picture or a count of all of them would not hold (the reviewer's breaks).
+    VIEW_TEST(testValvesFloatWords, "valves.neverfloat.words")
+    {
+        constexpr double kRpm = vv::kPi / 30.0;
+        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+        const auto packed = [](funkgui::Col c) {
+            return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+        };
+        StageRig rig(tee::ui::makeValvesWorkspace, FrameSize::large, 1.0f);
+        const auto set = [&](const char* path, double v) {
+            CHECK_MSG(rig.demo.doc.find(path) >= 0, path);
+            rig.demo.doc.set(rig.demo.doc.find(path), v);
+            rig.host->tick(5);
+        };
+        const auto say = [&](const char* name, double v) {
+            rig.demo.engine.set(name, v);
+            rig.demo.ctx.live.reset();
+            rig.host->tick(5);
+        };
+        // the letters of the panel (the last of the stage's), by ink: how many, and each one's place
+        const auto letters = [&](funkgui::Col ink) {
+            const funkgui::Rect live = tee::ui::valvesPanels(*rig.ws).back();
+            std::vector<funkgui::Prim> out;
+            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                if (static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == packed(ink) && live.contains({ g.x0, g.y0 }))
+                    out.push_back(g);
+            return out;
+        };
+        const auto amber = [&] { return letters(p.warning).size(); };
+        const auto text = [&] { return funkgui::fingerprint(TEE_DRAW(*rig.host)).text; };
+        const auto count = [](const char* words) { return static_cast<std::size_t>(std::count_if(words, words + std::strlen(words), [](char c) { return c != ' '; })); };
+        const std::size_t outlined = count("OUTLINED: MAY REST");   // the panel's other words in the dim ink
+
+        // a real margin: amber from 500 rpm down, and not over it; a low float speed is a speed
+        say("engine.speed", 2000.0 * kRpm);
+        say("valve.floatSpeed", 2600.0 * kRpm);
+        CHECK_MSG(amber() == 0 && letters(p.dim).size() == outlined, "600 rpm from float: " + std::to_string(amber()) + " amber letters");
+        say("valve.floatSpeed", 2400.0 * kRpm);
+        CHECK_MSG(amber() == 3, "400 rpm from float: " + std::to_string(amber()) + " amber letters of its margin");
+        say("valve.floatSpeed", 1900.0 * kRpm);
+        CHECK_MSG(amber() == 4, "100 rpm past float: " + std::to_string(amber()) + " amber letters");
+
+        // never: each reason by its own words; one build, one field changed at a time
+        say("valve.floatSpeed", 0.0);
+        set("valve.springRate", 0.0);
+        const auto none = text();
+        CHECK_MSG(letters(p.dim).size() == outlined + count("SPRING RATE 0: NO FLOAT"), std::to_string(letters(p.dim).size()) + " letters");
+        set("valve.train", 4.0);
+        const auto air = text();
+        CHECK_MSG(air != none && letters(p.dim).size() == outlined + count("AIR SPRINGS: NO FLOAT"), std::to_string(letters(p.dim).size()) + " letters");
+        set("valve.train", 0.0);
+        CHECK(text() == none);
+        set("valve.springRate", 52500.0);   // a rate stated, and not run
+        set("valve.model", 0.0);
+        CHECK_MSG(text() != air && letters(p.dim).size() == outlined + count("THE CAM DIAL: NO FLOAT"), std::to_string(letters(p.dim).size()) + " letters");
+        set("valve.model", 1.0);
+        set("valve.springRate", 0.0);
+
+        // the reason stands on the value's line and clear of every other word, by whole letters: not over CYLINDERS
+        const std::vector<funkgui::Prim> why = letters(p.dim), value = letters(p.value), label = letters(p.label);
+        CHECK(!why.empty() && !value.empty() && !label.empty());
+        for (const funkgui::Prim& a : why)
+            for (const std::vector<funkgui::Prim>* others : { &value, &label })
+                for (const funkgui::Prim& b : *others)
+                    CHECK_MSG(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 + 0.5f || b.y1 <= a.y0 + 0.5f,
+                              "a letter at " + std::to_string(a.x0) + ", " + std::to_string(a.y0) + " over one at " + std::to_string(b.x0) + ", " + std::to_string(b.y0));
+        // "never" has no unit after it: nothing in the labels' ink on its line
+        for (const funkgui::Prim& b : label)
+            CHECK_MSG(b.y1 <= value.front().y0 + 1.0f || b.y0 >= value.front().y1 - 1.0f, "a unit after \"never\", at " + std::to_string(b.x0));
+
+        // with no telemetry of it, a spring rate of 0 is still said
+        LabRig silent(1100, 700, 1.0f, 4.6, labFields(), false);
+        silent.ctx.live.reset();
+        const auto words = [&](double rate) {
+            silent.doc.set(silent.doc.find("valve.springRate"), rate);
+            silent.host->tick(5);
+            return funkgui::fingerprint(TEE_DRAW(*silent.host)).text;
+        };
+        CHECK(!std::isfinite(silent.ctx.live.get(vv::kTelFloat)));
+        CHECK(words(0.0) != words(52500.0));
         return 0;
     }
 }

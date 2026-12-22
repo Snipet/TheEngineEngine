@@ -1597,7 +1597,9 @@ namespace tee::ui
             if (fieldValue(ctx_.doc, VF::train) >= 3.5)
                 return "AIR SPRINGS: NO FLOAT";
             const double rate = fieldValue(ctx_.doc, VF::springRate);
-            return std::isfinite(rate) && rate <= 0.0 ? "SPRING RATE 0: NO FLOAT" : "";
+            return dial() == Dial::reference                 ? "THE CAM DIAL: NO FLOAT"   // (the lab's springs are not run)
+                   : std::isfinite(rate) && rate <= 0.0 ? "SPRING RATE 0: NO FLOAT"
+                                                        : "";
         }
 
         // ---- live: float and deactivation --------------------------------------------------------------------------------
