@@ -140,6 +140,51 @@ namespace
         return 0;
     }
 
+    // Behind a machine's turbines the crossover is drawn after the main pipes, where the simulator puts it whatever
+    // exhaust.crossAt says (slots.fm build()): content/builds/boost/twin-turbo-v8. The same V8 unboosted keeps it at the head,
+    // as does one under the older boost model, whose turbo is no housing.
+    VIEW_TEST(testExhaustCrossoverTurbo, "exhaust.crossover.turbo")
+    {
+        const struct
+        {
+            const char* name;
+            double kind, model, field;
+            bool after;
+        } cases[] = {
+            { "twin-turbo-v8", 2, 1, 0, true },  { "unboosted", 0, 0, 0, false }, { "unboosted, the machine's model", 0, 1, 0, false },
+            { "the older boost model", 2, 0, 0, false }, { "unboosted, after the main pipes", 0, 0, 1, true },
+        };
+        for (const auto& c : cases)
+        {
+            tee::ui::DemoRig demo(4.6);
+            tee::ui::MemoryDoc doc{ customFields() };
+            set(doc, "engine.layout", 12);
+            set(doc, "boost.kind", c.kind);
+            set(doc, "boost.model", c.model);
+            set(doc, "exhaust.crossAt", c.field);
+            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
+            const std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeExhaustWorkspace(ctx);
+            funkgui::HeadlessHost host(*ws, 0, 1.0f);
+            host.resize(1128, 874);
+            ws->place({ 0.0f, 0.0f, 1128.0f, 874.0f });
+            host.tick(3);
+            // pressed on the stage between the lanes, and along the left lane: which comes first, it or the main pipe's end
+            float cross = -1.0f, mainEnd = -1.0f;
+            for (float x = 240.0f; x < 1100.0f; x += 4.0f)
+            {
+                host.click(x, 84.0f + 716.0f * 0.40f);
+                if (cross < 0.0f && demo.selection.path() == "exhaust.crossover")
+                    cross = x;
+                host.click(x, 84.0f + 716.0f * 0.25f);
+                if (demo.selection.path() == "exhaust.main[0]")
+                    mainEnd = x;
+            }
+            CHECK_MSG(cross > 0.0f && mainEnd > 0.0f, std::string(c.name) + ": no crossover or main pipe to press");
+            CHECK_MSG((cross > mainEnd) == c.after, std::string(c.name) + ": crossover at " + std::to_string(cross) + ", main pipe to " + std::to_string(mainEnd));
+        }
+        return 0;
+    }
+
     // On the stage: the V16's sixteenth primary is there to press, at the frame's smallest stage too.
     VIEW_TEST(testExhaustCustomStage, "exhaust.custom.stage")
     {

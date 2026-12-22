@@ -458,7 +458,9 @@ namespace tee::ui::exhaust
             b.sideOn = { true, true };
         if (b.cross != 0 && !b.sideOn[0])
             b.cross = 0;
-        b.crossAt = fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
+        // (behind a machine's turbines a crossover sits after the main pipes, whatever the field says: slots.fm build())
+        const bool machine = b.turbos != Turbos::none && fieldOr(doc, P::boostModel, -1, 0.0) > 0.5;
+        b.crossAt = machine || fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
 
         for (int s = 0; s < kSides; ++s)
         {
