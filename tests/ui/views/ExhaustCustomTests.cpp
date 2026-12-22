@@ -92,6 +92,33 @@ namespace
     const Custom kSix{ "six", 10, 6, 0, { 0 }, { 0, 0, 0, 0, 0, 0 }, { 0, 240, 120, 120, 240, 0 }, { 0, 0, 1, 0, 1, 1 } };
     const Custom kFour{ "four", 5, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 1, 0, 1 } };
 
+    // engines/bike-i4-600 (listed as a Crossplane I4, firing evenly), bike-twin-180 (listed as a Twin 270), bike-cruiser's
+    // 45-degree V-twin, and a V8 on the crossplane's list with a flat-plane crank and with its own
+    const Custom kI4600{ "bike-i4-600", 7, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 0, 1, 1 } };
+    const Custom kTwin180{ "bike-twin-180", 2, 2, 0, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
+    const Custom kVtwin{ "v-twin 45", 3, 2, 0, { -22.5, 22.5 }, { 0, 1 }, { 0, 0 }, { 0, 0 } };
+    const Custom kFlat8{ "flat-plane V8", 12, 8, 0, { -45, 45 }, { 0, 0, 0, 0, 1, 1, 1, 1 }, { 0, 180, 180, 0, 0, 180, 180, 0 }, { 0, 0, 1, 1, 0, 0, 1, 1 } };
+    const Custom kCross8{ "crossplane V8", 12, 8, 0, { -45, 45 }, { 0, 1, 0, 1, 0, 1, 0, 1 }, { 0, 0, 270, 270, 90, 90, 180, 180 }, { 0, 1, 1, 0, 1, 1, 0, 0 } };
+
+    // Its title names the engine that fires, not the one the dial lists.
+    VIEW_TEST(testExhaustTitle, "exhaust.custom.title")
+    {
+        const struct
+        {
+            const Custom& engine;
+            const char* name;
+        } cases[] = { { kI4600, "Inline 4" }, { kTwin180, "2 cylinders" }, { kVtwin, "V-twin 45" }, { kFlat8, "8 cylinders" },
+                      { kCross8, "V8 crossplane" }, { kTriple, "Inline 3" }, { kSix, "Inline 6" }, { kVr6, "6 cylinders" }, { kV16, "16 cylinders" } };
+        for (const auto& c : cases)
+        {
+            tee::ui::MemoryDoc doc{ customFields() };
+            load(doc, c.engine);
+            const std::string says = ex::resolveExhaust(doc).sentence();
+            CHECK_MSG(says.rfind(std::string(c.name) + ", ", 0) == 0, std::string(c.engine.name) + ": " + says);
+        }
+        return 0;
+    }
+
     VIEW_TEST(testExhaustCustom, "exhaust.custom")
     {
         const struct
@@ -103,7 +130,7 @@ namespace
         } cases[] = {
             { kV16, "0000000011111111", 2, "16 cylinders, 16 into 2" },
             { kRotary3, "000", 1, "3 rotors, 3 into 1" },
-            { kTriple, "000", 1, "3 cylinders, 3 into 1" },
+            { kTriple, "000", 1, "Inline 3, 3 into 1" },
             { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
             { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
             { kFour, "0000", 1, "Inline 4, 4 into 1" },

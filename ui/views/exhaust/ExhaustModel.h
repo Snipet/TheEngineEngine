@@ -111,7 +111,7 @@ namespace tee::ui::exhaust
     struct ExhaustBuild
     {
         int layout = 12;                    // sim/core/layouts.fm's index
-        std::string name;                   // a custom engine's that the layout's name does not fit ("16 cylinders"); "": the layout's
+        std::string name;                   // a custom engine's, by how it fires ("Inline 4", "16 cylinders"); "": the layout's
         int ports = 8;
         std::array<int, kPorts> bank{};     // each port's bank, 0 or 1
         std::array<float, kPorts> fire{};   // where each port's cylinder fires, degrees after the first's (layouts.fm)
