@@ -65,3 +65,21 @@ So on the six the card's "at … rpm" moves by as much as the validation row doe
 **What the card should say:** the span from (b)(1), "at 6600–7850 rpm", when it is wider than one grid step. When it is not, the single speed, "at 7850 rpm". The peak's value stays as it is: within the span, all values are the peak to within its own error.
 
 The card is U1's to word, and peakPlace is mine. It goes in the same host window.
+
+## Ruled (the lead, 00:25): peakPlace, filed as a patch (22 Dec, 00:44 UTC)
+
+**docs/handoffs/patches/c-peak-place.patch**, sha256 `4a216b7b65342c48f4dcc7588d37616f0689cdb0fd9592ff9e0063608038acd4`. One commit on c-endgesture-reserve, the fourth of the host window's. It needs [soak] (host). Areas: host (Predict.h, Predict.cpp), tests/host (PredictTest.cpp).
+
+- `PeakPlace peakPlace(const PredictCurve&, PeakOf, double share = kPeakShare)`, and the same on plain speed and value lists. It returns:
+  - `found` and `value`;
+  - `speed`, the highest point's, which is today's single speed;
+  - `from` and `to`, the contiguous points around it within `share` of its value;
+  - `centre` and `points`;
+  - `openBelow` and `openAbove`, set when the span reaches the curve's first or last point read.
+- `kPeakShare` is 0.02.
+- No number the predictor measures changes, and no reader is changed yet.
+- **Cases:** a flat top, a peaked curve, a plateau cut by the curve's end (with the limiter's point and an invalid one not read), and no point.
+- **Broken by hand:** ignoring the share fails PredictTest.cpp:79–:82, :108–:110, :120 and :122; never open above fails :110 and :122; reading the limiter's point fails :110.
+- **Measured:** the whole default tier on the four commits: "100% tests passed, 0 tests failed out of 752", 14m49s. Lint ok, build clean.
+- **P has the shape.** P's validation rule: the span reaches the band, and its centre lies within the band widened by half its width on each side.
+- **The drift test** waits for the measure on the 17 NA archetypes, as a document, after the host window's patches are filed.
