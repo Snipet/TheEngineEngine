@@ -1,0 +1,786 @@
+From 3488ab00c4274b0327375960b642c1f6067dda00 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:43:53 +0000
+Subject: [PATCH] engine: a custom engine's geometry and a listed engine's size
+ changed in the running engine, not remade (card N1)
+
+V's drags (docs/handoffs/v-drag-defects.md): each write of a custom
+engine's bore, stroke, rod, masses or flywheel asked a remake at once
+(engine.fm's geoSig), and configure() set every cylinder up again mid-
+cycle and cleared the pipes: 60 writes a second stalled the engine, one
+bore write dropped the roadster's idle from 860 to 405 rpm.
+
+Now (docs/handoffs/n1-geometry-in-place.md):
+- the swept volume (a custom engine's bore and stroke, or a listed
+  engine's size dial) and the rod glide at the dials' rate and land on
+  their targets exactly; the cylinders take them as compression
+  (Cylinder::setup, the gas kept); the masses and flywheel as written,
+  the crank keeping its speed (the bench's load term set before the
+  inertia is taken);
+- the sizes that follow the swept volume (pipes, runners, throttle,
+  plenum, gearing, flywheel base, boost machine) once the shape rests
+  and has landed, or 0.5 s after it first moved;
+- a layout (counts, banks, pins, firing) remade 0.15 s after its last
+  change or 0.5 s after its first: never a remake a write;
+- a custom rotary's port edges taken rotor by rotor while its ports are
+  shut; a two-stroke's ports in place and its pipe rebuilt alone, its
+  cylinders and crankcase running on.
+
+A change, landed, leaves the engine a fresh start of that build gives,
+to the bit (GeometryInPlaceTest: 42 fields; the dial; the two-stroke's
+tables and sections). [.simhash] over the 306: 0 moved. EngineTest's
+custom-against-table case names the new signatures beside geoSig.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          | 393 ++++++++++++++++++++++++-
+ tests/sim/core/EngineTest.cpp          |   4 +
+ tests/sim/core/GeometryInPlaceTest.cpp | 239 +++++++++++++++
+ 3 files changed, 634 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/core/GeometryInPlaceTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 80da332e..519c71b3 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -222,6 +222,35 @@ module Engine
+     float ripTh;        // the crank angle the cycle's spread was started at
+     float geoSig;       // a custom engine's geometry as read (geometry()), and as configured: a change is made under the fade
+     float geoUsed;
++    // (card N1, a custom four-stroke's geometry in place, docs/handoffs/n1-geometry-in-place.md: its layout's part of
++    // geometry() is remade, after a rest; its shape (bore, stroke, rod) and its masses follow in the running engine)
++    int nMade;          // configure()s since the program started (the remakes a stream of writes costs, for the tests)
++    float laySig;       // the layout's part (counts, banks, pins, firing) as read, as configured, as last seen moving
++    float layUsed;
++    float laySeen;
++    float layRest;      // s since it last moved; s since it first differed from the configured one
++    float layWait;
++    float shapeSig;     // the shape's and the masses' part as read, and as the sizes that follow it were made
++    float shapeUsed;
++    float shapeSeen;
++    float shapeRest;
++    float shapeWait;
++    float massSig;      // the masses', the flywheel's and the places' part as read, and as the mechanics were set
++    float massUsed;
++    float smSwept;      // m^3 a cylinder: the bore and the stroke's, smoothed at the dials' rate, and as last set
++    float lastSwept;
++    float smRod;        // m: the rod's, smoothed, and as the cylinders were last set
++    float tsLaySig;     // a two-stroke's fields in three parts (its cylinders and firing; its ports; its pipe): as read and
++    float tsLayUsed;    // as made, each with the time since it last moved and since it first differed (as the layout's)
++    float tsPortSig;
++    float tsPortUsed;
++    float tsPipeSig;
++    float tsPipeUsed;
++    float tsSeen[3];
++    float tsRest[3];
++    float tsWait[3];
++    float pipeD0;       // the layout's pipes before the size scales them (configure), to scale them again in place
++    float tailD0;
+     float hostRateSeen; // the host's rate, as init was given it
+     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
+     float clickAmpC;
+@@ -419,6 +448,7 @@ module Engine
+ 
+     void configure()
+     {
++        nMade += 1;
+         airToParts();
+         applyModels();
+         lay.load(set.layout);
+@@ -426,6 +456,18 @@ module Engine
+         layoutRefused = 0;
+         geoUsed = geometry();
+         geoSig = geoUsed;
++        laySig = layoutGeometry();
++        layUsed = laySig;
++        laySeen = laySig;
++        layRest = 0.0f;
++        layWait = 0.0f;
++        shapeSig = shapeGeometry();
++        shapeUsed = shapeSig;
++        shapeSeen = shapeSig;
++        shapeRest = 0.0f;
++        shapeWait = 0.0f;
++        massSig = massGeometry();
++        massUsed = massSig;
+         if (customUse != 0)
+             customLayout();
+         lastLayout = set.layout;
+@@ -460,8 +502,12 @@ module Engine
+         // of its size over the layout's (its flow's area: a 6.7 L six's 86 mm, a 15 L truck's 124, as theirs are some
+         // 100 and 127; through the layout's 60 mm its gas ran at near half the speed of sound, a hiss)
+         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
++        pipeD0 = lay.pipeD;
++        tailD0 = lay.tailD;
+         lay.pipeD *= kPipe;
+         lay.tailD *= kPipe;
++        smSwept = swept;
++        lastSwept = swept;
+         smCR = fminf(fmaxf(set.comp, 6.0f), 25.0f);
+         lastCR = smCR;
+         // the torque the car's gears are chosen for: the full load's, for this engine (peakTorque's, at its new size; a
+@@ -479,6 +525,7 @@ module Engine
+         rodRatio = 3.3f;
+         if (customUse != 0 && lay.rotary == 0 && spec.engine.rodLength > 0.0f)
+             rodRatio = fminf(fmaxf(spec.engine.rodLength / (0.5f * strokeUse), 2.2f), 6.0f);
++        smRod = spec.engine.rodLength;
+         // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
+         ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
+         ecu.redRpm = ecu.redlineFor(redBase + set.redline);
+@@ -580,6 +627,20 @@ module Engine
+             scope.inletOpen[d] = 0.0f;
+         }
+         tsSig = two.signature(&spec.engine);
++        tsLaySig = tsLayoutOf(&spec.engine);
++        tsLayUsed = tsLaySig;
++        tsPortSig = tsPortsOf(&spec.engine);
++        tsPortUsed = tsPortSig;
++        tsPipeSig = tsPipeOf(&spec.engine);
++        tsPipeUsed = tsPipeSig;
++        for (int k = 0; k < 3; ++k)
++        {
++            tsRest[k] = 0.0f;
++            tsWait[k] = 0.0f;
++        }
++        tsSeen[0] = tsLaySig;
++        tsSeen[1] = tsPortSig;
++        tsSeen[2] = tsPipeSig;
+         if (cycleUse != 0)
+         {
+             two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, spec.env.pressure, heat.tAmb);
+@@ -592,6 +653,279 @@ module Engine
+         }
+     }
+ 
++    // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
++
++    // Whether a custom engine's layout wants a remake now (every 16 samples). Its layout's part of geometry() (counts,
++    // banks, pins, firing; and, on an engine that cannot take its shape in place, the shape's too) is remade once it has
++    // stood still 0.15 s, as the size dial is, or 0.5 s after it first moved, whichever comes first: a stream of writes
++    // never leaves the sound more than half a second behind, nor remakes more than twice a second. (A remake a sample,
++    // as each write asked before, set every cylinder up again mid-cycle and cleared the pipes: V's drags stalled it)
++    bool layoutDue(float d16)
++    {
++        shapeSig = shapeGeometry();
++        if (laySig != laySeen)
++        {
++            laySeen = laySig;
++            layRest = 0.0f;
++        }
++        else
++            layRest += d16;
++        if (shapeSig != shapeSeen)
++        {
++            shapeSeen = shapeSig;
++            shapeRest = 0.0f;
++        }
++        else
++            shapeRest += d16;
++        const bool want = laySig != layUsed || (!shapeInPlaceOk() && shapeSig != shapeUsed);
++        layWait = want ? layWait + d16 : 0.0f;
++        return want && ((layRest > 0.15f && (shapeInPlaceOk() || shapeRest > 0.15f)) || layWait > 0.5f);
++    }
++
++    // One step of a shape's glide toward its target at the dials' rate, landing on it exactly: once within 1e-4 of it, or
++    // when the step no longer moves it (a float's glide stalls short, its step under half the last digit)
++    float glide(float x, float t)
++    {
++        const float nx = x + (t - x) * kDial;
++        return nx == x || fabsf(t - nx) <= 1.0e-4f * fabsf(t) ? t : nx;
++    }
++
++    // The swept volume a custom engine's bore and stroke give (configure's, clamped as there)
++    float sweptOf()
++    {
++        if (customUse != 0 && lay.rotary == 0 && spec.engine.bore > 0.0f && spec.engine.stroke > 0.0f)
++            return fminf(fmaxf(0.78539816f * spec.engine.bore * spec.engine.bore * spec.engine.stroke, 3.0e-5f), 5.0e-3f);
++        const float litres = fminf(fmaxf(set.size, 0.05f), 30.0f);
++        return fminf(fmaxf(litres * 0.001f / (lay.rotary != 0 ? 2.0f : (float)lay.n), 3.0e-5f), 5.0e-3f);
++    }
++
++    // Every 16 samples, a custom four-stroke's shape follows its fields in the running engine. The swept volume (the bore
++    // and the stroke's) and the rod glide at the dials' rate and land on their targets exactly; the cylinders take them
++    // as they take compression (Cylinder::setup: the gas in them, its mass and energy, kept; the volume's jump taken as
++    // the piston's), the valves and the bore with them. The masses, the flywheel and the places as written, the crank
++    // keeping its speed. The sizes that follow the swept volume (the pipes, the throttle, the plenum, the gearing, the
++    // flywheel's base, the boost machine) once the shape has stood still 0.15 s, or 0.5 s after it first moved
++    void shapeInPlace(float d16)
++    {
++        const EngineSpec* s = &spec.engine;
++        int moved = 0;
++        {
++            const float t = sweptOf();
++            smSwept = glide(smSwept, t);
++            if (smSwept != lastSwept && (fabsf(smSwept - lastSwept) > 2.0e-4f * lastSwept || smSwept == t))
++                moved = 1;
++        }
++        // (the bore over the stroke, smoothed above as the dial's: landed exactly here, so a resting engine's bore is the
++        // fresh start's to the bit)
++        const float bs = bsOf();
++        if (smBs != bs && glide(smBs, bs) == bs)
++        {
++            smBs = bs;
++            moved = 1;
++        }
++        if (s->rodLength > 0.0f)
++        {
++            smRod = glide(smRod, s->rodLength);
++        }
++        if (moved != 0)
++        {
++            vTotal = smSwept * (float)lay.n;
++            boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
++            lastSwept = smSwept;
++            boreStroke();
++        }
++        const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
++        if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
++        {
++            rodRatio = rr;
++            for (int c = 0; c < lay.n; ++c)
++                cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
++            valves();
++            massesInPlace();
++        }
++        else if (massSig != massUsed)
++            massesInPlace();
++        shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
++        // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
++        // shape first moved, again then until it lands)
++        const int landed = smSwept == sweptOf() && smBs == bs && (customUse == 0 || s->rodLength <= 0.0f || smRod == s->rodLength)
++                           ? 1 : 0;
++        if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
++            sizesInPlace(landed);
++    }
++
++    // The mechanics' masses as the Spec and the shape now give them (mechanicsSetup's, without its resets), the crank's
++    // inertia at its angle taken at once from them so that its speed carries over (MovingMasses::advance keeps the
++    // kinetic energy: a flywheel grown by two thirds would otherwise slow it by a fifth in one sample)
++    void massesInPlace()
++    {
++        const float rodLen = rodRatio * 0.5f * strokeUse;
++        jFly = customUse != 0 && spec.engine.flywheelInertia > 0.0f ? spec.engine.flywheelInertia
++                                                                    : mech.jBase * expf(1.6094379f * (set.inertia - 0.5f));
++        if (customUse == 0 || layoutRefused != 0 || (cycleUse != 0 && geo.n != lay.n))
++            geo.fromTable(lay.n, lay.cyc, lay.rotary, &lay.fire[0]);
++        else
++            geo.derive(&spec.engine);
++        mm.setup(&spec.engine, &geo, bore, strokeUse, rodLen, smCR, jFly);
++        shake.setup(&spec.engine, &geo, mm.mRec, mm.sc.r, mm.sc.lam);
++        fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
++        wall.setup(bore, cyl[0].vd);
++        dyno.j = customUse != 0 ? mm.jMean : jFly;
++        // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
++        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
++        // root each time this runs)
++        if (customUse != 0)
++            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
++        const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
++        mm.torque(sinf(th), cosf(th), crank.omega);
++        massUsed = massSig;
++    }
++
++    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
++    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
++    void sizesInPlace(int landed)
++    {
++        const float swept = sweptOf();
++        const float scale = swept / lay.swept;
++        const float vT = swept * (float)lay.n;
++        const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
++        lay.pipeD = pipeD0 * kPipe;
++        lay.tailD = tailD0 * kPipe;
++        {
++            const float bg = aspUse == 0 ? 0.0f : (aspUse == 4 ? 0.25f + 0.75f * set.turbo : 0.35f + 1.05f * set.turbo);
++            gearTq = (fuelUse != 0 ? 0.5f : 1.0f) * 1.6f * 0.6f * 1.0e6f * vT * 0.0795775f * (1.0f + 0.8f * bg);
++        }
++        ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
++        ecu.redRpm = ecu.redlineFor(redBase + set.redline);
++        intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
++        intk.aBypass = 0.045f * intk.aThrottle;
++        intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
++        intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
++        clatSize = expf(0.33333333f * logf(swept / 0.0005f));
++        mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
++        ex.setClatter(fuelUse, swept);
++        showRed = ecu.redRpm;
++        pipes();
++        work.setup(lay.n, swept, lay.cyc);
++        massesInPlace();
++        boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
++        boost.peakSpeed(&spec.ecu, spec.engine.compression);
++        boost.applyMachine(&spec.boost, vT, ecu.redRef, spec.env.pressure, heat.tAmb);
++        ecu.overBoostRef = boost.overBoostLevel();
++        shapeWait = 0.0f;
++        if (landed != 0)
++        {
++            shapeUsed = shapeSig;
++            lastSize = set.size;
++            sizeSeen = set.size;
++            if (laySig == layUsed)
++                geoUsed = geoSig;
++        }
++    }
++
++    // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
++    // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
++    // own waves started at rest: the cylinders and the crankcase run on)
++    float tsLayoutOf(const EngineSpec* s)
++    {
++        return (float)s->tsCylinders * 1.1f + (float)s->tsFiring * 2.3f;
++    }
++
++    float tsPortsOf(const EngineSpec* s)
++    {
++        return s->tsExhaustDur * 0.013f + s->tsExhaustWidth * 3.1f + s->tsExhaustRadius * 4.7f + s->tsTransferDur * 0.017f
++               + s->tsTransferWidth * 2.9f + s->tsTransferRadius * 5.3f + s->tsPortCd * 6.1f + s->tsCrankcaseRatio * 7.3f
++               + (float)s->tsInletKind * 8.9f + s->tsInletArea * 977.0f + s->tsDiscOpen * 0.019f + s->tsDiscDur * 0.023f
++               + s->tsPistonDur * 0.029f;
++    }
++
++    float tsPipeOf(const EngineSpec* s)
++    {
++        return two.signature(s) - tsLayoutOf(s) - tsPortsOf(s);
++    }
++
++    // Each part's rest (0.15 s after its last change) or cap (0.5 s after its first unmade one): k 0, 1, 2
++    int tsDue(int k, float sig, float used, float d16)
++    {
++        if (sig != tsSeen[k])
++        {
++            tsSeen[k] = sig;
++            tsRest[k] = 0.0f;
++        }
++        else
++            tsRest[k] += d16;
++        tsWait[k] = sig != used ? tsWait[k] + d16 : 0.0f;
++        return sig != used && (tsRest[k] > 0.15f || tsWait[k] > 0.5f) ? 1 : 0;
++    }
++
++    // Every 16 samples on a two-stroke: its cylinders or firing remade, after a rest; its ports and its pipe in place
++    // (before, any of its fields remade the whole engine at once, under the fade: V's drag of a port took the sound down
++    // some 20 dB for as long as it moved)
++    void twoStrokeInPlace(float d16)
++    {
++        const EngineSpec* s = &spec.engine;
++        tsLaySig = tsLayoutOf(s);
++        tsPortSig = tsPortsOf(s);
++        tsPipeSig = tsPipeOf(s);
++        if (tsDue(0, tsLaySig, tsLayUsed, d16) != 0)
++            cutWant |= 1;
++        if (tsDue(1, tsPortSig, tsPortUsed, d16) != 0)
++        {
++            for (int c = 0; c < two.n; ++c)
++            {
++                two.cy[c].setup(s, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR);
++                two.cy[c].exhaustEdge(two.exDur);
++            }
++            two.vd = two.cy[0].sc.vd;
++            tsPortUsed = tsPortSig;
++        }
++        if (tsDue(2, tsPipeSig, tsPipeUsed, d16) != 0)
++        {
++            for (int c = 0; c < two.n; ++c)
++                two.ch[c].build(s, two.cSet);
++            tsPipeUsed = tsPipeSig;
++        }
++        if (tsLaySig == tsLayUsed && tsPortSig == tsPortUsed && tsPipeSig == tsPipeUsed)
++            tsSig = two.signature(s);
++    }
++
++    // A custom rotary's port edges, as customPorts() sets them, taken rotor by rotor while its ports are shut by both the
++    // edges it has and the new ones (between its intake's closing and its exhaust's opening): an edge moved past the
++    // rotor's own angle would skip an event or count one twice
++    void rotaryPortsInPlace()
++    {
++        const EngineSpec* s = &spec.engine;
++        for (int k = 0; k < lay.n; ++k)
++        {
++            Cylinder* cy = &cyl[k];
++            const float evo = s->portExDur > 0.0f ? s->portExOpen : cy->evo;
++            const float edur = s->portExDur > 0.0f ? s->portExDur : cy->edur;
++            const float ivo = s->portInDur > 0.0f ? s->portInOpen : cy->ivo;
++            const float idur = s->portInDur > 0.0f ? s->portInDur : cy->idur;
++            if (evo == cy->evo && edur == cy->edur && ivo == cy->ivo && idur == cy->idur)
++                continue;
++            if (portsShut(cy->ang, cy->ivo, cy->idur, cy->evo, cy->cyc) && portsShut(cy->ang, ivo, idur, evo, cy->cyc))
++            {
++                cy->evo = evo;
++                cy->edur = edur;
++                cy->ivo = ivo;
++                cy->idur = idur;
++            }
++        }
++    }
++
++    // Whether an angle lies where both ports are shut: after the intake's closing and before the exhaust's opening
++    bool portsShut(float a, float ivo, float idur, float evo, float cyc)
++    {
++        float ivc = ivo + idur;
++        ivc -= cyc * floorf(ivc / cyc);
++        float span = evo - ivc;
++        span -= cyc * floorf(span / cyc);
++        float d = a - ivc;
++        d -= cyc * floorf(d / cyc);
++        return d > 1.0f && d < span - 1.0f;
++    }
++
+     // ---- card D: the mechanics (docs/models/mechanics.md) ----
+ 
+     // The friction by part (Chen and Flynn's, core/friction.fm) for a custom engine and whenever card H's combustion
+@@ -649,6 +983,50 @@ module Engine
+         return g;
+     }
+ 
++    // geometry()'s parts (card N1): the layout's (remade), the shape's and masses' (in place), the masses' alone. Each 0
++    // while custom is off
++    float layoutGeometry()
++    {
++        const EngineSpec* s = &spec.engine;
++        if (!s->custom)
++            return 0.0f;
++        float g = 1.0f + 3.0f * (float)s->cylinders + 5.0f * (float)s->rotors;
++        for (int b = 0; b < ENGINE_MAX_BANKS; ++b)
++            g += (0.37f + 0.11f * (float)b) * s->bankAngle[b];
++        for (int c = 0; c < MAX_CYL; ++c)
++        {
++            const float k = 1.0f + 0.173f * (float)c;
++            g += k * (0.31f * (float)s->bank[c] + 0.0137f * s->pin[c] + 0.59f * (float)s->fireRev[c]);
++        }
++        return g;
++    }
++
++    float massGeometry()
++    {
++        const EngineSpec* s = &spec.engine;
++        if (!s->custom)
++            return 0.0f;
++        float g = 17.0f * s->pistonMass + 19.0f * s->rodMass + 23.0f * s->rodRecip + 29.0f * s->flywheelInertia;
++        for (int c = 0; c < MAX_CYL; ++c)
++            g += (1.0f + 0.173f * (float)c) * 0.83f * s->place[c];
++        return g;
++    }
++
++    float shapeGeometry()
++    {
++        const EngineSpec* s = &spec.engine;
++        if (!s->custom)
++            return set.size;
++        return set.size + massGeometry() + 7.0f * s->bore + 11.0f * s->stroke + 13.0f * s->rodLength;
++    }
++
++    // Whether this engine takes its shape in place: a four-stroke piston engine, custom or from the layout list (its size
++    // dial). A rotary's ports and size and a two-stroke's sections are remade, after a rest, as a layout is
++    bool shapeInPlaceOk()
++    {
++        return lay.rotary == 0 && cycleUse == 0;
++    }
++
+     // A custom engine's layout from its geometry (spec.engine's banks, pins, revolutions, places; or its rotors), over
+     // the layout dial's (whose pipes, idle and sizes it keeps). Engine's cylinders sit at crank.theta + fire[c] in their
+     // cycles, so a larger fire fires sooner: fire is the cycle less the derived angle, and the cylinders fire in the
+@@ -964,7 +1342,7 @@ module Engine
+         }
+         else
+             sizeRest += d16;
+-        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || (fabsf(set.size - lastSize) > 0.001f && sizeRest > 0.15f)
++        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || layoutDue(d16) || (!shapeInPlaceOk() && fabsf(set.size - lastSize) > 0.001f && sizeRest > 0.15f)
+             || (ecu.state == 0 && fabsf(set.ambF - heat.ambSeen) > 0.25f))
+             cutWant |= 1;
+         // the dials that shape the pipes and the cams, smoothed
+@@ -991,12 +1369,20 @@ module Engine
+             boreStroke();
+             valves();
+         }
++        // (card N1: a custom four-stroke's shape and masses in the running engine)
++        if (shapeInPlaceOk())
++            shapeInPlace(d16);
+         // (card T: the two-stroke's power valve, pipes' gas and flows' losses; its fields made under the fade, as the
+         // layout is)
+         if (cycleUse != 0)
+             two.control16(&spec.engine, crank.omega, d16, heat.tSurf, heat.tAmb);
+-        if ((spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0) != cycleUse || (cycleUse != 0 && two.signature(&spec.engine) != tsSig))
++        if ((spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0) != cycleUse)
+             cutWant |= 1;
++        else if (cycleUse != 0)
++            twoStrokeInPlace(d16);
++        // (card N1: a custom rotary's port edges, rotor by rotor, while its ports are shut)
++        if (customUse != 0 && lay.rotary != 0)
++            rotaryPortsInPlace();
+         float ped = ecu.driver(d16, set.drive, set.bend, set.bendRange, set.keys, lay.rotary, lay.n);
+         car.traction(spec.ecu.model != 0 && spec.ecu.traction.on, spec.ecu.traction.slip, spec.ecu.model != 0 && spec.ecu.launch.on, spec.ecu.launch.speed);   // (card I: a launch)
+         if (set.drive != 0)
+@@ -1724,6 +2110,9 @@ module Engine
+         if (moved(0, spec.engine.rev))
+         {
+             geoSig = geometry();
++            laySig = layoutGeometry();
++            shapeSig = shapeGeometry();
++            massSig = massGeometry();
+             s->layout = spec.engine.layout;
+             s->size = spec.engine.displacement * 1000.0f;                  // m^3 to litres
+             s->bs = spec.engine.boreStroke;
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 8e53f4e0..4093dc83 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -696,6 +696,10 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+         if (p.find(".rev") != std::string::npos || p.find("revSeen") != std::string::npos || p.find("modelRev") != std::string::npos)
+             return "the Spec's revision counts";
+         if (p == "customUse" || p == "geoSig" || p == "geoUsed") return "the custom geometry's switch and signature";
++        // (card N1, geometry in place: geometry()'s parts as signatures, 0 or the size alone with custom off)
++        if (p == "laySig" || p == "layUsed" || p == "laySeen" || p == "shapeSig" || p == "shapeUsed" || p == "shapeSeen"
++            || p == "massSig" || p == "massUsed")
++            return "the custom geometry's signatures by part (its layout's, its shape's, its masses')";
+         if (p == "mm.j0") return "custom's carries the bench's load (1 + 5 load); the table's carries it elsewhere";
+         if (p == "dyno.j") return "custom's dyno takes the mean inertia with the rods; the table's the flywheel's";
+         if (p.rfind("ex.st", 0) == 0 || p.rfind("ecu.sensor.line[", 0) == 0 || p.rfind("ecu.watch.", 0) == 0 || p == "listen.peakOut")
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+new file mode 100644
+index 00000000..187aac66
+--- /dev/null
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -0,0 +1,239 @@
++// tests/sim/core/GeometryInPlaceTest.cpp: a custom engine's geometry changed in the running engine (card N1, 22 Dec;
++// docs/handoffs/n1-geometry-in-place.md; session V's drags, docs/handoffs/v-drag-defects.md). Before it, each write of a
++// custom engine's bore, stroke, rod, masses or flywheel remade the engine under the fade at once (engine.fm's geoSig):
++// every cylinder set up again mid-cycle and the pipes cleared, so 60 writes a second stalled it and one write dropped the
++// roadster's idle from 860 to 405 rpm. Now the shape glides at the dials' rate in the running engine, and the sizes that
++// follow it are made once it rests.
++//
++// The remake's guarantee is kept and checked here: a change, once landed, leaves exactly the engine a fresh start of that
++// build gives, field for field, to the bit.
++#include "Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <map>
++#include <string>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++const char* kRoadster = "archetypes/twin-cam-roadster-18";
++
++// What configure() makes from the shape, as fields: the cylinders, the bore and the stroke, the valves, the masses, the
++// sizes that follow the swept volume, the pipes
++const std::vector<std::string> kMade = {
++    "vTotal",          "boreSq",          "bore",           "strokeUse",      "smBs",           "rodRatio",
++    "redBase",         "idleBase",        "jFly",           "gearTq",         "clatSize",       "mech.jBase",
++    "ecu.redRpm",      "intk.aThrottle",  "intk.aBypass",   "intk.vPlenum",   "lay.pipeD",      "lay.tailD",
++    "exh.boreNow",     "exh.prim[0].area", "exh.prim[0].diam", "exh.pipe[0].area", "intk.run[0].area", "intk.run[0].z",
++    "mm.mRec",         "mm.mRot",         "mm.jMean",       "mm.sc.r",        "mm.sc.lam",      "dyno.j",
++    "cyl[0].vd",       "cyl[0].vc",       "cyl[0].rr",      "cyl[0].aE",      "cyl[0].aI",      "cyl[0].ivo",
++    "cyl[0].idur",     "cyl[0].evo",      "cyl[0].edur",    "cyl[3].vd",      "cyl[3].vc",      "cyl[3].rr"};
++
++std::map<std::string, double> made(Bench& b)
++{
++    std::map<std::string, double> m;
++    for (const std::string& f : kMade)
++        m[f] = b.field(f);
++    return m;
++}
++
++// The engine changed while running (one write, idling), against a fresh start of the changed build, both played the same
++void landsOnFreshStart(const std::string& field, double value, const char* build = kRoadster)
++{
++    std::map<std::string, double> changed;
++    {
++        Bench a(build, true);
++        a.start(1.5);
++        std::string error;
++        REQUIRE(a.player().setSpec(field, value, error));
++        a.play(2.5);     // (the glide lands in some 0.9 s; the sizes follow at rest)
++        INFO(field << " = " << value << ": still running");
++        REQUIRE(a.tel("engine.speed") > 30.0);
++        changed = made(a);
++    }
++    Bench b(build, {{field, value}}, true);
++    b.start(1.5);
++    b.play(2.5);
++    const std::map<std::string, double> fresh = made(b);
++    int differ = 0;
++    for (const std::string& f : kMade)
++    {
++        INFO(field << " = " << value << ": " << f << " in place " << changed[f] << ", fresh " << fresh.at(f));
++        CHECK(changed[f] == fresh.at(f));
++        differ += changed[f] == fresh.at(f) ? 0 : 1;
++    }
++    CHECK(differ == 0);
++}
++}
++
++TEST_CASE("geometry in place: a changed bore lands on the fresh start's engine to the bit", "[core][geometry]")
++{
++    landsOnFreshStart("engine.bore", 0.086);
++}
++
++// A listed engine is sized by its displacement dial: dragging its size (the stage's bore on such an engine) takes the
++// same path, its swept volume gliding and the sizes made at rest (the lead's point of 10:19; before, a remake 0.15 s
++// after each rest of the dial)
++TEST_CASE("geometry in place: a listed engine's displacement lands on the fresh start's engine to the bit", "[core][geometry]")
++{
++    landsOnFreshStart("engine.displacement", 0.0018, "combo/small-four");
++}
++
++// (the rest of the shape and the masses: some 40 s of engine time, so nightly)
++TEST_CASE("geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit", "[core][geometry][nightly]")
++{
++    landsOnFreshStart("engine.stroke", 0.090);
++    landsOnFreshStart("engine.rodLength", 0.145);
++}
++
++TEST_CASE("geometry in place: changed masses and flywheel land on the fresh start's engine to the bit", "[core][geometry][nightly]")
++{
++    landsOnFreshStart("engine.pistonMass", 0.45);
++    landsOnFreshStart("engine.flywheelInertia", 0.20);
++}
++
++// V's drag at idle, the one that stalled the roadster in the application: ROD LENGTH 133 to 170 mm in 0.5 s, 60 writes a
++// second (before: 891 rpm to 191 at release, state 0 two seconds later). The lowest speed is held within 5 % of the idle
++// before, as stated before the run (the page's table, (4)); the same drive with nothing changed reads 2.4 %
++TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "[core][geometry]")
++{
++    Bench b(kRoadster, true);
++    b.start(1.5);
++    b.play(2.0);
++    double before = 0.0;
++    int n = 0;
++    b.play(1.0, [&] {
++        before += b.tel("engine.speed") * 30.0 / 3.14159265358979;
++        n += 1;
++    });
++    before /= n;
++    double lowest = 1.0e9;
++    double stateMin = 9.0;
++    std::string error;
++    for (int i = 1; i <= 30; ++i)
++    {
++        REQUIRE(b.player().setSpec("engine.rodLength", 0.133 + (0.170 - 0.133) * i / 30.0, error));
++        b.play(1.0 / 60.0, [&] {
++            lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
++            stateMin = std::fmin(stateMin, b.tel("engine.state"));
++        });
++    }
++    b.play(3.0, [&] {
++        lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
++        stateMin = std::fmin(stateMin, b.tel("engine.state"));
++    });
++    INFO("idle before " << before << " rpm, lowest " << lowest << ", state " << stateMin);
++    CHECK(stateMin == 2.0);
++    CHECK(lowest > 0.95 * before);
++}
++
++// A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
++// or 0.5 s after the first unremade one while a stream goes on (the lead's point of 10:19: an assistant writes quickly).
++// Predicted before the run: a stream of 20 writes a second for 2 s remakes at most once a 0.5 s (four) and once at its
++// end, and never stalls. (Before, each write asked a remake at once: at 20 a second the engine stalled)
++TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a second and never stalls", "[core][geometry]")
++{
++    Bench b(kRoadster, true);
++    b.start(1.5);
++    b.play(1.0);
++    const int pin = b.player().specIndex("engine.pin");
++    REQUIRE(pin >= 0);
++    const double made0 = b.field("nMade");
++    double lowest = 1.0e9;
++    double stateMin = 9.0;
++    const auto watch = [&] {
++        lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
++        stateMin = std::fmin(stateMin, b.tel("engine.state"));
++    };
++    for (int i = 0; i < 40; ++i)
++    {
++        // (each write a layout not yet made: a stream that returned to the configured one between writes would owe no
++        // remake, and the first drive, 190 and 180 alternately, read 0 during it for that reason)
++        b.player().setSpec(std::size_t(pin), 181.0 + double(i), 1);
++        b.play(0.05, watch);
++    }
++    const double streamed = b.field("nMade") - made0;
++    b.play(1.0, watch);
++    const double total = b.field("nMade") - made0;
++    INFO("remakes during the 2 s stream " << streamed << ", with its end " << total << "; lowest " << lowest << " rpm, state "
++                                          << stateMin);
++    CHECK(streamed >= 3.0);
++    CHECK(streamed <= 4.0);
++    CHECK(total <= 5.0);
++    CHECK(stateMin == 2.0);
++    CHECK(lowest > 100.0);
++}
++
++// A custom rotary's port edges are taken rotor by rotor while its ports are shut, with no remake: written while it idles,
++// each rotor has them within a second, and the engine runs on
++TEST_CASE("geometry in place: a rotary's port edges land on every rotor without a remake", "[core][geometry]")
++{
++    Bench b("archetypes/rotary-twin-13", true);
++    b.start(1.5);
++    b.play(1.0);
++    const double made0 = b.field("nMade");
++    const double evo = b.field("cyl[0].evo") + 6.0;
++    const double edur = b.field("cyl[0].edur");
++    std::string error;
++    REQUIRE(b.player().setSpec("engine.portExOpen", evo, error));
++    REQUIRE(b.player().setSpec("engine.portExDur", edur, error));
++    b.play(1.0);
++    const int rotors = int(b.field("lay.n"));
++    for (int k = 0; k < rotors; ++k)
++    {
++        INFO("rotor " << k);
++        CHECK(std::fabs(b.field("cyl[" + std::to_string(k) + "].evo") - evo) < 1.0e-4);
++        CHECK(std::fabs(b.field("cyl[" + std::to_string(k) + "].edur") - edur) < 1.0e-4);
++    }
++    CHECK(b.field("nMade") == made0);
++    CHECK(b.tel("engine.state") == 2.0);
++    CHECK(b.tel("engine.speed") > 30.0);
++}
++
++// A two-stroke's ports and its pipe are made in place: V's drags of its exhaust port and its belly (60 writes a second
++// for 1.5 s) remake nothing, and the engine they leave is a fresh start's (its port tables, its chamber's sections)
++namespace
++{
++void twoStrokeLands(const std::string& field, double a, double z)
++{
++    const char* build = "engines/two-stroke-mx125";
++    const std::vector<std::string> made = {"two.vd", "two.cy[0].dE", "two.ch[0].n", "two.ch[0].tuned", "two.ch[0].seg[1].len",
++                                           "two.ch[0].seg[1].area", "two.ch[0].seg[2].area"};
++    std::map<std::string, double> changed;
++    {
++        Bench d(build, {{field, a}}, true);
++        d.start(1.5);
++        const double made0 = d.field("nMade");
++        std::string error;
++        for (int i = 1; i <= 90; ++i)
++        {
++            REQUIRE(d.player().setSpec(field, a + (z - a) * i / 90.0, error));
++            d.play(1.0 / 60.0);
++        }
++        d.play(1.0);
++        INFO(field << ": remakes " << d.field("nMade") - made0);
++        CHECK(d.field("nMade") == made0);
++        CHECK(d.tel("engine.state") == 2.0);
++        for (const std::string& f : made)
++            changed[f] = d.field(f);
++    }
++    Bench f(build, {{field, z}}, true);
++    f.start(1.5);
++    f.play(2.5);
++    for (const std::string& m : made)
++    {
++        INFO(field << ": " << m << " in place " << changed[m] << ", fresh " << f.field(m));
++        CHECK(changed[m] == f.field(m));
++    }
++}
++}
++
++TEST_CASE("geometry in place: a two-stroke's port and pipe drags remake nothing and land on a fresh start", "[core][geometry]")
++{
++    twoStrokeLands("engine.tsExhaustDur", 185.0, 200.0);
++    twoStrokeLands("engine.tsBellyLen", 0.10, 0.16);
++}
+-- 
+2.43.0
+
