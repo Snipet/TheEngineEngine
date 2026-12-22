@@ -125,6 +125,7 @@ namespace tee::ui::valves
     std::string stageWaitWords(const Live& live, const Units& units);
     inline constexpr const char* kTelLift = "valve.lift";             // the continuous lift's share now, 0..1
     inline constexpr const char* kTelFloat = "valve.floatSpeed";      // rad/s: the speed the valves float at
+    inline constexpr const char* kTelFloatEx = "valve.floatSpeedEx";  // rad/s: the exhaust's, where the simulator gives it
     inline constexpr const char* kTelFloating = "valve.floating";     // 1 while they float
     inline constexpr const char* kTelActive = "valve.active";         // a bit a cylinder: those firing now
     inline constexpr const char* kTelEvents[5] = { "valve.ivo", "valve.ivc", "valve.evo", "valve.evc", "valve.overlap" };
@@ -142,8 +143,11 @@ namespace tee::ui::valves
         double flank = 40.0;         // a free valve's flanks, degrees each
         // made
         double p = 1.25, k = 4.0, kNorm = 1.0, span = kNaN, open = kNaN;
+        double made1mm = kNaN;       // the 1 mm duration it runs, which is dur1mm where the law can make that (RampBand)
         bool known() const noexcept { return std::isfinite(durSeat) && std::isfinite(centre) && durSeat > 1.0; }
         void build();
+        // The ramps asked for are not the ones made (cam.fm's `reached` 0, by its tolerance: 0.002 of the seat's duration).
+        bool remade() const noexcept { return !free && std::isfinite(dur1mm) && std::isfinite(made1mm) && std::fabs(made1mm - dur1mm) >= 0.002 * durSeat; }
         // The lift as a share of `lift` at the cycle's angle a (0 off the event).
         double lift01(double a) const;
         // The lift (m) at a; a share when `lift` is not known.
@@ -152,6 +156,20 @@ namespace tee::ui::valves
         double seatOpen() const;
         double seatClose() const;
     };
+
+    // The ramps a lobe can have: its 1 mm duration as a share of its seat duration, the least (the gentlest ramps) and the
+    // most (the steepest), for a lift (m) and a fatness; the seat duration does not matter to it (docs/handoffs/
+    // s1-seat-duration.md, section 4). Asked for less or more, the generator makes another cam. The most is the solver's,
+    // not the law's own. The least is a little inside what is still made as asked (0.001 to 0.002 of the seat's): with a ramp
+    // softer than kSoftest the simulator's single precision mistakes the speed the valves float at, by up to a fifth, on
+    // cams it makes rightly; at kSoftest by 1.5 % at most (measured against the cured law; docs/handoffs/iec.md).
+    // Fifteen solves: some milliseconds, so asked when the lift or the fatness changes, not each frame.
+    struct RampBand
+    {
+        static constexpr double kSoftest = 0.25;   // the ramp's k (cam.fm); the solver's own floor is 0.05
+        double least = 0.0, most = 1.0;
+    };
+    RampBand rampBand(double lift, double fat);
 
     // The valvetrain as the build has it.
     struct Train

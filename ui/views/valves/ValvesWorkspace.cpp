@@ -156,7 +156,7 @@ namespace tee::ui
             const double a = crankAngle();
             k.mix(std::isfinite(a) ? static_cast<std::int64_t>(std::lround(a * 2.0)) : -1);
             for (const char* n : { en::kTelPurity, en::kTelDelivery, en::kTelTrapping, en::kTelPowerValve, en::kTelCrankcase,
-                                   kTelInPhase, kTelExPhase, kTelInTarget, kTelExTarget, kTelStage, kTelLift, kTelFloat, kTelFloating,
+                                   kTelInPhase, kTelExPhase, kTelInTarget, kTelExTarget, kTelStage, kTelLift, kTelFloat, kTelFloatEx, en::kTelRedline, kTelFloating,
                                    kTelActive, en::kTelSpeed, kTelEvents[0], kTelEvents[1], kTelEvents[2], kTelEvents[3], kTelEvents[4] })
                 k.mix(static_cast<float>(ctx_.live.get(n)));
             k.mix(drag_).mix(hot_).mix(static_cast<float>(yMax_)).mix(two_).mix(scopeVersion_).mix(tab_);
@@ -665,9 +665,21 @@ namespace tee::ui
             v.step = 0.0001;   // a cam card's tenth of a millimetre
             return v;
         }
+        // The ramps' band for a lift and a fatness, kept for the last few asked (rampBand is not for every frame).
+        RampBand bandOf(double lift, double fat) const
+        {
+            for (const Band& k : bands_)
+                if (k.lift == lift && k.fat == fat)
+                    return k.band;
+            Band& k = bands_[bandNext_++ % bands_.size()];
+            k = { lift, fat, rampBand(lift, fat) };
+            return k.band;
+        }
         // A seat mark's: the seat duration, the 1 mm duration the same distance under it. It stops where either would leave
-        // its range, so the ramps are never squeezed.
-        HandleValue seatValue(bool intake, bool b)
+        // its range, so the ramps are never squeezed, and where the lobe could no longer be made with them: their difference r
+        // is kept, and what the generator can make is a share, so the seat goes from r / (1 - least) to r / (1 - most), in
+        // whole degrees. A cam that comes from outside the band (a file's) may be moved towards it, and back where it was.
+        HandleValue seatValue(int h, bool intake, bool b)
         {
             HandleValue v = valueOf(seatOf(intake, b));
             const int fs = en::findField(ctx_.doc, path(seatOf(intake, b))), f1 = en::findField(ctx_.doc, path(oneMmOf(intake, b)));
@@ -678,14 +690,44 @@ namespace tee::ui
                 ctx_.doc.set(fs, dur);
                 ctx_.doc.set(f1, dur - ramp);
             };
-            v.stops = [this, fs, f1] {
-                const double ramp = ctx_.doc.get(fs) - ctx_.doc.get(f1);
+            v.stops = [this, fs, f1, h, intake, b] {
+                const double seat = ctx_.doc.get(fs), ramp = seat - ctx_.doc.get(f1);
                 const FieldInfo& one = ctx_.doc.info(f1);
+                const auto say = [&](double d) { return ctx_.units.format(one.quantity, d, 0); };
                 Stops s;
                 s.lo = one.min + ramp;
                 s.hi = one.max + ramp;
-                s.loWhy = "the 1 mm duration is " + ctx_.units.format(one.quantity, one.min, 0) + " at least";
-                s.hiWhy = "the 1 mm duration is " + ctx_.units.format(one.quantity, one.max, 0) + " at most";
+                s.loWhy = "the 1 mm duration is " + say(one.min) + " at least";
+                s.hiWhy = "the 1 mm duration is " + say(one.max) + " at most";
+                const Train t = train();
+                const Lobe& l = b ? (intake ? t.inB : t.exB) : (intake ? t.in : t.ex);
+                if (!metres(l) || !(ramp > 0.0))
+                    return s;
+                const RampBand band = bandOf(l.lift, l.fat);
+                const double lo = std::ceil(ramp / (1.0 - band.least)), hi = std::floor(ramp / (1.0 - band.most));
+                if (lo > s.lo)
+                {
+                    s.lo = lo;
+                    s.loWhy = "the gentlest ramps this lobe can have: " + say(lo) + " at the seat for " + say(lo - ramp) + " at 1 mm";
+                }
+                if (hi < s.hi)
+                {
+                    s.hi = hi;
+                    s.hiWhy = "the steepest ramps this lobe can have: " + say(hi) + " at the seat for " + say(hi - ramp) + " at 1 mm";
+                }
+                // where it is, and where a hand took it, are no worse than they were
+                const int g = grips_[static_cast<std::size_t>(h)];
+                const double was = g >= 0 && handles_->held() == g ? handles_->before(g) : seat;
+                if (const double from = std::min(seat, was); from < s.lo)
+                {
+                    s.lo = from;
+                    s.loWhy = "already past " + s.loWhy;
+                }
+                if (const double from = std::max(seat, was); from > s.hi)
+                {
+                    s.hi = from;
+                    s.hiWhy = "already past " + s.hiWhy;
+                }
                 return s;
             };
             v.toDefault = [this, fs, f1] {
@@ -734,7 +776,7 @@ namespace tee::ui
                 else
                 {
                     d.x = freeValve ? valueOf(intake ? (k == 1 ? VF::freeInOpen : VF::freeInClose) : (k == 1 ? VF::freeExOpen : VF::freeExClose))
-                                    : seatValue(intake, b);
+                                    : seatValue(h, intake, b);
                     d.grip = GripShape::tab;
                 }
                 d.taken = [this, h] { ctx_.selection.select(camOf(h)); };
@@ -806,6 +848,35 @@ namespace tee::ui
             return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
         }
 
+        // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
+        std::string remadeWords(const Lobe& l) const
+        {
+            return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
+        }
+        // The page's amber lines, the pilot's: a valve that floats under the redline; a lobe made other than asked.
+        std::vector<std::string> warnings(const Train& t) const
+        {
+            std::vector<std::string> w;
+            const double red = ctx_.live.get(en::kTelRedline);
+            const auto floats = [&](const char* valves, const char* name) {
+                if (const double from = ctx_.live.get(name); std::isfinite(from) && from > 0.0 && std::isfinite(red) && from < red)
+                    w.push_back(std::string(valves) + " VALVES FLOAT FROM " + ctx_.units.format(Quantity::rotation, from, 0) + ", UNDER THE REDLINE");
+            };
+            floats("INTAKE", kTelFloat);
+            floats("EXHAUST", kTelFloatEx);
+            const auto lobes = [&](const char* cam, const Lobe& l) {
+                if (l.known() && l.remade())
+                    w.push_back(std::string(cam) + " RUNS " + deg(l.made1mm) + " DEG AT 1 MM, NOT " + deg(l.dur1mm));
+            };
+            lobes(t.stages ? "INTAKE A" : "INTAKE", t.in);
+            lobes(t.stages ? "EXHAUST A" : "EXHAUST", t.ex);
+            if (t.stages)
+            {
+                lobes("INTAKE B", t.inB);
+                lobes("EXHAUST B", t.exB);
+            }
+            return w;
+        }
         // The words at handle h speak of the lobe it holds, and of the other cam on the same stage: not of the stage the engine
         // has engaged meanwhile (a drag stays in the fields it took).
         const Lobe& ofHandle(const Train& t, int h, bool intake) const
@@ -817,11 +888,13 @@ namespace tee::ui
         {
             const Train t = train();
             const bool intake = h % handleCount < exPeak;
+            const std::string other = remadeWords(ofHandle(t, h, intake));
             const double shift = phaseShift(intake, ctx_.live.get(intake ? kTelInPhase : kTelExPhase));
             const double least = crownOf(t).least(ofHandle(t, h, intake), shift).first;
             if (!std::isfinite(least) || least >= 0.001)
-                return {};
-            return least <= 0.0 ? std::string("the valve meets the piston") : ctx_.units.format(Quantity::length, least) + " to the piston";
+                return other;
+            return (least <= 0.0 ? std::string("the valve meets the piston") : ctx_.units.format(Quantity::length, least) + " to the piston")
+                 + (other.empty() ? "" : "; " + other);
         }
     public:
         // What else the drag changes, under the handle's own words.
@@ -833,6 +906,7 @@ namespace tee::ui
             const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
             return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
         }
+        std::vector<std::string> pageWarnings() const { return handles_ != nullptr ? warnings(train()) : std::vector<std::string>{}; }
         std::string followWords(int g) const
         {
             std::string w;
@@ -1114,6 +1188,23 @@ namespace tee::ui
             }
             put(c, inM ? std::string("LIFT, ") + u.unit(Quantity::length).name : "LIFT, %", plot_.x - 44.0f, plot_.y - 16.0f,
                 lk::kCaps, p.label);
+            if (handles_ != nullptr)
+            {
+                // over the plot's right, on the lift's line: as many as fit from the first, the rest counted
+                const std::vector<std::string> all = warnings(t);
+                float right = plot_.right();
+                const float left = plot_.x + 40.0f;
+                for (std::size_t i = 0; i < all.size(); ++i)
+                {
+                    const std::string more = "+" + std::to_string(all.size() - i) + " MORE";
+                    const float w = c.textWidth(all[i].c_str(), lk::kCaps), wMore = i + 1 < all.size() ? 16.0f + c.textWidth(more.c_str(), lk::kCaps) : 0.0f;
+                    const bool fits = right - w - wMore >= left;
+                    put(c, fits ? all[i] : more, right, plot_.y - 16.0f, lk::kCaps, p.warning, Align::right);
+                    if (!fits)
+                        break;
+                    right -= w + 16.0f;
+                }
+            }
             if (!t.in.known() && !t.ex.known())
             {
                 putCentred(c, "NO CAMS IN THIS BUILD YET", plot_.centreX(), plot_.centreY(), lk::kCaps, p.dim);
@@ -1956,6 +2047,13 @@ namespace tee::ui
         int tab_ = 0;
         Button* tabs_[3] = {};
         HandleSet* handles_ = nullptr;                              // the pilot's; none: the editor's own marks
+        struct Band
+        {
+            double lift = en::kNaN, fat = en::kNaN;
+            RampBand band;
+        };
+        mutable std::array<Band, 8> bands_{};
+        mutable std::size_t bandNext_ = 0;
         std::array<int, kGrips> grips_{};          // each one's index in the set, -1: no field
 
     public:
@@ -1979,6 +2077,12 @@ namespace tee::ui
     {
         const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
         return v != nullptr ? v->handles() : nullptr;
+    }
+
+    std::vector<std::string> valvesWarnings(const Workspace& w)
+    {
+        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
+        return v != nullptr ? v->pageWarnings() : std::vector<std::string>{};
     }
 
     std::string valvesFollowWords(const Workspace& w, int handle)

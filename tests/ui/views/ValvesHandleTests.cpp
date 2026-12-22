@@ -30,6 +30,7 @@
 //              keys until Escape
 //   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
 //   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
+//   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
 //   .undo      an undo right after a step undoes that step
 //   .card      a press on a handle opens no card of the frame's over the drawing
 //   .ghost     the lobe as it was, drawn while it moves and gone after
@@ -412,10 +413,12 @@ namespace
                 const double perPx = 268.0 / static_cast<double>(p.x - rig.at(inOpen).x);
                 rig.host->press(p.x, p.y);
                 rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
-                CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
+                // (the pilot stops where the gentlest ramps this lobe can have do: valves.edit.band)
+                const double least = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 140.0;
+                CHECK_MSG(rig.get("valve.inDurSeat") == least, s.name);
                 rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
                 // (the shared handle's stops hold it at the shortest, wherever the hand goes)
-                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 140.0 : 192.0;
+                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 192.0;
                 CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - there) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
                 rig.host->release();
             }
@@ -525,7 +528,9 @@ namespace
                         rig.host->moveTo(p.x + (h % 3 == 1 ? -out : out), p.y, 20);
                         if (ramps == 24.0)
                         {
-                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - (out > 0.0f ? 360.0 : 140.0)) < 1e-9, where);
+                            // the shortest the field takes; on the pilot the shortest whose ramps the lobe can have
+                            const double least = s.make == tee::ui::makeValvesPilotWorkspace ? std::ceil(ramp / (1.0 - vv::rampBand(rig.get(cam + "Lift"), 0.5).least)) : 140.0;
+                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - (out > 0.0f ? 360.0 : least)) < 1e-9, where + ": " + std::to_string(rig.get(cam + "DurSeat")));
                             CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps squeezed at the end");
                         }
                         rig.host->moveTo(p.x, p.y, 20);
@@ -887,9 +892,9 @@ namespace
             const funkgui::Point p = rig.at(inClose);
             rig.host->press(p.x, p.y);
             rig.host->moveTo(p.x + dx, p.y, 20);
-            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 140.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 146.0, 1e-9);
             CHECK_NEAR(rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm"), 24.0, 1e-9);
-            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "140") != std::string::npos, rig.set_.said());
+            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "gentlest ramps this lobe can have: 146") != std::string::npos, rig.set_.said());
             rig.host->moveTo(p.x, p.y, 20);
             rig.host->release();
             CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
@@ -898,6 +903,7 @@ namespace
         // steep ramps: the 1 mm duration comes to its own end first, and that is the reason said
         {
             EditRig rig;
+            rig.set("valve.inFat", 1.0);        // (a lobe so full can have ramps this steep: valves.edit.band)
             rig.set("valve.inDur1mm", 258.0);   // 10 under the seat's
             rig.host->tick(2);
             const funkgui::Point p = rig.at(inClose);
@@ -924,6 +930,174 @@ namespace
             CHECK(rig.get("valve.inCentre") < c);
             rig.host->release();
             CHECK(rig.made() == 2);   // the centreline set above, and the drag
+        }
+        return 0;
+    }
+
+    // cam.fm's law in the interface, and the band of ramps it can make (docs/handoffs/s1-seat-duration.md, section 4: each
+    // figure measured there from the simulator's own lift).
+    VIEW_TEST(testValvesBand, "valves.band")
+    {
+        struct Made
+        {
+            double seat, asked, lift, fat, made;
+            bool reached;
+        };
+        for (const Made& m : { Made{ 240, 204, 8.6, 0.5, 204.00, true }, { 253, 204, 8.6, 0.5, 204.00, true }, { 254, 204, 8.6, 0.5, 204.58, false },
+                               { 264, 204, 8.6, 0.5, 212.64, false }, { 264, 224.4, 8.6, 0.5, 224.40, true }, { 300, 204, 8.6, 0.5, 241.64, false },
+                               { 222, 204, 8.6, 0.5, 204.00, true }, { 216, 204, 8.6, 0.5, 196.27, false }, { 240, 222.5, 8.6, 0.5, 222.50, true },
+                               { 240, 225, 8.6, 0.5, 218.08, false }, { 275.9, 239.1, 11.7, 0.5, 239.10, true }, { 303.5, 239.1, 11.7, 0.5, 251.83, false },
+                               { 260, 220, 12, 0.5, 220.00, true }, { 240, 190, 10, 0, 192.83, false }, { 240, 210, 10, 0, 207.16, false },
+                               { 240, 230, 10, 1, 230.00, true } })
+        {
+            vv::Lobe l;
+            l.durSeat = m.seat;
+            l.dur1mm = m.asked;
+            l.lift = m.lift * 1e-3;
+            l.fat = m.fat;
+            l.centre = 470.0;
+            l.build();
+            const std::string which = std::to_string(m.seat) + " / " + std::to_string(m.asked);
+            CHECK_MSG(std::fabs(l.made1mm - m.made) < 0.02, which + " makes " + std::to_string(l.made1mm));
+            // the figure is the curve's own, read off it
+            double open = 0.0;
+            for (double a = 0.0; a < 720.0; a += 0.02)
+                open += l.liftAt(a) >= 0.001 ? 0.02 : 0.0;
+            CHECK_MSG(std::fabs(open - l.made1mm) < 0.1, which + " measures " + std::to_string(open));
+            // (254 over 204 makes 204.6, 0.0023 of its seat off: past the tolerance the simulator's flag has)
+            CHECK_MSG(l.remade() == !m.reached, which);
+        }
+        struct Edge
+        {
+            double lift, fat, least, most;
+        };
+        for (const Edge& e : { Edge{ 7, 0, 0.771, 0.837 }, { 7, 0.5, 0.785, 0.912 }, { 7, 1, 0.807, 0.991 }, { 8.6, 0, 0.790, 0.858 },
+                               { 8.6, 0.5, 0.804, 0.927 }, { 8.6, 1, 0.826, 0.993 }, { 10, 0, 0.802, 0.871 }, { 10, 0.5, 0.816, 0.936 },
+                               { 10, 1, 0.839, 0.994 }, { 12, 0, 0.816, 0.886 }, { 12, 0.5, 0.830, 0.945 }, { 12, 1, 0.853, 0.995 },
+                               { 14, 0, 0.826, 0.897 }, { 14, 0.5, 0.841, 0.950 }, { 14, 1, 0.863, 0.996 } })
+        {
+            const vv::RampBand b = vv::rampBand(e.lift * 1e-3, e.fat);
+            const std::string which = std::to_string(e.lift) + " mm, " + std::to_string(e.fat) + ": " + std::to_string(b.least) + " to " + std::to_string(b.most);
+            CHECK_MSG(std::fabs(b.most - e.most) < 0.0012, which);
+            CHECK_MSG(b.least - e.least > 0.002 && b.least - e.least < 0.005, which);    // (inside by the margin, and the flag's 0.002)
+            // at the least the ramp is as soft as the simulator can be trusted to say the float of, and no softer
+            vv::Lobe l;
+            l.durSeat = 240.0;
+            l.dur1mm = 240.0 * b.least;
+            l.lift = e.lift * 1e-3;
+            l.fat = e.fat;
+            l.centre = 470.0;
+            l.build();
+            CHECK_MSG(std::fabs(l.k - 0.25) < 1e-4 && !l.remade(), which + ", k " + std::to_string(l.k));
+        }
+        return 0;
+    }
+
+    // The seat marks stop where the lobe's ramps do, and say so; a cam outside the band is given back; the page says in amber
+    // what runs in place of what was asked, and a valve that floats under the redline.
+    VIEW_TEST(testValvesEditBand, "valves.edit.band")
+    {
+        const auto roadster = [](EditRig& rig, double seat, double oneMm) {
+            rig.set("valve.inLift", 0.0086);
+            rig.set("valve.inDurSeat", seat);
+            rig.set("valve.inDur1mm", oneMm);
+            rig.host->tick(3);
+        };
+        const auto asMade = [](EditRig& rig) {
+            for (const std::string& w : tee::ui::valvesWarnings(*rig.ws))
+                if (w.find("INTAKE A RUNS") != std::string::npos)
+                    return false;
+            return true;
+        };
+        // dragged in with 36 degrees of ramps, and out with 18: each stops inside the band, by a degree at most
+        for (const bool in : { true, false })
+        {
+            EditRig rig;
+            roadster(rig, 240.0, in ? 204.0 : 222.0);
+            const double r = in ? 36.0 : 18.0;
+            const vv::RampBand band = vv::rampBand(0.0086, 0.5);
+            const funkgui::Point p = rig.at(inClose);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + (in ? -120.0f : 120.0f), p.y, 15);
+            const double seat = rig.get("valve.inDurSeat"), edge = in ? r / (1.0 - band.least) : r / (1.0 - band.most);
+            CHECK_MSG(in ? seat >= edge && seat < edge + 1.0 : seat <= edge && seat > edge - 1.0, std::to_string(seat) + " against " + std::to_string(edge));
+            CHECK_NEAR(seat - rig.get("valve.inDur1mm"), r, 1e-9);
+            CHECK_MSG(asMade(rig), "stopped at a lobe that is not made as asked");
+            CHECK_MSG(rig.set_.said().find(in ? "gentlest ramps this lobe can have" : "steepest ramps this lobe can have") != std::string::npos, rig.set_.said());
+            rig.host->release();
+        }
+        // typed past it: refused in the same words
+        {
+            EditRig rig;
+            roadster(rig, 240.0, 204.0);
+            const std::vector<double> before = rig.values();
+            rig.type(inClose, "170");
+            CHECK_MSG(rig.values() == before && rig.set_.said().find("gentlest ramps") != std::string::npos, rig.set_.said());
+        }
+        // from a file, outside the band: said on the page and at the handle, not carried further, moved in and given back
+        {
+            EditRig rig;
+            roadster(rig, 264.0, 204.0);
+            const std::vector<std::string> w = tee::ui::valvesWarnings(*rig.ws);
+            CHECK_MSG(w.size() == 1 && w[0] == "INTAKE A RUNS 213 DEG AT 1 MM, NOT 204", w.empty() ? std::string("nothing said") : w[0]);
+            CHECK_MSG(rig.set_.doubted(rig.grip(inPeak)).find("runs 213 deg at 1 mm, not 204") != std::string::npos, rig.set_.doubted(rig.grip(inPeak)));
+            CHECK_MSG(rig.set_.doubted(rig.grip(exPeak)).empty(), rig.set_.doubted(rig.grip(exPeak)));
+            const funkgui::Point p = rig.at(inClose);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x - 40.0f, p.y, 8);
+            CHECK_MSG(rig.get("valve.inDurSeat") == 264.0, std::to_string(rig.get("valve.inDurSeat")));   // shorter: gentler still
+            CHECK_MSG(rig.set_.said().find("already past the gentlest") != std::string::npos, rig.set_.said());
+            rig.host->moveTo(p.x + 50.0f, p.y, 8);
+            CHECK(rig.get("valve.inDurSeat") > 307.0 && asMade(rig));                                     // 60 is a fifth of 308
+            rig.host->moveTo(p.x, p.y, 8);
+            CHECK(rig.get("valve.inDurSeat") == 264.0 && rig.get("valve.inDur1mm") == 204.0);
+            rig.host->release();
+        }
+        // the lift carries a sound cam out of the band: never stopped, and said
+        {
+            EditRig rig;
+            roadster(rig, 240.0, 194.0);
+            CHECK(asMade(rig));
+            rig.set("valve.inLift", 0.0124);
+            rig.host->tick(3);
+            CHECK(!asMade(rig));
+        }
+        // the float speeds against the redline, each valve's; none without a reading
+        {
+            EditRig rig;
+            const auto say = [&](const char* name, double rpm) {
+                rig.engine.set(name, rpm * vv::kPi / 30.0);
+                rig.ctx.live.reset();
+                rig.host->tick(2);
+                return tee::ui::valvesWarnings(*rig.ws);
+            };
+            CHECK(say("engine.redline", 7000.0).empty());                      // the demo's floats at 7200
+            std::vector<std::string> w = say("valve.floatSpeed", 5350.0);
+            CHECK_MSG(w.size() == 1 && w[0].find("INTAKE VALVES FLOAT FROM 5350") == 0, w.empty() ? std::string("nothing said") : w[0]);
+            w = say("valve.floatSpeedEx", 4290.0);
+            CHECK(w.size() == 2 && w[1].find("EXHAUST VALVES FLOAT FROM 4290") == 0);
+            CHECK(say("engine.redline", 4000.0).empty());
+        }
+        // all of it at once, at both sizes: no text over text, the rest counted
+        for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
+        {
+            StageRig at(tee::ui::makeValvesPilotWorkspace, size, 1.0f);
+            at.demo.doc.set(at.demo.doc.find("valve.inDur1mm"), 200.0);
+            at.demo.doc.set(at.demo.doc.find("valve.exDur1mm"), 200.0);
+            at.demo.engine.set("engine.redline", 7000.0 * vv::kPi / 30.0);
+            at.demo.engine.set("valve.floatSpeed", 5350.0 * vv::kPi / 30.0);
+            at.demo.ctx.live.reset();
+            at.host->tick(5);
+            CHECK(tee::ui::valvesWarnings(*at.ws).size() == 3);
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*at.host), at.ws->stage(), tee::ui::valvesPanels(*at.ws));
+            CHECK_MSG(why.empty(), why);
+            golden(size == FrameSize::smallest ? "valves.edit.small.amber" : "valves.edit.large.amber", *at.host);
+        }
+        // today's stage says none of it
+        {
+            Rig rig(tee::ui::makeValvesWorkspace);
+            rig.set("valve.inDur1mm", 200.0);
+            CHECK(tee::ui::valvesWarnings(*rig.ws).empty());
         }
         return 0;
     }

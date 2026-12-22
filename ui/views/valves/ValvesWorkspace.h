@@ -19,6 +19,8 @@ namespace tee::ui
     HandleSet* valvesHandles(const Workspace& w);
     // For tests: what a drag of the set's `handle` says besides its own value ("Overlap 47 deg, Lobe separation 112.0 deg").
     std::string valvesFollowWords(const Workspace& w, int handle);
+    // For tests: the pilot's amber lines over the plot, the first drawn at its right.
+    std::vector<std::string> valvesWarnings(const Workspace& w);
     // For tests: the panels drawn now (no text may cross one's edge).
     std::vector<funkgui::Rect> valvesPanels(const Workspace& w);
     // For tests: where a cam's handle is now (0..2 the intake's peak, opening, closing; 3..5 the exhaust's), in window
