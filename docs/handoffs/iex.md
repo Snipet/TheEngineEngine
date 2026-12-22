@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Ten patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 13:45 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Twelve patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 14:18 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -17,6 +17,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-cylinder-count.patch` | `b31d2ba` (the branch with the four above); stands alone | `5e9422912e5d3c32ba28a0d3934c2502d4502607b59a68fb96bb72c60cb81d9a` |
 | `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
+| `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
+| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `b901f87d2543f7b5f3c6600f5763b64c235abe3ae4d719c1e822aeba4d45455d` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
@@ -28,8 +30,10 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | crossover | 24 turbo builds have their crossover after the main pipes: an intended correction. **On the branch: `4628e6f`, 13:17 UTC** | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
 | title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction. **On the branch: `d018347`, 13:17 UTC** | **765 of 765** | **8 of 8** |
 | custom cases | Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
-| cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | waiting for its turn | after its tier |
+| cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | **787 of 787** | **15 of 15** |
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
+| AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
+| the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | running | after its tier |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
@@ -209,6 +213,8 @@ Found by VER-F; mine by the lead's word, for this cure alone. `resolveAir()` rea
 - **The second half of the fault:** the area came from a share of the dial's litres and the dial's bore over stroke, not from the cylinder. It is what RAM NEAR is worked out from. RAM NEAR moves by 50 rpm or more on
   48 builds: a rotary's from 8,828 to 5,066, a sports bike's by some 6 %. **The three listed rotaries and a few listed engines at the simulator's size limits change too**, custom or not: the same line cures both.
 - **Left:** a two-stroke keeps the dial's count (it breathes through its ports, and agrees on all five shipped). The compressor's map follows the litres, so it moves only where they did.
+- **The five two-strokes** (the reviewer's probe skipped them): right today and with the patch, beside the running simulator. `kart`, `mx125` and `utility` 1 runner, `road-twin` 2, `triple` 3; area, length and volume within 0.2 %.
+  Held on the five files against the running engine by `ui.build.air.twostrokes` (`iex-air-two-strokes.patch`).
 - **Tests:** `ui.air.custom`, `ui.air.custom.stage` (the lines counted at the head, at both stages). Taken out one at a time in `AirModel.cpp`, each failing in `AirCustomTests.cpp`: the count at 240 (:127, :177), a refused
   geometry at 240 (:137 on), rotors at 241, the name at 242 (:130), the litres at 244 (:129), a rotary's bore at 236 and the cylinder's own at 303 (:128), a two-stroke at 237 (:143).
 - **Goldens:** no `air`, `exhaust` or `frame` one moves (the demo has no `engine.custom`). The nightly cases that open AIR: `shell.workspace.air`, `ui.stages.help.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`.
