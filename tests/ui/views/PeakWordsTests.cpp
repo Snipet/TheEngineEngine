@@ -4,6 +4,7 @@
 
 #include "app/Look.h"
 #include "app/PeakWords.h"
+#include "views/dyno/Dyno.h"
 #include "views/garage/GarageView.h"
 #include "views/garage/GarageWorkspace.h"
 
@@ -98,6 +99,26 @@ namespace tee::test::views
             std::string notes() const override { return {}; }
             void setNotes(const std::string&) override {}
         };
+
+        // A predicted curve that is given, and runs that land when told.
+        struct Curves final : tee::ui::DynoSource
+        {
+            DynoTrace now, none;
+            std::vector<DynoTrace> runs;
+            void tick(float) override {}
+            const DynoTrace& predicted() const override { return now; }
+            const DynoTrace& before() const override { return none; }
+            bool busy() const override { return false; }
+            double progress() const override { return 0.0; }
+            std::uint64_t revision() const override { return 1 + runs.size(); }
+            int runCount() const override { return static_cast<int>(runs.size()); }
+            const DynoTrace& run(int i) const override { return runs[static_cast<std::size_t>(i)]; }
+        };
+
+        tee::ui::WorkspaceContext over(tee::ui::DemoRig& d, tee::ui::DynoSource& dyno)
+        {
+            return { d.ctx.doc, d.ctx.telemetry, d.ctx.scope, dyno, d.ctx.units, d.ctx.selection, d.ctx.app };
+        }
     }
 
     VIEW_TEST(testPeakWords, "peak.words")
@@ -206,6 +227,44 @@ namespace tee::test::views
             CHECK_MSG(draws(TEE_DRAW(*rig.host), "1850 or 3600 rpm", tee::ui::look::kUnit), which);
             CHECK_MSG(!draws(TEE_DRAW(*rig.host), "1850\u20132550 or", tee::ui::look::kUnit), which);
         }
+        return 0;
+    }
+
+    VIEW_TEST(testPeakDyno, "peak.dyno")
+    {
+        tee::ui::DemoRig demo(4.6, tee::ui::DemoHooks::of({ "dyno" }));
+        Curves curves;
+        curves.now = straightPipes();
+        tee::ui::WorkspaceContext ctx = over(demo, curves);
+        const auto ws = tee::ui::makeDynoWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 2.0f);
+        host.resize(1100, 700);
+        ws->place(tee::ui::AppFrame::stageFor(1100, 700));
+        host.tick(30);
+        CHECK(draws(TEE_DRAW(host), "kW  6200 or 5160 rpm", tee::ui::look::kUnit));
+        CHECK(draws(TEE_DRAW(host), "Nm  at 2050\u20134100 rpm", tee::ui::look::kUnit));
+        // a run lands: said with its places, its fuel left to its row
+        DynoTrace run = straightPipes();
+        run.name = "Engine 1, Regular (87)";
+        curves.runs.push_back(run);
+        host.tick(30);
+        CHECK(draws(TEE_DRAW(host), "Engine 1 is in: 498 Nm", tee::ui::look::kBody));
+        CHECK(!draws(TEE_DRAW(host), "Regular (87) is in", tee::ui::look::kBody));
+        CHECK(draws(TEE_DRAW(host), "6200 or 5160 rpm", tee::ui::look::kBody));
+        // beside both places and the run's name the title is short and whole, not cut through a letter (from its second
+        // letter: the clip trims the first one's soft edge)
+        CHECK(draws(TEE_DRAW(host), "ORQUE AND POWER", tee::ui::look::kTitle));
+        CHECK(!draws(TEE_DRAW(host), "ORQUE AND POWER A", tee::ui::look::kTitle));
+        picture("peak.dyno", host);
+        // two lines hold no more: a run whose places are longer is said by its highest points
+        DynoTrace wide = trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 200 });
+        CHECK_MSG(words(wide) == "1850\u20132550 or 3600\u20134300 rpm", words(wide));
+        for (std::size_t i = 0; i < wide.power.size(); ++i)
+            wide.power[i] = wide.torque[i] * 400.0;   // (power as long to say)
+        wide.name = "Engine 12, Regular (87)";
+        curves.runs.push_back(wide);
+        host.tick(30);
+        CHECK(draws(TEE_DRAW(host), "Engine 12 is in: 301 Nm at 1850 rpm;", tee::ui::look::kBody));
         return 0;
     }
 }
