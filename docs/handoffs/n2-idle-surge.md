@@ -204,3 +204,20 @@ duct length L and area A are not exported, so this checks consistency only. It i
 So the frequency is consistent with a Helmholtz mode of the 13.4 L charge volume and with B at the critical value. It
 does not prove either: a deep surge cycle runs slower than the Helmholtz frequency, and L is not read from the model.
 The next step is to read the model's own compressor-to-plenum length and area, which pins B with no Vc source needed.
+
+**VER's measure, 20:33 UTC** (VER's own channels, base 9be9960e, p-idle-warm 8-14 s, 8× zero-padded FFT; the audio and
+`boost.flow[0]` agree; filed by the lead at docs/handoffs/ver-item17-sound.md):
+- **Pickup:** 749.3 rpm, firing 37.46 Hz, oscillation line 17.85 Hz (0.477 of firing). Not locked to the firing, so it
+  is **self-excited**: the two branches of §2.4, now with a frequency.
+- **2.0 CR:** firing 26.62 Hz and line 26.62 Hz, **locked** to the firing, so it is driven. That fits "always in the
+  loud state" (§3).
+- **Where the pickup's loud state puts its energy:** the line carries 56 % of its audio energy. Above 400 Hz the two
+  states agree within 0.3 dB; 50-400 Hz differs by 3.5-5.7 dB. So most of the 10 dB in rms is infrasound.
+
+**The duct, two readings of one constraint** (arithmetic; the model's inducer and duct are not exported). 17.85 Hz
+fixes A/L ≈ 1.4e-3 m, and B then depends on L alone:
+- my §7 range, L 0.38-0.54 m, gives B 1.0-0.7, at the critical value;
+- VER's example, a 50 mm inducer over about 1.4 m (Vc ≈ 2.8 L), gives B = U / (2 ω_H L) ≈ 85 / (2·112·1.4) ≈ 0.27,
+  well below critical. By Greitzer's reading that is rotating stall, not surge.
+
+Reading the model's own inducer area and compressor-side duct length decides between them. That read is next.
