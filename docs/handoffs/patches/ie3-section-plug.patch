@@ -1,4 +1,4 @@
-From b89d567f1de4303f1290dc535d6166025361840f Mon Sep 17 00:00:00 2001
+From 074927af2c0557cea4597c5e278a7a81f4b3ff93 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 15:36:00 +0000
 Subject: [PATCH] engine: the section's spark plug stands in the gap between
@@ -217,12 +217,12 @@ index 8749e667..974fc3d9 100644
  statics 499
  live 0
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
-index 384d43b5..3934d62c 100644
+index d166c635..947ad3f0 100644
 --- a/ui/views/engine/EngineWorkspace.cpp
 +++ b/ui/views/engine/EngineWorkspace.cpp
-@@ -981,8 +981,8 @@ namespace tee::ui
-             put(c, "INTAKE", cx - hb - wall + 4.0f, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
-             put(c, "EXHAUST", cx + hb + wall - 4.0f, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
+@@ -1071,8 +1071,8 @@ namespace tee::ui
+             put(c, "INTAKE", inX, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
+             put(c, "EXHAUST", exX, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
              // the spark plug, and the spark at the ECU's advance (a burst and a word)
 -            const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k));
 -            c.segment(cx, headTop - static_cast<float>(0.06 * B * k), cx, headBot + 1.0f, plugW, p.label);
@@ -231,7 +231,7 @@ index 384d43b5..3934d62c 100644
              const double adv = ctx_.live.get(kTelAdvance);
              const double fromSpark = std::isfinite(adv) ? wrap(ca - (l.cyc - adv), l.cyc) : kNaN;
              if (turning && std::isfinite(fromSpark) && fromSpark < 14.0)
-@@ -990,11 +990,11 @@ namespace tee::ui
+@@ -1080,11 +1080,11 @@ namespace tee::ui
                  const float sp = std::max(5.0f, static_cast<float>(0.07 * B * k));
                  for (int i = 0; i < 6; ++i)
                  {

@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 18:08 UTC)
+## State (22 Dec, 18:14 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -15,14 +15,14 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
 | `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
 | `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
-| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
+| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **Refiled** on the overprints, sha256 `ad5b52884099f4f33f4acab74d0b541f53076689e76c68e1a0d6891994ef9ba6`; it replaces `c2196532`: every added and removed line is the same, its context alone moved. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
 | `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
 | `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; in no whole tier yet |
-| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8de07bb87f3f4a3f7904236bc0bee13a4fcd1cf08941822166b50723be308e9f`. ENGINE's cases pass; **the whole order with it is building, no count** |
+| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `7dcbcaa81380437955bef00cf147436378362c744edbb132371c0e71d1ffae4b`. ENGINE's cases pass; **the whole order with it is building, no count** |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
 
-**Order** (**`git am -3`**: with the overprints first, plain `git am` refuses the plug for its context, and `-3` merges it with no conflict; IE-1's twelve, IE-2's first four and IE-C's pilot and band are on the branch): `ie3-engine-overprints`; IE-2's six that are left; the pilot, the inks, the watch, the
+**Order** (plain `git am`; all 21 tried so; IE-1's twelve, IE-2's first four and IE-C's pilot and band are on the branch): `ie3-engine-overprints`; IE-2's six that are left; the pilot, the inks, the watch, the
 reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, the pilot's numbers.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |

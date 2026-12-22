@@ -1,4 +1,4 @@
-From f47dc044bfeaf7786b3b08160bf51daf99a7758b Mon Sep 17 00:00:00 2001
+From a756154b229301c8f28416a3fe8eae492ef06efe Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 18:08:05 +0000
 Subject: [PATCH] engine: the pilot: the handles' numbers stay inside the
@@ -14,15 +14,22 @@ ui.build.engine.text looks for both on every shipped engine.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- tests/ui/build/EngineTextTests.cpp  | 35 ++++++++++++++++++++++++++++-
- ui/views/engine/EngineWorkspace.cpp | 29 +++++++++++++++++++-----
- 2 files changed, 57 insertions(+), 7 deletions(-)
+ tests/ui/build/EngineTextTests.cpp  | 38 ++++++++++++++++++++++++++++-
+ ui/views/engine/EngineWorkspace.cpp | 29 +++++++++++++++++-----
+ 2 files changed, 60 insertions(+), 7 deletions(-)
 
 diff --git a/tests/ui/build/EngineTextTests.cpp b/tests/ui/build/EngineTextTests.cpp
-index a68aad03..d74ce882 100644
+index a68aad03..ab983f4c 100644
 --- a/tests/ui/build/EngineTextTests.cpp
 +++ b/tests/ui/build/EngineTextTests.cpp
-@@ -7,6 +7,7 @@
+@@ -3,10 +3,14 @@
+ //   ui.build.engine.text    every shipped build, the stage at five window sizes, each tab, metric and imperial,
+ //                           today's and the pilot's: no glyph's ink on another's
+ //
++// THE RULE THE STAGE KEEPS, which this holds: a row of labels is parted only when something in it meets, moved as little as
++// parts it, and otherwise left to the bit (EngineWorkspace.cpp, partRow). So a label out of its place here is a fault too.
++//
+ // Inside CTest's one ui.build.engine (BuildKit.h). By hand: tee-ui-build-tests build.engine.text
  #include "build/BuildKit.h"
  
  #include "app/Demo.h"
@@ -30,7 +37,7 @@ index a68aad03..d74ce882 100644
  #include "views/engine/EngineWorkspace.h"
  
  #include <funkgui/text/FontAtlasSdf.h>
-@@ -57,6 +58,36 @@ namespace
+@@ -57,6 +61,36 @@ namespace
              }
          return {};
      }
@@ -67,7 +74,7 @@ index a68aad03..d74ce882 100644
      // The middles (px across) of the glyphs inside `r`, left to right.
      std::vector<float> across(const std::vector<Ink>& all, const funkgui::Rect& r)
      {
-@@ -103,7 +134,9 @@ namespace
+@@ -103,7 +137,9 @@ namespace
                      host.tick(3);
                      const auto look = [&](const std::string& what) {
                          ++looks;
