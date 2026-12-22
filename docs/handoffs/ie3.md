@@ -3,32 +3,66 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:58 UTC)
+## State (22 Dec, 13:46 UTC)
 
-| Patch (`patches/`) | What | sha256 |
+| Patch (`patches/`) | What | State |
 |---|---|---|
-| `ie3-derived-redline.patch` (on the branch alone) | Today's stage: the piston speed follows the redline the engine runs to | `83793c55231b9208bf5aaacfb1fe1063f509e5b45eac5ca8c521f420b3c45f97` |
-| `ie3-engine-pilot.patch` (last in the order below) | The four handles, behind `--pilot engine` | `590ca05cc42dc4ca237c8cc9124b5be5a4430ef60f144a7dcdfe1eba6caf9b7f` |
+| `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
+| `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 
-`ie3-engine-pilot-stage.patch` (dimensions, no handles; whole tier 766 of 766) is folded into the second and gone.
+**Order** (`git am`, on the branch's tip): IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst`; `iec-valves-pilot`, `iec-valves-band`; then mine.
 
-**Order** (`git am`): `ie3-derived-redline`, `ie1-fielddoc-gesture`, `ie2-handle`, `ie2-handle-2`, IE-C's four (its pilot last), `ie3-engine-pilot`.
+**Run, Linux, dev tree:**
 
-**Run, Linux, on that whole stack** (IE-C's pilot as `705136ae`):
-
-- No warning; lint ok (650 sources). **The whole default tier: 817 of 817.**
-- **Two lines changed after that tier and the breaks:** the compression's ": 1" is left off where a held bore leaves it no room (it was cut). After it: full build with no warning, lint ok, the
-  362 of 362 `ui.` cases of the default tier. The pilot's own goldens were made again; no other moved. **The whole tier on this code, the patch as filed: 817 of 817, and the five nightly cases below 5 of 5.**
-- **Correction.** The filing before this one (`be056f11`) said all 362 passed. That was false: `engine.edit.stage` failed, a listed engine at the small size having lost its ": 1". Do not use it.
+- Full build with no warning; lint ok (658 sources). **The whole default tier: 845 of 845** (1099 s).
 - **Nightly cases that open or drive ENGINE, 5 of 5:** `shell.workspace.engine`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`.
-- **The redline patch alone, refiled** on the reviewer's four survivors (VER-F): no warning, lint ok, ENGINE's eleven cases pass. **Its own whole tier and the nightly cases are running: no count yet.**
-  The pilot's counts above were made on its first filing (`68774a10`), whose code is the same but for a counter the test reads.
-- **Compiled by the dev tree** (the lead's rule of 12:42): every file both patches change, `app/Options.cpp` among them (read in its `compile_commands.json`).
-- **IE-C has refiled its four since.** Mine still applies on them and on the branch at 12:26; that newer stack is **not built or run**. IE-C's pilot now also needs IE-1's
-  `ie1-f6` and `ie1-card-on-handle`, which I have not tried with mine.
+- **After that tier, tests only:** one check added to `engine.edit.drag` (a break had slipped through). ENGINE's 26 cases then pass, and the application's two runs below were made after it.
+- **What it stood on:** IE-1's seven (`a1ce298b` and `527815e7` for the two refiled last), IE-2's four (`5132f1ad`), `iec-valves-corners` (since landed), IE-C's pilot `d8512991` and band `5b931fbe`.
+- **Since then** the exhaust's three, two host commits and a new `iec-valves-band` (`cf63fdb1`) have come. Mine applies over them all (`git am`, 13:47); that tree is **not built**.
+- **Compiled by the dev tree** (the lead's rule of 12:42): every file it changes, `app/Options.cpp` among them (read in its `compile_commands.json`).
 
-**Not run:** macOS, Windows, a real window, a person's hand, **and a drag with the engine running**. A size still remakes the engine, so a drag can stall it until
-N1's change in place lands. The window test waits for the lead's word.
+**Not run:** macOS, Windows, a real window, a person's hand.
+
+## Before you drag a bore, a stroke or a rod: it can stop the engine today
+
+**That is the simulator's fault and not the pilot's.** It makes the running engine anew at every change of these three, and each time costs about a cycle's torque
+([v-drag-defects.md](v-drag-defects.md): on the 1.8 L at idle, a rod's length dragged for one second in the panel stopped it; half a second is the edge). The pilot sends the size as the hand
+moves, so the same happens from the drawing. Start the engine again after it; the size is kept. N1's change in place ([n1-geometry-in-place.md](n1-geometry-in-place.md)) cures it and needs nothing here.
+Compression has no such fault. A single step, a typed number or one press of an arrow, gives a stumble and no stop (V's ten engines, the bore changed once by about 3 %).
+
+## In the application: the compression dragged for ten seconds, the engine idling
+
+Two runs of 17.5 s side by side, one with no hand (four checks), one with the drag (ten): the grip taken at 4 s, down 12 px in 5 s, back up 6 px in 5 s, let go at 14.1 s.
+
+| | No hand | The drag |
+|---|---|---|
+| Lowest and highest rpm, 4 to 14.1 s | 743 to 770 | 736 to 770 |
+| Mean | 751 | 751 |
+| Level, each half-second from 3.5 to 17 s | -37.1 to -36.6 dB | -36.9 to -36.0 dB |
+
+All fourteen checks held; no fault. The compression sent was within 11.7 to 12.3 at the bottom (from 9.6) and 10.4 to 11.0 after; bore and stroke as they were. The two sounds are the same to the sample until 5.26 s, about when the hand passes
+the 3 px at which a drag begins, and differ after. **Nobody has listened.** The column followed and no card opened (seen in the picture taken in mid-drag). The levels are from the run before the added test and a move of the words' box; the speeds and checks were read again after.
+
+```sh
+python3 - <<'PY'
+base = "0.20 key return down\n0.50 key return up\n"
+drag = [(4.0, "pointer down 769 309"), (14.1, "pointer up 769 315")]
+for i in range(1, 601):
+    y = 12 * i / 300 if i <= 300 else 12 - 6 * (i - 300) / 300
+    drag.append((4 + i / 60, "pointer move 769 %.2f" % (309 + y)))
+drag += [(8.9, "expect sent engine.compression >= 11.7"), (8.95, "expect sent engine.compression <= 12.3"),
+         (14.4, "expect sent engine.compression >= 10.4"), (14.45, "expect sent engine.compression <= 11.0"),
+         (14.5, "expect sent engine.bore >= 0.0824"), (14.55, "expect sent engine.stroke >= 0.0927"),
+         (9.1, "shot /tmp/mid.png")]
+both = [(t / 4, "print") for t in range(14, 70)] + [(t + 0.01, "expect engine.state == 2") for t in (4, 8, 12, 16.5)]
+for name, lines in (("none", both), ("drag", both + drag)):
+    open("/tmp/%s.txt" % name, "w").write(base + "".join("%.3f %s\n" % x for x in sorted(lines, key=lambda x: x[0])) + "17.5 end\n")
+PY
+for n in none drag; do
+  build-dev/bin/tee-headless --workspace engine --pilot engine --preset content/builds/first.json --size 1600x1000 \
+    --scale 1 --frames 1050 --script /tmp/$n.txt --wav /tmp/$n.wav
+done
+```
 
 ## What a hand can do
 
@@ -42,7 +76,8 @@ N1's change in place lands. The window test waits for the lead's word.
 - Whole millimetres (0.1 of compression); Shift gives a tenth of that. "86", "86.0 mm", "3.386 in" typed at each, "86 x 86" at the bore. The keyboard alone does all of it.
 - One drag is one undo step; Escape leaves none and keeps redo. A mouse drag never takes the driver's keys.
 - While a part is held the scale and top dead centre stand still and the old outline is a ghost. A part longer than the room is cut at its edge, its grip kept inside.
-- **A press on a handle selects nothing.** A new selection would open the card of its first fields over the drawing. A press on the drawing itself opens it as today.
+- **Taking a handle selects the section**, so the column shows its fields and follows the hand. No card opens over the drawing (`onHandle`, IE-1's). A press on the drawing itself opens it as today.
+- **With no pointer:** F6 gives the stage the keys, Tab goes on to the bore; Escape gives them back to the driver.
 - **Your own engine with no bore or stroke stated** shows the dials' size, dim. The first take states both; Delete gives both back.
 - **A listed engine's rod** is dim and nothing takes it. Resting the pointer on it says: "A listed engine's rod is the layout's: 3.3 times the crank's radius. Make it your own engine
   to change it." Delete does nothing to a listed engine's bore or stroke: there is no other size to give back.
@@ -69,25 +104,10 @@ Each is where the simulator holds the size silently. `engine.edit.limits` proves
 
 Amber, stopping nothing: the inspector's own warnings (piston speed over 30 m/s, stroke over bore, a short rod).
 
-## Today's piston speed (`ie3-derived-redline.patch`)
+## Today's piston speed (landed)
 
-DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` fails on the unmended code. No golden moves.
-
-The first filing's case only ever raised the redline, and a longer stroke lowers it (VER-F's finding). It now goes up, down, away and back, counts how often the numbers are worked out
-(`engineModelsMade`, for tests), and holds a document with a limiter of its own. Each broken once (`EngineWorkspace.cpp`, `EngineTests.cpp`):
-
-| Broken | At | Fails |
-|---|---|---|
-| Never followed | 349 | 795, 800, 804 |
-| Only a higher redline followed | 349 | 800, 804 |
-| The drawing not asked for | 142 | 796, 800 |
-| Telemetry that arrives late not taken | 389 | 805 |
-| The numbers worked out at every look | 349 | 813 |
-| The same, while there is no redline | 345 | 813 |
-| A limiter of the document's own: worked out again for telemetry | 349 | 822 |
-| The same: drawn again for telemetry | 142 | 822 |
-
-Its case is in `tests/ui/views/EngineTests.cpp`, and the pilot's build case in a new file under `tests/ui/build`: outside the paths I was given, confirmed by the lead (12:33).
+DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` holds it: up, down, away and back, not worked out again at rest, and a document with a
+limiter of its own (VER-F's four survivors). Eight breaks each fail it (`EngineTests.cpp` 795 to 822); the table is in this page's history, `37a2a3c`.
 
 ## Left alone
 
@@ -104,38 +124,40 @@ Today's section writes INTAKE under the cam's nose when the lobe points up; so d
 
 ## Each behaviour broken once, on the code as filed
 
-Lines are the unbroken files' (`EW` = `EngineWorkspace.cpp`, `CE` = `CylinderEdit.cpp`); failures are `engine.edit.*` cases, with their line or "golden".
+Lines are the unbroken files' (`EW` = `EngineWorkspace.cpp`, `CE` = `CylinderEdit.cpp`); failures are `engine.edit.*` cases, with their line in `EngineEditTests.cpp` or "golden". Most were run before the one check was added
+to `drag`: lines of the test file after 335 are five more now. The hovered section was run after it.
 
 | Broken | At | Fails |
 |---|---|---|
-| The scale refitted while held | EW 899 | `hold` golden |
-| Top dead centre moves with the head | EW 903 | `hold` golden |
-| No ghost | EW 1009 | `hold` golden |
-| The scale let go in a wheel burst | EW 327 | `hold` 314 |
-| Never let go | EW 328 | `hold` 277 |
-| One wall moves | EW 1257 | `hold` 268 |
-| The stroke by the radius | EW 1266 | `hold` 284 |
-| Compression not geared | EW 1224 | `hold` 303 |
-| The grip runs off the drawing | EW 1249 | `said` 540 |
-| A press on a handle selects | EW 185 | `drag` 363, `frame` 500 |
-| The section stays hovered under a handle | EW 196 | `frame` 519 |
-| A press elsewhere leaves the typing | EW 184 | `type` 419 |
-| A listed rod can be taken | EW 1277 | `drag` 368, `keys`, `a11y` |
-| Nothing says why it cannot | EW 1170 | `drag` 372 |
-| A pair judged one by one | EW 1202 | `type` 411 |
-| A pair written one by one | EW 1203 | `type` 407 |
-| Delete does nothing (size; rod) | EW 1183; 1190 | `keys` 451; 446 |
-| No stops | EW 1148 | `said` 537 |
-| No doubt (rod; bore) | EW 1216; 1204 | `said` 598; 602 |
-| The piston speed at telemetry's redline | EW 436 | `stage` goldens |
-| A two-stroke gets handles | EW 1122 | `stage` 204 |
-| The default stage dimensioned | EW 1122 | `today` crashes (it has no handles) |
-| No round reading | CE 119 | `arithmetic` 682, `ui.build.engine.edit` 51 |
-| The ratio not written | CE 134 | `arithmetic` 682 |
-| An unset engine of one's own given one field | CE 139 | `arithmetic` 723 |
-| A stated rod does not stop the stroke | CE 190 | `limits` 795 |
-| A listed ratio as one's own | CE 44 | `limits` 796 |
-| No 5 L stop; the displacement's range no stop | CE 34; 54 | `limits` 795 |
-| The redline's fallback answered | CE 258 | `figures` 839 |
+| The scale refitted while held | EW 903 | `hold` golden |
+| Top dead centre moves with the head | EW 907 | `hold` golden |
+| No ghost | EW 1013 | `hold` golden |
+| The scale let go in a wheel burst | EW 330 | `hold` 316 |
+| Never let go | EW 331 | `hold` 279 |
+| One wall moves | EW 1266 | `hold` 270 |
+| The stroke by the radius | EW 1275 | `hold` 286 |
+| Compression not geared | EW 1232 | `hold` 305 |
+| The grip runs off the drawing | EW 1258 | `said` 561 |
+| `onHandle` not answered | EW 176 | `frame` 503 |
+| Taking a handle selects nothing | EW 1199 | `drag` 365 |
+| The section looks hovered under a handle | EW 200 | `drag` 340 |
+| A press elsewhere leaves the typing | EW 188 | `type` 422 |
+| A listed rod can be taken | EW 1286 | `drag` 370, `keys` 469 |
+| Nothing says why it cannot | EW 1174 | `drag` 374 |
+| A pair judged one by one | EW 1207 | `type` 414 |
+| A pair written one by one | EW 1208 | `type` 410 |
+| Delete does nothing (size; rod) | EW 1187; 1194 | `keys` 454; 449 |
+| No stops | EW 1152 | `said` 558 |
+| No doubt (rod; bore) | EW 1223; 1209 | `said` 619; 623 |
+| The piston speed at telemetry's redline | EW 440 | `stage` goldens |
+| A two-stroke gets handles | EW 1126 | `stage` 206 |
+| The default stage dimensioned | EW 1126 | `today` crashes (it has no handles) |
+| No round reading | CE 119 | `arithmetic` 703, `ui.build.engine.edit` 51 |
+| The ratio not written | CE 134 | `arithmetic` 703 |
+| An unset engine of one's own given one field | CE 139 | `arithmetic` 744 |
+| A stated rod does not stop the stroke | CE 190 | `limits` 816 |
+| A listed ratio as one's own | CE 44 | `limits` 817 |
+| No 5 L stop; the displacement's range no stop | CE 34; 54 | `limits` 816 |
+| The redline's fallback answered | CE 258 | `figures` 860 |
 
 Not broken: "nothing takes the driver's keys in a drag" is IE-2's code; `drag` and `frame` check it here.
