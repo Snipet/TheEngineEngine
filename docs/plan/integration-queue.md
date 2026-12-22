@@ -3093,6 +3093,71 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 22:30 UTC (the lead, by `date -u`). `main` = 56280731 (moved at 21:15:55). THE SECOND SIMULATOR WINDOW IS CALLED
+(22:17:20): ONE FILE, `n1-pipes-glide` at 6bdb86c9. A HOLD SINCE 22:30: NOBODY BUT THE INTEGRATOR AND P PUSHES CODE
+until P's bake is in and its three jobs have left "pending". `main` does not take either window before that baked
+tip has its own long run.**
+
+- **`main` MOVED d606f5e4 to 56280731 at 21:15:55, a fast-forward, by the lead.** Before it, the lead's own read of
+  112c1e17's long run (job 157905553557): "soak tier at 112c1e17…", 236 of 236 (6917.60 s), the nightly window 9 of 9,
+  no Failed or Timeout line; by git: `main` an ancestor, 112c1e17 under the checkpoint, the eight counted trees
+  identical, only `ui/kit`, `ui/views/{air,exhaust,valves}` and `tests/ui` between; its own Linux 874 and Windows 864;
+  macOS by the recorded exception. `main`'s own run 51171940281: Linux 874, Windows 864 green; its macOS cancelled
+  unacquired twice (15.0 min each; the lead restarted it once at 21:58:18); no Mac build of 56280731; the owner is
+  asked whether to go on restarting. Artefacts: `TheEngineEngine-windows-x64` 49,703,012 bytes, `-linux-x64`.
+- **THE SECOND WINDOW: WHAT CLEARED IT.** `n1-pipes-glide` went through four versions. The FIRST (ca84c5c3) was
+  WITHDRAWN: `configure` set the pipes' targets before its own scaling, so every engine bigger than its layout's glided
+  its pipes down at rest with no write (the 6.7 diesel 86.08 to 60.00 mm): VER read it and measured it; N1's census
+  then found 84 of 302 builds moved where it had predicted none. The second (3dc0b05b) fixed the order and holds the
+  pipes at rest against the tip's own figures; the third and fourth changed the test file only. THE `sim` TREE IS
+  e206eb4d since the second. VER: GO WITH on the fourth: `[geometry]` 14 of 14 on its machine with the nightly cases;
+  four mutations each caught; no click on six distinct builds by one write, a 0.3 s drag and 2 and 4 s drags; the null
+  drive identical to the tip on all 31 archetypes; the books within 0.3 J. N1: census 0 of 306; tier 935 of 936 (the
+  bakes' key). The integrator, as `engine.fm`'s owner: it sits rightly; no other writer of `lay.pipeD` or `lay.tailD`.
+  IE-3 from the application: no click on four builds by five ways. P's rehearsal on that `sim`: "keys moved 44 same 0;
+  values moved 0 same 44"; gates and 32 proofs; its tier's one red was the second version's test. THE LEAD, in its own
+  tree at the tip: the roadster's one bore write: peak 0.1655 at 5.5043 s on the tip (x4.8 its idle; the largest
+  sample-to-sample step x135.7); with the file 0.0370 (x1.1; step x2.6); `first.json` x1.2, v10-52 x1.0; the lead's
+  break (the pipes stepped, not glided) fails `GeometryInPlaceTest.cpp:83` four times. (The lead's re-run of
+  `tee-headless` on that break proved nothing: the program reads the copy of `sim/` beside the executable.)
+- **WHAT THE TEST FILE'S THREE REDS WERE.** A landing case red on one machine and green on another: `comb.one.outAir`
+  7e-12 against 0, `comb.gas[i].ticks` one apart, `coolCyl` and `coolPort`. VER first read `coolCyl` as a charge 7 %
+  richer (the case printed the fresh value as "8."); measured with full digits it is ONE ULP apart. All are the last
+  charge's quantities, recomputed every charge, landing on neighbouring floats by phase and by each machine's float
+  path: named by kind in the fourth version; every other field still compares to the bit; the message prints full
+  digits. RULE: a case's failure message prints full digits.
+- **LEFT FOR THE NEXT WINDOW, each on its owner's page:** N1: the glide's zipper (the 80 ms glide re-setting the ducts
+  every 16 samples: on the V10, and on `first` at +18 %: a step of about 0.002 against an idle peaking at 0.04 to
+  0.05), the pipes made twice in one control step, and 0.0016 that is not the pipes; one test for all three: the high
+  band and the step against a NULL drive. S1 (found tonight by the listening rule, all older than today): a model
+  switch or layout write TICKS because a remake's 6 ms fade is applied before the place's reflections and the limiter's
+  look-ahead and `resetPaths()` empties both while they sound (`s1-reset-paths`, written); a remake drops the crank's
+  speed by 35 % in one sample (`mechanicsSetup()` lacks the in-place path's lines) and re-fires at up to four times
+  the idle's peak; AND, HIGH: A VALUE THAT IS NOT A NUMBER INSIDE THE LISTENER IS NEVER CAUGHT AT A 48 kHz HOST: one
+  planted: the output a steady -0.986 of full scale, no fault told, still there after the key is off (the resampler's
+  last clamp, `listen.fm:1293`, turns it into -0.99 before the guard looks). Not seen to arise by itself; every source
+  is checked on its way in. `s1-listen-notanumber` is being written as the FIRST item of the next window; VER-S reads
+  it and lists every other clamp between a state and its guard. VER-G: no VALVES drag ticks. IE-X: the exhaust pilot
+  writes nothing; the INSPECTOR's rows write pipe sizes into a running engine: being listened to tonight.
+- **LANDED SINCE 21:03, each read back by the lead.** The six of 21:01: IE-X's d1a7c7a2, bed4059f, 73bed25b; C's
+  84c0089a; IE-1's nine (c310f662 … 883c4aeb); H2's ef491acc; IE-3's 8b0b37a8, 918df76b; IE-C's eleven (9c59a420 …
+  b03dcaed): at that tip all ten trees identical to the lead's stack: WHOLE TIER 964 of 964. Then IE-C's d24cf7b5,
+  355899a7, 12e3ca0a; IE-3's thirteen (86318f71 … 2855b76c: ENGINE's pilot behind `--pilot engine`, ONE line of
+  `app/Options.cpp`; eleven new goldens, none moved); IE-X's seven (2f992be2 … 00255944: a new default entry
+  `ui.build.overprint`; `air.mismatch` made again: its old picture held the bottle's line 12.6 px off its card); M3's
+  717d8148, 5cda3f81 (`app/{Launch,Script}`, `Main.cpp`, `Offline.cpp`: a script's line that cannot do what it says
+  fails the run); IE-1's 54178efa, 4c720f8b: all before 22:30. AT THE TIP e2263be7 ALL TEN TREES ARE IDENTICAL TO THE
+  LEAD'S STACK: 609 of 609 interface, shell, assistant and host entries, 26 window and probe tests with the nightly
+  ones, WHOLE TIER 986 of 986; breaks: ENGINE's wrapper asking every time (`ui.engine.edit.asks`, `.framedoc`), AIR
+  never taking the snug card (`ui.air.mismatch`), LISTEN's word at the farthest place (`ListenBikeTests`), a script's
+  unknown key let through (the script's case), VALVES' old margin back (`ui.valves.edit.limits`, `.handles.corners`,
+  `.band`). CI: ba279ff6 green on three (940, 930, 939); 4f23504c Linux 964, Windows 954.
+- **TEXT OVER TEXT: CLOSED ON THE BRANCH.** IE-1's nightly check over all 306 shipped builds (47,171 frames) finds no
+  place, with every session's mends in (for T14, whose point moves with the engine, IE-X's own case holds it).
+  `ie1-text-over` (ec26269e) lands last, after the hold. Waiting with it: `iex-air-vanes` (d3dabf39, VER-F GO),
+  `ie3-listen-case` (59c1f900), `iec-listen-case` (aac39392; `tests/ui/CMakeLists.txt` granted for its nightly
+  group), `iex-exhaust-listen` (being written; its nightly group granted), IE-X's pilot five.
+
 **22 Dec, 21:03 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS IN (56f5bc32, then the bake ba279ff6) AND IT
 BROUGHT A CLICK: `main` DOES NOT TAKE THE WINDOW until N1's mend has landed in a second small window with a bake afresh
 and has its own long run. `main` = d606f5e4; it goes to 56280731 when 112c1e17's long run ends green. No hold now:
