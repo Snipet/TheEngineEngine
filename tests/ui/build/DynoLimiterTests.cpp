@@ -10,6 +10,12 @@
 #include "views/dyno/Dyno.h"
 #include "views/engine/EngineModel.h"
 
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <regex>
+#include <sstream>
+#include <vector>
 #include <chrono>
 #include <thread>
 
@@ -68,12 +74,37 @@ namespace
         const double cut = lim.rpm * tee::ui::chart::kRpm;
         CHECK_MSG(!t->speed.empty() && t->speed.back() > cut + 100.0 * tee::ui::chart::kRpm,
                   std::to_string(t->speed.empty() ? 0.0 : t->speed.back() / tee::ui::chart::kRpm));
-        // Every point at or over the cut is marked; under it, at most one point is, and only the nearest to the cut. The
-        // limiter reads the instantaneous speed (ecu1.fm speed.rpm), so the ripple's peaks cut early, within one bin of
-        // the sweep: first.json's 4,935 rpm (its torque already falling) is the runner's to mark; 4,844 never is, wherever
-        // the bins fall.
-        int past = 0, under = 0;
-        std::size_t nearest = t->speed.size();
+        // Every point at or over the cut is marked. Under it, a point may be marked only within the limiter's hysteresis
+        // below the cut plus one bin, and none further below (the lead's ruling, 22 Dec, on G's item17-pair page,
+        // section 7.2). The cut fires at the limiter's speed and its fuel cut drops the crank some 120 to 140 rpm within
+        // some 10 ms; the limiter stays on until the speed falls under the cut less its hysteresis. So a sweep's bin
+        // just under the cut holds the cut's own cycles for some 28 ms, and its mark is right. Whether one of the
+        // runner's 512-sample block ends lands in those milliseconds is the block's phase: the old premise here ("4,844
+        // never is, wherever the bins fall") held by that phase alone. The hysteresis is read from the program's own
+        // limiter (sim/ecu/limiter.fm: "rpm < limit - N"), not typed here.
+        double hysteresis = std::nan("");
+        {
+            std::ifstream in(std::string(TEE_UI_SIM_DIR) + "/ecu/limiter.fm");
+            std::stringstream text;
+            text << in.rdbuf();
+            std::smatch m;
+            const std::string src = text.str();
+            if (std::regex_search(src, m, std::regex(R"(rpm\s*<\s*limit\s*-\s*([0-9]+(\.[0-9]*)?)f?\s*\))")))
+                hysteresis = std::stod(m[1].str());
+        }
+        CHECK_MSG(std::isfinite(hysteresis) && hysteresis > 0.0, "the limiter's hysteresis not found in sim/ecu/limiter.fm");
+        if (!std::isfinite(hysteresis))
+            return 0;
+        double bin = 0.0;   // the sweep's spacing: its median step
+        {
+            std::vector<double> steps;
+            for (std::size_t i = 1; i < t->speed.size(); ++i)
+                steps.push_back(t->speed[i] - t->speed[i - 1]);
+            std::sort(steps.begin(), steps.end());
+            bin = steps.empty() ? 0.0 : steps[steps.size() / 2];
+        }
+        const double lowest = cut - hysteresis * tee::ui::chart::kRpm - bin;   // a mark under this is a fault
+        int past = 0;
         for (std::size_t i = 0; i < t->speed.size(); ++i)
         {
             const std::string at = std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm";
@@ -83,16 +114,9 @@ namespace
                 ++past;
                 CHECK_MSG(t->limitedAt(i), "unmarked at or over the cut: " + at);
             }
-            else
-            {
-                nearest = i;   // (the sweep rises: the last under the cut is the nearest)
-                under += t->limitedAt(i) ? 1 : 0;
-            }
+            else if (t->speed[i] < lowest)
+                CHECK_MSG(!t->limitedAt(i), "marked under the cut, past its hysteresis and a bin: " + at);
         }
-        CHECK_MSG(under <= 1, std::to_string(under) + " points marked under the cut");
-        for (std::size_t i = 0; i < t->speed.size(); ++i)
-            if (t->speed[i] < cut && i != nearest)
-                CHECK_MSG(!t->limitedAt(i), "marked under the cut, not the nearest: " + std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
         CHECK(past > 0);
         CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
         // What the runner measured there, printed: the cut's torque against the last measured point's.

@@ -1,4 +1,4 @@
-From 431a62ba9fb56e1c3366528d94660db5d118baf4 Mon Sep 17 00:00:00 2001
+From fad3ff37290faebbbaf708e3f8788eaf2baf73a6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 12:49:20 +0000
 Subject: [PATCH] ui/views/valves: a seat mark stops where the lobe's ramps do;
@@ -37,7 +37,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  create mode 100644 tests/ui/views/golden/valves.edit.small.amber.txt
 
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index 2de9370..292cd47 100644
+index b570d06..3e77b87 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
 @@ -30,6 +30,7 @@
@@ -74,7 +74,7 @@ index 2de9370..292cd47 100644
                              CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps squeezed at the end");
                          }
                          rig.host->moveTo(p.x, p.y, 20);
-@@ -886,9 +891,9 @@ namespace
+@@ -887,9 +892,9 @@ namespace
              const funkgui::Point p = rig.at(inClose);
              rig.host->press(p.x, p.y);
              rig.host->moveTo(p.x + dx, p.y, 20);
@@ -86,7 +86,7 @@ index 2de9370..292cd47 100644
              rig.host->moveTo(p.x, p.y, 20);
              rig.host->release();
              CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
-@@ -897,6 +902,7 @@ namespace
+@@ -898,6 +903,7 @@ namespace
          // steep ramps: the 1 mm duration comes to its own end first, and that is the reason said
          {
              EditRig rig;
@@ -94,7 +94,7 @@ index 2de9370..292cd47 100644
              rig.set("valve.inDur1mm", 258.0);   // 10 under the seat's
              rig.host->tick(2);
              const funkgui::Point p = rig.at(inClose);
-@@ -927,6 +933,165 @@ namespace
+@@ -928,6 +934,165 @@ namespace
          return 0;
      }
  
@@ -378,10 +378,10 @@ index a43bead..f9a8d73 100644
      struct Train
      {
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 4a49d3b..5f5c943 100644
+index 0a608aa..15c5b4f 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
-@@ -162,7 +162,7 @@ namespace tee::ui
+@@ -156,7 +156,7 @@ namespace tee::ui
              const double a = crankAngle();
              k.mix(std::isfinite(a) ? static_cast<std::int64_t>(std::lround(a * 2.0)) : -1);
              for (const char* n : { en::kTelPurity, en::kTelDelivery, en::kTelTrapping, en::kTelPowerValve, en::kTelCrankcase,
@@ -390,7 +390,7 @@ index 4a49d3b..5f5c943 100644
                                     kTelActive, en::kTelSpeed, kTelEvents[0], kTelEvents[1], kTelEvents[2], kTelEvents[3], kTelEvents[4] })
                  k.mix(static_cast<float>(ctx_.live.get(n)));
              k.mix(drag_).mix(hot_).mix(static_cast<float>(yMax_)).mix(two_).mix(scopeVersion_).mix(tab_);
-@@ -671,9 +671,21 @@ namespace tee::ui
+@@ -665,9 +665,21 @@ namespace tee::ui
              v.step = 0.0001;   // a cam card's tenth of a millimetre
              return v;
          }
@@ -414,7 +414,7 @@ index 4a49d3b..5f5c943 100644
          {
              HandleValue v = valueOf(seatOf(intake, b));
              const int fs = en::findField(ctx_.doc, path(seatOf(intake, b))), f1 = en::findField(ctx_.doc, path(oneMmOf(intake, b)));
-@@ -684,14 +696,44 @@ namespace tee::ui
+@@ -678,14 +690,44 @@ namespace tee::ui
                  ctx_.doc.set(fs, dur);
                  ctx_.doc.set(f1, dur - ramp);
              };
@@ -463,7 +463,7 @@ index 4a49d3b..5f5c943 100644
                  return s;
              };
              v.toDefault = [this, fs, f1] {
-@@ -740,7 +782,7 @@ namespace tee::ui
+@@ -734,7 +776,7 @@ namespace tee::ui
                  else
                  {
                      d.x = freeValve ? valueOf(intake ? (k == 1 ? VF::freeInOpen : VF::freeInClose) : (k == 1 ? VF::freeExOpen : VF::freeExClose))
@@ -472,7 +472,7 @@ index 4a49d3b..5f5c943 100644
                      d.grip = GripShape::tab;
                  }
                  d.taken = [this, h] { ctx_.selection.select(camOf(h)); };
-@@ -812,6 +854,35 @@ namespace tee::ui
+@@ -806,6 +848,35 @@ namespace tee::ui
              return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
          }
  
@@ -508,7 +508,7 @@ index 4a49d3b..5f5c943 100644
          // The words at handle h speak of the lobe it holds, and of the other cam on the same stage: not of the stage the engine
          // has engaged meanwhile (a drag stays in the fields it took).
          const Lobe& ofHandle(const Train& t, int h, bool intake) const
-@@ -823,11 +894,13 @@ namespace tee::ui
+@@ -817,11 +888,13 @@ namespace tee::ui
          {
              const Train t = train();
              const bool intake = h % handleCount < exPeak;
@@ -524,7 +524,7 @@ index 4a49d3b..5f5c943 100644
          }
      public:
          // What else the drag changes, under the handle's own words.
-@@ -839,6 +912,7 @@ namespace tee::ui
+@@ -833,6 +906,7 @@ namespace tee::ui
              const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
              return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
          }
@@ -532,7 +532,7 @@ index 4a49d3b..5f5c943 100644
          std::string followWords(int g) const
          {
              std::string w;
-@@ -1120,6 +1194,23 @@ namespace tee::ui
+@@ -1114,6 +1188,23 @@ namespace tee::ui
              }
              put(c, inM ? std::string("LIFT, ") + u.unit(Quantity::length).name : "LIFT, %", plot_.x - 44.0f, plot_.y - 16.0f,
                  lk::kCaps, p.label);
@@ -556,7 +556,7 @@ index 4a49d3b..5f5c943 100644
              if (!t.in.known() && !t.ex.known())
              {
                  putCentred(c, "NO CAMS IN THIS BUILD YET", plot_.centreX(), plot_.centreY(), lk::kCaps, p.dim);
-@@ -1941,6 +2032,13 @@ namespace tee::ui
+@@ -1935,6 +2026,13 @@ namespace tee::ui
          int tab_ = 0;
          Button* tabs_[3] = {};
          HandleSet* handles_ = nullptr;                              // the pilot's; none: the editor's own marks
@@ -570,7 +570,7 @@ index 4a49d3b..5f5c943 100644
          std::array<int, kGrips> grips_{};          // each one's index in the set, -1: no field
  
      public:
-@@ -1966,6 +2064,12 @@ namespace tee::ui
+@@ -1960,6 +2058,12 @@ namespace tee::ui
          return v != nullptr ? v->handles() : nullptr;
      }
  

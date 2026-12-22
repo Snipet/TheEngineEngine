@@ -1,4 +1,4 @@
-From 3488ab00c4274b0327375960b642c1f6067dda00 Mon Sep 17 00:00:00 2001
+From 661484319bf63da47545f85acbfc9c312e96c69f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:43:53 +0000
 Subject: [PATCH] engine: a custom engine's geometry and a listed engine's size
@@ -34,23 +34,24 @@ custom-against-table case names the new signatures beside geoSig.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          | 393 ++++++++++++++++++++++++-
+ sim/engine.fm                          | 396 ++++++++++++++++++++++++-
  tests/sim/core/EngineTest.cpp          |   4 +
  tests/sim/core/GeometryInPlaceTest.cpp | 239 +++++++++++++++
- 3 files changed, 634 insertions(+), 2 deletions(-)
+ 3 files changed, 637 insertions(+), 2 deletions(-)
  create mode 100644 tests/sim/core/GeometryInPlaceTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 80da332e..519c71b3 100644
+index 80da332e..b71ca517 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -222,6 +222,35 @@ module Engine
+@@ -222,6 +222,36 @@ module Engine
      float ripTh;        // the crank angle the cycle's spread was started at
      float geoSig;       // a custom engine's geometry as read (geometry()), and as configured: a change is made under the fade
      float geoUsed;
 +    // (card N1, a custom four-stroke's geometry in place, docs/handoffs/n1-geometry-in-place.md: its layout's part of
 +    // geometry() is remade, after a rest; its shape (bore, stroke, rod) and its masses follow in the running engine)
-+    int nMade;          // configure()s since the program started (the remakes a stream of writes costs, for the tests)
++    int nMade;          // the remakes a running engine has taken under the fade since the program started (what a stream of
++                        // writes costs, for the tests; a configure while stopped is not one)
 +    float laySig;       // the layout's part (counts, banks, pins, firing) as read, as configured, as last seen moving
 +    float layUsed;
 +    float laySeen;
@@ -80,14 +81,6 @@ index 80da332e..519c71b3 100644
      float hostRateSeen; // the host's rate, as init was given it
      float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
      float clickAmpC;
-@@ -419,6 +448,7 @@ module Engine
- 
-     void configure()
-     {
-+        nMade += 1;
-         airToParts();
-         applyModels();
-         lay.load(set.layout);
 @@ -426,6 +456,18 @@ module Engine
          layoutRefused = 0;
          geoUsed = geometry();
@@ -511,7 +504,18 @@ index 80da332e..519c71b3 100644
          float ped = ecu.driver(d16, set.drive, set.bend, set.bendRange, set.keys, lay.rotary, lay.n);
          car.traction(spec.ecu.model != 0 && spec.ecu.traction.on, spec.ecu.traction.slip, spec.ecu.model != 0 && spec.ecu.launch.on, spec.ecu.launch.speed);   // (card I: a launch)
          if (set.drive != 0)
-@@ -1724,6 +2110,9 @@ module Engine
+@@ -1558,7 +1944,10 @@ module Engine
+                 // (a new engine fills its pipes over a few firings: it comes back slower, over 80 ms)
+                 cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
+                 if ((cutWant & 1) != 0)
++                {
+                     configure();
++                    nMade += 1;
++                }
+                 vUse = vw;
+                 cutWant = 0;
+             }
+@@ -1724,6 +2113,9 @@ module Engine
          if (moved(0, spec.engine.rev))
          {
              geoSig = geometry();

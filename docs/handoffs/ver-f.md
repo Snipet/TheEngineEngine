@@ -8,8 +8,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 |---|---|
 | `iex-silencer-by-hand.patch` | **GO** (landed since: `413ce13`) |
 | `iex-custom-engine.patch` | **GO**; two cases to add to its test, which may follow |
-| `iex-crossover-turbo.patch` | read, broken, agrees with the simulator; its tier is running |
-| `iex-title-by-firing.patch` | read, broken, every name right; its tier is running |
+| `iex-crossover-turbo.patch` | **GO** |
+| `iex-title-by-firing.patch` | **GO** |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -63,3 +63,31 @@ Findings 1 and 2 are answered in `iex-title-by-firing.patch`: the packing is ask
    `w12` ("010101010101") in `ui.exhaust.custom`. It may follow the landing.
 2. MEDIUM, MEASURED: four builds kept the wrong listed name (three even-firing fours "Crossplane I4", a 180-degree twin "Twin 270"). Older than the patch; cured by `iex-title-by-firing.patch`.
 3. LOW, READ: `ExhaustBuild::fire` and `cycle` are worked out for a custom engine and read by nothing but the demo.
+
+## 3. `iex-crossover-turbo.patch`: GO
+
+- **Taken:** sha256 `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1`, over the two above on `76ce208`; clean. `ui/views/exhaust` and its test: the dev tree compiles both.
+- **Built and run as one stack with section 4's patch, not alone:** no warning, lint ok (637), **the whole default tier 772 of 772**, no golden moved. Nightly, the eight the page names and
+  `ui.stages.help.pictures`: 9 of 9.
+- **Against the running simulator (MEASURED):** a crossover drawn after the main pipes exactly where the engine has a pipe there: **300 of 300**.
+- **Breaks:** the field ignored fails `ExhaustCustomTests.cpp:183` and older cases. **NO TEST FAILS** for "only a turbo a bank counts" or for "a supercharger counts too". LOW: the author has both and is adding cases.
+- **Colour:** it says nothing by colour alone.
+
+## 4. `iex-title-by-firing.patch`: GO
+
+- **Taken:** sha256 `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270`. Same stack, tier and nightly cases as section 3.
+- **Read (MEASURED):** the names it gives all 124 custom engines that run, beside their firing and banks: **every one right**. The four wrong names of section 2 are gone; two refused geometries keep the dial's.
+- **It also answers section 1:** the silencer's packing is asked for, and the test turns the row to fit it and to take it off.
+
+| My break | Result |
+|---|---|
+| The banks not compared | `ExhaustCustomTests.cpp:117`, `:145` |
+| A gap 40 degrees off taken as the same; only one way round; the first cylinder fixed | **NO TEST FAILS** (each). MEASURED: none changes a shipped name |
+| A custom twin rotor called "2 rotors"; a crossplane four not found under another layout's dial | **NO TEST FAILS** (each) |
+
+- LOW: those five. The author has the list and is adding cases.
+
+## Seen on the way: more places that name a custom engine by the dial
+
+MEASURED: the frame's top bar calls the V16 "V8 crossplane, 5.8 L". `AppFrame::engineSentence()` (`ui/app/AppFrame.cpp:2038`) reads `engine.layout` and `engine.displacement` whatever
+`engine.custom` says, so the litres may be another engine's as well. READ, not run: GARAGE's sentence and its sort by layout take the same field (`Describe.cpp:99` and `:115`, `Listing.cpp:81`).

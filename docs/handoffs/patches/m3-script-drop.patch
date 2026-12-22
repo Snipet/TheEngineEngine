@@ -1,0 +1,218 @@
+From 1cfdcd6307a09765aa7f18aec69955205c59319c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:47:04 +0000
+Subject: [PATCH] app: a script's drop is a whole drop, as SDL delivers one;
+ several files on a line are one
+
+A script's `drop` pushed SDL's DROP_FILE alone. SDL sends DROP_BEGIN, each DROP_FILE, then DROP_COMPLETE, and the
+application collects a drop's files until the completion, so two script lines that fell in one frame were opened as one
+drop (a slow runner, 21 Dec). A line now pushes all three, and may name several files. `drop window FILE` stays refused.
+
+drop-dirty.txt meant its two lines as one drop: they are one line now, the same drop as before. shell.window.open no
+longer keeps its drops apart by a check between them: it drops two files on one line, and two lines at one time, and
+reads that the first is one drop and the second two.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Main.cpp                       | 25 ++++++++++++++++---------
+ app/Script.cpp                     |  7 ++++---
+ app/Script.h                       | 10 ++++++----
+ app/WindowCommands.h               |  2 +-
+ tests/shell/CMakeLists.txt         | 25 +++++++++++--------------
+ tests/shell/FilesTest.cpp          | 12 ++++++++++--
+ tests/shell/scripts/drop-dirty.txt |  5 ++---
+ 7 files changed, 50 insertions(+), 36 deletions(-)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 51fec04..501b722 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -882,7 +882,7 @@ namespace
+         // picture read back, a window minimised) is set aside here and done by the next turn's beforeTick, outside any
+         // frame (`deferred`, below).
+         const auto frameWork = [&] {
+-            commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
++            commands.dropComplete(dropRefused());   // a drop's files that came with no completion
+             if (std::string title = app::windowTitle(shown.document != nullptr,
+                                                      shown.document != nullptr ? shown.document->title() : std::string());
+                 title != titleShown && window != nullptr)
+@@ -947,14 +947,21 @@ namespace
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
+                 {
+-                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
+-                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
+-                    // script's own, alive for the run (SDL frees only what it allocated).
+-                    SDL_Event d{};
+-                    d.type = SDL_EVENT_DROP_FILE;
+-                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+-                    d.drop.data = e.name.c_str();
+-                    SDL_PushEvent(&d);
++                    // files dropped as SDL delivers them (SDL_SendDrop): the drop's beginning, an event a file, its
++                    // completion, so that a line is one drop and two lines of one frame are two. On the window, or
++                    // with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent takes both.
++                    // The paths are the script's own, alive for the run (SDL frees only what it allocated).
++                    const auto push = [&e, &window](SDL_EventType type, const char* file) {
++                        SDL_Event d{};
++                        d.type = type;
++                        d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
++                        d.drop.data = file;
++                        SDL_PushEvent(&d);
++                    };
++                    push(SDL_EVENT_DROP_BEGIN, nullptr);
++                    for (const std::string& file : e.files)
++                        push(SDL_EVENT_DROP_FILE, file.c_str());
++                    push(SDL_EVENT_DROP_COMPLETE, nullptr);
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
+                 {
+diff --git a/app/Script.cpp b/app/Script.cpp
+index c36e51c..1c5e65c 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -137,11 +137,12 @@ namespace tee::app
+                 e.kind = ScriptEvent::Kind::windowKey;
+                 e.name = w[2];
+             }
+-            else if (verb == "drop" && (w.size() == 3 || (w.size() == 4 && w[2] == "app")))
++            else if (verb == "drop" && w.size() >= 3 && w[2] != "window" && (w[2] != "app" || w.size() >= 4))
+             {
++                // (`drop window FILE` is refused, not read as a drop of two files: the window needs no word)
+                 e.kind = ScriptEvent::Kind::drop;
+-                e.name = w.back();
+-                e.a = w.size() == 4 ? 1.0 : 0.0;
++                e.a = w[2] == "app" ? 1.0 : 0.0;
++                e.files.assign(w.begin() + (w[2] == "app" ? 3 : 2), w.end());
+             }
+             else if (verb == "print" && w.size() == 2)
+                 e.kind = ScriptEvent::Kind::print;
+diff --git a/app/Script.h b/app/Script.h
+index 2164354..cd65f02 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -24,9 +24,10 @@
+ //   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
+ //                                  (f1 to f12), through the whole order (app/WindowEvents.h, then the frame)
+ //   7.00  windowclose              the window only: its close asked as its close button asks it (the close request)
+-//   7.00  drop out/a.json          the window only: a file dropped on the window as SDL delivers one (its route:
+-//                                  app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`: dropped
+-//                                  with no window, as the system's "Open With" sends one (FunkGui's App::openFiles)
++//   7.00  drop out/a.json b.txt    the window only: files dropped on the window as SDL delivers them, a line one drop
++//                                  whatever else the script does at that time: its beginning, each file, its completion
++//                                  (its route: app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`:
++//                                  dropped with no window, as the system's "Open With" sends one
+ //   9.00  print                    a line of telemetry on the standard output
+ //  10.00  end                      the run ends here
+ //
+@@ -48,9 +49,10 @@ namespace tee::app
+         double time = 0.0;
+         Kind kind = Kind::print;
+         int line = 0;               // in the file, for a message
+-        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot, drop: the file;
++        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot: the file;
+                                     // expect: what is checked
+         std::string op;             // expect: the comparison
++        std::vector<std::string> files;     // drop: the files of the one drop, at least one
+         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
+                                             // the point, c dy; expect: a the number; drop: a = 1 with no
+                                             // window; await: a the number, b its bound
+diff --git a/app/WindowCommands.h b/app/WindowCommands.h
+index 53415ee..c67a8df 100644
+--- a/app/WindowCommands.h
++++ b/app/WindowCommands.h
+@@ -98,7 +98,7 @@ namespace tee::app
+         void openDropped(const std::vector<std::string>& paths, const std::string& refused = {});
+         // A drop as SDL delivers it: one file an event (SDL_EVENT_DROP_FILE), the drop over at SDL_EVENT_DROP_COMPLETE.
+         // dropFile collects; dropComplete opens what was collected (openDropped). A drop whose files came with no
+-        // completion (a platform's, a script's) is opened by the next dropComplete the window's frame makes.
++        // completion is opened by the next dropComplete the window's frame makes.
+         void dropFile(std::string path) { dropping_.push_back(std::move(path)); }
+         void dropComplete(const std::string& refused = {})
+         {
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 3870b2c..d55c5aa 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -465,28 +465,25 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
+     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
+     file(WRITE "${_open_dir}/notes.txt" "not a build\n")
+-    # (each build dropped is waited for in the document before the next drop, and the last before the end. And the
+-    # script's drops must be three BATCHES: a script's `drop` pushes SDL's DROP_FILE alone, and with no DROP_COMPLETE a
+-    # batch ends at the top of the next frame's work, so two drops fired in one frame's script loop reach ONE
+-    # openDropped, which opens the first build and says "one build opens at a time: not opened: <the rest>". When a
+-    # frame ran longer than 0.2 s (a slow runner, 21 Dec) notes.txt and the diesel did that. The expect after
+-    # notes.txt's drop ends that frame's script loop, since the next line is later-timed, so the diesel's drop is
+-    # pushed in a later frame, whatever the frame rate. FG2's reading of the route and FG2's mend; what the loaded
+-    # machine showed for the V8 and notes.txt was the same batching.)
+-    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n"
++    # A script's line is one drop, its own batch, as SDL delivers one (its beginning, a file an event, its completion:
++    # app/Main.cpp), and the run says both halves of that: the V8 and notes.txt on ONE line are one drop (the V8 opens,
++    # notes.txt is "not opened" beside it), and notes.txt and the diesel on two lines of ONE time, so in one frame's
++    # script loop, are two (notes.txt "is not a build", then the diesel opens with nothing beside it). Before, a line
++    # pushed SDL's DROP_FILE alone and the two of one frame were one drop (a slow runner, 21 Dec). Each build is
++    # waited for in the document before the next line acts, and the last before the end.
++    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json ${_open_dir}/notes.txt\n"
+                                         "0.20  await param engine.cylinders == 8 within 10\n"
+                                         "0.40  drop ${_open_dir}/notes.txt\n"
+-                                        "0.40  expect param engine.cylinders == 8\n"
+-                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n"
+-                                        "0.60  await param engine.cylinders == 4 within 10\n1.00  end\n")
++                                        "0.40  drop app ${_open_dir}/diesel-20-common-rail.json\n"
++                                        "0.40  await param engine.cylinders == 4 within 10\n1.00  end\n")
+     add_test(NAME shell.window.open
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
+               --script "${_open_dir}/drops.txt" --frames 10
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
+-      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
+-      FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED")
++      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
++      FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED|one build opens at a time[^\n]*\n.*one build opens at a time")
+     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
+     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
+     # Its own small program (tee-shell-window-tests: FunkGui's desktop host and app/AssistantWake.h, nothing of the
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index 51cc34e..118e1a1 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -221,8 +221,16 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     // a drop on the window, and with no window (`drop app`)
+     REQUIRE(app::parseScript("0.5 drop out/a.json\n0.6 drop app out/b.json\n", s, why));
+     REQUIRE(s.events.size() == 2);
+-    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].name == "out/a.json" && s.events[0].a == 0.0));
+-    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].name == "out/b.json" && s.events[1].a == 1.0));
++    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].files == std::vector<std::string>{ "out/a.json" }
++           && s.events[0].a == 0.0));
++    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].files == std::vector<std::string>{ "out/b.json" }
++           && s.events[1].a == 1.0));
++    // several files on one line are one drop, on the window or with none
++    REQUIRE(app::parseScript("0.5 drop out/a.json b.txt\n0.5 drop app c.txt out/d.json e.txt\n", s, why));
++    REQUIRE(s.events.size() == 2);
++    CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
++    CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
++    CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));
+diff --git a/tests/shell/scripts/drop-dirty.txt b/tests/shell/scripts/drop-dirty.txt
+index bb2ebc0..053b06a 100644
+--- a/tests/shell/scripts/drop-dirty.txt
++++ b/tests/shell/scripts/drop-dirty.txt
+@@ -1,9 +1,8 @@
+ # A drop over unsaved changes (REV finding 5): an edit makes the first build dirty, then one drop of two files (a
+-# build and a text file, at one time: one drop). The drop must wait for the question New asks, not replace the
++# build and a text file, on one line: one drop). The drop must wait for the question New asks, not replace the
+ # changes, and the build is named once. shell.window.drop.dirty reads the end.
+ 0.10  set valve.stages 0
+ 0.10  await param valve.stages == 0 within 1
+-1.00  drop content/builds/archetypes/economy-four-15.json
+-1.00  drop README.md
++1.00  drop content/builds/archetypes/economy-four-15.json README.md
+ 3.00  expect param valve.stages == 0
+ 3.50  end
+-- 
+2.43.0
+

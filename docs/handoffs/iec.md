@@ -3,20 +3,19 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:52 UTC)
+## State (22 Dec, 12:56 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` | **ON THE BRANCH**, `f04ec12d` (12:35, on the lead's word) |
 | `iec-valves-today.patch`: faults 1 to 3 mended in today's stage, and what the hand has not moved left untouched | **ON THE BRANCH**, `e46ecb64` |
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
-| `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier and the nightly cases are running** |
-| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | As filed (1374a59a): **the whole tier 811 of 811, the nightly cases pass**, on IE-1's six as filed at `64a8d656`. **To be refiled**: in my tree it stands on the tip, IE-1's refiled seven and IE-2's three, with every view case passing; it waits for IE-2's refile |
-| `iec-valves-band.patch`: the ramps a lobe can have, on the pilot (the lead's word, 12:46) | **EARLY, SAVED HERE, NOT TO LAND YET**: it goes on the pilot as it will be refiled, so it does not apply to the one filed. In my tree: every view case passes, lint ok, eight breaks each fail |
+| `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier: 780 of 780; the nightly cases that open or drive VALVES pass.** Ready from my side |
+| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier and the nightly cases are queued; the application is run again when IE-1 refiles its two `app/` lines.** As filed before (1374a59a): 811 of 811, the nightly cases pass |
+| `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Filed.** The same cases pass with it, eight breaks each fail, two new goldens (`valves.edit.small.amber`, `.large.amber`: the amber lines). Its own whole tier after the pilot's |
 
-**The pilot's order** (`git am`, on `3a4db99`): my three above; `ie1-fielddoc-gesture`, `ie1-before-curve`, `ie1-handle-keys`, `ie1-undo-in-gesture`, `ie1-f6`, `ie1-shift-in-a-drag`, `ie1-card-on-handle`; `ie2-handle`,
-`ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order. **IE-1 is refiling its six** (12:17: an undo right after a step
-by arrow or wheel on a handle was swallowed); names and order stay, their sums change. The pilot was built and is being tested on the six as filed at `64a8d656`; it is tried again on the new ones when they are filed.
+**The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
+`ie1-f6` and `ie1-card-on-handle` of IE-1's. IE-1 will refile `ie1-shift-in-a-drag` and `ie1-card-on-handle` once more for a line in `app/`; nothing here depends on it but the application's run.
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -35,9 +34,9 @@ The filed patches' sha256 (a refiled one changes its line here):
 1ef239903c74b6dc78a3f4ba055f0b0e853aefd2245646cd095ca37be5101695  iec-valves-handles-pinned.patch   (refiled 11:58 UTC; it replaces fe99bf21)
 a8d34771db7fdada86b8a7c978fcbfa0b6657f80daf9077b859e18e73bd5153c  iec-valves-today.patch   (refiled 11:58 UTC; it replaces 94e601b7)
 40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc  iec-valves-bench-cap.patch   (refiled 11:58 UTC; it replaces 43033276)
-1374a59ad999022423162de5efe7a17596b21db740f06d23aa1347c622a7ebe3  iec-valves-pilot.patch   (refiled 12:17 UTC; it replaces 3f9049d4)
+d85129915f7de7b731b9dadbca14ab2e61799af6675e1393c5fb7f06d1c922b2  iec-valves-pilot.patch   (refiled 12:56 UTC; it replaces 5f27a744 and 1374a59a)
 41b4e40a87b3767c22c440d2142351f175c6b1300b5ad71fa493eaf25347ecf9  iec-valves-corners.patch
-aac181e5dafc4c960f79b77e254df091c9bd7fbe66befe091c2f88cd045e83d2  iec-valves-band.patch   (early)
+5b931fbe180da47eb6c0d71f0afd20f03289772ab52cbbd220bb2861f3ccc172  iec-valves-band.patch   (refiled 12:56 UTC; it replaces b0aad340)
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
