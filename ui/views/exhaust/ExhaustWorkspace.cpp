@@ -1028,7 +1028,13 @@ namespace tee::ui
             if (!g.housings.empty())
             {
                 const Housing& h = g.housings.front();
-                centred(c, g.housings.size() > 1 ? "TURBINES" : "TURBINE", h.x, b.sides == 2 && g.housings.size() == 1 ? h.y + h.r + 8.0f : h.y - h.r - 16.0f, look::kCaps, p.label);
+                const char* word = g.housings.size() > 1 ? "TURBINES" : "TURBINE";
+                // over it, but under it where the converter's word, over the same lane, would reach it (a small window)
+                const char* conv = b.conv[0] == 2 ? "HIGH-FLOW" : "CONVERTER";
+                const float reach = h.x + 0.5f * c.textWidth(word, look::kCaps) + 8.0f;
+                const bool met = b.sides == 2 && b.conv[0] != 0 && reach > (g.convX0 + g.convX1 - c.textWidth(conv, look::kCaps)) * 0.5f;
+                const bool under = met || (b.sides == 2 && g.housings.size() == 1);
+                centred(c, word, h.x, under ? h.y + h.r + 8.0f : h.y - h.r - 16.0f, look::kCaps, p.label);
             }
             for (int s = 0; s < b.sides; ++s)
                 if (b.sideOn[static_cast<std::size_t>(s)] && g.endX > 0)
