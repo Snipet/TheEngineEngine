@@ -949,21 +949,11 @@ namespace
                 }
                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
                 {
-                    // files dropped as SDL delivers them (SDL_SendDrop): the drop's beginning, an event a file, its
-                    // completion, so that a line is one drop and two lines of one frame are two. On the window, or
-                    // with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent takes both.
-                    // The paths are the script's own, alive for the run (SDL frees only what it allocated).
-                    const auto push = [&e, &window](SDL_EventType type, const char* file) {
-                        SDL_Event d{};
-                        d.type = type;
-                        d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
-                        d.drop.data = file;
+                    // files dropped as SDL delivers them, so that a line is one drop and two lines of one frame are two:
+                    // on the window, or with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent
+                    // takes both. The paths are the script's own, alive for the run (SDL frees only what it allocated).
+                    for (SDL_Event& d : app::dropEvents(e.files, e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow())))
                         SDL_PushEvent(&d);
-                    };
-                    push(SDL_EVENT_DROP_BEGIN, nullptr);
-                    for (const std::string& file : e.files)
-                        push(SDL_EVENT_DROP_FILE, file.c_str());
-                    push(SDL_EVENT_DROP_COMPLETE, nullptr);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
                 {

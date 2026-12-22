@@ -16,6 +16,7 @@
 
 #include "audio/AudioDevice.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -46,6 +47,11 @@ namespace tee::settings
 
 namespace tee::app
 {
+    // One drop of `files` as SDL delivers it (SDL_SendDrop): its beginning, an event a file, its completion. On the
+    // window with that id, or with none (0: the system's "Open With"). The events point at the files' own text. For a
+    // script's `drop` (app/Main.cpp pushes them).
+    std::vector<SDL_Event> dropEvents(const std::vector<std::string>& files, std::uint32_t window);
+
     class WindowCommands
     {
     public:

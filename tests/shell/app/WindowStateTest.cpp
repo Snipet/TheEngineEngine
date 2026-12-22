@@ -11,6 +11,7 @@
 #include "Options.h"
 #include "WindowState.h"
 #if defined(TEE_TEST_WINDOW_COMMANDS)
+ #include "Script.h"
  #include "WindowCommands.h"
  #include "audio/AudioDevice.h"
  #include "audio/Recorder.h"
@@ -35,6 +36,7 @@
 #include <string>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 using namespace tee;
@@ -413,6 +415,34 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     commands.openDropped({ textText }, "the window's close question is open");
     REQUIRE(said.size() == 1);
     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+}
+
+// A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,
+// and two lines are two drops (app/Main.cpp pushes them; shell.window.open reads the whole route in a window).
+TEST_CASE("app: a script's drop line is one drop of all its files, as SDL delivers one", "[shell][app][window-commands]")
+{
+    app::Script s;
+    std::string why;
+    REQUIRE(app::parseScript("0.5 drop a.txt b.txt c.txt\n0.5 drop app d.txt\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    std::vector<std::vector<std::string>> drops;
+    std::vector<std::string> now;
+    for (const app::ScriptEvent& line : s.events)
+    {
+        const std::uint32_t window = line.a != 0.0 ? 0u : 7u;
+        const std::vector<SDL_Event> events = app::dropEvents(line.files, window);
+        REQUIRE(events.size() == line.files.size() + 2);
+        CHECK(events.front().type == SDL_EVENT_DROP_BEGIN);
+        for (const SDL_Event& e : events)
+        {
+            CHECK(e.drop.windowID == window);
+            if (e.type == SDL_EVENT_DROP_FILE)
+                now.emplace_back(e.drop.data);
+            else if (e.type == SDL_EVENT_DROP_COMPLETE)
+                drops.push_back(std::exchange(now, {}));
+        }
+    }
+    CHECK(drops == std::vector<std::vector<std::string>>{ { "a.txt", "b.txt", "c.txt" }, { "d.txt" } });
 }
 
 // The audio menu's Record, chosen as a person does (SDL's dummy driver plays): a file of the take appears in the folder
