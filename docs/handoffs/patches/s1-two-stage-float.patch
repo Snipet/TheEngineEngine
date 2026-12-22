@@ -1,7 +1,7 @@
-From bedb36cfaf39a78db07b49e1bdd1aea5007899c5 Mon Sep 17 00:00:00 2001
+From af92af41a7eaea805588f9085c08aecc2aff817a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:40:20 +0000
-Subject: [PATCH 4/5] valvetrain: with two stages each lobe floats at its own
+Subject: [PATCH 1/7] valvetrain: with two stages each lobe floats at its own
  speed, and a floating engine still changes its lobes
 
 Both float speeds came from stage A's cams, and both stages bounced by them:
@@ -19,17 +19,46 @@ table queue waited for good on the copy the cylinders were left on, and the
 1.8 L roadster at 6000 rpm made no torque on the sound cam the hand had
 reached, against 176 N m. Shut is now no more open than that leak.
 
+A bounce no longer jumps. A new table had none until the end of the tick a
+cylinder moved to it (47 % of the peak area in that tick), and a bounce under
+way took a new float speed at once (59 %, before this patch too): the table
+has its bounce when it is made, and the severity moves 0.0125 a tick at most
+(3 % and 5.5 %).
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
+ docs/models/valvetrain.md                  |   4 +-
  sim/spec/telemetry.fm                      |   4 +-
  sim/valvetrain/area.fm                     |   6 +
  sim/valvetrain/float.fm                    |   7 +-
- sim/valvetrain/lab.fm                      |  52 +++++--
- tests/sim/valvetrain/IntegratedTest.cpp    |  38 +++++
- tests/sim/valvetrain/ValvetrainLabTest.cpp | 154 +++++++++++++++++++++
- 6 files changed, 244 insertions(+), 17 deletions(-)
+ sim/valvetrain/lab.fm                      |  64 +++++--
+ tests/sim/valvetrain/IntegratedTest.cpp    |  38 ++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 208 +++++++++++++++++++++
+ 7 files changed, 312 insertions(+), 19 deletions(-)
 
+diff --git a/docs/models/valvetrain.md b/docs/models/valvetrain.md
+index 633174a..1fcb549 100644
+--- a/docs/models/valvetrain.md
++++ b/docs/models/valvetrain.md
+@@ -184,7 +184,7 @@ switch; the vehicle's speed is the ECU's to add). Engine hands the valvetrain th
+ oil's is read. (Before: the oil above 60 C, judgement: a cold start held the stage off for 180 s at 6700 rpm.)
+ `tel.valve.waiting` says why the cams are not where asked (bits: 1 and 2 a phaser parked for oil pressure, 4 slowed by
+ cold oil, 8 the stage waiting for the coolant, 16 for oil pressure), `tel.valve.waitTemp` the coolant it waits for. Each cylinder takes the new profile, intake and exhaust apart, at the first tick where its old and
+-its new table both give no area at its angle, so the change needs no crossfade and goes round the engine in a cycle
++its new table both read shut at its angle (no area; while a valve floats, no more than it leaks), so the change needs no crossfade and goes round the engine in a cycle
+ (**measured**: test `two stages:`, every sample's step of area within what the tables' own slopes allow, with a
+ phaser moving meanwhile; the last cylinder changed within 720 degrees and a tick of the want).
+ 
+@@ -216,6 +216,8 @@ opening, every change made with the valve shut, all eight back under load.
+   valve, pushrod: 7000 rpm (**measured**). Cam makers recommend springs of that order for cams of that size run to
+   some 6000 to 6800 rpm: the right neighbourhood, but recalled, not checked against a source here.
+ - Rises with the spring and preload, falls with the mass and with a sharper cam (**measured**, test `float:`).
++- With two stages each lobe has its own speed and its own bounce, and a cylinder floats by the lobe it is on (**measured**, test `float: with two stages`).
++  A bounce grows and shrinks by 0.0125 of severity a tick at most, so an edit never makes a cylinder's area jump (**measured**: 5.5 % of its peak a tick).
+ - Past it (`s = (w / w_float)^2 - 1 > 0`): a tail of area after the event, bounces of 0.15 s of the peak area (at
+   most 0.3) over 10 + 30 s degrees (at most 40), and `clatter` for the sound (**judgement**, all three). No damage.
+   The power falling over must come out of the gas model (test 13, integrated).
 diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
 index fd0f5a9..9f1494a 100644
 --- a/sim/spec/telemetry.fm
@@ -89,10 +118,29 @@ index 5b63c5a..bc066de 100644
  
      // The effective mass (kg) of a valve of diameter d (m), mass (0: from the diameter), and its train's kind
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index b080d00..b6b0568 100644
+index b080d00..6dfe9aa 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
-@@ -140,6 +140,8 @@ module ValveLab
+@@ -10,7 +10,7 @@
+ // (control): a Spec change becomes a new copy, one table a tick at most (a queue, and only the profiles whose request
+ // changed); the phasers move toward their targets; the stage, the lift command and the deactivation are decided; and
+ // each cylinder moves to the table it should read (the stage's, its newest copy) only while the valve it changes is
+-// shut in both. So no lift jumps and nothing needs a crossfade, whether a stage changes or a cam is edited while the
++// shut in both (a floating valve: open no further than it leaks). So no lift jumps and nothing needs a crossfade, whether a stage changes or a cam is edited while the
+ // engine runs, and a change goes round the engine in a cycle, as a real cam change does. A cylinder is deactivated in
+ // its power stroke (both valves shut, its exhaust next): its exhaust then stays shut, keeping the burned gas as a
+ // spring, and its intake with it; it comes back in the same place, the exhaust first. Combustion asks active(c) as
+@@ -44,6 +44,9 @@ enum
+     VT_MAXCYL = 16
+ };
+ 
++// The most a lobe's severity moves a tick (16 samples): a bounce already under way grows or shrinks, it does not jump
++const float kVtSevStep = 0.0125f;
++
+ module ValveLab
+ {
+     Head head;
+@@ -140,6 +143,8 @@ module ValveLab
          clatter = 0.0f;
          flt.sevIn = 0.0f;
          flt.sevEx = 0.0f;
@@ -101,7 +149,17 @@ index b080d00..b6b0568 100644
      }
  
      // The newest copy of profile i
-@@ -278,6 +280,17 @@ module ValveLab
+@@ -262,6 +267,9 @@ module ValveLab
+         const int t = i + VT_PROFILES * (1 - front[i]);
+         tab[t].build(&cam[i], &head, i >= VT_EX_A && i <= VT_AUX ? 1 : 0);
+         tab[t].noTail();
++        // (its lobe's bounce as it is now, before a cylinder is judged shut on it)
++        if (i <= VT_EX_B)
++            flt.tailFor(&tab[t], flt.sev[i]);
+         tab[t].place(shiftOf(i), cyc);
+         front[i] = 1 - front[i];
+         sevMade = -1.0f;
+@@ -278,6 +286,17 @@ module ValveLab
          return phEx.phase;
      }
  
@@ -119,7 +177,7 @@ index b080d00..b6b0568 100644
      // The intake's table cylinder c reads now
      AreaTable* inTable(int c)
      {
-@@ -396,11 +409,13 @@ module ValveLab
+@@ -396,11 +415,13 @@ module ValveLab
              buildNext();
          else if (floatDirty != 0)
          {
@@ -136,7 +194,7 @@ index b080d00..b6b0568 100644
          }
          // the phasers
          const float share = omega / fmaxf(redline, 1.0f);
-@@ -471,15 +486,17 @@ module ValveLab
+@@ -471,15 +492,17 @@ module ValveLab
                                     || load > deacLoad + 0.05f || tOil < 333.0f))
              deacWant = 0;
          // each cylinder moves to what it should read while the valve it changes is shut in both tables
@@ -156,7 +214,7 @@ index b080d00..b6b0568 100644
                  useEx[c] = tEx;
              const int rest = deacWant != 0 && (deacMask & (1 << c)) != 0 ? 1 : 0;
              if (rest != offEx[c] && powerStroke(c, a) != 0)
-@@ -491,21 +508,30 @@ module ValveLab
+@@ -491,21 +514,34 @@ module ValveLab
                  mask = mask | (1 << c);
          }
          activeMask = mask;
@@ -167,7 +225,11 @@ index b080d00..b6b0568 100644
 +        // while a stage changes each cylinder bounces, or not, on the lobe it is on, and the flag stands for any of them.
 +        // (Under continuous lift the intake's lobe is A's.)
 +        for (int i = 0; i < 4; ++i)
-+            flt.sev[i] = flt.severity(omega, flt.omega[i]);
++        {
++            // (past 1 the bounce has long been at its most: float.fm)
++            const float want = fminf(flt.severity(omega, flt.omega[i]), 1.0f);
++            flt.sev[i] += fminf(fmaxf(want - flt.sev[i], -kVtSevStep), kVtSevStep);
++        }
 +        flt.sevIn = 0.0f;
 +        flt.sevEx = 0.0f;
 +        for (int c = 0; c < nCyl; ++c)
@@ -242,7 +304,7 @@ index 91d7704..792c81e 100644
 +    CHECK(after > 160.0);
 +}
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index c68671f..36d5f52 100644
+index c68671f..89c89a1 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 @@ -8,6 +8,7 @@
@@ -413,6 +475,64 @@ index c68671f..36d5f52 100644
  namespace
  {
      // The float speed (crank rad/s) worked in double precision from a built cam's own p, k and span: the closed form of
+@@ -889,3 +1043,57 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
+     }
+     CHECK(files >= 10);
+ }
++
++TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[valvetrain][float][stages]")
++{
++    // The new table was judged shut before its bounce was made (47 % of the peak area in one tick), and the bounce took the
++    // edited cam's float speed at once (59 %). Each cylinder's area just after a tick against just before it, at one angle
++    double moved = 0.0;
++    double stayed = 0.0;
++    for (int phase = 0; phase < 12; ++phase)
++    {
++        V8Lab v;
++        v.spec.set("springRate", 52540.0);
++        v.spec.set("springPreload", 534.0);
++        v.start();
++        v.theta = 7.0f * static_cast<float>(phase);
++        auto* control =
++            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++        auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
++        const float omega = 620.0f + 20.0f * static_cast<float>(phase);
++        const float dt = 16.0f / 96000.0f;
++        const double peak = v.lab.get("tab[0].peak");
++        const auto uses = [&](int c) { return v.lab.get("useIn[" + std::to_string(c) + "]"); };
++        for (const auto& [seat, one] : {std::pair{222.0, 206.0}, std::pair{250.0, 206.0}, std::pair{222.0, 206.0},
++                                        std::pair{262.0, 234.0}, std::pair{218.0, 202.0}, std::pair{250.0, 224.0}})
++        {
++            v.spec.set("inDurSeat", seat);
++            v.spec.set("inDur1mm", one);
++            v.lab.call<void>("apply", v.spec.data(), 0);
++            for (int i = 0; i < 160; ++i)
++            {
++                v.theta = std::fmod(v.theta + omega * dt * 57.2957795f, 720.0f);
++                v.angles();
++                double before[8];
++                double table[8];
++                for (int c = 0; c < 8; ++c)
++                {
++                    before[c] = area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]);
++                    table[c] = uses(c);
++                }
++                control(v.lab.data(), dt, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++                for (int c = 0; c < 8; ++c)
++                {
++                    const double step = std::fabs(area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]) - before[c]) / peak;
++                    double& worst = uses(c) != table[c] ? moved : stayed;
++                    worst = std::max(worst, step);
++                }
++            }
++        }
++    }
++    std::printf("[valvetrain] a cam edited while floating: a cylinder's area steps %.1f %% of its peak where it changes tables, %.1f %% where it "
++                "stays\n", 100.0 * moved, 100.0 * stayed);
++    CHECK(moved > 0.0);
++    CHECK(moved < 0.035);
++    CHECK(stayed < 0.07);
++}
 -- 
 2.43.0
 

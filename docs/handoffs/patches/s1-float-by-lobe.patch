@@ -1,0 +1,134 @@
+From e6d954811a58ae1209823f9ea9ae49cb9b61ca19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:04:52 +0000
+Subject: [PATCH 5/7] valvetrain: the bounce is made again lobe by lobe
+
+The tails were made again when the sum of the severities had moved: an edit that stops one valve floating as it starts the other left the bounce on the first.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/lab.fm                      | 22 +++++-----
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 48 ++++++++++++++++++++++
+ 2 files changed, 59 insertions(+), 11 deletions(-)
+
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index 80955d4..d89f41b 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -102,7 +102,7 @@ module ValveLab
+     float liftCmd;      // 0 to 1 of the lift steps' range
+     float liftMade;     // the command inLive was made for (-1: none)
+     int floating;
+-    float sevMade;      // the severity the tables' tails were made for
++    float sevMade[4];   // each lobe's severity its tables' tails were made for (-1: to make)
+     float clatter;      // 0 to 1: how hard the floating valves land, for the sound
+     // what it shows (telemetry)
+     float showIvo;      // the four events (degrees of the cylinder's cycle) of cylinder 0 as they are now
+@@ -139,12 +139,14 @@ module ValveLab
+         liftCmd = 1.0f;
+         liftMade = -1.0f;
+         floating = 0;
+-        sevMade = -1.0f;
+         clatter = 0.0f;
+         flt.sevIn = 0.0f;
+         flt.sevEx = 0.0f;
+         for (int i = 0; i < 4; ++i)
++        {
+             flt.sev[i] = 0.0f;
++            sevMade[i] = -1.0f;
++        }
+     }
+ 
+     // The newest copy of profile i
+@@ -279,7 +281,8 @@ module ValveLab
+             flt.tailFor(&tab[t], flt.sev[i]);
+         tab[t].place(shiftOf(i), cyc);
+         front[i] = 1 - front[i];
+-        sevMade = -1.0f;
++        if (i <= VT_EX_B)
++            sevMade[i] = -1.0f;
+         liftMade = -1.0f;
+     }
+ 
+@@ -560,16 +563,13 @@ module ValveLab
+         flt.omegaEx = flt.omega[lobeEx(0)];
+         floating = flt.sevIn > 0.0f || flt.sevEx > 0.0f ? 1 : 0;
+         clatter = fminf(fmaxf(flt.sevIn, flt.sevEx), 1.0f);
+-        const float sevNow = flt.sev[VT_IN_A] + flt.sev[VT_EX_A] + flt.sev[VT_IN_B] + flt.sev[VT_EX_B];
+-        if (fabsf(sevNow - sevMade) > 0.01f || (sevNow == 0.0f && sevMade != 0.0f))
+-        {
+-            sevMade = sevNow;
+-            for (int g = 0; g < 2; ++g)
++        for (int i = 0; i < 4; ++i)
++            if (fabsf(flt.sev[i] - sevMade[i]) > 0.01f || (flt.sev[i] == 0.0f && sevMade[i] != 0.0f))
+             {
+-                for (int i = 0; i < 4; ++i)
+-                    flt.tailFor(&tab[i + VT_PROFILES * g], flt.sev[i]);
++                sevMade[i] = flt.sev[i];
++                flt.tailFor(&tab[i], flt.sev[i]);
++                flt.tailFor(&tab[i + VT_PROFILES], flt.sev[i]);
+             }
+-        }
+         show();
+     }
+ 
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 5b386f3..9d980d5 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1174,3 +1174,51 @@ TEST_CASE("a valve set free, back on its cam, and free again is free the second
+         CHECK(cam.get("changed") == 0.0);
+     }
+ }
++
++TEST_CASE("float: the bounce is on the valve that floats, though the other stops as it starts", "[valvetrain][float]")
++{
++    // The tails were made again when the lobes' severities had moved by their sum: an edit that swaps a floating intake's lobe
++    // with the exhaust's (valves of one size) left the bounce on the intake
++    V8Lab v;
++    const auto lobes = [&](bool intakeFloats) {
++        for (const auto& [side, sharp] : {std::pair{std::string("in"), intakeFloats}, std::pair{std::string("ex"), !intakeFloats}})
++        {
++            v.spec.set(side + "DurSeat", sharp ? 224.0 : 285.0);
++            v.spec.set(side + "Dur1mm", sharp ? 208.0 : 247.0);
++            v.spec.set(side + "Lift", 0.0100);
++        }
++    };
++    v.spec.set("springRate", 60000.0);
++    v.spec.set("springPreload", 500.0);
++    v.spec.set("dIn", 0.045);
++    v.spec.set("dEx", 0.045);
++    lobes(true);
++    v.start();
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    const float omega = 610.0f;
++    const auto run = [&] {
++        for (int i = 0; i < 400; ++i)
++        {
++            v.theta = std::fmod(v.theta + omega * 16.0f / 96000.0f * 57.2957795f, 720.0f);
++            v.angles();
++            control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++        }
++    };
++    for (const bool intakeFloats : {true, false, true})
++    {
++        lobes(intakeFloats);
++        v.lab.call<void>("apply", v.spec.data(), 0);
++        run();
++        INFO((intakeFloats ? "the intake" : "the exhaust") << " floats: severities " << v.lab.get("flt.sevIn") << ", " << v.lab.get("flt.sevEx"));
++        REQUIRE((v.lab.get("flt.sevIn") > 0.1) == intakeFloats);
++        REQUIRE((v.lab.get("flt.sevEx") > 0.1) == !intakeFloats);
++        for (int c = 0; c < 8; ++c)
++        {
++            const auto tail = [&](const char* use) {
++                return v.lab.get("tab[" + std::to_string(static_cast<int>(v.lab.get(use + std::to_string(c) + "]"))) + "].tailDeg");
++            };
++            CHECK((tail("useIn[") > 0.0) == intakeFloats);
++            CHECK((tail("useEx[") > 0.0) == !intakeFloats);
++        }
++    }
++}
+-- 
+2.43.0
+

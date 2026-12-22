@@ -1,7 +1,7 @@
-From 4d960413424256f8c6043384d385bc055472fa3a Mon Sep 17 00:00:00 2001
+From 25e9e93318a2aa7ff1ee018ba7a726c78b151428 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:53:08 +0000
-Subject: [PATCH 5/5] valvetrain: a free valve stays the free valve it is on
+Subject: [PATCH 2/7] valvetrain: a free valve stays the free valve it is on
  the second stage
 
 With two stages the second profile was made from the cam's fields whatever
@@ -16,10 +16,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  2 files changed, 30 insertions(+), 2 deletions(-)
 
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index b6b0568..19bca52 100644
+index 6dfe9aa..4fe640e 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
-@@ -171,8 +171,15 @@ module ValveLab
+@@ -174,8 +174,15 @@ module ValveLab
              cam[VT_EX_A].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
          else
              cam[VT_EX_A].request(s->exDurSeat, s->exDur1mm, s->exLift, 360.0f - s->exCentre, s->exFat);
@@ -38,7 +38,7 @@ index b6b0568..19bca52 100644
          phIn.setup(s->inPhaseRange, s->phaseRate);
          phEx.setup(s->exPhaseRange, s->phaseRate);
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index 36d5f52..a1cbcaf 100644
+index 89c89a1..0b5d4ec 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 @@ -680,6 +680,27 @@ TEST_CASE("float: with two stages each lobe floats at its own speed, on the cyli
