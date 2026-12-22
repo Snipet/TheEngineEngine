@@ -211,3 +211,105 @@ band cannot pass by width alone.
 **The recommendation of (5) becomes:** M3 at 2 % WITH this guard. The plateau's span and its centre are printed, and
 M1's point is kept beside them for information. It is stable on 64 of 68 rows (M1: 60). It can fail: 14 misses. And it
 signs no row whose plateau passes by width alone.
+
+## (7) After the ruling (22 Dec 00:25): (a) the narrow bands' sources re-read, and the span's shape
+
+**The rule as ruled:** a speed at peak passes when the plateau within 2 % of the peak reaches into the band AND its
+centre lies within the band widened by half the band's own width. The tolerance stays 0.01.
+
+**(a) The five narrow bands (400 rpm or less), power and torque, sources re-read.** Every one is a single maker's rated
+speed, or two close variants, with a margin of 100 to 300 rpm:
+- big-bore-70's LS7: "377 kW at 6300, 637 N m at 4800" (SAE J2723) gives 6200 to 6400 and 4600 to 5000;
+- big-block-74's LS5 and LS4: 4000 and 4000 to 4400, 3200 and 2800;
+- pushrod-v6-38's GM 3800: 5200 and 4000;
+- vr6-28's VR6: 5800 and 4200;
+- the six's S54: 7900 and 4900.
+**So yes: each source meant the peak's own place.** A maker's rating names the speed where its peak was read.
+
+How these 10 rows read on the three grids (V / G / H, before and after the bake), under the point (M1) and under the
+rule:
+
+| Row | Band | Under the point (M1) | Under the rule |
+|---|---|---|---|
+| big-bore-70, power | 6200 to 6400 | out on all | out on all |
+| big-bore-70, torque | 4600 to 5000 | out on all | out on all |
+| big-block-74, power | 4000 to 4400 | out on all | out on all |
+| **big-block-74, torque** | 2800 to 3200 | **in / in / out** (both states) | in on all |
+| **pushrod-v6-38, power** | 5000 to 5400 | **out on all** (4680, 320 rpm under) | **in on all**: plateau 4388 to 5263, 2.2 x the band, centre 4826 |
+| pushrod-v6-38, torque | 3800 to 4200 | out on all | out on all |
+| vr6-28, power | 5600 to 6000 | in on all | in on all |
+| vr6-28, torque | 4000 to 4400 | out on all | out on all |
+| **straight-six-32-high-rev, power** | 7600 to 8000 | **in / out / in before, out / in / out after** | out on all |
+| straight-six-32-high-rev, torque | 4600 to 5200 | out on all | out on all |
+
+- **The rule's centre test is itself a test of the peak's place,** at the band's own tolerance.
+- **Moving these rows back to the point would give back two grid-made flips** (big-block-74's torque, the six's
+  power) and gain nothing on the other seven, which read the same either way.
+- **My reading:** the narrow rows stay on the rule, with a note that their sources name the peak's place. The one
+  exception is **pushrod-v6-38's power**, which passes under the rule only by a plateau 2.2 times its band, centre
+  174 rpm under it. By the lead's own test that is a pass by width, so it **stays on the point (a steady miss), with
+  a note.**
+- **A finding in my own content:** every NA archetype's torque row carries "(a turbocharged engine's plateau: its
+  whole span)" in its source, generator text meant for the boosted builds. It is wrong on all 17 NA rows. It goes in the
+  next content push (the validation targets' generator), and changes no band.
+
+**The span's shape: C's `peakPlace` takes the CONTIGUOUS points around the highest.** On the 34 NA rows (misses after,
+of 34; unstable, of 68):
+
+| Span | Misses | Unstable |
+|---|---|---|
+| every point within 2 % (what the lead ruled on) | 14 | 4 |
+| contiguous only | 15 | **6** |
+| contiguous, bridging a gap of one point | 15 | 5 |
+| contiguous, bridging gaps of up to two points | 15 | 4 |
+
+- **Contiguous only brings back the six's flip:** one rough point splits its top, and on grid G the span is 7840 to
+  7840.
+- **Bridging two** is as steady as "every point", and still stops at a separate lower hump.
+- Sent to C at 00:31; the lead rules which.
+
+## (8) (b) The 28 boosted and diesel rows under the rule
+
+Read on the step dyno as each row's plan asks it (nine fixed speeds, its settle and measure: `tee-dyno --steps`), on
+the working branch's tip (sim 1ff0fce0). The window moves none of these builds' tables or curves, so this one reading
+is "before" and "after". The span is contiguous, bridging two; on nine steps it equals "every point" on all 28 rows.
+
+| build | speed at peak | band (rpm) | today's point, side | plateau within 2 % (every point) | plateau (contiguous, bridging two) | centre | rule's side |
+|---|---|---|---|---|---|---|---|
+| boxer-four-turbo-unequal | power | 5800 to 6400 | 6860, **out** | 6860 to 6860 | 6860 to 6860 | 6860 | **out** |
+| boxer-four-turbo-unequal | torque | 3600 to 4400 | 3511, **out** | 3511 to 4179 | 3511 to 4179 | 3845 | in |
+| diesel-20-common-rail | power | 3500 to 4200 | 3823, in | 3823 to 3823 | 3823 to 3823 | 3823 | in |
+| diesel-20-common-rail | torque | 1700 to 3000 | 2494, in | 2164 to 3823 | 2164 to 3823 | 2993 | in |
+| flat-plane-v8-39-twin-turbo | power | 7500 to 8000 | 7840, in | 7840 to 7840 | 7840 to 7840 | 7840 | in |
+| flat-plane-v8-39-twin-turbo | torque | 3000 to 5750 | 3878, in | 3878 to 3878 | 3878 to 3878 | 3878 | in |
+| inline-five-turbo-rally | power | 5500 to 7000 | 6862, in | 6862 to 6862 | 6862 to 6862 | 6862 | in |
+| inline-five-turbo-rally | torque | 3500 to 5500 | 2839, **out** | 2839 to 4181 | 2839 to 4181 | 3510 | in |
+| kei-660-triple-turbo | power | 6000 to 7000 | 7840, **out** | 7840 to 7840 | 7840 to 7840 | 7840 | **out** |
+| kei-660-triple-turbo | torque | 3000 to 4000 | 3880, in | 3880 to 3880 | 3880 to 3880 | 3880 | in |
+| pickup-diesel-67-inline-six | power | 2700 to 3074 | 2823, in | 2823 to 2823 | 2823 to 2823 | 2823 | in |
+| pickup-diesel-67-inline-six | torque | 1500 to 1900 | 2635, **out** | 2067 to 2823 | 2067 to 2823 | 2445 | **out** |
+| rotary-twin-13 | power | 6300 to 7000 | 7840, **out** | 7840 to 7840 | 7840 to 7840 | 7840 | **out** |
+| rotary-twin-13 | torque | 4500 to 5500 | 2293, **out** | 2293 to 3878 | 2293 to 3878 | 3085 | **out** |
+| straight-six-twin-turbo-30 | power | 5000 to 6800 | 6860, **out** | 6860 to 6860 | 6860 to 6860 | 6860 | **out** |
+| straight-six-twin-turbo-30 | torque | 1500 to 5200 | 2168, in | 2168 to 2168 | 2168 to 2168 | 2168 | in |
+| supercharged-v8-62 | power | 5800 to 6200 | 5504, **out** | 5504 to 5504 | 5504 to 5504 | 5504 | **out** |
+| supercharged-v8-62 | torque | 3500 to 4200 | 3788, in | 2644 to 4360 | 2644 to 4360 | 3502 | in |
+| three-cylinder-10-turbo | power | 5000 to 6000 | 6371, **out** | 6371 to 6371 | 6371 to 6371 | 6371 | **out** |
+| three-cylinder-10-turbo | torque | 1500 to 4500 | 2718, in | 2718 to 3940 | 2718 to 3940 | 3329 | in |
+| tractor-15-inline-six | power | 1600 to 2000 | 1856, in | 1796 to 1914 | 1796 to 1914 | 1855 | in |
+| tractor-15-inline-six | torque | 900 to 1300 | 1500, **out** | 1500 to 1500 | 1500 to 1500 | 1500 | **out** |
+| turbo-four-20-gdi | power | 4500 to 6200 | 6665, **out** | 6665 to 6665 | 6665 to 6665 | 6665 | **out** |
+| turbo-four-20-gdi | torque | 1500 to 4400 | 2147, in | 2147 to 2798 | 2147 to 2798 | 2472 | in |
+| twin-turbo-hot-vee-v8-40 | power | 5500 to 6600 | 6664, **out** | 6664 to 6664 | 6664 to 6664 | 6664 | **out** |
+| twin-turbo-hot-vee-v8-40 | torque | 2000 to 4500 | 3438, in | 3438 to 3438 | 3438 to 3438 | 3438 | in |
+| v6-35-twin-turbo-pickup | power | 5000 to 6000 | 5881, in | 5881 to 5881 | 5881 to 5881 | 5881 | in |
+| v6-35-twin-turbo-pickup | torque | 3000 to 4000 | 2595, **out** | 2595 to 2595 | 2595 to 2595 | 2595 | **out** |
+
+- **Misses:** today's point 14 of 28, the rule 12 of 28.
+- **Two rows change side, both out to in:**
+  - boxer-four-turbo-unequal's torque: the plateau 3511 to 4179 rpm, 668 wide on a band of 800, centre 3845 in it;
+  - inline-five-turbo-rally's torque: 2839 to 4181, 1342 wide on a band of 2000, centre 3510 in it.
+  Neither plateau is wider than its band, so neither passes by width.
+- **No row that passes today fails.**
+- **On nine steps 600 to 700 rpm apart**, most power plateaus are one step wide. There the rule reads exactly as the
+  point does. The steps are too far apart to read a top's width, which is the predictor grid's question, not this one.
