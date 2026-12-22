@@ -1126,7 +1126,17 @@ namespace tee::ui
             const float rx = std::max(cx + hb + wall + 10.0f, byHand ? exX + 8.0f : 0.0f);   // (by hand it is level with EXHAUST, which a narrow bore puts past the wall)
             const float gy = byHand ? top - 10.0f : std::max(headTop, (headBot + crown) * 0.5f - 16.0f);   // (the rod's line is there)
             const std::string pv = std::isfinite(pa) ? u.number(Quantity::pressure, pa) : "-";
-            stage::readout(c, p, rx, gy, "GAS", pv, std::isfinite(pa) ? u.unit(Quantity::pressure).name : "", lk::kNumberS);
+            const std::string pvUnit = std::isfinite(pa) ? u.unit(Quantity::pressure).name : "";
+            if (const Rect n = byHand ? handles_->numberRect(compH_) : Rect{}; !n.isEmpty() && gy + 30.0f > n.y)
+            {
+                // (by hand, over a small head: a line of its own, clear of the compression's number under it)
+                const float ly = std::min(gy, n.y - 13.0f), vx = rx + c.textWidth("GAS", lk::kCaps) + 6.0f;
+                put(c, "GAS", rx, ly, lk::kCaps, p.label);
+                put(c, pv, vx, ly - 2.0f, lk::kNumberS, p.value);
+                put(c, pvUnit, vx + c.textWidth(pv.c_str(), lk::kNumberS) + 4.0f, ly, lk::kUnit, p.label);
+            }
+            else
+                stage::readout(c, p, rx, gy, "GAS", pv, pvUnit, lk::kNumberS);
             const auto liftText = [&](double f, double full) -> std::pair<std::string, std::string> {
                 if (!std::isfinite(f))
                     return { "-", "" };
@@ -1374,6 +1384,11 @@ namespace tee::ui
             const float bdc = kept(f.tdc + px(2.0 * g.r)), skirtEnd = kept(f.tdc + px(2.0 * g.r + g.skirt)), deck = f.tdc - px(g.clear);
             const float pinTop = f.tdc + px(g.pinDown), throwTop = kept(pinTop + px(g.L)), crankY = kept(pinTop + px(g.L + g.r));
             const float sx = left - 38.0f, rx = right + 42.0f, by = skirtEnd + 10.0f;
+            // (a number wider than the room beside the cylinder, as a derived one's, stands inside the panel)
+            const auto inPanel = [&](int handle, float x) {
+                const float half = 0.5f * handles_->numberRect(handle).w + 4.0f;
+                return std::clamp(x, section_.x + half, std::max(section_.x + half, section_.right() - half));
+            };
             HandlePlace b;
             b.grip = { f.cx + hb, (bdc + skirtEnd) * 0.5f };
             b.xPerPx = 2.0 / k;   // both walls move
@@ -1381,7 +1396,9 @@ namespace tee::ui
             b.b = { f.cx + hb, by };
             b.fromA = { f.cx - hb, skirtEnd };
             b.fromB = { f.cx + hb, skirtEnd };
-            b.number = { sx, by };
+            b.number = { inPanel(boreH_, sx), by };
+            if (b.number.x > sx && by + 16.0f < room.bottom() - 10.0f)   // (moved in, it would hide its line's end: under it)
+                b.number.y = by + 16.0f;
             handles_->place(boreH_, b);
             HandlePlace s;
             s.grip = { left - 14.0f, bdc };
@@ -1390,7 +1407,7 @@ namespace tee::ui
             s.b = { sx, bdc };
             s.fromA = { left - 2.0f, f.tdc };
             s.fromB = { left - 2.0f, bdc };
-            s.number = { sx, (f.tdc + bdc) * 0.5f };
+            s.number = { inPanel(strokeH_, sx), (f.tdc + bdc) * 0.5f };
             s.wordsSide = -1;
             handles_->place(strokeH_, s);
             HandlePlace l;
@@ -1401,16 +1418,16 @@ namespace tee::ui
             l.b = { rx, throwTop };
             l.fromA = { f.cx + px(0.1 * g.B), pinTop };
             l.fromB = { f.cx + px(0.1 * g.B), throwTop };
-            l.number = { rx, (pinTop + throwTop) * 0.5f };
+            l.number = { inPanel(rodH_, rx), (pinTop + throwTop) * 0.5f };
             if (m.cyl.rodDerived)   // the longer words of a derived size, under the line and inside the panel
-                l.number = { std::min(rx, section_.right() - 4.0f - 0.5f * handles_->numberRect(rodH_).w), throwTop + 14.0f };
+                l.number.y = throwTop + 14.0f;
             l.wordsSide = -1;
             handles_->place(rodH_, l);
             rodSays_->setPlace(handles_->numberRect(rodH_), l.fixed);
             HandlePlace c;
             c.grip = { right + 13.0f, deck };
             c.yPerPx = 1.0;   // (which way it goes; `read` says how far)
-            c.number = { rx + 6.0f, deck };
+            c.number = { inPanel(compH_, rx + 6.0f), deck };
             handles_->place(compH_, c);   // (its words to the right: at the left they cover the chamber)
         }
 

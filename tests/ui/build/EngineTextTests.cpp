@@ -5,10 +5,14 @@
 //
 // Metric and imperial, today's stage and the pilot's: no glyph's ink on another's.
 //
+// THE RULE THE STAGE KEEPS, which this holds: a row of labels is parted only when something in it meets, moved as little as
+// parts it, and otherwise left to the bit (EngineWorkspace.cpp, partRow). So a label out of its place here is a fault too.
+//
 // Inside CTest's ui.build.engine and ui.build.enginenightly (tests/ui/CMakeLists.txt). By hand: tee-ui-build-tests build.engine.text
 #include "build/BuildKit.h"
 
 #include "app/Demo.h"
+#include "kit/handles/Handles.h"
 #include "views/engine/EngineWorkspace.h"
 
 #include <funkgui/text/FontAtlasSdf.h>
@@ -57,6 +61,36 @@ namespace
                     return s;
                 }
             }
+        return {};
+    }
+    // The first of the handles' numbers that crosses the section's edge, or has something written under it: text drawn before
+    // its box, inside it; or, the bore's, its own line's end. Empty: none.
+    std::string numberFault(const funkgui::PrimList& prims, const tee::ui::HandleSet& set, const funkgui::Rect& section)
+    {
+        for (int h = 0; h < set.count(); ++h)
+        {
+            const funkgui::Rect n = set.numberRect(h);
+            if (n.isEmpty())
+                continue;
+            if (n.x < section.x + 1.0f || n.right() > section.right() - 1.0f)
+                return "the number of handle " + std::to_string(h) + " crosses the panel's edge";
+            const auto box = std::find_if(prims.prims.rbegin(), prims.prims.rend(), [&](const funkgui::Prim& p) {
+                return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && std::fabs(p.x0 + p.x1 - 2.0f * n.centreX()) < 1.0f
+                       && std::fabs(p.y0 + p.y1 - 2.0f * n.centreY()) < 1.0f && std::fabs(p.x1 - p.x0 - n.w) < 4.0f;
+            });
+            if (box == prims.prims.rend())
+                return "handle " + std::to_string(h) + "'s number has no box";
+            if (h == 0)   // the bore's, beside its own line: not over the line's end
+                for (const funkgui::Prim& p : prims.prims)
+                    if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::segment) && p.y1 - p.y0 < 5.0f && p.x1 - p.x0 > 24.0f
+                        && 0.5f * (p.y0 + p.y1) > n.y && 0.5f * (p.y0 + p.y1) < n.bottom() && p.x0 + 2.0f < n.right() && p.x1 > n.right())
+                        return "the bore's number hides its line's end at " + std::to_string(p.x0);
+            funkgui::PrimList under;
+            under.prims.assign(prims.prims.begin(), box.base() - 1);
+            for (const Ink& a : inks(under))
+                if (a.x1 > n.x + 1.0f && a.x0 < n.right() - 1.0f && a.y1 > n.y + 1.0f && a.y0 < n.bottom() - 1.0f)
+                    return "text under handle " + std::to_string(h) + "'s number at " + std::to_string(a.x0) + ", " + std::to_string(a.y0);
+        }
         return {};
     }
     // The middles (px across) of the glyphs inside `r`, left to right.
@@ -109,7 +143,9 @@ namespace
                     host.tick(3);
                     const auto look = [&](const std::string& what) {
                         ++looks;
-                        const std::string why = inkOverInk(inks(TEE_DRAW(host)));
+                        std::string why = inkOverInk(inks(TEE_DRAW(host)));
+                        if (const tee::ui::HandleSet* set = tee::ui::engineHandles(*stage); why.empty() && set != nullptr)
+                            why = numberFault(TEE_DRAW(host), *set, tee::ui::enginePanels(*stage)[1]);
                         CHECK_MSG(why.empty(), e.path().filename().string() + " at " + std::to_string(w) + " x " + std::to_string(h) + (pilot ? ", the pilot, " : ", ") + what + ": " + why);
                     };
                     look("the stage");
