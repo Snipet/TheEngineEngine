@@ -275,7 +275,7 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 - **No golden moves** (313 of 313). A first form moved five; one of them shows a fault of the frame's own, left for the lead's ruling: **in `air.mismatch` (the frame at 1100 x 700, four warnings) the nitrous bottle's line runs off its card.** The same lines would cure it, and would move that golden.
 - **The cases ask by name now.** `ui.build.overprint.small`, `.exhaust` and `.air` asked only that nothing meets, which leaving a word out would satisfy (CHOKE left out, for one). They read the frame's glyphs back into words. `.small` has the engine running, and also asks that no word stands off its card, is cut by a clip, or is under the stub: some 8 to 9 s here with the simulator's compiling; `.air` some 10 to 11 beside other work (3.6 s of its own before).
 - **Not held:** from 600 high up, with warnings, words off their cards are not asked about: that is the frame's fault above.
-- **Broken once each,** thirteen ways of this patch and three of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
+- **Broken once each,** fourteen ways of this patch and four of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
 
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
