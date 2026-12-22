@@ -2,6 +2,7 @@
 // themselves on curves made by hand, then GARAGE's cards, DYNO and the ribbon drawing them.
 #include "ViewKit.h"
 
+#include "app/Cockpit.h"
 #include "app/Look.h"
 #include "app/PeakWords.h"
 #include "views/dyno/Dyno.h"
@@ -265,6 +266,36 @@ namespace tee::test::views
         curves.runs.push_back(wide);
         host.tick(30);
         CHECK(draws(TEE_DRAW(host), "Engine 12 is in: 301 Nm at 1850 rpm;", tee::ui::look::kBody));
+        return 0;
+    }
+
+    VIEW_TEST(testPeakRibbon, "peak.ribbon")
+    {
+        Curves curves;
+        curves.now = straightPipes();
+        Units units;
+        const tee::ui::DynoRibbon ribbon(1u, curves, units);
+        CHECK_MSG(ribbon.peaksText() == "498 Nm @ 2050\u20134100   250 kW, 6200 or 5160", ribbon.peaksText());
+        // open, it draws them: in the frame's column (a ribbon 316 px wide)
+        tee::ui::DynoRibbon open(2u, curves, units);
+        open.setPlace({ 12.0f, 34.0f, 316.0f, 170.0f }, true);
+        const auto drawsOpen = [&](const std::string& s) {
+            funkgui::Canvas c(funkgui::FontService::get().atlas());
+            funkgui::FrameInfo info;
+            info.logicalW = info.logicalH = 400;
+            c.begin(info);
+            open.draw(c, funkgui::Theme::byIndex(0), false);
+            return draws(c.end(), s, tee::ui::look::kUnit);
+        };
+        CHECK(drawsOpen("@ 2050\u20134100") && drawsOpen("6200 or 5160"));
+        CHECK(units.choose(Quantity::rotation, "rad/s"));
+        CHECK(drawsOpen("@ 215\u2013430 rad/s") && drawsOpen("649 or 540 rad/s"));
+        // three long tops are wider than half the ribbon: their highest points, not the ranges over the power beside them
+        CHECK(units.choose(Quantity::rotation, "rpm"));
+        curves.now = trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 260, 260, 299, 299, 299, 200 });
+        CHECK(drawsOpen("1850 or 3600 or 5350") && !drawsOpen("1850\u20132550 or"));
+        curves.now = DynoTrace{};
+        CHECK_MSG(ribbon.peaksText() == "no curve yet", ribbon.peaksText());
         return 0;
     }
 }
