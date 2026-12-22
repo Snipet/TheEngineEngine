@@ -14,7 +14,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 **THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).
 **On its tip (`56f5bc3`), my whole next wave:** `iec-window-cases`, `iec-valves-overprints`, `iec-overprints-cases`, IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases` apply in that order as filed; no warning, lint ok (675), 321 of 321 view cases, `build.lobe.free`, `build.lobe.law` and `build.valves.overprint` pass;
-the application's three drags pass every check (9, 5 and 9). **No golden or case of VALVES moved by the window beyond `valves.lab`,** as declared. Whole tier running.
+the application's three drags pass every check (9, 5 and 9). **No golden or case of VALVES moved by the window beyond `valves.lab`,** as declared. **The whole tier 955 of 956, the nightly cases 5 of 5** (ended 20:50). The one red is `host.sim.bakes` (`knockLimitCurrent`, `EngineTest.cpp:1399`): that tip is before the bake `ba279ff`. Next: the same wave and the two `iec-valves-softest` on the baked tip.
 
 
 | Patch (`patches/`) | State |
