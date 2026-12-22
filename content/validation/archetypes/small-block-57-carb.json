@@ -228,7 +228,7 @@
         377.0
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (SAE net ratings, looked up): 4.00 x 3.48 in: 101.6 x 88.4 mm, 5733 cc: 2400 to 3600 rpm (a turbocharged engine's plateau: its whole span); looked up: corvsport.com/1977-corvette-specifications (L48 134 kW at 4000, 366 N m at 2400; L82 157 kW at 5200, 346 N m at 3600); corvetteactioncenter.com/specs/c3/c3power.html (1975 to 1980); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (SAE net ratings, looked up): 4.00 x 3.48 in: 101.6 x 88.4 mm, 5733 cc: 2400 to 3600 rpm; looked up: corvsport.com/1977-corvette-specifications (L48 134 kW at 4000, 366 N m at 2400; L82 157 kW at 5200, 346 N m at 3600); corvetteactioncenter.com/specs/c3/c3power.html (1975 to 1980); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

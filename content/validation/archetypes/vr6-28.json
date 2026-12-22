@@ -228,7 +228,7 @@
         460.8
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures from memory, firm to 5 %): 2792 cc: 4000 to 4400 rpm (a turbocharged engine's plateau: its whole span); looked up: adac.de autokatalog, VW Vento VR6 (128 kW at 5800, 235 N m at 4200); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures from memory, firm to 5 %): 2792 cc: 4000 to 4400 rpm; looked up: adac.de autokatalog, VW Vento VR6 (128 kW at 5800, 235 N m at 4200); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

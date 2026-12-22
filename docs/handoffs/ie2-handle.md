@@ -2,18 +2,18 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 11:30 UTC)
+## State (22 Dec, 11:43 UTC)
 
-Not pushed as code. Three patches, applied in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
+Not pushed as code. Three patches, a commit each for `git am` (which gives exactly the tree tested here), in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
 
 | Patch (`patches/`) | What | sha256 |
 |---|---|---|
 | `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
-| `ie2-handle-2.patch` | The gesture opens at the press; what IE-C and IE-3 asked for | `88ef4ad587cef3965c6bbf47608127fe1bb720f5ca0abf30d586ed19026a7f02` |
-| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too; can be left out | `367f5326e876557fd96225b36b60a5f317f85de607fb693f1ecf134b373a4ea3` |
+| `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
+| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
 
 - **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
-- **All three, on IE-1's mended patch:** the fifteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
+- **All three, on IE-1's mended patch:** the sixteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
 - **Nightly cases that cover this** (rows, typing, the page around them), run after the tier: `ui.build.inspect.pictures`, `ui.build.rows.pictures`,
   `ui.build.rows.focus.pictures`, `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`. No result yet.
 - **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
@@ -28,14 +28,18 @@ Everything is additive: a stage written against the first builds unchanged.
   moves closes it empty, before the typing opens: no undo step, and the redo steps stay. `held()` still begins at the third pixel.
 - **A fault of the first patch, mended:** press, then Shift, then move made the value jump, because the travel up to the first move was not geared.
 - **Escape between the press and the first move** lets go: nothing opens on the release.
+- **Where the hand lets go is written**, in the same step, though no move reported it; let go 3 px or more from the press with no move between, it is a
+  drag and not a press that types. When the window takes the pointer away (`closeGestures`), the last real move's value stays and nothing opens.
+- **Shift let go of in mid-drag** no longer rounds the tenth just found: it stays until the hand has moved half a whole step.
 - **`busy()`:** `held()`, else the handle whose wheel or arrow burst is still open. Keep the scale while it is not -1.
 - **`doubted(handle)`:** the doubt as it is said now, for a test.
 - **`HandleDef::pairRefused` and `setPair`:** a typed pair judged together, before anything is written, and written at once. With `pairRefused` this
   also ends the moment in which the simulator could see half of a refused pair.
 - **`HandlePlace::fixed`:** the dimension and number are drawn and nothing takes them: no press, wheel, Tab or key. A screen reader gets text.
 
-**The rows** (`ie2-rows-press.patch`): the press on a number opens the gesture, the release closes it before the typing. Left as it was: Shift
-pressed in mid-scrub makes a row's value jump, because a row gears the whole travel and not what follows.
+**The rows** (`ie2-rows-press.patch`): the press on a number opens the gesture, the release closes it before the typing. Shift pressed or let go
+in mid-scrub gears what follows, and the value there stays. Where the hand lets go is
+written, as a handle does; a press the window takes away keeps the last real move's value.
 
 ## In short
 
@@ -132,6 +136,12 @@ Each is a choice a person could want the other way.
 - The head from below is drawn evenly spaced; the simulator knows sizes, not places. (IE-H)
 - The head seen from below gets a fourth tab beside Bench, Phasers and Springs on the small stage, and on the large one the space above a
   shorter flow bench. (IE-C; a plan, not built)
+- A mark is taken from up to 11 pixels outside its edge, about 16 from a ring's middle; today's cam marks take a press up to 11 from the
+  middle. Where two marks stand close, the nearer one is taken: on the first engine, in the smallest window, the intake's opening and the
+  exhaust's closing stand 12 pixels apart, and a press between them takes whichever is nearer; pull one away, or Tab to the other. (IE-C)
+- An engine whose power has two equal tops says both, the highest first: "6200 or 5160 rpm", with no "at", on every card, in DYNO and on the
+  ribbon. The other forms were "at 6200 or 5160 rpm" and "at 6200 / 5160 rpm". Widths: 94, 112 and 106 px; the narrowest GARAGE card has
+  100. (W, the lead's ruling)
 
 ## Left out of the first build
 
@@ -190,6 +200,20 @@ Each is a choice a person could want the other way.
 | Rows: never closed at release | `FieldInspector.cpp` 1146 | `inspect.scrub` 135 |
 | `doubted()` empty | `Handles.cpp` 255 | `handle.busy` 212 |
 
+Broken after the refiling (line numbers of the refiled patches; those above are some lines earlier):
+
+| Broken | Line | Fails at |
+|---|---|---|
+| The place let go of is not written | `Handles.cpp` 470 | `handle.release` 219 |
+| `closeGestures`' (0, 0) is written as a place | `Handles.cpp` 715 | `handle.release` 232 |
+| A press the window takes away types | `Handles.cpp` 475 | `handle.release` 238 |
+| Shift let go of rounds what is there | `Handles.cpp` 452 | `handle.shift` 151, `handle.release` 248 |
+| Rows: the place let go of is not written | `FieldInspector.cpp` 1157 | `inspect.scrub` 206 |
+| Rows: (0, 0) is written as a place | `FieldInspector.cpp` 1143 | `inspect.scrub` 214 |
+| Rows: Shift in mid-scrub jumps | `FieldInspector.cpp` 1137 | `inspect.scrub` 173 |
+| Rows: Shift gears nothing | `FieldInspector.cpp` 1133 | `inspect.scrub` 173 |
+| Rows: an early Shift is late | `FieldInspector.cpp` 1131 | `inspect.scrub` 184 |
+
 ## The headers
 
 `ui/kit/handles/Handles.h`:
@@ -214,8 +238,9 @@ Each is a choice a person could want the other way.
 //
 // THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
 // moves the part. Its gesture opens at the press (so that a Shift pressed before the first move is already the drag's, not
-// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
-// ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
+// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole
+// millimetres; 0.05 in); with Shift the travel is geared ten to one and lands on a tenth of the step. The place where the hand
+// lets go counts, whether a move reported it or not. One drag is one step of undo. Escape puts everything back, leaves no step, and
 // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
 // over a grip or its number steps it; a burst is one undo step until it rests half a second.
 //
@@ -338,7 +363,7 @@ namespace tee::ui
     {
     public:
         static constexpr int kMost = 31;                  // two accessibility ids each, of an item's 64
-        static constexpr float kReach = 11.0f;            // px from a grip a press still takes it
+        static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
 
         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
@@ -383,7 +408,7 @@ namespace tee::ui
         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         bool takesAllKeys() const override;               // typing, or a handle reached by Tab
-        void keysLost() override;                         // an open burst ends
+        void keysLost() override;                         // an open burst ends; a press's end after it is no hand's
         void focusChanged(bool focused) override;
         bool edit(EditCommand cmd, bool fine) override;   // a game controller's
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
@@ -435,9 +460,11 @@ namespace tee::ui
         bool pressNumber_ = false;
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
         funkgui::Point anchor_{};
         bool fine_ = false;
+        bool lost_ = false;                               // the pointer was taken away: the release to come has no place
         int burst_ = -1;
         float burstRest_ = 0.0f;
         ValueEdit edit_;

@@ -3093,6 +3093,130 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:51 UTC (the lead, by `date -u`). P's SEVEN AND THE PAGE ARE ON THE BRANCH: tip 76ce2081 (11:50), one `[soak]`
+line. B's `b-absorb-name-notes` has the next word when P's Linux and Windows jobs have started; then C's
+`PeakPlace.h` commit and, if C's read is GO, H2's undo guard. Nobody else pushes code. `main` = 8ea7ca74.**
+
+- **P's push, read back by the lead:** `b05169d1..76ce2081`: aedae5c1, 4b2819f5, 02c2bf34, ff0778aa, 5acb4744,
+  bd7b0d1e, 5b5908da (`[soak]` alone on its last line), and 76ce2081, `docs/manual/validation.md` made again ("Run
+  at commit `5b5908da`"; "31 archetypes, 878 targets, 108 missed", P's words, the same 108 rows as its rehearsal).
+  `content` d294b9bd, `host` 0ead4774, `scripts` 08f0ed66: the lead's rehearsed trees; `tests` 3fda6fee. **The only
+  difference outside documents between the pushed tip and the lead's rehearsed whole stack (767 of 767 on the
+  baked tip) is B's one test file.** P's local copies of C's four had the same patch-ids as C's commits.
+- **CI.** B's a418911a: Linux 760 and Windows 750 green (the steward's reads); its macOS job replaced by C's.
+  C's 68d34b28 (run 51045308897): macOS in progress since 11:43:36, Linux since 11:45:06, Windows since 11:49:49;
+  C's own tier on that tip: 760 of 760. P's 76ce2081 (run 51050198741): waiting behind C's on each platform.
+  **One long run for the window:** each `[soak]` push replaces the one waiting; the newest tip is soaked when
+  the scheduled run (51034450396) lets the group go, about 12:40.
+- **`main`'s own run 51049067851** (8ea7ca74): Linux and Windows in progress since 11:45; macOS waits for a runner.
+- **A second reviewer is started: VER-F** (`session_01LFAGgSRpGn3X1Hm2P3zuPB`, 11:50): the exhaust's three
+  patches, ENGINE's stage, the head from below, M3's and W's. VER-E keeps the binding, the shared handle and the
+  cams. **VER** (the simulator's reviewer) reads N1's `n1-geometry-in-place-029.patch` (e0a7d0d8…; on G's
+  item-17 stack: sim 762afb2d, tests 31e1e316; N1's words: the 306 hashes unmoved, six fast and two nightly
+  cases passing, one signature line extended in `EngineTest.cpp:775`).
+- **IE-X's three patches** (its words): `iex-silencer-by-hand` (today's stage; 761 of 761; no golden moved);
+  `iex-custom-engine` (today's stage: the v16 showed eight primaries and "V8 crossplane, 8 into 2", now sixteen;
+  28 builds corrected: **an intended change to what a person sees**); `iex-pilot-to-scale` (behind `--pilot
+  exhaust`; ten new goldens; 5,342 pipes on the 300 builds within 0.2 % of the running simulator but the
+  collectors' pipes on the 12 builds with the older boost model). Two more faults of today's stage, not mended:
+  behind turbines the simulator puts every crossover after the main pipes whatever `crossAt` says
+  (`slots.fm:543`) and the stage draws it at the head; the fixture x025 gets a two-stroke's pipe.
+- **Ruled since the last entry.** A press that a handle took opens no card (IE-C ran the application with
+  `--pilot valves`: the frame's card lay over the other lobe; IE-1 adds the one question to the workspace; a
+  workspace that does not answer keeps today's behaviour). **F6 and the case of 17 Dec**
+  (`WindowStateTest.cpp:446`, "F2..F10, F12 and Insert ... are inert"): the lead read the case; F6 leaves its
+  list by the F6 commit itself, and `frame.f6` keeps what the case proved for it (the build's hash and dirty mark
+  unchanged; nothing asked of the host). Two tops are said "6200 or 5160 rpm", one form everywhere (W). The
+  `--pilot` help line gains each pilot's name in its own patch, in the order the pilots land (VALVES, ENGINE,
+  EXHAUST). C and H2 settle whether `canUndo()` and `canRedo()` go false under an open gesture (C's view) or
+  stay (H2's patch): C owns `host/` and rules it with who reads them.
+
+**22 Dec, 11:45 UTC (the lead, by `date -u`). `main` = 8ea7ca74: THE SIMULATOR WINDOW AND ITS BAKE ARE ON `main`
+(moved 11:44:53, a fast-forward from 1dbaddde, never forced). The host window goes on: C's four are on the branch
+(68d34b28); P has the next word when C's Linux and Windows jobs have started. Nobody else pushes code.**
+
+- **macOS on 8ea7ca74: GREEN.** Job 157599565571 (run 51027313604, attempt 2: the one job GitHub had cancelled
+  unacquired, started again by the standing rule at 11:19:21), 11:19:27 to 11:43:33. The lead read its log: it
+  fetched 8ea7ca748401…; every step succeeded (the application built, packed, run and uploaded; the extension
+  checked); **"100% tests passed out of 759"**, 973 s; no failed line.
+- **THE RULING THAT MOVES `main`.** On 8ea7ca74 itself: Linux 760 of 760 with the window step 17 of 17 and lint
+  ok; Windows 750 of 750; macOS 759 of 759. The lead's own whole tier on it: 760 of 760. X's read: the 384 with 0
+  failed, its cases and the four nightly fuzz tests. **The long run: 235 of 236. Its one red, #960, is a nightly
+  case that cannot pass on any tip since 65f55df5 (it never says `wanted`), and 65f55df5 was in `main` already:**
+  the move adds no stale case to `main` and takes nothing green away. That it is the case's fault is measured
+  twice on the same `app/` code (`app` 5ec979c5): B's mended case passes (15.3 s) and the lead's run of it passes
+  (15.74 s), and with the mend taken out the lead's run fails after 75.63 s as the long run did. The mend
+  (a418911a) is on the branch above 8ea7ca74 and reaches `main` at the next checkpoint. The long run was not
+  re-run. The steward saw no reason against (11:20).
+- **What `main` now holds** (26 code commits above 1dbaddde: the window's 25 and the bake): valves and runners
+  capped at the bore (the owner's ruling of 21 Dec); item 15 stage 2 (the pipes at the outside's pressure); the
+  overrun mends; item 19 (a governed diesel's real top speed) and its mends; item 20 (six diesels' reference
+  turbo); the direct injector's fuel cut; the diesel's droop flag; the intake bound and the ITB books; X-089
+  cured; every baked table re-keyed, values moved in the high-rev straight six's two tables only.
+- **`main`'s own run 51049067851 on 8ea7ca74** (11:44:59; the fast tier on three platforms for the owner's
+  artefacts, no long run): Linux and Windows started 11:45; macOS waits for a runner. If GitHub cancels it
+  unacquired with no step run, the standing rule lets the lead start it again when the run has ended.
+- **Why C's long run has not started:** a SCHEDULED run (51034450396, event `schedule`, created 10:29:46) had its
+  long run waiting in the same group and took the runner at 11:15:16, the moment the baked tip's long run ended.
+  It will carry #960's red again if it checked the branch out before B's mend (11:23): read as the same stale
+  case, the steward's note of 11:20. C's long run starts when it ends (about 12:40); nobody cancels a run.
+- **C's push's macOS job (run 51045308897) has a runner:** in progress since 11:43:36.
+
+**22 Dec, 11:41 UTC (the lead, by `date -u`). C's FOUR ARE ON THE BRANCH: tip (code) 68d34b28, pushed 11:25 with `[soak]`.
+P has the next word when C's Linux and Windows jobs have started (they wait behind B's push's). Nobody else pushes
+code. macOS on 8ea7ca74 is running (attempt 2, since 11:19:27). `main` = 1dbaddde.**
+
+- **C's push, read back by the lead:** `c2aab058..68d34b28`: ff89b2aa, 11ac66bf, 817910ae, 68d34b28 in the filed
+  order; one `[soak]` line; eleven files under `host/` and `tests/host/`. **`host` = 918eb003, the lead's rehearsed
+  tree exactly**; the only difference outside documents between the pushed tip and the rehearsed tree after C's four
+  is B's one test file. C's tier before the push, on the four over 5163d98a in one run: 760 of 760 (its words);
+  it runs the tier again on 68d34b28 because B's file landed between (the lead had ruled that unnecessary: a
+  nightly-only case).
+- **B's mended nightly case, run by the lead in its own tree** (on 68d34b28 with the editing patches on it;
+  `app` 5ec979c5 as on 8ea7ca74): **passes, 15.74 s; with `lib.wanted({})` taken out again it fails after
+  75.63 s**, as the long run did. So the long run's one failure on the baked tip is the case's own, measured twice
+  (B's and the lead's).
+- **CI at 11:39:** run 51044969449 (B's a418911a): Linux and Windows in progress since 11:23:42; its macOS job
+  replaced by C's, as ruled. Run 51045308897 (C's 68d34b28): every job waiting, the long run too (it has not
+  started in 14 minutes; nothing else runs in its group that the lead can see; watched, not touched).
+- **The lead's own builds.** IE-C's first two patches as first filed, whole tier: **767 of 767**. Then one stack
+  on 68d34b28: IE-C's three (the second as refiled), IE-1's mended first patch (e5a290f5…), IE-2's handle
+  (1d43eec2…) with its two follow-ups as first filed (plain diffs, applied with `git apply`), IE-H's head: **no
+  warning, lint ok (647), 116 targeted cases pass, no file changed by the run**; its whole tier is running. It is
+  run again when IE-2's refiles are commits and IE-C's pilot and IE-3's stage are on it.
+- **Filed since the last entry, none pushed:** IE-1's first patch MENDED (761 of 761, its words); IE-2's
+  `ie2-handle-2` (the gesture at the press; the release's place written; `Board::closeGestures`' (0, 0) never a
+  place) and `ie2-rows-press` (the rows open at the press; Shift in mid-scrub gears what follows), both to be
+  refiled as commits; IE-H's `ieh-head-below.patch` (27 breaks, seven new goldens); **IE-C's pilot**
+  (`iec-valves-pilot.patch`, 705136ae…: the cam lobes on the shared handle behind `--pilot valves`, 235 of 235
+  view cases, six new goldens, no existing one moved; not yet through a tier or the application itself);
+  **IE-3's stage** (`ie3-engine-pilot-stage.patch`, d6f001e7…: the cylinder dimensioned behind `--pilot engine`,
+  nothing dragged yet, nine new goldens); H2's undo patch for C's reading.
+- **Measured today, on today's application:** a fine drag of an inspector row under Left Shift presses the clutch
+  fully, 0.00 to 1.00 (IE-1, real SDL key events; `main`'s lines are the same). The Shift rule mends it.
+  **`Build::undo()` under an open gesture corrupts the history** (H2: 90 dragged to 95, undo, 80 under the hand;
+  then 80 cannot be reached again). **The spark table's key lacks `engine.stroke`, `bore`, `redlineSpeed`,
+  `custom` and `ecu.limiter.speed`** (H2, `Bake.cpp:889`): after such an edit the service says "baked" and never
+  bakes again; at most 0.7 % of torque where measured. **Ruled: `h2-spark-key.patch` for the next simulator
+  window's bake** (every key moves there anyway); `engine.redlineTrim` with it; the cam map's key gains
+  `ecu.limiter.speed`. **`unfitBy` and the stroke: left out** (H2 measured the cure worse for the ear: up to
+  24 % of torque off with the table set aside against about 2 % on the old one); the existing rule for
+  displacement and bore over stroke is questioned on the same ground and measured above the old redline.
+- **Ruled since the last entry.** The peak's bridge is a WIDTH, 530 rpm (three steps of the validation's widest
+  fine grid; W's measurement), one constant and `peakBridge()` beside the plain-list `peakPlace` in a new
+  `host/include/tee/PeakPlace.h` (asked of C as a commit in this window; the interface cannot link `tee_host`);
+  the validation's stepped rows keep their two points as ruled. W's files and words; its 34 goldens (GARAGE 9,
+  DYNO 5, the ribbon 20) are an intended change, each named beforehand. A listed engine's rod is drawn dim with no
+  handle (the simulator reads a rod only on an engine of one's own, `engine.fm:480`; IE-3). Today's DERIVED
+  keeping the old redline after a new stroke: its own small patch (IE-3). The rows write the release's place as
+  the handle does. The keyboard's way to a stage is F6 (found a second time, by IE-C).
+- **N1's geometry in place, further figures** (its words): the level in the page's own 1 s windows within 0.5 dB
+  on every four-stroke drive (the earlier 3.2 dB was a 0.1 s window: its correction, on the page); a ten-second
+  drag of the roadster's bore 83 to 86 mm and back at idle: the base stalls and stays stopped; the patch's lowest
+  -2.5 % (null -2.4 %), highest +3.8 %, back on the null within about 2 s with no hunting; the rotary's edges and
+  the two-stroke's ports and pipe in place (V's port drags -8.0 and -8.2 dB against a null of -7.8; the base -33
+  and -30). To come: the final tree's hash over 306, the nightly cases, the patch file.
+
 **22 Dec, 11:24 UTC (the lead, by `date -u`). B's MEND OF THE NIGHTLY CASE IS ON THE BRANCH: tip a418911a (11:23). C's WORD
 IS RENEWED for its four with `[soak]`; then P, then B's own commit. Nobody else pushes code. `main` = 1dbaddde.**
 

@@ -58,6 +58,14 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 11:45 UTC: `main` HOLDS THE SIMULATOR UPDATE (8ea7ca74, moved 11:44 UTC).** Green on that exact commit:
+Linux 760, Windows 750, macOS 759 tests; the lead's own build 760 of 760; all 384 engine combinations. The two-hour
+run was 235 of 236: its one failure is a nightly GARAGE test that was stale before this update (and already on
+`main`); its fix is on the branch and was run both ways by the lead. What the update holds: valves and runners
+capped at the bore; the pipes' ends at the outside's pressure; overrun mends; a governed diesel's real top speed;
+six diesels' reference turbo; the direct injector's fuel cut; two cures for an old intake instability; every stored
+table re-baked. `main`'s own builds for Mac, Windows and Linux are being made now.
+
 **22 Dec 11:20 UTC: the two-hour run on the simulator update ended with one failure (235 of 236), and it is a
 test's own fault, older than the update:** a nightly GARAGE test was not updated when GARAGE's cards began to be
 made only while GARAGE is shown (a change already on `main`). Its author mends the test first; the host changes

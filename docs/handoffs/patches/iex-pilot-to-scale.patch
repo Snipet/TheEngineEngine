@@ -1,0 +1,2100 @@
+From 5ed6b33fd9d75f743cb676cd34ab91651416981b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:37:29 +0000
+Subject: [PATCH] exhaust: the stage drawn to scale, behind --pilot exhaust
+
+Today's stage gives each part a scale of its own, so no length or bore on it can be pulled honestly
+(docs/plan/interactive-editing.md section 4). The pilot is the same workspace with a second factory: the header, closer,
+over the whole system, each on one scale for lengths and bores alike, every pipe straight along the gas's way over a
+ruler in metres. ExhaustSizes works out the sizes the simulator uses, stated or derived; ExhaustScale lays them out.
+Numbers stand where a handle will later sit: strong where stated, faint where derived; a primary stated 600 and built
+564 says both. A line of words says what is not drawn or not known. A two-stroke's stage is today's.
+
+Without the pilot nothing changes: three pieces of today's drawing became functions both use (the end, the valve, one
+pipe's pressure), and no existing golden moved. New goldens: exhaust.scale.* (10).
+
+ui.exhaust.scale.*: the sizes against the running simulator's, pipe by pipe, over three systems that have every part;
+every pipe on its drawing's scale; the words, the presses, the switch. Each rule broken once fails a check.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustScaleTests.cpp          | 433 ++++++++++
+ tests/ui/views/golden/exhaust.scale.dpi2.txt  |  11 +
+ .../views/golden/exhaust.scale.everything.txt |  11 +
+ .../ui/views/golden/exhaust.scale.merges.txt  |  11 +
+ .../ui/views/golden/exhaust.scale.na4-421.txt |  11 +
+ tests/ui/views/golden/exhaust.scale.paper.txt |  11 +
+ .../views/golden/exhaust.scale.sc-v8-180.txt  |  11 +
+ .../golden/exhaust.scale.single-stack.txt     |  11 +
+ tests/ui/views/golden/exhaust.scale.stubs.txt |  11 +
+ .../ui/views/golden/exhaust.scale.tt-v8-x.txt |  11 +
+ tests/ui/views/golden/exhaust.scale.v16.txt   |  11 +
+ ui/views/exhaust/ExhaustScale.cpp             | 792 ++++++++++++++++++
+ ui/views/exhaust/ExhaustScale.h               |  79 ++
+ ui/views/exhaust/ExhaustSizes.cpp             | 189 +++++
+ ui/views/exhaust/ExhaustSizes.h               |  63 ++
+ ui/views/exhaust/ExhaustWorkspace.cpp         | 149 +++-
+ ui/views/exhaust/ExhaustWorkspace.h           |   3 +
+ ui/views/exhaust/pilot.h                      |   1 +
+ 18 files changed, 1784 insertions(+), 35 deletions(-)
+ create mode 100644 tests/ui/views/ExhaustScaleTests.cpp
+ create mode 100644 tests/ui/views/golden/exhaust.scale.dpi2.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.everything.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.merges.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.na4-421.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.paper.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.sc-v8-180.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.single-stack.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.stubs.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
+ create mode 100644 tests/ui/views/golden/exhaust.scale.v16.txt
+ create mode 100644 ui/views/exhaust/ExhaustScale.cpp
+ create mode 100644 ui/views/exhaust/ExhaustScale.h
+ create mode 100644 ui/views/exhaust/ExhaustSizes.cpp
+ create mode 100644 ui/views/exhaust/ExhaustSizes.h
+ create mode 100644 ui/views/exhaust/pilot.h
+
+diff --git a/tests/ui/views/ExhaustScaleTests.cpp b/tests/ui/views/ExhaustScaleTests.cpp
+new file mode 100644
+index 0000000..56d114a
+--- /dev/null
++++ b/tests/ui/views/ExhaustScaleTests.cpp
+@@ -0,0 +1,433 @@
++// tests/ui/views/ExhaustScaleTests.cpp: EXHAUST drawn to scale, the pilot's (ui/views/exhaust/ExhaustScale.h): its sizes are
++// the simulator's pipe by pipe, every pipe it draws is on its drawing's one scale, and it says what it does not know.
++#include "ViewKit.h"
++
++#include "app/ViewWorkspace.h"
++#include "views/exhaust/ExhaustDemo.h"
++#include "views/exhaust/ExhaustModel.h"
++#include "views/exhaust/ExhaustScale.h"
++#include "views/exhaust/ExhaustSizes.h"
++#include "views/exhaust/ExhaustWorkspace.h"
++
++#include <array>
++#include <cmath>
++#include <cstring>
++#include <map>
++#include <string>
++#include <vector>
++
++namespace tee::test::u3
++{
++    std::string textCollisions(const funkgui::PrimList& frame);   // ExhaustTests.cpp
++}
++
++namespace
++{
++    using namespace tee::test::views;
++    namespace ex = tee::ui::exhaust;
++    using Sets = std::vector<std::pair<std::string, double>>;
++
++    // The demo's fields and the rest of the exhaust's that its sizes come from, and the custom engine's.
++    std::vector<tee::ui::FieldInfo> fields()
++    {
++        std::vector<tee::ui::FieldInfo> out = ex::exhaustDemoFields();
++        // (the demo's own fields under three of the Spec's names are other things: the Spec's dials instead)
++        std::erase_if(out, [](const tee::ui::FieldInfo& f) {
++            return f.path == "exhaust.headers" || f.path == "exhaust.pipe" || f.path == "exhaust.crossover" || f.path == "exhaust.muffler"
++                || f.path == "engine.bore" || f.path == "engine.stroke";
++        });
++        const auto add = [&](const std::string& path, double lo, double hi, double def, tee::ui::FieldKind kind = tee::ui::FieldKind::number) {
++            for (const tee::ui::FieldInfo& f : out)
++                if (f.path == path)
++                    return;
++            tee::ui::FieldInfo f;
++            f.path = path;
++            f.label = path;
++            f.kind = kind;
++            f.min = lo;
++            f.max = hi;
++            f.def = def;
++            out.push_back(f);
++        };
++        for (const char* dial : { "exhaust.headers", "exhaust.pipe", "exhaust.muffler" })
++            add(dial, 0, 1, 0.5);
++        add("exhaust.crossover", 0, 1, 0);
++        add("engine.displacement", 0.00005, 0.03, 0.00576);
++        add("engine.boreStroke", 0.5, 2, 1);
++        add("exhaust.postLen", 0.1, 2, 0.4);
++        add("exhaust.linkLen", 0.1, 2, 0.4);
++        add("exhaust.bypassD", 0, 0.13, 0);
++        add("boost.model", 0, 1, 0, tee::ui::FieldKind::integer);
++        add("boost.gate", 0, 1, 0, tee::ui::FieldKind::integer);
++        for (const char* side : { "[0]", "[1]" })
++        {
++            add(std::string("exhaust.resD") + side, 0, 0.13, 0);
++            add(std::string("exhaust.resVol") + side, 0.0002, 0.02, 0.003);
++            add(std::string("exhaust.resLen") + side, 0.1, 1, 0.4);
++        }
++        add("engine.custom", 0, 1, 0, tee::ui::FieldKind::toggle);
++        add("engine.cylinders", 1, 16, 8, tee::ui::FieldKind::integer);
++        add("engine.rotors", 0, 4, 0, tee::ui::FieldKind::integer);
++        for (int i = 0; i < 16; ++i)
++        {
++            const std::string at = "[" + std::to_string(i) + "]";
++            if (i < 4)
++                add("engine.bankAngle" + at, -360, 360, 0);
++            add("engine.bank" + at, 0, 3, 0, tee::ui::FieldKind::integer);
++            add("engine.pin" + at, 0, 720, 0);
++            add("engine.fireRev" + at, 0, 1, 0, tee::ui::FieldKind::integer);
++        }
++        return out;
++    }
++
++    void setAll(tee::ui::FieldDoc& doc, const Sets& sets)
++    {
++        for (const auto& [path, v] : sets)
++        {
++            const int f = doc.find(path);
++            CHECK_MSG(f >= 0, "no field " + path);
++            if (f >= 0)
++                doc.set(f, v);
++        }
++    }
++
++    // The systems drawn: the demo's builds by name, and three of their own that have every part between them.
++    const Sets kEverything{ { "engine.layout", 5 }, { "engine.displacement", 0.0018 }, { "boost.kind", 0 }, { "exhaust.primLen[0]", 0.6 },
++                            { "exhaust.primD[0]", 0.042 }, { "exhaust.primStepAt", 0.4 }, { "exhaust.primStepD", 1.2 },
++                            { "exhaust.colLen[0]", 0.5 }, { "exhaust.colVol[0]", 0.0012 }, { "exhaust.mainLen[0]", 1.9 },
++                            { "exhaust.mainD[0]", 0.054 }, { "exhaust.resonator[0]", 3 }, { "exhaust.resLen[0]", 0.3 },
++                            { "exhaust.mufSize[0]", 0.7 }, { "exhaust.bypass[0]", 2 }, { "exhaust.bypassD", 0.048 }, { "exhaust.tips[0]", 2 },
++                            { "exhaust.tailLen[0]", 0.7 }, { "exhaust.tailD[0]", 0.05 }, { "exhaust.headers", 0.6 }, { "exhaust.pipe", 0.4 } };
++    const Sets kStubs{ { "engine.layout", 12 }, { "engine.displacement", 0.0062 }, { "boost.kind", 0 }, { "exhaust.crossKind", 2 },
++                       { "exhaust.crossAt", 1 }, { "exhaust.postLen", 0.3 }, { "exhaust.resonator[0]", 1 }, { "exhaust.resonator[1]", 1 },
++                       { "exhaust.resHz[0]", 180 }, { "exhaust.resHz[1]", 240 }, { "exhaust.linkLen", 0.5 }, { "exhaust.mufKind[0]", 1 },
++                       { "exhaust.mufKind[1]", 3 }, { "exhaust.mufLen[0]", 0.4 }, { "exhaust.mufLen[1]", 0.3 }, { "exhaust.muffler", 0.35 } };
++    const Sets kMerges{ { "engine.layout", 13 }, { "engine.displacement", 0.0045 }, { "boost.kind", 0 }, { "exhaust.crossLen", 0.4 },
++                        { "exhaust.crossover", 0.5 }, { "exhaust.resonator[0]", 2 }, { "exhaust.resonator[1]", 2 }, { "exhaust.resHz[0]", 120 },
++                        { "exhaust.resHz[1]", 120 }, { "exhaust.resVol[0]", 0.004 }, { "exhaust.resVol[1]", 0.002 }, { "exhaust.resD[1]", 0.03 },
++                        { "exhaust.mufKind[0]", 0 }, { "exhaust.primaryTo[0]", 0 }, { "exhaust.primaryTo[1]", 1 }, { "exhaust.primaryTo[2]", 2 },
++                        { "exhaust.primaryTo[3]", 3 }, { "exhaust.primaryTo[4]", 0 }, { "exhaust.primaryTo[5]", 1 }, { "exhaust.primaryTo[6]", 2 },
++                        { "exhaust.primaryTo[7]", 3 }, { "exhaust.collectorTo[0]", 6 }, { "exhaust.collectorTo[1]", 7 },
++                        { "exhaust.collectorTo[2]", 6 }, { "exhaust.collectorTo[3]", 7 }, { "exhaust.collectorTo[4]", 0 },
++                        { "exhaust.collectorTo[5]", 1 } };
++    Sets v16()
++    {
++        Sets out{ { "engine.custom", 1 }, { "engine.cylinders", 16 }, { "boost.kind", 0 }, { "engine.bankAngle[0]", -22.5 }, { "engine.bankAngle[1]", 22.5 } };
++        const double pin[8] = { 337.5, 157.5, 247.5, 67.5, 67.5, 247.5, 157.5, 337.5 };
++        for (int i = 0; i < 16; ++i)
++        {
++            const std::string at = "[" + std::to_string(i) + "]";
++            out.push_back({ "engine.bank" + at, i < 8 ? 0 : 1 });
++            out.push_back({ "engine.pin" + at, pin[i % 8] });
++            out.push_back({ "engine.fireRev" + at, i / 2 % 2 });
++        }
++        return out;
++    }
++
++    struct Rig
++    {
++        tee::ui::DemoRig demo;
++        tee::ui::MemoryDoc doc{ fields() };
++        tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++        std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        int w, h;
++
++        Rig(const char* build, const Sets& sets, int width = 1128, int height = 874, float dpi = 1.0f, int theme = 0,
++            tee::ui::WorkspaceFactory make = tee::ui::makeExhaustPilotWorkspace)
++            : demo(4.6, false), w(width), h(height)
++        {
++            if (build != nullptr)
++                ex::setExhaustDemoBuild(doc, build);
++            setAll(doc, sets);
++            ex::exhaustDemoLive(demo.engine);
++            for (int which = 0; which < 4; ++which)
++                demo.engine.addScope(which == 0 ? "ductUsed" : which == 1 ? "ductNear" : which == 2 ? "ductFar" : "ductMid",
++                                     [this, which](const tee::ui::DemoEngine& e, float* out, int max) {
++                                         std::array<std::array<float, 84>, 4> v{};
++                                         ex::exhaustDucts(ex::resolveExhaust(doc), e.phase(), e.rpm(), e.throttle(), v[0].data(), v[1].data(),
++                                                          v[2].data(), v[3].data());
++                                         const int m = std::min(max, 84);
++                                         for (int i = 0; i < m; ++i)
++                                             out[i] = v[static_cast<std::size_t>(which)][static_cast<std::size_t>(i)];
++                                         return m;
++                                     });
++            ws = make(ctx);
++            host = std::make_unique<funkgui::HeadlessHost>(*ws, theme, dpi);
++            host->resize(w, h);
++            ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
++            host->tick(90);
++        }
++        // What the workspace lays out: the same arithmetic from the same document, at 700 K.
++        ex::ScaleGeo scale(ex::Geo& g) const
++        {
++            const ex::ExhaustBuild b = ex::resolveExhaust(doc);
++            return ex::layoutScale(b, ex::sizesOf(doc, b, 700.0), { 20.0f, 64.0f, static_cast<float>(w) - 40.0f, static_cast<float>(h) - 138.0f },
++                                   demo.units, g);
++        }
++        ex::ScaleGeo scale() const
++        {
++            ex::Geo g;
++            return scale(g);
++        }
++    };
++
++    struct System
++    {
++        const char* name;
++        const char* build;
++        Sets sets;
++    };
++    std::vector<System> systems()
++    {
++        return { { "na4-421", "na4-421", {} }, { "tt-v8-x", "tt-v8-x", {} }, { "sc-v8-180", "sc-v8-180", {} },
++                 { "single-stack", "single-stack", {} }, { "v12-log", "v12-log", {} }, { "flat4", "flat4", {} },
++                 { "everything", nullptr, kEverything }, { "stubs", nullptr, kStubs }, { "merges", nullptr, kMerges },
++                 { "v16", nullptr, v16() } };
++    }
++    constexpr std::pair<int, int> kStages[] = { { 696, 574 }, { 1128, 874 } };   // the frame's, at 1100 x 700 and 1600 x 1000
++
++    // Every pipe's length and bore against the simulator's own, read out of the running program stopped at 300 K with these
++    // three systems (docs/handoffs/iex.md): the slot, metres, metres.
++    VIEW_TEST(testScaleSizes, "exhaust.scale.sizes")
++    {
++        struct Pipe
++        {
++            int slot;
++            double length, bore;
++        };
++        const std::vector<Pipe> everything{
++            { 0, 0.22560, 0.04200 }, { 1, 0.26473, 0.03821 }, { 2, 0.28062, 0.03821 }, { 3, 0.25679, 0.03821 },
++            { 16, 0.33840, 0.05040 }, { 17, 0.39710, 0.04585 }, { 18, 0.42093, 0.04585 }, { 19, 0.38519, 0.04585 },
++            { 32, 0.50000, 0.05200 }, { 40, 0.06000, 0.15958 }, { 48, 1.90000, 0.05400 }, { 52, 0.30000, 0.05400 },
++            { 53, 0.42000, 0.18312 }, { 54, 0.20000, 0.05400 }, { 55, 0.25200, 0.14590 }, { 57, 0.25000, 0.05400 },
++            { 58, 1.37200, 0.04800 }, { 59, 0.70000, 0.05000 }, { 60, 0.15000, 0.03535 }, { 61, 0.15000, 0.03535 },
++            { 62, 0.25000, 0.05400 },
++        };
++        const std::vector<Pipe> stubs{
++            { 0, 0.70500, 0.04580 }, { 1, 0.75000, 0.04580 }, { 2, 0.79500, 0.04580 }, { 3, 0.72750, 0.04580 },
++            { 4, 0.77250, 0.04580 }, { 5, 0.70500, 0.04580 }, { 6, 0.75000, 0.04580 }, { 7, 0.79500, 0.04580 },
++            { 32, 0.38000, 0.06099 }, { 33, 0.38000, 0.06099 }, { 48, 2.60000, 0.06616 }, { 49, 0.30000, 0.06616 },
++            { 50, 0.47352, 0.06616 }, { 52, 0.50000, 0.06616 }, { 53, 0.84000, 0.06616 }, { 59, 0.40000, 0.06616 },
++            { 63, 2.60000, 0.06616 }, { 64, 0.30000, 0.06616 }, { 65, 0.35514, 0.06616 }, { 67, 0.50000, 0.06616 },
++            { 68, 0.13500, 0.11648 }, { 69, 0.24000, 0.06616 }, { 70, 0.13500, 0.11648 }, { 71, 0.24000, 0.06616 },
++            { 74, 0.40000, 0.06616 },
++        };
++        const std::vector<Pipe> merges{
++            { 0, 0.65800, 0.04116 }, { 1, 0.70000, 0.04116 }, { 2, 0.74200, 0.04116 }, { 3, 0.67900, 0.04116 },
++            { 4, 0.72100, 0.04116 }, { 5, 0.65800, 0.04116 }, { 6, 0.70000, 0.04116 }, { 7, 0.74200, 0.04116 },
++            { 32, 0.38000, 0.05833 }, { 33, 0.38000, 0.05833 }, { 34, 0.38000, 0.05833 }, { 35, 0.38000, 0.05833 },
++            { 36, 0.38000, 0.05833 }, { 37, 0.38000, 0.05833 }, { 48, 2.20000, 0.06327 }, { 50, 0.04017, 0.03163 },
++            { 51, 0.12000, 0.20601 }, { 52, 0.40000, 0.06327 }, { 59, 0.40000, 0.06327 }, { 63, 2.20000, 0.06327 },
++            { 65, 0.07226, 0.03000 }, { 66, 0.12000, 0.14567 }, { 67, 0.40000, 0.06327 }, { 68, 0.45000, 0.18445 },
++            { 69, 0.20000, 0.06327 }, { 70, 0.27000, 0.14837 }, { 74, 0.40000, 0.06327 }, { 78, 0.40000, 0.04474 },
++        };
++        const struct
++        {
++            const char* name;
++            const Sets& sets;
++            const std::vector<Pipe>& sim;
++        } cases[] = { { "everything", kEverything, everything }, { "stubs", kStubs, stubs }, { "merges", kMerges, merges } };
++        for (const auto& c : cases)
++        {
++            tee::ui::MemoryDoc doc{ fields() };
++            setAll(doc, c.sets);
++            const ex::ExhaustBuild b = ex::resolveExhaust(doc);
++            tee::ui::Units units;
++            ex::Geo g;
++            const ex::ExhaustSizes z = ex::sizesOf(doc, b, 300.0);
++            const ex::ScaleGeo s = ex::layoutScale(b, z, { 0.0f, 0.0f, 1088.0f, 736.0f }, units, g);
++            std::map<int, std::pair<double, double>> drawn;
++            for (const ex::ScalePipe& q : s.pipes)
++                if (!q.header)
++                    drawn[q.slot] = { q.metres, q.metresBore };
++            if (b.cross == 1)   // (the H stands across the lanes: lines, not a pipe along them)
++                drawn[78] = { z.crossLen.v, z.crossBore.v };
++            CHECK_MSG(drawn.size() == c.sim.size(), std::string(c.name) + " draws " + std::to_string(drawn.size()) + " of " + std::to_string(c.sim.size()));
++            for (const Pipe& p : c.sim)
++            {
++                const auto it = drawn.find(p.slot);
++                const std::string slot = std::string(c.name) + " slot " + std::to_string(p.slot);
++                CHECK_MSG(it != drawn.end(), slot + " is not drawn");
++                if (it == drawn.end())
++                    continue;
++                CHECK_MSG(std::fabs(it->second.first / p.length - 1.0) < 0.001, slot + " is long " + std::to_string(it->second.first));
++                CHECK_MSG(std::fabs(it->second.second / p.bore - 1.0) < 0.001, slot + " is wide " + std::to_string(it->second.second));
++            }
++        }
++        return 0;
++    }
++
++    // Every pipe of each drawing on that drawing's one scale, length and bore; the way of the pulses as long as the pipes in it;
++    // everything on the stage and no two texts on each other, at the frame's two stages.
++    VIEW_TEST(testScaleTrue, "exhaust.scale.true")
++    {
++        for (const System& sys : systems())
++            for (const auto& size : kStages)
++            {
++                Rig rig(sys.build, sys.sets, size.first, size.second);
++                const std::string at = std::string(sys.name) + " at " + std::to_string(size.first) + ": ";
++                ex::Geo g;
++                const ex::ScaleGeo s = rig.scale(g);
++                const ex::ExhaustBuild b = ex::resolveExhaust(rig.doc);
++                CHECK_MSG(s.headerScale > 0.0f && (b.openStacks() || s.headerScale > 1.3f * s.systemScale), at + "the header is no closer");
++                for (const ex::ScalePipe& q : s.pipes)
++                {
++                    const double k = q.header ? s.headerScale : s.systemScale;
++                    CHECK_MSG(std::fabs(q.len - q.metres * k) < 0.01 && std::fabs(q.bore - q.metresBore * k) < 0.01, at + q.id + " is off its scale");
++                    CHECK_MSG(q.x >= 0.0f && q.x + q.len <= static_cast<float>(size.first) && q.y - q.bore * 0.5f >= 60.0f
++                                  && q.y + q.bore * 0.5f <= static_cast<float>(size.second) - 72.0f,
++                              at + q.id + " leaves the stage");
++                }
++                for (int i = 0; i < b.ports; ++i)
++                {
++                    const auto k = static_cast<std::size_t>(i);
++                    CHECK_MSG(std::fabs((g.primEnd[k] - g.headX) / s.headerScale - b.primLen[k]) < 1e-3, at + "primary " + std::to_string(i + 1));
++                }
++                CHECK_MSG(g.endX + 100.0f <= static_cast<float>(size.first), at + "the ends' words are cut");
++                for (const ex::ScaleText& t : s.texts)
++                    CHECK_MSG(t.x >= 0.0f && (t.align >= 0 || t.x + 6.0f * static_cast<float>(t.text().size()) <= static_cast<float>(size.first)),
++                              at + "cut off: " + t.text());
++                float mouth = static_cast<float>(size.first);
++                for (const ex::ScalePipe& q : s.pipes)
++                    if (q.header && q.section != 0)
++                        mouth = std::min(mouth, q.x);
++                for (const ex::ScaleText& t : s.texts)
++                    if (t.align == -1 && t.patch >= 0)   // (a number longer than its pipe)
++                        CHECK_MSG(t.x + 6.0f * static_cast<float>(t.text().size()) < mouth, at + "runs into the collector: " + t.text());
++                float way = 0.0f;
++                for (const ex::Piece& p : g.path)
++                    way += p.metres;
++                CHECK_MSG(std::fabs(way - g.pathMetres) < 1e-3f && way > 0.0f, at + "the pulses' way");
++                const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
++                CHECK_MSG(hits.empty(), at + "\n" + hits);
++                picture(std::string("exhaust.scale.") + sys.name + "." + std::to_string(size.first), *rig.host);
++            }
++        return 0;
++    }
++
++    // A stated size stands as stated and is lit; built otherwise it says so; one nobody stated is dim, as built.
++    VIEW_TEST(testScaleNumbers, "exhaust.scale.numbers")
++    {
++        using Ink = ex::ScaleText::Ink;
++        const auto texts = [](const ex::ScaleGeo& s) {
++            std::string out;
++            for (const ex::ScaleText& t : s.texts)
++                out += t.text() + "\n";
++            return out;
++        };
++        const auto inkOf = [](const ex::ScaleGeo& s, const std::string& whole) {
++            for (const ex::ScaleText& t : s.texts)
++                if (t.text() == whole)
++                    return std::pair<Ink, Ink>{ t.pieces.front().ink, t.pieces.at(2).ink };
++            return std::pair<Ink, Ink>{ Ink::word, Ink::word };
++        };
++        const Sets four{ { "engine.layout", 5 }, { "engine.displacement", 0.0018 }, { "boost.kind", 0 } };
++        Rig rig(nullptr, four);
++        CHECK_MSG(inkOf(rig.scale(), "564 x 38") == std::pair(Ink::derived, Ink::derived), texts(rig.scale()));   // 0.6 m less its 6 %
++        CHECK(texts(rig.scale()).find("built") == std::string::npos);
++        setAll(rig.doc, { { "exhaust.primLen[0]", 0.6 }, { "exhaust.primLen[1]", 0.6 }, { "exhaust.primD[2]", 0.041 } });
++        CHECK_MSG(inkOf(rig.scale(), "600 x 38  built 564") == std::pair(Ink::stated, Ink::derived), texts(rig.scale()));
++        CHECK(inkOf(rig.scale(), "600 x 38") == std::pair(Ink::stated, Ink::derived));                            // the second is built as stated
++        CHECK(inkOf(rig.scale(), "636 x 41") == std::pair(Ink::derived, Ink::stated));
++        setAll(rig.doc, { { "exhaust.primSpread", 0.0 } });
++        CHECK(texts(rig.scale()).find("built") == std::string::npos);
++        rig.demo.units.choose(tee::ui::Quantity::length, "in");
++        CHECK_MSG(texts(rig.scale()).find("600") == std::string::npos, texts(rig.scale()));
++
++        // an H nobody opened (the Crossover dial at 0): its 2 mm said and drawn as thin as it is
++        Rig dual(nullptr, { { "engine.layout", 12 }, { "boost.kind", 0 } });
++        CHECK_MSG(texts(dual.scale()).find("H-PIPE 250 x 2.0") != std::string::npos, texts(dual.scale()));
++        // what it cannot know, in words
++        CHECK(texts(dual.scale()).find("Not drawn: bends, the car.") != std::string::npos);
++        setAll(dual.doc, { { "exhaust.mufKind[0]", 1 }, { "exhaust.mufKind[1]", 3 } });
++        CHECK_MSG(texts(dual.scale()).find("A packed shell's size is not known. A three-pass is shown unfolded.") != std::string::npos, texts(dual.scale()));
++        // behind a machine's turbines the crossover stands after the main pipes, whatever the field says (slots.fm 544)
++        const auto post = [](const ex::ScaleGeo& s) {
++            for (const ex::ScalePipe& q : s.pipes)
++                if (q.slot == 49)
++                    return true;
++            return false;
++        };
++        CHECK(!post(dual.scale()));
++        setAll(dual.doc, { { "boost.kind", 2 } });
++        CHECK(!post(dual.scale()));
++        setAll(dual.doc, { { "boost.model", 1 }, { "boost.gate", 1 } });
++        CHECK(post(dual.scale()) && texts(dual.scale()).find("the wastegate's pipe") != std::string::npos);
++        return 0;
++    }
++
++    // The same parts to press as today's stage, each selecting the same path; the header's and the system's both.
++    VIEW_TEST(testScaleSelect, "exhaust.scale.select")
++    {
++        for (const System& sys : systems())
++        {
++            Rig rig(sys.build, sys.sets);
++            Rig today(sys.build, sys.sets, 1128, 874, 1.0f, 0, tee::ui::makeExhaustWorkspace);
++            ex::Geo g;
++            (void)rig.scale(g);
++            const ex::Geo was = ex::layoutExhaust(ex::resolveExhaust(today.doc), { 20.0f, 84.0f, 1088.0f, 716.0f });
++            for (const ex::Hit& h : was.hits)
++            {
++                if (h.id == "engine")   // the heads are not drawn: a layout is chosen in ENGINE
++                    continue;
++                bool found = false;
++                for (const ex::Hit& n : g.hits)
++                    found = found || (n.id == h.id && n.name == h.name);
++                CHECK_MSG(found, std::string(sys.name) + " has no " + h.id + " " + h.name);
++            }
++            for (const ex::Hit& h : g.hits)
++            {
++                rig.host->click(h.r.right() - 3.0f, h.r.centreY());
++                CHECK_MSG(rig.demo.selection.path() == h.id, std::string(sys.name) + ": " + h.id + " selected " + rig.demo.selection.path());
++            }
++            CHECK(!rig.ws->moving());
++            const std::uint64_t key = rig.ws->drawKey();
++            rig.host->tick(30);
++            CHECK(rig.ws->drawKey() == key);
++        }
++        return 0;
++    }
++
++    // The pilot's pictures: a 4-2-1, turbos with an X and valves, H and 180-degree headers, a V16 at its tightest, an open stack,
++    // and the three that have every part between them; one at density 2, one on paper.
++    VIEW_TEST(testScaleGoldens, "exhaust.scale.goldens")
++    {
++        for (const System& sys : systems())
++        {
++            const std::string name = sys.name;
++            if (name == "v12-log" || name == "flat4")   // (their parts are in the others)
++                continue;
++            const bool small = name == "v16" || name == "tt-v8-x";
++            Rig rig(sys.build, sys.sets, small ? 696 : 1128, small ? 574 : 874);
++            golden("exhaust.scale." + name, *rig.host);
++        }
++        Rig sharp("na4-421", {}, 696, 574, 2.0f);
++        golden("exhaust.scale.dpi2", *sharp.host);
++        Rig paper("sc-v8-180", {}, 1128, 874, 1.0f, 1);
++        golden("exhaust.scale.paper", *paper.host);
++        return 0;
++    }
++
++    // Behind the switch: `exhaust` has a pilot, off unless asked for; a two-stroke's stage is today's in both.
++    VIEW_TEST(testScalePilot, "exhaust.scale.pilot")
++    {
++        CHECK(tee::ui::pilotFactory("exhaust") == &tee::ui::makeExhaustPilotWorkspace);
++        std::string why;
++        for (const tee::ui::WorkspaceSlot& s : tee::ui::slotsWithPilots({}, why))
++            CHECK(s.id != "exhaust" || s.make != &tee::ui::makeExhaustPilotWorkspace);
++        bool on = false;
++        for (const tee::ui::WorkspaceSlot& s : tee::ui::slotsWithPilots({ "exhaust" }, why))
++            on = on || (s.id == "exhaust" && s.make == &tee::ui::makeExhaustPilotWorkspace);
++        CHECK_MSG(on && why.empty(), why);
++        const auto same = [](const char* build) {
++            Rig a(build, {}, 696, 574);
++            Rig b(build, {}, 696, 574, 1.0f, 0, tee::ui::makeExhaustWorkspace);
++            const std::vector<funkgui::Prim> now = TEE_DRAW(*a.host).prims, was = TEE_DRAW(*b.host).prims;
++            return now.size() == was.size() && std::memcmp(now.data(), was.data(), now.size() * sizeof(funkgui::Prim)) == 0;
++        };
++        CHECK(same("ts-125") && same("ts-twin"));
++        CHECK(!same("na4-421"));
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/golden/exhaust.scale.dpi2.txt b/tests/ui/views/golden/exhaust.scale.dpi2.txt
+new file mode 100644
+index 0000000..f438ee8
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.dpi2.txt
+@@ -0,0 +1,11 @@
++geometry 0228a37856bd9d52
++text 9d09ac3cc89f6e81
++statics 938
++live 0
++texts 491
++rrects 96
++segments 351
++areas 0
++shaders 0
++images 0
++size 696 x 574
+diff --git a/tests/ui/views/golden/exhaust.scale.everything.txt b/tests/ui/views/golden/exhaust.scale.everything.txt
+new file mode 100644
+index 0000000..ef47ab8
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.everything.txt
+@@ -0,0 +1,11 @@
++geometry 5274ecc84cd2d34d
++text d253368245638230
++statics 1061
++live 0
++texts 499
++rrects 171
++segments 391
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.merges.txt b/tests/ui/views/golden/exhaust.scale.merges.txt
+new file mode 100644
+index 0000000..d2750b3
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.merges.txt
+@@ -0,0 +1,11 @@
++geometry 3c0d6746facd1fd7
++text 96955d7e00e4fd1e
++statics 1245
++live 0
++texts 588
++rrects 202
++segments 455
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.na4-421.txt b/tests/ui/views/golden/exhaust.scale.na4-421.txt
+new file mode 100644
+index 0000000..b5e68f9
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.na4-421.txt
+@@ -0,0 +1,11 @@
++geometry d49059d7a5796cfc
++text 6cb9a8913ed4ca9b
++statics 963
++live 0
++texts 498
++rrects 119
++segments 346
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.paper.txt b/tests/ui/views/golden/exhaust.scale.paper.txt
+new file mode 100644
+index 0000000..f904372
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.paper.txt
+@@ -0,0 +1,11 @@
++geometry e6d2fd02c60aaea8
++text cdf7cef3d68a5a8b
++statics 1510
++live 0
++texts 659
++rrects 399
++segments 452
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.sc-v8-180.txt b/tests/ui/views/golden/exhaust.scale.sc-v8-180.txt
+new file mode 100644
+index 0000000..f904372
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.sc-v8-180.txt
+@@ -0,0 +1,11 @@
++geometry e6d2fd02c60aaea8
++text cdf7cef3d68a5a8b
++statics 1510
++live 0
++texts 659
++rrects 399
++segments 452
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.single-stack.txt b/tests/ui/views/golden/exhaust.scale.single-stack.txt
+new file mode 100644
+index 0000000..797061e
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.single-stack.txt
+@@ -0,0 +1,11 @@
++geometry 91b2717580d424be
++text a9c1626eab7ae6b2
++statics 524
++live 0
++texts 258
++rrects 30
++segments 236
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.stubs.txt b/tests/ui/views/golden/exhaust.scale.stubs.txt
+new file mode 100644
+index 0000000..6c42f5b
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.stubs.txt
+@@ -0,0 +1,11 @@
++geometry 2c22ee28a95e512f
++text dc2bfe1790a33c37
++statics 1347
++live 0
++texts 637
++rrects 264
++segments 446
++areas 0
++shaders 0
++images 0
++size 1128 x 874
+diff --git a/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt b/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
+new file mode 100644
+index 0000000..003aef2
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
+@@ -0,0 +1,11 @@
++geometry 65878d34aa3afa23
++text ee9166489c66f593
++statics 1365
++live 0
++texts 627
++rrects 259
++segments 479
++areas 0
++shaders 0
++images 0
++size 696 x 574
+diff --git a/tests/ui/views/golden/exhaust.scale.v16.txt b/tests/ui/views/golden/exhaust.scale.v16.txt
+new file mode 100644
+index 0000000..bcc2940
+--- /dev/null
++++ b/tests/ui/views/golden/exhaust.scale.v16.txt
+@@ -0,0 +1,11 @@
++geometry b33b11060070ea4e
++text 24666015b82f9d2e
++statics 1338
++live 0
++texts 619
++rrects 211
++segments 508
++areas 0
++shaders 0
++images 0
++size 696 x 574
+diff --git a/ui/views/exhaust/ExhaustScale.cpp b/ui/views/exhaust/ExhaustScale.cpp
+new file mode 100644
+index 0000000..df6a818
+--- /dev/null
++++ b/ui/views/exhaust/ExhaustScale.cpp
+@@ -0,0 +1,792 @@
++// ui/views/exhaust/ExhaustScale.cpp: see ExhaustScale.h.
++#include "ExhaustScale.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++
++namespace tee::ui::exhaust
++{
++    using funkgui::Canvas;
++    using funkgui::Point;
++    using funkgui::Rect;
++    using Ink = ScaleText::Ink;
++    using Look = ScalePipe::Look;
++    using Kind = ChainPipe::Kind;
++
++    namespace
++    {
++        constexpr float kJoint = 16.0f;       // a joint's room, px: no length
++        constexpr float kTurbine = 44.0f;     // with a turbine in it
++        constexpr float kTextH = 12.0f;       // a number's height
++        constexpr float kFill = 0.22f;        // a pipe's inside: this much of its walls' tint
++        constexpr float kEnds = 104.0f;       // right of the last end: its arcs, its place, its level
++
++        std::string mm(const Units& u, double v)
++        {
++            // whole millimetres (a bore under 10 mm: tenths); another unit's own digits
++            const bool metric = std::string_view(u.unit(Quantity::length).name) == "mm";
++            return u.number(Quantity::length, v, metric ? (v < 0.010 ? 1 : 0) : -1);
++        }
++        Ink inkOf(const Size& s) { return s.derived ? Ink::derived : Ink::stated; }
++
++        std::string sideWord(const ExhaustBuild& b, int s) { return b.sides == 2 ? (s == 0 ? ", LEFT" : ", RIGHT") : ""; }
++        std::string at(const char* base, int i) { return std::string(base) + "[" + std::to_string(i) + "]"; }
++
++        // The ports from the top: those of one collector together, in the ports' order.
++        std::vector<int> portOrder(const ExhaustBuild& b)
++        {
++            std::vector<int> out;
++            for (int i = 0; i < b.ports; ++i)
++                out.push_back(i);
++            const auto rank = [&](int i) {
++                const int c = b.portTo[static_cast<std::size_t>(i)];
++                if (c < 0)
++                    return 1000;
++                // (collectors that merge into one stand together, before the next)
++                const int to = b.colTo[static_cast<std::size_t>(c)];
++                return (to >= 2 ? std::min(b.colTo[static_cast<std::size_t>(to - 2)], 1) : to) * 100 + c;
++            };
++            std::stable_sort(out.begin(), out.end(), [&](int a, int c) { return rank(a) < rank(c); });
++            return out;
++        }
++
++        class Layout
++        {
++        public:
++            Layout(const ExhaustBuild& build, const ExhaustSizes& sizes, const Rect& d, const Units& units, Geo& geo)
++                : b(build), z(sizes), u(units), g(geo), area(d), order(portOrder(build))
++            {
++                for (int c = 0; c < kCollectors; ++c)
++                    if (b.colOn[static_cast<std::size_t>(c)])
++                        (b.colFed[static_cast<std::size_t>(c)] ? merges : firsts).push_back(c);
++                for (int i = 0; i < b.ports; ++i)
++                {
++                    const PrimarySize& p = z.prim[static_cast<std::size_t>(i)];
++                    longest = std::max(longest, p.built);
++                    widest = std::max({ widest, p.bore.v, p.stepBore });
++                }
++                for (const int c : firsts)
++                {
++                    longestCol = std::max(longestCol, z.colLen[static_cast<std::size_t>(c)].v);
++                    widestCol = std::max(widestCol, z.colBore[static_cast<std::size_t>(c)].v);
++                }
++                for (const int c : merges)
++                    longestMerge = std::max(longestMerge, z.colLen[static_cast<std::size_t>(c)].v);
++            }
++
++            ScaleGeo run()
++            {
++                g = Geo{};
++                g.diagram = area;
++                const bool chain = b.sideOn[0] || b.sideOn[1];
++                // the header has the room its rows want, and no more than leaves the system its own
++                const float share = !chain ? 1.0f : std::clamp(0.30f + 0.028f * static_cast<float>(b.ports), 0.40f, 0.58f);
++                const Rect head{ area.x, area.y, area.w, area.h * share - (chain ? 10.0f : 0.0f) };
++                header(head);
++                if (chain)
++                {
++                    s.system = { area.x, area.y + area.h * share, area.w, area.h * (1.0f - share) };
++                    system(s.system);
++                }
++                else   // open stacks alone: the pulses ride the header's own
++                {
++                    Piece way;
++                    way.metres = b.primLen[0];
++                    way.pts = { { g.headX, g.portY[0] }, { g.primEnd[0], g.portY[0] } };
++                    g.path.push_back(way);
++                    g.pathMetres = way.metres;
++                }
++                return std::move(s);
++            }
++
++        private:
++            const ExhaustBuild& b;
++            const ExhaustSizes& z;
++            const Units& u;
++            Geo& g;
++            Rect area;
++            std::vector<int> order, firsts, merges;
++            double longest = 0.0, widest = 0.0, longestCol = 0.0, widestCol = 0.0, longestMerge = 0.0;
++            ScaleGeo s;
++
++            void say(float x, float y, int align, std::vector<ScaleText::Piece> pieces, int patch = -1)
++            {
++                s.texts.push_back({ x, y, align, std::move(pieces), patch });
++            }
++            void line(Point a, Point c, bool dotted = false, std::string id = {}) { s.lines.push_back({ a, c, dotted, std::move(id) }); }
++            // A joint's line from a to c, turning up or down in the gap before c.
++            void hit(const Rect& r, std::string id, std::string name)
++            {
++                const float grow = std::max(0.0f, 14.0f - r.h) * 0.5f;
++                g.hits.push_back({ { r.x, r.y - grow, r.w, r.h + 2.0f * grow }, std::move(id), std::move(name) });
++            }
++            // A pipe on the scale k; its px length.
++            float pipe(bool inHeader, const std::string& id, int slot, int section, float x, float y, double len, double bore, float k,
++                       Look look = Look::pipe)
++            {
++                ScalePipe p;
++                p.id = id;
++                p.slot = slot;
++                p.section = section;
++                p.x = x;
++                p.y = y;
++                p.len = static_cast<float>(len) * k;
++                p.bore = static_cast<float>(bore) * k;
++                p.metres = len;
++                p.metresBore = bore;
++                p.look = look;
++                p.header = inHeader;
++                s.pipes.push_back(p);
++                return p.len;
++            }
++            std::vector<ScaleText::Piece> sizeText(const Size& len, const Size& bore) const
++            {
++                return { { mm(u, len.v), inkOf(len) }, { " x ", Ink::word }, { mm(u, bore.v), inkOf(bore) } };
++            }
++            // A text's width, near enough to lay out by (look::kUnit's figures are all one width).
++            static float widthOf(const std::vector<ScaleText::Piece>& t)
++            {
++                std::size_t n = 0;
++                for (const ScaleText::Piece& q : t)
++                    n += q.s.size();
++                return 6.4f * static_cast<float>(n);
++            }
++            std::vector<ScaleText::Piece> primaryText(int i) const
++            {
++                const PrimarySize& p = z.prim[static_cast<std::size_t>(i)];
++                std::vector<ScaleText::Piece> t = sizeText(p.length, p.bore);
++                // stated 600 is built 564 on cylinder 1: the pipe is drawn as built, and says so
++                if (!p.length.derived && mm(u, p.built) != mm(u, p.length.v))
++                    t.push_back({ "  built " + mm(u, p.built), Ink::word });
++                return t;
++            }
++            void scaleTitle(const Rect& r, const char* title, float k, const char* rest)
++            {
++                char t[96];
++                std::snprintf(t, sizeof t, "1 px = %.1f mm%s", 1000.0 / static_cast<double>(k), rest);
++                say(r.x, r.y, -1, { { std::string(title) + "   ", Ink::stated }, { t, Ink::derived } });
++            }
++
++            // ---- the header, closer ----------------------------------------------------------------------------------
++            void header(const Rect& r)
++            {
++                const float left = 30.0f, top = r.y + 20.0f, room = r.h - 22.0f;
++                const bool stacks = firsts.empty();
++                const float across = r.w - left - (stacks ? kEnds + 40.0f : kJoint + 6.0f);
++                const float rows = static_cast<float>(std::max(1, b.ports));
++                float k = across / static_cast<float>(std::max(0.05, longest + longestCol));
++                k = std::min(k, room / rows / static_cast<float>(std::max(0.005, widest) * 1.3));
++                if (!firsts.empty())
++                    k = std::min(k, room / static_cast<float>(firsts.size()) / static_cast<float>(widestCol * 1.2));
++                s.headerScale = k;
++                g.scale = k;
++                const float pitch = std::min(room / rows, 62.0f);
++                const float x0 = r.x + left, y0 = top + (room - pitch * rows) * 0.5f;
++                s.headX = g.headX = x0;
++                // the joint past the longest primary, and past the longest number of one shorter than its number
++                float reach = static_cast<float>(longest) * k;
++                for (int i = 0; i < b.ports; ++i)
++                    if (const float w = widthOf(primaryText(i)) + 8.0f; w > static_cast<float>(z.prim[static_cast<std::size_t>(i)].built) * k)
++                        reach = std::max(reach, w);
++                const float joint = x0 + reach + 4.0f, mouth = joint - 4.0f + kJoint;
++                scaleTitle(r, "HEADER, CLOSER", k, stacks ? ". Strong: stated. Faint: derived. Lengths and bores alike" : ". Strong sizes are stated, faint ones derived");
++                for (std::size_t row = 0; row < order.size(); ++row)
++                {
++                    const int i = order[row];
++                    const auto ip = static_cast<std::size_t>(i);
++                    const PrimarySize& p = z.prim[ip];
++                    const float y = y0 + pitch * (static_cast<float>(row) + 0.5f);
++                    g.portY[ip] = y;
++                    g.order[row] = i;
++                    const std::string id = at("exhaust.primary", i);
++                    float x = x0;
++                    const double before = p.stepAt > 0.0 ? p.built * p.stepAt : p.built;
++                    x += pipe(true, id, i, kPrim, x, y, before, p.bore.v, k);
++                    if (p.stepAt > 0.0)
++                        x += pipe(true, id, 16 + i, kPrim, x, y, p.built - before, p.stepBore, k);
++                    g.primEnd[ip] = x;
++                    const float half = static_cast<float>(std::max(p.bore.v, p.stepBore)) * k * 0.5f;
++                    hit({ x0, y - half, x - x0, 2.0f * half }, id, "PRIMARY " + std::to_string(i + 1));
++                    char n[16];
++                    std::snprintf(n, sizeof n, "%d", i + 1);
++                    say(x0 - 7.0f, y - 6.0f, 1, { { n, Ink::stated } });
++                    std::vector<ScaleText::Piece> t = primaryText(i);
++                    const int patch = 2.0f * half < kTextH + 4.0f ? kSections : kPrim;
++                    if (widthOf(t) + 8.0f > x - x0)   // longer than its pipe: from the port on, over the ground
++                        say(x0 + 4.0f, y - kTextH * 0.5f, -1, std::move(t), kSections);
++                    else
++                        say((x0 + x) * 0.5f, y - kTextH * 0.5f, 0, std::move(t), patch);
++                    const int c = b.portTo[ip];
++                    if (c < 0)
++                        s.stacks.push_back({ x, y });
++                    else
++                        line({ x + 2.0f, y }, { joint, y }, true);
++                }
++                for (const int c : firsts)
++                {
++                    const auto cp = static_cast<std::size_t>(c);
++                    float sum = 0;
++                    int n = 0;
++                    for (int i = 0; i < b.ports; ++i)
++                        if (b.portTo[static_cast<std::size_t>(i)] == c)
++                        {
++                            sum += g.portY[static_cast<std::size_t>(i)];
++                            n += 1;
++                        }
++                    const float y = sum / static_cast<float>(std::max(1, n));
++                    const std::string id = at("exhaust.collector", c);
++                    for (int i = 0; i < b.ports; ++i)
++                        if (b.portTo[static_cast<std::size_t>(i)] == c)
++                            line({ joint, g.portY[static_cast<std::size_t>(i)] }, { mouth, y }, false, id);
++                    const float d = static_cast<float>(z.colBore[cp].v) * k;
++                    if (z.volBore[cp] > 0.0)
++                        pipe(true, id, 40 + c, kColl, mouth, y, 0.06, z.volBore[cp], k, Look::chamber);
++                    const float len = pipe(true, id, 32 + c, kColl, mouth, y, z.colLen[cp].v, z.colBore[cp].v, k);
++                    g.colX[cp] = mouth;
++                    g.colY[cp] = y;
++                    g.colExit[cp] = mouth + len;
++                    hit({ mouth, y - d * 0.5f, len, d }, id, (z.volBore[cp] > 0.0 ? "LOG MANIFOLD " : "COLLECTOR ") + std::to_string(c + 1));
++                    say(mouth + len * 0.5f, y - kTextH * 0.5f, 0, sizeText(z.colLen[cp], z.colBore[cp]), d < kTextH + 4.0f ? kSections : kColl);
++                }
++            }
++
++            // ---- the whole system --------------------------------------------------------------------------------------
++            void system(const Rect& r)
++            {
++                const bool turbines = b.turbos != Turbos::none;
++                const float gap = turbines ? kTurbine : kJoint;
++                const bool after = b.cross != 0 && z.crossAt == 1;
++                // the chains: with a crossover after the main pipes both go on from the longer one's end
++                double mainMax = 0.0, rest = 0.0, whole = 0.0, canWidest = 0.0;
++                for (int i = 0; i < b.sides; ++i)
++                {
++                    const SideSize& side = z.side[static_cast<std::size_t>(i)];
++                    if (side.chain.empty())
++                        continue;
++                    const double main = side.chain.front().length.v;
++                    mainMax = std::max(mainMax, main);
++                    rest = std::max(rest, side.length() - main);
++                    whole = std::max(whole, side.length());
++                    for (const ChainPipe& p : side.chain)
++                        canWidest = std::max(canWidest, p.bore.v);
++                }
++                const double chain = after ? mainMax + rest : whole;
++                const float gaps = kJoint + gap + (merges.empty() ? 0.0f : kJoint) + (after ? kJoint : 0.0f);
++                const std::vector<std::string> words = notes(r.w);
++                const float x0 = r.x + 8.0f, top = r.y + 18.0f, room = r.bottom() - 28.0f - kTextH * static_cast<float>(words.size()) - top;
++                const float bottom = top + room;
++                float k = (r.w - 8.0f - gaps - kEnds) / static_cast<float>(longest + longestCol + longestMerge + chain);
++                const float lanes = static_cast<float>(b.sides);
++                k = std::min(k, room / lanes * 0.42f / static_cast<float>(std::max(0.02, canWidest)));
++                k = std::min(k, room / static_cast<float>(std::max(1, b.ports)) / static_cast<float>(std::max(0.005, widest) * 1.05));
++                s.systemScale = k;
++                scaleTitle(r, "WHOLE SYSTEM", k, ", lengths and bores alike");
++                if (b.sides == 2)
++                    g.laneY = { top + room * 0.25f, top + room * 0.75f };
++                else
++                    g.laneY = { top + room * 0.5f, top + room * 0.5f };
++
++                // the primaries, close together
++                const float rows = static_cast<float>(std::max(1, b.ports));
++                const float pitch = std::min(room / rows, static_cast<float>(widest) * k * 1.9f + 1.0f);
++                const float y0 = top + (room - pitch * rows) * 0.5f;
++                std::array<float, kPorts> py{};
++                for (std::size_t row = 0; row < order.size(); ++row)
++                {
++                    const int i = order[row];
++                    const auto ip = static_cast<std::size_t>(i);
++                    const PrimarySize& p = z.prim[ip];
++                    py[ip] = y0 + pitch * (static_cast<float>(row) + 0.5f);
++                    float x = x0;
++                    const double before = p.stepAt > 0.0 ? p.built * p.stepAt : p.built;
++                    x += pipe(false, at("exhaust.primary", i), i, kPrim, x, py[ip], before, p.bore.v, k);
++                    if (p.stepAt > 0.0)
++                        x += pipe(false, at("exhaust.primary", i), 16 + i, kPrim, x, py[ip], p.built - before, p.stepBore, k);
++                }
++
++                // the collectors by what they feed, side by side about its lane
++                const float joint1 = x0 + static_cast<float>(longest) * k, mouth = joint1 + kJoint;
++                const float joint2 = mouth + static_cast<float>(longestCol) * k;
++                const float merge = joint2 + (merges.empty() ? 0.0f : kJoint);
++                const float joint3 = merge + static_cast<float>(longestMerge) * k;
++                std::array<float, kCollectors> cy{};
++                const auto laneOf = [&](int c) { return g.laneY[static_cast<std::size_t>(std::clamp(b.colTo[static_cast<std::size_t>(c)], 0, b.sides - 1))]; };
++                const auto spreadAbout = [&](const std::vector<int>& cs, float y) {
++                    double wide = 0.0;
++                    for (const int c : cs)
++                        wide = std::max({ wide, z.colBore[static_cast<std::size_t>(c)].v, z.volBore[static_cast<std::size_t>(c)] });
++                    const float step = std::min(static_cast<float>(wide) * k + 6.0f, room / lanes / static_cast<float>(cs.size()));
++                    for (std::size_t j = 0; j < cs.size(); ++j)
++                        cy[static_cast<std::size_t>(cs[j])] = y + step * (static_cast<float>(j) - 0.5f * static_cast<float>(cs.size() - 1));
++                };
++                for (int side = 0; side < b.sides; ++side)
++                {
++                    std::vector<int> here, seconds;
++                    for (const int c : merges)
++                        if (std::min(b.colTo[static_cast<std::size_t>(c)], b.sides - 1) == side)
++                            seconds.push_back(c);
++                    for (const int c : firsts)
++                    {
++                        const int to = b.colTo[static_cast<std::size_t>(c)];
++                        if (std::min(to >= 2 ? b.colTo[static_cast<std::size_t>(to - 2)] : to, b.sides - 1) == side)
++                            here.push_back(c);
++                    }
++                    if (!here.empty())
++                        spreadAbout(here, g.laneY[static_cast<std::size_t>(side)]);
++                    if (!seconds.empty())
++                        spreadAbout(seconds, g.laneY[static_cast<std::size_t>(side)]);
++                }
++                for (int i = 0; i < b.ports; ++i)
++                {
++                    const auto ip = static_cast<std::size_t>(i);
++                    const int c = b.portTo[ip];
++                    if (c < 0)
++                        continue;
++                    const float x = x0 + static_cast<float>(z.prim[ip].built) * k;
++                    line({ x + 1.0f, py[ip] }, { joint1 + 2.0f, py[ip] }, true);
++                    line({ joint1 + 2.0f, py[ip] }, { mouth, cy[static_cast<std::size_t>(c)] });
++                }
++                const auto collector = [&](int c, float x, float right, int section) {
++                    const auto cp = static_cast<std::size_t>(c);
++                    const float d = static_cast<float>(z.colBore[cp].v) * k;
++                    const std::string id = at("exhaust.collector", c);
++                    if (z.volBore[cp] > 0.0)
++                        pipe(false, id, 40 + c, section, x, cy[cp], 0.06, z.volBore[cp], k, Look::chamber);
++                    const float len = pipe(false, id, 32 + c, section, x, cy[cp], z.colLen[cp].v, z.colBore[cp].v, k);
++                    hit({ x, cy[cp] - d * 0.5f, len, d }, id, (b.colFed[cp] ? "MERGE " : "COLLECTOR ") + std::to_string(c + 1));
++                    if (x + len + 1.0f < right)
++                        line({ x + len + 1.0f, cy[cp] }, { right, cy[cp] }, true);
++                };
++                for (const int c : firsts)
++                {
++                    const auto cp = static_cast<std::size_t>(c);
++                    const int to = b.colTo[cp];
++                    const float right = to >= 2 ? joint2 : joint3;
++                    collector(c, mouth, right, kColl);
++                    if (to >= 2)
++                        line({ joint2, cy[cp] }, { merge, cy[static_cast<std::size_t>(to - 2)] });
++                }
++                for (const int c : merges)
++                {
++                    const auto cp = static_cast<std::size_t>(c);
++                    collector(c, merge, joint3, kMerge);
++                    const float len = static_cast<float>(z.colLen[cp].v) * k;
++                    say(merge + len * 0.5f, cy[cp] + static_cast<float>(z.colBore[cp].v) * k * 0.5f + 3.0f, 0, sizeText(z.colLen[cp], z.colBore[cp]));
++                }
++
++                // into the sides, through the turbines
++                const float start = joint3 + gap;
++                std::vector<int> direct;
++                for (const std::vector<int>* cs : { &firsts, &merges })
++                    for (const int c : *cs)
++                        if (b.colTo[static_cast<std::size_t>(c)] < 2)
++                            direct.push_back(c);
++                turbinesAt(joint3 + gap * 0.5f, k, room);
++                for (const int c : direct)
++                {
++                    const Point from{ joint3, cy[static_cast<std::size_t>(c)] };
++                    if (s.turbines.empty())
++                        line(from, { start, laneOf(c) });
++                    else
++                    {
++                        const Housing& h = nearest(from.y);
++                        line(from, { h.x - h.r, h.y });
++                    }
++                }
++                for (const Housing& h : s.turbines)
++                    for (int side = 0; side < b.sides; ++side)
++                        if (b.sideOn[static_cast<std::size_t>(side)]
++                            && (h.side == side || b.turbos == Turbos::one || b.turbos == Turbos::sequential || b.turbos == Turbos::compound)
++                            && !(b.turbos == Turbos::compound && &h == &s.turbines.front()))
++                            line({ h.x + h.r, h.y }, { start, g.laneY[static_cast<std::size_t>(side)] });
++
++                for (int side = 0; side < b.sides; ++side)
++                    if (b.sideOn[static_cast<std::size_t>(side)] && !z.side[static_cast<std::size_t>(side)].chain.empty())
++                        lane(side, start, start + static_cast<float>(mainMax) * k, after, k, room / lanes);
++                g.laneX = g.chainX = start;
++                if (b.cross != 0)
++                    crossover(after ? start + static_cast<float>(mainMax) * k + kJoint * 0.5f : start - 3.0f, k);
++                ruler(x0, bottom + 14.0f, k, { longest, longestCol, longestMerge, after ? mainMax : chain, after ? rest : 0.0 },
++                      { kJoint, merges.empty() ? 0.0f : kJoint, gap, after ? kJoint : 0.0f, 0.0f });
++                for (std::size_t i = 0; i < words.size(); ++i)
++                    say(r.x, r.bottom() - 10.0f - kTextH * static_cast<float>(words.size() - 1 - i), -1, { { words[i], Ink::derived } });
++                path(x0, py, mouth, merge, cy);
++            }
++
++            void turbinesAt(float x, float k, float room)
++            {
++                (void)k;
++                const float mid = (g.laneY[0] + g.laneY[static_cast<std::size_t>(b.sides - 1)]) * 0.5f, r = 9.0f;
++                const auto lane = [&](int i) {
++                    return b.sides == 2 ? g.laneY[static_cast<std::size_t>(i)] : mid + (i == 0 ? -1.0f : 1.0f) * std::min(14.0f, room * 0.2f);
++                };
++                const auto add = [&](float hx, float hy, float hr, int side) { s.turbines.push_back({ hx, hy, hr, std::min(side, b.sides - 1) }); };
++                switch (b.turbos)
++                {
++                    case Turbos::none: return;
++                    case Turbos::one: add(x, mid, r, 0); break;
++                    case Turbos::perBank: add(x, lane(0), r, 0); add(x, lane(1), r, 1); break;
++                    case Turbos::sequential: add(x, mid - 11.0f, r, 0); add(x, mid + 11.0f, r, 1); break;
++                    case Turbos::compound: add(x - 9.0f, mid, r, 0); add(x + 9.0f, mid, r * 0.8f, 0); break;
++                    case Turbos::fourPerBank:
++                        for (int i = 0; i < 2; ++i)
++                            for (const float dy : { -7.0f, 7.0f })
++                                add(x, lane(i) + (b.sides == 2 ? dy : dy * 0.9f), 6.0f, i);
++                        break;
++                }
++                for (std::size_t i = 0; i < s.turbines.size(); ++i)
++                {
++                    const Housing& h = s.turbines[i];
++                    hit({ h.x - h.r - 1.0f, h.y - h.r - 1.0f, 2.0f * h.r + 2.0f, 2.0f * h.r + 2.0f }, "boost",
++                        s.turbines.size() > 1 ? "TURBINE " + std::to_string(i + 1) : "TURBINE");
++                }
++            }
++            const Housing& nearest(float y) const
++            {
++                const Housing* best = &s.turbines.front();
++                for (const Housing& h : s.turbines)
++                    if (std::fabs(h.y - y) < std::fabs(best->y - y) && b.turbos != Turbos::compound)
++                        best = &h;
++                return *best;
++            }
++
++            // One side: every pipe of its chain from x on; the stub beside it, the bypass over its can.
++            void lane(int side, float x, float mainEnd, bool after, float k, float height)
++            {
++                const auto sp = static_cast<std::size_t>(side);
++                const SideSize& z1 = z.side[sp];
++                const float y = g.laneY[sp], out = b.sides == 2 && side == 1 ? 1.0f : -1.0f;   // away from the other side
++                const int base = 48 + side * 15;
++                const std::string word = sideWord(b, side);
++                const float half = static_cast<float>(z1.chain.front().bore.v) * k * 0.5f;
++                // numbers under the pipe, words over it
++                const float below = y + std::max(half, 3.0f) + 3.0f, above = y - std::max(half, 3.0f) - kTextH - 2.0f;
++                float canFrom = -1.0f, canTo = 0.0f, canHalf = 0.0f, tubeFrom = -1.0f, tubeTo = 0.0f;
++                double canLen = 0.0;
++                static const char* const kMuf[] = { "", "STRAIGHT-THROUGH", "CHAMBERED", "THREE-PASS" };
++                const float canWord = 6.4f * static_cast<float>(std::string_view(kMuf[b.muf[sp]]).size() + 6);
++                bool canDerived = true;
++                for (const ChainPipe& p : z1.chain)
++                {
++                    const float len = static_cast<float>(p.length.v) * k, d = static_cast<float>(p.bore.v) * k;
++                    const auto part = [&](const char* what, int section, Look look = Look::pipe) {
++                        pipe(false, at(what, side), base + p.slot, section, x, y, p.length.v, p.bore.v, k, look);
++                    };
++                    switch (p.kind)
++                    {
++                        case Kind::main:
++                        {
++                            part("exhaust.main", kMain);
++                            hit({ x, y - d * 0.5f, len, d }, at("exhaust.main", side), "MAIN PIPE" + word);
++                            const bool cat = b.conv[sp] != 0;
++                            const char* catWord = b.conv[sp] == 2 ? "HIGH-FLOW CONVERTER" : "CONVERTER";
++                            if (cat)
++                            {
++                                s.cat[sp] = x + 4.0f;
++                                hit({ x, y - std::max(d, 14.0f) * 0.5f, 22.0f, std::max(d, 14.0f) }, at("exhaust.converter", side), catWord + word);
++                                if (len > 90.0f)
++                                    say(x + (b.cross != 0 && !after ? 10.0f : 0.0f), above, -1, { { catWord, Ink::word } });
++                            }
++                            if (len > (cat ? 230.0f : 60.0f))
++                                say(x + len * 0.5f, above, 0, { { "MAIN PIPE", Ink::word } });
++                            say(x + len * 0.5f, below, 0, sizeText(p.length, p.bore));
++                            if (after)
++                            {
++                                if (x + len + 1.0f < mainEnd)
++                                    line({ x + len + 1.0f, y }, { mainEnd, y }, true);
++                                line({ mainEnd, y }, { mainEnd + kJoint, y });
++                                x = mainEnd + kJoint - len;
++                            }
++                            break;
++                        }
++                        case Kind::post: part("exhaust.crossover", kLink); break;
++                        case Kind::link:
++                        case Kind::bottle:
++                        {
++                            const bool bottle = p.kind == Kind::bottle;
++                            part("exhaust.resonator", kLink, bottle ? Look::core : Look::pipe);
++                            if (bottle)
++                            {
++                                hit({ x, y - d, len, 2.0f * d }, at("exhaust.resonator", side), "PACKED BOTTLE" + word);
++                                if (len > 44.0f)
++                                    say(x + len * 0.5f, above - half, 0, { { "BOTTLE", Ink::word } });
++                                break;
++                            }
++                            // the stub laid along its pipe, on the outer side, from its tee
++                            const float sb = static_cast<float>(z1.stubBore.v) * k, sl = static_cast<float>(z1.stub.v) * k;
++                            const float cl = static_cast<float>(z1.chamber) * k, cb = static_cast<float>(z1.chamberBore) * k;
++                            const float sy = y + out * (half + std::max(sb, cb) * 0.5f + kTextH + 5.0f);
++                            const std::string id = at("exhaust.resonator", side);
++                            line({ x + 1.0f, y + out * half }, { x + 1.0f, sy }, false, id);
++                            pipe(false, id, base + 2, kLink, x, sy, z1.stub.v, z1.stubBore.v, k);
++                            if (z1.chamber > 0.0)
++                                pipe(false, id, base + 3, kLink, x + sl, sy, z1.chamber, z1.chamberBore, k, Look::can);
++                            const float h = std::max(sb, cb);
++                            hit({ x, sy - h * 0.5f, sl + cl, h }, id, (z1.chamber > 0.0 ? "HELMHOLTZ" : "QUARTER-WAVE") + word);
++                            std::vector<ScaleText::Piece> t{ { z1.chamber > 0.0 ? "NECK " : "STUB ", Ink::word } };
++                            for (ScaleText::Piece& q : sizeText(z1.stub, z1.stubBore))
++                                t.push_back(std::move(q));
++                            say(x - 5.0f, sy - kTextH * 0.5f, 1, std::move(t));
++                            break;
++                        }
++                        case Kind::tube:
++                        case Kind::can:
++                        case Kind::core:
++                            part("exhaust.muffler", kMuff, p.kind == Kind::can ? Look::can : p.kind == Kind::core ? Look::core : Look::pipe);
++                            if (p.slot == 14 || p.slot == 9)   // a bypass's own two tubes, where the pipe splits and joins
++                            {
++                                tubeFrom = tubeFrom < 0.0f ? x : tubeFrom;
++                                tubeTo = x + len;
++                                break;
++                            }
++                            canFrom = canFrom < 0.0f ? x : canFrom;
++                            canTo = x + len;
++                            canHalf = std::max(canHalf, d * (p.kind == Kind::core ? 1.0f : 0.5f));
++                            canLen += p.length.v;
++                            canDerived = canDerived && p.length.derived;
++                            break;
++                        case Kind::tail:
++                        {
++                            part("exhaust.tail", kTail);
++                            const float tip = static_cast<float>(z1.tip) * k;
++                            if (z1.tip > 0.0)
++                                for (int m = 0; m < 2; ++m)
++                                    pipe(false, at("exhaust.tail", side), base + 12 + m, kTail, x + len,
++                                         y + (m == 0 ? -1.0f : 1.0f) * (static_cast<float>(z1.tipBore) * k * 0.5f + 1.0f), z1.tip, z1.tipBore, k);
++                            hit({ x, y - d * 0.5f, len + tip + 24.0f, d }, at("exhaust.tail", side), "TAIL" + word);
++                            const std::vector<ScaleText::Piece> t = sizeText(p.length, p.bore);
++                            const float mid = std::max(x + len * 0.5f, canTo + 24.0f);
++                            // (beside its own end where the can's word or a bypass has the place under it)
++                            if ((canFrom >= 0.0f && out < 0.0f && canFrom + canWord > mid - widthOf(t) * 0.5f - 6.0f) || (out > 0.0f && z1.bypass.v > 0.0))
++                                say(x + len + tip + 28.0f, y + 17.0f, -1, t);
++                            else
++                                say(mid, below, 0, t);
++                            s.end[sp] = { x + len + tip, y };
++                            g.tailX0 = x;
++                            g.endX = std::max(g.endX, x + len + tip);
++                            break;
++                        }
++                    }
++                    x += len;
++                }
++                if (canFrom >= 0.0f)
++                {
++                    hit({ canFrom, y - canHalf, canTo - canFrom, 2.0f * canHalf }, at("exhaust.muffler", side), std::string(kMuf[b.muf[sp]]) + " MUFFLER" + word);
++                    // the word and the can's whole length on the side away from a bypass
++                    const float ty = out < 0.0f ? y + canHalf + 3.0f : y - canHalf - kTextH - 2.0f;
++                    say(canFrom, ty, -1, { { std::string(kMuf[b.muf[sp]]) + " ", Ink::word }, { mm(u, canLen), canDerived ? Ink::derived : Ink::stated } });
++                }
++                if (z1.bypass.v > 0.0 && tubeFrom >= 0.0f)
++                {
++                    const float bb = static_cast<float>(z1.bypassBore.v) * k, by = y + out * std::min(canHalf + bb * 0.5f + 6.0f, height * 0.5f - 16.0f);
++                    const std::string id = at("exhaust.bypass", side);
++                    pipe(false, id, base + 10, kMuff, tubeFrom, by, z1.bypass.v, z1.bypassBore.v, k);
++                    line({ tubeFrom + 1.0f, y + out * half }, { tubeFrom + 1.0f, by }, false, id);
++                    line({ tubeTo - 1.0f, y + out * half }, { tubeTo - 1.0f, by }, false, id);
++                    hit({ tubeFrom, by - bb * 0.5f, tubeTo - tubeFrom, bb }, id, "BYPASS VALVE" + word);
++                    s.valve[sp] = { tubeFrom + 12.0f, by };
++                }
++            }
++
++            // An H at its length between the lanes, or an X, which is a joint.
++            void crossover(float x, float k)
++            {
++                const float mid = (g.laneY[0] + g.laneY[1]) * 0.5f;
++                const std::string id = "exhaust.crossover";
++                if (b.cross == 1)
++                {
++                    // (its length may be more than the lanes are apart: then it is drawn at the lanes' distance, and its number says)
++                    const float len = std::min(static_cast<float>(z.crossLen.v) * k, g.laneY[1] - g.laneY[0]);
++                    const float w = std::max(static_cast<float>(z.crossBore.v) * k, 1.0f);
++                    line({ x, g.laneY[0] }, { x, mid - len * 0.5f }, true);
++                    line({ x, mid + len * 0.5f }, { x, g.laneY[1] }, true);
++                    s.lines.push_back({ { x - w * 0.5f, mid - len * 0.5f }, { x - w * 0.5f, mid + len * 0.5f }, false, id });
++                    s.lines.push_back({ { x + w * 0.5f, mid - len * 0.5f }, { x + w * 0.5f, mid + len * 0.5f }, false, id });
++                    hit({ x - 7.0f, mid - len * 0.5f, 14.0f, len }, id, "H-PIPE");
++                    std::vector<ScaleText::Piece> t{ { "H-PIPE ", Ink::word } };
++                    for (ScaleText::Piece& q : sizeText(z.crossLen, z.crossBore))
++                        t.push_back(std::move(q));
++                    say(x + w * 0.5f + 8.0f, mid - kTextH * 0.5f, -1, std::move(t));
++                    return;
++                }
++                line({ x - 6.0f, g.laneY[0] }, { x + 6.0f, g.laneY[1] }, false, id);
++                line({ x + 6.0f, g.laneY[0] }, { x - 6.0f, g.laneY[1] }, false, id);
++                hit({ x - 7.0f, g.laneY[0] + 9.0f, 14.0f, g.laneY[1] - g.laneY[0] - 18.0f }, id, "X-PIPE");
++                say(x + 12.0f, mid - kTextH * 0.5f, -1, { { "X-PIPE", Ink::word } });
++            }
++
++            // Metres from the port, half a metre a tick; it stops at each joint and goes on after it.
++            void ruler(float x, float y, float k, std::array<double, 5> stretch, std::array<float, 5> gapAfter)
++            {
++                double at = 0.0;
++                for (std::size_t i = 0; i < stretch.size(); ++i)
++                {
++                    if (stretch[i] > 0.0)
++                    {
++                        const float w = static_cast<float>(stretch[i]) * k;
++                        line({ x, y }, { x + w, y });
++                        for (int t = static_cast<int>(std::ceil(at * 2.0 - 1e-6)); t * 0.5 <= at + stretch[i] + 1e-6; ++t)
++                        {
++                            const float tx = x + static_cast<float>(t * 0.5 - at) * k;
++                            line({ tx, y - (t % 2 == 0 ? 5.0f : 3.0f) }, { tx, y });
++                            if (t % 2 == 0)
++                                say(tx, y - 17.0f, t == 0 ? -1 : 0, { { t == 0 ? "0" : std::to_string(t / 2) + " m", Ink::derived } });
++                        }
++                        at += stretch[i];
++                        x += w;
++                    }
++                    x += gapAfter[i];
++                }
++            }
++
++            // What the drawing leaves out or cannot know, in words: a line, or two where one is too long.
++            std::vector<std::string> notes(float width) const
++            {
++                std::string t = "Not drawn: bends, the car";
++                if (z.gate)
++                    t += ", the wastegate's pipe";
++                t += ". No length: joints";
++                if (b.turbos != Turbos::none)
++                    t += ", turbines";
++                bool cats = false, core = false, pass = false;
++                for (std::size_t i = 0; i < kSides; ++i)
++                {
++                    cats = cats || (b.sideOn[i] && b.conv[i] != 0);
++                    core = core || (b.sideOn[i] && (b.muf[i] == 1 || b.res[i] == 3));
++                    pass = pass || (b.sideOn[i] && b.muf[i] == 3);
++                }
++                if (cats)
++                    t += ", converters";
++                t += ".";
++                std::string more = core ? "A packed shell's size is not known." : "";
++                if (pass)
++                    more += std::string(more.empty() ? "" : " ") + "A three-pass is shown unfolded.";
++                if (more.empty())
++                    return { t };
++                if (6.4f * static_cast<float>(t.size() + 1 + more.size()) <= width)
++                    return { t + " " + more };
++                return { t, more };
++            }
++
++            // Cylinder 1's way to its tail, for the pressure that rides it: each pipe its own length, the joints none.
++            void path(float x0, const std::array<float, kPorts>& py, float mouth, float merge, const std::array<float, kCollectors>& cy)
++            {
++                const auto add = [&](float x, float y, double metres, float k) {
++                    Piece p;
++                    p.metres = static_cast<float>(metres);
++                    p.pts = { { x, y }, { x + static_cast<float>(metres) * k, y } };
++                    g.path.push_back(p);
++                    g.pathMetres += p.metres;
++                };
++                const float k = s.systemScale;
++                add(x0, py[0], z.prim[0].built, k);
++                int c = b.portTo[0];
++                if (c < 0)
++                    return;
++                add(mouth, cy[static_cast<std::size_t>(c)], z.colLen[static_cast<std::size_t>(c)].v, k);
++                if (b.colTo[static_cast<std::size_t>(c)] >= 2)
++                {
++                    c = b.colTo[static_cast<std::size_t>(c)] - 2;
++                    add(merge, cy[static_cast<std::size_t>(c)], z.colLen[static_cast<std::size_t>(c)].v, k);
++                }
++                const int side = std::clamp(b.colTo[static_cast<std::size_t>(c)], 0, b.sides - 1), base = 48 + side * 15;
++                const float y = g.laneY[static_cast<std::size_t>(side)];
++                for (const ScalePipe& p : s.pipes)   // the chain's own, in its order (not what stands beside it)
++                    if (!p.header && p.slot >= base && p.slot < base + 15 && std::fabs(p.y - y) < 0.01f)
++                        add(p.x, p.y, p.metres, k);
++            }
++        };
++    }
++
++    std::string ScaleText::text() const
++    {
++        std::string out;
++        for (const Piece& p : pieces)
++            out += p.s;
++        return out;
++    }
++
++    ScaleGeo layoutScale(const ExhaustBuild& b, const ExhaustSizes& z, const Rect& d, const Units& units, Geo& g)
++    {
++        return Layout(b, z, d, units, g).run();
++    }
++
++    void drawScale(Canvas& c, const look::Palette& p, const ScaleGeo& s, const Tint& tint)
++    {
++        using look::Palette;
++        if (s.system.h > 0.0f)
++            c.hairlineH(s.system.x, s.system.y - 6.0f, s.system.w, p.grid);
++        for (const ScaleLine& l : s.lines)
++        {
++            const funkgui::Col ink = Palette::mix(p.ground, p.text, l.id.empty() ? 0.45f : 0.7f);
++            if (l.dotted && std::fabs(l.a.y - l.b.y) < 0.5f)
++                c.dotted(l.a.x, l.a.y, l.b.x - l.a.x, 4.0f, ink);
++            else if (l.dotted)
++                for (float y = l.a.y; y < l.b.y; y += 4.0f)
++                    c.rrect(l.a.x - 0.5f, y, 1.0f, 1.0f, 0.0f, ink);
++            else
++                c.segment(l.a.x, l.a.y, l.b.x, l.b.y, 1.0f, ink);
++        }
++        for (const Housing& h : s.turbines)
++        {
++            const funkgui::Col ink = tint(kColl);
++            c.disc(h.x, h.y, h.r, Palette::mix(p.panel, ink, 0.5f), 1.5f, ink);
++            c.disc(h.x, h.y, 2.0f, ink);
++        }
++        for (const ScalePipe& q : s.pipes)
++        {
++            const funkgui::Col ink = tint(q.section);
++            const float y0 = q.y - q.bore * 0.5f, y1 = q.y + q.bore * 0.5f;
++            if (q.look == Look::can || q.look == Look::chamber)
++            {
++                c.rrect(q.x, y0, q.len, q.bore, 0.0f, Palette::mix(p.panel, ink, q.look == Look::can ? 0.3f : 0.2f), 1.25f, ink);
++                continue;
++            }
++            c.rrect(q.x, y0, q.len, q.bore, 0.0f, Palette::mix(p.ground, ink, kFill));
++            if (q.bore < 3.0f)   // its two walls would be one line
++            {
++                c.rrect(q.x, y0, q.len, std::max(1.0f, q.bore), 0.0f, ink);
++                continue;
++            }
++            c.segment(q.x, y0, q.x + q.len, y0, 1.25f, ink);
++            c.segment(q.x, y1, q.x + q.len, y1, 1.25f, ink);
++            // its two ends: where its length is read
++            c.segment(q.x, y0, q.x, y1, 1.0f, Palette::mix(p.ground, ink, 0.6f));
++            c.segment(q.x + q.len, y0, q.x + q.len, y1, 1.0f, Palette::mix(p.ground, ink, 0.6f));
++            if (q.look == Look::core)   // the shell round it: dotted, its size not known
++            {
++                c.dotted(q.x, q.y - q.bore, q.len, 3.0f, ink);
++                c.dotted(q.x, q.y + q.bore, q.len, 3.0f, ink);
++            }
++        }
++        for (std::size_t i = 0; i < s.cat.size(); ++i)
++            if (s.cat[i] > 0.0f)
++                for (const ScalePipe& q : s.pipes)
++                    if (!q.header && q.slot == 48 + static_cast<int>(i) * 15)
++                        for (int n = 0; n < 4; ++n)
++                        {
++                            const float x = s.cat[i] + 4.0f * static_cast<float>(n);
++                            c.segment(x, q.y - q.bore * 0.5f, x, q.y + q.bore * 0.5f, 1.0f, tint(q.section));
++                        }
++    }
++
++    void drawScaleTexts(Canvas& c, const look::Palette& p, const ScaleGeo& s, const Tint& tint)
++    {
++        for (const ScaleText& t : s.texts)
++        {
++            float w = 0.0f;
++            for (const ScaleText::Piece& q : t.pieces)
++                w += c.textWidth(q.s.c_str(), look::kUnit);
++            float x = t.x - w * 0.5f * static_cast<float>(t.align + 1);
++            if (t.patch >= 0)
++                c.rrect(x - 4.0f, t.y - 1.0f, w + 8.0f, kTextH + 1.0f, 2.0f,
++                        t.patch >= kSections ? p.ground : look::Palette::mix(p.ground, tint(t.patch), kFill));
++            for (const ScaleText::Piece& q : t.pieces)
++            {
++                c.text(q.s.c_str(), x, t.y, look::kUnit, q.ink == Ink::stated ? p.value : q.ink == Ink::derived ? p.label : p.text);
++                x += c.textWidth(q.s.c_str(), look::kUnit);
++            }
++        }
++    }
++}
+diff --git a/ui/views/exhaust/ExhaustScale.h b/ui/views/exhaust/ExhaustScale.h
+new file mode 100644
+index 0000000..3e1bbcb
+--- /dev/null
++++ b/ui/views/exhaust/ExhaustScale.h
+@@ -0,0 +1,79 @@
++// ui/views/exhaust/ExhaustScale.h: EXHAUST drawn to scale, the pilot's (--pilot exhaust; pilot.h): the header, closer,
++// over the whole system, each on one scale for lengths and bores alike, from the sizes the simulator uses
++// (ExhaustSizes.h). docs/handoffs/iex.md has the reasons.
++//
++// Every pipe lies straight along the gas's way, so its length on the stage is its length and a ruler in metres is true.
++// What the simulator gives no length (a collector, a merge, an X, a turbine) is thin lines in a gap of fixed width, where
++// the ruler breaks; a pipe that ends before the longest beside it reaches the joint by a dotted line. A number is dim
++// where nobody stated the size, and stands where a handle will later sit.
++#pragma once
++
++#include "ExhaustSizes.h"
++#include "ExhaustStage.h"
++
++#include "app/Look.h"
++#include "kit/bind/Units.h"
++
++#include <functional>
++#include <string>
++#include <vector>
++
++namespace tee::ui::exhaust
++{
++    // A pipe on the stage: its left end, its centreline's height, its length and bore in px.
++    struct ScalePipe
++    {
++        enum class Look : int { pipe, can, core, chamber };   // core: a pipe in a packed shell whose size is not known
++        std::string id;           // its selection path
++        int slot = -1;            // slots.fm's pipe slot, for its pressures (-1 none)
++        int section = 0;          // its heat section
++        float x = 0, y = 0, len = 0, bore = 0;
++        double metres = 0, metresBore = 0;
++        Look look = Look::pipe;
++        bool header = false;      // in the header's drawing (else the whole system's)
++    };
++    struct ScaleLine
++    {
++        funkgui::Point a, b;
++        bool dotted = false;
++        std::string id;           // a joint one can press, drawn a little stronger ("" : none)
++    };
++    // A text: pieces one after the other, each in its own ink.
++    struct ScaleText
++    {
++        enum class Ink : int { stated, derived, word };
++        struct Piece
++        {
++            std::string s;
++            Ink ink = Ink::word;
++        };
++        float x = 0, y = 0;       // its top
++        int align = 0;            // -1 begins at x, 0 is centred on it, 1 ends there
++        std::vector<Piece> pieces;
++        int patch = -1;           // a pipe's number, on a patch over it: its heat section (a wide pipe's fill), or
++                                  // kSections, the ground (a pipe thinner than the text); -1 none
++        std::string text() const;
++    };
++    struct ScaleGeo
++    {
++        float headerScale = 0, systemScale = 0;   // px a metre; the system's 0: every primary is an open stack
++        std::vector<ScalePipe> pipes;
++        std::vector<ScaleLine> lines;
++        std::vector<ScaleText> texts;
++        std::vector<funkgui::Point> stacks;                 // open primaries' ends in the header's drawing
++        std::vector<Housing> turbines;
++        std::array<funkgui::Point, kSides> end{}, valve{};  // the last end; the bypass's butterfly (x 0: none)
++        std::array<float, kSides> cat{};                    // the converter's mark's left (0: none)
++        float headX = 0;
++        funkgui::Rect system{};                             // the whole system's part of the stage
++    };
++
++    // Lays both drawings out in `d`; `g` gets what the rest of the workspace reads: the hits and cylinder 1's path.
++    ScaleGeo layoutScale(const ExhaustBuild& b, const ExhaustSizes& z, const funkgui::Rect& d, const Units& units, Geo& g);
++
++    // Draws the pipes and the joints, then (over what the workspace lays on them: the pressures) the words and numbers.
++    // `tint` gives a heat section's ink.
++    using Tint = std::function<funkgui::Col(int)>;
++    void drawScale(funkgui::Canvas& c, const look::Palette& p, const ScaleGeo& s, const Tint& tint);
++    void drawScaleTexts(funkgui::Canvas& c, const look::Palette& p, const ScaleGeo& s, const Tint& tint);
++}
+diff --git a/ui/views/exhaust/ExhaustSizes.cpp b/ui/views/exhaust/ExhaustSizes.cpp
+new file mode 100644
+index 0000000..c5bc45f
+--- /dev/null
++++ b/ui/views/exhaust/ExhaustSizes.cpp
+@@ -0,0 +1,189 @@
++// ui/views/exhaust/ExhaustSizes.cpp: see ExhaustSizes.h. The lines named are sim/exhaust/slots.fm's.
++#include "ExhaustSizes.h"
++
++#include "views/engine/EngineModel.h"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++
++namespace tee::ui::exhaust
++{
++    namespace
++    {
++        constexpr double kPi4 = 0.785398163397448;
++        constexpr double kBoreFloor = 0.010;   // line 50: a stated bore under it is raised to it
++        // sim/core/layouts.fm: a cylinder's volume (m^3), the main pipe's and the tail's bore (m), a motorcycle's pipes
++        const double kSwept[17] = { 0.60e-3, 0.45e-3, 0.45e-3, 0.90e-3, 0.333e-3, 0.50e-3, 0.625e-3, 0.25e-3, 0.50e-3,
++                                    0.58e-3, 0.50e-3, 0.60e-3, 0.72e-3, 0.50e-3, 0.50e-3, 0.50e-3, 0.654e-3 };
++        const double kPipeBore[17] = { 0.045, 0.045, 0.045, 0.045, 0.045, 0.052, 0.057, 0.050, 0.057, 0.055, 0.060, 0.057,
++                                       0.064, 0.060, 0.060, 0.060, 0.060 };
++        const double kTailBore[17] = { 0.040, 0.040, 0.040, 0.045, 0.040, 0.050, 0.060, 0.050, 0.055, 0.055, 0.060, 0.055,
++                                       0.064, 0.060, 0.060, 0.060, 0.064 };
++        const bool kBike[17] = { true, true, true, true, false, false, false, true };
++
++        Size bore(double stated, double derived)
++        {
++            return stated > 0.0 ? Size{ std::max(stated, kBoreFloor), false } : Size{ derived, true };
++        }
++        Size length(double stated, double derived) { return stated > 0.0 ? Size{ stated, false } : Size{ derived, true }; }
++
++        // One of the reference's dials, 0..1 (the demo's fields of these names are other things: then `fallback`).
++        double dial(const FieldDoc& doc, const char* path, double fallback)
++        {
++            const int f = doc.find(path);
++            if (f < 0 || doc.info(f).kind != FieldKind::number || doc.info(f).max > 1.0)
++                return fallback;
++            return std::clamp(doc.get(f), 0.0, 1.0);
++        }
++    }
++
++    double SideSize::length() const noexcept
++    {
++        double sum = tip;
++        for (const ChainPipe& p : chain)
++            sum += p.length.v;
++        return sum;
++    }
++
++    double SideSize::from(ChainPipe::Kind first) const noexcept
++    {
++        double sum = tip;
++        bool on = false;
++        for (const ChainPipe& p : chain)
++        {
++            on = on || p.kind == first;
++            sum += on ? p.length.v : 0.0;
++        }
++        return sum;
++    }
++
++    ExhaustSizes sizesOf(const FieldDoc& doc, const ExhaustBuild& b, double gasK)
++    {
++        using P = ExhaustPaths;
++        using K = ChainPipe::Kind;
++        ExhaustSizes z;
++        const auto L = static_cast<std::size_t>(std::clamp(b.layout, 0, 16));
++        const bool bike = kBike[L];
++
++        // the cylinder, and with it the layout's pipes (engine.fm 455 to 464: a bigger engine than the layout's own
++        // breathes through bigger pipes)
++        const engine::EngineSize e = engine::sizeOf(doc);
++        const double cylinderBore = std::isfinite(e.bore) ? e.bore : e.kind == engine::SizeKind::rotary ? 0.09 : std::cbrt(kSwept[L] / kPi4);
++        const double grow = std::pow(std::max(1.0, std::isfinite(e.swept) ? e.swept / kSwept[L] : 1.0), 0.45);
++        const double pipeBore = kPipeBore[L] * grow, tailBore = kTailBore[L] * grow;
++
++        // the primaries (1084 to 1118)
++        const double stepAt = fieldOr(doc, "exhaust.primStepAt", -1, 0.0), stepD = fieldOr(doc, "exhaust.primStepD", -1, 1.1);
++        for (int i = 0; i < kPorts; ++i)
++        {
++            PrimarySize& p = z.prim[static_cast<std::size_t>(i)];
++            p.built = b.primLen[static_cast<std::size_t>(i)];
++            p.length = length(fieldOr(doc, P::primLen, i, 0.0), p.built);
++            p.bore = bore(fieldOr(doc, "exhaust.primD", i, 0.0), 0.46 * cylinderBore);
++            if (stepAt > 0.01)
++            {
++                p.stepAt = std::clamp(stepAt, 0.05, 0.95);
++                p.stepBore = p.bore.v * stepD;
++            }
++        }
++
++        // the collectors' pipes (1150 to 1176)
++        int used = 0;
++        for (int c = 0; c < kCollectors; ++c)
++            used += b.colOn[static_cast<std::size_t>(c)] ? 1 : 0;
++        for (int c = 0; c < kCollectors; ++c)
++        {
++            const auto k = static_cast<std::size_t>(c);
++            z.colLen[k] = length(fieldOr(doc, P::colLen, c, 0.0), bike ? 0.25 : 0.38);
++            z.colBore[k] = bore(fieldOr(doc, "exhaust.colD", c, 0.0), pipeBore * (used == 1 ? 1.0 : std::sqrt(0.85)));
++            z.volBore[k] = b.colVol[k] > 1.0e-6f ? std::sqrt(static_cast<double>(b.colVol[k]) / 0.06 / kPi4) : 0.0;
++        }
++
++        // each side's chain
++        const bool machine = fieldOr(doc, "boost.model", -1, 0.0) > 0.5 && b.turbos != Turbos::none;
++        z.crossAt = b.cross != 0 && machine ? 1 : b.crossAt;   // 544: behind a turbine a crossover sits after the main pipes
++        z.gate = machine && fieldOr(doc, "boost.gate", -1, 0.0) > 0.5;
++        const double c = std::sqrt(1.35 * 287.0 * (std::isfinite(gasK) && gasK > 0.0 ? gasK : 700.0));   // heat2.fm cOf()
++        for (int s = 0; s < b.sides; ++s)
++        {
++            const auto k = static_cast<std::size_t>(s);
++            if (!b.sideOn[k])
++                continue;
++            SideSize& side = z.side[k];
++            const auto at = [&](const char* path, double def) { return fieldOr(doc, path, s, def); };
++            const auto add = [&](K kind, int slot, Size len, Size d) { side.chain.push_back({ kind, slot, len, d }); };
++            const auto stated = [](double v) { return Size{ v, false }; };
++            const auto own = [](double v) { return Size{ v, true }; };
++            const Size d = bore(at("exhaust.mainD", 0.0), pipeBore);
++            const Size same = own(d.v);   // a pipe whose bore is the main pipe's
++            add(K::main, 0, length(at(P::mainLen, 0.0), b.mainLen[k]), d);
++            if (b.cross != 0 && z.crossAt == 1)
++                add(K::post, 1, stated(fieldOr(doc, "exhaust.postLen", -1, 0.4)), same);
++            const double hz = std::max(1.0, at("exhaust.resHz", 200.0));
++            if (b.res[k] == 1)        // 1263 to 1274
++            {
++                side.stub = own(std::max(c / (4.0 * hz), 0.03));
++                side.stubBore = bore(at("exhaust.resD", 0.0), d.v);
++            }
++            else if (b.res[k] == 2)   // 1275 to 1296
++            {
++                side.stubBore = bore(at("exhaust.resD", 0.0), 0.5 * d.v);
++                const double volume = at("exhaust.resVol", 0.003), w = 6.28318531 * hz;
++                side.stub = own(std::clamp(kPi4 * side.stubBore.v * side.stubBore.v * c * c / (volume * w * w), 0.02, 2.0));
++                side.chamber = 0.12;
++                side.chamberBore = std::sqrt(volume / 0.12 / kPi4);
++            }
++            z.sound = z.sound || side.stub.v > 0.0;
++            if (b.res[k] == 1 || b.res[k] == 2)
++                add(K::link, 4, stated(fieldOr(doc, "exhaust.linkLen", -1, 0.4)), same);
++            else if (b.res[k] == 3)
++                add(K::bottle, 4, stated(at("exhaust.resLen", 0.4)), same);
++            // the muffler (1314 to 1470)
++            const double size = at("exhaust.mufSize", -1.0), mu = size >= 0.0 ? size : dial(doc, "exhaust.muffler", 0.5);
++            const Size m = length(at(P::mufLen, 0.0), b.mufLen[k]);
++            const auto of = [&](double share) { return Size{ m.v * share, m.derived }; };
++            const auto wide = [&](double times) { return own(d.v * std::sqrt(times)); };
++            if (b.byp[k] != 0)
++                add(K::tube, 14, own(0.25), same);
++            const double before = side.length();
++            const double between = bike ? 0.12 : 0.20;
++            if (b.muf[k] == 1)
++                add(K::core, 5, Size{ 1.6 * m.v + between, m.derived }, same);
++            else if (b.muf[k] == 2)
++            {
++                add(K::can, 5, m, wide(1.0 + 15.0 * mu));
++                add(K::tube, 6, own(between), same);
++                add(K::can, 7, of(0.6), wide(1.0 + 9.0 * mu));
++            }
++            else if (b.muf[k] == 3)
++            {
++                add(K::can, 5, of(0.45), wide(1.0 + 6.0 * mu));
++                add(K::tube, 6, of(0.8), same);
++                add(K::can, 7, of(0.45), wide(1.0 + 6.0 * mu));
++                add(K::tube, 8, of(0.8), same);
++            }
++            if (b.byp[k] != 0)
++            {
++                side.bypass = own(side.length() - before + 0.5);   // 1531: as long as the can and its two tubes
++                side.bypassBore = bore(fieldOr(doc, "exhaust.bypassD", -1, 0.0), d.v);
++                add(K::tube, 9, own(0.25), same);
++            }
++            add(K::tail, 11, length(at(P::tailLen, 0.0), b.tailLen[k]), bore(at("exhaust.tailD", 0.0), tailBore));
++            if (b.tips[k] == 2)
++            {
++                side.tip = 0.15;
++                side.tipBore = 0.7071 * side.chain.back().bore.v;
++            }
++        }
++
++        // an H (1572 to 1582): its bore against the first side's main pipe
++        if (b.cross == 1 && !z.side[0].chain.empty())
++        {
++            z.crossLen = { fieldOr(doc, "exhaust.crossLen", -1, 0.25), false };
++            const double share = std::max(dial(doc, P::crossover, 0.0), 0.001);
++            z.crossBore = bore(fieldOr(doc, "exhaust.crossD", -1, 0.0), z.side[0].chain.front().bore.v * std::sqrt(share));
++        }
++        return z;
++    }
++}
+diff --git a/ui/views/exhaust/ExhaustSizes.h b/ui/views/exhaust/ExhaustSizes.h
+new file mode 100644
+index 0000000..7560532
+--- /dev/null
++++ b/ui/views/exhaust/ExhaustSizes.h
+@@ -0,0 +1,63 @@
++// ui/views/exhaust/ExhaustSizes.h: every length and bore of the exhaust as built, as the simulator works them
++// (sim/exhaust/slots.fm shape(); the layouts' own sizes sim/core/layouts.fm, their bores with the engine's size
++// sim/engine.fm configure()): what a build states, and where it states nothing (0) the simulator's own, marked derived.
++// For the drawing to scale (ExhaustScale.h). docs/handoffs/iex.md has the table, line by line, and how it was checked.
++#pragma once
++
++#include "ExhaustModel.h"
++
++#include <array>
++#include <vector>
++
++namespace tee::ui::exhaust
++{
++    // A size in use (m) and whether nobody stated it.
++    struct Size
++    {
++        double v = 0.0;
++        bool derived = true;
++    };
++
++    struct PrimarySize
++    {
++        Size length;            // as stated, or as derived for this one
++        double built = 0.0;     // m: with this primary's own share of exhaust.primSpread (slots.fm 1088)
++        Size bore;
++        double stepAt = 0.0, stepBore = 0.0;   // a stepped primary: where along it (0: no step), and its bore after
++    };
++
++    // One pipe of a side's chain, in the gas's order. `slot` is slots.fm's within its side (XO_*), -1 none.
++    struct ChainPipe
++    {
++        enum class Kind : int { main, post, link, bottle, tube, can, core, tail };
++        Kind kind = Kind::main;
++        int slot = -1;
++        Size length, bore;
++    };
++
++    struct SideSize
++    {
++        std::vector<ChainPipe> chain;
++        Size stub, stubBore;              // a quarter-wave stub's, or a Helmholtz's neck's; 0: none
++        double chamber = 0.0, chamberBore = 0.0;   // the Helmholtz's chamber, as the simulator's short wide pipe
++        Size bypass, bypassBore;          // 0: none
++        double tip = 0.0, tipBore = 0.0;  // each of two tips; 0: one end
++        double length() const noexcept;   // main pipe to the tail's end
++        double from(ChainPipe::Kind first) const noexcept;   // that of everything from the first pipe of a kind on
++    };
++
++    struct ExhaustSizes
++    {
++        std::array<PrimarySize, kPorts> prim{};
++        std::array<Size, kCollectors> colLen{}, colBore{};
++        std::array<double, kCollectors> volBore{};   // a log manifold's chamber: 0.06 m long, this wide; 0: none
++        std::array<SideSize, kSides> side{};
++        Size crossLen, crossBore;         // an H's
++        int crossAt = 0;                  // 0 at the head, 1 after the main pipes (always, behind a machine's turbines)
++        bool gate = false;                // an external wastegate, with a pipe of its own
++        bool sound = false;               // a length here hangs on the gas's temperature (a stub's, a neck's)
++    };
++
++    // `gasK`: the gas in the main pipes (K), for the stub and the neck, whose lengths follow the speed of sound there.
++    ExhaustSizes sizesOf(const FieldDoc& doc, const ExhaustBuild& b, double gasK);
++}
+diff --git a/ui/views/exhaust/ExhaustWorkspace.cpp b/ui/views/exhaust/ExhaustWorkspace.cpp
+index ee32711..ce91f2f 100644
+--- a/ui/views/exhaust/ExhaustWorkspace.cpp
++++ b/ui/views/exhaust/ExhaustWorkspace.cpp
+@@ -5,6 +5,7 @@
+ #include "ExhaustWorkspace.h"
+ 
+ #include "ExhaustModel.h"
++#include "ExhaustScale.h"
+ #include "ExhaustStage.h"
+ 
+ #include "app/Look.h"
+@@ -78,7 +79,7 @@ namespace tee::ui
+     class ExhaustWorkspace final : public Workspace
+     {
+     public:
+-        explicit ExhaustWorkspace(WorkspaceContext& c) : Workspace(c)
++        explicit ExhaustWorkspace(WorkspaceContext& c, bool toScale = false) : Workspace(c), toScale_(toScale)
+         {
+             slowButton_ = &make<Button>("SLOW", [this] { slow_ = !slow_; play_ = clock_; });
+             slowButton_->setLit([this] { return slow_; });
+@@ -156,7 +157,7 @@ namespace tee::ui
+ 
+         void step(float dt) override
+         {
+-            if (ctx_.doc.revision() != seenDoc_)
++            if (ctx_.doc.revision() != seenDoc_ || (toScale_ && (soundGas() != seenGas_ || ctx_.units.revision() != seenUnits_)))
+                 rebuild();
+             clock_ += static_cast<double>(dt);
+             if (effectsLive())   // the effects' flicker: their own time, only while one would draw
+@@ -199,6 +200,11 @@ namespace tee::ui
+                 drawMarks(c, p);
+                 return;
+             }
++            if (toScale_)
++            {
++                drawToScale(c, p);
++                return;
++            }
+             drawEffects(c, p);
+             drawHeader(c, p);
+             drawPipes(c, p);
+@@ -383,6 +389,45 @@ namespace tee::ui
+                     }
+         }
+ 
++        // ---- the pilot: the header and the whole system to scale (ExhaustScale.h) ------------------------------------
++        void drawToScale(Canvas& c, const Palette& p) const
++        {
++            drawHeader(c, p);
++            const Tint tint = [&](int section) { return partInk(p, section); };
++            drawScale(c, p, scale_, tint);
++            for (const Point& e : scale_.stacks)
++                radiating(c, p, e.x + 8.0f, e.y, 0.8f);
++            if (!scale_.stacks.empty())
++                c.text(build_.ports > 1 && build_.openStacks() ? "OPEN STACKS, FRONT" : "OPEN STACK, FRONT", scale_.stacks.front().x + 24.0f,
++                       scale_.stacks.front().y - 5.0f, look::kCaps, p.text);
++            for (int s = 0; s < build_.sides; ++s)
++            {
++                const auto k = static_cast<std::size_t>(s);
++                if (scale_.end[k].x > 0.0f)
++                    drawEnd(c, p, s, scale_.end[k].x + 6.0f, scale_.end[k].y);
++                if (scale_.valve[k].x > 0.0f)
++                    drawValve(c, p, s, scale_.valve[k].x, scale_.valve[k].y, build_.sides == 2 && s == 1 ? 1.0f : -1.0f);
++            }
++            // the pressures: each pipe of the closer header its own, cylinder 1's way to its tail on the whole system
++            if (ducts_)
++                for (const ScalePipe& q : scale_.pipes)
++                    if (q.header && q.look != ScalePipe::Look::chamber && (q.slot != 0 || scale_.systemScale > 0.0f || shown_.size() < 2))
++                        rideDuct(c, p, { { q.x, q.y }, { q.x + q.len * 0.5f, q.y }, { q.x + q.len, q.y } }, q.slot, std::min(kPulseSwing, q.bore * 0.5f));
++            drawPulse(c, p, scale_.systemScale > 0.0f ? 8.0f : kPulseSwing);
++            drawScaleTexts(c, p, scale_, tint);
++            drawReadouts(c, p);
++            drawMarks(c, p);
++        }
++
++        // The main pipes' gas (K) a stub's and a neck's lengths are worked at, in steps of 25 so they stand still; 700
++        // when there is none, or no such part.
++        double soundGas() const
++        {
++            const double t = ctx_.live.get(N::mainGas);
++            const bool needs = build_.res[0] == 1 || build_.res[0] == 2 || build_.res[1] == 1 || build_.res[1] == 2;
++            return needs && std::isfinite(t) && t > 200.0 ? std::round(t / 25.0) * 25.0 : 700.0;
++        }
++
+         struct Snap
+         {
+             double t = 0;
+@@ -395,6 +440,15 @@ namespace tee::ui
+             build_ = resolveExhaust(ctx_.doc);
+             const Rect& s = stage_;
+             const Rect d{ s.x + 20.0f, s.y + 84.0f, std::max(200.0f, s.w - 40.0f), std::max(160.0f, s.h - 84.0f - 74.0f) };
++            if (toScale_ && !build_.ts.on)
++            {
++                seenGas_ = soundGas();
++                seenUnits_ = ctx_.units.revision();
++                const Rect room{ d.x, s.y + 64.0f, d.w, d.bottom() - s.y - 64.0f };   // (it says its scale where today's has a gap)
++                sizes_ = sizesOf(ctx_.doc, build_, seenGas_);
++                scale_ = layoutScale(build_, sizes_, room, ctx_.units, geo_);
++                return;
++            }
+             geo_ = build_.ts.on ? Geo{} : layoutExhaust(build_, d);
+             if (build_.ts.on)
+                 layoutTwoStroke(d);
+@@ -1136,8 +1190,14 @@ namespace tee::ui
+                 if (b.byp[k] != 0)
+                     drawBypass(c, p, s);
+             }
+-            // the radiating end: its arcs, its position, its level
+-            const float ex = g.endX + 6.0f;
++            drawEnd(c, p, s, g.endX + 6.0f, y);
++        }
++
++        // A side's radiating end: its arcs, its position, its level.
++        void drawEnd(Canvas& c, const Palette& p, int s, float ex, float y) const
++        {
++            const ExhaustBuild& b = build_;
++            const auto k = static_cast<std::size_t>(s);
+             if (b.tips[k] == 2)
+             {
+                 radiating(c, p, ex, y - 6.0f, 0.8f);
+@@ -1173,6 +1233,14 @@ namespace tee::ui
+             const std::vector<Point> back = sBendPts({ vx + 14.0f, vy }, { g.mufX1 + 10.0f, y }, 10);
+             pts.insert(pts.end(), back.begin() + 1, back.end());
+             pipeLine(c, pts, 6.0f, fill, edge);
++            drawValve(c, p, s, vx, vy, out);
++        }
++
++        // A bypass's butterfly at (vx, vy), its word on the side `out`.
++        void drawValve(Canvas& c, const Palette& p, int s, float vx, float vy, float out) const
++        {
++            const ExhaustBuild& b = build_;
++            const auto k = static_cast<std::size_t>(s);
+             // the valve's position: telemetry, else what the field fixes (shut, open), else unknown
+             // shut and open are fixed by the field; by speed and load, or by the ECU, the simulator says where it stands
+             double open = b.byp[k] == 1 ? 0.0 : b.byp[k] == 2 ? 1.0 : ctx_.live.get(N::valve[s]);
+@@ -1217,7 +1285,7 @@ namespace tee::ui
+             return false;
+         }
+ 
+-        void drawPulse(Canvas& c, const Palette& p) const
++        void drawPulse(Canvas& c, const Palette& p, float swing = kPulseSwing) const
+         {
+             if (shown_.size() < 2 || geo_.path.empty() || geo_.pathMetres <= 0)
+                 return;
+@@ -1249,7 +1317,7 @@ namespace tee::ui
+                 Point at{}, nr{};
+                 if (!pointAt(f * geo_.pathMetres, at, nr))
+                     continue;
+-                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * kPulseSwing;
++                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * swing;
+                 xs.push_back(at.x + nr.x * off);
+                 ys.push_back(at.y + nr.y * off);
+             }
+@@ -1257,6 +1325,36 @@ namespace tee::ui
+                 c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.75f, p.value);
+         }
+ 
++        // One pipe's pressure (card G's: its two ends and its middle) riding its centreline, fainter than cylinder 1's path.
++        void rideDuct(Canvas& c, const Palette& p, const std::vector<Point>& pts, int slot, float swing = kPulseSwing) const
++        {
++            const Col ink = Palette::mix(p.ground, p.value, 0.85f);
++            const auto k = static_cast<std::size_t>(slot);
++            if (slot < 0 || slot >= kDucts || ductUsed_[k] < 0.5f || pts.size() < 2)
++                return;
++            float total = 0;
++            for (std::size_t i = 1; i < pts.size(); ++i)
++                total += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
++            std::vector<float> xs, ys;
++            float along = 0;
++            for (std::size_t i = 0; i < pts.size(); ++i)
++            {
++                if (i > 0)
++                    along += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
++                const std::size_t a = i == 0 ? 0 : i - 1, z = i == 0 ? 1 : i;
++                const float dx = pts[z].x - pts[a].x, dy = pts[z].y - pts[a].y, l = std::max(1e-4f, std::hypot(dx, dy));
++                const float t = total > 0 ? along / total : 0.0f;
++                // near to middle to far when the Scope gives the middle; else straight between the ends
++                const float pa = !ductMidOn_ ? ductNear_[k] + (ductFar_[k] - ductNear_[k]) * t
++                                 : t < 0.5f  ? ductNear_[k] + (ductMid_[k] - ductNear_[k]) * (2.0f * t)
++                                             : ductMid_[k] + (ductFar_[k] - ductMid_[k]) * (2.0f * t - 1.0f);
++                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * swing;
++                xs.push_back(pts[i].x + dy / l * off);
++                ys.push_back(pts[i].y - dx / l * off);
++            }
++            c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.25f, ink);
++        }
++
+         // Every other pipe's own pressure (card G's ductNear and ductFar, at each slot's two ends), riding it as a fainter
+         // trace: the primaries in their firing order, the main pipes and the tails. Between its ends and its middle
+         // (ductMid) a pipe's pressure is drawn straight; without the middle, straight from end to end.
+@@ -1266,33 +1364,7 @@ namespace tee::ui
+                 return;
+             const ExhaustBuild& b = build_;
+             const Geo& g = geo_;
+-            const Col ink = Palette::mix(p.ground, p.value, 0.85f);
+-            const auto ride = [&](const std::vector<Point>& pts, int slot) {
+-                const auto k = static_cast<std::size_t>(slot);
+-                if (slot < 0 || slot >= kDucts || ductUsed_[k] < 0.5f || pts.size() < 2)
+-                    return;
+-                float total = 0;
+-                for (std::size_t i = 1; i < pts.size(); ++i)
+-                    total += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+-                std::vector<float> xs, ys;
+-                float along = 0;
+-                for (std::size_t i = 0; i < pts.size(); ++i)
+-                {
+-                    if (i > 0)
+-                        along += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+-                    const std::size_t a = i == 0 ? 0 : i - 1, z = i == 0 ? 1 : i;
+-                    const float dx = pts[z].x - pts[a].x, dy = pts[z].y - pts[a].y, l = std::max(1e-4f, std::hypot(dx, dy));
+-                    const float t = total > 0 ? along / total : 0.0f;
+-                    // near to middle to far when the Scope gives the middle; else straight between the ends
+-                    const float pa = !ductMidOn_ ? ductNear_[k] + (ductFar_[k] - ductNear_[k]) * t
+-                                     : t < 0.5f  ? ductNear_[k] + (ductMid_[k] - ductNear_[k]) * (2.0f * t)
+-                                                 : ductMid_[k] + (ductFar_[k] - ductMid_[k]) * (2.0f * t - 1.0f);
+-                    const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * kPulseSwing;
+-                    xs.push_back(pts[i].x + dy / l * off);
+-                    ys.push_back(pts[i].y - dx / l * off);
+-                }
+-                c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.25f, ink);
+-            };
++            const auto ride = [&](const std::vector<Point>& pts, int slot) { rideDuct(c, p, pts, slot); };
+             for (int i = 0; i < b.ports; ++i)
+                 if (i != 0 || shown_.size() < 2)   // cylinder 1's primary is the path's
+                     ride(primaryPts(i), i);
+@@ -1384,8 +1456,9 @@ namespace tee::ui
+                 c.text(cost ? cost->line(simLoad()).c_str() : "-", s.x + 28.0f + c.textWidth("NETWORK", look::kCaps), cy, look::kUnit,
+                        p.dim);
+             }
+-            // on the diagram: the numbers at cylinder 1's port and its collector, only where there are numbers
+-            if (b.ports > 0)
++            // on the diagram: the numbers at cylinder 1's port and its collector, only where there are numbers (the drawing
++            // to scale has its sizes there)
++            if (b.ports > 0 && !toScale_)
+             {
+                 const float ty = g.banks[0].y - 16.0f;
+                 if (std::isfinite(tp))
+@@ -1427,6 +1500,11 @@ namespace tee::ui
+         ExhaustBuild build_;
+         Geo geo_;
+         std::uint64_t seenDoc_ = 0;
++        const bool toScale_;           // the pilot
++        ExhaustSizes sizes_;
++        ScaleGeo scale_;
++        double seenGas_ = 700.0;
++        std::uint64_t seenUnits_ = 0;
+         Button* slowButton_ = nullptr;
+         Rect slowButtonRect_{};
+         bool slow_ = false;
+@@ -1450,4 +1528,5 @@ namespace tee::ui
+     };
+ 
+     std::unique_ptr<Workspace> makeExhaustWorkspace(WorkspaceContext& c) { return std::make_unique<ExhaustWorkspace>(c); }
++    std::unique_ptr<Workspace> makeExhaustPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ExhaustWorkspace>(c, true); }
+ }
+diff --git a/ui/views/exhaust/ExhaustWorkspace.h b/ui/views/exhaust/ExhaustWorkspace.h
+index a8003db..3ef66ab 100644
+--- a/ui/views/exhaust/ExhaustWorkspace.h
++++ b/ui/views/exhaust/ExhaustWorkspace.h
+@@ -16,6 +16,8 @@
+ namespace tee::ui
+ {
+     std::unique_ptr<Workspace> makeExhaustWorkspace(WorkspaceContext& context);
++    // The pilot (--pilot exhaust; pilot.h): the same workspace, a four-stroke's stage drawn to scale (ExhaustScale.h).
++    std::unique_ptr<Workspace> makeExhaustPilotWorkspace(WorkspaceContext& context);
+ 
+     namespace exhaust
+     {
+@@ -28,6 +30,7 @@ namespace tee::ui
+             // pipes, 2 second merges' pipes, 3 main pipes, 4 pipes after a crossover or resonator, 5 mufflers, 6 tails
+             static constexpr const char* collector = "exhaust.gasTemperature[1]";
+             static constexpr const char* tail = "exhaust.gasTemperature[6]";
++            static constexpr const char* mainGas = "exhaust.gasTemperature[3]";    // the pilot's: a stub's speed of sound
+             static constexpr const char* walls[7] = { "exhaust.wallTemperature[0]", "exhaust.wallTemperature[1]",
+                                                       "exhaust.wallTemperature[2]", "exhaust.wallTemperature[3]",
+                                                       "exhaust.wallTemperature[4]", "exhaust.wallTemperature[5]",
+diff --git a/ui/views/exhaust/pilot.h b/ui/views/exhaust/pilot.h
+new file mode 100644
+index 0000000..ae6cdd2
+--- /dev/null
++++ b/ui/views/exhaust/pilot.h
+@@ -0,0 +1 @@
++TEE_UI_PILOT(exhaust, makeExhaustPilotWorkspace)
+-- 
+2.43.0
+
