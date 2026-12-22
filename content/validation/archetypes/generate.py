@@ -486,7 +486,15 @@ def lines_note(b):
 
 
 def main():
-    os.makedirs(HERE, exist_ok=True)
+    """Writes the files here; with --check, writes them to a scratch directory and compares them byte for byte with
+    the files here instead (scripts/lint.sh, rule 13: the files are the truth, and the generator keeps step with
+    them; a file edited by hand is put back in the generator in the same commit)."""
+    import sys
+    check = "--check" in sys.argv
+    out = HERE
+    if check:
+        import tempfile
+        out = tempfile.mkdtemp(prefix="tee-validation-check-")
     for slug in sorted(T):
         with open(os.path.join(BUILDS, slug + ".json")) as f:
             b = json.load(f)
@@ -494,10 +502,22 @@ def main():
                "description": "Card P's targets for \"%s\": the invariants are hard; the rest are reported, never "
                               "failed: their misses are the simulator's to-do list. %s" % (b["name"], lines_note(b)),
                "targets": targets(slug, b)}
-        with open(os.path.join(HERE, slug + ".json"), "w") as f:
+        with open(os.path.join(out, slug + ".json"), "w") as f:
             json.dump(doc, f, indent=2)
             f.write("\n")
-    print("%d validations" % len(T))
+    if not check:
+        print("%d validations" % len(T))
+        return
+    import filecmp
+    import shutil
+    differ = [s + ".json" for s in sorted(T) if not os.path.exists(os.path.join(HERE, s + ".json"))
+              or not filecmp.cmp(os.path.join(out, s + ".json"), os.path.join(HERE, s + ".json"), shallow=False)]
+    shutil.rmtree(out)
+    if differ:
+        print("content/validation/archetypes/generate.py does not write what is in the files (%d of %d differ: %s): "
+              "put the hand edit in the generator" % (len(differ), len(T), ", ".join(differ)))
+        sys.exit(1)
+    print("%d validations: the generator writes the files as they are" % len(T))
 
 
 if __name__ == "__main__":
