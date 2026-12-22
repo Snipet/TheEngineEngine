@@ -17,6 +17,8 @@ namespace tee::ui
     std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c);
     // For tests: the pilot's handles; nullptr on the stage without them.
     HandleSet* valvesHandles(const Workspace& w);
+    // Where the pilot draws the head from below now, in window px; empty while it does not.
+    funkgui::Rect valvesHeadPlace(const Workspace& w);
     // For tests: what a drag of the set's `handle` says besides its own value ("Overlap 47 deg, Lobe separation 112.0 deg").
     std::string valvesFollowWords(const Workspace& w, int handle);
     // For tests: the pilot's amber lines over the plot, the first drawn at its right.

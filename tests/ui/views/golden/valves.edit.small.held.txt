@@ -1,9 +1,9 @@
-geometry d101b1c5c7210a54
-text 4e3311c479146cd9
-statics 3991
+geometry 781ba2dc705e1c9c
+text 9f7cb781abd1029d
+statics 3996
 live 0
-texts 631
-rrects 41
+texts 635
+rrects 42
 segments 2359
 areas 960
 shaders 0

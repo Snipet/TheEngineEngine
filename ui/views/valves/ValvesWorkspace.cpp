@@ -19,6 +19,7 @@
 #include "views/engine/PageText.h"
 #include "views/engine/StageDraw.h"
 #include "views/engine/TwoStroke.h"
+#include "views/valves/HeadBelow.h"
 #include "views/valves/ValvesModel.h"
 
 #include "app/Look.h"
@@ -75,7 +76,12 @@ namespace tee::ui
             tabs_[1]->setHelp("Show the phasers and stages: each phaser's place in its range, which stage is engaged");
             tabs_[2]->setHelp("Show the springs and cylinders: the speed the valves float at, the cylinders resting");
             if (pilot)
+            {
+                tabs_[kHeadTab] = &make<Button>("Head", [this] { tab_ = kHeadTab; });
+                tabs_[kHeadTab]->setLit([this] { return tab_ == kHeadTab; });
+                tabs_[kHeadTab]->setHelp("Show the head from below: the bore and its valves to scale, each valve's rim to take hold of");
                 makeHandles();
+            }
         }
 
         const char* id() const override { return "valves"; }
@@ -362,6 +368,7 @@ namespace tee::ui
             hot_ = handleAt({ e.x, e.y });
             const int g = gripAt({ e.x, e.y });
             ctx_.selection.hover(g >= 0                  ? camOf(g)
+                                 : onHandle({ e.x, e.y }) ? "valve.head"
                                  : hot_ >= kPortHandle   ? "valve.ports"
                                  : hot_ >= 0             ? (hot_ < exPeak ? "valve.intake" : "valve.exhaust")
                                                          : regionAt({ e.x, e.y }));
@@ -393,6 +400,12 @@ namespace tee::ui
                 tabs_[i]->setTitle(two_ ? twoNames[i] : four[i]);
             hasPhasers_ = hasPhasers();
             hasLive_ = hasLive();
+            head_ = {};
+            const bool withHead = tabs_[kHeadTab] != nullptr && !two_;
+            if (tab_ == kHeadTab && !withHead)
+                tab_ = 0;
+            // on a wide stage too low for a panel of its own the head shares the bench's
+            shares_ = withHead && !compact_ && in.h < kHeadOwn;
             if (compact_)
             {
                 // the editor across the stage; under it the timing ring, and a panel of tabs for the rest
@@ -401,15 +414,22 @@ namespace tee::ui
                 ring_ = { in.x, in.y + hE + kGap, wRing, in.h - hE - kGap };
                 bench_ = phasers_ = live_ = { ring_.right() + kGap, ring_.y, in.w - wRing - kGap, ring_.h };
                 for (int i = 0; i < 3; ++i)
-                    tabs_[i]->setPlace({ bench_.x + lk::kPad + 84.0f * static_cast<float>(i), bench_.y + 6.0f, 80.0f, 20.0f }, true);
+                    tabs_[i]->setPlace(tabPlace(i), true);
+                if (tabs_[kHeadTab] != nullptr)
+                    tabs_[kHeadTab]->setPlace(tabPlace(kHeadTab), withHead);
+                if (withHead)
+                    head_ = bench_;
                 const Rect e = content(editor_);
                 plot_ = { e.x + 44.0f, e.y + 46.0f, e.w - 52.0f, e.h - 46.0f - 62.0f };
                 return;
             }
             for (Button* b : tabs_)
-                b->setPlace({}, false);
+                if (b != nullptr)
+                    b->setPlace({}, false);
             // the editor takes what the lower panels leave: they fold to a line each when the build has nothing for them
-            const float wR = compact_ ? std::floor(in.w * 0.38f) : std::clamp(std::floor(in.w * 0.3f), 280.0f, 460.0f);
+            // (the head's words want 300 px)
+            const float wR = compact_ ? std::floor(in.w * 0.38f)
+                                      : std::clamp(std::floor(in.w * 0.3f), withHead ? kHeadW + 2.0f * lk::kPad : 280.0f, 460.0f);
             const float wL = in.w - wR - kGap;
             const float hP = hasPhasers_ ? 132.0f : 34.0f, hL = hasLive_ ? 150.0f : 34.0f;
             const float hB = std::max(hP, hL);
@@ -417,12 +437,31 @@ namespace tee::ui
             const float wP = std::floor((wL - kGap) * 0.5f);
             phasers_ = { in.x, editor_.bottom() + kGap, wP, hB };
             live_ = { phasers_.right() + kGap, phasers_.y, wL - wP - kGap, hB };
-            const float hR = std::floor(in.h * 0.5f);
+            // the ring over the bench; the head, where it has a panel of its own, between them
+            const float hH = withHead && !shares_ ? kHeadH + 26.0f + lk::kPad : 0.0f;
+            const float hR = std::floor(hH > 0.0f ? (in.h - hH - 2.0f * kGap) * 0.56f : in.h * 0.5f);
             ring_ = { editor_.right() + kGap, in.y, wR, hR };
-            bench_ = { ring_.x, in.y + hR + kGap, wR, in.h - hR - kGap };
+            if (hH > 0.0f)
+                head_ = { ring_.x, ring_.bottom() + kGap, wR, hH };
+            const float yB = (hH > 0.0f ? head_.bottom() : ring_.bottom()) + kGap;
+            bench_ = { ring_.x, yB, wR, in.bottom() - yB };
+            if (shares_)
+            {
+                head_ = bench_;
+                tabs_[0]->setPlace(tabPlace(0), true);
+                tabs_[kHeadTab]->setPlace(tabPlace(1), true);
+            }
             const Rect e = content(editor_);
             plot_ = { e.x + 44.0f, e.y + 46.0f, e.w - 52.0f, e.h - 46.0f - 62.0f };
         }
+
+        // A tab of the panel the bench is in.
+        Rect tabPlace(int i) const { return { bench_.x + lk::kPad + 84.0f * static_cast<float>(i), bench_.y + 6.0f, 80.0f, 20.0f }; }
+        // Whether the head is what its panel shows now, and the bench.
+        bool headShown() const { return head_.w > 0.0f && ((!compact_ && !shares_) || tab_ == kHeadTab); }
+        bool benchShown() const { return compact_ ? tab_ == 0 : !shares_ || tab_ != kHeadTab; }
+        // The head's drawing in its panel (under the tabs where it has some: their row is the title's).
+        Rect headAt() const { return content(head_); }
 
         bool hasPhasers() const
         {
@@ -489,8 +528,10 @@ namespace tee::ui
             const Train t = train();
             drawEditor(c, p, t);
             drawRing(c, p, t);
-            if (!compact_ || tab_ == 0)
+            if (benchShown())
                 drawBench(c, p, t);
+            if (headShown())
+                drawHeadPanel(c, p);
             if (!compact_ || tab_ == 1)
                 drawPhasers(c, p, t);
             if (!compact_ || tab_ == 2)
@@ -823,6 +864,80 @@ namespace tee::ui
                 d.readout = [this, h] { return follows(h); };
                 grips_[static_cast<std::size_t>(h)] = handles_->add(std::move(d));
             }
+            for (const bool intake : { true, false })
+                headGrips_[intake ? 0 : 1] = handles_->add(headHandle(intake));
+        }
+        // A valve's rim in the head from below: its diameter. It stops at the bore, where the simulator uses a wider one, and
+        // above 0, which asks for the simulator's own size (Delete's). Any size between is run as stated (area.fm, Head::setup),
+        // so one too small for an engine is a doubt, and so are valves that touch: canted ones may have room.
+        HandleDef headHandle(bool intake)
+        {
+            const auto kind = [this, intake] {
+                const HeadSizes s = headOf(ctx_.doc);
+                return intake ? s.in : s.ex;
+            };
+            HandleDef d;
+            d.name = intake ? "Intake diameter" : "Exhaust diameter";
+            d.x = valueOf(intake ? VF::dIn : VF::dEx);
+            d.x.derived = [kind] { return kind().d; };
+            d.x.stops = [this, kind] {
+                Stops s;
+                s.lo = kLeastValve;
+                s.loWhy = ctx_.units.format(Quantity::length, kLeastValve) + " at the least; Delete gives the simulator's own size";
+                if (const HeadSizes h = headOf(ctx_.doc); h.bore > kind().most)
+                {
+                    s.hi = kind().most;   // (the field's own range, on a big bore)
+                    s.hiWhy = ctx_.units.format(Quantity::length, s.hi) + " at most";
+                }
+                else if (h.bore > 0.0)
+                {
+                    s.hi = h.bore;
+                    s.hiWhy = "a valve is used at the bore, " + ctx_.units.format(Quantity::length, h.bore) + ", at most";
+                }
+                return s;
+            };
+            // The rim follows the hand across. The drawing is not even in the diameter (the ring moves the valves as one grows),
+            // so the value is found from where the rim would stand: from where it stood at the size taken, by the hand's travel.
+            d.read = [this, intake](double from, Point taken, Point now) {
+                HeadSizes s = headOf(ctx_.doc);
+                double& size = intake ? s.in.d : s.ex.d;
+                size = std::min(from, s.bore);   // (one stated over the bore stands at it)
+                (intake ? s.in.most : s.ex.most) = 1.0;   // past the field's range too, for the stop to say so
+                const HeadPlaces at = placesOf(s, headAt());
+                const Point rim = intake ? at.in.rim : at.ex.rim;
+                return diameterAt(s, headAt(), intake, { rim.x + now.x - taken.x, rim.y });
+            };
+            d.grip = GripShape::bar;
+            d.taken = [this] { ctx_.selection.select("valve.head"); };
+            d.doubt = [this, kind] {
+                if (planOf(headOf(ctx_.doc)).touching)
+                    return std::string("valves touch, seen flat");
+                const double size = kind().d;
+                return size > 0.0 && size < kSmallValve ? "under " + ctx_.units.format(Quantity::length, kSmallValve) + ", very small: run as it is"
+                                                        : std::string();
+            };
+            d.readout = [this, kind] {
+                const HeadSizes s = headOf(ctx_.doc);
+                return std::vector<std::pair<std::string, std::string>>{ { "Of the bore", lk::num(100.0 * kind().d / s.bore, "%.0f") + " %" } };
+            };
+            return d;
+        }
+        void placeHead()
+        {
+            const HeadPlaces h = headShown() ? placesOf(headOf(ctx_.doc), headAt()) : HeadPlaces{};
+            for (const bool intake : { true, false })
+            {
+                const HeadPlaces::Grip& g = intake ? h.in : h.ex;
+                HandlePlace at;
+                at.shown = h.shown;
+                at.grip = g.rim;
+                at.number = g.number;
+                at.numberShown = false;   // the drawing's words have both sizes beside the bore; typing opens here
+                at.xPerPx = h.shown ? (intake ? 1.0 : -1.0) / h.pxPerM : 0.0;
+                at.wordsSide = intake ? 1 : -1;   // over the other kind, never over the one in the hand
+                if (const int i = headGrips_[intake ? 0 : 1]; i >= 0)
+                    handles_->place(i, at);
+            }
         }
         // The handle of the set (its place in Handle's order, by pairs) under pt; -1: none.
         int gripAt(Point pt) const
@@ -864,6 +979,7 @@ namespace tee::ui
                 }
                 handles_->place(g, at);
             }
+            placeHead();
         }
         // A peak's numbers stand over its ring (beside it where a phaser's band is in the way), the lobe's name under it; a
         // seat mark's beside it, outside the lobe, clear of the curve.
@@ -1106,8 +1222,10 @@ namespace tee::ui
             if (ring_.contains(pt))
                 return "valve.timing";
             if (compact_ && bench_.contains(pt))
-                return pt.y < bench_.y + 30.0f ? "" : tab_ == 0 ? "valve.head" : tab_ == 1 ? "valve.phasers" : "valve.springs";
-            if (bench_.contains(pt))
+                return pt.y < bench_.y + 30.0f ? "" : tab_ == 0 || tab_ == kHeadTab ? "valve.head" : tab_ == 1 ? "valve.phasers" : "valve.springs";
+            if (shares_ && bench_.contains(pt) && pt.y < bench_.y + 30.0f)
+                return {};
+            if (bench_.contains(pt) || head_.contains(pt))
                 return "valve.head";
             if (phasers_.contains(pt))
                 return "valve.phasers";
@@ -1500,12 +1618,30 @@ namespace tee::ui
             put(c, "INSIDE: INTAKE", ctr.x, in.bottom() - 10.0f, lk::kCaps, p.cold, Align::centre);
         }
 
+        // ---- the head from below (the pilot's; HeadBelow.h draws it) ---------------------------------------------------
+        void drawHeadPanel(Canvas& c, const lk::Palette& p) const
+        {
+            lk::region(c, p, head_, compact_ || shares_ ? "" : "HEAD, FROM BELOW", ctx_.selection.is("valve.head"));
+            const HeadSizes s = headOf(ctx_.doc);
+            // the rims as they were when a hand took one
+            HeadSizes was = s;
+            bool held = false;
+            for (const bool intake : { true, false })
+                if (const int g = headGrips_[intake ? 0 : 1]; g >= 0 && handles_->held() == g)
+                {
+                    (intake ? was.in : was.ex).d = std::min(handles_->before(g), s.bore);
+                    held = true;
+                }
+            drawHead(c, headAt(), s, ctx_.units, p, held ? &was : nullptr);
+        }
+
         // ---- the flow bench ------------------------------------------------------------------------------------------
         void drawBench(Canvas& c, const lk::Palette& p, const Train& t) const
         {
-            lk::region(c, p, bench_, compact_ ? "" : "FLOW BENCH, 28 IN OF WATER", ctx_.selection.is("valve.head"));
+            const bool tabbed = compact_ || shares_;
+            lk::region(c, p, bench_, tabbed ? "" : "FLOW BENCH, 28 IN OF WATER", ctx_.selection.is("valve.head"));
             const Rect in = content(bench_);
-            const float down = compact_ ? 10.0f : 0.0f;   // under the tabs
+            const float down = tabbed ? 10.0f : 0.0f;   // under the tabs
             const Rect plot{ in.x + 40.0f, in.y + 14.0f + down, in.w - 44.0f, in.h - 14.0f - down - 30.0f };
             const Units& u = ctx_.units;
             const en::Layout lay = en::layoutOf(ctx_.doc);
@@ -2112,7 +2248,15 @@ namespace tee::ui
         double markAt_ = 0.0, keptPort_ = en::kNaN;
         std::array<double, static_cast<std::size_t>(VF::count)> kept_{};
         double yMax_ = 0.015;
-        Rect editor_{}, plot_{}, ring_{}, bench_{}, phasers_{}, live_{};
+        Rect editor_{}, plot_{}, ring_{}, bench_{}, phasers_{}, live_{}, head_{};
+        // The pilot's head from below: a tab on the small stage; a panel of its own between the ring and the bench on a wide one
+        // of kHeadOwn px or more in height, else a tab of the bench's (shares_). Its drawing is made for 300 x 180 px or more.
+        static constexpr int kHeadTab = 3;
+        static constexpr float kHeadW = 300.0f, kHeadH = 180.0f, kHeadOwn = 760.0f;
+        static constexpr double kLeastValve = 0.001;   // m: the least a hand gives a valve, a step above 0
+        static constexpr double kSmallValve = 0.010;   // m: under it, amber
+        bool shares_ = false;
+        int headGrips_[2] = { -1, -1 };        // in the set: the intakes' rim, the exhausts'
         bool compact_ = false, hasPhasers_ = false, hasLive_ = false, two_ = false;
         // a two-stroke's Scope: the cycle's length, the exhaust's and transfers' shares, the crankcase's pressure
         int portDeg_ = 0;
@@ -2121,7 +2265,7 @@ namespace tee::ui
         bool scopeRead_ = false;
         std::uint32_t scopeVersion_ = 0;
         int tab_ = 0;
-        Button* tabs_[3] = {};
+        Button* tabs_[4] = {};                 // the bench's, the phasers', the springs', and the pilot's: the head's (kHeadTab)
         HandleSet* handles_ = nullptr;                              // the pilot's; none: the editor's own marks
         struct Band
         {
@@ -2133,7 +2277,14 @@ namespace tee::ui
         std::array<int, kGrips> grips_{};          // each one's index in the set, -1: no field
 
     public:
-        std::vector<Rect> panels() const { return { editor_, ring_, bench_, phasers_, live_ }; }
+        std::vector<Rect> panels() const
+        {
+            std::vector<Rect> all{ editor_, ring_, bench_, phasers_, live_ };
+            if (head_.w > 0.0f)
+                all.push_back(head_);
+            return all;
+        }
+        Rect headPlace() const { return headShown() ? headAt() : Rect{}; }
         // Where handle h is now (0..2 the intake's peak, opening, closing; 3..5 the exhaust's); {-1, -1}: no handles.
         Point handle(int h) const
         {
@@ -2148,6 +2299,12 @@ namespace tee::ui
 
     std::unique_ptr<Workspace> makeValvesWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c); }
     std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c, true); }
+
+    funkgui::Rect valvesHeadPlace(const Workspace& w)
+    {
+        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
+        return v != nullptr ? v->headPlace() : funkgui::Rect{};
+    }
 
     HandleSet* valvesHandles(const Workspace& w)
     {
