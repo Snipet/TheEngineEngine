@@ -1,0 +1,91 @@
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index c5b076ec..c1623463 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -144,6 +144,16 @@
+         rig.host.doubleClick(b.centreX(), b.centreY());
+         CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
+         PRESS_KEYS(rig.host, "escape");
++        // The scrub's gesture opens at the press (a Shift pressed then is the scrub's, not the clutch) and closes empty on a click.
++        steps = rig.doc.steps();
++        rig.host.press(b.centreX(), b.centreY());
++        CHECK(rig.doc.depth() == 1);
++        rig.host.release();
++        CHECK(rig.doc.depth() == 0 && rig.col->typing() && rig.doc.steps() == steps);
++        PRESS_KEYS(rig.host, "escape");
++        rig.host.doubleClick(b.centreX(), b.centreY());
++        CHECK(rig.doc.depth() == 0 && rig.col->typing());
++        PRESS_KEYS(rig.host, "escape");
+         // A switch flips on a click.
+         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
+         rig.host.click(sw.centreX(), sw.centreY());
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 24a184f4..e4a06357 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -15,6 +15,7 @@
+ #include <cmath>
+ #include <cstdlib>
+ #include <set>
++#include <utility>
+ 
+ namespace tee::ui
+ {
+@@ -997,8 +998,15 @@ namespace tee::ui
+         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
+     }
+ 
++    void FieldInspector::closePress()
++    {
++        if (std::exchange(pressOpen_, false))
++            doc_.endGesture();
++    }
++
+     void FieldInspector::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices& h)
+     {
++        closePress();                        // one whose release never came
+         const funkgui::Point p{ e.x, e.y };
+         pressRow_ = -1;
+         scrubbing_ = false;
+@@ -1099,6 +1107,8 @@ namespace tee::ui
+             pressRow_ = i;
+             pressAt_ = p;
+             press01_ = norm01(f, doc_.get(r.field));
++            doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
++            pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
+         }
+     }
+ 
+@@ -1115,7 +1125,6 @@ namespace tee::ui
+                 return;
+             if (editing_ >= 0)
+                 editing_ = -1;
+-            doc_.beginGesture();             // the drag is one undo step
+             scrubbing_ = true;
+         }
+         const float fine = e.mods.shift ? 0.1f : 1.0f;
+@@ -1134,9 +1143,8 @@ namespace tee::ui
+                 press(*a);                   // nothing of this widget after it
+             return;
+         }
+-        if (scrubbing_)
+-            doc_.endGesture();
+-        else if (pressRow_ >= 0)
++        closePress();                        // before the typing opens
++        if (!scrubbing_ && pressRow_ >= 0)
+         {
+             const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
+             if (onScreen(r.value).contains({ e.x, e.y }))
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index d94b28f0..6d841164 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -258,6 +258,8 @@ namespace tee::ui
+         funkgui::Point pressAt_{};
+         float press01_ = 0.0f;
+         bool scrubbing_ = false;
++        bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
++        void closePress();
+         // the wheel's burst: one undo step until it rests
+         int wheelField_ = -1;
+         float wheelRest_ = 0.0f;
