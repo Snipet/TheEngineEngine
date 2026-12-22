@@ -1,0 +1,148 @@
+From 2b2fab88aaa670daf97105f6c424229ea9409bb7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:57:12 +0000
+Subject: [PATCH] assistant: load_build reports the undo step it made, never
+ the owner's
+
+load_build answered with whatever undo step was on top after the load. A load of the build that is open already changes
+nothing and makes no step, so the answer named the owner's own last step as the load's (C's find, 22 Dec; measured: an
+edit, saved, its file loaded: "undoStep": 1, the edit's). Its card takes no step, so no Undo of it took the owner's
+work back; what was wrong is what Claude was told.
+The step is now compared with the one before the load, as set_fields does: its own is reported with "one undo step in
+the app", none with "every value was already so: no undo step". Loaded while a control is held, it says it is part of
+the step the release makes, which has no id yet.
+Cases: "load_build reports the undo step it made, never the owner's"; in the desktop path's case, a load's card has
+no step and no Undo.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ assistant/src/Tools.cpp       | 16 +++++++++++-
+ tests/assistant/McpTest.cpp   | 22 ++++++++++++++++
+ tests/assistant/ToolsTest.cpp | 48 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 85 insertions(+), 1 deletion(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 6a9afcb..167e049 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -975,9 +975,23 @@ namespace tee::assistant
+             const std::string& name = *chosen;
+             std::vector<std::string> warnings;
+             std::string err;
++            const Build& build = host_.document.build();
++            const std::uint64_t had = build.undoStep();
+             if (!host_.library.load(host_.document, name, warnings, err))
+                 return Reply::failed("the build \"" + name + "\" could not be read; nothing was loaded");   // (err may name a file: never shown)
+-            json out = {{"loaded", fileText(name)}, {"undoStep", host_.document.build().undoStep()}};
++            json out = {{"loaded", fileText(name)}};
++            // the step this load made, as set_fields says its own: a load of what is open already makes none, and the
++            // step on top is then the owner's (C, 22 Dec)
++            const std::uint64_t step = build.undoStep();
++            if (build.gestureOpen())
++                out["note"] = "a control is held in the app: this is part of the undo step its release makes";
++            else if (step != had && step != 0)
++            {
++                out["undoStep"] = step;
++                out["note"] = "one undo step in the app";
++            }
++            else
++                out["note"] = "every value was already so: no undo step";
+             if (!warnings.empty())
+                 out["warnings"] = loaderWarnings(warnings);
+             return Reply::of(out);
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index 6571b8a..6c01a20 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -468,6 +468,28 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+     CHECK(unknown["error"]["code"] == -32602);
+     CHECK(bridge.ask(&app.rig, 7, "ping").contains("result"));
+     CHECK(bridge.ask(&app.rig, 8, "no/such")["error"]["code"] == -32601);
++
++    // a load leaves a card with no Undo, whatever step the owner's work has on top: a load of the open build's own file
++    // makes none (C, 22 Dec)
++    {
++        app.rig.build().set(fields[1].first->path, before + 1.0);
++        const std::size_t had = app.cards.list().size();
++        const json saved = bridge.ask(&app.rig, 31, "tools/call",
++                                      {{"name", "save_build_as"}, {"arguments", {{"name", "its own"}}}});
++        REQUIRE(saved["result"]["isError"] == false);
++        const std::uint64_t owners = app.rig.build().undoStep();
++        REQUIRE(owners != 0);
++        const json load = bridge.ask(&app.rig, 32, "tools/call",
++                                     {{"name", "load_build"}, {"arguments", {{"name", "its own"}}}});
++        REQUIRE(load["result"]["isError"] == false);
++        const std::vector<Card> now = app.cards.list();
++        REQUIRE(now.size() == had + 2);
++        CHECK(now.back().tool == "load_build");
++        CHECK(now.back().step == 0);
++        CHECK_FALSE(app.cards.canUndo(now.back().id, app.rig.build()));
++        CHECK_FALSE(app.cards.undo(now.back().id, app.rig.build(), why));
++        CHECK(app.rig.build().undoStep() == owners);
++    }
+ }
+ 
+ TEST_CASE("assistant: the switch: off, nothing listens and a call says so; on, the same tools are called", "[assistant][sharedsim]")
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index c05ddef..d7644b7 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -238,6 +238,54 @@ TEST_CASE("assistant: a path is never accepted, and never returned", "[assistant
+     CHECK(fs::exists(rig.user / "assistant-paths.json"));
+ }
+ 
++// The step a load reports is its own or none (C's find, 22 Dec): a load that changes nothing makes no step, and the one on
++// top is then the owner's.
++TEST_CASE("assistant: load_build reports the undo step it made, never the owner's", "[assistant][sharedsim]")
++{
++    Rig rig("load-step");
++    const auto fields = rig.settable(1);
++    rig.build().set(fields[0].first->path, fields[0].second);   // the owner's own edit
++    const std::uint64_t owners = rig.build().undoStep();
++    REQUIRE(owners != 0);
++    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "mine"}}).isError);
++    {
++        // the open build's own file: every value as it is, no step made, none named
++        const Result r = rig.call("load_build", {{"name", "mine"}});
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        CHECK(rig.build().undoStep() == owners);
++        CHECK_FALSE(r.value.contains("undoStep"));
++        CHECK(r.value["note"] == "every value was already so: no undo step");
++    }
++    {
++        // another build: one step, its own, which takes the load back and leaves the owner's edit
++        const Result r = rig.call("load_build", {{"name", "v10"}});
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        REQUIRE(r.value.contains("undoStep"));
++        CHECK(r.value["undoStep"].get<std::uint64_t>() != owners);
++        CHECK(r.value["undoStep"].get<std::uint64_t>() == rig.build().undoStep());
++        CHECK(r.value["note"] == "one undo step in the app");
++        REQUIRE(rig.build().undo());
++        CHECK(rig.build().undoStep() == owners);
++        CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
++    }
++    {
++        // a control held in the app, not moved: the load is part of that hand's step, which has no id yet
++        rig.answer = true;   // (the build is not its file's now: the owner is asked, and says yes)
++        REQUIRE_FALSE(rig.call("load_build", {{"name", "mine"}}).isError);
++        const std::uint64_t top = rig.build().undoStep();
++        rig.build().beginGesture();
++        const Result r = rig.call("load_build", {{"name", "v8"}});
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        CHECK_FALSE(r.value.contains("undoStep"));
++        CHECK(r.value["note"] == "a control is held in the app: this is part of the undo step its release makes");
++        rig.build().endGesture();
++        CHECK(rig.build().undoStep() != top);
++    }
++}
++
+ TEST_CASE("assistant: loading over unsaved changes asks the owner first", "[assistant][sharedsim]")
+ {
+     Limits limits;
+-- 
+2.43.0
+
