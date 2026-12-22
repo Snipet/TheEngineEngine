@@ -1,3 +1,9 @@
+s1-short-ramp.patch: S1's second, on s1-soft-ramp.patch: a cam asked for ramps too short for its lobe gets the nearest one, not a step (`sim/valvetrain/cam.fm`, two cases), one commit. `Lobe::build` in the interface needs the same branch in the same step. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-valve-telemetry.patch: S1's third and last, on s1-short-ramp.patch: `tel.valve.floatSpeedEx`, `inDur1mm`, `exDur1mm`, appended (two cases), one commit; the telemetry contract grows, for C's reading. It replaces s1-float-speed-exhaust.patch, which is gone. Page as above. Not applied.
+
+s1-soft-ramp.patch: S1's cure for the false valve float of a cam with long ramps (`sim/valvetrain/cam.fm`, the ramp's factor from its series under k = 0.5; one case in ValvetrainLabTest.cpp), one commit (format-patch) made on ace4b86. For the next simulator window, for N1's reading. 306 of 306 shipped builds bit-identical. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
 n2-match-a.patch: N2's step A of the turbine's match (turbine-match-design.md), five code commits (format-patch) on base 3605efe7 (`main`, rebased 10 Dec: the only conflict was bit 128's two lines, kept beside 32 and 64), for C's bake stage; NOT for the branch until the stage lands with it (the lead's ruling). Adds spec.boost.ratedP4, ratedT3, ratedEtaC, ratedAir (hidden) and matchKey (hidden, unit hash); the rated balance in the match when they are baked; tel.boost.mismatch 32 (turbine on stand-ins) and 64 (a governed diesel's compressor failing rule (c)'s rated check); the mismatch case restated on its bits; tel.boost.turbineOut[] and engineAir for the bake to read. Measured: turbine-match-step-a.md. Apply with `git am`.
 
 n2-package.patch: the boost package for the diesel window, eleven code commits (format-patch). Base: 1fa216c0, as n2-b.patch's; it replaces n2-b.patch (its first five commits are n2-b's). Apply with `git am docs/handoffs/patches/n2-package.patch`.

@@ -1,4 +1,4 @@
-From ed17acdb7ec535e3ad1ae759cba720aecfe92f6f Mon Sep 17 00:00:00 2001
+From e8cfaf4329c5e2ed9ecd02a595c031240d115236 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 10:34:26 +0000
 Subject: [PATCH] tests/ui: who has the keyboard while a handle on a stage is

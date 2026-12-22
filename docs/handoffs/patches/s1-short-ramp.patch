@@ -1,0 +1,196 @@
+From 90e00c6c86ba4c09fa6772ce2d3f8b78bcf0d558 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:48:31 +0000
+Subject: [PATCH 2/3] valvetrain: a cam asked for ramps too short for its lobe
+ gets the nearest one, not a step
+
+The ramp's solver bisects as if a sharper ramp always made a longer 1 mm
+duration. The share of the seat's rises to a peak (0.928 near k = 9 at
+8.6 mm and a fatness of 0.5) and falls again, so asked for more it ran to
+its ceiling: the 1.8 L roadster at 240 degrees went from 222.5 at 1 mm,
+floating at 5337 rpm, to 218.1 and 2603 when asked for 223, and made no
+torque at any speed.
+
+Where the bisection has not reached a longer duration, the solver now takes
+the peak, or the rising side's k when what was asked lies under it. Only a
+cam not reached comes there; every shipped one is reached.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/cam.fm                      | 64 +++++++++++++++++++++-
+ tests/sim/valvetrain/IntegratedTest.cpp    | 16 ++++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 43 +++++++++++++++
+ 3 files changed, 122 insertions(+), 1 deletion(-)
+
+diff --git a/sim/valvetrain/cam.fm b/sim/valvetrain/cam.fm
+index af97f01..0b48a2b 100644
+--- a/sim/valvetrain/cam.fm
++++ b/sim/valvetrain/cam.fm
+@@ -14,6 +14,7 @@
+ // acceleration is continuous through the whole event (the reference's has a kink at the nose that its constants hide).
+ // The ramp can only move the curve's effective power between p (k large: no ramp) and p + 2 (k small: all ramp), so a
+ // 1 mm duration outside what that spans cannot be made: the generator then makes the nearest and says so (reached 0).
++// The greatest share of the seat's duration is not at the sharpest ramp but at a peak under it (sharpest).
+ //
+ // A free valve (an electro-hydraulic or camless actuator: Fiat's MultiAir, Freevalve) is given outright: it opens
+ // and closes where it is told, over flanks of a fixed number of degrees (smootherstep, 6t^5 - 15t^4 + 10t^3, whose
+@@ -142,6 +143,41 @@ module CamShape
+         return 0.5f * (lo + hi);
+     }
+ 
++    // The 1 mm duration over the seat's that the ramp kk makes (h1, hs: the two heights as shares of the lift)
++    float shareAt(float h1, float hs, float kk)
++    {
++        return (1.0f - 2.0f * riseTo(h1, kk)) / (1.0f - 2.0f * riseTo(hs, kk));
++    }
++
++    // log k of the ramp that makes the greatest share: a coarse look from k = 1 to the ceiling, then thirds about the best
++    float sharpest(float h1, float hs)
++    {
++        float at = 0.0f;
++        float best = 0.0f;
++        for (int i = 0; i <= 16; ++i)
++        {
++            const float x = 0.25f * (float)i;
++            const float s = shareAt(h1, hs, expf(x));
++            if (s > best)
++            {
++                best = s;
++                at = x;
++            }
++        }
++        float lo = fmaxf(at - 0.25f, 0.0f);
++        float hi = fminf(at + 0.25f, 4.0f);
++        for (int it = 0; it < 8; ++it)
++        {
++            const float a = lo + (hi - lo) / 3.0f;
++            const float b = hi - (hi - lo) / 3.0f;
++            if (shareAt(h1, hs, expf(a)) < shareAt(h1, hs, expf(b)))
++                lo = a;
++            else
++                hi = b;
++        }
++        return 0.5f * (lo + hi);
++    }
++
+     // The curve at s degrees into the span, a share of the lift (0 outside the span)
+     float lift01(float s)
+     {
+@@ -190,8 +226,34 @@ module CamShape
+                     hi = mid;
+             }
+             k = expf(0.5f * (lo + hi));
+-            const float rMade = (1.0f - 2.0f * riseTo(h1, k)) / (1.0f - 2.0f * riseTo(hs, k));
++            float rMade = shareAt(h1, hs, k);
+             reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
++            // The share rises with k only up to a peak (near k = 9 at a fatness of 0.5: past it the 1 mm duration has grown
++            // all it can and the seat's still grows), so asked for more than the bisection could follow it ran to the
++            // ceiling, a step of a ramp that makes less than the peak does and throws the valve from a few thousand rpm.
++            // There: the peak itself, or, when what was asked lies under it, the k on the rising side that makes it. (Only
++            // a cam not reached comes here: every other keeps its k, bit for bit)
++            if (reached == 0 && rMade < want)
++            {
++                const float top = sharpest(h1, hs);
++                k = expf(top);
++                if (shareAt(h1, hs, k) > want)
++                {
++                    lo = -3.0f;
++                    hi = top;
++                    for (int it = 0; it < 24; ++it)
++                    {
++                        const float mid = 0.5f * (lo + hi);
++                        if (shareAt(h1, hs, expf(mid)) < want)
++                            lo = mid;
++                        else
++                            hi = mid;
++                    }
++                    k = expf(0.5f * (lo + hi));
++                }
++                rMade = shareAt(h1, hs, k);
++                reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
++            }
+             kNorm = 1.0f / ramp(1.0f, k);
+             span = durSeat / (1.0f - 2.0f * riseTo(hs, k));
+         }
+diff --git a/tests/sim/valvetrain/IntegratedTest.cpp b/tests/sim/valvetrain/IntegratedTest.cpp
+index b330de7..bfbe9d3 100644
+--- a/tests/sim/valvetrain/IntegratedTest.cpp
++++ b/tests/sim/valvetrain/IntegratedTest.cpp
+@@ -433,3 +433,19 @@ TEST_CASE("13: past the float speed the power falls; nothing goes non-finite at
+     CHECK(std::isfinite(r.tel("engine.torque")));
+     CHECK(r.tel("valve.floating") == 1.0);
+ }
++
++TEST_CASE("a cam asked for ramps too short for its lobe still runs the engine", "[valvetrain][integrated][part-3]")
++{
++    // The 1.8 L roadster, its intake at 240 degrees: its lobe can make some 222.6 at 1 mm; 223 and more gave a dead
++    // engine at every speed (-14.5 N m at 3000 rpm; docs/handoffs/s1-seat-duration.md)
++    const char* build = "archetypes/twin-cam-roadster-18";
++    const std::vector<double> rpms = {3000.0, 4475.0};
++    const auto can = curve(build, {{"valve.inDur1mm", 222.5}}, rpms);
++    const auto past = curve(build, {{"valve.inDur1mm", 230.0}}, rpms);
++    std::printf("[e] the roadster at 240/222.5: %.1f, %.1f N m; asked for 230: %.1f, %.1f\n", can[0], can[1], past[0], past[1]);
++    for (std::size_t i = 0; i < rpms.size(); ++i)
++    {
++        CHECK(can[i] > 150.0);
++        CHECK(past[i] == Catch::Approx(can[i]).epsilon(0.03));
++    }
++}
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index f906318..c68671f 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -671,6 +671,49 @@ TEST_CASE("float: a cam with long ramps floats where its curve says, not where i
+     }
+ }
+ 
++TEST_CASE("cam generator: asked for more than its ramp can make, the lobe is the nearest one, not a step", "[valvetrain][cam]")
++{
++    // The share of the seat's duration a ramp makes at 1 mm rises to a peak and falls again: the solver ran past it, and
++    // the roadster's 240 degree cam went from 222.5 at 1 mm, floating at 5337 rpm, to 218.1 and 2603 when asked for 223
++    // (docs/handoffs/s1-seat-duration.md)
++    Obj flt(labProgram(), "ValveFloat");
++    auto* speedFor = flt.fn<float(void*, void*, float, float, float, int)>("speedFor");
++    const float mass = static_cast<float>(flt.call<float>("massOf", 0.031f, 0.0f, 2));
++    struct Made
++    {
++        double dur1mm, floats, k, reached;
++    };
++    const auto made = [&](float durSeat, float dur1mm, float fat) {
++        Obj cam(labProgram(), "CamShape");
++        cam.call<void>("request", durSeat, dur1mm, 0.0086f, 470.0f, fat);
++        cam.call<void>("build");
++        const CamMeasured m = measure(cam);
++        CHECK(std::fabs(m.durSeat - durSeat) <= 1.0f);
++        return Made{m.dur1mm, 9.5492966 * speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, mass, 2), cam.get("k"),
++                    cam.get("reached")};
++    };
++    // across the edge, a quarter of a degree at a time: the made duration never falls, the float speed never jumps
++    Made last = made(240.0f, 221.0f, 0.5f);
++    for (int i = 1; i <= 20; ++i)
++    {
++        const float ask = 221.0f + 0.25f * static_cast<float>(i);
++        const Made now = made(240.0f, ask, 0.5f);
++        INFO("240/" << ask << ": made " << now.dur1mm << ", k " << now.k << ", floats at " << now.floats);
++        CHECK(now.dur1mm >= last.dur1mm - 0.02);
++        CHECK(now.dur1mm <= ask + 0.02);
++        CHECK(now.floats > 0.93 * last.floats);
++        last = now;
++    }
++    std::printf("[valvetrain] 240 at the seat, 226 asked at 1 mm: made %.2f, k %.2f, floats at %.0f rpm\n", last.dur1mm, last.k,
++                last.floats);
++    CHECK(last.reached == 0.0);
++    CHECK(last.dur1mm > 222.5);
++    // under the peak but where the bisection had missed it (a pointed lobe): made as asked
++    const Made pointed = made(240.0f, 209.0f, 0.0f);
++    CHECK(pointed.reached == 1.0);
++    CHECK(pointed.dur1mm == Catch::Approx(209.0).margin(0.1));
++}
++
+ namespace
+ {
+     // The lab's per-sample work for a V8 (each cylinder's two areas, the control every 16 samples), in a loop of the
+-- 
+2.43.0
+

@@ -2,20 +2,24 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 11:43 UTC)
+## State (22 Dec, 12:46 UTC)
 
-Not pushed as code. Three patches, a commit each for `git am` (which gives exactly the tree tested here), in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
+Not pushed as code. Five patches, a commit each for `git am`, in this order over IE-1's seven as refiled at 12:33:
 
 | Patch (`patches/`) | What | sha256 |
 |---|---|---|
 | `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
 | `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
 | `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
+| `ie2-burst.patch` | A burst is no held drag; a trackpad's small events add up; back where it began; the reviewer's gaps. Needs the three above | `5132f1ad2b38c3ee856a18901db8e6f1844ee3f28e253273b77407093fb25085` |
+| `ie2-tab-case.patch` | One case, tests only. **After IE-1's patch for Tab in a drag**, which is not filed yet: it fails without it | `3852d01711eed10a0b59ec566438158e8904b5e6c161e125126041473cade4bb` |
 
 - **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
-- **All three, on IE-1's mended patch:** the sixteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
-- **Nightly cases that cover this** (rows, typing, the page around them), run after the tier: `ui.build.inspect.pictures`, `ui.build.rows.pictures`,
-  `ui.build.rows.focus.pictures`, `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`. No result yet.
+- **All three, on IE-1's mended patch: the whole default tier, 783 of 783**, 1345 s, Linux dev, no warning, no golden moved, lint ok.
+- **Nightly, on the same files: six of six:** `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`,
+  `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`.
+- **`ie2-burst.patch`, over IE-1's seven and the three, on `1359ecaf`:** the handle's, the inspector's and the three `handle.frame.*` cases pass, lint ok.
+  **The whole tier and the nightly cases are running: no count yet.** Every file of these patches is compiled by the dev tree; none is the application's alone.
 - **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
   handle, Escape).
 - The pictures of `handle.picture` go to `out/ui/handles.png`; look at them, they are no golden.
@@ -40,6 +44,19 @@ Everything is additive: a stage written against the first builds unchanged.
 **The rows** (`ie2-rows-press.patch`): the press on a number opens the gesture, the release closes it before the typing. Shift pressed or let go
 in mid-scrub gears what follows, and the value there stays. Where the hand lets go is
 written, as a handle does; a press the window takes away keeps the last real move's value.
+
+## The fourth patch (`ie2-burst.patch`)
+
+- **An undo, a redo or F6 within the half second after a step** acts on that step; it was swallowed. The frame closes the burst (IE-1's `closeBursts()`,
+  through `closeGestures()` and `keysLost()`); `edit(undo)` and `edit(redo)` close it too. With no pointer held, `keysLost()` keeps the focus, the keys and the typing.
+- **A wheel step and a drag right after it** are two steps, and Escape takes back the drag alone: on one stage, in the rows, and between the two.
+- **The wheel: a notch a step** (`ui/kit/inspect/WheelSteps.h`, for handles and rows). A notched wheel's event is one step, as before. A trackpad's small events add up
+  to FunkGui's `scroll::kWheelNotch`, 100 points; what is left over goes when the burst rests.
+- **A swipe that began by scrolling the rows goes on scrolling them** until it has rested half a second. Measured before, and the same text is on `main`: 300
+  points over the values' column scrolled the rows 30 px and then took Bore/stroke from 1.0 to 0.6. Now: 300 px, and no value moves.
+- **A drag brought back to where it began** leaves what was stored, to the bit: past a stop, and a derived size stays derived.
+- **Tab to the first handle takes its part** (`HandleDef::taken`), as Tab on to the next did. Found while writing the reviewer's cases.
+- **Tab in a drag** is the frame's to stop: `Board::key` takes Tab before it asks an item that does not claim every key.
 
 ## In short
 
@@ -127,6 +144,10 @@ Each is a choice a person could want the other way.
 - A refused number is dropped if you click elsewhere.
 - Escape in a drag puts everything back, and the rest of that drag does nothing.
 - The wheel over a handle or its number changes it.
+- The wheel changes a handle that merely lies under the pointer. A trackpad moves it a step for each 100 points of a swipe. On the Mac a plain
+  mouse wheel is reported like a trackpad and may need several clicks a step (read in FunkGui, not tried).
+- On an engine from the list the rod's length is dim and cannot be taken. Resting on it says: "A listed engine's rod is the layout's: 3.3 times the crank's
+  radius. Make it your own engine to change it." (IE-3)
 - Delete gives the default, or the simulator's own size where there is one.
 - The words while you drag stand beside the handle, over the drawing.
 - A size the simulator works out is written dim, with the word "derived".
@@ -214,6 +235,41 @@ Broken after the refiling (line numbers of the refiled patches; those above are 
 | Rows: Shift gears nothing | `FieldInspector.cpp` 1133 | `inspect.scrub` 173 |
 | Rows: an early Shift is late | `FieldInspector.cpp` 1131 | `inspect.scrub` 184 |
 
+### The fourth patch
+
+The first nine were broken before the last cases were added, so their test lines are earlier than in the file filed. The last nineteen are the reviewer's gaps.
+
+| Broken | Line | Fails at |
+|---|---|---|
+| Undo leaves the burst open | `Handles.cpp` 808 | `handle.busy` 275 |
+| Rows: a press leaves the wheel's burst open | `FieldInspector.cpp` 1016 | `inspect.scrub` 229 |
+| Every smooth event is a step | `WheelSteps.h` 23 | `handle.busy` 297, `inspect.wheel` 335 |
+| Ten tenths are not one | `WheelSteps.h` 26 | `handle.busy` 303 |
+| The remainder outlives the burst (handle) | `Handles.cpp` 544 | `handle.busy` 308 |
+| The remainder outlives the burst (rows) | `FieldInspector.cpp` 1001 | `inspect.wheel` 343 |
+| Rows: a swipe changes what slides under it | `FieldInspector.cpp` 1201 | `inspect.wheel` 359 |
+| Back where it began, a stop moves it | `Handles.cpp` 456 | `handle.release` 248 |
+| Back where it began, a derived size is stated | `Handles.cpp` 460 | `handle.release` 259 |
+| The Down arrow goes up | `Handles.cpp` 797 | `handle.inputs` 332 |
+| The Down arrow is dead | `Handles.cpp` 797 | `handle.inputs` 332 |
+| The wheel turned down goes up | `Handles.cpp` 523 | `handle.inputs` 284, `handle.busy` 417 |
+| A right press takes a handle | `Handles.cpp` 392 | `handle.inputs` 295 |
+| A menu's press takes a handle | `Handles.cpp` 392 | `handle.inputs` 295 |
+| The document's refusal ignored | `Handles.cpp` 225 | `handle.refused` 380 |
+| Delete leaves the second value | `Handles.cpp` 808 | `handle.inputs` 353 |
+| A press on the second number types the first | `Handles.cpp` 496 | `handle.inputs` 305 |
+| A press leaves a burst open | `Handles.cpp` 371 | `handle.busy` 470 |
+| Lost keys leave a burst open | `Handles.cpp` 735 | `handle.busy` 454 |
+| A lost focus leaves a burst open | `Handles.cpp` 729 | `handle.inputs` 342 |
+| Tab on to a handle does not take the part | `Handles.cpp` 703 | `handle.inputs` 329 |
+| Tab to the first does not take the part | `Handles.cpp` 573 | `handle.inputs` 325 |
+| The reach is 14 px | `Handles.h` 147 | `handle.inputs` 280 |
+| A controller's coarse step is a plain one | `Handles.cpp` 852 | `handle.inputs` 337 |
+| A controller's coarse step down is a plain one | `Handles.cpp` 853 | `handle.inputs` 339 |
+| A press never let go of (handle) | `Handles.cpp` 372 | `handle.inputs` 317 |
+| A press never let go of (rows) | `FieldInspector.cpp` 1014 | `inspect.scrub` 228 |
+| Cmd with a digit types | `Handles.cpp` 815 | `handle.inputs` 334 |
+
 ## The headers
 
 `ui/kit/handles/Handles.h`:
@@ -242,7 +298,8 @@ Broken after the refiling (line numbers of the refiled patches; those above are 
 // millimetres; 0.05 in); with Shift the travel is geared ten to one and lands on a tenth of the step. The place where the hand
 // lets go counts, whether a move reported it or not. One drag is one step of undo. Escape puts everything back, leaves no step, and
 // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
-// over a grip or its number steps it; a burst is one undo step until it rests half a second.
+// over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
+// step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
 //
 // THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
 // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
@@ -265,6 +322,7 @@ Broken after the refiling (line numbers of the refiled patches; those above are 
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
 #include "kit/inspect/ValueEdit.h"
+#include "kit/inspect/WheelSteps.h"
 #include "kit/widgets/Widget.h"
 
 #include <cstdint>
@@ -408,9 +466,12 @@ namespace tee::ui
         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         bool takesAllKeys() const override;               // typing, or a handle reached by Tab
-        void keysLost() override;                         // an open burst ends; a press's end after it is no hand's
+        void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
+                                                          // frame's undo counts on it); a press's end after it is no hand's
         void focusChanged(bool focused) override;
-        bool edit(EditCommand cmd, bool fine) override;   // a game controller's
+        // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
+        // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
+        bool edit(EditCommand cmd, bool fine) override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
         bool help(std::string& title, std::string& body, funkgui::Rect& anchor) const override;
@@ -458,8 +519,10 @@ namespace tee::ui
         int held_ = -1, focus_ = -1, over_ = -1;
         bool keyed_ = false;                              // the focus came by the keyboard
         bool pressNumber_ = false;
+        bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        double stored_[2]{};                              // and as it was stored (0 where that means derived)
         double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
         funkgui::Point anchor_{};
@@ -467,6 +530,7 @@ namespace tee::ui
         bool lost_ = false;                               // the pointer was taken away: the release to come has no place
         int burst_ = -1;
         float burstRest_ = 0.0f;
+        WheelSteps wheel_;
         ValueEdit edit_;
         int typing_ = -1;
         bool typingY_ = false;

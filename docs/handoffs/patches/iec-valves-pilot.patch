@@ -1,4 +1,4 @@
-From 3c7d3c066c3f565f4ec7d8932c196a41fa7b4d93 Mon Sep 17 00:00:00 2001
+From 8c96452366481b681f780d363d55adb6343ce70a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:31:15 +0000
 Subject: [PATCH] ui/views/valves: the cam lobes on the shared handle, behind
@@ -18,6 +18,10 @@ Without the set every line of today's stage runs as it did, and no golden moves.
 Each of the three lobe pairs (stage A, stage B, free valves) has its own six
 handles, so a drag cannot change stage under the hand.
 
+Tab comes to the handles before the stage's buttons (F6 brings the keyboard to the
+stage), a press on a handle opens no card of the frame's over the drawing, and a
+handle's words speak of the lobe in the hand.
+
 The pilot draws stage B as the cam the simulator runs, whatever stage A's valves
 are (sim/valvetrain/lab.fm); today's stage is left as it is. --pilot's help
 names it.
@@ -29,7 +33,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
  app/Options.cpp                               |   2 +-
- tests/ui/views/ValvesHandleTests.cpp          | 470 +++++++++++++++++-
+ tests/ui/views/ValvesHandleTests.cpp          | 588 +++++++++++++++++-
  tests/ui/views/golden/valves.edit.large.b.txt |  11 +
  .../views/golden/valves.edit.large.held.txt   |  11 +
  tests/ui/views/golden/valves.edit.large.txt   |  11 +
@@ -38,10 +42,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  tests/ui/views/golden/valves.edit.small.txt   |  11 +
  ui/views/valves/ValvesModel.cpp               |  10 +-
  ui/views/valves/ValvesModel.h                 |   4 +-
- ui/views/valves/ValvesWorkspace.cpp           | 376 ++++++++++++--
- ui/views/valves/ValvesWorkspace.h             |   6 +
+ ui/views/valves/ValvesWorkspace.cpp           | 430 +++++++++++--
+ ui/views/valves/ValvesWorkspace.h             |   8 +
  ui/views/valves/pilot.h                       |   1 +
- 13 files changed, 870 insertions(+), 65 deletions(-)
+ 13 files changed, 1042 insertions(+), 67 deletions(-)
  create mode 100644 tests/ui/views/golden/valves.edit.large.b.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.held.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.txt
@@ -64,10 +68,10 @@ index 5ef4849..6368118 100644
               "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
               "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index f175f87..7fbd685 100644
+index c0999cb..b570d06 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -15,10 +15,28 @@
+@@ -19,10 +19,31 @@
  //   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
  //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
  //
@@ -81,7 +85,9 @@ index f175f87..7fbd685 100644
 +//   .keys      Tab through the six, the arrows, Enter and digits, with no pointer; in the frame they hold the driver's
 +//              keys until Escape
 +//   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
-+//   .stage     the engine changes stage under the hand: the drag stays in the fields it took
++//   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
++//   .undo      an undo right after a step undoes that step
++//   .card      a press on a handle opens no card of the frame's over the drawing
 +//   .ghost     the lobe as it was, drawn while it moves and gone after
 +//   .a11y      a slider each, with name, value, range; set through the accessibility call
 +//   .rest      at rest the stage asks for no frame
@@ -93,32 +99,29 @@ index f175f87..7fbd685 100644
  
 +#include "app/ViewWorkspace.h"
 +#include "kit/handles/Handles.h"
++#include "kit/inspect/PartCard.h"
  #include "views/engine/EngineModel.h"
  #include "views/valves/ValvesDemo.h"
  #include "views/valves/ValvesModel.h"
-@@ -26,6 +44,11 @@
- 
- #include <map>
- 
-+namespace tee::test::u2
-+{
-+    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
-+}
-+
- namespace
+@@ -33,6 +54,7 @@
+ namespace tee::test::u2
  {
-     using namespace tee::test::views;
-@@ -35,16 +58,18 @@ namespace
+     void makeTwoStroke(tee::ui::MemoryDoc& doc, int cylinders);
++    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
+ }
+ 
+ namespace
+@@ -44,16 +66,18 @@ namespace
      {
          const char* name;
          tee::ui::WorkspaceFactory make;
-+        float beyond;   // px from a mark's middle, to its left, where a press is no longer its own
++        float within, beyond;   // px from a mark's middle where a press still takes it, and where it no longer does
      };
      const std::vector<Stage>& stages()
      {
 -        static const std::vector<Stage> all = { { "today's", tee::ui::makeValvesWorkspace } };
-+        static const std::vector<Stage> all = { { "today's", tee::ui::makeValvesWorkspace, 14.0f },
-+                                                { "the pilot's", tee::ui::makeValvesPilotWorkspace, 24.0f } };
++        static const std::vector<Stage> all = { { "today's", tee::ui::makeValvesWorkspace, 10.0f, 12.0f },
++                                                { "the pilot's", tee::ui::makeValvesPilotWorkspace, 14.0f, 19.0f } };
          return all;
      }
  
@@ -129,7 +132,7 @@ index f175f87..7fbd685 100644
  
      // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
      struct Rig
-@@ -70,8 +95,8 @@ namespace
+@@ -79,8 +103,8 @@ namespace
          explicit Rig(tee::ui::WorkspaceFactory make, Kind kind = Kind::stageA) : doc(fields()), engine(&doc, true)
          {
              engine.setTime(4.6);
@@ -140,40 +143,58 @@ index f175f87..7fbd685 100644
              {
                  set("valve.inKind", 1.0);
                  set("valve.exKind", 1.0);
-@@ -101,10 +126,10 @@ namespace
+@@ -110,10 +134,10 @@ namespace
          for (int h = inPeak; h <= exClose; ++h)
          {
              Rig rig(stage.make, kind);
 -            const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : ", free")
 +            const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : kind == Kind::freeValves ? ", free" : ", free with stage B")
-                                     + ", handle " + std::to_string(h);
+                                     + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
              const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
 -            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
 +            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB || kind == Kind::freeStageB ? "B" : "";
              const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
              // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
              const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
-@@ -172,6 +197,7 @@ namespace
-         for (const Stage& s : stages())
-             for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
-                 dragEach(s, k);
-+        dragEach(stages().back(), Kind::freeStageB);   // the pilot's alone: today's stage draws B as a free valve there
+@@ -183,6 +207,7 @@ namespace
+                 dragEach(s, k, 15.0f, -30.0f);
+                 dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
+             }
++        dragEach(stages().back(), Kind::freeStageB, 15.0f, -30.0f);   // the pilot's alone: today's stage draws B as a free valve there
          return 0;
      }
  
-@@ -207,9 +233,9 @@ namespace
+@@ -217,13 +242,15 @@ namespace
+                 rig.host->release();
                  return rig.doc.steps() != rig.steps0;
              };
-             CHECK_MSG(moved(0.0f, -9.0f, inPeak), s.name);
--            CHECK_MSG(!moved(0.0f, -14.0f, inPeak), s.name);
-+            CHECK_MSG(!moved(-s.beyond, 0.0f, inPeak), s.name);
-             CHECK_MSG(moved(0.0f, -9.0f, inClose), s.name);
--            CHECK_MSG(!moved(0.0f, -14.0f, inClose), s.name);
-+            CHECK_MSG(!moved(-s.beyond, 0.0f, inClose), s.name);
+-            // 11 px, above it and to either side: taken just inside that, not just outside
++            // above it and to either side: taken just inside its reach, not just outside
+             for (const int h : { inPeak, inClose })
+                 for (const auto [x, y] : { std::pair{ 0.0f, -1.0f }, { 1.0f, 0.0f }, { -1.0f, 0.0f } })
+                 {
+                     const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", towards " + std::to_string(x) + " " + std::to_string(y);
+-                    CHECK_MSG(moved(10.0f * x, 10.0f * y, h), where);
+-                    CHECK_MSG(!moved(12.0f * x, 12.0f * y, h), where);
++                    CHECK_MSG(moved(s.within * x, s.within * y, h), where);
++                    // (over a ring of the pilot's stands its number, which is taken too)
++                    if (y == 0.0f || h != inPeak || s.make != tee::ui::makeValvesPilotWorkspace)
++                        CHECK_MSG(!moved(s.beyond * x, s.beyond * y, h), where);
+                 }
              // the exhaust's closing brought to 8 px after the intake's opening: a press between them is the nearer's
              for (const bool nearIntake : { true, false })
-             {
-@@ -398,3 +424,431 @@ namespace
+@@ -387,7 +414,9 @@ namespace
+                 rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
+                 CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
+                 rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
+-                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - 192.0) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
++                // (the shared handle's stops hold it at the shortest, wherever the hand goes)
++                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 140.0 : 192.0;
++                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - there) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
+                 rig.host->release();
+             }
+         }
+@@ -572,3 +601,542 @@ namespace
          return 0;
      }
  }
@@ -424,17 +445,33 @@ index f175f87..7fbd685 100644
 +        frame.show(frame.find("valves"));
 +        host.tick(10);
 +        tee::ui::HandleSet& set = *tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
-+        // (the stage has the keys once it is pressed, anywhere: from the inspector, where the frame's Tab begins, Tab goes
-+        // round the inspector's own stops and never comes here)
-+        host.click(frame.workspace(frame.find("valves")).stage().x + 6.0f, frame.workspace(frame.find("valves")).stage().y + 6.0f);
-+        for (int n = 0; n < 200 && set.focused() < 0; ++n)
-+            PRESS_KEYS(host, "tab");
++        const funkgui::Rect small = frame.workspace(frame.find("valves")).stage();
++        // no pointer at all: F6 gives the keys to the stage, and the first Tab is the intake's peak, before the buttons
++        CHECK(small.w < 700.0f);
++        funkgui::KeyEvent f6;
++        f6.key = funkgui::Key::f6;
++        CHECK(frame.key(f6));
++        PRESS_KEYS(host, "tab");
++        host.tick(1);   // (the set tells the stage which handle it is a frame later: a press of the pointer comes this way too)
++        CHECK_MSG(set.focused() == 0 && frame.selection().path() == "valve.intake", std::to_string(set.focused()));
 +        CHECK_MSG(set.focused() >= 0 && frame.keysToText(), "Tab never reaches a handle in the frame");
 +        funkgui::KeyEvent up;
 +        up.key = funkgui::Key::up;
 +        CHECK(frame.key(up));
 +        PRESS_KEYS(host, "escape");
 +        CHECK(!frame.keysToText() && !frame.key(up));
++        // past the last handle come the stage's buttons, and before them the handles again
++        tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
++        CHECK(frame.key(f6));
++        CHECK(frame.key(f6));
++        PRESS_KEYS(host, "tab,tab,tab,tab,tab,tab");
++        CHECK(set.takesAllKeys() && &ws.item(ws.focus()) == &set);
++        PRESS_KEYS(host, "tab");
++        CHECK(ws.focus() == 0 && !set.takesAllKeys());   // BENCH
++        funkgui::KeyEvent back;
++        back.key = funkgui::Key::tab;
++        back.mods.shift = true;
++        CHECK(ws.key(back) && set.takesAllKeys());       // (the stage's own answer: the frame keeps Shift+Tab for its bars)
 +        return 0;
 +    }
 +
@@ -496,10 +533,20 @@ index f175f87..7fbd685 100644
 +        rig.host->press(p.x, p.y);
 +        rig.host->moveTo(p.x + 6.0f, p.y, 2);
 +        rig.engine.set("valve.stage", 1.0);
++        rig.engine.set("valve.overlap", 5.0);   // the simulator's own, of the stage it runs
 +        rig.ctx.live.reset();
 +        rig.host->tick(3);
 +        CHECK(rig.set_.held() == g && !rig.set_.gripRect(g).isEmpty());
 +        rig.host->moveTo(p.x + 24.0f, p.y, 4);
++        rig.host->tick(1);
++        // its words are of the lobe in the hand, stage A's: 268 and 274 degrees, on the centreline now and on 116
++        {
++            const double centre = rig.get("valve.inCentre"), ivo = 0.5 * 268.0 - centre, evc = 0.5 * 274.0 - 116.0;
++            char want[96];
++            std::snprintf(want, sizeof want, "Overlap %.0f deg, Lobe separation %.1f deg", std::max(0.0, ivo + evc + rig.engine.value(rig.engine.findValue("valve.inPhase"))),
++                          0.5 * (centre + 116.0));
++            CHECK_MSG(tee::ui::valvesFollowWords(*rig.ws, g) == want, tee::ui::valvesFollowWords(*rig.ws, g) + ", wanted " + want);
++        }
 +        rig.host->release();
 +        CHECK(rig.get("valve.inCentre") > 125.0);
 +        CHECK_NEAR(rig.get("valve.inCentreB"), 106.0, 1e-9);
@@ -507,6 +554,91 @@ index f175f87..7fbd685 100644
 +        CHECK(rig.made() == 1);
 +        rig.host->tick(3);
 +        CHECK(rig.grip(inPeak) != g && rig.grip(inPeak) >= 0);   // let go: stage B's marks stand now
++        // the amber too: stage A's intake into the piston, then B in with room to spare
++        {
++            EditRig near;
++            near.set("valve.inCentreB", 150.0);
++            near.set("valve.inCentre", 90.0);
++            near.host->tick(2);
++            const funkgui::Point q = near.at(inPeak);
++            const int a = near.grip(inPeak);
++            near.host->press(q.x, q.y);
++            near.host->moveTo(q.x, q.y - 40.0f, 4);
++            near.host->tick(1);
++            CHECK_MSG(near.set_.doubted(a).find("piston") != std::string::npos, near.set_.doubted(a));
++            near.engine.set("valve.stage", 1.0);
++            near.ctx.live.reset();
++            near.host->tick(2);
++            CHECK_MSG(near.set_.held() == a && near.set_.doubted(a).find("piston") != std::string::npos, "the words went over to stage B");
++            near.host->release();
++            near.host->tick(2);
++            CHECK_MSG(near.set_.doubted(near.grip(inPeak)).empty(), near.set_.doubted(near.grip(inPeak)));
++        }
++        return 0;
++    }
++
++    // An undo right after a step by the arrows or the wheel, before its burst has rested: that step is the one undone, whole.
++    VIEW_TEST(testValvesEditUndo, "valves.edit.undo")
++    {
++        tee::ui::DemoRig demo;
++        std::string why;
++        tee::ui::FrameServices services;
++        services.app = demo.app;
++        services.undo = [&] { demo.doc.undo(); };
++        services.redo = [&] { demo.doc.redo(); };
++        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
++                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
++        CHECK_MSG(why.empty(), why);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("valves"));
++        host.tick(10);
++        const int f = demo.doc.find("valve.inCentre");
++        const double was = demo.doc.get(f);
++        funkgui::KeyEvent f6;
++        f6.key = funkgui::Key::f6;
++        CHECK(frame.key(f6));
++        PRESS_KEYS(host, "tab,right,right,right");
++        CHECK_NEAR(demo.doc.get(f), was + 3.0, 1e-9);
++        PRESS_KEYS(host, "cmd+z");
++        CHECK(demo.doc.get(f) == was && demo.doc.depth() == 0);
++        const funkgui::Point p = tee::ui::valvesHandle(frame.workspace(frame.find("valves")), inPeak);
++        const int lift = demo.doc.find("valve.inLift");
++        host.wheel(p.x, p.y, 1.0f);
++        CHECK(demo.doc.get(f) != was || demo.doc.get(lift) != 0.0124);
++        PRESS_KEYS(host, "cmd+z");
++        CHECK(demo.doc.get(f) == was && demo.doc.get(lift) == 0.0124 && demo.doc.steps() == 0 && demo.doc.depth() == 0);
++        return 0;
++    }
++
++    // The frame's card of a part's fields: none over the drawing at a handle's press, though the part is selected; a press on
++    // the lobe beside the handle opens it as today.
++    VIEW_TEST(testValvesEditCard, "valves.edit.card")
++    {
++        tee::ui::DemoRig demo;
++        std::string why;
++        tee::ui::FrameServices services;
++        services.app = demo.app;
++        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
++                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
++        CHECK_MSG(why.empty(), why);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("valves"));
++        host.tick(10);
++        const tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
++        const funkgui::Point peak = tee::ui::valvesHandle(ws, inPeak);
++        host.press(peak.x, peak.y);
++        host.moveTo(peak.x + 12.0f, peak.y, 3);
++        host.tick(5);
++        CHECK(!frame.partCard().isOpen() && frame.selection().path() == "valve.intake");
++        host.release();
++        host.click(peak.x, peak.y + 60.0f);
++        host.tick(5);
++        CHECK(frame.partCard().isOpen());
++        const funkgui::Point clear = tee::ui::valvesHandle(ws, inPeak);   // (one the open card does not lie over)
++        CHECK(!frame.partCardItem().bounds().contains(clear));
++        host.click(clear.x, clear.y);
++        host.tick(5);
++        CHECK(!frame.partCard().isOpen() && frame.selection().path() == "valve.intake");
 +        return 0;
 +    }
 +
@@ -761,7 +893,7 @@ index 647568b..a43bead 100644
      // The events as a cam card quotes them (degrees): IVO before top, IVC after bottom, EVO before bottom, EVC after top;
      // the overlap at the seat; the lobe separation.
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 3ebe525..054581c 100644
+index 5829651..0a608aa 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -6,6 +6,8 @@
@@ -808,15 +940,39 @@ index 3ebe525..054581c 100644
          }
  
          const char* id() const override { return "valves"; }
-@@ -116,6 +123,7 @@ namespace tee::ui
+@@ -116,6 +123,31 @@ namespace tee::ui
          // The model switched (or the engine became a rotary): the pages say so at once, not at the next selection.
          std::uint64_t inspectorKey() const override { return 1 + static_cast<std::uint64_t>(dial()); }
          bool moving() const override { return drag_ >= 0 || Workspace::moving(); }
 +        HandleSet* handles() const noexcept { return handles_; }
++        // A handle takes this press: the frame opens no card of the part over the drawing.
++        bool onHandle(Point pt) const override { return handles_ != nullptr && handles_->shown() && handles_->contains(pt); }
++        // Tab's order on the pilot: the handles, then the rest of the stage. The set lies over the other items, so it is the
++        // board's last, and the board's own order would come to it after the small stage's buttons.
++        bool key(const funkgui::KeyEvent& e) override
++        {
++            if (handles_ == nullptr || !handles_->shown() || e.key != funkgui::Key::tab || e.mods.cmd || e.mods.ctrl || e.mods.alt)
++                return Board::key(e);
++            std::vector<int> stops;
++            for (int i = 0; i < count(); ++i)
++                if (&item(i) == handles_)
++                    stops.insert(stops.begin(), i);
++                else if (item(i).shown() && item(i).focusable())
++                    stops.push_back(i);
++            const auto on = std::find(stops.begin(), stops.end(), focus());
++            if (on == stops.begin() && handles_->key(e, *gestures()))
++                return true;   // from handle to handle
++            const int step = e.mods.shift ? -1 : 1, last = static_cast<int>(stops.size()) - 1;
++            for (int at = on == stops.end() ? (step > 0 ? 0 : last) : static_cast<int>(on - stops.begin()) + step; at >= 0 && at <= last; at += step)
++                if (focusByKey(stops[static_cast<std::size_t>(at)]))
++                    return true;
++            setFocus(-1);
++            return false;      // past the stage's last: the frame's turn
++        }
  
          std::uint64_t drawKey() const override
          {
-@@ -128,6 +136,8 @@ namespace tee::ui
+@@ -128,6 +160,8 @@ namespace tee::ui
                                     kTelActive, en::kTelSpeed, kTelEvents[0], kTelEvents[1], kTelEvents[2], kTelEvents[3], kTelEvents[4] })
                  k.mix(static_cast<float>(ctx_.live.get(n)));
              k.mix(drag_).mix(hot_).mix(static_cast<float>(yMax_)).mix(two_).mix(scopeVersion_).mix(tab_);
@@ -825,7 +981,7 @@ index 3ebe525..054581c 100644
              // the oil, as the words say it: whole degrees, and whether it holds the phasers or stage B
              const double oilT = ctx_.live.get(kTelOilTemp);
              k.mix(std::isfinite(oilT) ? static_cast<std::int64_t>(std::lround(oilT)) : -1);
-@@ -219,7 +229,7 @@ namespace tee::ui
+@@ -219,7 +253,7 @@ namespace tee::ui
                      return pages::page(ctx_.doc, { scav });
                  return pages::page(ctx_.doc, { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES");
              }
@@ -834,13 +990,13 @@ index 3ebe525..054581c 100644
              const std::string labNote = t.labOff ? "THE LAB IS OFF: THESE TAKE EFFECT WITH THE LAB MODEL" : "";
              if (s == "valve.intake")
                  return pages::page(ctx_.doc, stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote);
-@@ -239,6 +249,15 @@ namespace tee::ui
+@@ -239,6 +273,15 @@ namespace tee::ui
          void pointerDown(const funkgui::PointerEvent& e) override
          {
              const Point pt{ e.x, e.y };
 +            if (handles_ != nullptr)
 +            {
-+                if (handles_->shown() && handles_->contains(pt))
++                if (onHandle(pt))
 +                {
 +                    Board::pointerDown(e);
 +                    return;
@@ -850,11 +1006,12 @@ index 3ebe525..054581c 100644
              const int h = handleAt(pt);
              if (h >= 0)
              {
-@@ -273,11 +292,13 @@ namespace tee::ui
+@@ -273,11 +316,16 @@ namespace tee::ui
          }
          void pointerMove(const funkgui::PointerEvent& e) override
          {
-+            Board::pointerMove(e);   // (first: the pilot's handles learn there which of them the pointer is on)
++            if (handles_ != nullptr)
++                Board::pointerMove(e);   // (first: the handles learn there which of them the pointer is on)
              hot_ = handleAt({ e.x, e.y });
 -            ctx_.selection.hover(hot_ >= kPortHandle ? "valve.ports"
 +            const int g = gripAt({ e.x, e.y });
@@ -863,10 +1020,12 @@ index 3ebe525..054581c 100644
                                   : hot_ >= 0             ? (hot_ < exPeak ? "valve.intake" : "valve.exhaust")
                                                           : regionAt({ e.x, e.y }));
 -            Board::pointerMove(e);
++            if (handles_ == nullptr)
++                Board::pointerMove(e);
          }
          void closeGestures() override
          {
-@@ -292,6 +313,8 @@ namespace tee::ui
+@@ -292,6 +340,8 @@ namespace tee::ui
      protected:
          void layout(const Rect& s) override
          {
@@ -875,7 +1034,7 @@ index 3ebe525..054581c 100644
              const float pad = 16.0f;
              const Rect in{ s.x + pad, s.y + pad, s.w - 2 * pad, s.h - 2 * pad };
              compact_ = in.w < 980.0f;
-@@ -367,15 +390,16 @@ namespace tee::ui
+@@ -367,15 +417,16 @@ namespace tee::ui
                  }
              }
              // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
@@ -894,7 +1053,7 @@ index 3ebe525..054581c 100644
          }
  
          void drawStage(Canvas& c, const funkgui::Theme& th) const override
-@@ -394,7 +418,7 @@ namespace tee::ui
+@@ -394,7 +445,7 @@ namespace tee::ui
                      drawScavenging(c, p, ts);
                  return;
              }
@@ -903,7 +1062,7 @@ index 3ebe525..054581c 100644
              drawEditor(c, p, t);
              drawRing(c, p, t);
              if (!compact_ || tab_ == 0)
-@@ -424,6 +448,10 @@ namespace tee::ui
+@@ -424,6 +475,10 @@ namespace tee::ui
          // A lobe as it runs now: shifted by its phaser (the intake's advances, the exhaust's retards).
          static double phaseShift(bool intake, double phase) { return std::isfinite(phase) ? (intake ? -phase : phase) : 0.0; }
  
@@ -914,7 +1073,7 @@ index 3ebe525..054581c 100644
          // Stage B is what runs (and what the handles edit) while telemetry says it is engaged.
          // What holds the cams back, in the words the PHASERS AND STAGES panel shows ("" : nothing)
          // The overlap's pressure in words: { "-63 kPa", "BACK-FILLS" } or { "+12 kPa", "SCAVENGES" }; empty with no
-@@ -460,7 +488,7 @@ namespace tee::ui
+@@ -460,7 +515,7 @@ namespace tee::ui
          // For tests: the words as the page draws them now ("" where the build has none)
          std::string pageWords(int which) const
          {
@@ -923,7 +1082,7 @@ index 3ebe525..054581c 100644
              if (which == 0)
                  return t.inPhaseRange > 0.0 ? bandWords(true, t.inPhaseRange) : std::string();
              if (which == 1)
-@@ -479,7 +507,7 @@ namespace tee::ui
+@@ -479,7 +534,7 @@ namespace tee::ui
          // For tests: the oil's words as drawn now (the phasers' and stage B's, where the build has them)
          std::string oilWords() const
          {
@@ -932,7 +1091,7 @@ index 3ebe525..054581c 100644
              std::string w;
              if (t.inPhaseRange > 0.0)
                  w += phaserHeldText(true);
-@@ -508,11 +536,7 @@ namespace tee::ui
+@@ -508,11 +563,7 @@ namespace tee::ui
          }
          Point handlePoint(int h, const Train& t) const
          {
@@ -945,7 +1104,7 @@ index 3ebe525..054581c 100644
          }
          // A two-stroke's handles: each port's opening and closing marks (the exhaust's, then the transfers').
          static constexpr int kPortHandle = 100;
-@@ -534,8 +558,8 @@ namespace tee::ui
+@@ -534,8 +585,8 @@ namespace tee::ui
                  }
                  return -1;
              }
@@ -956,15 +1115,16 @@ index 3ebe525..054581c 100644
                  return -1;
              int best = -1;
              float bestD = 11.0f * 11.0f;
-@@ -552,6 +576,262 @@ namespace tee::ui
+@@ -552,6 +603,283 @@ namespace tee::ui
              return best;
          }
  
-+        // The events, the overlap as the cams run now: the simulator's when it says, else the seat's moved by the phasers.
-+        Events eventsNow(const Lobe& li, const Lobe& le) const
++        // The events, the overlap as the cams run now: the simulator's when it says
++        // (of the stage `engaged`), else the seat's moved by the phasers.
++        Events eventsNow(const Lobe& li, const Lobe& le, bool engaged = true) const
 +        {
 +            Events ev = eventsOf(li, le);
-+            if (const double ov = ctx_.live.get(kTelEvents[4]); std::isfinite(ov))
++            if (const double ov = ctx_.live.get(kTelEvents[4]); engaged && std::isfinite(ov))
 +                ev.overlap = ov;
 +            else if (std::isfinite(ev.overlap))
 +                ev.overlap = std::max(0.0, ev.overlap - phaseShift(true, ctx_.live.get(kTelInPhase)) + phaseShift(false, ctx_.live.get(kTelExPhase)));
@@ -1094,8 +1254,8 @@ index 3ebe525..054581c 100644
 +                    d.grip = GripShape::tab;
 +                }
 +                d.taken = [this, h] { ctx_.selection.select(camOf(h)); };
-+                d.doubt = [this, intake] { return roomDoubt(intake); };
-+                d.readout = [this] { return follows(); };
++                d.doubt = [this, h] { return roomDoubt(h); };
++                d.readout = [this, h] { return follows(h); };
 +                grips_[static_cast<std::size_t>(h)] = handles_->add(std::move(d));
 +            }
 +        }
@@ -1162,24 +1322,44 @@ index 3ebe525..054581c 100644
 +            return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
 +        }
 +
-+        // Amber words: under 1 mm between the valve and the piston, as the engine runs now. It never stops the hand.
-+        std::string roomDoubt(bool intake) const
++        // The words at handle h speak of the lobe it holds, and of the other cam on the same stage: not of the stage the engine
++        // has engaged meanwhile (a drag stays in the fields it took).
++        const Lobe& ofHandle(const Train& t, int h, bool intake) const
++        {
++            return pairLobe(t, h / handleCount == pairB ? pairB : pairA, intake);
++        }
++        // Amber words: under 1 mm between the valve and the piston, where the phasers hold the cams now. It never stops the hand.
++        std::string roomDoubt(int h) const
 +        {
 +            const Train t = train();
++            const bool intake = h % handleCount < exPeak;
 +            const double shift = phaseShift(intake, ctx_.live.get(intake ? kTelInPhase : kTelExPhase));
-+            const double least = crownOf(t).least(lobe(t, intake), shift).first;
++            const double least = crownOf(t).least(ofHandle(t, h, intake), shift).first;
 +            if (!std::isfinite(least) || least >= 0.001)
 +                return {};
 +            return least <= 0.0 ? std::string("the valve meets the piston") : ctx_.units.format(Quantity::length, least) + " to the piston";
 +        }
-+
++    public:
 +        // What else the drag changes, under the handle's own words.
-+        std::vector<std::pair<std::string, std::string>> follows() const
++        std::vector<std::pair<std::string, std::string>> follows(int h) const
 +        {
 +            const Train t = train();
-+            const Events ev = eventsNow(lobe(t, true), lobe(t, false));
++            // the simulator's own overlap is the engaged stage's
++            const bool engaged = (h / handleCount == pairB) == stageB(t);
++            const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
 +            return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
 +        }
++        std::string followWords(int g) const
++        {
++            std::string w;
++            for (std::size_t h = 0; h < grips_.size(); ++h)
++                if (g >= 0 && grips_[h] == g)
++                    for (const auto& [what, value] : follows(static_cast<int>(h)))
++                        w += (w.empty() ? "" : ", ") + what + " " + value;
++            return w;
++        }
++
++    private:
 +        // The lobe the hand took, as it was: its handle's numbers put back into the lobe as it is. Not known(): none held.
 +        std::pair<Lobe, bool> heldBefore(const Train& t) const
 +        {
@@ -1219,25 +1399,25 @@ index 3ebe525..054581c 100644
          void write(VF f, double v)
          {
              const int i = en::findField(ctx_.doc, path(f));
-@@ -564,7 +844,7 @@ namespace tee::ui
-         // Handle h taken at pt: where on it the hand is, and what the drag must keep of the lobe it began on.
+@@ -566,7 +894,7 @@ namespace tee::ui
+         // and keeps the field's source), and a drag out and back gives back what it had.
          void take(int h, Point pt)
          {
 -            const Train t = trainOf(ctx_.doc);
 +            const Train t = train();
              heldB_ = stageB(t);
-             const Point q = h >= kPortHandle ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc)) : handlePoint(h, t);
-             grab_ = { q.x - pt.x, q.y - pt.y };
-@@ -589,7 +869,7 @@ namespace tee::ui
-                     ctx_.doc.set(f, 2.0 * std::fabs(180.0 - a));
+             taken_ = pt;
+             moved_ = false;
+@@ -600,7 +928,7 @@ namespace tee::ui
+                     ctx_.doc.set(f, lasting(keptPort_, port % 2 == 0));
                  return;
              }
--            const Train t = trainOf(ctx_.doc);
-+            const Train t = train();
-             const bool intake = drag_ < exPeak, b = editsB(t);
-             const Lobe& l = edited(t, intake);
-             const double a = std::clamp(angleAt(pt.x), kA0, span());
-@@ -649,7 +929,7 @@ namespace tee::ui
+-            const bool intake = drag_ < exPeak, b = editsB(trainOf(ctx_.doc));
++            const bool intake = drag_ < exPeak, b = editsB(train());
+             const bool freeValve = kept(intake ? VF::inKind : VF::exKind) >= 0.5;
+             const int k = drag_ % 3;
+             if (k == 0 && keptLift_)
+@@ -658,7 +986,7 @@ namespace tee::ui
              if (plot_.contains(pt))
              {
                  // the nearer lobe under the pointer
@@ -1246,7 +1426,7 @@ index 3ebe525..054581c 100644
                  const double a = angleAt(pt.x);
                  return t.in.lift01(a) >= t.ex.lift01(a) ? (t.in.lift01(a) > 0.0 ? "valve.intake" : "") : "valve.exhaust";
              }
-@@ -705,35 +985,13 @@ namespace tee::ui
+@@ -714,35 +1042,13 @@ namespace tee::ui
              // the cams as they run now: each phaser's shift, and the overlap that makes (the simulator's when it says)
              const double inPh = ctx_.live.get(kTelInPhase), exPh = ctx_.live.get(kTelExPhase);
              const double inShift = phaseShift(true, inPh), exShift = phaseShift(false, exPh);
@@ -1288,7 +1468,7 @@ index 3ebe525..054581c 100644
              const auto len = [&](double m) { return std::isfinite(m) ? u.number(Quantity::length, m) : std::string("-"); };
              const std::string lu = u.unit(Quantity::length).name;
              // the numbers that matter at a glance, over the plot, as many as fit
-@@ -766,7 +1024,7 @@ namespace tee::ui
+@@ -775,7 +1081,7 @@ namespace tee::ui
              // what drives it, in words, on the title's line at the right
              const char* note = t.reference ? "THE REFERENCE'S CAM DIAL"
                               : t.labOff    ? "LAB OFF: THE ENGINE RUNS THE DIAL"
@@ -1297,7 +1477,7 @@ index 3ebe525..054581c 100644
                                             : "";
              put(c, note, editor_.right() - lk::kPad, editor_.y + 9.0f, lk::kCaps, t.labOff ? p.warning : p.label, Align::right);
  
-@@ -843,6 +1101,9 @@ namespace tee::ui
+@@ -852,6 +1158,9 @@ namespace tee::ui
                  curve(c, ge, 0.0, p.over(p.hot, 0.5f), kClear, 1.25f);
  
              }
@@ -1307,7 +1487,7 @@ index 3ebe525..054581c 100644
              // the lobes parked, ghosted when a phaser has moved them; then as they run now
              if (inShift != 0.0)
                  curve(c, li, 0.0, p.over(p.cold, 0.4f), kClear, 1.0f);
-@@ -887,6 +1148,12 @@ namespace tee::ui
+@@ -896,6 +1205,12 @@ namespace tee::ui
              // each lobe's name over its peak; beside it where a peak stands so tall the name would meet the phaser's band
              const auto lobeName = [&](const std::string& name, double centre, double peakLift, Col ink) {
                  const float px = X(centre), py = Y(peakLift);
@@ -1320,7 +1500,7 @@ index 3ebe525..054581c 100644
                  if (py - 24.0f < plot_.y + 22.0f)
                      put(c, name, px + 12.0f, py + 4.0f, lk::kCaps, ink, Align::left);
                  else
-@@ -945,7 +1212,7 @@ namespace tee::ui
+@@ -954,7 +1269,7 @@ namespace tee::ui
                  c.disc(X(a), plot_.y, 3.5f, p.value);
              }
              // the handles: a ring at each peak, a tab at each seat event
@@ -1329,7 +1509,7 @@ index 3ebe525..054581c 100644
                  for (int h = 0; h < handleCount; ++h)
                  {
                      const Point q = handlePoint(h, t);
-@@ -1608,6 +1875,8 @@ namespace tee::ui
+@@ -1619,6 +1934,8 @@ namespace tee::ui
          std::uint32_t scopeVersion_ = 0;
          int tab_ = 0;
          Button* tabs_[3] = {};
@@ -1338,7 +1518,7 @@ index 3ebe525..054581c 100644
  
      public:
          std::vector<Rect> panels() const { return { editor_, ring_, bench_, phasers_, live_ }; }
-@@ -1617,13 +1886,20 @@ namespace tee::ui
+@@ -1628,13 +1945,26 @@ namespace tee::ui
              if (two_)
                  return h >= kPortHandle && h < kPortHandle + 4 ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc))
                                                                : Point{ -1.0f, -1.0f };
@@ -1357,14 +1537,20 @@ index 3ebe525..054581c 100644
 +        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
 +        return v != nullptr ? v->handles() : nullptr;
 +    }
++
++    std::string valvesFollowWords(const Workspace& w, int handle)
++    {
++        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
++        return v != nullptr ? v->followWords(handle) : std::string();
++    }
  
      std::string valvesPageWords(const Workspace& w, int which)
      {
 diff --git a/ui/views/valves/ValvesWorkspace.h b/ui/views/valves/ValvesWorkspace.h
-index aeac93b..e94c82b 100644
+index aeac93b..4e85733 100644
 --- a/ui/views/valves/ValvesWorkspace.h
 +++ b/ui/views/valves/ValvesWorkspace.h
-@@ -10,7 +10,13 @@
+@@ -10,7 +10,15 @@
  
  namespace tee::ui
  {
@@ -1375,6 +1561,8 @@ index aeac93b..e94c82b 100644
 +    std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c);
 +    // For tests: the pilot's handles; nullptr on the stage without them.
 +    HandleSet* valvesHandles(const Workspace& w);
++    // For tests: what a drag of the set's `handle` says besides its own value ("Overlap 47 deg, Lobe separation 112.0 deg").
++    std::string valvesFollowWords(const Workspace& w, int handle);
      // For tests: the panels drawn now (no text may cross one's edge).
      std::vector<funkgui::Rect> valvesPanels(const Workspace& w);
      // For tests: where a cam's handle is now (0..2 the intake's peak, opening, closing; 3..5 the exhaust's), in window
