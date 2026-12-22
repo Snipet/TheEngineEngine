@@ -4,12 +4,12 @@
 [interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
 nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
 
-## State (22 Dec, 13:22 UTC)
+## State (22 Dec, 13:41 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier: 766 of 766, no failure, no skip; no golden moved.** Four nightly cases: 4 of 4 |
-| `ieh-head-cases.patch` (on the one above; `HeadBelowTests.cpp` only) | Filed. The five breaks [VER-F](ver-f.md) found that failed no test, each held now (below). Builds with no warning, lint ok (643 sources), the seven head cases pass, no golden changed. **The whole default tier on both is running: no count yet.** |
+| `ieh-head-cases.patch` (on the one above; `HeadBelowTests.cpp` only) | Filed. The five breaks [VER-F](ver-f.md) found that failed no test, each held now (below). Builds with no warning, lint ok (643 sources), the seven head cases pass, no golden changed. **The whole default tier on both: 794 of 794, no failure, no skip.** The four nightly cases: 4 of 4 |
 
 ```
 fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
@@ -53,6 +53,20 @@ What looking found, and what it did not: the sentences over the sizes (below) we
 **None runs this drawing, because nothing calls it yet.** Four cover the VALVES stage or the programs it is built into: `shell.workspace.valves` (the application's
 VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. Run after the tier: 4 of 4 pass.
 When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
+
+### On IE-C's pilot stage (`iec-valves-head.patch`; checked 22 Dec, 13:55 UTC)
+
+The words' check, run in a scratch build at the three rects IE-C gives the drawing, with the most words there are (a valve stated over the bore, and valves that touch),
+for two, four and five valves, in mm and in inches. Every word stays in the rect, off the bore and off the others. **Not in a filed patch yet.**
+
+| Rect | Left free between the sizes and the sentences |
+|---|---|
+| 363 x 189 (the smallest window's tab) | 36 px |
+| 304 x 180 (the large window's panel) | 14 px |
+| 300 x 254 (a wide, low stage) | 88 px |
+
+**Open, for the lead:** a size the simulator chose itself reads the same as one a person stated (found by IE-C). Dim ink alone would move no golden, as they record no colour, but
+colour may not be the only sign (`ui/app/Look.h`). I propose dim ink and a few words saying so; that moves two of this drawing's own goldens, `two` and `five`.
 
 ### Each check broken once in `HeadBelow.cpp`
 

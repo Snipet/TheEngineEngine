@@ -3093,6 +3093,83 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 13:51 UTC (the lead, by `date -u`). A HIGH IN TODAY'S APPLICATION, ON `main` TOO: ONE NOTCH OF THE MOUSE WHEEL
+OVER THE PANEL'S CYLINDERS OR DISPLACEMENT ROW TAKES UNDO AWAY FOR THE SESSION. ITS CURE (IE-1's EIGHTH PATCH) LANDS
+NEXT, THE EIGHT AS ONE PUSH, AHEAD OF EVERYTHING ELSE IN `ui/` AND `app/`. `sim/`, `host/`, `tools/` and the baked
+tables are frozen. `main` = 8ea7ca74.**
+
+- **THE FAULT** (found by VER-E at 13:43 with a probe of its own, on the real frame over the real document;
+  found independently by IE-1's new watch on its first whole tier, in a table stepped by a controller; **read by
+  the lead**): `FieldInspector::wheel` opens the document's gesture for a row's burst and only the wheel's rest
+  (`FieldInspector.cpp:1088`) or the inspector's own undo path closes it; a field that remakes the inspector's
+  page (the cylinders, the displacement, the bore) makes the frame remake it at once (`AppFrame.cpp:2104`: only a
+  drag holds that back, a burst does not), and the row goes with its gesture open. Nothing closes it again.
+  `ui/kit/inspect` and `AppFrame.*` are the same blobs on `main` (8ea7ca74), on VER-E's base and on today's tip.
+  **On `main`:** Undo then takes back the WRONG step (VER-E, measured on its base: an earlier change of
+  compression went back while the gesture stayed open) and later edits join one step. **On today's tip:** H2's
+  guard landed at 13:14 (`Build::undo` refuses while a gesture is open), so Undo does nothing at all for the rest
+  of the session (the lead's reading of the two together; VER-E is measuring the tip and `main` themselves). The
+  guard is right and stays: it turns a corrupted history into a refused one.
+- **THE CURE:** `ie1-table-left` (IE-1's eighth, directly on its seven): the frame closes the bursts of the rows,
+  the card and the table before it leaves a page or makes the pages again; cases `build.table.left` (four ways
+  out: a controller's back, another page, another workspace, the settings: each proved on a document of its own
+  with the cure taken out) and `build.row.remade` (VER-E's script: the cylinders, the displacement and the bore,
+  by the wheel and by a controller's step). **RULED: the eight land as ONE push, `[soak]` on the last (they touch
+  `app/`); the seven never alone.** Before the word: IE-1's tier on the eight (the application's tree with its
+  window tests, then dev), VER-E's script on the filed patch, the lead's own build, break and window tests.
+  **A last line of defence asked of IE-2** (`ie2-burst-owner.patch`, after the eight): a row, a table or a handle
+  destroyed with a burst open closes it itself. **Asked of C:** whether the host should have a last line of its
+  own. **IE-1's watch (a test fails whenever a gesture is open with nothing held and nothing resting) goes in for
+  every package.**
+- **`main` STILL MOVES TO 456fa9ce at its checkpoint** (its three platforms and e80292d7's long run green), unless
+  VER-E's measurement of the tip shows a loss the lead has not read: the fault is on `main` already, and a refused
+  Undo loses nothing where a wrong step does. The owner is told in plain words either way.
+- **CI on 456fa9ce (run 51070038526):** all three jobs started (Linux 13:35:06, Windows 13:37:44, macOS 13:42:32).
+  04061591 (the silencer's tip) green on three: Linux 780, macOS 779, Windows 770. 125db74e's Linux green, 781.
+  b31d2ba4's macOS cancelled unacquired, not the newest: not restarted.
+- **VERDICTS since the last entry.** C: `h2-empty-gesture` (7818e8ae…) GO; `p-place-skips-limited` (872d9b3c…)
+  GO; `h2-spark-key` (3ab1ecb9…) GO for the simulator window with P's bake in it (the cam key moves too; an old
+  table is set aside and a bake asked); the host's side of `s1-valve-telemetry`: nothing shifts. P:
+  `h2-spark-key` GO; **the window's one bake: about 80 minutes from the tip to a baked commit with its tier, and
+  a rehearsal on the frozen trees first: ACCEPTED: the simulator window is called only after a green rehearsal.**
+  VER-F: `iex-custom-cases` (aaabacea…) GO, `iex-air-custom-engine` (9dacee1c…) GO (the five two-strokes not
+  checked: asked of IE-X), `iex-pilot-to-scale` with `iex-pilot-second` GO together (791 of 791 in a stack; 5,131
+  pipes against the running simulator); **`iex-cylinder-count` as first filed: MEDIUM, held** (TUNE's knock is a
+  bar a combustion face, three a rotor: a twin rotor must keep six): refiled 65ea8d50… with a twin rotor in its
+  cases and one more line (`ScopeWorkspace.cpp:345`), confirmed within its word. VER-E on IE-1's seven: GO WITH
+  the eighth (its first NO was withdrawn when it measured the base). VER on N1's refile: to come.
+- **N1's REFILE on VER's five** (7e08384b…; hashes 0 of 306): **the slow rates' dip bisected to `valves()`:
+  `Valvetrain::events()` puts each cylinder's spark and burn back to 20 and 50 degrees mid-cycle after Combustion
+  set them**; mended for the geometry's path; every drive of VER's bench then within 0.2 points of its null. The
+  rod at idle still misses (-6.0 and -5.5 % against 5 %), cause not established, stated; one bounded try asked.
+  **The same reset is on today's cam and bore dials: every write of a cam drag costs a cycle**: asked of N1 as
+  `n1-valves-keeps-spark.patch`.
+- **S1, the two-stage float:** eight of the 306 have two stages and no shipped figure is wrong today; the cure
+  is written. **A new fault found by its case: an engine that FLOATS never takes up an edited cam until it slows**
+  (a cylinder changes tables only where the valve reads no area, and a floating valve leaks): in the fourth
+  patch. **`lab.fm:170` is true** (with two stages a free valve becomes a cam at the stage's speed): a fifth
+  patch; **RULED: a free valve stays a free valve at every speed**, on S1's count of the shipped builds it
+  touches, the panel's stage B fields for a free valve named, and hashes 0 of 306; IE-C's pilot's drawing goes
+  back in the same step. IE-C: **the band refiled with a margin (cf63fdb1 replaces 5b931fbe: the soft end at
+  ramp k = 0.25; the old stop read the float over 100 rpm low at 50 of 65 stops)**; `iec-lobe-short-ramp`
+  (299adc00) and `-pilot` (b3ca7707) filed for the simulator window's step; the small second exhaust lobe of
+  `valves.lab` drawn by the cam's law where the simulator makes a free valve: ruled, the drawing follows the
+  simulator, measured first, its golden named before it moves.
+- **THE ENGINE'S NAME, ONE FUNCTION, ITS HOME RULED on C's advice:** pure, standard library only, plain values
+  in (the assistant and the tools cannot link `ui/`); written now by IE-X under `ui/views/engine/`; moved by C to
+  `host/include/tee/EngineName.h` in the next host window, as `PeakPlace.h` was. It gives three numbers apart:
+  pistons or rotors, the chambers that burn, firings a turn. Two shipped builds have three rotors or more
+  (`engines/rotary-3`, `engines/rotary-4`, layout references): `vTotal`, the plenum and the throttle stay a
+  two-rotor's for them: a simulator finding for a window after the next.
+- **THE ASSISTANT'S LOAD TOOL** (`Tools.cpp:980`, found by C): reports an undo step after a load whatever
+  happened, so its card can claim the owner's previous step: given to H2 as a patch file; C reads it.
+- **THE LEAD'S STACK RUN** (the seven, the four, the pilot, the OLD band, the head, M3's three on 456fa9ce): the
+  application's tree: built, **17 of 17 window tests**; the dev tree: built, lint ok (658); its tier running. It
+  could not see the HIGH either: no case turned the wheel over a row that remakes its page.
+- **Also filed:** `ieh-head-cases` (fa3f7576…; 794 of 794; VER-F's five breaks each fail a line; the inks read
+  as drawn on both themes); M3's `m3-names-rest` being proved (telemetry fields are outside
+  `docs/parameters.md`'s scope: S1's telemetry patch does not turn that case red).
+
 **22 Dec, 13:33 UTC (the lead, by `date -u`). FIVE SMALL FIXES FOR TODAY'S STAGES ARE ON THE BRANCH ABOVE THE HOST
 WINDOW (code tip 456fa9ce). CODE PUSHES ARE HELD until that tip's Linux, macOS and Windows jobs have STARTED.
 `sim/`, `host/`, `tools/` and the baked tables are frozen. `main` = 8ea7ca74.**
