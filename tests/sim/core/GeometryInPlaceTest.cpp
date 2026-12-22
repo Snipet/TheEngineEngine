@@ -194,6 +194,53 @@ TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "
     CHECK(lowest > 0.95 * before);
 }
 
+// The walls' state at each cylinder's intake closing (Woschni's motored pressure is drawn from it until the next closing)
+// is running state, not a size: a mass or rod written in the running engine leaves it as it was. Before, massesInPlace
+// set the walls up again at every step of a drag, mid-cycle, to the outside's pressure and the swept volume: at idle the
+// motored pressure then stood far above the cylinder's, the combustion's term fell to nothing, and the roadster's gas
+// torque rose by a fifth while the rod was dragged (26.2 N m against the null's 22.1; the speed 3 % up, the idle valve
+// shut, an undershoot to 6.0 % below against the null's 2.4 %). Each cylinder that has not closed its intake since is
+// checked to the bit, 10 ms after the write (the intakes close 34 ms apart at idle: one at most closes)
+TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at each intake's closing", "[core][geometry]")
+{
+    Bench b(kRoadster);
+    b.start(1.5);
+    b.play(1.0);
+    const int n = int(b.field("lay.n"));
+    REQUIRE(n == 4);
+    const char* fields[] = {"wall.pr", "wall.vr", "wall.tr"};
+    std::string error;
+    for (const auto& write : std::vector<std::pair<std::string, double>>{{"engine.pistonMass", 0.45},
+                                                                         {"engine.rodLength", 0.134}})
+    {
+        double was[4][3];
+        double ivc[4];
+        for (int c = 0; c < n; ++c)
+        {
+            ivc[c] = b.field("nIvc[" + std::to_string(c) + "]");
+            for (int k = 0; k < 3; ++k)
+                was[c][k] = b.field(std::string(fields[k]) + "[" + std::to_string(c) + "]");
+        }
+        REQUIRE(b.player().setSpec(write.first, write.second, error));
+        b.play(0.010);
+        int kept = 0;
+        for (int c = 0; c < n; ++c)
+        {
+            if (b.field("nIvc[" + std::to_string(c) + "]") != ivc[c])
+                continue;
+            kept += 1;
+            for (int k = 0; k < 3; ++k)
+            {
+                INFO(write.first << ": cylinder " << c << " " << fields[k]);
+                CHECK(b.field(std::string(fields[k]) + "[" + std::to_string(c) + "]") == was[c][k]);
+            }
+        }
+        INFO(write.first << ": cylinders not closed since " << kept);
+        CHECK(kept >= 3);
+        b.play(0.5);
+    }
+}
+
 // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
 // or 0.5 s after the first unremade one while a stream goes on (the lead's point of 10:19: an assistant writes quickly).
 // Predicted before the run: a stream of 20 writes a second for 2 s remakes at most once a 0.5 s (four) and once at its

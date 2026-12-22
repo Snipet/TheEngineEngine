@@ -773,7 +773,7 @@ module Engine
         mm.setup(&spec.engine, &geo, bore, strokeUse, rodLen, smCR, jFly);
         shake.setup(&spec.engine, &geo, mm.mRec, mm.sc.r, mm.sc.lam);
         fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
-        wall.setup(bore, cyl[0].vd);
+        wall.size(bore, cyl[0].vd, lay.n);
         dyno.j = customUse != 0 ? mm.jMean : jFly;
         // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
         // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
