@@ -3,10 +3,12 @@
 //
 //   ui.build.engine.edit     every shipped four-stroke piston build made 86 x 86: read back so exactly, kept so through a file, one
 //                            undo step, a listed engine still listed; and the simulator's own bore, stroke and rod of one
+//   ui.build.engine.valves   the section's two valves against the running simulator's, on every shipped build
 #include "build/BuildKit.h"
 
 #include "views/engine/CylinderEdit.h"
 #include "views/engine/EngineModel.h"
+#include "views/engine/SectionValves.h"
 
 #include "tee/EnginePlayer.h"
 
@@ -80,6 +82,56 @@ namespace
         CHECK_MSG(std::fabs(bore - 0.086) < 1e-7 && std::fabs(stroke - 0.086) < 1e-7, std::to_string(bore) + " x " + std::to_string(stroke));
         CHECK_MSG(std::fabs(rod - 3.3) < 1e-5, "the simulator reads a listed engine's rod: " + std::to_string(rod));
         std::printf("  86 x 86 on %d listed and %d own engines, read back exactly (%d with no such cylinder)\n", listed, own, other);
+        return 0;
+    }
+
+    // Fails under: another share of the bore for a size at 0, the two kinds swapped. (No shipped build states a valve over its bore.)
+    BUILD_TEST(engineSectionValvesTest, "build.engine.valves")
+    {
+        std::string error, warnings;
+        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
+        CHECK_MSG(player != nullptr, error);
+        if (player == nullptr)
+            return 1;
+        int real = 0, own = 0, dial = 0;
+        std::vector<float> l(256), r(256);
+        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+        {
+            if (e.path().extension() != ".json")
+                continue;
+            tee::Build b(rig.sim->fields());
+            std::vector<std::string> notes;
+            if (!b.loadFile(e.path(), tee::BuildPart::Whole, notes, error))
+                continue;
+            tee::ui::BuildDoc doc(b);
+            if (en::sizeIn(doc) == en::SizeIn::none)
+                continue;   // (a rotary, a two-stroke: no valves)
+            const std::string name = e.path().filename().string();
+            const en::SectionValves s = en::sectionValves(doc, en::sizeOf(doc).bore, rig.units);
+            const int model = doc.find("valve.model");
+            if (model >= 0 && doc.get(model) < 0.5)
+            {
+                ++dial;
+                CHECK_MSG(!s.words.empty() && s.words[0].text.find("CAM DIAL") != std::string::npos, name + ": the cam dial not said");
+                continue;
+            }
+            tee::EngineBuild build;
+            CHECK_MSG(tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false), name + ": " + error);
+            player->reset();
+            tee::applyBuild(*player, build);
+            // (on the starter: a lab over an engine that was already the size asked takes its bore at the first turn of the crank)
+            player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
+            for (int i = 0; i < 8; ++i)
+                player->process(l.data(), r.data(), 256);
+            double in = 0.0, ex = 0.0;
+            CHECK_MSG(player->read("vt.lab.head.dIn", in, error) && player->read("vt.lab.head.dEx", ex, error), name + ": " + error);
+            CHECK_MSG(std::fabs(in - s.dIn) < 1e-6 && std::fabs(ex - s.dEx) < 1e-6,
+                      name + ": drawn " + std::to_string(s.dIn * 1e3) + " / " + std::to_string(s.dEx * 1e3) + ", runs " + std::to_string(in * 1e3) + " / " + std::to_string(ex * 1e3));
+            ++real;
+            own += s.words[1].ink == en::SectionValves::Word::Ink::own || s.words[3].ink == en::SectionValves::Word::Ink::own ? 1 : 0;
+        }
+        CHECK_MSG(real > 50, std::to_string(real));
+        std::printf("  the section's valves as the simulator runs them on %d builds (%d with a size of its own); %d under the cam dial\n", real, own, dial);
         return 0;
     }
 }

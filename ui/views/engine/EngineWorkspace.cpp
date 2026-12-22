@@ -10,6 +10,7 @@
 #include "views/engine/EngineModel.h"
 #include "views/engine/EngineSidebar.h"
 #include "views/engine/PageText.h"
+#include "views/engine/SectionValves.h"
 #include "views/engine/StageDraw.h"
 #include "views/engine/TwoStroke.h"
 #include "views/valves/ValvesModel.h"
@@ -412,6 +413,7 @@ namespace tee::ui
             Layout layout;
             Cylinder cyl;
             Derived derived;
+            SectionValves valves;                  // the section's two, by the build's own sizes
             EngineSize size;                       // as the model works it out (sizeOf): every size shown is this
             double liftIn = kNaN, liftEx = kNaN;   // m, the valves' full lifts when the build says
             // The Reference valvetrain (valve.model 0) has no lift in metres, only a share of full lift over its events
@@ -431,7 +433,7 @@ namespace tee::ui
             const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
             const double redlineNow = ctx_.live.get(kTelRedline);
             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
-            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || refused != model_.refused
+            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
                 || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
             {
                 modelMade_ = true;
@@ -478,6 +480,8 @@ namespace tee::ui
                     lim = runsTo(ctx_.doc, lim);
                 model_.derived = derive(model_.layout, model_.cyl, lim);
                 model_.size = sizeOf(ctx_.doc);
+                model_.valves = sectionValves(ctx_.doc, model_.cyl.bore, ctx_.units);
+                unitsSeen_ = ctx_.units.revision();
                 model_.derived.displacement = model_.size.total;
                 model_.liftIn = fieldValue(ctx_.doc, FieldPath{ "valve.inLift", "valve.intakeLift" });
                 model_.liftEx = fieldValue(ctx_.doc, FieldPath{ "valve.exLift", "valve.exhaustLift" });
@@ -966,6 +970,15 @@ namespace tee::ui
             const bool byHand = taken(m);   // the pilot's: dimensioned, to be taken by hand
             const Rect draw = sectionRoom(m, stg.on);
             const Cylinder& cy = m.cyl;
+            // the valves' sizes, under the words above when there are any
+            if (float x = in.x; valvesSaid(m))
+                for (const SectionValves::Word& w : m.valves.words)
+                {
+                    using Ink = SectionValves::Word::Ink;
+                    put(c, w.text, x, in.y + 43.0f + secondLine(), lk::kCaps,
+                        w.ink == Ink::stated ? p.text : w.ink == Ink::own ? p.dim : w.ink == Ink::doubt ? p.warning : p.label);
+                    x += c.textWidth(w.text.c_str(), lk::kCaps);
+                }
             if (l.rotors > 0 || !cy.known())
             {
                 lk::placeholder(c, p, draw, l.rotors > 0 ? "A ROTARY" : "NO CYLINDER YET",
@@ -1007,7 +1020,8 @@ namespace tee::ui
             c.rrect(cx - hb + 1.0f, headBot, 2 * hb - 2.0f, std::max(1.0f, crown - headBot), 0.0f, gas);
             // the ports through the head, each in its gas's ink, faintly
             const Col inInk = p.cold, exInk = p.hot;
-            const float vxIn = cx - static_cast<float>(0.24 * B * k), vxEx = cx + static_cast<float>(0.25 * B * k);
+            const SectionValves& sv = m.valves;
+            const float vxIn = cx - static_cast<float>(sv.xIn * k), vxEx = cx + static_cast<float>(sv.xEx * k);
             const float portY = headTop + (headBot - headTop) * 0.3f, portH = headBot - portY - 1.0f;
             c.rrect(cx - hb - wall + 1.0f, portY, vxIn - (cx - hb - wall) + 4.0f, portH, 3.0f, p.over(inInk, 0.25f));
             c.rrect(vxEx - 4.0f, portY, cx + hb + wall - vxEx + 3.0f, portH, 3.0f, p.over(exInk, 0.25f));
@@ -1038,11 +1052,11 @@ namespace tee::ui
                 c.disc(vx, camY, rb, p.label);
                 c.disc(vx, camY, std::max(1.5f, rb * 0.25f), p.panel);
             };
-            valve(vxIn, 0.40 * B, li, m.liftIn, inPeak_ + inSlide, inInk);
-            valve(vxEx, 0.34 * B, le, m.liftEx, exPeak_ + exSlide, exInk);
+            valve(vxIn, sv.dIn, li, m.liftIn, inPeak_ + inSlide, inInk);
+            valve(vxEx, sv.dEx, le, m.liftEx, exPeak_ + exSlide, exInk);
             // each valve's name in its port, or over the cams when the port is too narrow for it
-            const float inRoom = vxIn - static_cast<float>(0.2 * B * k) - (cx - hb - wall) - 6.0f;
-            const float exRoom = (cx + hb + wall) - (vxEx + static_cast<float>(0.17 * B * k)) - 6.0f;
+            const float inRoom = vxIn - static_cast<float>(0.5 * sv.dIn * k) - (cx - hb - wall) - 6.0f;
+            const float exRoom = (cx + hb + wall) - (vxEx + static_cast<float>(0.5 * sv.dEx * k)) - 6.0f;
             const float nameY = portH >= 12.0f ? c.capCentreTop(portY + portH * 0.5f, lk::kCaps) : top - 14.0f;
             const bool inPort = portH >= 12.0f && inRoom >= c.textWidth("INTAKE", lk::kCaps);
             const bool exPort = portH >= 12.0f && exRoom >= c.textWidth("EXHAUST", lk::kCaps);
@@ -1206,7 +1220,16 @@ namespace tee::ui
         {
             const Rect in = inner(section_);
             const float under = (stages && !m.layout.twoStroke ? 114.0f : 98.0f) + (taken(m) ? 14.0f : 0.0f);
-            return { in.x, in.y + 56.0f, in.w, in.h - 56.0f - under };
+            const float over = 56.0f + (valvesSaid(m) ? secondLine() : 0.0f);
+            return { in.x, in.y + over, in.w, in.h - over - under };
+        }
+        // Whether the section says its valves' sizes, and how far under their usual line: another line has it when there is no crank
+        // angle or a cylinder other than the first is shown (drawSection).
+        static bool valvesSaid(const Model& m) { return m.layout.rotors == 0 && !m.layout.twoStroke && m.cyl.known() && !m.valves.words.empty(); }
+        float secondLine() const
+        {
+            const int cyl = selectedCylinder();
+            return (!slow_ && !std::isfinite(liveAngle())) || (cyl > 0 && cyl < model().layout.n) ? 13.0f : 0.0f;
         }
 
         // ---- the cylinder taken by hand (the pilot, docs/handoffs/ie3.md) ------------------------------------------
@@ -1964,6 +1987,7 @@ namespace tee::ui
         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
         mutable int modelsMade_ = 0;
         mutable double reasonSeen_ = 0.0;   // D's refusal reason the model was made with
+        mutable std::uint32_t unitsSeen_ = 0;   // (the valves' line is in the person's unit)
         mutable double redlineSeen_ = 0.0;  // telemetry's redline then: the engine answers a new stroke after the document
     };
 
