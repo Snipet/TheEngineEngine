@@ -1,0 +1,196 @@
+# S1: a seat duration pulled out over the same 1 mm duration
+
+*22 Dec. An investigation: this page and one patch file; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
+The patch: [`patches/s1-soft-ramp.patch`](patches/s1-soft-ramp.patch).*
+
+**The answer.** The roadster with its intake's seat at 264 degrees over 204 at 1 mm loses its torque to a **rounding fault**, not
+to the cam. The simulator reports valve float at 5353 rpm where the same curve, worked exactly, floats at 6669. The cure is in
+one file, `sim/valvetrain/cam.fm`; with it the cam makes 163.6 N m at 5950 rpm, and none of the 306 shipped builds moves by a bit.
+
+**Two things the cure does not settle, for the lead:**
+
+1. The simulator silently makes a different cam from the one asked: 264/204 is run as 264/212.6.
+2. **There is a second cliff on the other side**, and it is worse: the seat pulled *in* to 219 degrees or less over 204, or the
+   1 mm duration typed at 225 or more under a seat of 240, stops the engine making torque at every speed. That is not rounding.
+
+## 1. The reproduction and the map (measured)
+
+    build-dev/bin/tee-dyno --sim sim --predict --build B.json --from 314.159 --to 623.083 --points 3 --coarse 3 \
+        --top-point 0 --threads 1 --fields valve.floatSpeed,valve.floating
+
+`B.json` is `content/builds/archetypes/twin-cam-roadster-18.json` with only `spec.valve.inDurSeat` and `inDur1mm` changed.
+Full throttle; torque in N m. The three speeds are 3000, 4475 and 5950 rpm. The redline is 7000.
+
+| Intake seat / 1 mm | 3000 | 4475 | 5950 | Float speed reported (rpm) |
+|---|---|---|---|---|
+| **240 / 204, shipped** | 165.8 | 178.2 | 169.6 | 7651 |
+| **264 / 204** | 160.8 | 171.6 | **5.1** | **5353** |
+| **264 / 224.4** (both x 1.1) | 160.7 | 168.8 | 163.6 | 8416 |
+| 264 / 204, spring rate 0 (never floats) | 160.8 | 171.6 | 163.1 | none |
+
+The page H2 left says 5.5, 170 and 163: the same finding. The last row shows that the float rule takes all of the loss.
+
+**The seat alone, the 1 mm duration held at 204. A cliff, between 253 and 254 degrees; then it climbs back.**
+
+| Seat | 3000 | 4475 | 5950 | Float | 5950 with the cure | Float with the cure |
+|---|---|---|---|---|---|---|
+| 244 | 165.0 | 178.5 | 169.8 | 7206 | | |
+| 248 | 164.3 | 177.3 | 167.4 | 6802 | | |
+| 252 | 163.7 | 176.1 | 165.9 | 6450 | | |
+| 253 | 162.5 | 176.6 | 166.0 | 6321 | 165.9 | 6401 |
+| **254** | 161.8 | 176.1 | **-23.6** | **5151** | 165.7 | 6408 |
+| 260 | 161.8 | 172.0 | -10.0 | 5269 | | |
+| 264 | 160.8 | 171.6 | 5.1 | 5353 | 163.6 | 6660 |
+| 270 | 159.1 | 168.3 | 29.1 | 5472 | 162.0 | 6812 |
+| 280 | 156.0 | 163.4 | 75.6 | 5674 | 157.6 | 7064 |
+| 290 | 152.7 | 157.2 | 128.7 | 5877 | 153.6 | 7316 |
+| 300 | 149.6 | 150.6 | 147.6 | 6079 | 147.4 | 7569 |
+
+(Blank: not run with the cure.) At 3000 and 4475 rpm there is no cliff, only the gentle loss of a later closing.
+
+**The exhaust's seat** (1 mm held at 200) has the same cliff between 248 and 250 degrees. At 5950 rpm: 248 makes 167.4, 250
+122.4, 255 134.6, 260 147.2, 270 166.2. With the cure, 250 makes 167.3 and 255 169.2. **Nothing on the page shows this one:**
+`valve.floatSpeed` is the intake's alone, and went on saying 7651.
+
+**A pushrod V8** (`big-block-74-pushrod-v8`, 275.9 / 239.1, redline 5600; the seat alone x 1.02 to x 1.20): its reported float
+speed drops from 7986 rpm at x 1.04 to 6430 at x 1.06. Its stiffer springs keep even the false figure above the redline, so its
+torque to 5400 rpm shows no cliff (466.5 as shipped, 440.1 at x 1.10, the same with the cure; float 6673 without it, 8308 with).
+
+## 2. The cause
+
+**What the law does (read).** `cam.fm` makes the lift from `sin^p` and a ramp `1 - exp(-k^2 sin^2)`, and solves k so that the
+1 mm duration comes out as asked. The ramp can only do so much: at 8.6 mm of lift and a fatness of 0.5 the 1 mm duration can be
+0.805 to 0.909 of the seat's. Asked for less, the solver runs to its floor, k = exp(-3) = 0.05, and sets `CamShape.reached` to 0.
+Nothing outside the valvetrain's own tests reads that flag.
+
+**What breaks.** In `CamShape::raw` (`sim/valvetrain/cam.fm:109` at `ace4b86`), with k at 0.05 the exponential is a hair under 1
+and `1.0f - expf(...)` keeps only its last few digits. The lift then moves in steps of about 2.4e-5 of itself. `ValveFloat::speedFor`
+(`sim/valvetrain/float.fm`) takes the second difference of that lift every 0.45 degree and reads the steps as the valve being
+thrown off the cam. Past the false speed the float rule does what it is written to do: it leaves the valve bouncing for up to 100
+degrees after it should shut.
+
+**The lift itself is sound (measured, from the simulator's own `lift01`, single precision).** Lift in mm, and its second
+difference in thousandths of a mm per degree squared, against degrees before the centreline:
+
+| Degrees | 240/204 | 264/204 | 264/224.4 | 2nd diff. 240/204 | 2nd diff. 264/204 | 2nd diff. 264/224.4 |
+|---|---|---|---|---|---|---|
+| -145 | 0.000 | 0.025 | 0.009 | 0.00 | 0.66 | 0.78 |
+| -125 | 0.062 | 0.292 | 0.352 | 1.82 | 1.54 | 2.24 |
+| -105 | 0.797 | 1.070 | 1.521 | 2.72 | 1.72 | 1.77 |
+| -75 | 3.614 | 3.348 | 4.367 | 0.14 | 0.92 | -0.37 |
+| -45 | 6.658 | 6.255 | 6.987 | -1.57 | -0.96 | -1.39 |
+| -15 | 8.380 | 8.310 | 8.418 | -1.94 | **-2.90** | -1.60 |
+| -6 | 8.565 | 8.553 | 8.571 | -1.97 | **-0.99** | -1.63 |
+| 0 | 8.600 | 8.600 | 8.600 | -1.96 | **-3.05** | -1.62 |
+| the most | | | | -1.97 | **-4.06** (cured: -2.62) | -1.63 |
+
+No negative lift, no lost peak, no lobe that stays shut. Only the middle column's second difference is noise.
+
+**Is any of the loss real?** A little, and the simulator has it. A 264 degree seat closes 12 degrees later and costs 3 to 4 % on
+this engine. The curve with the longest ramp also has the most pointed nose, so it does float sooner than the shipped cam: 6669 rpm
+against 7687 by its own curve. That is under this engine's 7000 redline, so some float near the top is right for these springs.
+*Judgement:* 30 crank degrees from 0.15 mm to 1 mm is slow for a modern cam but could be ground; nothing about it would stop an engine.
+
+## 3. The other side: the second cliff (measured; NOT cured by the patch)
+
+The same roadster, the 1 mm duration too *near* the seat's:
+
+| Seat / 1 mm | Share | 3000 | 4475 | 5950 | Float |
+|---|---|---|---|---|---|
+| 230 / 204 | 0.887 | 167.7 | 181.2 | 171.4 | 7404 |
+| 224 / 204 | 0.911 | 169.1 | 182.1 | 169.6 | 6429 |
+| 222 / 204 | 0.919 | 168.8 | 181.7 | 134.4 | 5840 |
+| 221 / 204 | 0.923 | 169.6 | 182.6 | 51.2 | 5501 |
+| 220 / 204 | 0.927 | 168.7 | 181.9 | -31.4 | 4851 |
+| **219 / 204 and less** | 0.932 | **-28.2** | **-31.0** | **-37.9** | **2375** |
+| 240 / 220 | 0.917 | 167.4 | 175.1 | 168.8 | 6453 |
+| 240 / 222 | 0.925 | 167.2 | 175.4 | 97.8 | 5730 |
+| **240 / 225 and more** | 0.938 | **-14.5** | **-31.3** | **-39.4** | **2603** |
+
+(240 rows: on the tree with the cure, where these cams keep the old expression. The bold rows did not all settle: a dead engine.)
+
+- **It is the curve's own**, not rounding: double precision gives the same speeds (2603 at 240/225 both ways). As k grows the ramp
+  ends in a sharper and sharper corner, a tenth of a millimetre to two above the seat, where only the spring's preload holds the
+  valve. Past the most the ramp can make, the solver runs to its ceiling, k = 54.6, which is nearly a step.
+- **The slope down to it is defensible** (a valve thrown by a violent ramp). **The step at the end is the law's artefact**:
+  between 220 and 219 degrees the cam barely changes, and k jumps from 8 to 54.6.
+- **So a seat typed alone is sound from about 224 to 253 on this cam** (223 was not run), and today fails on both sides of it.
+- I did not write a cure. A lower ceiling moves the solver's steps, so perhaps every shipped cam's last bits. Clamping k after the
+  solve would leave them (the most a shipped cam uses is 4.24), but what float speed a too-short ramp *should* have is a ruling.
+
+## 4. What a person should meet (judgement, on the measured limits)
+
+The share is the 1 mm duration over the seat's. From my double-precision copy of the law, which agrees with the simulator's own
+curve on the cams above:
+
+| Lift | Fatness 0 | Fatness 0.5 | Fatness 1 |
+|---|---|---|---|
+| 7 mm | 0.772 to 0.832 | 0.786 to 0.891 | 0.809 to 0.989 |
+| 8.6 mm | 0.791 to 0.851 | 0.805 to 0.909 | 0.828 to 0.991 |
+| 10 mm | 0.803 to 0.863 | 0.818 to 0.920 | 0.840 to 0.992 |
+| 12 mm | 0.817 to 0.877 | 0.832 to 0.931 | 0.854 to 0.993 |
+| 14 mm | 0.827 to 0.887 | 0.842 to 0.940 | 0.864 to 0.994 |
+
+The first figure is the least the ramp makes, the second the most. **The most made is not the most that is sound:** at a fatness of 1 the
+float speed has fallen a fifth by a share of 0.900 at 8.6 mm, well before 0.991. **The band moves with the lift and the fatness**, so
+those two controls can also carry a sound pair out of it. Near the top of the band the float speed falls fast.
+
+- **The simulator:** go on using the nearest cam it can make, with the patch. Do not refuse: a build from a file must still run.
+- **The two durations (a drag or a typed figure):** a limit of the simulator, so by the plan's rule a **stop with its reason**.
+  Long side: "The ramps are as long as this lobe can make them: 253 degrees at the seat, over 204 at 1 mm." Short side: "The ramps are
+  as short as this lobe can make them." Dragging the seat mark with its ramps kept seldom meets either.
+- **The lift and the fatness:** never stop them for this. When they carry the pair out, say it in **amber**: "This lobe runs 213
+  degrees at 1 mm, not 204."
+- **A build that arrives outside the band:** the same amber line.
+- **Float under the redline:** amber, for **both** valves. The page has only the intake's speed; the exhaust's needs a telemetry
+  field appended (`flt.omegaEx` is there already).
+- The interface can know the first three with no simulator change: `ui/views/valves/ValvesModel.cpp`, `Lobe::build`, solves the same
+  law in double precision. It lacks only the comparison of the share made with the share asked.
+
+## 5. The cure
+
+`patches/s1-soft-ramp.patch`, one commit: `CamShape::ramp(s, kk)` takes `1 - exp(-x)` from its series when k is under 0.5, and is
+the old expression otherwise. `raw`, `riseTo` and `kNorm` use it.
+The series is within 1.5e-6 of the exact value over its range.
+
+**The case:** "float: a cam with long ramps floats where its curve says, not where its rounding does" (`[valvetrain][float]`): ten
+cams, each one's float speed within 2 % of its own curve's in double precision, and the ramp's factor within 3e-6 of the exact one
+from k = 0.05 to 0.5. Without the cure's use in `raw`, seven of the ten fail.
+
+**Broken, one at a time, in `sim/valvetrain/cam.fm`:**
+
+| Line (patched file) | The break | The case |
+|---|---|---|
+| 125, `raw` | the old `1 - expf(...)` | fails, 7 checks |
+| 43, `kVtSoftRamp` | 0.04, under the solver's floor | fails, 8 checks |
+| 43, `kVtSoftRamp` | 0.3 | fails, 1 check |
+| 115, the series | its first term alone; a sign turned; its last term left out | each fails, 1 check |
+| 131, `riseTo` | the old expression | **passes** |
+| 195, `kNorm` | the old expression | **passes** |
+
+**The last two rows are not held by any case.** Those two uses are there so that one formula serves throughout; on the evidence
+the change in `raw` alone cures the fault.
+
+**The shipped builds (`[.simhash]`, frozen copies of `sim/` with and without the cure, one test binary): 306 builds (167, and 139
+parts), 0 differ.** Why: the softest shipped cam (`bike-cruiser`, 260/220 at 12 mm) solves to k = 0.815, and every shipped cam is
+reached (by my copy of the law, over 628 cams). The bake's keys still move, as with any change under `sim/`; no baked value should.
+
+**The tiers, dev preset, on `ace4b86` with the patch:**
+
+- `core: ` 20 of 20 and `valvetrain.` 15 of 15 (one of them the new case).
+- The two `[nightly]` cases that cover the valvetrain, 2 of 2: `valvetrain.integrated.nightly`, and combo's "every choice and switch of
+  spec.valve stepped while the V8 revs".
+- `scripts/lint.sh`: ok, 636 sources. The patch applies with `git am` on the branch's tip `4afca01`; not built there.
+- <!--TIER-->The rest of the fast tier (733 cases) is running as this is pushed; its count will be added here.
+
+**Not run:** macOS and Windows; the other nightly cases; the release preset; a listen.
+
+## 6. Predictions against results
+
+Written before the runs (12:21 and 12:37 UTC).
+
+- Right: a cliff, between 252 and 256; the false float speed as its cause; the exhaust the same past about 248; the lift sound; the
+  1 mm duration made about 212.7 (212.6); 0 of 306.
+- **Wrong in size:** I predicted a false float speed of about 4370 rpm at 264, from a copy of the law in another mathematics library; the
+  simulator says 5353. The rounding differs; the fault is the same.
+- **Not predicted at all:** the second cliff (section 3), and the pushrod V8 hiding its fault above its redline.
