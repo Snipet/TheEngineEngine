@@ -35,8 +35,8 @@
 // reads the state at its time: no later line acts in the same frame before it is read.
 // A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
 // know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
-// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
-// shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
+// file that does not open, no simulator to ask, a line that is the other program's: the window takes no wheel or
+// shot, tee-headless no window; a press outside the window) is said and counted as it is read (failScriptLine), and the run goes on.
 // Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
 // first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
 #pragma once

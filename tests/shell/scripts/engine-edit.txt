@@ -1,0 +1,25 @@
+# The cylinder taken by hand in the real window (shell.window.edit; --pilot engine, the first build, 1600x1000): the pointer,
+# as SDL delivers it, presses the bore's grip, goes six px to the right and lets go, the engine running. The size must reach
+# the simulator while it is held and stay after it, and the engine must still run. What it holds is the way from the hand to
+# the engine; what the engine makes of a size is the simulator's tests' and ui.build.enginenightly.listen's.
+# (The first build's TRY FIRST note stands over the stage in the window, so the grip is lower than in tee-headless.)
+0.10 key return down
+0.40 key return up
+0.40 await engine.state == 2 within 20
+0.50 expect sent engine.bore < 0.083
+1.00 pointer move 739 526
+1.20 pointer down 739 526
+1.40 pointer move 741 526
+1.60 pointer move 743 526
+1.80 pointer move 745 526
+# held: what the hand has done so far is sent
+1.80 await sent engine.bore >= 0.088 within 3
+2.00 pointer up 745 526
+# let go: the pointer goes on without the wall
+2.10 pointer move 775 526
+2.60 expect sent engine.bore >= 0.088
+# (the simulator makes its other sizes half a second after the last write)
+4.00 expect sent engine.bore < 0.097
+4.00 expect engine.state == 2
+4.00 expect rpm > 500
+4.50 end

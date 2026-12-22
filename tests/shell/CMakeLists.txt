@@ -297,7 +297,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.ref
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --ref-panel
-              --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
+              --script "${_scripts}/window-knob.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.plain
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --panel plain
@@ -482,6 +482,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+    # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
+    # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
+    # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
+    add_test(NAME shell.window.edit
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --first-build "${PROJECT_SOURCE_DIR}/content/builds/first.json" --workspace engine --pilot engine
+              --size 1600x1000 --frames 10 --script "${_scripts}/engine-edit.txt"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.edit PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edit-no-settings"
+      PASS_REGULAR_EXPRESSION "script: 16 of 16 lines run, 7 of 7 checks\nchecks: 7, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED")
     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
@@ -491,7 +503,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: wheel does nothing in the window\nFAILED: script line 6: pointer down is outside the window\nFAILED: script line 7: no simulator [^\n]+\nFAILED: script line 8: no document to open [^\n]+\n.*FAILED: script line 9 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 7 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the

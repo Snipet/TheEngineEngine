@@ -264,8 +264,8 @@ The first such log (run 46155625398, 73924cf3):
 - Past its `end` the window's run goes on until the last line is read. If no line is read for 10 s, it stops and fails.
 - `end` is no line: it is not counted.
 - **A line that could not do what it says fails the run, by its number**: a parameter nothing has, a build that does not
-  open, a quality with no simulator, a line that is the other program's (`pointer`, `wheel` and `shot` do nothing in the
-  window; tee-headless has no window). A key or a `windowkey` that does not exist is refused before the run starts.
+  open, a quality with no simulator, a line that is the other program's (`wheel` and `shot` do nothing in the
+  window; tee-headless has no window), a press outside the window. A key or a `windowkey` that does not exist is refused before the run starts.
   (Before, these were a note or nothing, and the run said ok.)
 - **A new test must read the verdict.** ctest ignores the exit code of a test that has a PASS_REGULAR_EXPRESSION: a pattern
   that names only what the test is about passes a run that said FAILED. So either give no pattern (the exit code judges), or
