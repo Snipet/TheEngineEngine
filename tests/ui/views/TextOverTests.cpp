@@ -138,4 +138,24 @@ namespace
         }
         return 0;
     }
+
+    // TUNE's lamps, each alight, the limiter's three ways of holding: a lamp's name and what it is doing beside it
+    // ("LIMITER", "spark cut at 7000 rpm"). Fails under: TuneWorkspace.cpp's words chosen by the lamps' width alone.
+    VIEW_TEST(testLampsOver, "over.lamps")
+    {
+        constexpr int kLimiter = 1, kFuelCut = 2, kSparkCut = 4;
+        FrameOver f("tune");
+        for (const int cut : { kSparkCut, kFuelCut, 0 })
+            for (const double limiter : { 7000.0, 12500.0 })
+            {
+                const int field = f.demo.doc.find("ecu.limiter.speed") >= 0 ? f.demo.doc.find("ecu.limiter.speed") : f.demo.doc.find("ecu.limiter");
+                f.demo.doc.set(field, limiter / 9.5492966);
+                f.demo.engine.set("ecu.flags", static_cast<double>(kLimiter | cut | 8 | 16 | 256 | 1024));
+                f.sizes([&](const std::string& size) {
+                    const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
+                    CHECK_MSG(why.empty(), size + ", cut " + std::to_string(cut) + ": " + why);
+                });
+            }
+        return 0;
+    }
 }
