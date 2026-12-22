@@ -16,8 +16,10 @@
 #include "player/SimAdapter.h"
 
 #include "app/AppFrame.h"
+#include "tee/Build.h"
 #include "views/garage/GarageView.h"
 #include "views/garage/GarageWorkspace.h"
+#include "views/valves/ValvesWorkspace.h"
 
 #include <funkgui/desktop/DesktopInput.h>
 #include <funkgui/panel/HeadlessHost.h>
@@ -64,8 +66,7 @@ namespace
             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
             sdl = std::make_unique<input::SdlInput>(*controls);
             // the window's order, as Main makes it (no commands or device in a test: neither takes these keys)
-            events = std::make_unique<app::WindowEvents>(
-                app::WindowEvents::Parts{ {}, {}, sdl.get(), controls.get(), shown.keysToText });
+            events = std::make_unique<app::WindowEvents>(app::frameParts(shown, *sdl, *controls));
             const std::vector<std::string> ids = shown.workspaces();
             for (std::size_t i = 0; i < ids.size(); ++i)
                 if (ids[i] == "garage")
@@ -367,4 +368,96 @@ TEST_CASE("keys: the window's focus lost, minimise and hide end its holds; nothi
     REQUIRE(rig.shown.keysLost);
     rig.shown.keysLost();                 // safe with nothing held
     rig.frames(2);
+}
+
+// Shift in a drag is the drag's fine step, and Left Shift is the clutch (the lead's ruling, 22 Dec): a Shift pressed while
+// a control is dragged (AppFrame::dragOpen) reaches neither the clutch then nor after the drag, held on, until its next
+// press; one already down when the drag began stays the clutch; every other key drives as ever. On an inspector's row
+// and on a VALVES cam. Fails under: WindowEvents::handle without its dragOpen clause.
+TEST_CASE("keys: a Shift pressed in a drag is the drag's, not the clutch; every other key drives", "[app][keys]")
+{
+    Rig rig;
+    REQUIRE(rig.shown.dragOpen);
+    ui::AppFrame& f = *rig.frame();
+    for (const bool row : { true, false })
+    {
+        INFO((row ? "an inspector's row" : "a VALVES cam"));
+        f.show(f.find(row ? "engine" : "valves"));
+        rig.frames(10);
+        funkgui::Point at{};
+        if (row)
+        {
+            REQUIRE(f.openInspectorValue("engine.compression") == ui::AppFrame::Opened::typing);
+            rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);
+            rig.frames(20);
+            const funkgui::Rect v = f.inspectorValueRect("engine.compression");
+            REQUIRE_FALSE(v.isEmpty());
+            at = { v.centreX(), v.centreY() };
+        }
+        else
+            at = ui::valvesHandle(f.workspace(f.find("valves")), 0);
+        const auto pointer = [&](char what, float dx) {
+            funkgui::PointerEvent e;
+            e.x = at.x + dx;
+            e.y = at.y;
+            if (what == 'd')
+            {
+                f.pointerMove(e);
+                f.pointerDown(e);
+            }
+            else if (what == 'm')
+                f.pointerDrag(e);
+            else
+                f.pointerUp(e);
+            rig.frames(2);
+        };
+        const auto shift = [&](bool down) {
+            down ? rig.keyDown(SDL_SCANCODE_LSHIFT, SDLK_LSHIFT) : rig.keyUp(SDL_SCANCODE_LSHIFT, SDLK_LSHIFT);
+            rig.frames(20);
+        };
+        // no drag: the clutch, as ever
+        shift(true);
+        REQUIRE(rig.driver().clutch > 0.5f);
+        shift(false);
+        REQUIRE(rig.driver().clutch < 0.01f);
+
+        // pressed in the drag, before its first move; the throttle's key still drives; held past the drag's end, repeating
+        // as a held key does. (A cam opens its gesture at the press; for the row the test opens one there, as a handle
+        // does.)
+        pointer('d', 0.0f);
+        if (row)
+            rig.engine.sim->build().beginGesture();
+        REQUIRE(f.dragOpen());
+        shift(true);
+        CHECK(rig.driver().clutch < 0.01f);
+        pointer('m', 10.0f);
+        CHECK(rig.driver().clutch < 0.01f);
+        rig.keyDown(SDL_SCANCODE_W, SDLK_W);
+        rig.frames(10);
+        CHECK(rig.driver().throttle > 0.0f);
+        rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+        pointer('u', 10.0f);
+        if (row)
+            rig.engine.sim->build().endGesture();
+        CHECK_FALSE(f.dragOpen());
+        SDL_Event again = Rig::keyEvent(true, SDL_SCANCODE_LSHIFT, SDLK_LSHIFT);
+        again.key.repeat = true;
+        rig.deliver(again);
+        rig.frames(20);
+        CHECK(rig.driver().clutch < 0.01f);
+        shift(false);
+        CHECK(rig.driver().clutch < 0.01f);
+        shift(true);
+        CHECK(rig.driver().clutch > 0.5f);   // its next press
+
+        // that press still down as a drag begins: the clutch stays in, through the drag and after, until its up
+        pointer('d', 0.0f);
+        pointer('m', -10.0f);
+        CHECK(f.dragOpen());
+        CHECK(rig.driver().clutch > 0.5f);
+        pointer('u', -10.0f);
+        CHECK(rig.driver().clutch > 0.5f);
+        shift(false);
+        CHECK(rig.driver().clutch < 0.01f);
+    }
 }

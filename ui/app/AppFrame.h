@@ -209,6 +209,11 @@ namespace tee::ui
         // Panel answers false. None other holds a text entry today (29 Nov): every workspace is a Board, and only the
         // frame has an inner Panel (its Panes).
         bool keysToText() const;
+        // Whether a control is being dragged with the pointer: held, and its gesture open on the document (a handle opens
+        // it at the press, so that a Shift between the press and the first move is the drag's too). While it is, a Shift pressed is the drag's own, its
+        // fine step, and not the driver's clutch (the lead's ruling, 22 Dec; the application's loop asks:
+        // app/WindowEvents.h). A burst of the wheel or of the keys is a gesture and no drag.
+        bool dragOpen() const { return pointerHeld_ && doc_.gestureOpen(); }
         // For a test that types (B's, through real SDL events; frame.keys.text): each opens a text entry as a person
         // would (the wheel over the inspector to bring a value's row into view; a press and a release at its place,
         // through the frame's own pointer handling) and says what came of it, so a failure says which step failed. By

@@ -351,6 +351,41 @@ namespace
         return 0;
     }
 
+    // AppFrame::dragOpen: true from the first move of a drag to its release, on the stage and on a row of the inspector;
+    // false for a press whose gesture is not open yet (this stand-in's) and for a wheel's burst (its gesture open, nothing
+    // held).
+    // Fails under: dragOpen without its gestureOpen() (a press alone), or without its pointerHeld_ (the wheel's burst).
+    VIEW_TEST(testDragOpen, "frame.dragopen")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        CHECK(!f.dragOpen());
+        rig.pointer('d', 0.0f);
+        CHECK_MSG(!f.dragOpen(), "a press alone is called a drag");
+        rig.pointer('m', 10.0f);
+        CHECK(f.dragOpen());
+        rig.pointer('u', 10.0f);
+        CHECK(!f.dragOpen());
+
+        const funkgui::Rect v = f.inspectorValueRect("engine.compression");
+        CHECK(!v.isEmpty());
+        funkgui::PointerEvent e;
+        e.x = v.centreX();
+        e.y = v.centreY();
+        f.pointerMove(e);
+        f.pointerDown(e);
+        e.x += 10.0f;
+        f.pointerDrag(e);
+        CHECK_MSG(f.dragOpen(), "a row's drag is not called one");
+        f.pointerUp(e);
+        CHECK(!f.dragOpen());
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        rig.host->tick(1);
+        CHECK(rig.demo.doc.gestureOpen());
+        CHECK_MSG(!f.dragOpen(), "a wheel's burst is called a drag");
+        return 0;
+    }
+
     // Undo and redo while a control is held do nothing, whatever asks (the keys, the top bar's buttons, a controller):
     // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
     // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
