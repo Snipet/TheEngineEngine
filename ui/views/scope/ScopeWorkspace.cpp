@@ -184,37 +184,55 @@ namespace tee::ui
             if (pl.hasData())
             {
                 const Rect a = pl.plotArea();
+                // The words written so far: PEAK, last, takes the first place by its point that is clear of them.
+                std::vector<Rect> words;
+                const auto put = [&](const std::string& t, float x, float y, const funkgui::TextStyle& st, Col ink,
+                                     funkgui::Align at = funkgui::Align::left) {
+                    const float w = cv.textWidth(t.c_str(), st);
+                    words.push_back({ at == funkgui::Align::right ? x - w : x, y, w, 13.0f });
+                    cv.text(t.c_str(), x, y, st, ink, at);
+                };
                 // Top centres: firing at 0, overlap at half the cycle either side.
                 for (const double d : { 0.0, -degrees_ * 0.5, degrees_ * 0.5 })
                 {
                     const float x = cv.snapX(pl.pxX(d));
                     cv.hairlineV(x, pl.plotArea().y, pl.plotArea().h, p.dim);
-                    cv.text(d == 0.0 ? "TDC FIRE" : "TDC", x + 4.0f, pl.plotArea().y + 4.0f, look::kCaps, p.label);
+                    put(d == 0.0 ? "TDC FIRE" : "TDC", x + 4.0f, pl.plotArea().y + 4.0f, look::kCaps, p.label);
                 }
                 if (std::isfinite(f_.sparkDeg))
                 {
                     const float x = cv.snapX(pl.pxX(-f_.sparkDeg));
                     const float xs[2] = { x, x }, ys[2] = { a.y + 18.0f, a.bottom() - 26.0f };
                     dashedPolyline(cv, xs, ys, 2, 1.25f, p.value, 4.0f, 3.0f);
-                    cv.text("SPARK", x - 4.0f, a.y + 18.0f, look::kCaps, p.text, funkgui::Align::right);
+                    put("SPARK", x - 4.0f, a.y + 18.0f, look::kCaps, p.text, funkgui::Align::right);
                 }
                 if (std::isfinite(f_.halfBurn))
                 {
                     const float x = cv.snapX(pl.pxX(f_.halfBurn));
                     const float xs[2] = { x, x }, ys[2] = { a.y + 18.0f, a.bottom() - 26.0f };
                     dashedPolyline(cv, xs, ys, 2, 1.25f, p.label, 2.0f, 3.0f);
-                    cv.text("50% BURNED", x + 4.0f, a.bottom() - 44.0f, look::kCaps, p.text);
+                    put("50% BURNED", x + 4.0f, a.bottom() - 44.0f, look::kCaps, p.text);
                 }
                 // The valves' events in numbers, at the top right (where the expansion has fallen away).
-                cv.text(("EVO " + fmt("%.0f", f_.evo) + "  EVC " + fmt("%.0f", f_.evc)).c_str(), a.right() - 6.0f, a.y + 22.0f,
-                        look::kUnit, p.hot, funkgui::Align::right);
-                cv.text(("IVO " + fmt("%.0f", f_.ivo) + "  IVC " + fmt("%.0f", f_.ivc)).c_str(), a.right() - 6.0f, a.y + 36.0f,
-                        look::kUnit, p.cold, funkgui::Align::right);
+                put("EVO " + fmt("%.0f", f_.evo) + "  EVC " + fmt("%.0f", f_.evc), a.right() - 6.0f, a.y + 22.0f, look::kUnit, p.hot,
+                    funkgui::Align::right);
+                put("IVO " + fmt("%.0f", f_.ivo) + "  IVC " + fmt("%.0f", f_.ivc), a.right() - 6.0f, a.y + 36.0f, look::kUnit, p.cold,
+                    funkgui::Align::right);
                 if (std::isfinite(f_.peakDeg))
                 {
                     const float x = pl.pxX(f_.peakDeg), y = pl.pxY(ctx_.units.toUser(Quantity::pressure, f_.peakPa));
                     cv.disc(x, y, 4.0f, p.value, 1.5f, p.ground);
-                    cv.text("PEAK", x + 8.0f, y - 5.0f, look::kCaps, p.value);
+                    const float w = cv.textWidth("PEAK", look::kCaps);
+                    const Rect places[] = { { x + 8.0f, y - 5.0f, w, 13.0f }, { x - 8.0f - w, y - 5.0f, w, 13.0f },
+                                            { x + 8.0f, y + 9.0f, w, 13.0f }, { x - 8.0f - w, y + 9.0f, w, 13.0f } };
+                    for (const Rect& r : places)
+                        if (std::none_of(words.begin(), words.end(), [&](const Rect& o) {
+                                return r.x < o.right() + 4.0f && o.x < r.right() + 4.0f && r.y < o.bottom() && o.y < r.bottom();
+                            }))
+                        {
+                            cv.text("PEAK", r.x, r.y, look::kCaps, p.value);
+                            break;   // (nowhere clear: the point alone, its value is in the bar above)
+                        }
                 }
             }
         });

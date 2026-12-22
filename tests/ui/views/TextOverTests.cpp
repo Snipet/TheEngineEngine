@@ -116,4 +116,26 @@ namespace
         }
         return 0;
     }
+
+    // T11: the pressure plot's PEAK and the valves' events, in the small half of a stage of three plots (PRESSURE chosen last)
+    // and as SCOPE opens, at several moments of the demo's script (the peak moves with the load).
+    // Fails under: PEAK written beside its point whatever stands there.
+    VIEW_TEST(testPeakOver, "over.peak")
+    {
+        for (const char* first : { "", "P-V", "WAVE" })
+        {
+            FrameOver f("scope");
+            CHECK(*first == 0 || (f.press(first) && f.press("PRESSURE")));
+            for (const double t : { 0.5, 2.5, 4.6, 7.0 })
+            {
+                f.demo.at(t);
+                f.demo.engine.advance(0.0);
+                f.sizes([&](const std::string& size) {
+                    const std::string why = tee::test::inkOverInk(TEE_DRAW(*f.host), f.frame->stageRect());
+                    CHECK_MSG(why.empty(), size + ", " + first + " at " + std::to_string(t).substr(0, 3) + ": " + why);
+                });
+            }
+        }
+        return 0;
+    }
 }
