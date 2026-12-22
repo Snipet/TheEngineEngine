@@ -1,0 +1,92 @@
+From 73f0c46551051821c7b6d06016195a4f5c2399d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:43:05 +0000
+Subject: [PATCH] tests/host: the dyno service's cases wait for a run's end,
+ never asking over it
+
+4b708a1a's Linux job: X-062's case failed at DynoTest.cpp:179 after 6.31 s. Its wait asked the service again every 10 ms
+until the cache answered, and a request the cache cannot answer yet cancels the run it finds: a run longer than the gap
+was cancelled and begun again until the 600 tries ran out. Here, with every core loaded, 4 runs of 4 failed at :179.
+The app asks once and then takes (ServiceDyno::startRun), so a person never meets it: the case's wait, not the service.
+Now A's run is waited for by the service's own word (progress at 1, not busy), then its cache asked; a miss in the
+instant between is queued again with the worker idle, never cancelled. The three waits share one guard of 60 s against
+a hang, not a measure: these cases take 0.02 to 0.4 s here, idle or loaded (5 of 5 with every core loaded).
+X-062's cure taken out (request() not clearing ready_) still fails the case, at :211 and :212.
+
+[soak]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/DynoTest.cpp | 38 +++++++++++++++++++++++++++++++-------
+ 1 file changed, 31 insertions(+), 7 deletions(-)
+
+diff --git a/tests/host/DynoTest.cpp b/tests/host/DynoTest.cpp
+index e92f189a..5d57092b 100644
+--- a/tests/host/DynoTest.cpp
++++ b/tests/host/DynoTest.cpp
+@@ -26,6 +26,22 @@ namespace
+     {
+         return b.get("engine.torque") - b.get("engine.friction") * w - 5.0;
+     }
++
++    // A wait for the dyno service (4b708a1a's Linux job: 6.31 s, then a red). Its budget is a guard against a hang, not
++    // a measure: these cases take 0.02 to 0.4 s here, idle or with every core loaded, and the guard is two orders above that.
++    // A loaded runner may be slow; only a service that never ends fails it.
++    template <class Done>
++    bool waitFor(Done done)
++    {
++        const auto guard = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++        while (!done())
++        {
++            if (std::chrono::steady_clock::now() >= guard)
++                return false;
++            std::this_thread::sleep_for(std::chrono::milliseconds(10));
++        }
++        return true;
++    }
+ } // namespace
+ 
+ TEST_CASE("a sweep's curve is the stand-in's torque law, and the runner says how fast it ran", "[dyno]")
+@@ -150,8 +166,7 @@ TEST_CASE("the service runs the newest request only, and answers a repeat from i
+         CHECK_FALSE(service.request(build, plan, curve));
+     }
+     DynoCurve done;
+-    for (int wait = 0; wait < 600 && !service.take(done); ++wait)
+-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    waitFor([&] { return service.take(done); });
+     INFO(service.error());
+     REQUIRE(done.points.size() == 2);
+     CHECK(std::fabs(done.points[0].torque - (500.0 - 0.08 * 200 - 5.0)) < 0.5);   // the newest edit's
+@@ -174,14 +189,23 @@ TEST_CASE("a curve finished before a newer request is never taken as the newest"
+     DynoCurve curve;
+     build.set("engine.torque", 300);
+     CHECK_FALSE(service.request(build, plan, curve));
+-    for (int wait = 0; wait < 600 && !service.request(build, plan, curve); ++wait)   // A done: its cache answers
+-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+-    REQUIRE(service.request(build, plan, curve));
++    // A run to its end, NOT asked again meanwhile: a request its cache cannot answer yet cancels the run it finds, so
++    // asked every 10 ms a run longer than that never ended (4b708a1a's Linux job: 6.31 s, then :179; here, 4 runs of 4
++    // with the cores loaded). The service says a run has ended by its progress at 1 and not busy; then its cache answers
++    // (asked in the instant between the two, it is queued again, never cancelled: the worker is idle, and its end is
++    // waited for again).
++    const auto ended = [&] { return service.progress() >= 1.0 && !service.busy(); };
++    REQUIRE(waitFor(ended));
++    REQUIRE(waitFor([&] {
++        if (service.request(build, plan, curve))
++            return true;
++        waitFor(ended);   // (queued again in that instant: its end waited for, not asked over)
++        return false;
++    }));
+     build.set("engine.torque", 500);   // B, the owner's next edit
+     CHECK_FALSE(service.request(build, plan, curve));
+     DynoCurve done;
+-    for (int wait = 0; wait < 600 && !service.take(done); ++wait)
+-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    waitFor([&] { return service.take(done); });
+     INFO(service.error());
+     REQUIRE(done.points.size() == 2);
+     CHECK(done.key == (build.hash() ^ (plan.hash() * 31u)));   // B's, not A's
+-- 
+2.43.0
+
