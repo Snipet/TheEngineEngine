@@ -24,7 +24,7 @@
 //
 // Seen from Engine (sim/README.md has the signatures):
 //   setup(rate, hostRate)  in init (allocates); release() in end
-//   resetPaths()           the tailpipes' delay lines emptied (a new engine)
+//   resetPaths(running)    the tailpipes' delay lines emptied (a new engine)
 //   block(...)             every 16 samples: the view's and the dials' gains
 //   mix(i, ...)            each sample: the sources into the part's buffers
 //   finish(left, right, at, m)   the part through the room, the compressor, the limiter and the ceiling, added out
@@ -447,8 +447,11 @@ module Listen
         lost = 0;
     }
 
-    // A new engine: the tailpipes' delay lines empty, the paths made again at the next part
-    void resetPaths()
+    // A new engine: the tailpipes' delay lines empty, the paths made again at the next part. running: made at the quiet of
+    // the engine's fade, whose gain comes before the place's reflections and the limiter's look-ahead: those two still
+    // hold the old engine dying away, and are left to sound it (emptied, the output fell to nothing in a sample: a tick at
+    // every model switch, layout and size). At rest, and after a fault (the engine is put at rest first), they are emptied
+    void resetPaths(int running)
     {
         // (a value that is not a number has been through here: Engine's guard has told the fault, and what is held is
         // emptied, the hall too, or it would sound, and fault, on every call after)
@@ -467,9 +470,12 @@ module Listen
         {
             sc.reset();
             boom.clear();
-            plc.clear();
             tankWall.clear();
-            laClear();
+            if (running == 0)
+            {
+                plc.clear();
+                laClear();
+            }
         }
     }
 

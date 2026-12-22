@@ -631,7 +631,7 @@ module Engine
         }
         exh.clear();
         intk.clear();
-        listen.resetPaths();
+        listen.resetPaths(ecu.state);
         ex.pumpOn = fuelUse != 0 ? 0.6f : (lay.bike < 0.5f && lay.rotary == 0 ? 0.3f : 0.0f);
         ex.setClatter(fuelUse, cyl[0].vd);
         const float norm[17] = {1.087f, 1.643f, 1.694f, 1.577f, 4.627f, 1.644f, 1.154f, 1.292f, 1.466f, 2.569f, 2.069f, 1.412f, 2.658f, 1.738f, 2.634f, 3.367f, 0.608f};
