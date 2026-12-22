@@ -17,6 +17,8 @@
 // valves have more room than a flat view shows. They are then drawn at the places of the largest pair of the same ratio that
 // fits, each at its full size against the wall, so that a rim always moves the way its valve grows.
 //
+// A SIZE THE SIMULATOR CHOSE ITSELF (its field at 0) is written dim, and words say it is the simulator's own.
+//
 // A STATED VALVE WIDER THAN THE BORE is used at the bore, as the simulator uses it (the owner's ruling of 21 Dec).
 #pragma once
 
@@ -97,6 +99,7 @@ namespace tee::ui::valves
         enum class Kind : std::uint8_t { bore, intake, exhaust, note, doubt };
         Kind kind = Kind::note;
         std::string text;
+        bool derived = false;   // a size the simulator chose itself: drawn dim, and a sentence says what dim means
     };
     std::vector<HeadWord> headWords(const HeadSizes& s, const Units& units);
 

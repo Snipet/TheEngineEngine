@@ -245,13 +245,22 @@ namespace tee::ui::valves
         const auto size = [&](const HeadSizes::Kind& k) {
             return (k.n > 1 ? std::to_string(k.n) + " x " : std::string()) + mm(k.d);
         };
-        std::vector<HeadWord> out{ { K::bore, mm(s.bore) }, { K::intake, size(s.in) }, { K::exhaust, size(s.ex) } };
+        std::vector<HeadWord> out{ { K::bore, mm(s.bore) }, { K::intake, size(s.in), s.in.derived() },
+                                   { K::exhaust, size(s.ex), s.ex.derived() } };
         // (the size stated is the one figure the drawing cannot show; both in one sentence, for the room)
         const bool in = s.held(s.in), ex = s.held(s.ex);
         if (in && ex)
             out.push_back({ K::note, "Stated " + mm(s.in.stated) + " and " + mm(s.ex.stated) + ", used at the bore." });
         else if (in || ex)
-            out.push_back({ K::note, (in ? "Intake stated " + mm(s.in.stated) : "Exhaust stated " + mm(s.ex.stated)) + ", used at the bore." });
+        {
+            std::string t = (in ? "Intake stated " + mm(s.in.stated) : "Exhaust stated " + mm(s.ex.stated)) + ", used at the bore";
+            // (one sentence with the other kind's: the least rect has no room for two beside the doubt)
+            if ((in ? s.ex : s.in).derived())
+                t += in ? "; exhaust the simulator's own" : "; intake the simulator's own";
+            out.push_back({ K::note, t + "." });
+        }
+        else if (s.in.derived() || s.ex.derived())
+            out.push_back({ K::note, s.in.derived() && s.ex.derived() ? "Dim: the simulator's own sizes." : "Dim: the simulator's own size." });
         if (planOf(s).touching)
             out.push_back({ K::doubt, "Valves touch. Canted ones have more room than this flat view." });
         out.push_back({ K::note, "Drawn evenly spaced: the simulator knows sizes, not places." });
@@ -313,7 +322,7 @@ namespace tee::ui::valves
                 continue;
             const char* name = t.kind == K::bore ? "BORE" : t.kind == K::intake ? "INTAKE" : "EXHAUST";
             c.text(name, w.x, y, lk::kCaps, t.kind == K::bore ? p.label : ink(t.kind == K::intake));
-            stage::put(c, t.text, w.right(), y, lk::kUnit, p.value, funkgui::Align::right);
+            stage::put(c, t.text, w.right(), y, lk::kUnit, t.derived ? p.dim : p.value, funkgui::Align::right);
             y += kLine + 1.0f;
         }
         for (auto t = words.rbegin(); t != words.rend(); ++t)

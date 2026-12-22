@@ -4,7 +4,7 @@
 //
 // Its goldens, each for what no other shows:
 //   valves.head.four       the usual head, at the least size it is made for (300 x 180), density 2
-//   valves.head.two        two valves on one line; the simulator's own sizes
+//   valves.head.two        two valves on one line; the simulator's own sizes, and the words that say so
 //   valves.head.five       three and two; density 1
 //   valves.head.touching   amber rims over one another, the doubt in words
 //   valves.head.paper      the light theme; a valve stated over the bore, drawn at it
@@ -295,32 +295,53 @@ namespace
         CHECK_MSG(said(other, mm).find("Exhaust stated 65.0 mm, used at the bore.") != std::string::npos, said(other, mm));
         CHECK_MSG(w.find("Drawn evenly spaced") != std::string::npos, w);
 
-        for (const bool inches : { false, true })
+        // words that say whose a size is: none when both are stated, one sentence with a held size's
+        const HeadSizes own = headOf(build(0.086, 5, 0, 0)), ownEx = headOf(build(0.086, 4, 0.034, 0)), heldOwn = headOf(build(0.060, 4, 0.078, 0));
+        CHECK_MSG(said(own, mm).find("\nDim: the simulator's own sizes.\n") != std::string::npos, said(own, mm));
+        CHECK_MSG(said(ownEx, mm).find("\nDim: the simulator's own size.\n") != std::string::npos, said(ownEx, mm));
+        CHECK_MSG(said(heldOwn, mm).find("Intake stated 78.0 mm, used at the bore; exhaust the simulator's own.") != std::string::npos, said(heldOwn, mm));
+        CHECK(said(headOf(build(0.060, 4, 0, 0.065)), mm).find("used at the bore; intake the simulator's own.") != std::string::npos);
+        CHECK(vv::headWords(ownEx, mm)[2].derived && !vv::headWords(ownEx, mm)[1].derived && !vv::headWords(ownEx, mm)[0].derived);
+
+        // the least rect it is made for, then the pilot's three (docs/handoffs/iec.md): a tab, a panel of its own, a wide low
+        // stage; with the most words each head can have
+        struct Case
         {
-            StageRig rig = shown(worst, 1.0f);
-            CHECK(rig.demo.units.choose(tee::ui::Quantity::length, inches ? "in" : "mm"));
-            rig.settle();
-            const vv::HeadPlaces h = vv::placesOf(worst, { 0, 0, 300, 180 });
-            const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
-            std::vector<funkgui::Prim> glyphs;
-            for (const funkgui::Prim& p : frame.prims)
-                if (isKind(p, funkgui::PrimKind::text))
-                    glyphs.push_back(p);
-            CHECK(glyphs.size() > 100);
-            int clash = 0;
-            for (std::size_t i = 0; i < glyphs.size(); ++i)
-            {
-                const funkgui::Prim& a = glyphs[i];
-                CHECK_MSG(a.x0 > h.centre.x + h.radius && a.x1 < 301.0f && a.y0 > -1.0f && a.y1 < 181.0f,
-                          "a glyph at " + std::to_string(a.x0) + ", " + std::to_string(a.y0));
-                for (std::size_t j = 0; j < i; ++j)   // (a glyph's box has 1 to 2 px of apron; lines stand 13 px apart)
+            float w, h;
+        };
+        const std::vector<HeadSizes> heads{ worst, one, head(5, 0.060, 0.078, 0.065), heldOwn, headOf(build(0.060, 4, 0, 0.065)),
+                                            headOf(build(0.086, 4, 0.060, 0)), own };
+        for (const Case r : { Case{ 300, 180 }, Case{ 363, 189 }, Case{ 304, 180 }, Case{ 300, 254 } })
+            for (std::size_t k = 0; k < heads.size(); ++k)
+                for (const bool inches : { false, true })
                 {
-                    const funkgui::Prim& b = glyphs[j];
-                    clash += std::min(a.x1, b.x1) - std::max(a.x0, b.x0) > 3.0f && std::min(a.y1, b.y1) - std::max(a.y0, b.y0) > 1.0f;
+                    const HeadSizes& most = heads[k];
+                    const std::string what = std::to_string(static_cast<int>(r.w)) + " x " + std::to_string(static_cast<int>(r.h)) + ", head "
+                                           + std::to_string(k) + (inches ? ", in" : ", mm");
+                    StageRig rig = shown(most, 1.0f, static_cast<int>(r.w), static_cast<int>(r.h));
+                    CHECK(rig.demo.units.choose(tee::ui::Quantity::length, inches ? "in" : "mm"));
+                    rig.settle();
+                    const vv::HeadPlaces h = vv::placesOf(most, { 0, 0, r.w, r.h });
+                    const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
+                    std::vector<funkgui::Prim> glyphs;
+                    for (const funkgui::Prim& p : frame.prims)
+                        if (isKind(p, funkgui::PrimKind::text))
+                            glyphs.push_back(p);
+                    CHECK(glyphs.size() > 100);
+                    int clash = 0;
+                    for (std::size_t i = 0; i < glyphs.size(); ++i)
+                    {
+                        const funkgui::Prim& a = glyphs[i];
+                        CHECK_MSG(a.x0 > h.centre.x + h.radius && a.x1 < r.w + 1.0f && a.y0 > -1.0f && a.y1 < r.h + 1.0f,
+                                  what + ": a glyph at " + std::to_string(a.x0) + ", " + std::to_string(a.y0));
+                        for (std::size_t j = 0; j < i; ++j)   // (a glyph's box has 1 to 2 px of apron; lines stand 13 px apart)
+                        {
+                            const funkgui::Prim& b = glyphs[j];
+                            clash += std::min(a.x1, b.x1) - std::max(a.x0, b.x0) > 3.0f && std::min(a.y1, b.y1) - std::max(a.y0, b.y0) > 1.0f;
+                        }
+                    }
+                    CHECK_MSG(clash == 0, std::to_string(clash) + " glyphs over others, " + what);
                 }
-            }
-            CHECK_MSG(clash == 0, std::to_string(clash) + " glyphs over others");
-        }
         return 0;
     }
 
@@ -360,8 +381,30 @@ namespace
                 CHECK_MSG(hot.n == letters("EXHAUST"), what + std::to_string(hot.n) + " glyphs in the exhaust's ink");
                 CHECK_MSG(hot.top > cold.top + 10.0f && hot.bottom < 50.0f, what + "INTAKE is the line over EXHAUST");
                 CHECK_MSG(doubt.empty() != touching, what + doubt);
+                CHECK_MSG(in(p.dim).n == 0, what + "a stated size in the derived ink");
                 CHECK_MSG(amber.n == letters(doubt), what + std::to_string(amber.n) + " glyphs in amber");
             }
+        // a size the simulator chose itself is dim, its own line's and no other's
+        for (const int which : { 1, 2, 3 })   // the intake's, the exhaust's, both
+        {
+            const HeadSizes s = headOf(build(0.086, 4, (which & 1) != 0 ? 0.0 : 0.034, (which & 2) != 0 ? 0.0 : 0.028));
+            StageRig rig = shown(s, 1.0f);
+            const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+            int dim[2] = {}, value[2] = {};
+            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                if (isKind(g, funkgui::PrimKind::text) && g.y0 > 12.0f && g.y0 < 44.0f)   // the two kinds' lines, 14 px apart
+                {
+                    dim[g.y0 > 27.0f] += g.c0 == packed(p.dim);
+                    value[g.y0 > 27.0f] += g.c0 == packed(p.value);
+                }
+            for (const int k : { 0, 1 })
+            {
+                const bool own = (which >> k & 1) != 0;
+                const int n = letters(vv::headWords(s, rig.demo.units)[static_cast<std::size_t>(k + 1)].text);
+                CHECK_MSG(dim[k] == (own ? n : 0) && value[k] == (own ? 0 : n),
+                          std::to_string(which) + ", line " + std::to_string(k) + ": " + std::to_string(dim[k]) + " dim, " + std::to_string(value[k]));
+            }
+        }
         return 0;
     }
 
