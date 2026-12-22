@@ -67,7 +67,8 @@ namespace tee::ui
                 d += n;
             return d - h;
         }
-        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing); -1 when it
+        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing), of its longest
+        // stretch off the seat: a compression brake's second event and a bounce after landing are not its lobe. -1 when it
         // never does.
         void events(const std::vector<float>& lift, int n, int& open, int& close)
         {
@@ -80,14 +81,21 @@ namespace tee::ui
             if (!(top > 0.0f))
                 return;
             const float thr = top * 0.02f;
+            const auto up = [&](int i) { return lift[static_cast<std::size_t>(i % n)] > thr; };
+            int longest = 0;
             for (int i = 0; i < n; ++i)
             {
-                const bool now = lift[static_cast<std::size_t>(i)] > thr;
-                const bool before = lift[static_cast<std::size_t>((i + n - 1) % n)] > thr;
-                if (now && !before)
+                if (!up(i) || up(i + n - 1))
+                    continue;
+                int k = 1;   // how long it stays open from i, over the cycle's end too
+                while (k < n && up(i + k))
+                    ++k;
+                if (k > longest)
+                {
+                    longest = k;
                     open = i;
-                if (!now && before)
-                    close = i;
+                    close = (i + k) % n;
+                }
             }
         }
     }
