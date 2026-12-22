@@ -441,6 +441,10 @@ namespace tee::ui
         // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
         // until it has rested) closed now; a drag with the pointer left as it is.
         void closeBursts();
+        // The inspector's part of it (the rows, the card, a table): also before a page is left or the pages are made again.
+        // A burst closes itself once it has rested, but a page not shown is not ticked, and one made again is gone: its
+        // gesture would stay open for good, and undo do nothing.
+        void closeInspectorBursts();
         void keysToNextPane(bool back);  // F6 and Shift+F6: the keys from the inspector to the stage and on round
         // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
         // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).

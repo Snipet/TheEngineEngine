@@ -811,6 +811,7 @@ namespace tee::ui
     // ---- the inspector ----------------------------------------------------------------------------------------------
     void AppFrame::makeInspector()
     {
+        closeInspectorBursts();
         ++inspectorMade_;
         for (Page& p : pages_)
         {
@@ -1236,6 +1237,8 @@ namespace tee::ui
     {
         if (p < 0 || p >= inspectorPageCount())
             return;
+        if (p != page_)
+            closeInspectorBursts();
         if (FieldPage* was = inspector(); was != nullptr && p != page_)
         {
             was->pointerExit();
@@ -2291,17 +2294,23 @@ namespace tee::ui
         panes_->keysLost();
     }
 
+    void AppFrame::closeInspectorBursts()
+    {
+        // The rows', the card's and a table's: each closes its own when told an undo comes, and leaves the undo.
+        if (RowsPage* rows = inspectorRows())
+            rows->rows().edit(EditCommand::undo, false);
+        if (cardItem_ != nullptr)
+            cardItem_->edit(EditCommand::undo, false);
+        if (Item* table = tableItem())
+            table->edit(EditCommand::undo, false);
+    }
+
     void AppFrame::closeBursts()
     {
         // The pointer holds a control: that is a drag, and stays.
         if (pointerHeld_ || !doc_.gestureOpen())
             return;
-        // The rows', the card's and a table's: each closes its own when told an undo comes, and leaves the undo.
-        if (RowsPage* rows = inspectorRows())
-            rows->rows().edit(EditCommand::undo, false);
-        cardItem_->edit(EditCommand::undo, false);
-        if (Item* table = tableItem())
-            table->edit(EditCommand::undo, false);
+        closeInspectorBursts();
         // The stage's and the page's: every item a key or the wheel holds lets go (Board::closeGestures: Item::keysLost,
         // the gesture controller), focused or not; a handle keeps its focus.
         panes_->closeGestures();
