@@ -271,3 +271,19 @@ the opposite of the idle direction in §2. It does not set the idle guard: it is
 tail, not the bay. But it means a guard that wants a diesel **tailpipe** louder than a petrol's would have no source.
 The §5 guard is on the whole mix. The sourced idle excess (S3, S5) is the knock, which radiates from the block and
 belongs in the bay slots, not the tail.
+
+## 9. A caution on §1's mix rms for the diesels (VER's measure, 20:33 UTC)
+
+VER's FFT of the pickup's idle (docs/handoffs/ver-item17-sound.md, measured): 56 % of the loud state's audio energy is
+one line at 17.85 Hz, the boost system's self-excited oscillation (docs/handoffs/n2-idle-surge.md §7). Above 400 Hz the
+loud and quiet states agree within 0.3 dB. On the 2.0 CR the line is locked to the firing, at 26.6 Hz.
+
+So the diesels' broadband rms in §1 is partly **infrasound** from the oscillation, not audible engine sound. Two
+consequences:
+- The §5 guard should not use the raw rms for a diesel. Proposed instead: the same comparison, A-weighted, or
+  band-limited to 50 Hz-10 kHz. Otherwise a mend that stops the oscillation would read as "the diesel got quieter"
+  while the audible sound did not change.
+- The gap in §3 (diesels 7-24 dB under the petrols) is, if anything, **understated** in the audible band. The figures
+  are to be re-measured A-weighted before the guard is set. The validator has no A-weighted measure today (host/src/Validation.cpp:416-423:
+  peak, rms, step only), so that is a question for its owner, in a window. A filter for the band-limited form would go
+  in the same place.
