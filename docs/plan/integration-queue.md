@@ -3093,6 +3093,85 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 21:03 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS IN (56f5bc32, then the bake ba279ff6) AND IT
+BROUGHT A CLICK: `main` DOES NOT TAKE THE WINDOW until N1's mend has landed in a second small window with a bake afresh
+and has its own long run. `main` = d606f5e4; it goes to 56280731 when 112c1e17's long run ends green. No hold now:
+interface patches land on the tip; a hold comes back when the second window is called.**
+
+- **THE WINDOW, read back by the lead.** The integrator's 31 commits at 20:17:32 on the owner's word in its session
+  ("Push the window"): the seven-commit pair, N1's four (266e96c8, a3b3e9d7, a10cda87, 7888cc8c), S1's eleven with
+  IE-C's four and `iex-scope-events` interleaved, `h2-spark-key` (b49425c1), P's two validation commits (977cafdb,
+  7ed93fd9; `p-free-rev-measure` at 9a0588a9, VER-S GO), and one generated line of `docs/manual/parameters.md`
+  (56f5bc32: M3's check of the manual's copy caught it; the integrator's own commit by the lead's ruling). No `[soak]`.
+  Its tier before the push 932 of 934: the bakes' key, and that manual line. P's bake ba279ff6 at 20:23:09 WITH
+  `[soak]`, CARRIED OVER from the rehearsal under four checks, each passed: `sim` equal (67b78c96); `content`
+  differing from the rehearsal's only under `content/validation/`; `host` (9358a6a5) and `tools` equal; and on the
+  final trees the gate 31 warm and cold, 32 proofs with an empty cache, the tier 926 of 927 (the manual line again).
+  `content/builds` 5966f875. THE LEAD ON THE BAKED TIP: both trees with no warning, lint 0 (670), `host.sim.bakes`
+  passing (81 s), the garage, `docs.parameters`, 17 window tests, WHOLE TIER 940 of 940. CI: the unbaked tip's Linux
+  939 of 940, red on the key alone, the five cases at `EngineTest.cpp:1399` (the steward and C). The pending long run
+  is on ba279ff6. The validation page on the baked tip: 878 targets, 106 missed (`docs/manual/validation.md`).
+- **WHAT THE PAIR CHANGES IN THE SOUND (VER, `docs/handoffs/ver-item17-sound.md`, filed by the lead from VER's
+  message; the owner was told before the push):** at the limiter on the supercharged V8, the economy four and the 3.5
+  V6 the passes' unconverged spikes are gone (55 over 0.6 against none; crest 5.98 against 4.86; 3.1 dB less at 1.5 to
+  4 kHz); loudness and the mass per event unchanged. The twin-turbo pickup's +44.5 % is a coin of the start's phase.
+- **THE CLICK (found by IE-3 at 20:30 on the window's tip; N1, VER and IE-3 each traced it, independently, to the
+  same commit, instant and lines).** One write of a larger bore into a running engine: twin-cam-roadster-18, 0.083
+  to 0.0925 at idle: the output jumps to 0.62 of full scale for 3 samples at 5.5043 s, against an idle of 0.035; none
+  on the old simulator. Not the roadster's alone (`first.json` 0.49, v10-52 0.62, big-bore-70 0.62); a person meets it
+  in ENGINE's row today (the Bore number dragged 83 to 91.6 mm in 0.3 s: 0.614; to 86.4 mm: none); slow drags tick
+  softer at half seconds; the stroke 0.115; a smaller bore and the rod never. CAUSE: 266e96c8's `sizesInPlace`
+  (`sim/engine.fm`, called when the shape has rested 0.15 s or 0.5 s after it first moved) sets `lay.pipeD` and
+  `lay.tailD` to the target's size in ONE sample (x1.24 swept gives +10 % diameter, +21 % area); the builder's chain
+  re-sets its ducts' areas with the waves in flight; mostly the tailpipe's line (VER: both lines out 0.031; the tail's
+  alone 0.066). No cure from the host. THE MEND: `n1-pipes-glide.patch` (ca84c5c3; `sim/engine.fm` and
+  `tests/sim/core/GeometryInPlaceTest.cpp`): the diameters glide to their targets at the dials' rate and land exactly;
+  IE-3's script 0.037, the slow drags 0.037 and 0.036; a listener in every geometry case that writes; the click case
+  on four builds and two nightly. NOT READY until its whole tier, the census, VER's GO and the integrator's read; P's
+  rehearsal of the bake afresh started at 21:00 (values expected identical to ba279ff6's with only the keys moved).
+  The good half: rod, bore and stroke dragged at idle no longer stall or swing the engine (828 to 862 rpm).
+- **HOW IT PASSED REVIEW, AND THE RULE FROM IT.** VER's drives on N1's four listened to engine speed, state, field
+  diffs after landing and the energy books, never the output's samples; its roadster drives were a rod and a mass,
+  which step no pipe. RULE: EVERY PATCH THAT WRITES A SIZE INTO A RUNNING ENGINE IS JUDGED WITH THE OUTPUT'S SAMPLES
+  (the largest sample and the largest sample-to-sample step after the write against the same engine left alone), by
+  its author's case and by its reviewer's own listener; every editing stage that writes a size has a scripted case
+  that listens (IE-3's `ui.build.enginenightly.listen` is the first; `tests/ui/build/EngineListenTests.cpp` granted).
+  Open beside it, N1's: the layout stream's remakes read 0.109 after against 0.032 before on both trees: to be
+  measured on the old simulator.
+- **LANDED SINCE 19:32, each read back:** M3's twelve at 19:37 (14ec9fcd … 51dd1bb6, `[soak]` in c6085367): at that
+  tip all ten trees identical to the stack whose whole tier the lead ran: 903 of 903; CI: Linux 903, Windows 893;
+  the split entries all under 90 s on both; every scripted run now runs all its lines.
+- **THE LEAD'S OWN SLIP:** restarting 56280731's cancelled macOS job at 19:44:36 replaced the PENDING macOS job of
+  M3's newer tip. RULE: a restart enters its group as the newest pending job and replaces the pending job of a newer
+  tip: restart only when nothing worth keeping is pending there. The restart itself was cancelled unacquired too.
+- **HOW 56280731 GOES TO `main` (an exception ruled openly; the steward checked it and found no gap):** its own Linux
+  874 and Windows 864 green; NO macOS job of its own (three capacity cancels); macOS green on c26b7a3d (870: 56280731
+  without IE-X's five files) and on a6a9e227 (873: 56280731 plus H2's six files under `assistant/` and
+  `tests/assistant`): every source file of 56280731 has compiled on macOS and every test in its tree passed there on
+  one tip or the other; the lead's whole tier on its exact trees 874 of 874; 112c1e17's long run under it.
+- **RELEASED AT 21:01:55, six pushes, `ui/` and `tests/` only, no `[soak]`:** IE-3 (`ie3-engine-overprints`,
+  `ie3-text-split`), IE-C (eleven: `iec-window-cases`, `iec-valves-overprints`, `iec-overprints-cases`, IE-H's three,
+  `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `-2`), IE-X (`iex-cylinder-count`,
+  `iex-air-two-strokes`, `iex-engine-named`), IE-1 (five: `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2`,
+  `ie1-over-cases`, `ie1-tune-lamp-2`), H2 (`h2-assistant-waits-2`), C (`c-host-waits`). The lead's build: 22 of them
+  before the window: 584 of 584, WHOLE TIER 927 of 927, ten breaks each caught by a test of its own page (ENGINE's
+  rows never parted; VALVES' word not moved down; AIR's name's place never refused; TURBINES never under its housing;
+  CAR's titles never shortened; TUNE's lamp always "fitting"; LISTEN's ring with no second place; the head's size
+  never marked; SCOPE one chamber too many; AIR's name without the engine's litres); all 23 on the baked tip: 588 of
+  588 entries; window tests and the tier running.
+- **STILL IN REVIEW OR WAITING:** `ie1-listen-bike` (VER-E NO-GO as filed: a source's label lost); `ie1-text-over`
+  (353cfcd4; not before every row is mended); `iex-overprints` (5d15ed24), `iex-air-small` (5ed88890), `-small-2`
+  (1b79cf0f) with a group of their own in `tests/ui/CMakeLists.txt` (`ui.build` would pass 90 s on CI with them),
+  `iex-air-mismatch` (b168e84b), `iex-air-vanes` (d3dabf39); `iec-valves-cases`, `iec-valves-softest` (093e2db3),
+  `-softest-2` (ef820e56); IE-3's rest of 19 (VER-G GO on all); `m3-window-inert` (8957ee58), `m3-script-says`
+  (243fc09c); `h2-empty-gesture`, `c-gesture-scope` and the host window's list (now also a revision counter in
+  `Build` and a band and a percentile on the validator's audio targets, from `docs/handoffs/p-level-guards-next.md`).
+- **THE DIESELS (next window, not this one):** N2's `docs/research/diesel-idle.md` and `n2-idle-surge.md`: the idle
+  oscillation is the model's own (B about 0.35 on the pickup and 0.22 on the 2.0 CR from the model's own sizes, well
+  under Greitzer's critical value, where a real stage shows rotating stall and a 1-D model cannot); the diesels'
+  tailpipes lose 19 to 30 dB at idle to variable vanes shut to their floor, where a measured rig shows 11 to 13 dB;
+  no measured diesel-against-petrol idle level could be opened; the low-speed mend waits for a sourced idle level.
+
 **22 Dec, 19:32 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS CALLED (19:30:14). A HOLD: after M3's twelve
 commits, NOBODY BUT THE INTEGRATOR AND THE BAKE'S SESSION PUSHES CODE until the bake is in and its three jobs have left
 "pending". `main` = d606f5e4; the checkpoint waiting to move it is 56280731 (Linux 874 and Windows 864 green on CI; the

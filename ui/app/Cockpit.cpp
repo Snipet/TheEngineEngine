@@ -2,6 +2,7 @@
 #include "app/Cockpit.h"
 
 #include "app/PeakWords.h"
+#include "views/engine/EngineOf.h"
 
 #include <funkgui/core/Ease.h>
 
@@ -111,15 +112,21 @@ namespace tee::ui
             else
                 c.disc(cx, cy, 5.0f, look::kClear, 1.25f, p.dim);
         }
+        // LIMITER, or SHIFT, beside them; where the scale's unit leaves no room (a truck's bar in a small window), under the
+        // digits in RPM's place: the scale still says rpm.
         const float wordX = bar.right() - 8.0f - 4.0f * 16.0f - 14.0f;
-        if (limiting_)
-            c.text("LIMITER", wordX, b.y, look::kCaps, p.warning, funkgui::Align::right);
-        else if (lit == 5)
-            c.text("SHIFT", wordX, b.y, look::kCaps, p.hotter, funkgui::Align::right);
+        const char* const word = limiting_ ? "LIMITER" : lit == 5 ? "SHIFT" : nullptr;
+        const bool beside = word != nullptr
+                         && wordX - c.textWidth(word, look::kCaps) >= bar.x + c.textWidth(sc.unit, look::kCaps) + 8.0f;
+        if (beside)
+            c.text(word, wordX, b.y, look::kCaps, limiting_ ? p.warning : p.hotter, funkgui::Align::right);
         // The digits.
         const std::string digits = look::num(target_, "%.0f");
         c.text(digits.c_str(), b.right(), b.y + 6.0f, look::kNumberL, std::isfinite(target_) ? p.value : p.dim, funkgui::Align::right);
-        c.text("RPM", b.right(), b.y + 34.0f, look::kUnit, p.label, funkgui::Align::right);
+        if (word != nullptr && !beside)
+            c.text(word, b.right(), b.y + 34.0f, look::kCaps, limiting_ ? p.warning : p.hotter, funkgui::Align::right);
+        else
+            c.text("RPM", b.right(), b.y + 34.0f, look::kUnit, p.label, funkgui::Align::right);
     }
 
     void RpmBar::accessibility(std::vector<funkgui::A11yItem>& out) const
@@ -182,7 +189,8 @@ namespace tee::ui
             return s;
         s.armed = std::clamp(static_cast<int>(std::lround(field("ecu.brakeSwitch", 0.0))), 0, 3);
         const double braking = ctx.live.get("ecu.brakeCylinders");
-        const double cylinders = std::max(1.0, field("engine.cylinders", 6.0));
+        // (the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
+        const double cylinders = std::max(1, engine::engineOf(ctx.doc).chambers);
         if (std::isfinite(braking) && braking > 0.5)
             s.stage = std::clamp(static_cast<int>(std::lround(3.0 * braking / cylinders)), 1, 3);
         const double flap = ctx.live.get("exhaust.flap"), back = ctx.live.get("ecu.backPressure");

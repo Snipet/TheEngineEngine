@@ -137,11 +137,11 @@ namespace
         const Custom twoRotors{ "two rotors", 12, 2, 2, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
         const Custom oneRotor{ "one rotor", 12, 1, 1, { 0 }, { 0 }, { 0 }, { 0 } };
         const Case cases[] = {
-            { kI4600, "Inline 4" },       { kTwin180, "2 cylinders" },   { kVtwin, "V-twin 45" },         { vtwinOther, "V-twin 45" },
-            { vtwin60, "2 cylinders" },   { crossOn, "V8 crossplane" },  { crossLate, "V8 crossplane" },  { cross, "8 cylinders" },
-            { flat, "8 cylinders" },      { flatOn, "V8 flat-plane" },   { crossFour, "Crossplane I4" },  { nearly, "4 cylinders" },
-            { v6, "6 cylinders" },        { twoRotors, "Rotary" },       { kRotary3, "3 rotors" },        { oneRotor, "1 rotor" },
-            { kTriple, "Inline 3" },      { kSix, "Inline 6" },          { kVr6, "6 cylinders" },         { kV16, "16 cylinders" },
+            { kI4600, "Inline 4" },       { kTwin180, "Parallel twin" },   { kVtwin, "V-twin 45" },         { vtwinOther, "V-twin 45" },
+            { vtwin60, "V-twin" },   { crossOn, "V8 crossplane" },  { crossLate, "V8 crossplane" },  { cross, "V8 crossplane" },
+            { flat, "V8 flat-plane" },      { flatOn, "V8 flat-plane" },   { crossFour, "Crossplane I4" },  { nearly, "Inline 4" },
+            { v6, "V6" },        { twoRotors, "Rotary" },       { kRotary3, "3 rotors" },        { oneRotor, "1 rotor" },
+            { kTriple, "Inline 3" },      { kSix, "Inline 6" },          { kVr6, "VR6" },         { kV16, "V16" },
         };
         for (const auto& c : cases)
         {
@@ -194,14 +194,14 @@ namespace
             int sides;
             const char* says;
         } cases[] = {
-            { kV16, "0000000011111111", 2, "16 cylinders, 16 into 2" },
+            { kV16, "0000000011111111", 2, "V16, 16 into 2" },
             { kRotary3, "000", 1, "3 rotors, 3 into 1" },
             { kTriple, "000", 1, "Inline 3, 3 into 1" },
-            { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
+            { kVr6, "010101", 1, "VR6, 6 into 2" },
             { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
             { kFour, "0000", 1, "Inline 4, 4 into 1" },
             { kCruiser, "01", 2, "V-twin 45, 2 into 2" },
-            { kW12, "010101010101", 2, "12 cylinders, 12 into 2" },
+            { kW12, "010101010101", 2, "W12, 12 into 2" },
         };
         for (const auto& c : cases)
         {

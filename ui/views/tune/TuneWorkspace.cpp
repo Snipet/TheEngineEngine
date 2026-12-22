@@ -14,6 +14,7 @@
 #include "kit/widgets/Tables.h"
 #include "views/dyno/Chart.h"
 #include "views/engine/EngineModel.h"
+#include "views/engine/EngineOf.h"
 #include "views/tune/Fuel.h"
 #include "views/tune/Tune.h"
 #include "views/tune/TuneRows.h"
@@ -471,8 +472,9 @@ namespace tee::ui
                 const double knocks = !std::isfinite(count) ? count : !std::isfinite(lastCount_) || count < lastCount_ ? 0.0 : count - lastCount_;
                 lastCount_ = count;
                 // Each cylinder's retard, now.
-                const int fc = ctx_.doc.find("engine.cylinders");
-                cylinders_ = std::clamp(fc >= 0 ? static_cast<int>(std::lround(ctx_.doc.get(fc))) : 8, 1, 16);
+                // (of the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
+                const int n = engine::engineOf(ctx_.doc).chambers;
+                cylinders_ = n > 0 ? std::min(n, 16) : 8;
                 for (int k = 0; k < 16; ++k)
                     byCylinder_[static_cast<std::size_t>(k)] = l.get(std::string(kTel.knockByCylinder) + "[" + std::to_string(k) + "]");
                 history_.push_back({ l.get(kTel.lambdaMeasured), l.get(kTel.lambdaAsked), knocks, l.get(kTel.retard),
@@ -543,7 +545,6 @@ namespace tee::ui
             next_->setPlace({ mapBox_.right() - look::kPad - 56.0f, mapBox_.y + 4.0f, 56.0f, 20.0f }, narrow_);
             fill_->setTitle(narrow_ ? "Fill" : "Fill between corners");
             const float lampW = std::clamp(traces_.w * 0.2f, 130.0f, 190.0f);
-            lampWords_ = lampW >= 170.0f;
             lanes_ = { traces_.x + look::kPad + 100.0f, traces_.y + 30.0f, traces_.w - 2.0f * look::kPad - 100.0f - lampW - 80.0f,
                        traces_.h - 30.0f - 26.0f };
             lamps_ = { traces_.right() - look::kPad - lampW, traces_.y + 30.0f, lampW, traces_.h - 30.0f - 30.0f };
@@ -1666,16 +1667,16 @@ namespace tee::ui
                 const char* word;
                 bool on;
                 Col ink;
-                std::string active, rest;
+                std::string active, shorter;   // what it is doing while alight, and where that has no room; else "on" (190 px at most)
             };
             const bool cut = known && (flags & kFlagFuelCut) != 0, spark = known && (flags & kFlagSparkCut) != 0;
+            const std::string limiting = spark ? "spark cut" : cut ? "fuel cut" : "holding";
             const L lamps[] = {
                 { "LIMITER", known && (flags & kFlagLimiter) != 0, p.warning,
-                  std::string(spark ? "spark cut" : cut ? "fuel cut" : "holding") +
-                      (std::isfinite(limiter) && limiter > 0.0 ? " at " + ctx_.units.format(Quantity::rotation, limiter, 0) : ""),
-                  "" },
-                { "LAUNCH", known && (flags & kFlagLaunch) != 0, p.selected, "holding the launch speed", "" },
-                { "OVERRUN CUT", known && (flags & kFlagOverrun) != 0, p.hot, "fuel off, lift", "" },
+                  limiting + (std::isfinite(limiter) && limiter > 0.0 ? " " + ctx_.units.number(Quantity::rotation, limiter, 0) : ""),
+                  limiting },
+                { "LAUNCH", known && (flags & kFlagLaunch) != 0, p.selected, "holding the speed", "holding" },
+                { "OVERRUN CUT", known && (flags & kFlagOverrun) != 0, p.hot, "fuel off", "" },
                 { "TRACTION", known && (flags & kFlagTraction) != 0, p.warning, "pulling power", "" },
                 { "KNOCK", known && (flags & kFlagKnock) != 0, p.warning, "retarding", "" },
             };
@@ -1687,8 +1688,11 @@ namespace tee::ui
                 const bool sel = ctx_.selection.is(hits[i].path);
                 if (sel)
                     look::selectRing(c, p, { r.x + 2.0f, r.y + 3.0f, r.w - 4.0f, r.h - 6.0f }, 4.0f);
-                look::lamp(c, p, r.x + 6.0f, r.centreY(), l.word, l.on, l.ink);
-                const std::string w = !known ? "-" : l.on ? (lampWords_ ? l.active : std::string("on")) : "off";
+                const float name = r.x + 6.0f + look::lamp(c, p, r.x + 6.0f, r.centreY(), l.word, l.on, l.ink);
+                const auto fits = [&](const std::string& t) {
+                    return !t.empty() && r.right() - 6.0f - c.textWidth(t.c_str(), look::kUnit) >= name + 8.0f;
+                };
+                const std::string w = !known ? "-" : !l.on ? "off" : fits(l.active) ? l.active : fits(l.shorter) ? l.shorter : "on";
                 c.text(w.c_str(), r.right() - 6.0f, r.centreY() - 5.0f, look::kUnit, l.on ? p.value : p.dim, funkgui::Align::right);
             }
         }
@@ -1717,7 +1721,7 @@ namespace tee::ui
         Map16 knockFrom_{};
         bool knockFromBaked_ = false;
         Rect fuel_{}, stage_{};
-        bool narrow_ = false, lampWords_ = true;
+        bool narrow_ = false;
         std::deque<Sample> history_;
         std::deque<Pt> trailPts_;
         std::uint64_t historyRevision_ = 0;
