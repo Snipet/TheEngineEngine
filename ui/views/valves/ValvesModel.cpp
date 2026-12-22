@@ -204,8 +204,10 @@ namespace tee::ui::valves
         else if (nv == 4) { b.nIn = b.nEx = 2; fi = 0.39; fe = 0.33; }
         else if (nv == 5) { b.nIn = 3; b.nEx = 2; fi = 0.32; fe = 0.33; }
         const double di = fieldValue(doc, VF::dIn), de = fieldValue(doc, VF::dEx);
-        b.dIn = std::isfinite(di) && di > 0.0 ? di : fi * bore;
-        b.dEx = std::isfinite(de) && de > 0.0 ? de : fe * bore;
+        // a stated valve wider than the bore is used at the bore, as the simulator uses it (area.fm, Head::setup)
+        const auto held = [&](double d) { return std::isfinite(bore) ? std::min(d, bore) : d; };
+        b.dIn = std::isfinite(di) && di > 0.0 ? held(di) : fi * bore;
+        b.dEx = std::isfinite(de) && de > 0.0 ? held(de) : fe * bore;
         if (!std::isfinite(b.dIn) || !std::isfinite(b.dEx))
             return b;
         const double qi = fieldValue(doc, VF::portIn), qe = fieldValue(doc, VF::portEx);
