@@ -40,7 +40,9 @@ the order intakes, then exhausts. The gap between neighbours and to the wall is 
 | 4 | Two pairs facing: a pent roof |
 | 5 | Three intakes round the wall, two exhausts |
 
-- **Too big to fit:** the valves stay against the wall, and the overlap is shared among the neighbours. They are never drawn past the bore.
+- **Too big to fit:** the valves take the places of the largest pair of the same ratio that fits, then stand against the wall at their full size,
+  so they overlap. They are never drawn past the bore. (Changed at 11:13 UTC. My first way shared the overlap among the neighbours; there a
+  paired valve wider than about half the bore could move its rim backwards as it grew.)
 - **The plug is not drawn.** The simulator has none. The ring leaves the middle open with four or five valves, but a plug
   there would be a size nobody stated.
 
@@ -89,8 +91,8 @@ fit at every count, with a gap of 0.034 to 0.047 of the bore. So nothing shipped
 ### For the handle, later
 
 - The valve's centre moves as it grows: 0.67 mm for each mm of diameter on the 2.0 turbo four's four valves, 0.17 mm on the 7.0 V8's two
-  (measured in the script). The rim is therefore not worth a fixed 2 mm a mm. The handle should use `HandleDef::read`, with the distance from the
-  centre where it was taken.
+  (measured in the script). The rim is therefore not worth a fixed amount a pixel. The handle uses `HandleDef::read` with
+  `diameterAt`, below.
 - The other valves shift a little as one grows. That is the rule keeping the gaps equal; it will be seen.
 - Dragged to 0, a diameter would jump to the simulator's own size. The handle needs a lowest stop above 0.
 
@@ -106,7 +108,12 @@ void drawHead(Canvas& c, Rect at, const HeadSizes& s, const Units& u, const Pale
 - `drawHead` uses `placesOf`, so the grip and the drawing cannot disagree. The scale comes from the bore alone, so dragging a valve keeps it.
 - The handles are IE-C's. This drawing has no grip, no number at the grip and no focus mark.
 - It is designed for 300 x 180 px at the least: about 170 px of circle, the words beside it.
-- **Open between us:** whether the rim follows the hand closely (by the distance from the centre) or exactly (solved for). IE-C's choice when it gets there.
+- **The rim follows the hand exactly** (IE-C's choice, 11:12): `double diameterAt(const HeadSizes& taken, Rect at, bool intake, Point grip)` solves for the
+  diameter whose rim is at the grip, the other valve's size held, kept in the field's range and never NaN. Its test: `placesOf`'s rim at a diameter, put back
+  through it, gives that diameter, for two to five valves.
+- **The rim that carries the grip** is the side facing the other kind: right for the intake, left for the exhaust. The drag is read across only.
+  Measured in the script (each count, both valves, 10 to 100 % of the bore against 18 sizes of the other): the rim always moves the way the valve grows,
+  0.32 to 1.76 mm a mm. The paired valves' rims also drift up or down by at most 0.50 mm a mm.
 - Where it goes on the stage is IE-C's plan, which it has not yet shown the lead. It would be a patch of its own after the cam lobes.
 
 ### Found on the way (read, not run; IE-C's file)
