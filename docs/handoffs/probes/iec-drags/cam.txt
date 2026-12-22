@@ -1,0 +1,104 @@
+0.200 key return down
+0.500 key return up
+4.000 pointer down 646.5 259.0
+4.017 pointer move 646.28 259.29
+4.033 pointer move 646.06 259.58
+4.050 pointer move 645.83 259.87
+4.067 pointer move 645.61 260.16
+4.083 pointer move 645.39 260.44
+4.100 pointer move 645.17 260.73
+4.117 pointer move 644.94 261.02
+4.133 pointer move 644.72 261.31
+4.150 pointer move 644.50 261.60
+4.167 pointer move 644.28 261.89
+4.183 pointer move 644.06 262.18
+4.200 pointer move 643.83 262.47
+4.217 pointer move 643.61 262.76
+4.233 pointer move 643.39 263.04
+4.250 pointer move 643.17 263.33
+4.267 pointer move 642.94 263.62
+4.283 pointer move 642.72 263.91
+4.300 pointer move 642.50 264.20
+4.317 pointer move 642.28 264.49
+4.333 pointer move 642.06 264.78
+4.350 pointer move 641.83 265.07
+4.367 pointer move 641.61 265.36
+4.383 pointer move 641.39 265.64
+4.400 pointer move 641.17 265.93
+4.417 pointer move 640.94 266.22
+4.433 pointer move 640.72 266.51
+4.450 pointer move 640.50 266.80
+4.467 pointer move 640.28 267.09
+4.483 pointer move 640.06 267.38
+4.500 pointer move 639.83 267.67
+4.517 pointer move 639.61 267.96
+4.533 pointer move 639.39 268.24
+4.550 pointer move 639.17 268.53
+4.567 pointer move 638.94 268.82
+4.583 pointer move 638.72 269.11
+4.600 pointer move 638.50 269.40
+4.617 pointer move 638.28 269.69
+4.633 pointer move 638.06 269.98
+4.650 pointer move 637.83 270.27
+4.667 pointer move 637.61 270.56
+4.683 pointer move 637.39 270.84
+4.700 pointer move 637.17 271.13
+4.717 pointer move 636.94 271.42
+4.733 pointer move 636.72 271.71
+4.750 pointer move 636.50 272.00
+4.750 expect sent valve.inCentre < 124
+4.750 expect sent valve.inCentre > 114
+4.767 pointer move 636.28 272.29
+4.783 pointer move 636.06 272.58
+4.800 pointer move 635.83 272.87
+4.817 pointer move 635.61 273.16
+4.833 pointer move 635.39 273.44
+4.850 pointer move 635.17 273.73
+4.867 pointer move 634.94 274.02
+4.883 pointer move 634.72 274.31
+4.900 pointer move 634.50 274.60
+4.917 pointer move 634.28 274.89
+4.933 pointer move 634.06 275.18
+4.950 pointer move 633.83 275.47
+4.967 pointer move 633.61 275.76
+4.983 pointer move 633.39 276.04
+5.000 pointer move 633.17 276.33
+5.017 pointer move 632.94 276.62
+5.033 pointer move 632.72 276.91
+5.050 pointer move 632.50 277.20
+5.067 pointer move 632.28 277.49
+5.083 pointer move 632.06 277.78
+5.100 pointer move 631.83 278.07
+5.117 pointer move 631.61 278.36
+5.133 pointer move 631.39 278.64
+5.150 pointer move 631.17 278.93
+5.167 pointer move 630.94 279.22
+5.183 pointer move 630.72 279.51
+5.200 pointer move 630.50 279.80
+5.217 pointer move 630.28 280.09
+5.233 pointer move 630.06 280.38
+5.250 pointer move 629.83 280.67
+5.267 pointer move 629.61 280.96
+5.283 pointer move 629.39 281.24
+5.300 pointer move 629.17 281.53
+5.317 pointer move 628.94 281.82
+5.333 pointer move 628.72 282.11
+5.350 pointer move 628.50 282.40
+5.367 pointer move 628.28 282.69
+5.383 pointer move 628.06 282.98
+5.400 pointer move 627.83 283.27
+5.417 pointer move 627.61 283.56
+5.433 pointer move 627.39 283.84
+5.450 pointer move 627.17 284.13
+5.467 pointer move 626.94 284.42
+5.483 pointer move 626.72 284.71
+5.500 pointer move 626.50 285.00
+5.550 pointer up 626.5 285.0
+5.700 expect sent valve.inCentre == 109
+5.700 expect sent valve.inLift < 0.01003
+5.700 expect sent valve.inLift > 0.00997
+5.700 expect sent valve.inDurSeat == 246
+5.700 expect sent valve.inCentreB == 110
+5.700 expect rpm > 400
+9.000 expect rpm > 500
+9.100 end
