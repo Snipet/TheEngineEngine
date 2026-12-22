@@ -1,4 +1,4 @@
-From 0404761155d0ee59522bf213b5a86a0430b5dbac Mon Sep 17 00:00:00 2001
+From 9b214284784aebaaf49154cf4f3683a2838ba244 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 10:59:15 +0000
 Subject: [PATCH] tests/ui/views: what a hand on VALVES' cam handles does,
@@ -19,16 +19,16 @@ because the shared handle lands on round steps and today's writes the pixel.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/views/ValvesHandleTests.cpp | 263 +++++++++++++++++++++++++++
- 1 file changed, 263 insertions(+)
+ tests/ui/views/ValvesHandleTests.cpp | 269 +++++++++++++++++++++++++++
+ 1 file changed, 269 insertions(+)
  create mode 100644 tests/ui/views/ValvesHandleTests.cpp
 
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
 new file mode 100644
-index 0000000..c160621
+index 0000000..2c30786
 --- /dev/null
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,269 @@
 +// tests/ui/views/ValvesHandleTests.cpp: what a hand on VALVES' cam editor does (package IE-C; docs/plan/
 +// interactive-editing.md sections 3 and 4). Written against the handles VALVES draws itself, before the shared handle
 +// (ui/kit/handles/) is put under them: every case runs on each stage of stages(), so the same lines hold both.
@@ -121,13 +121,13 @@ index 0000000..c160621
 +    };
 +
 +    // Each handle, dragged along both axes in five moves: the change wanted of each field that may move.
-+    void dragEach(const Stage& stage, Kind kind)
++    void dragEach(const Stage& stage, Kind kind, float dx, float dy)
 +    {
 +        for (int h = inPeak; h <= exClose; ++h)
 +        {
 +            Rig rig(stage.make, kind);
 +            const std::string where = std::string(stage.name) + (kind == Kind::stageA ? ", stage A" : kind == Kind::stageB ? ", stage B" : ", free")
-+                                    + ", handle " + std::to_string(h);
++                                    + ", handle " + std::to_string(h) + (dy > 0.0f ? ", down" : ", up");
 +            const bool intake = h < exPeak, freeValve = kind == Kind::freeValves;
 +            const std::string cam = intake ? "valve.in" : "valve.ex", b = kind == Kind::stageB ? "B" : "";
 +            const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
@@ -138,7 +138,6 @@ index 0000000..c160621
 +            const double perPx = dur / static_cast<double>(close.x - open.x);
 +            const double liftPerPx = rig.get(cam + "Lift" + b) / static_cast<double>(open.y - peak.y);
 +
-+            const float dx = 15.0f, dy = -30.0f;
 +            const double turn = dx * perPx, up = -dy * liftPerPx;
 +            std::map<std::string, std::pair<double, double>> want;   // the field's path: by how much, within how much
 +            const int k = h % 3;
@@ -196,7 +195,10 @@ index 0000000..c160621
 +    {
 +        for (const Stage& s : stages())
 +            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
-+                dragEach(s, k);
++            {
++                dragEach(s, k, 15.0f, -30.0f);
++                dragEach(s, k, -15.0f, 30.0f);   // and the other way: earlier, and less lift
++            }
 +        return 0;
 +    }
 +
@@ -231,10 +233,14 @@ index 0000000..c160621
 +                rig.host->release();
 +                return rig.doc.steps() != rig.steps0;
 +            };
-+            CHECK_MSG(moved(0.0f, -9.0f, inPeak), s.name);
-+            CHECK_MSG(!moved(0.0f, -14.0f, inPeak), s.name);
-+            CHECK_MSG(moved(0.0f, -9.0f, inClose), s.name);
-+            CHECK_MSG(!moved(0.0f, -14.0f, inClose), s.name);
++            // 11 px, above it and to either side: taken just inside that, not just outside
++            for (const int h : { inPeak, inClose })
++                for (const auto [x, y] : { std::pair{ 0.0f, -1.0f }, { 1.0f, 0.0f }, { -1.0f, 0.0f } })
++                {
++                    const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", towards " + std::to_string(x) + " " + std::to_string(y);
++                    CHECK_MSG(moved(10.0f * x, 10.0f * y, h), where);
++                    CHECK_MSG(!moved(12.0f * x, 12.0f * y, h), where);
++                }
 +            // the exhaust's closing brought to 8 px after the intake's opening: a press between them is the nearer's
 +            for (const bool nearIntake : { true, false })
 +            {
@@ -271,7 +277,7 @@ index 0000000..c160621
 +            frame.show(frame.find("valves"));
 +            host.tick(10);
 +            const auto drivers = [&](const char* when) {
-+                for (const funkgui::Key k : { funkgui::Key::up, funkgui::Key::down })
++                for (const funkgui::Key k : { funkgui::Key::up, funkgui::Key::down, funkgui::Key::left, funkgui::Key::right })
 +                {
 +                    funkgui::KeyEvent e;
 +                    e.key = k;

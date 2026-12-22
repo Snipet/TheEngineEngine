@@ -1,16 +1,29 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Three patches filed, no code pushed.
-State at 11:46 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Four patches filed, no code pushed.
+State at 12:10 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
-| Patch | What | State |
+Apply in this order with `git am`; each also stands on its own base. The reviewer is VER-F.
+
+| Patch | Base | sha256 |
 |---|---|---|
-| `iex-silencer-by-hand.patch` | Today's stage: a two-stroke's silencer can be fitted by hand | **Whole default tier: 761 of 761**, its own test among them. No golden moved |
-| `iex-custom-engine.patch` (base `055176c`) | Today's stage: a custom engine's own exhaust is drawn (fault 1) | Its two tests pass, no `exhaust` golden moved. Whole tier running: no count yet |
-| `iex-pilot-to-scale.patch` (on top of `iex-custom-engine`) | The stage to scale, behind `--pilot exhaust` | Its six tests pass, no `exhaust` golden moved, ten new ones. Its whole tier follows |
+| `iex-silencer-by-hand.patch` | `7cd7f10` | `7222d3f65430aae348b46f2b09791ec294b1591808fede9f0a2f0f7b698944c8` |
+| `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
+| `iex-crossover-turbo.patch` | `iex-custom-engine` on `055176c` | `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1` |
+| `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
+
+| Patch | What a person sees | Whole default tier | Nightly |
+|---|---|---|---|
+| silencer | A two-stroke's silencer can be fitted by hand | **761 of 761**, its one test among them | **8 of 8** |
+| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
+| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | running | after its tier |
+| pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
+
+No existing golden moved in the silencer's, the custom engine's or the pilot's; the crossover's `exhaust` goldens stand, its whole tier is to say the rest. The pilot applies over the crossover's patch too; all four are built and run as one stack next. The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
+`ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
 
 All build with no warning; lint ok.
 
@@ -104,8 +117,19 @@ anew for a bank of cylinders with twin turbos; a refused geometry left to the di
 - **Checked on all 300 four-stroke builds:** the interface's own code joins every primary to the collector the running simulator joins it to, and has as many sides.
 - **Tests:** `ui.exhaust.custom`, `ui.exhaust.custom.stage` (the V16's sixteen primaries pressed at both stages). Broken once each, in `ExhaustModel.cpp`, failing in `ExhaustCustomTests.cpp`:
   the call at 369 (:115, :117, :165), the refusal at 99 (:134), the kept split at 108 (:116), twins at 119 (:124) and 122 (:126), the topology at 125 (:116), the name at 211 (:117).
-- **Left as it is:** the stage takes `engine.cycle` without `engine.custom`, where the simulator needs both and no rotors.
-  One shipped build is drawn wrongly by it, a test fixture: `combo/findings/x025-two-stroke-rotary-silent`, a rotary the simulator runs as itself. A line of its own if wanted.
+
+## Two more faults in today's stage: the first mended, the second not
+
+1. **The crossover behind turbines.** Where a side's collectors end in turbine housings the simulator puts the crossover after the main pipes, whatever `crossAt` says (`slots.fm:543` and `:544`:
+   "a crossover there sits after the main pipes"). Today's stage draws it at the head.
+   - **24 of the 300 four-stroke builds** (measured: the running simulator has a pipe after the crossover, the field says Head), all with an H of about 2 mm: the flat-plane, hot-vee and pickup twin-turbo
+     engines, the twin-turbo straight six, `boost/twin-turbo-v8`, `combo/pack/turbo-v8-dual-all`, a fixture, their parts and every part in `parts/turbos`.
+   - **The cure** (`iex-crossover-turbo.patch`, on the lead's word): two lines in `resolveExhaust()` (`ExhaustModel.cpp:462`): after the main pipes where `boost.model` is the machine's and there are turbines.
+     The interface's own code then agrees with the running simulator on all 300 builds.
+   - **The test:** `ui.exhaust.crossover.turbo`, on `boost/twin-turbo-v8`'s fields; the same V8 unboosted keeps its crossover at the head, as it does under the older boost model. The rule taken out, the model not asked
+     and the turbines not asked each fail `ExhaustCustomTests.cpp:183`.
+2. **A rotary with `engine.cycle` at two-stroke** gets a two-stroke's pipe. The simulator runs a rotary as itself, and takes the cycle only from a custom engine (`twoStrokeRuns()` in `ui/views/engine/EngineModel.cpp` has the rule).
+   One shipped build, a test fixture: `combo/findings/x025-two-stroke-rotary-silent`.
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 
@@ -145,7 +169,7 @@ One class, two factories, as the cams' package has it. `ExhaustSizes` works out 
 - **Said in words at the foot:** bends and the car are not drawn; joints, turbines and converters have no length; a packed shell's size is not known; a three-pass is shown unfolded; an external wastegate's pipe is left out.
 - **Not to scale, by need:** an H longer than the lanes are apart is drawn at their distance (its number is right). A pipe under one px is drawn one px wide.
 - **Not in it:** the heads (a layout is chosen in ENGINE) and the glow and flame. A two-stroke's stage is today's.
-- **Found on the way:** behind turbines the simulator puts every crossover after the main pipes, whatever `crossAt` says (`slots.fm:543`). The pilot draws that; today's stage draws it at the head.
+- **Behind turbines** its crossover stands after the main pipes, as the simulator's does.
 
 **Checked against the simulator with the interface's own code:** 5,342 pipes on the 300 builds. All agree within 0.2 % but the collectors' pipes of the 12 builds with the older boost model,
 which the lead ruled are drawn unnarrowed. (Five builds agree only with the engine started.) The stub, the neck and its chamber, tips, a step, a bottle, a bypass and a log manifold are compared in a test,
@@ -164,7 +188,7 @@ over three systems made to have them. **Not checked:** the external wastegate's 
 **New goldens, `exhaust.scale.*`:** `na4-421` (a 4-2-1), `tt-v8-x` (turbines, an X, valves; small stage), `sc-v8-180` (crossed headers, an H), `single-stack` (no chain), `everything`, `stubs`, `merges` (every
 part between them), `v16` (the tightest stage), `dpi2`, `paper`.
 
-**Outside my paths, for whoever owns it:** the help of `--pilot` (`app/Options.cpp:364`) names GARAGE alone.
+**`--pilot exhaust` works unlisted:** the help's line (`app/Options.cpp:364`) names GARAGE. EXHAUST is added on top of IE-3's line when this pilot's turn comes (the lead's ruling).
 
 ## Not run, not known
 

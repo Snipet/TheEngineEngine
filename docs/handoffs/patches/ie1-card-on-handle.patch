@@ -1,0 +1,148 @@
+From 8f628320a3a8550d38c95238f4079dd1fe4450be Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:48:36 +0000
+Subject: [PATCH] ui/app: a press that a handle takes opens no card over the
+ drawing
+
+A press that selects a part opens a small card of the part's fields beside
+it. A press on a handle selects its part too, and at 1100 x 700 the card lay
+over the drawing being changed and over the handle's own words (found by the
+cams' package). The handle stands in for the card (docs/plan/
+interactive-editing.md, section 4; the lead's ruling, 22 Dec).
+
+The frame asks the shown workspace, before it passes a left press on, whether
+a handle is there (Workspace::onHandle). Then no card opens and an open one
+closes; the part is selected and the panel shows it as ever. A workspace that
+does not answer keeps its card, so no stage of today changes.
+
+Test: frame.card.handle.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/views/HandleKeysTests.cpp | 62 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                |  8 +++-
+ ui/app/Workspace.h                 |  5 +++
+ 3 files changed, 74 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
+index deb6e975..ff09c326 100644
+--- a/tests/ui/views/HandleKeysTests.cpp
++++ b/tests/ui/views/HandleKeysTests.cpp
+@@ -12,6 +12,9 @@
+ // focusChanged); the shared one is ui/kit/handles.
+ #include "ViewKit.h"
+ 
++#include "app/ViewWorkspace.h"
++#include "kit/inspect/PartCard.h"
++
+ namespace
+ {
+     using namespace tee::test::views;
+@@ -354,6 +357,65 @@ namespace
+         return 0;
+     }
+ 
++    // A part's stage with a handle, as a pilot gives one: a press anywhere on the part selects it, the handle's press too.
++    bool cardHandles = true;   // whether the stage answers onHandle
++    class PartWorkspace final : public tee::ui::Workspace
++    {
++    public:
++        explicit PartWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c)
++        {
++            handle = &make<StandInHandle>(c.doc, c.doc.find("engine.compression"));
++        }
++        const char* id() const override { return "engine"; }
++        const char* title() const override { return "ENGINE"; }
++        std::vector<std::string> sections() const override { return { "engine" }; }
++        bool onHandle(funkgui::Point p) const override { return cardHandles && handle->contains(p); }
++        void pointerDown(const funkgui::PointerEvent& e) override
++        {
++            ctx_.selection.hover("engine.compression");
++            ctx_.selection.select("engine.compression");
++            Workspace::pointerDown(e);
++        }
++
++    protected:
++        void layout(const funkgui::Rect& s) override { handle->place = { s.centreX() - 20.0f, s.centreY() - 20.0f, 40.0f, 40.0f }; }
++    };
++    std::unique_ptr<tee::ui::Workspace> makePart(tee::ui::WorkspaceContext& c) { return std::make_unique<PartWorkspace>(c); }
++
++    // A press a handle takes opens no card and closes one that is open; the part is selected all the same; a press on the
++    // part beside the handle opens the card as today, and so does the handle's on a stage that does not answer. The frame
++    // as `--pilot` makes it (slotsWithPilots). Fails under: AppFrame::pointerDown without its onHandle.
++    VIEW_TEST(testHandleCard, "frame.card.handle")
++    {
++        cardHandles = true;
++        tee::ui::DemoRig demo{ 4.6, false };
++        demo.engine.hold(true);
++        std::string why;
++        std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::slotsWithPilots({ "engine" }, why, { { "engine", &makePart } });
++        CHECK_MSG(why.empty(), why);
++        AppFrame f(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine, &demo.engine, std::move(slots), 1100, 700);
++        funkgui::HeadlessHost host(f, 0, 2.0f);
++        f.show(f.find("engine"));
++        host.tick(10);
++        const auto click = [&](float dx) {
++            host.click(handle->centre().x + dx, handle->centre().y);
++            host.tick(5);
++        };
++        click(0.0f);
++        CHECK_MSG(!f.partCard().isOpen(), "a press on the handle opened the card");
++        CHECK_MSG(f.selection().path() == "engine.compression", "the handle's press did not select its part");
++        CHECK(handle->typing);
++        click(60.0f);
++        CHECK_MSG(f.partCard().isOpen(), "a press on the part beside the handle opened no card");
++        click(0.0f);
++        CHECK_MSG(!f.partCard().isOpen(), "the open card stayed over the drawing at the handle's press");
++        cardHandles = false;
++        click(0.0f);
++        CHECK_MSG(f.partCard().isOpen(), "a stage that does not answer lost its card");
++        cardHandles = true;
++        return 0;
++    }
++
+     // Undo and redo while a control is held do nothing, whatever asks (the keys, the top bar's buttons, a controller):
+     // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
+     // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 34b9fc2f..b7b85a39 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -2221,10 +2221,16 @@ namespace tee::ui
+         const std::string before = selection_.path();
+         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
+                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
++        // Asked before the press goes on; a left press only: a handle takes no other.
++        const bool onHandle = onStage && !e.popup && e.button == funkgui::Button::left && !detachedShown()
++                              && current().onHandle(p);
+         pointerHeld_ = true;
+         keysLast_ = false;
+         Board::pointerDown(e);
+-        if (onStage)
++        // A press that a handle takes opens no card, and closes one: told as a press that chose no part.
++        if (onHandle)
++            card_->afterPress(before, {}, {}, p);
++        else if (onStage)
+             card_->afterPress(before, selection_.path(), selection_.hovered(), p);
+     }
+ 
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index ee97a457..bca9196a 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -530,6 +530,11 @@ namespace tee::ui
+         // when it moves (Panel::needsDraw). Items' own drawKey()s are mixed by the frame; this is for drawStage's.
+         virtual std::uint64_t drawKey() const { return 0; }
+ 
++        // Whether a press at `p` (window px) on its stage is taken by a handle (ui/kit/handles: a grip or a number), asked
++        // before a left press is passed on. The part is selected and the panel shows it as ever, but the frame opens no card
++        // of its fields over the drawing: the handle stands in for it. Default: no handles.
++        virtual bool onHandle(funkgui::Point /*p*/) const { return false; }
++
+         // The frame shows it (true) or another (false): a workspace that reads the Scope or a list of files starts and
+         // stops here.
+         virtual void shownChanged(bool /*shown*/) {}
+-- 
+2.43.0
+
