@@ -3093,6 +3093,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 09:55 UTC (the lead, by `date -u`). THE BAKE IS PUSHED WITH `[soak]`: tip 8ea7ca74 (09:53). `sim/`, `host/`,
+`tools/` AND THE BAKED TABLES ARE FROZEN AGAIN until this tip is judged: three platforms and the long run, then
+`main` moves. `main` = 1dbaddde.**
+
+- **The push, read back by the lead:** the baked commit 6ced75ef (parent 1e9cef33) and P's merge of the documents
+  above it, 8ea7ca74. 58 files changed outside documents, all under `content/`; `content` = **9dae35e7, the
+  rehearsal's baked tree exactly**; `sim` 9be9960e, `tests` 4e81d2dc, `ui` 423416ae, `scripts` 2184115e, `host`
+  af9a7561, `tools` b953fe4a, `app` 5ec979c5, `shell` 67b6f609: as the window's tip. One `[soak]` line among the
+  commits brought. P kept its rehearsal commit (25fc3e85) and put it on the tip: not baked again.
+- **P's words on it (09:30):** all 44 keys moved; values moved in two tables, both the high-rev straight six's
+  (`camIn` rows 5 and 8, -5 deg; `knockLimit` row 1 col 7 1.80 -> 2.23, row 4 col 8 2.83 -> 3.09, the load axis in
+  the fourth decimal). **A correction by P to its rehearsal report:** one more cell of the six's knock table moved,
+  by 0.0005 deg (row 1 col 8), which "every other cell is the same" had missed; the baked content is the
+  rehearsed one. P's whole tier on the baked tree before the push: its count is asked.
+- **Run 51027313604 on 8ea7ca74** (09:53:45): Linux fast and the long run (`linux-x64-soak`) started 09:53:52;
+  macOS queued; Windows waits for the earlier run's Windows job, in flight.
+- **Run 51021076245 on the unbaked 1e9cef33:** Linux 759 of 760, the one red `host.sim.bakes` at
+  `EngineTest.cpp:1290` (the key), the window step 17 of 17, lint ok (the steward's read): as expected, nothing
+  else. **macOS was never given a runner**: GitHub cancelled the job at 09:37:00 after 15 minutes ("The job was
+  not acquired by Runner of type hosted even after multiple attempts", with its notice on macOS arm64 capacity),
+  no step run. Not started again by the lead: that tip is not the one judged, and a restart would compete with the
+  baked tip's macOS job. If the baked tip's macOS job goes the same way, the standing rule applies (one cancelled
+  unacquired with no step run may be started again, and is recorded).
+- **The integrator's push line, for the record:** `97b31862..1e9cef33  HEAD -> claude/awesome-gates-ntdb58`
+  (09:21:46). X, K: their commits on the branch as filed (their reads).
+- **Session V's first findings** (the study on editing the engine on the stage; counted, read and measured are
+  V's labels): 445 fields a person can set (290 numbers, 12 integers, 70 choices, 34 switches, 31 arrays, 8 maps);
+  by workspace, from the running frame's pages: ENGINE 107, VALVES 75, AIR 60, EXHAUST 50, TUNE 79, CAR 74,
+  LISTEN 17, DRIVE 5. `docs/parameters.md` is stale (68 lines; V regenerates it, documents only). Editing on the
+  stage exists in four places already (VALVES' cam handles, the two-stroke's port marks, TUNE's map cells,
+  LISTEN's listener). **Two defects in today's application, measured by V on the window's tip with scripted
+  drags** (whether they are older than the window is asked): (1) dragging ROD LENGTH (and bore, stroke, piston
+  mass, flywheel inertia at 10 writes a second or more) stalls the engine and it does not come back
+  (`engine.fm:967` remakes the engine at every change with no rest; displacement waits 0.15 s): a simulator item;
+  (2) a drag of BORE or STROKE in the right-side editor stops following the hand after 3 px
+  (`AppFrame.cpp:2104` rebuilds the page under the drag): the frame's. 2 does not land before 1.
+
 **22 Dec, 09:28 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW IS PUSHED: all 25 in the integrator's one push, on
 the owner's word. Tip 1e9cef33. P's bake is next, on the lead's word, with `[soak]`. `sim/` IS OPEN ONLY TO THAT
 BAKE; `host/` and `tools/` stay frozen. `main` = 1dbaddde.**
