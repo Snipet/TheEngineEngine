@@ -436,6 +436,118 @@ TEST_CASE("undo and redo are refused while a gesture is open, and go on after it
     }
 }
 
+// A gesture that goes out and comes back (VER-E's find, 22 Dec: this document made a step that did nothing and dropped the
+// redo, where the interface's own made neither): no change, as a write of the same value is none.
+TEST_CASE("a gesture that ends where it began is no step, keeps the redo and the field's source", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet", "published"}));
+    b.set("engine.redline", 700);
+    b.set("engine.redline", 720);
+    REQUIRE(b.undo());                    // a redo to keep: the 720
+    const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
+    const double idle = b.get("engine.idle"), friction = b.get("engine.friction");
+    const std::string saved = b.save();   // the source with it
+    const auto unchanged = [&] {
+        CHECK_FALSE(b.gestureOpen());
+        CHECK(b.save() == saved);
+        CHECK(b.undoStep() == onTop);
+        CHECK(b.redoStep() == toRedo);
+    };
+    Build::FieldSource s;
+
+    SECTION("out and back: nothing changed, and nothing to abandon")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        CHECK_FALSE(b.source("engine.idle", s));
+        b.set("engine.idle", idle);
+        b.endGesture();
+        unchanged();
+        CHECK_FALSE(b.abandonGesture());
+        unchanged();
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.redline") == 720);
+    }
+    SECTION("nested: judged at the outermost end")
+    {
+        b.beginGesture();
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.endGesture();
+        CHECK(b.get("engine.idle") == idle + 10);
+        b.set("engine.idle", idle);
+        b.endGesture();
+        unchanged();
+    }
+    SECTION("two fields, one of them back: a step of the other alone")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.set("engine.friction", friction + 0.1);
+        b.set("engine.idle", idle);
+        b.endGesture();
+        CHECK(b.undoStep() != onTop);
+        CHECK_FALSE(b.canRedo());
+        REQUIRE(b.source("engine.idle", s));
+        CHECK(s.confidence == "published");
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("a tool's source written in it stays, and is a step")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.set("engine.idle", idle);
+        REQUIRE(b.setSource("engine.idle", Build::FieldSource{"a fit", "fitted"}));
+        b.endGesture();
+        REQUIRE(b.source("engine.idle", s));
+        CHECK(s.confidence == "fitted");
+        CHECK(b.undoStep() != onTop);
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("a file loaded in it that has no source for the field: none, and a step")
+    {
+        std::vector<std::string> warnings;
+        std::string error;
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "part": "engine", "spec": {"engine": {"redline": 700}}})",
+                       BuildPart::Engine, warnings, error));
+        b.endGesture();
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.source("engine.idle", s));
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("an allocation that fails at its end leaves it open, whole, and abandonGesture takes it back")
+    {
+        if (!tee::test::AllocationCounter::available())
+            SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+        b.beginGesture();
+        b.set("spec.engine.idle", idle + 10);
+        b.set("spec.engine.idle", idle);
+        bool threw = false;
+        tee::test::AllocationCounter::failThisThreadAfter(1);
+        try
+        {
+            b.endGesture();
+        }
+        catch (const std::bad_alloc&)
+        {
+            threw = true;
+        }
+        tee::test::AllocationCounter::failThisThreadAfter(0);
+        REQUIRE(threw);                   // (the source's putting back)
+        CHECK(b.gestureOpen());
+        REQUIRE(b.abandonGesture());
+        b.endGesture();
+        unchanged();
+    }
+}
+
 // Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
 // it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
 // Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.

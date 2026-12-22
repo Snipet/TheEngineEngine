@@ -452,7 +452,7 @@ namespace tee
         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
         // abandonGesture, takes it back and sends again.
-        Change c{field, now, after, {}, std::nullopt, std::nullopt};
+        Change c{field, now, after, {}, std::nullopt, std::nullopt, false};
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
         std::string path = sourcePathOf(f);
@@ -461,6 +461,7 @@ namespace tee
         {
             c.sourcePath = std::move(path);
             c.sourceBefore = at->second;
+            c.sourceByEdit = true;
         }
         Change* merge = nullptr;       // this gesture's change of the same field, which this one joins
         Change* sourceHad = nullptr;   // or of the same source, wherever it was first recorded
@@ -512,6 +513,7 @@ namespace tee
                     merge->sourcePath = std::move(c.sourcePath);
                     merge->sourceBefore = std::move(c.sourceBefore);
                     merge->sourceAfter = std::nullopt;
+                    merge->sourceByEdit = true;
                 }
             }
             else
@@ -537,6 +539,8 @@ namespace tee
     {
         if (gestureDepth_ == 0)
             return;
+        if (gestureDepth_ == 1)
+            dropUnchanged();
         // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
         // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
         if (gestureDepth_ == 1 && !gesture_.empty())
@@ -554,7 +558,30 @@ namespace tee
             gesture_.clear();   // (the held redo stays held: abandonGesture may still take this step back)
         }
         else
-            forgetEnded();
+        {
+            // nothing in it, or nothing that ended changed: no step, and the redo it had dropped is the owner's again
+            restoreRedo();
+            endedStep_ = 0;
+        }
+    }
+
+    // A change whose value ended where it began is none (as change() makes none of a write of the same value): a drag out
+    // and back. The source its first move removed is put back, unless a tool or a file has spoken for it since. The one
+    // thing here that can throw is that putting back: it comes first and may be done again, so a throw leaves the gesture
+    // open with all it holds, for abandonGesture or another endGesture.
+    void Build::dropUnchanged()
+    {
+        for (Change& c : gesture_)
+            if (c.field >= 0 && c.before == c.after && c.sourceByEdit)
+            {
+                putSource(c.sourcePath, c.sourceBefore);
+                c.sourcePath.clear();
+                c.sourceBefore.reset();
+                c.sourceByEdit = false;
+            }
+        std::erase_if(gesture_, [](const Change& c) {
+            return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
+        });
     }
 
     bool Build::abandonGesture()
@@ -738,13 +765,14 @@ namespace tee
                 if (had.sourcePath == path)
                 {
                     had.sourceAfter = std::move(after);
+                    had.sourceByEdit = false;
                     return;
                 }
-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after)});
+            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false});
         }
         else
         {
-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after)}});
+            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false}});
             undoIds_.push_back(nextStep_++);
         }
     }
@@ -1188,6 +1216,9 @@ namespace tee
         // the sources as the file states them (after the values, whose changes removed their fields' entries: these
         // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
         {
+            for (Change& c : gesture_)   // (the file speaks for each now, also by leaving one out)
+                if (!c.sourcePath.empty() && inPart(split(c.sourcePath).front(), part))
+                    c.sourceByEdit = false;
             std::vector<std::string> paths;
             for (const auto& [path, text] : sources_)
                 if (inPart(split(path).front(), part))

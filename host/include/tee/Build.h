@@ -22,7 +22,8 @@
 // the car, the tune) is saved and loaded alone: loading one touches only its sections.
 //
 // Undo and redo are by gesture: the changes made between beginGesture and endGesture (a knob's drag, a file loaded)
-// are one step. Outside a gesture each change is a step of its own.
+// are one step. Outside a gesture each change is a step of its own. A gesture that ends where it began is no change: no
+// step, the redo stack as it was, and the source of a field it moved and put back still there.
 //
 // Threads: the UI thread's (or one thread's): no lock inside.
 #pragma once
@@ -208,6 +209,7 @@ namespace tee
             std::vector<double> before, after;
             std::string sourcePath;                          // "" when no source moved
             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
+            bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
         };
 
         void defaults();
@@ -219,6 +221,8 @@ namespace tee
         // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
         // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
         void revert(const std::vector<Change>& step);
+        // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
+        void dropUnchanged();
         void dropRedo();
         void restoreRedo();
         void forgetEnded();
