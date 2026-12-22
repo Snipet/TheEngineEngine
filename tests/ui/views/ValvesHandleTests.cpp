@@ -1139,6 +1139,8 @@ namespace
         rig.set("valve.freeInOpen", 400.0);
         rig.set("valve.freeInClose", 481.0);   // two flanks of 40 and a degree: as asked
         CHECK_MSG(said().empty() && rig.set_.doubted(12).find("flanks") == std::string::npos, said());
+        rig.set("valve.freeInClose", 480.0);   // one degree short of that is said
+        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 80: ITS FLANKS NEED 40 EACH|", said());
         rig.set("valve.freeInClose", 460.0);
         CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH|", said());
         CHECK_MSG(rig.set_.doubted(12).find("runs 81 deg, not 60: its flanks need 40 each") != std::string::npos, rig.set_.doubted(12));
