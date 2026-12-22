@@ -1,0 +1,278 @@
+From c769a90abadb23bcce861260078e73e34b47cc0f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:03:12 +0000
+Subject: [PATCH] assistant: load_build waits while a control is held in the
+ app, as set_fields does
+
+A load asked for while the owner held a control went through and joined the hand's gesture: one undo took back both,
+and a drag taken back took the load with it (H2, 22 Dec, measured). set_fields has waited for the hand since it was
+written.
+load_build now waits the same way, up to Limits::gestureSeconds, and then refuses in the same words ("a control is being
+moved in the app; nothing was loaded: try again"). It looks before the owner is asked about unsaved changes, so nobody
+is asked in the middle of a drag, and again when the answer is in. The two waits share the one limit: the call's longest
+path is 49 s, inside the bridge's 55. The look comes before the library is read, as it is taken again each frame.
+The answer's words for a load inside a gesture go: there is none now.
+Case: "a load waits while a control is held, and never joins its gesture"; the two cases of the calls' limits count it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ assistant/src/Tools.cpp       |  43 ++++++++++--
+ tests/assistant/ToolsTest.cpp | 120 ++++++++++++++++++++++++++++------
+ 2 files changed, 137 insertions(+), 26 deletions(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 167e049..efaac53 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -971,6 +971,33 @@ namespace tee::assistant
+             ~Withdraw() { flag->store(true, std::memory_order_release); }
+         } const withdraw{asked->withdrawn};
+         auto chosen = std::make_shared<std::string>(name);   // the library's own spelling of it
++        // a control held in the app: the load waits, as a batch of set_fields does (it would join the person's gesture:
++        // one undo would take back both, and a drag taken back would take the load with it). One wait for the whole call,
++        // before the question and after its answer together, so the call still ends inside the bridge's limit.
++        struct Held
++        {
++            double since = -1.0;    // when this job first found it held
++            double before = 0.0;    // what an earlier job of the call waited
++        };
++        auto held = std::make_shared<Held>();
++        const auto wait = [this, held]() -> std::optional<Reply> {   // (its answer when it is held past that, else nothing)
++            if (this->now() - held->since + held->before < host_.limits.gestureSeconds)
++                return std::nullopt;
++            return Reply::failed("a control is being moved in the app; nothing was loaded: try again");
++        };
++        const auto handOn = [this, held]() -> bool {
++            const double now = this->now();
++            if (host_.document.build().gestureOpen())
++            {
++                if (held->since < 0.0)
++                    held->since = now;
++                return true;
++            }
++            if (held->since >= 0.0)
++                held->before += now - held->since;
++            held->since = -1.0;
++            return false;
++        };
+         const auto load = [this, chosen]() -> Reply {
+             const std::string& name = *chosen;
+             std::vector<std::string> warnings;
+@@ -983,9 +1010,7 @@ namespace tee::assistant
+             // the step this load made, as set_fields says its own: a load of what is open already makes none, and the
+             // step on top is then the owner's (C, 22 Dec)
+             const std::uint64_t step = build.undoStep();
+-            if (build.gestureOpen())
+-                out["note"] = "a control is held in the app: this is part of the undo step its release makes";
+-            else if (step != had && step != 0)
++            if (step != had && step != 0)
+             {
+                 out["undoStep"] = step;
+                 out["note"] = "one undo step in the app";
+@@ -997,7 +1022,9 @@ namespace tee::assistant
+             return Reply::of(out);
+         };
+         Result first = job(
+-            [this, name, asked, load, chosen]() -> std::optional<Reply> {
++            [this, name, asked, load, chosen, wait, handOn]() -> std::optional<Reply> {
++                if (handOn())   // (first: looked at again each frame, so before the library's files are read)
++                    return wait();
+                 std::string found, whyNot;
+                 if (!resolveBuild(host_.library, host_.document.build().fields(), name, found, whyNot))
+                     return Reply::failed(whyNot);
+@@ -1018,7 +1045,7 @@ namespace tee::assistant
+                                           asked->withdrawn);
+                 return Reply::of({{"asking", true}});
+             },
+-            cancel);
++            cancel, host_.limits.gestureSeconds + host_.limits.jobSeconds);
+         if (first.isError || !first.value.contains("asking"))
+             return first;
+         // the owner's answer, waited for here (never in a job)
+@@ -1038,12 +1065,14 @@ namespace tee::assistant
+         if (!asked->answer.get())
+             return error("the owner said no; nothing was loaded");
+         return job(
+-            [this, asked, load]() -> std::optional<Reply> {
++            [this, asked, load, wait, handOn]() -> std::optional<Reply> {
++                if (handOn())
++                    return wait();
+                 if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
+                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
+                 return load();
+             },
+-            cancel);
++            cancel, host_.limits.gestureSeconds + host_.limits.jobSeconds);
+     }
+ 
+     Result Tools::saveAs(const json& a, const std::atomic<bool>* cancel)
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index d7644b7..bde15f6 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -270,20 +270,6 @@ TEST_CASE("assistant: load_build reports the undo step it made, never the owner'
+         CHECK(rig.build().undoStep() == owners);
+         CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
+     }
+-    {
+-        // a control held in the app, not moved: the load is part of that hand's step, which has no id yet
+-        rig.answer = true;   // (the build is not its file's now: the owner is asked, and says yes)
+-        REQUIRE_FALSE(rig.call("load_build", {{"name", "mine"}}).isError);
+-        const std::uint64_t top = rig.build().undoStep();
+-        rig.build().beginGesture();
+-        const Result r = rig.call("load_build", {{"name", "v8"}});
+-        INFO(r.text());
+-        REQUIRE_FALSE(r.isError);
+-        CHECK_FALSE(r.value.contains("undoStep"));
+-        CHECK(r.value["note"] == "a control is held in the app: this is part of the undo step its release makes");
+-        rig.build().endGesture();
+-        CHECK(rig.build().undoStep() != top);
+-    }
+ }
+ 
+ TEST_CASE("assistant: loading over unsaved changes asks the owner first", "[assistant][sharedsim]")
+@@ -376,8 +362,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
+     const Limits l;
+     const double client = 60.0;
+     CHECK(wire::kCallSeconds < client);
+-    INFO("load_build over unsaved changes: two jobs and the owner's answer");
+-    CHECK(2.0 * l.jobSeconds + l.askSeconds < wire::kCallSeconds);
++    INFO("load_build over unsaved changes: two jobs, the owner's answer and one wait for a held control");
++    CHECK(2.0 * l.jobSeconds + l.askSeconds + l.gestureSeconds < wire::kCallSeconds);
+     INFO("run_dyno: a job and the run");
+     CHECK(l.jobSeconds + l.dynoSeconds < wire::kCallSeconds);
+     INFO("predict_curve: a job and the prediction");
+@@ -484,6 +470,102 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
+     CHECK(rig.build().get(asked.path) == stored);
+ }
+ 
++// A load waits as a batch does (H2, 22 Dec: it went through, and joined the hand's gesture).
++TEST_CASE("assistant: a load waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
++{
++    Limits limits;
++    limits.gestureSeconds = 3.0;   // (real time, as the batch's case above)
++    Rig rig("load-held", limits, [] { return realSeconds(); });
++    REQUIRE_FALSE(rig.call("load_build", {{"name", "v8"}}).isError);
++    const auto fields = rig.settable(1);
++    const std::string path = fields[0].first->path;
++    const auto frames = [&](double seconds) {
++        for (const double from = realSeconds(); realSeconds() - from < seconds;)
++        {
++            rig.frame();
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        }
++    };
++    const auto ready = [](std::future<Result>& f) { return f.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; };
++    const auto finish = [&](std::future<Result>& f) {
++        while (!ready(f))
++            frames(0.005);
++        return f.get();
++    };
++    const auto loadV10 = [&] {
++        return std::async(std::launch::async, [&] { return rig.tools->call("load_build", {{"name", "v10"}}); });
++    };
++    const std::string refused = "a control is being moved in the app; nothing was loaded: try again";
++
++    SECTION("let go in time: loaded after, a step of its own")
++    {
++        const std::uint64_t hash = rig.build().hash();
++        rig.build().beginGesture();   // pressed, not moved: the build is its file's, so nobody is asked
++        auto pending = loadV10();
++        frames(0.5);
++        CHECK_FALSE(ready(pending));
++        CHECK(rig.build().hash() == hash);
++        rig.build().endGesture();
++        const std::uint64_t top = rig.build().undoStep();
++        const Result r = finish(pending);
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        CHECK(r.value["undoStep"].get<std::uint64_t>() == rig.build().undoStep());
++        CHECK(rig.build().undoStep() != top);
++        CHECK(rig.questions.empty());
++    }
++    SECTION("held for longer: refused in the batch's words, nothing loaded, nobody asked")
++    {
++        rig.build().beginGesture();
++        rig.build().set(path, fields[0].second);
++        const std::uint64_t hash = rig.build().hash();
++        auto pending = loadV10();
++        const Result late = finish(pending);
++        INFO(late.text());
++        CHECK(late.isError);
++        CHECK(late.text().find(refused) != std::string::npos);
++        CHECK(rig.build().hash() == hash);
++        CHECK(rig.questions.empty());
++        rig.build().endGesture();
++    }
++    SECTION("held as the owner answers: waits there too")
++    {
++        rig.build().set(path, fields[0].second);   // unsaved: the owner is asked
++        rig.answer = true;
++        rig.whileAsked = [&] { rig.build().beginGesture(); };
++        auto pending = loadV10();
++        frames(0.5);
++        REQUIRE(rig.questions.size() == 1);
++        CHECK_FALSE(ready(pending));
++        CHECK(rig.build().get(path) == fields[0].second);
++        rig.build().endGesture();
++        const Result r = finish(pending);
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        REQUIRE(rig.build().undo());                 // the load's step alone
++        CHECK(rig.build().get(path) == fields[0].second);
++    }
++    SECTION("held before the question and after the answer: one wait for both")
++    {
++        rig.build().set(path, fields[0].second);
++        rig.answer = true;
++        rig.whileAsked = [&] { rig.build().beginGesture(); };
++        rig.build().beginGesture();
++        const double from = realSeconds();
++        auto pending = loadV10();
++        frames(2.0);
++        CHECK(rig.questions.empty());                // (not asked with a hand on a control)
++        rig.build().endGesture();
++        const Result late = finish(pending);
++        INFO(late.text());
++        CHECK(late.isError);
++        CHECK(late.text().find(refused) != std::string::npos);
++        CHECK(realSeconds() - from < 4.2);           // 3 s in all, not 2 and then 3
++        CHECK(rig.questions.size() == 1);
++        rig.build().endGesture();
++    }
++}
++
+ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its own real-time limit", "[assistant][sharedsim]")
+ {
+     // The app's clock is its frame count: it stands still while the window is minimised. Every wait a tool makes must
+@@ -517,7 +599,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+         {"get_build", json::object(), l.jobSeconds},
+         {"list_builds", json::object(), l.jobSeconds},
+         {"set_fields", change, l.jobSeconds + l.gestureSeconds},
+-        {"load_build", {{"name", "v8"}}, 2.0 * l.jobSeconds + l.askSeconds},
++        {"load_build", {{"name", "v8"}}, 2.0 * l.jobSeconds + l.askSeconds + l.gestureSeconds},
+         {"save_build_as", {{"name", "clock held"}}, l.jobSeconds},
+         {"predict_curve", json::object(), l.jobSeconds + l.predictSeconds},
+         {"run_dyno", {{"from_rpm", 1000}, {"to_rpm", 6000}}, l.jobSeconds + l.dynoSeconds},
+@@ -556,7 +638,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
+                 || c.name == "engine")
+                 CHECK(r.isError);
+-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
++            if (c.name == "set_fields" || c.name == "load_build")   // the held control's own words, on real time (X-064), not the frame's timeout
+                 CHECK(r.text().find("a control is being moved") != std::string::npos);
+         }
+         wake.end();
+@@ -577,7 +659,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+             if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
+                 || c.name == "engine")
+                 CHECK(r.isError);
+-            if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
++            if (c.name == "set_fields" || c.name == "load_build")   // the held control's own words, on real time (X-064), not the frame's timeout
+                 CHECK(r.text().find("a control is being moved") != std::string::npos);
+         }
+         idle.end();
+-- 
+2.43.0
+
