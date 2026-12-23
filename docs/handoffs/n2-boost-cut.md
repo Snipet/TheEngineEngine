@@ -1,0 +1,84 @@
+# N2: the boosted click at the cut on turbo-six-mild / tour: what makes it (a first trace)
+
+23 Dec, from 14:21 UTC (`date -u`). The owner's task through the lead (14:19). Measure and page only; no code.
+
+**Tree.** The tip (sim 5a71fa80). Meter: X's (combo's judge(), tests/sim/combo/Combo.cpp). Reference and row: X's.
+"Boost alone" is the combo mask with boost.model on and every other switch off. The copies are kBoundNudges (dT 0,
+−0.07, −0.03, +0.03, +0.07 K on 293.15).
+
+**Probe.** A local probe case in tests/sim/combo/ComboTest.cpp (never pushed). It takes X's reference bound and the
+same scenario, and prints every window's excess and time. At the cut it also prints the mix's largest one-sample step
+and the telemetry about it, at the scenario's blocks (10.7 ms) or 16-sample blocks (0.33 ms). Scratch copies of
+sim/, each with one line changed, were run through TEE_SIM_DIR. None of them is a proposal.
+
+## 1. What and where (measured)
+
+**The event.** In tour, "cut" means ecu.flags 2|4|8 or engine.flags 2 (Combo.cpp:705). The window that reads high is
+the **overrun fuel cut after the lift**. The ECU (model 0) sets it 0.12 s after the pedal falls under 0.02
+(sim/ecu/ecu.fm:262-266), whatever the boost. It is not a shift. The tour has no gearchange.
+
+**The number.** With boost alone, the worst cut window is at **9.7684 s on four of five copies**: excess 2.66, 3.48,
+3.44, 2.94. The fifth copy (+0.03 K) has none there; its worst is 1.76 at 10.21 s. With every switch off, the same cut
+starts in the same block (engine.flags 2 by 9.778 s), but its worst windows lie elsewhere (9.27 to 9.51 s and 10.3 to
+10.8 s) at 1.29 to 1.83. **So the step at 9.768 s belongs to the boost model.**
+
+**The step.** A true one-sample discontinuity. At 9.76835 s (±0.1 ms by copy) the mix jumps from about −0.15 to
++0.5 to 0.8 between two consecutive samples: 0.53, 0.72, 0.64, 0.61 by copy. Every firing pulse in the same window
+steps 0.05 to 0.14.
+
+**At that moment, with boost alone** (16-sample blocks), all smooth through the step:
+- throttle 0.005, closing;
+- charge pipe 94.6 kPa g, blow-off valve fully open (opened at 9.64 s);
+- manifold 70 kPa a (39 kPa a with every switch off);
+- turbine collector 186 kPa a;
+- gate 0.80, rising;
+- shaft 16,300 rad/s;
+- spark about 20°, no knock;
+- exhaust bang energy and flame both 0.
+
+engine.flags turns to 2 (fuel cut) in the block ending 9.7700 s, so the step falls within about 1 ms of the cut's
+onset.
+
+## 2. What it is not (each a scratch sim or a dial, one at a time, five copies)
+
+| changed | the 9.768 s window, by copy | read |
+|---|---|---|
+| `sound.intake` 0 | identical (2.66, 3.48, 3.44, 2.94) | not the intake mouth |
+| `sound.mechanical` 0 | identical | not the valvetrain, block or combustion noise |
+| `ecu.pops` 0 | identical (ECU model 0 fixes pops at 0.3, engine.fm:349, so this dial does nothing here) | (no test) |
+| the machine's own voice silenced (`turbo = 0`, boost.fm:205) | 2.67, 3.46, 3.44, 2.94 | **not the turbo's sounds** (blow-off, whistle, rush, bang) |
+| the injector tick silenced (engine.fm:1931) | identical | not the injectors stopping |
+| the header walls silenced (listen.mix's shells) | identical | not the walls |
+| **the tailpipe signal silenced** (listen.mix's exh.outL/R) | **gone: worst cut 1.22 to 1.59 on every copy** | **it is in the exhaust's tail signal** |
+| the overrun cut disabled (ecu.fm:264) | no cut windows; one copy steps 2.28 at 9.7699 s in the lift's window | the cut makes it likely, but it is not only the cut |
+| the orifice law made smooth (analytic ψ, gas.fm boostPsiT) | 1.65, 1.38, 2.07, and **3.73 at 9.7685** on +0.03 K | inconclusive: the law moves the whole trajectory |
+
+## 3. Read so far
+
+- **What it is.** The step is in the **tailpipe's radiated signal**, only with the boost model on, at the overrun cut's
+  onset. None of the turbo's own voices makes it, and nothing in the charge path steps.
+- **Is it a sound a boosted engine makes?** A blow-off valve venting does have one, but that is the vent's voice,
+  ruled out above. A one-sample jump in the tail's signal is a **corner**: a decision or a non-smooth law taking
+  effect in one sample. It is the same family as the week's wall switch and open end.
+- **What makes it is not named yet.** Suspected, not measured:
+  - (a) the first unfired cylinder's cold, dense gas reaching the turbine's housing, whose nozzle flow (∝ 1/√T) or
+    the pipes' impedance from the gas's temperature then changes at once;
+  - (b) a kink in a flow law (the nozzle's or gate's ψ table, or the exhaust network's), reached at that pressure
+    ratio, which a tail radiating dq/dt turns into a step.
+
+  The next measure decides between them: in a scratch sim, export sample by sample the housing's temperature and
+  pressure, the nozzle's and gate's flow, and the tail end's flow (G's tail law: G owns the exhaust's side).
+
+## 4. Breadth, and the limiter's figure (partly measured)
+
+- The limiter on X's boost-alone reference: **4.62 is its bound**, copyBound = 2 × its lowest, 2.31. It is not a
+  reading. The readings are 2.31 to 2.61.
+- The same meter on every shipped boosted build at its cuts: **not run yet**. It follows the cause, so that it
+  measures one thing.
+
+## 5. The mend
+
+Not proposed until §3 names the line. The rule it will follow is the lead's: keep the event's sound if it is one;
+give a decision a physical opening time; make a law smooth where it has a corner. It is a simulator change for a
+window after the fourth, with its census, the nightly entries that build the simulator, the window's listening check,
+and X's like-for-like references drawn again after it.
