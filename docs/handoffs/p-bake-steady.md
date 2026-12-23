@@ -478,6 +478,50 @@ full pedal, the cam row set to each phase; the median of three air nudges):
 - **Not yet known for every build:** the true best phase per speed. A census of held steps (7 phases × each cam
   speed × 14 builds × 3 nudges, about 1.5 h) would give "what each shipped engine gives up, the largest first". Asked.
 
+### 3i. The census: what each shipped phased engine gives up to its cam map, by held steps (the lead's 19:47)
+
+21:37 to 21:59 (`date -u`). 282 runs: the 14 builds with an intake phaser; each run a fresh engine with its cam map set
+to one phase at every cell (0 to 60 deg by 10, within the build's range) or the shipped map. Each is stepped through the
+map's speeds at full pedal on the stepped dyno, with three air nudges each; the medians are compared.
+
+**How each step is known to have settled.** The stepped dyno holds a turbo's step until the shaft's speed over its last
+second is within 0.5 % of its mean (DynoPlan::shaftDrift), with the exhaust's heat settled, and flags a step still
+spooling. **No step in the 282 runs was flagged.** And a sample (4 builds, 18 runs) stepped in reverse order reads the
+same torque at every speed to 0.00 %, so a step's reading does not depend on the path to it. (A first check by
+`--min-hold 10` was void: that option is the predictor's, not the stepped dyno's.)
+
+**The shipped map against the best of the phases, where they differ by at least 2 deg, giving up more than 1 %, the
+largest first** (114 cells in all):
+
+| build | speed | shipped | best of 0 to 60 | gives up |
+|---|---|---|---|---|
+| straight-six-twin-turbo-30 | 1817 rpm | 64.7 deg, 474.2 N·m | 60 deg, 495.1 | 4.42 % |
+| turbo-four-20-gdi (first.json's tables) | 3356 | 29.7, 348.9 | 10, 359.9 | 3.16 % |
+| turbo-four-20-gdi | 3135 | 33.5, 349.5 | 10, 359.7 | 2.90 % |
+| turbo-four-20-gdi | 4144 | 19.0, 359.3 | 0, 367.3 | 2.24 % |
+| straight-six-32-high-rev | 1953 | 35.3, 286.6 | 40, 292.7 | 2.13 % |
+| v6-35-twin-turbo-pickup | 3696 | 35.2, 601.1 | 30, 612.0 | 1.80 % |
+| boxer-four-turbo-unequal | 5885 | 12.7, 344.5 | 20, 349.8 | 1.55 % |
+| v12-65 | 4258 | 20.1, 523.9 | 10, 531.2 | 1.40 % |
+| straight-six-twin-turbo-30 | 3437 | 35.1, 528.5 | 30, 535.2 | 1.27 % |
+| straight-six-32-high-rev | 4828 | 35.0, 308.6 | 50, 312.4 | 1.22 % |
+| straight-six-twin-turbo-30 | 2628 | 50.0, 566.1 | 60, 572.9 | 1.21 % |
+| straight-six-32-high-rev | 2914 | 35.0, 294.3 | 40, 297.3 | 1.01 % |
+
+- **12 cells give up more than 1 %, 5 more than 2 %, 2 more than 3 %.** The largest is 4.4 %, the straight-six twin
+  turbo at 1817 rpm. The default engine (first.json) gives up up to 3.2 %, at 3135 to 4144 rpm, where the cam bake's
+  rows were flat (§3h).
+- **Lower bounds:** the grid is 10 deg, so a best between grid steps gives up more. Full pedal only; part loads are
+  not measured.
+- **Not a cam difference:** two cells give up more than 1 % with the shipped phase within 2 deg of the best:
+  v6-35-twin-turbo-pickup at 3009 rpm (2.7 %) and flat-plane-v8-45 at 3203 (1.4 %).
+  - At the V6's 3009 rpm, setting the next row's 35 deg to 50 moves the step's phase only from 49.7 to 50.0, and its
+    speed by 5 rpm, but the torque from 615.6 to 631.1 N·m.
+  - That point is hypersensitive by itself (a boost or gate edge, likely). The census can't judge it, and it is said
+    here for N2.
+- This is the truth the mended cam bake is judged against: on the same runs, its map should give up under 1 % at every
+  cell.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

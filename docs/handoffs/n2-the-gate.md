@@ -772,11 +772,11 @@ hold measured over 1 s reads the same within 0.33 kPa.
 | build (rule's point) | shipped base kPa | (a) base kPa | difference | VER's break (spring shipped, on (a)'s sim) | spring measured to keep it |
 |---|---|---|---|---|---|
 | boxer (6900) | 69.3 | 69.2 | −0.1 | 70: 53.8 (−15.4) | 90.7 (as (a)) |
-| flat-plane (7900) | 80.4 | **69.5** | **−10.9** | 70: 63.1 | **94.4** (a: 79.0): 80.3 |
+| flat-plane (7900) | 80.4 | **69.5** | **−10.9** | 70: 63.1 | ~~94.4~~ **90.5, read at 7000** (part 4b) |
 | five (2900) | 77.2 | 77.2 | 0.0 | | 88.9 |
 | kei (7700) | 19.4 | 19.2 | −0.2 | | 19.4 |
 | rotary (4127) | 44.3 | 44.1 | −0.2 | | 62.9 |
-| straight-six (6900) | 77.3 | **68.1** | **−9.2** | | **93.4** (a: 80.6): 77.1 |
+| straight-six (6900) | 77.3 | **68.1** | **−9.2** | | ~~93.4~~ **89.5, read at 6000** (part 4b) |
 | three-cylinder (6200) | 61.8 | 61.8 | 0.0 | | 77.2 |
 | turbo four (6700) | 67.7 | **58.7** | **−9.0** | 60: 50.9 | **83.4** (a: 70.9): 67.7 |
 | hot vee (2833) | 61.7 | **57.4** | **−4.3** | | **70.1** (a: 64.1): 62.6 |
@@ -796,6 +796,61 @@ hold measured over 1 s reads the same within 0.33 kPa.
 - **Owed:** (a) refiled with these four springs (in every file that carries them) and the base case (±2 kPa against
   the shipped base stated in it, failing on VER's three breaks). The head's figures are then measured again: the
   tip-in pins, the flat-plane's 7900 held, the census and the tier.
+
+### 2e, part 4b. The base case, and two states at the twins' tops (21:49 UTC)
+
+The predictions were written at 21:21, before the run. They are in the scratchpad's pred-a2.txt and here verbatim in
+substance:
+1. the base case passes, all ten within 1 kPa;
+2. the settles equal their pins, the four changed within 0.1 s;
+3. the overshoots within 3 kPa of VER's (a) figures;
+4. the flat-plane's 7900 held over 115.
+
+All four held. Found on the way: on the case's own dyno (Bench.h), the two dynos disagree.
+
+- **The flat-plane at 7900 and the straight-six at 6900, measured: two states at the same point, on both trees.**
+  - tee-dyno holds a turbo step in rounds, pressing the settles again until the shaft's mean is steady. It reaches
+    the gates about 0.8 open and the base at 80.4 and 77.3 kPa.
+  - The bench presses the settles once and holds 20 or 60 s. It reaches the gates 0.07 open and the base at 62.6 and
+    60.4 kPa shipped, at the same housing pressure, 161 to 171 kPa.
+  - Lower, both dynos agree within 0.2 kPa: the flat-plane at 7000, 6000 and 5000; the six at 6000, 5000 and 4000.
+  - Not traced: which state a car reaches at those tops, and why the gates part.
+- **So the twins' bases are read at 7000 and 6000,** and their springs measured there:
+  - **the flat-plane 90.5 kPa** (the rule's 79.0 left the base 8.4 under; 94.4, read at the two-state top, put it 2.9
+    over);
+  - **the straight-six 89.5** (80.6 left it 6.6 under).
+  - The turbo four's 83.4 and the hot vee's 70.1 stand: both dynos agree at their points.
+- **A spring keeps the base at one point, not at every speed, measured.** With these springs the twins' base one
+  step lower stands 2.6 to 2.7 kPa over shipped (the flat-plane at 6000: 81.9 against 79.2; the six at 5000: 78.9
+  against 76.2).
+  - The push grows with the housing's pressure, and the housing's pressure grows with speed. At kFace 0.17 the base
+    therefore falls with speed more steeply than at 0.03, and a constant spring meets it at one speed only.
+  - That is so of every build, by the rule's construction. The rule's point is the build's highest-target speed,
+    where the duty has least authority.
+
+**The case, as it will be filed** (calibration boost, nightly; 115 s on one core):
+- ten builds, the base at duty 0 at each build's point, held 20 s with the settles pressed (4 s leaves the five
+  spooling, 65.5 of its 77.1);
+- the shipped base stated, from this dyno on the shipped tree; ±2 kPa.
+- On the refile: all ten within 0.7 kPa (the hot vee +0.7).
+- VER's breaks on (a)'s sim: the boxer's spring at 70 reads 53.8 (−15.5), the turbo four's at 60 reads 50.9 (−16.7),
+  the flat-plane's at 70 at 7000 reads 65.2 (−15.0). Each fails.
+
+**The overshoot pinned (L2):** nine copies of the tip-in on the refile, the largest over target per build:
+
+| build | boxer | flat-plane | five | kei | rotary | straight-six | three | turbo four | hot vee | V6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| largest of nine, kPa | 4.5 | 7.3 | 4.3 | 7.6 | 3.5 | 5.3 | 5.5 | 7.6 | 7.6 | 3.4 |
+| kFace 0.03, one copy | 5.1 | 17.6 | 11.3 | 9.9 | 7.3 | 11.1 | 8.2 | 16.5 | 19.7 | 4.0 |
+
+- Bound: the pin plus 1 kPa. The nine copies spread 0.5 kPa or less, the V6's 1.5.
+- **It holds kFace from below on eight of ten.** The boxer and the V6 overshoot only 0.6 kPa more at 0.03, inside
+  any honest room, so the overshoot does not hold them; the base case does, through their springs.
+- The settles of all ten equal their pins within 0.03 s.
+
+**L1, as measured:** the comment now reads that at 40 ms the rotary's tip-in settles 0.19 s later, and its held swing
+reaches 0.65 to 3.07 kPa (VER's figures). It no longer says "brings the hunt back". **L3:** Deere in the comment and
+on the page.
 
 ### 2e, part 5. The sources, found again: addresses, pages and lines (the lead's 20:52; 21:21 UTC)
 
