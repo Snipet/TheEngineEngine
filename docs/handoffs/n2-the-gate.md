@@ -736,6 +736,32 @@ springs; kFace 0.17 plus (b)):
 - Without the filter, (a) loses the flat-plane's boost at 7900; with it, (a) and its springs give back every held
   loss measured. (a) is not filed until the constant is sourced and the census rerun.
 
+### 2c, part 4. The rotary's tip-in, again with the force filter in (18:58 UTC; the lead's ruling, 18:54)
+
+| force filter (spring 68.5 kPa, kFace 0.17 plus (b)) | rotary tip-in to 95 % of 70 kPa | rotary shift, end | kei tip-in |
+|---|---|---|---|
+| none | 0.85 s | 62.8 kPa | 0.47 s |
+| 5 ms | 0.73 s | 66.4 | 0.45 |
+| 10 ms | 0.58 s | 61.2 | 0.45 |
+| shipped | 0.35 s | 56.6 | 0.45 |
+
+- **The filter takes part of it (0.85 → 0.58 s at 10 ms), not all.**
+- **Traced, the rest is the start, not the spool.** At the tip-in's start (8.00 s, pedal 0.15 since 1 s, half the
+  redline) the two trees stand in different states:
+  - shipped: 72 kPa before the throttle, the shaft at 12,000 rad/s, its gate hunting 0.03 to 0.31 at some 3 Hz;
+  - patched: 3 kPa, the shaft at 2,800 rad/s, the gate shut.
+
+  The shipped 0.35 s is a reach from an already spooled shaft; the patched 0.58 s is a spool from rest. They are
+  not the same measure.
+- **Suspected, not traced:** the rotary at that part pedal has two states (spooled: the throttle passing more air at
+  a higher pressure ahead of it, so more exhaust, so the shaft holds; or unspooled). Which one a run lands in
+  depends on its history, which fits this build's known hysteresis (task 17's). The patched gate's push at 0.17
+  (a stronger opening at a given housing) is the likely tipper.
+
+  To measure: hold pedal 0.15 entered from full load and from rest, on both trees. If the shipped state also falls
+  to rest when entered from rest, the 0.35 s reach is an artefact of the probe's start and not a cost of (a).
+- (a) is not filed over this half second until that is read.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
