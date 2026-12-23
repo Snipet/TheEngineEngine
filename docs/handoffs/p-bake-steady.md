@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 17:42 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 18:04 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -258,6 +258,48 @@ under a quarter of its bound (1.92 N·m).
 - For the record: the whole set's spread (217 chains, about 75 min today, about 2 h with K4) is a bake's own check,
   not a nightly.
 
+### 3c. K2's cure: load-held steps, the host's own loop (the lead's 16:07; measured 17:45 to 18:04)
+
+**The design (scratch, in Bake.cpp, behind a switch for the named speeds only; nothing asked of the simulator).** For
+each of the table's loads (0.2 atm to K3's top), the host chooses the setting and then measures there:
+- below what full pedal gives at the gate's spring: it bisects the pedal, at the spring's boost target;
+- above it: it bisects the boost target, at full pedal;
+- above what full pedal at the top target gives: the top point stands for them (unreachable, carried flat as now).
+- It takes the largest setting whose load is at or under the target plus 0.02 atm (6 halvings), then measures that
+  point with K4's windows. Its cell is K1's smooth cell.
+- "The largest setting" makes the answer unique even where the load hardly moves with the pedal. The turbo four at
+  1000 rpm reads 1.00 to 1.03 atm over pedals 0.25 to 1. The search comes down from full pedal, so it measures the
+  full-pedal side of a many-valued column.
+- What it leaves out: the dilute low-pedal condition (the turbo four at 1000 rpm, pedal 0.15: 12 deg at 0.98 atm) is
+  not sampled. Its cell is interpolated (0 at 0.77, 3.1 at 1.05). Knock control takes the rest at run time, as it does
+  for any cell. That is a judgement, said here for N2 to pass or not.
+- Held cells get no correction pass in the scratch (their retards here are all under correctAbove, 12 deg). A patch
+  would need the pass, measured at the held settings.
+
+**Steadiness on the four columns K2 names** (stage 1, seven copies, K1 + K3 + K4 everywhere; held steps at these
+speeds only). Cells more than 1 deg apart of 8, the widest:
+
+| column | today | K1 + K3 + K4 | + held steps |
+|---|---|---|---|
+| turbo four, 1000 rpm | 3, 3.19 deg | 0, 0.82 | **0, 0.19** |
+| turbo four, 4143 rpm | 7, 2.94 | 1, 2.26 | **0, 0.58** |
+| rotary, 3871 rpm | 7, 2.99 | 8, 3.41 | **0, 0.96** |
+| rotary, 4829 rpm | 8, 7.14 | 8, 3.90 | **0, 0.50** |
+
+- **Every load was reached from the host,** by pedal and boost target alone. Full pedal at the top target gave
+  1.58 to 1.63 atm at the rotary's 3871 rpm and 1.47 to 1.48 at 4829; at the spring, 1.44 to 1.50 and 1.35 to 1.36.
+  The rotary's non-monotonic steps (its 57 kPa target reading more load than its 63) did not stop the bisection: it
+  converges on a crossing, and the copies agree on it. **So the held step asks nothing of the simulator.**
+- **The cost is the open question:**
+  - 22 points held at the turbo four's 1000 rpm (most loads unreachable), 51 at its 4143, 51 and 44 at the rotary's;
+    today's whole first stage is 44 points.
+  - Wall time with 2 speeds held: 131 to 253 s a copy, 4 copies at once, against about 85 s for K4 alone.
+  - Every speed held would be about 8 x 50 = 400 points a stage, about 9 times today's: about 25 min a build's chain,
+    3 h or more for the 31 at 4 jobs.
+  - The bisection can be made cheaper: start each load from the one above's bracket, and use 3 secant steps in place
+    of 6 halvings. That should take it to about 4 times today's; not measured.
+  - Or hold only where steps collide: the speeds whose step loads lie within 0.05 atm of each other. A plan for C.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
@@ -276,7 +318,8 @@ around its pin of 384.2. The pin was set near today's shipped draw, which happen
 - **The lead, with N2 and C:**
   - K1 + K3 + K4 (scratch, kept at /tmp/claude-0/sp/nzm/scratch-v3.diff with the switches) as the knock bake's patch:
     it removes the coin where the cause is the threshold or the short read, and costs 1.6 times the engine time;
-  - who builds K2's load-held steps (the dyno's);
+  - K2's load-held steps (§3c): measured on the four columns, cured, needing nothing of the simulator; C to say where
+    they sit, and the cost to be cut before a whole bake;
   - whether C1's second form (no search where the band is wide; keep the formula's phase) is wanted, and measured
     next.
 - Until then, by ruling 1, no value-moving bake enters a window. The fourth window's bake must show "values moved 0".
