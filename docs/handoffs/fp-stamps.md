@@ -1,0 +1,63 @@
+# A result that meets the wrong request: the audit after "Settled" (FP, 23 Dec)
+
+Asked by the lead at 22:44 UTC. `fp-settled.md`'s fault was a mark taken when work began and given to the result when it ended, with two requests in one busy stretch.
+Read for the same mistake: `ui/app`, `app`, `shell`, and what they lean on (GARAGE and TUNE in `ui/views`, `host`'s bake, predictor and dyno services, the assistant's tools).
+Each row is READ unless marked. **MADE** means the sequence was run and seen to go wrong, on Linux, Release, 09fb971 with `fp-settled`. Nothing is mended here.
+
+**Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
+Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
+
+## Can cross
+
+Cases: `tests/shell/app/StampsTest.cpp` in `fp-stamps-cases.patch`. Order: by what I judge a person would mind.
+
+| # | Where | The sequence | What comes of it | How likely (JUDGEMENT but for the counts) | Whose |
+|---|---|---|---|---|---|
+| 1 | **TUNE's cells that still knock.** `ServiceBake::stillKnocking` hands out the last table *applied*, whatever build is open | Build A is baked with cells still knocking. Build B is opened, its tables current | **MADE, every time:** A's 64 cells are given for B. TUNE draws rings on B's table and says "N still knock" (READ, `TuneWorkspace.cpp:1404, 1475`) | Whenever a bake here left such cells and another current build is opened after it. How often a bake leaves any was not measured | `ui/app/host` |
+| 2 | **The same, for the words.** `lastWasChecked()` is the last apply's | A's cached table is checked on this program. B is opened, current | **MADE, every time:** "calibration checked" said of B, which nobody checked | After an update with a cache. Words only | `ui/app/host` or C |
+| 3 | **The bake's worker still speaks after it is given up.** `doing(Checking)`, `at()` and `keep()` write with no look at whether this bake is still wanted (`host/src/Bake.cpp`, `coordinator`) | The wait after an edit runs out and the worker starts. In its first moments the edit is undone, or a current build is opened: state Current. The worker then says Checking and stops | **MADE, 7 and 8 of 200:** the state stays Checking with nothing running, for 0.3 s watched, and READ until the next change of the build. **So the status never says Settled: `fp-settled`'s symptom from another cause** | Rare: a window of about 0.4 ms after the wait, 3 ms with a full cache of 256 (6 of 200). It needs a cached table for the same fields | **C** |
+| 4 | **GARAGE's LOAD question, and its pilot's.** The yes is not tied to the build it was asked about | LOAD over unsaved changes asks. While it is open Claude changes a field. The person says LOAD | **MADE, both views:** Claude's change goes too. One Undo brings it back (MEASURED). The assistant's own `load_build` refuses here: it keeps the build's hash (`Tools.cpp:1048, 1079`) | Only with Claude at work while the question is open | `ui/views/garage` |
+| 5 | **The answer waits for GARAGE to be shown.** It is read in GARAGE's own step, which runs only while GARAGE shows | LOAD is answered, and another workspace is shown before GARAGE's next frame | **MADE, both views:** nothing loads. Later, on going back to GARAGE, the build is replaced with no question, changes since then with it | One frame wide: the dialog holds the keys until it is answered. A stalled frame widens it | `ui/views/garage` |
+| 6 | **The window's New, and a dropped file.** As 4 | "Discard them" is chosen after another change was made with the menu open | **MADE for New** (the drop is READ, the same code). Undo brings it back (MEASURED) | As 4 | `app` |
+| 7 | **Save as.** The chooser's answer saves whatever is open by then | Save as for A. While the chooser is open another build is loaded. A name is given | **MADE:** the file named for A holds the other build | Only with Claude: a load over a clean build asks nobody | `app` |
+| 8 | **GARAGE's card curves.** The curve is kept under the values read at the scan, but made of the file as it is when asked | A user's build is saved over between the two. Another file still holds the old values | **MADE:** the V6's curve shown on the V8's card, until the application closes | Rare: it needs an untouched copy, and a save GARAGE is not told of | `app` |
+| 9 | **The engine's quality.** The error is not tied to the quality it was for | Economy is asked, then full again before it is made, and economy fails | **MADE** with a program broken on purpose: "quality not changed" is said while the quality asked for plays | Only if economy fails to compile, which would be a fault of its own | `shell/player` |
+| 10 | **The predictor's error.** `PredictService::error()` is documented as the newest request's, and `request()` does not clear it | A build is refused; it is put right and asked again | **MADE in the service:** the new request carries the old error until its curve is in. The frame would take it as "no curve is coming" for the one idle frame | Not met today: the one refusal a build can cause is under `brake = "host"`, and the application uses "auto" | **C** |
+| 11 | **The sound recorder.** A block copied before Stop can land after the next Start | The audio thread stalls inside `push()` for longer than Stop's 20 ms, and Start follows at once | **MADE, only with a sleep put into a copy of `push()`:** 256 frames of the old recording begin the new file. No case can hold it as the code stands | Needs a stall and two presses inside it | `shell/audio` |
+
+**Can in the class, not in the application:** `ServiceDyno::startRun` with a run already being made and the asked one in the cache: the first run lands under the second's name. **MADE.** The DYNO page, the only
+caller, refuses while a run is made (`DynoWorkspace.cpp:642`). The case is in the file too.
+
+## Cannot cross
+
+| Where | Where the mark is taken, and why it holds |
+|---|---|
+| `ServiceDyno`'s curve (`predictedFor`) | Taken at the request with its number, and a curve with another number is dropped. Coarse and refined curves carry the same number |
+| "Before" the last edit (`BeforeCurve`) | Told at the request, and told of arrivals only after that check |
+| DYNO's current card in GARAGE | Shown only while `predictedFor()` is the document's hash |
+| GARAGE's card curves, one request against another | One is out at a time, with its number. A card given up early sets a new one |
+| The bake's result | Applied only if its key is the build's key now, cam and spark each. The worker drops a result asked over or set aside |
+| The bake's stale and set-aside words | Worked out again at every change of the build, never carried |
+| The document's clean mark over a bake | Moves only if the mark is the hash just before that write |
+| The assistant's status and `wait_seconds` | One look at one frame: the build, `waitingOn` and the answer are of that frame. It says what `waitingOn` says, so row 3 reaches it |
+| The assistant's `load_build`, curves and runs | The hash is checked after the answer. A curve or run is made of a copy inside the call that asked |
+| The frame's questions | Each carries its own answer. A second waits its turn, and a withdrawn one is answered no |
+| The close question | It is about the window, not the build |
+| The dyno page's pending run | One at a time by the page's own rule, and its limit is given only to the run of its name |
+| The dyno service (`DynoService`) | The key is checked at the end, and an untaken curve is dropped at a new request |
+| Undo's bursts across a page made again | Each gesture's scope ends its own numbered level only |
+| The inspector's action remade on the next tick | One tick, found again by name, and nothing if it is gone |
+| The frame-time recorder | The renderer's stamps are matched to a frame by time, inside that frame's own span |
+| The quality itself, and the scope's copies | The one wanted is compared again at each frame. The newest block replaces, nothing is attributed |
+| Driving input (a gear asked by key) | The gear is compared with the one engaged at every tick, and any other shift ends it |
+
+## Found beside it, not the same mistake
+
+**A dyno run that fails never ends.** `ServiceDyno` never reads its runner's error, so `running()` stays true: MEASURED 15 s with a run made to fail by asking for a value the program lacks. DYNO would say
+RUN IN PROGRESS and refuse another until Stop. In the application a run fails if the engine trips the host's guard on the dyno (READ, `Dyno.cpp:437, 619`). No case is filed; `ui/app/host`.
+
+## The patch
+
+`fp-stamps-cases.patch`, sha256 `82886e3053a2d5705ead8ded6463155239f1b9028b8751ba633a392399c08da5`: tests only, twelve cases, **every one red on today's code, by design**. It must not land as it is: each case goes in with its row's mend, and
+the file's tags then need a place in the test groups. It applies to the tip alone and over `fp-settled`. Lint ok. Row 3's case takes about 20 s and catches the fault by chance, some 7 times in 200 tries; the
+mend's owner should want a surer one.

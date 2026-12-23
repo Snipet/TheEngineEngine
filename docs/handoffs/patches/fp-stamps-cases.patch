@@ -1,0 +1,552 @@
+From 38a507b3bf5225962abcbc5a61ceca2efa5b6e28 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:54:28 +0000
+Subject: [PATCH] tests/shell/app: twelve sequences where a result meets the
+ wrong request
+
+FP's audit after the frame's Settled (docs/handoffs/fp-stamps.md). RED BY DESIGN on
+today's code: each case goes in with the mend of its row, not before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/CMakeLists.txt     |   2 +-
+ tests/shell/app/StampsTest.cpp | 513 +++++++++++++++++++++++++++++++++
+ 2 files changed, 514 insertions(+), 1 deletion(-)
+ create mode 100644 tests/shell/app/StampsTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index ed3e93a..e1655d8 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -141,7 +141,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/StampsTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/StampsTest.cpp b/tests/shell/app/StampsTest.cpp
+new file mode 100644
+index 0000000..45f08b9
+--- /dev/null
++++ b/tests/shell/app/StampsTest.cpp
+@@ -0,0 +1,513 @@
++// tests/shell/app/StampsTest.cpp: a result given to the request, or to the build, it is not of (FP's audit of 23 Dec,
++// docs/handoffs/fp-stamps.md: the frame's "Settled" was one, frame.settled.askedTwice). Each case makes one sequence in
++// which two requests, or a request and a change of the build, cross, and says what ought to come of it.
++#include "Engine.h"
++#include "GarageLibrary.h"
++#include "Offline.h"
++#include "Options.h"
++#include "WindowCommands.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++#define TEE_REGISTER_SHARED_SIM
++#include "../support/SharedSim.h"
++
++#include "app/AppFrame.h"
++#include "app/host/HostSources.h"
++#include "views/garage/GarageView.h"
++#include "views/garage/GarageWorkspace.h"
++#include "tee/Bake.h"
++#include "tee/Build.h"
++#include "tee/Predict.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++#include <nlohmann/json.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <fstream>
++#include <functional>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++namespace fs = std::filesystem;
++
++namespace
++{
++    using Clock = std::chrono::steady_clock;
++    double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
++
++    bool until(const std::function<bool()>& done, double seconds)
++    {
++        for (const auto t = Clock::now(); since(t) < seconds; std::this_thread::sleep_for(std::chrono::milliseconds(5)))
++            if (done())
++                return true;
++        return done();
++    }
++
++    fs::path archetype(const char* name)
++    {
++        return fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / (std::string(name) + ".json");
++    }
++
++    std::string readAll(const fs::path& p)
++    {
++        std::ifstream in(p, std::ios::binary);
++        return { std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
++    }
++
++    void writeAll(const fs::path& p, const std::string& text)
++    {
++        std::ofstream(p, std::ios::binary) << text;
++    }
++
++    fs::path emptyFolder(const char* name)
++    {
++        const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "stamps" / name;
++        std::error_code ec;
++        fs::remove_all(dir, ec);
++        fs::create_directories(dir);
++        return dir;
++    }
++
++    std::shared_ptr<Sim> program()
++    {
++        std::string errors;
++        std::shared_ptr<Sim> sim = test::sharedSim(errors);
++        INFO(errors);
++        REQUIRE(sim != nullptr);
++        return sim;
++    }
++
++    void load(Build& b, const fs::path& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(b.loadFile(file, BuildPart::Whole, warnings, error));
++    }
++
++    // Two petrol builds with no cam map, so that the spark's table is the whole bake.
++    constexpr const char* kOne = "small-block-57-carb";
++    constexpr const char* kOther = "big-block-74-pushrod-v8";
++
++    // A spark table for `build` in the bake's cache: its own values; every cell still knocking when `knocking`. Under
++    // `key` (else, 0, one no program has) for the build's fields, with a check set that any measure passes under wide
++    // tolerances.
++    void cacheSpark(const fs::path& dir, const Build& build, std::int64_t key, std::int64_t fieldsKey, bool knocking)
++    {
++        const std::int64_t own = key != 0 ? key : 7;
++        nlohmann::json j;
++        j["format"] = "tee-bake-cache";
++        j["key"] = own;
++        j["fields"] = nlohmann::json::array();   // (pairs pushed one at a time: braces around them would make an object)
++        j["fields"].push_back(nlohmann::json::array({ "ecu.maps.knockLimit", build.values(build.fieldOf("ecu.maps.knockLimit")) }));
++        j["fields"].push_back(nlohmann::json::array({ "ecu.maps.knockLimitAuto", std::vector<double>{ 0.0 } }));
++        j["fields"].push_back(nlohmann::json::array({ "ecu.maps.knockLimitKey", std::vector<double>{ static_cast<double>(own) } }));
++        j["stillKnocking"] = std::vector<std::vector<bool>>(8, std::vector<bool>(8, knocking));
++        j["fieldsKey"] = fieldsKey;
++        j["check"] = { { "speeds", std::vector<double>{ 300.0 } }, { "torque", std::vector<double>{ 300.0 } },
++                       { "retard", std::vector<double>{ 0.0 } }, { "valid", std::vector<bool>{ true } } };
++        writeAll(dir / ("spark-" + std::to_string(own) + ".json"), j.dump());
++    }
++
++    int count(const std::vector<std::vector<bool>>& cells)
++    {
++        int n = 0;
++        for (const auto& row : cells)
++            for (const bool k : row)
++                n += k ? 1 : 0;
++        return n;
++    }
++
++    // The application's own frame over the simulator, GARAGE showing (GarageLoadTest.cpp's, in short).
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        ui::GarageWorkspace* garage = nullptr;
++        ui::GarageView* view = nullptr;
++        int garageAt = -1, dynoAt = -1;
++
++        explicit Rig(bool pilot)
++        {
++            if (pilot)
++                options.pilots = { "garage" };
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++            const std::vector<std::string> ids = shown.workspaces();
++            for (std::size_t i = 0; i < ids.size(); ++i)
++            {
++                if (ids[i] == "garage")
++                    garageAt = static_cast<int>(i);
++                if (ids[i] == "dyno")
++                    dynoAt = static_cast<int>(i);
++            }
++            REQUIRE(garageAt >= 0);
++            REQUIRE(dynoAt >= 0);
++            shown.showWorkspace(garageAt);
++            garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(garageAt));
++            view = ui::garageViewOf(frame()->workspace(garageAt));
++            REQUIRE((garage != nullptr) != (view != nullptr));
++            tick(5);
++        }
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++        Build& build() const { return shown.document->build(); }
++        void tick(int n)
++        {
++            for (int i = 0; i < n; ++i)
++            {
++                engine.frame();
++                if (shown.frame)
++                    shown.frame();
++                host->tick(1);
++            }
++        }
++        // GARAGE's question over unsaved changes open: to load the build answered
++        std::string askLoad()
++        {
++            REQUIRE(build().set("spec.car.mass", build().get("spec.car.mass") + 11.0));
++            REQUIRE(shown.document->dirty());
++            std::string id;
++            for (const auto& b : (garage != nullptr ? garage->library() : view->library()).builds())
++                if (b.part == ui::garage::Part::whole && !b.current)
++                    id = b.id;
++            REQUIRE_FALSE(id.empty());
++            garage != nullptr ? garage->choose(id) : view->choose(id);
++            tick(2);
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if (it.title == "LOAD THIS BUILD" && it.role == funkgui::A11yRole::button && !it.bounds.isEmpty())
++                {
++                    host->click(it.bounds.centreX(), it.bounds.centreY());
++                    break;
++                }
++            tick(3);
++            REQUIRE(frame()->askOpen());
++            return id;
++        }
++    };
++
++    // The question is about the changes there were. One made while it was open (Claude's set_fields: no hand is on the
++    // window's own controls) is not covered by its yes; the assistant's own load_build says no to it (Tools::loadBuild).
++    void changedWhileAsked(bool pilot)
++    {
++        Rig rig(pilot);
++        const std::string id = rig.askLoad();
++        const double was = rig.build().get("spec.car.wheelbase");
++        REQUIRE(rig.build().set("spec.car.wheelbase", was + 0.05));
++        rig.tick(2);
++        REQUIRE(rig.frame()->askOpen());
++        rig.frame()->askDialog()->answer(true);
++        rig.tick(3);
++        CHECK(rig.shown.document->file().string() != id);
++        CHECK(rig.build().get("spec.car.wheelbase") == was + 0.05);
++    }
++
++    // The answer given and another workspace shown before GARAGE's next frame: the load waits for GARAGE to show again.
++    void answeredAndLeft(bool pilot)
++    {
++        Rig rig(pilot);
++        const std::string id = rig.askLoad();
++        rig.frame()->askDialog()->answer(true);
++        rig.shown.showWorkspace(rig.dynoAt);
++        rig.tick(5);
++        if (rig.shown.document->file().string() == id)
++            return;                                     // loaded when it was answered: nothing is left to cross
++        const double was = rig.build().get("spec.car.wheelbase");
++        REQUIRE(rig.build().set("spec.car.wheelbase", was + 0.05));   // the person goes on working, on DYNO
++        rig.tick(2);
++        rig.shown.showWorkspace(rig.garageAt);
++        rig.tick(3);
++        CHECK(rig.shown.document->file().string() != id);
++        CHECK(rig.build().get("spec.car.wheelbase") == was + 0.05);
++    }
++}
++
++// ---- the bake (host/src/Bake.cpp; ui/app/host/HostSources.cpp) ------------------------------------------------------
++
++TEST_CASE("a build made current as a bake begins: the bake does not say Checking after it", "[app][stamps][bake]")
++{
++    const std::shared_ptr<Sim> sim = program();
++    Build current(sim->fields()), stale(sim->fields());
++    load(current, archetype(kOther));
++    load(stale, archetype(kOne));
++    REQUIRE(knockLimitCurrent(current, *sim));
++    REQUIRE(stale.set("engine.compression", stale.get("engine.compression") - 0.5));
++    // a candidate for it, baked "under another program": the worker's first word is then Checking
++    const fs::path cache = emptyFolder("bake-late");
++    {
++        Build aside = stale;
++        aside.set("ecu.maps.knockLimitAuto", 1.0);
++        cacheSpark(cache, stale, 0, knockLimitFieldsKey(aside), false);
++    }
++    CalibrationBakeOptions o;
++    o.debounceSeconds = 0.0;
++    o.cacheDirectory = cache;
++    CalibrationBakeService bakes(sim, o);
++    int late = 0;
++    constexpr int kTries = 200;
++    for (int i = 0; i < kTries; ++i)
++    {
++        Build b = stale;
++        bakes.consider(b);
++        // the edit undone, or a current build opened, 0 to 10 ms after the wait has run out
++        for (const auto t = Clock::now(); since(t) < 0.00005 * i;)
++            std::this_thread::yield();
++        REQUIRE(bakes.consider(current) == KnockBakeState::Current);
++        until([&] { return bakes.state() != KnockBakeState::Current; }, 0.06);
++        if (bakes.state() != KnockBakeState::Current)
++        {
++            // for good, not on its way: nothing is asked, so nothing will say otherwise
++            std::this_thread::sleep_for(std::chrono::milliseconds(300));
++            late += bakes.state() != KnockBakeState::Current ? 1 : 0;
++        }
++    }
++    INFO(late << " of " << kTries << " left on a state of the bake that was given up");
++    CHECK(late == 0);
++}
++
++TEST_CASE("the cells that still knock are the build's own, not the last baked build's", "[app][stamps][bake]")
++{
++    const std::shared_ptr<Sim> sim = program();
++    Build doc(sim->fields());
++    load(doc, archetype(kOne));
++    REQUIRE(doc.set("engine.compression", doc.get("engine.compression") - 0.5));
++    const fs::path cache = emptyFolder("bake-cells");
++    {
++        Build aside = doc;
++        aside.set("ecu.maps.knockLimitAuto", 1.0);
++        cacheSpark(cache, doc, knockLimitKey(aside, *sim), knockLimitFieldsKey(aside), true);
++    }
++    CalibrationBakeOptions o;
++    o.debounceSeconds = 0.0;
++    o.cacheDirectory = cache;
++    ui::ServiceBake bake(sim, doc, o);
++    REQUIRE(until([&] { bake.tick(); return bake.state() == "baked"; }, 30.0));
++    REQUIRE(count(bake.stillKnocking()) == 64);      // this build's, and said over its table
++    // another build opened, its table current as it was shipped: nothing is baked for it
++    load(doc, archetype(kOther));
++    bake.tick();
++    REQUIRE(bake.state() == "baked");
++    CHECK(count(bake.stillKnocking()) == 0);
++}
++
++TEST_CASE("a build opened with its own tables does not say they were checked", "[app][stamps][bake]")
++{
++    const std::shared_ptr<Sim> sim = program();
++    Build doc(sim->fields());
++    load(doc, archetype(kOne));
++    REQUIRE(doc.set("engine.compression", doc.get("engine.compression") - 0.5));
++    const fs::path cache = emptyFolder("bake-checked");
++    {
++        Build aside = doc;
++        aside.set("ecu.maps.knockLimitAuto", 1.0);
++        cacheSpark(cache, doc, 0, knockLimitFieldsKey(aside), false);
++    }
++    CalibrationBakeOptions o;
++    o.debounceSeconds = 0.0;
++    o.cacheDirectory = cache;
++    o.checkTorque = 1.0e6;
++    o.checkRetard = 1.0e6;
++    ui::ServiceBake bake(sim, doc, o);
++    REQUIRE(until([&] { bake.tick(); return bake.state() == "calibration checked"; }, 60.0));
++    load(doc, archetype(kOther));
++    bake.tick();
++    CHECK(bake.state() == "baked");
++    CHECK(bake.status().phase == ui::BakeStatus::Phase::baked);
++}
++
++// ---- the dyno (ui/app/host/HostSources.cpp, host/src/Predict.cpp) ---------------------------------------------------
++
++TEST_CASE("a run taken from the cache while another is made: each run keeps its own name", "[app][stamps][dyno]")
++{
++    const std::shared_ptr<Sim> sim = program();
++    Build doc(sim->fields());
++    load(doc, archetype(kOne));
++    PredictOptions few;
++    few.coarse = 2;
++    few.points = 2;
++    ui::ServiceDyno dyno(sim, doc, {}, few);
++    ui::DynoRequest quick;
++    quick.steps = { 300.0 };
++    quick.settleExhaust = false;
++    quick.dwell = 0.2;
++    quick.name = "300";
++    REQUIRE(dyno.startRun(quick));
++    REQUIRE(until([&] { dyno.tick(0.01f); return !dyno.running(); }, 60.0));
++    REQUIRE(dyno.runCount() == 1);
++    ui::DynoRequest other = quick;
++    other.steps = { 400.0 };
++    other.name = "400";
++    REQUIRE(dyno.startRun(other));
++    quick.name = "300 again";
++    REQUIRE(dyno.startRun(quick));                  // the cache's, at once
++    until([&] { dyno.tick(0.01f); return dyno.runCount() >= 3; }, 60.0);
++    for (int i = 0; i < dyno.runCount(); ++i)
++    {
++        const ui::DynoTrace& run = dyno.run(i);
++        REQUIRE_FALSE(run.empty());
++        INFO("run " << i << " \"" << run.name << "\" at " << run.speed.front() << " rad/s");
++        CHECK(std::abs(run.speed.front() - (run.name.rfind("400", 0) == 0 ? 400.0 : 300.0)) < 20.0);
++    }
++}
++
++TEST_CASE("a prediction asked for does not carry the error of the one before", "[app][stamps][dyno]")
++{
++    const std::shared_ptr<Sim> sim = program();
++    Build doc(sim->fields());
++    load(doc, archetype(kOne));
++    PredictOptions o;
++    o.brake = "host";          // (it refuses a custom engine: the one refusal a build can make; the application's is "auto")
++    o.coarse = 2;
++    o.points = 2;
++    PredictService predict(sim, o);
++    REQUIRE(doc.set("engine.custom", 1.0));
++    predict.request(doc);
++    REQUIRE(until([&] { return !predict.error().empty() && !predict.busy(); }, 60.0));
++    REQUIRE(doc.set("engine.custom", 0.0));
++    predict.request(doc);
++    CHECK(predict.error() == "");
++}
++
++// ---- GARAGE (views/garage, app/GarageLibrary.cpp) -------------------------------------------------------------------
++
++TEST_CASE("GARAGE: a change made while LOAD is asked is not lost by its yes", "[app][stamps][garage]")
++{
++    changedWhileAsked(false);
++}
++
++TEST_CASE("GARAGE, the pilot: a change made while LOAD is asked is not lost by its yes", "[app][stamps][garage]")
++{
++    changedWhileAsked(true);
++}
++
++TEST_CASE("GARAGE: LOAD answered as another workspace is shown does not load later", "[app][stamps][garage]")
++{
++    answeredAndLeft(false);
++}
++
++TEST_CASE("GARAGE, the pilot: LOAD answered as another workspace is shown does not load later", "[app][stamps][garage]")
++{
++    answeredAndLeft(true);
++}
++
++TEST_CASE("GARAGE: a file written after its card was read gives its curve to no other build", "[app][stamps][garage]")
++{
++    const fs::path user = emptyFolder("garage");
++    const fs::path a = user / "a.json", copy = user / "copy.json";
++    writeAll(a, readAll(archetype(kOne)));
++    writeAll(copy, readAll(archetype(kOne)));
++    std::string errors;
++    player::SimAdapter::Options o;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    app::GarageLibrary lib(doc, program(), fs::path(), user);
++    const auto card = [&](const fs::path& f) {
++        for (const auto& b : lib.builds())
++            if (fs::path(b.id).filename() == f.filename())
++                return &b;
++        return static_cast<const ui::garage::BuildSummary*>(nullptr);
++    };
++    REQUIRE(card(a) != nullptr);
++    const std::string id = card(a)->id;
++    // saved over (the frame's own save writes it with no word to this library), before its curve is asked for
++    writeAll(a, readAll(archetype("vr6-28")));
++    lib.prefer(id);
++    const auto step = [&](const fs::path& f) {
++        return until([&] { lib.wanted({ id }); lib.tick(0.02f); return card(f) != nullptr && !card(f)->curve.empty(); }, 120.0);
++    };
++    REQUIRE(step(copy));                            // the V8's card has a curve ...
++    REQUIRE(until([&] { lib.wanted({ id }); lib.tick(0.02f);
++                        return card(a)->name != card(copy)->name && !card(a)->curve.empty(); }, 120.0));
++    CHECK(card(copy)->curve.torque != card(a)->curve.torque);   // ... and it is not the V6's
++}
++
++// ---- the window's own (app/WindowCommands.cpp) ----------------------------------------------------------------------
++
++TEST_CASE("the window's questions are about the build there was when they were asked", "[app][stamps][window-commands]")
++{
++    Rig rig(false);
++    files::BuildFile& doc = *rig.shown.document;
++    app::WindowCommands::Context ctx;
++    ctx.document = &doc;
++    ctx.library = rig.shown.library;
++    ctx.say = [](const std::string&) {};
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++    REQUIRE(rig.build().set("spec.car.mass", rig.build().get("spec.car.mass") + 11.0));
++
++    SECTION("New's: a change made while it is open")
++    {
++        commands.newBuild();
++        REQUIRE(rig.host->pendingMenu() != nullptr);
++        const double was = rig.build().get("spec.car.wheelbase");
++        REQUIRE(rig.build().set("spec.car.wheelbase", was + 0.05));
++        REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
++        CHECK(rig.build().get("spec.car.wheelbase") == was + 0.05);
++    }
++    SECTION("Save as: another build loaded while the chooser is open")
++    {
++        const fs::path file = emptyFolder("save-as") / "one.json";
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(doc.open(archetype(kOne), BuildPart::Whole, warnings, error));
++        const std::uint64_t one = doc.build().hash();
++        commands.saveAs();
++        REQUIRE(rig.host->pendingFiles() != nullptr);
++        REQUIRE(doc.open(archetype(kOther), BuildPart::Whole, warnings, error));
++        rig.host->returnFiles({ file.string() });
++        if (fs::exists(file))
++        {
++            Build saved(doc.build().fields());
++            load(saved, file);
++            CHECK(saved.hash() == one);
++        }
++    }
++}
++
++// ---- the engine's quality (shell/player/SimAdapter.cpp) -------------------------------------------------------------
++
++TEST_CASE("a quality given up while it is made leaves no error of its own", "[app][stamps][quality]")
++{
++    // a program that compiles at its own rate and not at the economy's
++    const fs::path dir = emptyFolder("sim");
++    fs::copy(fs::path(TEE_SOURCE_SIM_DIR), dir, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
++    std::string engine = readAll(dir / "engine.fm");
++    const std::string at = "        rate = 48000.0f;";
++    REQUIRE(engine.find(at) != std::string::npos);
++    engine.replace(engine.find(at), at.size(), "        rate = notThere;");
++    writeAll(dir / "engine.fm", engine);
++    player::SimAdapter::Options o;
++    o.directory = dir;
++    o.optimisation = 0;
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(o, errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    sim->requestQuality(1);
++    REQUIRE(sim->qualitySwitching());
++    sim->requestQuality(0);                         // the full rate again, before the other was made
++    REQUIRE(until([&] { sim->frame(); return !sim->qualitySwitching(); }, 60.0));
++    CHECK(sim->quality() == 0);                     // it plays what was asked
++    CHECK(sim->qualityError() == "");
++}
+-- 
+2.43.0
+
