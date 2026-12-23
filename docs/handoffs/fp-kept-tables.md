@@ -142,29 +142,30 @@ one commit. Its three builds: turbo-four-20-gdi or first, one with a cam phaser,
   "baked"; the host's half may start.
 - **Open, for P:** the statistic confirmed, the caps over which a point is not judged, the null.
 
-## 8. The host's half: `fp-kept-host.patch`
+## 8. The host's half: `fp-kept-host-v2.patch`
 
-sha256 287efed0cf8f7d97151d641bb62caede19e20882ab65934f73a925d06e7eb5bd, base 0734c7f. `Build::KeptTable`, `keptTable`, `rememberKept`, the file's
+sha256 fd288dabeee8dc96767ee5a1fccd191af0dba27bd8c467c7387b70110e72393b, base 0734c7f (in place of 287efed0: the same code, C's two conditions). `Build::KeptTable`, `keptTable`, `rememberKept`, the file's
 "kept"; `tableStands` behind `knockLimitCurrent` and `intakeCamCurrent`. No shipped file has a record, so nothing a person or a test reads
 changes yet.
 
-**One thing to know, for C:** a Build remembers every record it has read for as long as it lives. So a file with no record, opened after one
-of the same tables that had it, reads current in that session, and a save writes the record into it. The record is true of that key, so I
-think it right; the other way is to journal records with the undo steps, as the sources are.
+**How long a record lives:** a Build remembers every record it has read, with no undo step. So a file with no record, opened after one
+of the same tables that had it, reads current in that session, and its save then carries the record. C, 20:25, on the design (the patch not
+read yet): acceptable, on two conditions, both in it: a save writes only the records of the tables the build holds now (a case for it), and
+`docs/formats.md` says the session's memory beside "kept".
 
-**The breaks, each made and seen red** (`KeptTableTest.cpp`, 3 cases, 177 assertions):
+**The breaks, each made and seen red** (`KeptTableTest.cpp`, 3 cases, 179 assertions):
 
 | the break | red at |
 |---|---|
 | 1, 3, 15: `for` not compared with the running program | 123, 124 |
-| 2: the record's `key` not compared with the table's | 141, 160, 161, 212 |
-| 2, 8, and an edit: the key not worked out again on `from` | 135, 136, 144, 164, 165, 172, 173, 266, 267 |
+| 2: the record's `key` not compared with the table's | 141, 160, 161, 216 |
+| 2, 8, and an edit: the key not worked out again on `from` | 135, 136, 144, 164, 165, 172, 173, 270, 271 |
 | 4: the cam honoured and not the spark | 121 and 12 more |
 | 4: the spark honoured and not the cam | 122 and 10 more |
 | 6: the record judged before the table's own key | 152 |
 | the cam's key on `from` without the spark's base key on it too | 115 and 9 more |
-| every record saved, not the table's own | 213 |
-| a tune part's record not read | 232, 233 |
+| every record saved, not the table's own | 217 |
+| a tune part's record not read | 236, 237 |
 
 5 is 1's: the running program is the loaded `Sim`. 13 is `GarageLoadTest.cpp`'s new case: the application on `sim/` with a comment more
 opens a kept build clean, both tables in use and no bake waited on; the same file without the records has its spark set aside.

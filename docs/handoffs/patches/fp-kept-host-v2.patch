@@ -1,4 +1,4 @@
-From b3662cc69164e771ff7ea0afdc2432bf7c376822 Mon Sep 17 00:00:00 2001
+From 318782b6b4317773a4a23b017ee130ab7521225c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 20:07:28 +0000
 Subject: [PATCH] host: a baked table may be kept for a program it was not
@@ -12,15 +12,45 @@ writes them follows. Nothing under sim/.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
+ docs/formats.md                    |  18 ++
  host/include/tee/Bake.h            |   7 +-
  host/include/tee/Build.h           |  19 ++
  host/src/Bake.cpp                  |  51 +++--
  host/src/Build.cpp                 |  80 ++++++++
- tests/host/KeptTableTest.cpp       | 296 +++++++++++++++++++++++++++++
+ tests/host/KeptTableTest.cpp       | 301 +++++++++++++++++++++++++++++
  tests/shell/app/GarageLoadTest.cpp |  59 +++++-
- 6 files changed, 491 insertions(+), 21 deletions(-)
+ 7 files changed, 514 insertions(+), 21 deletions(-)
  create mode 100644 tests/host/KeptTableTest.cpp
 
+diff --git a/docs/formats.md b/docs/formats.md
+index 3f9dae2..5791f39 100644
+--- a/docs/formats.md
++++ b/docs/formats.md
+@@ -165,6 +165,24 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+   - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
+     object, a path that is no field of the program, or a file that is no JSON fails it.
+ 
++- **`"kept"`** (optional, beside `"notes"`): the baked tables that stand on a program they were not baked on, each by its path
++  without `spec.`:
++
++  ```json
++  "kept": { "ecu.maps.knockLimit": { "key": 584825748, "from": "64f5c7defe784363", "for": "0123456789abcdef" } }
++  ```
++
++  `key` is the table's own (`ecu.maps.knockLimitKey`), `from` the program it was baked on and `for` the one it is kept for: each
++  a program's hash (`Sim::sourceHash`), 16 hex digits. Written by a tool from a measurement, never by hand
++  (`docs/handoffs/fp-kept-tables.md`).
++  - It makes nothing current by itself: the table is current on the program `for` only while its key is the one `from` gives the
++    build's fields as they are. An edit of such a field, another version of the bake's rules or the next change of the program
++    makes it stale.
++  - A save writes a record only for a table the build holds now, by its key; a part's file, its own sections'.
++  - A record read from one file can make another file's table current in the same session, and its save then carries the record:
++    the two tables have the same key, which is all that a record speaks of.
++  - An entry that is not one is a load warning, and is not read. An application older than this ignores `"kept"`.
++
+ ## A scenario: `tee-scenario`, version 1
+ 
+ A build, a rate and a block size, a timeline of the driver's controls and Spec changes, and assertions. `content/
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
 index bcf72aa..4371bb5 100644
 --- a/host/include/tee/Bake.h
@@ -338,10 +368,10 @@ index fb2eed2..9de9166 100644
          if (part == BuildPart::Whole)
 diff --git a/tests/host/KeptTableTest.cpp b/tests/host/KeptTableTest.cpp
 new file mode 100644
-index 0000000..e451064
+index 0000000..b96601a
 --- /dev/null
 +++ b/tests/host/KeptTableTest.cpp
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,301 @@
 +// tests/host/KeptTableTest.cpp: a baked table kept for a program it was not baked on (docs/handoffs/fp-kept-tables.md;
 +// Build::KeptTable, knockLimitCurrent, intakeCamCurrent). The program here is sim/ with a comment more: another program to a
 +// key, the same engine. Nothing is baked and nothing plays. The numbers in the names are the integrator's breaks (23 Dec).
@@ -551,10 +581,15 @@ index 0000000..e451064
 +    CHECK(again.save() == text);
 +    CHECK(knockLimitCurrent(Build(again), *p.now));
 +
-+    // another build loaded over it and undone: its tables current again; and that build's file has no record of its own
++    // a file with no record, of tables with other keys, opened after it: a save writes no record into it, though the Build
++    // remembers the first file's (C's condition, 23 Dec)
++    const std::int64_t spark = keyOf(again, kSpark), cam = keyOf(again, kCam);
 +    read(again, textOf("v12-65.json"));
++    REQUIRE(keyOf(again, kSpark) != spark);
++    REQUIRE(keyOf(again, kCam) != cam);
 +    CHECK_FALSE(knockLimitCurrent(again, *p.now));
 +    CHECK(again.save().find("\"kept\"") == std::string::npos);
++    // and undone: the first file's tables are current again
 +    REQUIRE(again.undo());
 +    CHECK(knockLimitCurrent(again, *p.now));
 +    again.name = b.name;                                // (the name and the notes are no undo step, now as before)
