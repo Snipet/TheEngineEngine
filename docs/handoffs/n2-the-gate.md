@@ -1274,6 +1274,30 @@ starved builds.
   - Shipped already makes 52.3 kW, over the 47 kW the kei class keeps to (recalled, not sourced here).
   - (1) goes further over; (2) leaves the top where it is.
   - Which the build meant is P's to say, and the owner's to hear.
+- **Ruled (the lead, 23:35):** neither (1) nor (2). The kei is matched to its class's figure in the boost window's
+  matching, with the four twin-scroll builds, and stays as shipped until then.
+- **The class's figure, sourced** (a reader, 23 Dec; the lines verbatim in Japanese on the pages):
+  - **The 64 PS (47 kW) cap** is a voluntary restraint among JAMA's makers, not a law, held since 1987 and standing
+    today.
+    - kuruma-news.jp/post/556208 (26 Sep 2022): 「日本自動車工業会において、軽自動車の最高出力（馬力）の上限を64psにするという
+      自主規制がおこなわれている」;
+    - bestcarweb.jp/news/entame/1494038 (21 Apr 2026): 「1987年から続く64馬力を上限とする自主規制が存続している」.
+    - No primary statement of JAMA's own was found.
+  - **Makers' sheets for a turbo 660 triple:**
+    - Suzuki R06A intercooled turbo (Alto Works HA36S): 47 kW / 6000 rpm, 100 N m / 3000 rpm
+      (suzuki.co.jp/suzuki_digital_library/pdf/1_auto/altoworks/34.pdf);
+    - Honda S07B turbo (N-BOX): 47 kW / 6000 rpm, 104 N m / 2600 rpm
+      (honda.co.jp/Nbox/common/pdf/nbox_spec_list.pdf);
+    - Daihatsu KF turbo: 47 kW / 6400, 100 N m / 3600 (a catalogue site only, carview.yahoo.co.jp).
+  - **How one stays there:** Honda's S07B page (global.honda/jp/tech/engine/car/S07B_nbox_vtec/) says the wastegate
+    is electrically actuated and "precisely controlled to get the optimum boost pressure where boost is needed", and
+    that the engine makes its peak power at a lower speed than its predecessor. A map tapering at the top, or a
+    turbine's size: not found.
+- **Against the build** (shipped, held, part 6b): its peak torque is 94 N m at 3680 to 4127 rpm, against the sheets'
+  100 to 104 at 2600 to 3600. Its power is 52.3 kW at 7700 against 47 at 6000. So the shipped kei comes on later and
+  makes more, higher.
+  - The sources point at a smaller turbine and an electric gate holding the top. The content's map, tapering to 10.6
+    kPa at the top, reads as the second of the lead's two ways; its turbine cannot follow it. The match decides.
 
 ### 2c, part 7. (a)'s held census, and the boxer's nine copies (19:24 UTC; one run, both trees)
 
