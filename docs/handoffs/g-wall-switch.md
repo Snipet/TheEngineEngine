@@ -1,10 +1,49 @@
 # G: the wall filters' switch (duct.fm:329), mended: `g-wall-switch.patch`
 
-**FILED FOR READING (07:15Z, 23 Dec), NOT FOR A WINDOW.** On the lead's ruling the patch is filed so that VER (the engine), VER-G (the listener: the three-cylinder at a whole cycle) and IE-X (its sweep and the edit count with `build.zbore`) can read it. It does not enter a window until the nightly combinations are judged over more than one draw: "no red case lands" stands, and the nominal nightly draw on this patch has coin rows (below). X's judgement is the gate for every change that moves an `exhaust.model` build's trajectory, and this patch is the first behind it.
+**REFILED ON THE FOURTH WINDOW'S STACK (14:15Z, 23 Dec): the seed, its field, the off fade, and three cases.** The first filing (41fe1bba, the seed alone, on the plain tree) is replaced. It is read in the sections below that one, which keep their first figures.
 
-Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 41fe1bba4bc5c4043b78191a629598b11627f354e31be0d203f3d5a8b285f5e7; trees: sim 60b4cacd, tests dc1d1813, the same after `git am` of both patches on 966c1896) holds two commits on
-`g-valvesolve-default-0.patch` (0b92f624, on 966c1896). It applies after that patch; sim/ has not moved on
-the tip since 966c1896 (checked at 76b57fd5).
+Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8a9d9a4f9eb2c5722340c70cfb8653cbdb0ceb2d61159a0cef3cf77c37643f8) holds five commits. They go on the stack: the tip bb196ea1 (sim 5a71fa80, unmoved on the tip through 62de26f0) + `n1-pipes-smooth-v2.patch` + `n1-pipes-smooth-v2-2s.patch` + `g-solve-open.patch` (b1d39282 here). After `git am` there: sim 3f594a4d, tests 9327560c, checked by applying the file to a fresh worktree.
+
+1. 9f3ddaba, the seed: a wall coming on takes up its shelves at the wave's steady state, s = (1 − b0)·x.
+2. 24bb751f, the field: the seed is gated on its own hidden field `exhaust.wallSeed` (default 1). The identity tests set it to 0.
+3. a850ee41, the off fade: a wall going off runs its shelves on for 2 ms (`kWallFadeS`) while the output slides to the bare wave. A wall that comes back on inside the fade is not reseeded. The DuctLanes seed is removed as dead code.
+4. 2e1090f0, a case: a wall coming on by itself in steady running makes no click (IE-X's load sweep).
+5. 837339e7, a comment: the case states its figures on the stack.
+
+The moved files: under the gate, the seed alone moves the 36 tabled at the end, measured on the first filing. They have not been re-swept on the stack with the fade.
+
+## Evidence on the stack (wtD2 837339e7 unless said)
+
+- **The edit case** (`WallSwitchTest.cpp`, the three-cylinder's bore +12 %, VER-G's drive). Bounds stated before the run: tick < 0.2 of the idle's loudest sample, peak < 1.5×.
+  - The whole cycle (nightly case, 75 starts): held and given back 0.013 at worst, dragged 0.012, none over.
+  - With `kWallFadeS` 0 (no fade): 0.316 and 0.308, 34 and 35 of 75 over.
+  - On the plain tree (0b92f624, no N1 ramp), the held drive's return glides by itself and reads up to 0.244. IE-X's never-off control reads 0.252 beside it, and both are 15 of 75 over. So the lead ruled the patch is judged on the stack, the tree it will meet.
+- **Fade length.** Chosen on the three-cylinder's bore (IE-X's harness, `build.zbore EACH=1`, the worst switch over the idle's loudest):
+  - no fade: offs 0.289, ons 0.227;
+  - 0.5, 2, 8 and 32 ms: all 0.11 / 0.09;
+  - with 2 ms, the run's worst corner equals IE-X's never-off floor within noise.
+  - 2 ms because the lengths cannot be told apart. (The resonator-length row is not a wall switch: it is the filter order turning, `filtFirst`, IE-X's find, and it is g-filter-order's.)
+- **The steady case** (IE-X's load sweep, `docs/handoffs/probes/iex-steady.txt`). The twin-turbo V8 with other sizes on its pipes, no resonator, 2000 rpm on the engine dyno at a quarter throttle. Two walls come on by themselves as the pipes warm. Bound stated before the run: the sharpest corner from 2.5 s under 3× its surroundings.
+  - Measured 1.42 (at 3.10 s, no switch near).
+  - With `exhaust.wallSeed` 0 it reads 23.4 at 4.52 s, where the walls come on, and fails.
+- **Cold starts, by direction** (IE-X's `build.zstart`, counter-2):
+  - The stack without the wall switch: ON 193 switches, 3 over 3× (22.08, 8.86, 7.87); OFF 80, worst 1.51.
+  - With it: ON 192, 1 over 3× (the diesel-20's 8.86, the knock, not the wall); OFF 80, worst 1.51.
+- **Tier.**
+  - `ctest --preset dev` on a850ee41 (the three sim commits; the two after are tests only): 994/996. The reds are host.sim.bakes (EngineTest.cpp:1422 ×5, the shipped bakes keyed on the program, stale under any sim change) and host.sim.cases (:636–637, the turbo-four's top-point hunting, a coin by C's nine copies). Both are red on the stack without the wall switch too.
+  - The exhaust's default entries on 837339e7: 4/4.
+- **Nightly, every nightly entry run on purpose** (label `^nightly$`, 251 entries, 837339e7): 244/251, 7 red by name.
+  - exhaust X-051: the stack predates a5f688d9 (g-chatter-states-solve, on the tip). It runs the old case, which judged the passes.
+  - combo.nightly triples, shards 3, 5, 6, 9, 13, 15: the same 13 rows as the first filing's nightly (below), every excess equal to the digit.
+  - host.sim.nightly is green.
+- **The 13 rows over nine copies on the stack** (the nightly's own judge, `[.boundproof]`; env.temperature 293.15 + 0, ±0.01, ±0.03, ±0.05, ±0.07 K). The wall switch on is compared with `BOUNDPROOF_SET exhaust.wallSeed=0`, which gates the seed and the fade both: the stack without it. Prediction written first: own-event reds within 2 of 104. Over the eight nudged copies, the nominal left out:
+  - own-event red: 2 of 104 on, 6 of 104 off;
+  - any-event red: 14 against 19;
+  - mean worst on − off: −0.003, sd 0.196, higher on 7 rows of 13.
+  - The 11 files with the switch off are identical, window for window, to this morning's off files on the plain tree: N1's ramp and solveOpen leave these rows unmoved. Eight of the 11 files with the switch on differ in 2–10 windows (the fade), with the same totals.
+  - Coins, not the wall switch's: the table below stands as it is.
+
+## The first filing (07:15Z, 41fe1bba: the seed alone, on `g-valvesolve-default-0.patch` 0b92f624), kept for its figures
 
 ## What it mends
 
