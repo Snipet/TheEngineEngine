@@ -64,16 +64,39 @@ single-scroll turbine. The model's, mine.**
   - Or the build refuses the pair with a warning, as the charge system's mismatches are warned (boost.fm's X-021
     warnings).
 
-## 2. What each of the four is meant to be
+## 2. What each of the four is meant to be (a reader's search, 23 Dec; the lines verbatim)
 
-Pending: a reader's search with sources, for P as the content's keeper and for the owner. The content's own notes:
-- **turbo-four-20-gdi:** "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI ... one IHI IS20 turbo with an electric
-  wastegate (Audi SSP 920243)".
-- **straight-six-twin-turbo-30:** "two twin-scroll turbos each fed by three cylinders at about 1 bar (cylinders 1-3
-  and 4-6 each into its own collector and turbo, a dual exhaust)". That is not a usual production arrangement, as the
-  lead says; the search will say what exists.
-- **flat-plane-v8-39-twin-turbo:** "A 3.9 L flat-plane V8 with a turbo a bank" (engines of the kind: 450 to 530 kW).
-- **twin-turbo-hot-vee-v8-40:** "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee)".
+| build | what it names itself after | the real engine's turbine | its manifold | source |
+|---|---|---|---|---|
+| turbo-four-20-gdi | EA888 gen 3, Mk7 Golf GTI, IHI IS20 | **mono-scroll**, with a twin-scroll inlet | 1-4 and 2-3 kept apart in the head "to a point just short of the turbocharger turbine" | Audi eSelf-Study 920243, pp. 21 and 53 (maker) |
+| flat-plane-v8-39-twin-turbo | a 3.9 L flat-plane V8, a turbo a bank (Ferrari F154's class) | twin-scroll, a turbo a bank | which cylinders feed each scroll: not found | SAE Automotive Engineering, May 2015, quoting Ferrari; press |
+| straight-six-twin-turbo-30 | "two twin-scroll turbos each fed by three cylinders" | **no production six of that kind found.** BMW's S55 and S58: two mono-scroll turbos, 1-3 and 4-6. BMW's B58: one twin-scroll turbo for six. | 1-3 and 4-6, a twin pipe | BMW ST1926, section 8.2 (maker) |
+| twin-turbo-hot-vee-v8-40 | a 4.0 L cross-plane hot vee | twin-scroll in the AMG M177/M178 of the E63/S63 (single-scroll in the C63), the Audi EA825 and the BMW S63 | AMG: a bank's 1 and 4 in one duct, 2 and 3 in the other. BMW S63: cross-bank "8-into-4", two cylinders of opposite banks 180 degrees apart per scroll. | Daimler press text; Audi eSelf-Study 920493, p. 73; BMW press release |
+
+The lines:
+- Audi 920243, p. 21: "The exhaust ports of cylinders 1 and 4 as well as cylinders 2 and 3 converge at the
+  transition to the turbocharger." p. 53: "An all new mono-scroll turbocharger is used on both the 1.8L and 2.0L
+  versions of the third generation EA888 engine"; "Twin-scroll channeling of exhaust gases from the cylinder head
+  outlets is continued to a point just short of the turbocharger turbine."
+- BMW ST1926, section 8.2.2: "The S58 engine has a twin-turbocharger system using mono-scroll turbochargers as also
+  used on the S55 engine."
+- Daimler (2017 E63): "The exhaust gas from the first and fourth cylinders of the cylinder bank is fed into one duct
+  and exhaust gas from the second and third cylinders to the other duct."
+- BMW (M5, S63): "Each of the four manifold outlets is fed into each of the four available scrolls of the two
+  twin-scroll turbochargers."
+- Audi 920493, p. 73: "two cylinders create one stream of exhaust which is kept separate in its own channel inside
+  the turbocharger until it reaches the turbine."
+
+**So, for P and the owner** (the content's choice, not mine):
+- **The turbo four** is, by its own source, a mono-scroll turbine behind a divided manifold. The model's nearest
+  forms:
+  - scrolls 1 with the 1-4 / 2-3 collectors of (A) (the pulses kept apart to the wheel, one nozzle);
+  - or scrolls 2 with (A) (fully divided).
+  - Shipped, it is neither: a twin-scroll turbine behind an undivided manifold, with half of it dead.
+- **The straight-six** names an engine not found: two mono-scroll turbos (scrolls 1, BMW's S55 and S58) is the real
+  kind.
+- **The flat-plane and the hot vee** are twin-scroll by their sources and want (A). The hot vee is a cross-plane:
+  AMG's per-bank 1+4 / 2+3 pairs, or BMW's cross-bank pairs, which the builder's banks may not express (G's to say).
 
 ## 3. The table the owner hears before anything lands
 
