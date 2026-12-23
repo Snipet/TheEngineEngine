@@ -1,6 +1,6 @@
 # FP: a kept table
 
-*Package FP, 23 Dec 2026, 19:50 UTC. The page before the patch, on the lead's ruling of 19:46 and the integrator's
+*Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:55 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
 specification. Nothing is built. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for
 the lead, C and P to rule on.*
 
@@ -51,7 +51,8 @@ A top-level entry beside `name` and `sources`, not in `spec`:
 - **In memory** a Build remembers every record it has read, and `save` writes only those whose `key` is the one stored now. A
   record is a fact about that key, so holding one too many is harmless, and undoing a load needs no journal entry. It is not in
   `Build::hash()`: no curve's cache moves and no file becomes unsaved.
-- **What a person sees:** nothing new. TUNE says "baked", as for any current table. PROPOSED: leave it so; the record is for us.
+- **What a person sees:** GARAGE nothing new. For TUNE the integrator asks for words that say the table is kept; a person can do nothing
+  with that, so I would leave "baked". FOR THE LEAD: words mean a small change under `ui/` as well.
 - **A build a person saved** from a kept build carries the record and is current. One saved before the update is stale and is
   baked or checked by the application, as today.
 
@@ -59,33 +60,61 @@ A top-level entry beside `name` and `sources`, not in `spec`:
 
 **The tool** (`tee-dyno --keep`): given X's simulator folder, Y's, and the builds. It
 1. checks that X's folder hashes to the program that the stored keys were made from, and refuses otherwise;
-2. measures the bake's own points on X and on Y, seven copies each (P's nudges): for the knock limit every pedal and boost step
-   at every speed, WITHOUT the bake's pruning, which is itself decided by the coin; for the cam every advance at every speed, on
-   the shipped knock table;
-3. judges each point on mean retard, torque, load and validity;
-4. writes a report, and the records only for builds that pass. One that does not pass gets none and is named.
+2. bakes each build on X and on Y, **seven copies on each** (P's nudges: the rod length, on a rotary the displacement, by 0, ±1e-6,
+   ±3e-6 and ±1e-5), and keeps the readings the bake itself took, at its own grid, from its own result (`KnockBakeResult::measured`,
+   `CamBakeResult::torque`): nothing is copied from the bake's code. The cam is measured on both with the old tables applied;
+3. judges each point (P's quantities: load, mean retard and torque for the knock limit, torque for the cam). A point measured on one
+   simulator only fails, unless the copies themselves show it both ways;
+4. writes a report, and the records only for tables that pass. One that does not pass gets none and is named.
 
-**The judgement (PROPOSED; P is asked):** at a point, Y's median lies inside X's seven, and X's median inside Y's. Some points
-will miss by chance, so the number allowed comes from a null measured first: X against X on seven other nudges. **A point whose
-spread is over a cap is NOT JUDGED, never "equal",** and a build with too many of those is refused.
+**The judgement (P's, with one change PROPOSED).** P's floors stand: 0.1 deg, 0.005 atm, 0.3 % of torque. P's rule is one new reading
+within 4σ of seven copies' mean. σ from seven copies is itself uncertain, which makes the tails far heavier than a normal's. RECKONED
+by simulation on normal noise, for P's 9000 tests:
 
-**Cost (JUDGEMENT):** P's 217 bake chains took 75 minutes at 4 jobs. This is as many copies on each of two programs, unpruned, so
-some hours. A window can run it overnight.
-
-**Never by hand:** the report is committed beside `bake-maps.json` (both programs' hashes, the bake's version, each point's two
-spreads, each build's verdict). A case fails any record in a shipped file that the report does not hold with a pass.
-
-## 5. The cases
-
-| case | fails when | entry |
+| rule | points that did not move, failed | a real shift of 4σ at a point, caught |
 |---|---|---|
-| a table kept from X for the running program is current; with `for` another program, or `from`, or `key` changed, it is not | any of the three checks is dropped | `host.sim.bakes` |
-| an edit of a field in the key makes it stale, undone it is current; the same through a save and a load, and a tune part put on its own engine | the record is trusted without the key, or lost | `host.sim.bakes` |
-| every shipped record is in the report, passed, for the running program | a field written by hand, or an old report | `host.sim.bakes` |
-| the judge: equal readings pass; a shift past the spread fails; a point too wide to judge is not counted as equal | the judgement is loosened | `host`, no simulator |
-| the tool on a simulator planted to move knock (the octane index's K, as the verified reuse's case plants it) refuses; on one that moves only the listener it keeps | the measure is not made, or cannot see | nightly |
-| the shipped tables' own cases (`EngineTest.cpp:1422`, `:1423` and the held steps) pass on kept tables | | `host.sim.bakes`, `host.sim.cases` |
-| GARAGE and TUNE show a kept table as baked, start no bake, and leave the build saved | the application asks another question than the two functions | `shell.app.garage` |
+| one reading, 4 s of seven copies (P's) | 86 | |
+| one reading, 10 s of seven copies | 0.8 | 2 % |
+| medians inside each other's seven (this page's first) | 1160 | |
+| **seven copies on each, the means within 3 pooled s (PROPOSED)** | 0.85 | 90 % |
+
+So the second program needs its seven copies too. Real readings are not normal (P's K1 and K2 are cliffs), so the 3 is checked on a null
+before it is used: X against X on seven other nudges must fail about as few.
+**A point whose spread is over a cap is NOT JUDGED, never "equal",** and a table with too many of those is refused (the caps: P is asked).
+
+**Cost (JUDGEMENT):** P's 217 bake chains took 75 minutes at 4 jobs. X's seven are made once for each X (P's run of 19:48 is the first); Y's
+seven are as much again at each window. The null is one such run more, once.
+
+**The report** (committed beside `bake-maps.json`; the integrator's three): both programs' hashes and the git trees of `sim/`; the
+build type, the bake's version and grid, the copies and the nudges; each point's two means and spreads; each table's verdict; the smallest
+planted change the tool refused. `tee-dyno --keep-check BUILD` measures one build again on the window's tree and prints whether it agrees.
+
+**Never by hand:** a case fails any record in a shipped file that the report does not hold with a pass.
+
+## 5. The cases, by the integrator's breaks (each is tried and its red quoted here when the patch is made)
+
+| break | the case | entry |
+|---|---|---|
+| 1, 3 | `for` another program than the one running: stale. A record merely being there is never enough | `host.sim.bakes` |
+| 2 | `key` not the stored one, or the stored one not X's for this build's fields: stale | `host.sim.bakes` |
+| 4 | the spark's record and the cam's, each alone: the build as a whole reads stale and the service asks for the other | `host.sim.bakes` |
+| 5 | the build loaded on a second program: the loaded `Sim`'s hash decides | `host.sim.bakes` |
+| 6 | a freshly baked table beside an old record: current | `host.sim.bakes` |
+| 7, 9 | the tool on a failed measure, or with a spread missing or 0 and no floor: refuses | `host`, no simulator |
+| 8 | A's record put on B: stale, by the key; and the report is by build | `host.sim.bakes` |
+| 11 | a simulator planted to move knock (the octane index's K, as the verified reuse's case plants it): refuses. One that moves only the listener: keeps | nightly |
+| 12 | the grid is the bake's result's, with no second copy to differ | by construction |
+| 13 | GARAGE and TUNE: current, no bake asked, the build not unsaved | `shell.app.garage` |
+| 14 | `EngineTest.cpp:597-637`, `:1422` and `:1423` on kept tables | `host.sim.cases`, `host.sim.bakes` |
+| 15 | one comment byte under `sim/`: every kept table stale | `host.sim.bakes` |
+| mine | an edit in the key, undone; a save and a load; a tune part put on its own engine; a shipped record not in the report, or the report for another program | `host.sim.bakes` |
+
+**Three of the fifteen I would settle otherwise:**
+- **10 (one undo step removes the record):** the application never writes a record; the tool writes files. So there is no step to undo.
+- **11 (P's rod nudge of 1e-5 as the change that must be refused):** that nudge is one of the seven copies, so it lies within the spread by
+  definition, and it changes the build, not the simulator. The octane index's K is the plant instead.
+- **The window's re-measured "one diesel":** the diesels have no baked table (28 of the archetypes carry a spark table, 14 a cam's). A
+  supercharged or unboosted build would be the third.
 
 ## 6. What could go wrong
 
@@ -108,6 +137,7 @@ spreads, each build's verdict). A case fails any record in a shipped file that t
 - **For the lead:** at most 57 content files change by one entry each. The other way is one file of records in `content/`, looked up
   by key: no build file moves, but the host must then find and trust a second file, and the currency test needs more than the
   build and the program. I propose the entry in the build, as ruled.
-- **For P (asked):** the raw points of the 31 by 7, the tolerance, the cap, the pruning.
-- **For the integrator (asked):** what else the cases must break, and what it needs to see at the window.
+- **For P:** seven copies on both and 3 pooled s; the caps over which a point is not judged; the null.
+- **For the integrator:** the three points under section 5.
+- **For the lead:** TUNE's words.
 - **For C, once the first two are answered:** the record's place in `Build`, and the two currency functions.
