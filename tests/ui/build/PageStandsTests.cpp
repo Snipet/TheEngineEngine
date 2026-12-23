@@ -722,18 +722,20 @@ namespace
             CHECK_MSG(changed(rig, was) == path, std::string(path) + ": the settings closed, a step from the keys changed " + changed(rig, was));
         }
         // A page that is not the first; and another workspace in between: its own page, not this one's.
-        open(rig);
-        tee::ui::AppFrame& f = *rig.frame;
-        f.showInspectorPage(1);
-        rig.host->tick(3);
-        const std::string title = f.inspectorTitle(1);
-        f.showUnits(true);
-        f.showUnits(false);
-        CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == title, "the settings closed on " + f.inspectorTitle(f.inspectorPageIndex()) + ", not on " + title);
-        f.showUnits(true);
-        f.show(f.find("tune"));
-        rig.host->tick(3);
-        CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
+        {
+            open(rig);
+            tee::ui::AppFrame& f = *rig.frame;
+            f.showInspectorPage(1);
+            rig.host->tick(3);
+            const std::string title = f.inspectorTitle(1);
+            f.showUnits(true);
+            f.showUnits(false);
+            CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == title, "the settings closed on " + f.inspectorTitle(f.inspectorPageIndex()) + ", not on " + title);
+            f.showUnits(true);
+            f.show(f.find("tune"));
+            rig.host->tick(3);
+            CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
+        }
         // The page is found again by its title: made again with other pages before it (TUNE's, as an undo brings its maps back), it is
         // the one the person was on, not the one that has come to its place. The same with the settings open meanwhile.
         for (const bool settings : { false, true })
@@ -788,7 +790,7 @@ namespace
         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
         open(rig);
         const std::vector<double> was = values(rig);
-        CHECK(f.openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
+        CHECK(rig.frame->openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
         PRESS_KEYS(*rig.host, "9");
         rig.frame->showUnits(true);
         rig.host->tick(3);
