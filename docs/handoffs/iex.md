@@ -21,12 +21,12 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `30077127ef17641a3a7be16f044b6618895d3c45bb9be7e71d9e04ee04e992d3` |
 | `iex-overprints.patch` (two commits) | the branch (`b9a4ab6`); applies over the five waiting too | `5d15ed24bd7ffb0e2356257fd477f9bf6337bfb68a627166858acc60c846e6ba` |
 | `iex-scope-events.patch` | the branch (`80b24cf`); lands with S1's `s1-scope-lift` | `6ca5ac7a9129f18b779b03823a547a46ee5cd9908806d34ad9bcea0e870793af` |
-| `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
-| `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
-| `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
-| `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
-| `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
-| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`) | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
+| `iex-pilot-to-scale.patch` | **On the branch: `f5ed150`,** 11:09, 23 Dec; made on `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
+| `iex-pilot-second.patch` | **On the branch: `f033698`,** 11:09, 23 Dec; made on the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
+| `iex-pilot-third.patch` | **On the branch: `8c6a25f`,** 11:09, 23 Dec; made on the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
+| `iex-pilot-gesture.patch` (tests only) | **On the branch: `a396d48`,** 11:09, 23 Dec; made on the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
+| `iex-pilot-names.patch` | **On the branch: `949bec3`,** 11:09, 23 Dec; made on the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
+| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`) (**does not apply since `m3-ui-entries-3`: being refiled, with its limit, on the shared `Listen.h`**) | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
 | `iex-listen-limit.patch` (one number and two comments in that case; the lead agrees to 0.03) | `iex-exhaust-listen.patch`, whose GO stands; VER-F's GO | `d653b00f2b64bcfd21fb10ad992d9ef7f0bb7ae99a9108b2eceddffc10da7b27` |
 | `iex-listen-tail-bore.patch` (one row in that case) | `iex-listen-limit.patch`; **only in the same push as `g-solve-open`**: without it two listenings are red; not yet reviewed | `98c6cbbe7420e8b4e806af375780fce73b9a4a1a6b1eeaa2238727f9c61fc4fc` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
@@ -325,6 +325,8 @@ The queue applies in the lead's order, and with the three overprint patches toge
 ## The pipes' sizes, listened to (`iex-exhaust-listen.patch`)
 
 **The pilot writes nothing into the engine,** nor do EXHAUST and AIR: a press selects a part, no more. Held by `ui.build.exhauststill`. The pipes' and runners' sizes are written by the inspector's rows beside them, on the branch and on `main`. **Three of those rows tick.**
+
+**A gap, for the record (23 Dec):** the pilot landed before the listening patch, so until that one is refiled and in, no case on the branch holds that EXHAUST, its pilot and AIR write no field: `ui.build.exhauststill` comes with it. Judged enough for the while, the lead agreeing: the pilot is off by default, it has no handles, and its nine cases' rig fails on a gesture left open.
 
 An idling engine, every size stated at the start, one moved from 4 s: over a second as a row is dragged / at once as a number is typed. The sharpest corner of the sound over the same engine's left alone; * is a tick (3 times, or a twentieth of the loudest sample in a very smooth idle). By the meter, not by ear. `sim/` tree `67b78c96`; with N1's `n1-pipes-glide` the first set of rows was the same to every figure. VER has confirmed both of the tail's on another bench.
 
