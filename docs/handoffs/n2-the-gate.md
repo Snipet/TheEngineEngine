@@ -613,6 +613,45 @@ flat-plane 24 kPa over at 69.9, the boxer 148 at 69.8, the kei 67 at 20.1. So "t
 6. **the mild six's cut:** not measured here. Its build is combo/turbo-six-mild, which has no gate spring of its own.
    It is read in the cut's census with kFace 0.17 (1.43 to 1.81, §2).
 
+**The run, measured** (18:38 UTC; content copies with the springs above; kFace 0.17 plus (b); C's held meter, one copy; the
+duty read from a scratch telemetry field; the tip-in and the shift by the transient probe):
+
+| prediction | measured | held? |
+|---|---|---|
+| 1. kei tip-in within 0.6 s | 0.45 s (shipped 0.45), 5.3 kPa over (shipped 14.2) | yes |
+| 2. rotary shift ends at 56 or more | 64.4 kPa (shipped 56.6) | yes |
+| 3. flat-plane 7900 at 115 or more | **100.5** (shipped 123) | **no** |
+| 3. kei 3233 at 50 or more | 53.9 (shipped 54.4) | yes |
+| 3. rotary 7700 at 44 or more | 49.2 (shipped 47.0) | yes |
+| 4. flat-plane 7900 hunt under 2 | 0.74 | yes |
+| 4. boxer 3280 hunt under 2 | **7.8** (shipped 5.1 to 6.3) | **no** |
+| 4. V6 3507 hunt under 4 | 3.9 | yes, by 0.1 |
+| 5. duty at each held target 0.05 to 0.90 | 0.24 to 0.79 where the target is held; the kei at 7700 0.00 (below) | yes, but the kei's 7700 is not at its target: see below |
+
+- **Not predicted:** the rotary's tip-in now reaches its target in 0.85 s, against 0.35 shipped and 0.35 with (b)
+  alone: a cost of 0.5 s. The boxer's and the turbo four's tip-ins are as shipped (1.51 and 0.66 s).
+- **The kei's ECU tapers its own target to 10.6 kPa at 7700 rpm** (ecu.boostTarget, read in the probe). So its
+  shipped 10 kPa spring is its map's lowest target: Turbosmart's "rated to the lowest boost level desired", to the
+  letter.
+  - The 0.5 clamp lifts its spring to 38.9 kPa, and its base above that target. At 7700 it then holds 32.7 kPa
+    against its own 10.6 with no duty: three times its target, where shipped holds 20.1.
+  - So the two sourced lines disagree on a build with a taper: "the lowest boost desired" against "a controller
+    doubles the base at most". The clamp should read the build's lowest target, not its spec target.
+  - Proposed: s is read against the build's lowest commanded target where its ECU has a map, and the 0.5 limit
+    applies to the ratio of the highest target to the base (at most double). For the kei, that keeps 10 kPa with a
+    highest target of 64.2 (6.4 times its base). That is outside "double" on any real actuator, a content question
+    for P (its author) and the lead: the kei's spring and its map cannot both stand by these sources.
+- **The flat-plane at 7900:** with the new spring (73.4 kPa) both gates stand about 0.02 open (gate[1] read in the
+  probe: 0.0178), the duty at 0.79 off its stop, and the boost falls 123 → 100 kPa against a 130 target.
+  - Shipped, both gates are shut there (0.000).
+  - Its housing's mean is 102 kPa over ambient, so at 0.17 a mean push of 17 kPa against a 73 kPa spring with 21 of
+    signal should not open it.
+  - Suspected, not traced: the push's pulse peaks (a V8's pairs at 7900 rpm), not its mean, lift the poppets on
+    each pulse. If so, a spring by the mean push is short for a strongly pulsed housing. To read next: the housing's
+    pressure through a cycle at that point, against the spring's balance.
+- **The boxer at 3280** hunts more with the stiffer spring (7.8 kPa). Its swing scattered across copies already
+  (0.9 to 6.3 shipped), so one copy here proves little; nine copies are owed before it is called.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
