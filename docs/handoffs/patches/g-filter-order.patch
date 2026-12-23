@@ -1,0 +1,367 @@
+From eeb79b5cf9a3a8422184747d87afa6f16bc173ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 15:04:54 +0000
+Subject: [PATCH 1/3] exhaust: a pipe's filter order turning carries its
+ filters' states across, so the wave does not step at the turn
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm  | 51 ++++++++++++++++++++++++++++++++++++++++++++
+ sim/exhaust/slots.fm |  5 +++--
+ 2 files changed, 54 insertions(+), 2 deletions(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 6e9aee7b..17edc8f8 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -325,6 +325,57 @@ module Duct
+ 
+     // The wall's loss for this length, bore and gas (its temperature from the sound speed): Kirchhoff's
+     // alpha = sqrt(pi nu f) (1 + (gamma - 1) / sqrt(Pr)) / (a c) nepers a metre, as shelves
++    // The pipe's order turned (filtFirst, XBuild::filterFirst): its steady flow now taken out after its filters (to 1)
++    // or before them (to 0). Each filter's input steps by that steady flow, up (to 1) or down (to 0), while its state
++    // still answers the old input: taken as it stands, the sound steps in one sample, a click (IE-X, 23 Dec: the packed
++    // resonator's length, 44 to 100 times its surroundings). Each stage's state is moved by its steady answer to that
++    // step, (G - b0) d for a first-order stage of gain G at no frequency, and the step goes on to the next stage as
++    // G d: the first sample after is the wave as it was, and the new order takes hold from there
++    void turnOrder(int to)
++    {
++        if (to == filtFirst)
++            return;
++        float dF = to != 0 ? mF : -mF;
++        float dB = to != 0 ? mB : -mB;
++        if (wallOn != 0 || wallFade > 0)
++        {
++            for (int i = 0; i < 3; ++i)
++            {
++                const float g = (sb0[i] + sb1[i]) / (1.0f + sa1[i]);
++                wsF[i] += (g - sb0[i]) * dF;
++                wsB[i] += (g - sb0[i]) * dB;
++                dF *= g;
++                dB *= g;
++            }
++        }
++        if (packOn != 0)
++        {
++            for (int i = 0; i < 2; ++i)
++            {
++                const float g = (pb0[i] + pb1[i]) / (1.0f + pa1[i]);
++                pwF[i] += (g - pb0[i]) * dF;
++                pwB[i] += (g - pb0[i]) * dB;
++                dF *= g;
++                dB *= g;
++            }
++        }
++        if (backOn != 0)
++        {
++            for (int i = 0; i < 2; ++i)
++            {
++                const float g = (rb0[i] + rb1[i]) / (1.0f + ra1[i]);
++                rwB[i] += (g - rb0[i]) * dB;
++                dB *= g;
++            }
++        }
++        if (lp > 0.0f)
++        {
++            sF += dF;
++            sB += dB;
++        }
++        filtFirst = to;
++    }
++
+     void wall(float rate)
+     {
+         pWall = outside();
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 09676e34..6fda121b 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1597,11 +1597,12 @@ module XBuild
+         // a pipe that would pass a filter with little loss takes its steady flow out after its filters (duct.fm,
+         // filtFirst): passive whatever the filter. Most of the reference's pipes lose enough a pass to keep the reference's
+         // order; a few at extreme dials (a 0.96 tail with its shelves, a chamber at a muffler dial's end) do not, and
+-        // there model 1 leaves the reference's sound by the fix (some -47 to -58 dB, the harness reference test)
++        // there model 1 leaves the reference's sound by the fix (some -47 to -58 dB, the harness reference test). The order
++        // turns through Duct::turnOrder, which carries the filters' states across so the wave does not step at the turn
+         if (tickPass == 0)
+         {
+             for (int i = 0; i < XN_DUCTS; ++i)
+-                net.d[i].filtFirst = net.dUse[i] != 0 && passFix != 0 ? filterFirst(&net.d[i]) : 0;
++                net.d[i].turnOrder(net.dUse[i] != 0 && passFix != 0 ? filterFirst(&net.d[i]) : 0);
+         }
+         tickPass = tickPass + 1 >= 32 ? 0 : tickPass + 1;
+     }
+-- 
+2.43.0
+
+
+From 63b0522ee3a54805cf7fb3787e2374deccb23450 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 15:04:54 +0000
+Subject: [PATCH 2/3] tests: exhaust: a packed resonator's length typed, and a
+ resonator in steady running, turn a pipe's order without a click
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/FilterOrderTest.cpp | 127 ++++++++++++++++++++++++++
+ 1 file changed, 127 insertions(+)
+ create mode 100644 tests/sim/exhaust/FilterOrderTest.cpp
+
+diff --git a/tests/sim/exhaust/FilterOrderTest.cpp b/tests/sim/exhaust/FilterOrderTest.cpp
+new file mode 100644
+index 00000000..57539a73
+--- /dev/null
++++ b/tests/sim/exhaust/FilterOrderTest.cpp
+@@ -0,0 +1,127 @@
++// tests/sim/exhaust/FilterOrderTest.cpp: a builder pipe's filter order turning (Duct::filtFirst, XBuild::filterFirst,
++// Duct::turnOrder): its steady flow taken out before its filters or after them, as a pass would otherwise gain. Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++// A packed resonator's length typed, or a resonator fitted in steady running, turns the order of a pipe beside it as the
++// pass's gain crosses its line. At the turn each filter's input steps by the steady flow while its state answered the
++// old input: the sound stepped in one sample (IE-X, 23 Dec, docs/handoffs/iex.md: the packed resonator's length 44 to
++// 100 times its surroundings; with a resonator fitted, in steady running, up to 86 times, 35 clicks in 72 minutes over
++// six builds). G and IE-X settled it is the turn by holding the order (the reference's throughout): 0.54 to 1.03. Now
++// each stage's state moves by its steady answer to the step (Duct::turnOrder). IE-X's sizes on every pipe of first.json,
++// a resonator's bottle (3) on both banks, its length 0.40 m.
++static EngineBuild firstBottle(EnginePlayer& p)
++{
++    EngineBuild b = test::engineBuild(p, "first");
++    b.values["exhaust.primD"] = std::vector<double>(16, 0.038);
++    b.values["exhaust.primLen"] = std::vector<double>(16, 0.60);
++    b.values["exhaust.mainD"] = {0.050, 0.050};
++    b.values["exhaust.mainLen"] = {1.6, 1.6};
++    b.values["exhaust.tailD"] = {0.045, 0.045};
++    b.values["exhaust.tailLen"] = {0.40, 0.40};
++    b.values["intake.runnerBore"] = {0.040};
++    b.values["intake.runnerLength"] = {0.45};
++    b.values["exhaust.resonator"] = {3.0, 3.0};
++    b.values["exhaust.resLen"] = {0.40, 0.40};
++    return b;
++}
++
++// The sharpest corner |x - 2 x1 + x2| (the louder ear) from `from` seconds, its window from 3 ms before it to 27 ms
++// after, over the sharpest in the 30 ms on either side of that window (IE-X's meter, as WallSwitchTest's steady case)
++static double sharpest(const std::vector<double>& corner, double from, double& at)
++{
++    const std::size_t n = corner.size(), w3 = 144, w27 = 1296, w30 = 1440;
++    std::size_t g = 0;
++    for (std::size_t i = 0; i < n; ++i)
++        if (corner[i] > corner[g])
++            g = i;
++    const std::size_t a0 = g > w3 ? g - w3 : 0, a1 = std::min(n, g + w27);
++    double here = 0.0, sides = 0.0;
++    for (std::size_t i = a0; i < a1; ++i)
++        here = std::max(here, corner[i]);
++    for (std::size_t i = a0 > w30 ? a0 - w30 : 0; i < a0; ++i)
++        sides = std::max(sides, corner[i]);
++    for (std::size_t i = a1; i < std::min(n, a1 + w30); ++i)
++        sides = std::max(sides, corner[i]);
++    at = from + g / 48000.0;
++    return here / std::max(sides, 1.0e-12);
++}
++
++// first.json with the bottle, idling: at 4 s the resonator's length typed from 0.40 to 0.80 m in one write; heard
++// from 3.5 s to 9 s. Or held at `rpm` on the engine dyno at `throttle` from 2 s, nobody touching it, heard from 2.5 s
++static double run(EnginePlayer& p, bool typed, double rpm, double throttle, double seconds, double& at)
++{
++    EngineBuild b = firstBottle(p);
++    p.reset();
++    applyBuild(p, b);
++    p.reset(48000.0, true);
++    const int len = p.specIndex("exhaust.resLen");
++    REQUIRE(len >= 0);
++    EnginePlayer::Controls& c = p.controls();
++    const double from = typed ? 3.5 : 2.5;
++    float l[80], r[80];
++    std::vector<double> corner;
++    double last[2][2] = {{0, 0}, {0, 0}};
++    for (int k = 0; k < static_cast<int>(seconds * 600.0); ++k)
++    {
++        const double t = k / 600.0;
++        c.ignition = t < 0.5 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        if (!typed && t >= 2.0)
++        {
++            c.mode = 2;   // the engine dyno
++            c.dynoSpeed = static_cast<float>(rpm * 3.14159265358979 / 30.0);
++            c.dynoRate = 0.0f;
++            c.throttle = static_cast<float>(throttle);
++        }
++        else
++            c.throttle = 0.0f;
++        if (typed && k == 4 * 600)
++            for (std::size_t i = 0; i < 2; ++i)
++                p.setSpec(static_cast<std::size_t>(len), 0.80, i);
++        p.process(l, r, 80);
++        for (int i = 0; i < 80; ++i)
++        {
++            double m = 0.0;
++            for (int e = 0; e < 2; ++e)
++            {
++                const double x = e == 0 ? l[i] : r[i];
++                m = std::max(m, std::fabs(x - 2.0 * last[e][0] + last[e][1]));
++                last[e][1] = last[e][0];
++                last[e][0] = x;
++            }
++            if (t >= from)
++                corner.push_back(m);
++        }
++    }
++    return sharpest(corner, from, at);
++}
++
++TEST_CASE("a packed resonator's length typed while idling turns a pipe's filter order without a click", "[exhaust][engine][order][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    double at = 0.0;
++    const double x = run(*p, true, 0.0, 0.0, 9.0, at);
++    std::printf("first.json with a bottle, its length typed 0.40 to 0.80 m at 4 s: the sharpest corner from 3.5 s %.2f times "
++                "its surroundings, at %.3f s\n", x, at);
++    CHECK(x < 3.0);
++}
++
++TEST_CASE("a resonator fitted in steady running at 3000 rpm turns a pipe's filter order without a click", "[exhaust][engine][order][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    double at = 0.0;
++    const double x = run(*p, false, 3000.0, 0.15, 10.0, at);
++    std::printf("first.json with a bottle, 3000 rpm at 0.15 throttle: the sharpest corner from 2.5 s %.2f times its "
++                "surroundings, at %.3f s\n", x, at);
++    CHECK(x < 3.0);
++}
+-- 
+2.43.0
+
+
+From 0cee1bdac6563b6faf8864c736778db16196c667 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:07:23 +0000
+Subject: [PATCH 3/3] tests: exhaust: a pipe's order turned by hand carries
+ every stage across, both ways (VER's LOW)
+
+One probe pipe running every stage at once (a 20 mm wall, a packing, a scattering
+on what comes back, a 3 kHz low-pass), a steady flow of 1 with a 700 Hz tone in at
+both ends, its order turned by hand to after and back. The meter: the change of
+the tone's notch from sample to sample; bound under 1e-3, stated before the run.
+The mend 1.0e-4 far, 3.6e-5 near. Each stage left unmoved fails: the wall's later
+shelves 2.8e-2, the packing's second 0.108, the scattering 0.108 (near end alone),
+the low-pass 1.8, no move 2.0. VER's three passing breaks now fail.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/FilterOrderTest.cpp | 49 +++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm          | 27 +++++++++++++++
+ 2 files changed, 76 insertions(+)
+
+diff --git a/tests/sim/exhaust/FilterOrderTest.cpp b/tests/sim/exhaust/FilterOrderTest.cpp
+index 57539a73..01ea9e0f 100644
+--- a/tests/sim/exhaust/FilterOrderTest.cpp
++++ b/tests/sim/exhaust/FilterOrderTest.cpp
+@@ -125,3 +125,52 @@ TEST_CASE("a resonator fitted in steady running at 3000 rpm turns a pipe's filte
+                 "surroundings, at %.3f s\n", x, at);
+     CHECK(x < 3.0);
+ }
++
++// Each stage's move at the turn, on one pipe alone (VER's LOW, 23 Dec: in the engine cases above, the wall's later
++// shelves, the scattering on what comes back and the low-pass could go unmoved and still pass). The probe runs every
++// stage at once (harness.fm probeTurn), a steady flow of 1 with a tone on it in at both ends, and its order is turned by
++// hand both ways. The meter: the change from sample to sample of the tone's notch, |y - 2 cos(w) y1 + y2|, which a
++// steady flow and a steady tone hold still, and which a step in the wave moves by its size. Without its move a stage
++// steps by its share of the flow turned. The bound, stated before the run: under 1e-3 of the flow, at either end, from
++// 8 samples before the turn to 64 after. Measured 23 Dec on the mend: 1.0e-4 at the far end, 3.2e-5 and 3.6e-5 at the
++// near (taken for the steady flow's tracker, which follows the wave after the filters in one order and before them in
++// the other: not measured). Each stage left unmoved: the wall's later shelves 2.8e-2 (far) and 1.4e-2 (near), the packing's
++// second 0.108 and 0.053, the scattering on what comes back 0.108 at the near end alone, the low-pass 1.8, no move 2.0
++TEST_CASE("a pipe's order turned by hand carries every stage across, both ways", "[exhaust][order]")
++{
++    namespace x = tee::test::exhaust;
++    x::Rig rig(0);
++    std::string error;
++    auto* drive = x::program().function<void(void*, float*, float*, int, int, int, float)>("XTest::probeTurn", error);
++    INFO(error);
++    REQUIRE(drive != nullptr);
++    const double hz = 700.0, c2 = 2.0 * std::cos(2.0 * 3.14159265358979 * hz / x::kRate);
++    const int t0 = 20000, n = 21000;
++    std::vector<float> yF(n), yB(n);
++    for (const int to : {1, 0})
++    {
++        {
++            tee::ScopedFlushDenormals flush;
++            drive(rig.instance(), yF.data(), yB.data(), n, t0, to, static_cast<float>(hz));
++        }
++        for (int e = 0; e < 2; ++e)
++        {
++            const std::vector<float>& y = e == 0 ? yF : yB;
++            auto moved = [&](int a, int b) {
++                double m = 0.0;
++                for (int t = a; t < b; ++t)
++                {
++                    const double r1 = y[t] - c2 * y[t - 1] + y[t - 2];
++                    const double r0 = y[t - 1] - c2 * y[t - 2] + y[t - 3];
++                    m = std::max(m, std::fabs(r1 - r0));
++                }
++                return m;
++            };
++            const double before = moved(t0 - 2000, t0 - 8), at = moved(t0 - 8, t0 + 64);
++            std::printf("the probe's order turned to %s, at its %s end: the notch moves %.2e at the turn, %.2e before it\n",
++                        to != 0 ? "after" : "first", e == 0 ? "far" : "near", at, before);
++            INFO("turned to " << to << ", the " << (e == 0 ? "far" : "near") << " end");
++            CHECK(at < 1.0e-3);
++        }
++    }
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 37a2a8b9..16fbc961 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -383,6 +383,33 @@ module XTest
+         }
+     }
+ 
++    // The probe with every stage a pipe can run (FilterOrderTest.cpp): the pipe 1 m long, gas at 500 m/s, a 20 mm bore
++    // (its wall some 3 dB at 10 kHz), a packing (3 dB above 400 Hz, 6 above 2 kHz), a scattering on what comes back
++    // (6 dB above 1 kHz) and a turbine's low-pass at 3 kHz; in at both ends a steady 1 with a tone of hz (0.3) on it.
++    // Its filters' order starts at 1 - to and turns to `to` at turnAt (Duct::turnOrder). outF the far end, outB the near
++    void probeTurn(float* outF, float* outB, int n, int turnAt, int to, float hz)
++    {
++        probe.wallSeedOn = 1;
++        probe.set(1.0f, 0.02f, 0.00031416f, 500.0f, rate);
++        probe.extra(3000.0f, 1.0f, rate);
++        probe.pack(400.0f, 3.0f, 2000.0f, 6.0f, rate);
++        probe.back(1000.0f, 6.0f, rate);
++        probe.steep = 0.0f;
++        probe.gain = 1.0f;
++        probe.filtFirst = 1 - to;
++        probe.clear();
++        for (int t = 0; t < n; ++t)
++        {
++            if (t == turnAt)
++                probe.turnOrder(to);
++            probe.read();
++            outF[t] = probe.far;
++            outB[t] = probe.near;
++            const float x = 1.0f + 0.3f * sinf(6.2831853f * hz * (float)t / rate);
++            probe.write(x, x);
++        }
++    }
++
+     // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
+     void rebuild()
+     {
+-- 
+2.43.0
+

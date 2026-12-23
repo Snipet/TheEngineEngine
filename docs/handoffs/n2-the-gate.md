@@ -294,9 +294,19 @@ turbine inlet pressures prior to when it is commanded".
     Suspected, not traced: the kei's spring is 10 kPa (P's design: "a low spring under a duty"). At kFace 0.17 the
     poppet's push alone may open the gate past what any duty can close. Both errors stand over the integral's 10 %
     window, so nothing trims them. That would be a case where the window's edge shows ((c)'s own patch).
-  - **Unexplained, alike before and after:** at the pull's top end every build stands far under its target (the
-    boxer 28 to 33 of 100 kPa at 0.95 of the redline, the flat-plane 48 to 72 of 130). The held points at those
-    speeds make their target, so it is the sweep's (the shaft's speed, the ceiling, or the sweep rate). Not traced.
+  - ~~Unexplained, alike before and after: at the pull's top end every build stands far under its target.~~
+    **Retracted, measured (17:34 UTC): the probe's own artifact.**
+    - On the 8 s sweep the dyno overruns 0.95 of the redline into the limiter: the boxer at 6982 rpm, ECU flags 3
+      (limiter, fuel cut), in the last 0.3 s.
+    - The probe's "end" and "under" read that cut. Up to it, all three builds traced hold their targets through the
+      sweep:
+      - the boxer 96 to 104 kPa of 100, from 3800 to 6837 rpm, the gate opening 0.03 to 0.32;
+      - the turbo four on its taper, 72 to 91 against 72 to 88;
+      - the hot vee 118 to 123 of 120.
+    - With sweeps of 16 and 32 s, which end short of the limiter, the end reads 101.8 / 100.3 (boxer), 71.7 / 77.1
+      against 72.4 / 74.0 (turbo four) and 118.8 / 121.2 of 120 (hot vee).
+    - So the pull's "under" column above means nothing, and its "over" stands (the cut only lowers boost). The
+      tip-in and the shift do not reach the limiter.
 
   **The two costs traced** (17:17 UTC; kFace 0.17 alone on today's tree, no low-pass; content copies in the scratchpad
   with only `boost.gateSpring` changed):
@@ -353,9 +363,147 @@ turbine inlet pressures prior to when it is commanded".
   - The spec target column is the spec's. An ECU's taper lowers it at the top (the turbo four's 80 at 6700 is its
     taper's).
 
+  **0.3 s's margin, the lead's condition (1)** (17:34 UTC; kFace 0.17 plus push0 low-passed; C's held meter, two copies,
+  dT 0 and +0.04 K):
+
+  | constant (s) | 0.3 | 0.2 | 0.1 | 0.05 | 0.02 | 0.01 | 0.005 | 0.002 |
+  |---|---|---|---|---|---|---|---|---|
+  | turbo four 6700, swing kPa | 0.6 | 0.6 | 0.6 | 0.9 / 0.7 | 1.1 / 1.4 | **29.8 / 30.1** | 34.9 / 35.8 | 37.1 / 37.3 |
+  | rotary 4127, swing kPa | 0.8 | 0.7 / 0.9 | 0.9 / 0.8 | 1.3 / 1.4 | 2.5 / 2.2 | 4.1 / 3.4 | 7.5 / 6.7 | 13.0 / 12.9 |
+
+  - The turbo four's hunt comes back between 0.02 and 0.01 s, so 0.3 s stands 15 to 30 times clear of its edge.
+  - The rotary's swing grows smoothly as the constant falls, with no edge; it is under 1 kPa down to 0.1 s.
+
+  **The integral's window against the kei, the lead's test for (c)** (kFace 0.17, the window opened to every error):
+  - the kei's tip-in still stops at 55.1 of 64.2: the duty is at its stop, so no integral trims it. The window is not
+    what holds it short; the spring is (above).
+  - The rotary's shift reaches 49.5 of 70 (46.9 with the window), and its tip-in's overshoot grows from 14.8 to
+    57.1 kPa: the windup the window was put in for.
+  - So this is not the case (c) lacked. (c) stays out.
+
+  **A feed-forward from the operating point (the lead's condition (2)), judgement.** The source's form is a static
+  function of the operating conditions and the desired boost. For this gate that means the poppet's push expected at
+  the target: kFace × (p3 − ambient) at the speed and boost asked. The model has no p3 at a target it has not yet
+  reached. p3 there follows from the turbine's balance against the compressor's, through the gate's own opening: the
+  very unknown the loop is solving. So it cannot be reckoned in closed form from the build's figures. It needs either
+  a baked table (the bake's held points by speed and target: the source's look-up table, literally) or an iterative
+  solve at each step. Neither is built, so it is not measured beside the 0.3 s filter.
+  - What the filter is, against the source: at a held point it converges on that table's entry; on a ramp it lags it
+    by 0.3 s.
+  - If the lead wants the table, it is a bake stage (with C), and its measure is the same rows.
+
+  **The held census with (a) and (b) in** (17:38 UTC; C's held meter, 20 to 26 s, dT 0; "after" = kFace 0.17 plus push0
+  low-passed over 0.3 s, on today's tree; the shipped column is today's tree):
+
+  | build | rpm | swing shipped kPa | swing after | boost shipped kPa | boost after |
+  |---|---|---|---|---|---|
+| boxer-four-turbo-unequal | 3280 | 5.1 | 0.8 | 100 | 100 |
+| boxer-four-turbo-unequal | 6900 | 1.7 | 0.7 | 100 | 100 |
+| diesel-20-common-rail | 1980 | 4.2 | 4.2 | 140 | 140 |
+| diesel-20-common-rail | 3940 | 10.9 | 10.9 | 167 | 167 |
+| flat-plane-v8-39-twin-turbo | 2787 | 21.4 | 20.9 | 118 | 118 |
+| flat-plane-v8-39-twin-turbo | 7900 | 6.7 | 0.7 | 123 | 99 |
+| inline-five-turbo-rally | 2900 | 1.6 | 1.9 | 130 | 130 |
+| inline-five-turbo-rally | 6900 | 0.8 | 0.8 | 24 | 24 |
+| kei-660-triple-turbo | 3233 | 3.5 | 1.4 | 54 | 39 |
+| kei-660-triple-turbo | 7700 | 0.6 | 0.4 | 20 | 18 |
+| pickup-diesel-67-inline-six | 1710 | 3.9 | 3.9 | 178 | 178 |
+| pickup-diesel-67-inline-six | 2774 | 2.3 | 2.3 | 200 | 200 |
+| rotary-twin-13 | 4127 | 15.3 | 0.8 | 67 | 70 |
+| rotary-twin-13 | 7700 | 3.9 | 3.7 | 47 | 39 |
+| straight-six-twin-turbo-30 | 2140 | 7.2 | 6.3 | 100 | 100 |
+| straight-six-twin-turbo-30 | 6900 | 0.3 | 0.3 | 100 | 100 |
+| three-cylinder-10-turbo | 6200 | 2.2 | 0.8 | 100 | 100 |
+| tractor-15-inline-six | 1095 | 5.6 | 5.6 | 237 | 237 |
+| tractor-15-inline-six | 1714 | 2.8 | 2.8 | 249 | 249 |
+| turbo-four-20-gdi | 6700 | 24.8 | 0.6 | 77 | 73 |
+| twin-turbo-hot-vee-v8-40 | 2833 | 1.1 | 0.6 | 120 | 120 |
+| twin-turbo-hot-vee-v8-40 | 6700 | 3.0 | 3.0 | 72 | 72 |
+| v6-35-twin-turbo-pickup | 3507 | 5.6 | 3.5 | 100 | 100 |
+| v6-35-twin-turbo-pickup | 5900 | 0.4 | 0.4 | 15 | 15 |
+
+  - **The hunts are gone:**
+    - turbo four 6700: 24.8 → 0.6;
+    - rotary 4127: 15.3 → 0.8;
+    - boxer 3280: 5.1 → 0.8;
+    - flat-plane 7900: 6.7 → 0.7;
+    - three-cylinder 6200: 2.2 → 0.8;
+    - V6 pickup 3507: 5.6 → 3.5.
+  - **Unchanged:**
+    - the two surge points (flat-plane 2787: 21.4 → 20.9; straight-six 2140: 7.2 → 6.3; §2b);
+    - the three VGT diesels, whose loop this does not touch (the 2.0 CR's 3940 at 10.9 is next, its loop opened).
+  - **Held boost lost, kFace's, regressions until traced:**
+    - flat-plane 7900: 123 → 99 kPa (its push share is only 0.26, so it is not explained by the kei's arithmetic:
+      the twin's second gate is not in the telemetry read);
+    - kei 3233: 54 → 39;
+    - rotary 7700: 47 → 39.
+  - The turbo four's 77 → 73 sits on its taper's 76, as before.
+  - **Split, measured** (the same three points with each change alone):
+
+    | point | push0 low-passed 0.3 s alone (kFace 0.03) | kFace 0.17 alone |
+    |---|---|---|
+    | flat-plane 7900 | 123.1 kPa | 96.5 |
+    | kei 3233 | 54.4 | 38.8 |
+    | rotary 7700 | 47.0 | 41.8 |
+
+    - All three losses are kFace's; the low-pass alone keeps the shipped boost.
+    - At kFace 0.17 the flat-plane's first gate reads shut (0.00) while its boost falls. That points at the twin's
+      second gate, house 2, which this telemetry does not read. Suspected, not traced.
+
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
+
+## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
+
+**What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from
+the PDF itself, the others as the fetch tool gave them):
+- **Turbosmart, IWG75 internal wastegate actuator installation instructions** (2015, modified 2020), p. 2, note 2:
+  "The springs chosen should be rated to the lowest boost level desired." and "As a rough guide it is possible to
+  double the base pressure when accompanying a Turbosmart IWG75 with a Turbosmart boost controller if the system is
+  adequately sized."
+- **GFB, "How to Choose Wastegate Springs"** (gfb.com.au, undated): "Boost pressure should be no more than double your
+  wastegate's 'gate pressure'", with a best performance from "a wastegate spring that gives a gate pressure 10-20%
+  lower than your target boost". Past double, the gate "will be blown open by the exhaust pressure".
+- **HP Academy, "Wastegate Setup Guide"** (Quinn-Walshe, undated): a spring "rated to your minimum desired boost
+  pressure", "a spring close to 15 psi might allow boost to be raised to 30 to 35 psi", and on factory installs a
+  "turbine inlet pressure to reach approximately double the boost pressure", which acts "on the wastegate valve,
+  pushing it open".
+- No maker of turbos or ECUs (Garrett, BorgWarner beyond EFR p. 30, IHI, Link, MoTeC) and no OEM, SAE or textbook
+  text with a ratio was found. Haltech's guide treats the spring as the default boost, with no ratio.
+
+**So, sourced:** the base pressure (the boost held with no duty) lies between half the target (all three: "double
+the base", the ceiling) and 0.8 to 0.9 of it (GFB's best). The push on the poppet is part of the balance that sets
+it.
+
+**The rule proposed:** base b0 = s × target. The spring balances the base boost plus the push at b0, with the housing
+at about twice the boost over ambient (HP Academy's factory figure):
+
+    spring = s × target × (1 + 2 kFace)  =  1.34 s × target at kFace 0.17
+
+- The model's own housings at full-load held points stand at 0.8 to 1.9 times the boost over ambient (measured, §2's
+  listing: the kei 0.8, the turbo four 1.1, the rotary 1.8, the boxer 1.9). HP Academy's 2 is the upper end of them.
+- s is for the lead's ruling, between the sourced 0.5 and 0.85. The shipped springs, judged with the push at 0.03,
+  sit at 0.50 to 0.71 except the kei's 0.15, which is outside the sourced range already: under half its target, as
+  any spring-by-ratio rule would forbid.
+
+  | build | target kPa | spring kPa, shipped | shipped spring / target | rule, s = 0.5 | rule, s = 0.6 |
+  |---|---|---|---|---|---|
+  | boxer-four-turbo-unequal | 100 | 70 | 0.70 | 67.0 | 80.4 |
+  | flat-plane-v8-39-twin-turbo | 130 | 70 | 0.54 | 87.1 | 104.5 |
+  | inline-five-turbo-rally | 130 | 80 | 0.62 | 87.1 | 104.5 |
+  | kei-660-triple-turbo | 65 | 10 | 0.15 | 43.6 | 52.3 |
+  | rotary-twin-13 | 70 | 50 | 0.71 | 46.9 | 56.3 |
+  | straight-six-twin-turbo-30 | 100 | 70 | 0.70 | 67.0 | 80.4 |
+  | three-cylinder-10-turbo | 100 | 60 | 0.60 | 67.0 | 80.4 |
+  | turbo-four-20-gdi (and first.json) | 120 | 60 | 0.50 | 80.4 | 96.5 |
+  | twin-turbo-hot-vee-v8-40 | 120 | 60 | 0.50 | 80.4 | 96.5 |
+  | v6-35-twin-turbo-pickup | 100 | 60 | 0.60 | 67.0 | 80.4 |
+
+- **The measure owed, before it is filed:** the kei's tip-in, the rotary's shift and the three held losses (§2:
+  flat-plane 7900, kei 3233, rotary 7700) back; and the hunts (b) does not cure (flat-plane 7900, boxer 3280, V6
+  3507) measured again with kFace 0.17 and the rule's springs.
+- Content copies of all ten, at both s, are the next run, after patch (b)'s tier.
 
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
@@ -538,6 +686,32 @@ Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 2
     - The mend this points at: the floor's area, by the idle's back pressure (a source for the pressure, not the
       position). That is where the vanes stand in area, not candidate (a).
     - It is to be measured before it is proposed. Not done.
+- **The idle's back pressure by class, from tables** (the lead's ruling, 17:02: more than one source, not by eye
+  where a table exists; a reader, 17:55 UTC). The pickup class only has printed figures: Ford's workshop manuals' "Typical
+  Diagnostic Reference Values", "Hot Idle" column, scanned tables hosted at charm.li. I read the 6.7 L row myself off
+  the scan; the others are the reader's transcription. The pages say "Reference values may vary 20% depending on
+  operating conditions, engine load, temperature, altitude, vehicle speed and other factors".
+
+  | engine (Ford Power Stroke) | rpm | EBP abs | MAP abs | BARO | exhaust over intake | VGT duty | page |
+  |---|---|---|---|---|---|---|---|
+  | 6.7 L, 2011 F-Super Duty | 599 | 105 kPa (15.22 psi) | 99.31 kPa | 14.35 psi (98.9 kPa) | about 5.7 kPa | 53.72 % | PC/ED, table "6.7L 4V F-Super Duty", Sensors/Inputs; EGR_A_ACT 44.01 % |
+  | 6.4 L, 2008 F-Super Duty (two-stage) | 688 | 16 psi (110.3 kPa) | 14.5 psi (100.0 kPa) | 14.35 psi | about 10 kPa | 95 % | the same page's 6.4L table |
+  | 6.0 L, 2007 F-Super Duty | 726 | 117 kPa (17 psi) | 103 kPa (15 psi) | 96.5 kPa | about 14 kPa | 67 % | the same page's 6.0L table; its KOEO EBP 103 against BARO 96.5 shows a few kPa of slop |
+
+  - **The pickup class, sourced: a warm idle's housing at 105 to 117 kPa absolute, 6 to 14 kPa over the intake.**
+    The model's pickup stands at 174.7 kPa, 49 kPa over.
+  - All three run EGR at idle (the 6.7 L's valve at 44 %), which takes flow off the turbine. So a turbine passing the
+    whole flow would stand somewhat higher at the same area. That is unquantified here.
+  - **The light 2.0 class and the heavy and tractor class: nothing printed found.**
+    - The VW 2.0 TDI's manual gives the sensor's resistances only.
+    - The GM Duramax LML's idle scan list has no exhaust pressure.
+    - Castillo et al. (SAE 2013-01-1752) would not download.
+    - The heavy class has Vos 2019's plot only (about 8 kPa over the intake, by eye).
+  - So the floor's area can be set from a table for the pickup alone. For the 2.0 CR and the tractor the same handle
+    would rest on the pickup class's figures and Vos's plot. That is the lead's to allow or not.
+  - By the quasi-steady reckoning above, 105 to 117 kPa puts the pickup's loss at some 7 to 13 dB: Tiikoja's
+    plateau.
+
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
