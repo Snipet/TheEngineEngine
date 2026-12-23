@@ -833,8 +833,12 @@ sha256 `cdffd11cf6b3fc4facd80af19d8df23ef4c13fccd92520aac0c7d8e21395928b`. It ap
   - **The ramp is carried on when the size moves again.** A single write is v1's smoothstep of 4 s exactly. When the
     target moves before the ramp ends, a new cubic begins from where the pipes stand at the rate they have (Hermite;
     the rate clipped to [0, 3 d / 4 s] toward the target, so it never passes a target that holds still). v1 began
-    again from rest at each write: at the end of `first`'s 5 s drag (+12 %, 300 writes) the pipes were 31 % of the
-    way (VER-G read 17 %); now 75 %; the glide alone 100 %.
+    again from rest at each write, and lagged a long drag. **CORRECTED (VER-G's read, 23 Dec 04:59): the lag does
+    NOT meet the bound stated for it, at least 70 % of the way at a 5 s drag's end.** On `first`, +12 % in 300 writes,
+    one write every 800 samples, read at the last write: the pipes 55 % of the way (VER-G reads 44 % on its tree), the
+    size asked at that moment 94 % (the sizes come at the 0.5 s cap), so 58 % of what the hand has asked; 71 % a second
+    later; landed some 4 s after. v1 read 17 to 31 %. The 75 % first stated here was read 0.2 s after a drag of 4.8 s,
+    against the landed size: a wrong reading. Options measured for the lead's choice in (18).
   - **The boost machine ramps after the engine's own swept volume as it glides** (`machineVd()`, configure's
     volume: twice vTotal on a rotary or a custom two-stroke), on a ramp of the same 4 s, and is sized again after the
     sizes (`machOwed`: the redline and the design speeds move with them). v1 ramped it to the sizes' stepped targets.
