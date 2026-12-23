@@ -1508,6 +1508,30 @@ a finding of its own. N3 traces it.
 - its twins' rows wait on the scroll's mend;
 - it is restated after the mend, on settled rows, with the V6's 3100 added.
 
+### 2b, part 6. The rotary's second gate, confirmed by my own hand (23:17 UTC; N3's finding)
+
+**Read:** machine.fm:1373-1374. For a sequential pair's second turbo, the gate's balance is s = signal + push, the
+boost's signal NOT bled by the duty. The loop holds the first gate shut while the second opens at its 50 kPa spring
+on the whole boost. Since 194d0370 (24 Nov), the file's first version of this code; no comment gives a reason.
+
+**Measured** (the shipped simulator, against a scratch copy with those two lines removed so the duty bleeds both
+gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotary):
+
+| rpm | shipped: boost kPa, torque N m, gates, surge flag (mean of bits) | both gates bled |
+|---|---|---|
+| 4127 | 67.1, 307.3, 0.16 / 0.86, 0 | 67.1, 306.9, 0.16 / 0.10, 0 |
+| 5573 | 51.7, 289.8, 0.00 / 0.63, 2.28 | **60.4, 315.3 (+8.8 %), 0.11 / 0.06, 0** |
+| 7318 | 48.0, 252.7, 0.00 / 0.76, 2.64 | **55.2, 289.1 (+14 %), 0.17 / 0.11, 1.99** |
+
+- **Confirmed:** the second gate standing open on the unbled boost is the rotary's uneven pair. At 5573 the second
+  gate shuts from 0.63 to 0.06, the surge flag clears and the torque rises 9 %.
+- **Not as N3's spring-90 copy, which held 70.0 kPa:** with both gates bled the boost stands at 60.4 and 55.2 of a 70
+  target, both gates a little open, and 7318 still flags. Why the loop holds under its target with both gates partly
+  open is not traced: the push on two housings, or the transfer valve's share. It is owed before the mend.
+- The mend (the duty's bleed on both gates of a sequential pair, or what a real sequential pair's actuator plumbing
+  is, with a source) is one cause and one patch for the boost's window. The rotary's tip-in, shift and pull are
+  measured again on it.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
