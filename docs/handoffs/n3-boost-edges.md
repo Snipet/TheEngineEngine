@@ -179,7 +179,7 @@ less twice. One run a cell. The limiter acted in none.
 | V6 pickup, automatic in D | 0 lost, 0 twice of 3013 | 0, 0 | 0, 2 |
 | turbo four, dual clutch by the paddle | 0, 3 of 2229 | 4, 1 | 1, 3 |
 
-- On the turbo four the doubled closings come at 2300 to 5000 rpm in first gear. The lost exhaust openings come in the
+- On the turbo four the doubled closings come in first gear, in the two seconds whose mean speeds are 2757 and 5077 rpm. The lost exhaust openings come in the
   two seconds after the lift, as the exhaust phaser moves.
 
 ## 3. Point 1: the pickup diesel's high cell is a crest
