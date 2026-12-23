@@ -1,6 +1,6 @@
-From d035b6db6f860d28318e45c0513500e436c42588 Mon Sep 17 00:00:00 2001
+From f5835296769d06f337f1cc431326ffbeea2703bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 02:02:20 +0000
+Date: Wed, 23 Dec 2026 02:53:42 +0000
 Subject: [PATCH] ui: the inspector's list stands as it did when its page is
  made again
 
@@ -11,13 +11,15 @@ control is let go. The new list began at its top, its search, CHANGED and folds
 forgotten, and the pointer, which had not moved, was on another row. A step from
 the keys lost its row the same way: the next did nothing.
 
-A notch never changes a row the hand did not go to. The new list stands as the
-old one did: search, CHANGED, folds and focus put back, the row under the pointer
-at the same height. Where that cannot be, the row gone or the list shorter, the
-wheel scrolls and writes nothing until the pointer moves. So too where CHANGED
-drops a row under a still pointer without a new page, as an undo can. A swipe that
-was scrolling the list goes on scrolling it (IE-2's find: the rest of it stepped
-the values it passed).
+Where the list is made again in its own page's place, a notch never changes a
+row the hand did not go to. (Where that page is gone and another comes,
+ie1-page-gone, the third patch.) The new list stands as the old one did: search,
+CHANGED, folds and focus put back, the row under the pointer at the same height.
+Where that cannot be, the row gone or the list shorter, the wheel scrolls and
+writes nothing until the pointer moves. So too where CHANGED drops a row under a
+still pointer without a new page, as an undo can. A swipe that was scrolling the
+list goes on scrolling it (IE-2's find: the rest of it stepped the values it
+passed).
 
 What was being typed, into a value or the search, is typed on. "89" typed into
 Bore, the page made again after the 8 by another's write (the chat's, an undo),
