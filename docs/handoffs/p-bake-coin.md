@@ -147,6 +147,29 @@ N2, 23 Dec 14:3x UTC. Measured on 7c2da4b4 (sim 5a71fa80) in n2-boost-hunt.md; t
 
 Not measured: how many of P's seven tables' differing cells sit at flagged points. That count is owed with (E1).
 
+### 6b. (A)'s smooth cell, from the engine's side (N2, 23 Dec 15:5x UTC; read from the code, not measured)
+
+Where the table is read: sim/combustion/combustion.fm:409-411, ECU model 1 only. The spark is best torque less
+`max(knockLimit.at(rpm, pPlenum / 101325), 0)`, read bilinearly between the four cells about the point (Map16::at).
+The live knock control's per-cylinder retard then acts on top (:413, `ecu->one.knock.retard`).
+
+1. **The read is already continuous.** Today's cliff (a cell 0 at a retard of 0.49°, 2.51° at 0.51°) is a step in a
+   cell's VALUE across bake draws. At the engine it shows as a ramp across the cell's spans in speed and load, never
+   as a step in time. A smooth cell changes nothing in how the table is read; no sim/ change is needed for (A).
+2. **What a half-raised cell does to the spark.** A cell whose point barely knocks (mean retard 0.25°, under today's
+   0.5°) gets `0.25 + 2 × s(0.5) = 1.25°` instead of 0. Today the live loop retards such a point itself, about 0.25°
+   on average and by single knocks. With (A) the table takes 1.25° first, and the live loop then has little or nothing
+   to do there: fewer knocks heard, and the knock lamp quieter. The cost is spark given up where little was needed,
+   about 1° at these cells. **Judgement, not measured:** near best torque a degree is a few tenths of a per cent of
+   torque.
+3. **Where it acts.** Only on cells with 0 < retardMean < knockLimit, the ones today's rule sets to 0. Cells at or
+   above 0.5° are unchanged, since s = 1. What it moves on a build is the count of such cells and the torque the
+   curve gives up there. Both are measurable on P's seven first.json copies before anything lands. That is owed with
+   (A), with the 1796 rpm hold read beside it (EngineTest.cpp:1016).
+4. **One interaction.** The bake's correction pass measures a residual with the table applied (Bake.cpp:1223-1275).
+   A half-raised cell lowers the residual it measures there, so the correction should not add back what s() took
+   off. The proof case P proposes catches that if each cell's spread is judged after the correction.
+
 ## 7. The holds that rest on baked values (N2's list, 14:14)
 
 - **EngineTest.cpp:1016 (the 1796 rpm held step):** measured in section 3. A re-bake can put its median
