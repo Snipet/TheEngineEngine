@@ -30,7 +30,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
 | `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
 | `g-wall-switch.patch` `e8a9d9a4` (`41fe1bba` was not yet the whole cure) | **GO**, on `n1-pipes-smooth-v2`, its 2 s and `g-solve-open` (section 22) |
-| `g-wall-rise.patch` `98c1a5d7` (over it) | **GO** (section 22) |
+| `g-wall-rise.patch` `251f60f3`, refiled over `98c1a5d7` (over it) | **GO** (section 22) |
 | `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
 | `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
@@ -555,6 +555,8 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 - In the running three-cylinder, every fade cut short by hand and the wall put on again at 1/4, 1/2 and 3/4 of it, seven starts each: at most 0.012 of the idle's loudest; without the rise 0.238. Off again inside the rise, at three places: at most 0.013; fading from whole there instead 0.278.
 - G's whole cycle with the bound of 0.021: 150 of 150 under, mean 0.0114, sd 0.0010, the highest 0.0137. The exhaust's default entries and those for the telemetry and the parameters 9 of 9; no warning; lint ok.
 - Five breaks over the default cases. No rise, and a rise from the bare wave, fail the forced case. Three pass, LOW: off again inside the rise fading from whole (a click of 0.278 by the drive above: the forced case could switch off once more); the backward wave not risen; a rise at every coming on.
+
+**Refiled as `251f60f3`, a fourth commit of tests alone (sim unchanged): GO.** The forced case switches off again inside the rise. MEASURED: 0.45, 0.73, 0.83 of the plain fade's, under 1.5; my break 4.56, 3.23, 1.62: fails. Two more of mine at that line fail too (the fade begun at the rise's mirror; no fade at all). The bound of 0.021 holds on Linux alone; macOS and Windows keep 0.2, not drawn, by the lead's ruling.
 
 ## 23. The frame stutter: FP's five
 
