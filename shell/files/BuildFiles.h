@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -73,6 +74,14 @@ namespace tee::files
 
     class BuildFile
     {
+        struct Mark
+        {
+            std::uint64_t hash = 0;
+            std::string name, notes;
+            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
+            bool operator==(const Mark&) const = default;
+        };
+
     public:
         explicit BuildFile(tee::Build& build);
 
@@ -88,6 +97,18 @@ namespace tee::files
         // ruling, 30 Nov: a build dirty only from the bake is clean); one with the owner's unsaved changes stays dirty
         // and the tables ride with its next save.
         void absorbBake(std::uint64_t before, std::uint64_t after);
+
+        // The build as a person sees it now, for a question about it that is answered later ("discard the unsaved
+        // changes?"): still() says whether it is that build yet. The bake's own writes meanwhile change nothing of it
+        // (absorbBake moves it on, as the clean mark). By what the build holds, not by its undo steps: a wheel's burst
+        // still open at the question gets its step half a second after it, and nothing has changed (VER-E, 24 Dec).
+        class Seen
+        {
+            friend class ::tee::files::BuildFile;
+            Mark mark;
+        };
+        std::shared_ptr<const Seen> see();
+        bool still(const Seen& seen) const { return now() == seen.mark; }
 
         // Every field to its default, no file, clean (one undo step, as Build::reset).
         void makeNew();
@@ -107,17 +128,12 @@ namespace tee::files
         std::string title() const;
 
     private:
-        struct Mark
-        {
-            std::uint64_t hash = 0;
-            std::string name, notes;
-            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
-        };
         Mark now() const;
 
         tee::Build& build_;
         fs::path file_;
         Mark clean_;
+        std::vector<std::weak_ptr<Seen>> seen_;   // those a question still holds
         RecentFiles recent_;
     };
 

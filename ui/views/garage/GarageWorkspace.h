@@ -23,10 +23,10 @@
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
 #include "views/garage/Listing.h"
+#include "views/garage/LoadQuestion.h"
 #include "views/scope/ScopePlot.h"
 
 #include <array>
-#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -57,7 +57,7 @@ namespace tee::ui
         const std::vector<int>& shown() const noexcept { return shown_; }
         const std::string& chosen() const noexcept { return chosen_; }
         // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
+        bool loadAsking() const noexcept { return loadAsked_.open(); }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         void setSort(Sort s);
@@ -84,6 +84,7 @@ namespace tee::ui
         void layout(const funkgui::Rect& stage) override;
         void drawStage(funkgui::Canvas& c, const funkgui::Theme& th) const override;
         void step(float dt) override;
+        void shownChanged(bool shown) override;
 
     private:
         const garage::BuildSummary* find(const std::string& id) const;
@@ -96,8 +97,8 @@ namespace tee::ui
         // asked. The answer is read in step().
         void loadChosen();
         void loadNow(const std::string& id, garage::Part part);
-        std::future<bool> loadAsked_;
-        std::string loadAskedId_;
+        void takeLoadAnswer();   // the question's answer, once it is there
+        garage::LoadQuestion loadAsked_;
         void relayout();
         int columns() const noexcept;
         float contentHeight() const noexcept;

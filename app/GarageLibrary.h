@@ -74,6 +74,10 @@ namespace tee::app
         bool remove(const std::string& id, std::string& error) override;
         bool revert(std::string& error) override;
         bool unsaved() const override;
+        std::function<bool()> stillThis() override
+        {
+            return [&document = document_, seen = document_.see()] { return document.still(*seen); };
+        }
         std::string notes() const override;
         void setNotes(const std::string& text) override;
         void prefer(const std::string& id) override;

@@ -25,11 +25,11 @@
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
 #include "views/garage/Listing.h"
+#include "views/garage/LoadQuestion.h"
 
 #include <funkgui/ui/Ui.h>
 
 #include <cstdint>
-#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -95,7 +95,9 @@ namespace tee::ui
         bool demo() const noexcept { return demo_; }
         const std::vector<int>& shown() const noexcept { return shown_; }
         const std::string& chosen() const noexcept { return chosen_; }
-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
+        // Its workspace is shown, or another (Workspace::shownChanged).
+        void shownChanged(bool shown);
+        bool loadAsking() const noexcept { return loadAsked_.open(); }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         const std::string& search() const noexcept { return query_; }
@@ -154,8 +156,8 @@ namespace tee::ui
         std::unique_ptr<ScopePlot> curves_;
         std::unique_ptr<funkgui::GestureController> gestures_;   // the plot's wheel takes one (it uses none of it)
 
-        std::future<bool> loadAsked_;
-        std::string loadAskedId_;
+        void takeLoadAnswer();   // the question's answer, once it is there
+        garage::LoadQuestion loadAsked_;
 
         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
         bool messageBad_ = false;

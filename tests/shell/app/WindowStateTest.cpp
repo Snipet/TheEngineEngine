@@ -360,6 +360,87 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
 }
 
+// The menu over unsaved changes stays open while the build can still be changed (Claude's edits): "discard them" is said of
+// the changes there were (docs/handoffs/fp-stamps.md, row 6). A change made since is kept, and that is said.
+TEST_CASE("app: New and a dropped build do not discard a change made after they asked", "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    Build& b = doc.build();
+    const fs::path dropped = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "economy-four-15.json";
+    const auto heavier = [&b] { return b.set("spec.car.mass", b.get("spec.car.mass") + 7.0); };
+    const char* kKept = "file: the build changed while you were asked: nothing was discarded";
+    REQUIRE(heavier());
+    REQUIRE(doc.dirty());
+
+    commands.newBuild();
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    REQUIRE(heavier());
+    std::uint64_t now = b.hash();
+    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
+    CHECK(b.hash() == now);
+    REQUIRE_FALSE(said.empty());
+    CHECK(said.back() == kKept);
+
+    commands.openDropped({ dropped.string() });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    REQUIRE(heavier());
+    now = b.hash();
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
+    CHECK(b.hash() == now);
+    CHECK(doc.file() != dropped);
+    CHECK(said.back() == kKept);
+
+    // the bake's write while it is open is nobody's edit (told as ServiceBake's hook tells it), and a burst of the wheel
+    // still open at the question gets its step after it with nothing changed (VER-E): discarded as asked, by both
+    auto* frame = dynamic_cast<ui::AppFrame*>(rig.shown.panel.get());
+    REQUIRE(frame != nullptr);
+    const auto wheeled = [&] {   // a value turned in the application's own panel, its burst still open
+        frame->show(frame->find("engine"));
+        rig.host->tick(20);
+        if (frame->openInspectorValue("engine.compression") != ui::AppFrame::Opened::typing)
+            return false;
+        rig.host->keys("escape");
+        rig.host->tick(40);
+        const std::uint64_t was = b.hash();
+        const funkgui::Rect v = frame->inspectorValueRect("engine.compression");
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        rig.host->tick(2);
+        return b.gestureOpen() && b.hash() != was;
+    };
+    const auto rests = [&] {
+        rig.host->tick(60);
+        return !b.gestureOpen();
+    };
+    const auto bakes = [&](double key) {
+        const std::uint64_t before = b.hash();
+        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { key }));
+        doc.absorbBake(before, b.hash());
+    };
+    REQUIRE(wheeled());
+    commands.openDropped({ dropped.string() });
+    const std::uint64_t step = b.undoStep();
+    REQUIRE(rests());
+    REQUIRE(b.undoStep() != step);
+    bakes(12345.0);
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
+    CHECK(doc.file() == dropped);
+    REQUIRE(wheeled());
+    commands.newBuild();
+    REQUIRE(rests());
+    bakes(12346.0);
+    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
+    CHECK(doc.file().empty());
+    CHECK_FALSE(doc.dirty());
+}
+
 // Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
 // hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
 // .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is

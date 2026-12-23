@@ -22,6 +22,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <memory>
@@ -249,6 +250,108 @@ TEST_CASE("GARAGE: LOAD BUILD over unsaved changes asks; KEEP keeps them, LOAD l
 TEST_CASE("GARAGE: LOAD BUILD with nothing unsaved loads at once, no question", "[app][garage]")
 {
     loadWithNothingUnsaved(false);
+}
+
+// The question is about the unsaved changes there were, and is GARAGE's own (docs/handoffs/fp-stamps.md, rows 4 and 5).
+namespace
+{
+    // LOAD THIS BUILD pressed over an unsaved change, the question open: the build it is of
+    std::string askLoad(Rig& rig)
+    {
+        rig.makeUnsaved();
+        const std::string other = rig.otherWhole();
+        REQUIRE_FALSE(other.empty());
+        rig.choose(other);
+        rig.tick(2);
+        REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+        rig.tick(3);
+        REQUIRE(rig.frame()->askOpen());
+        return other;
+    }
+
+    void changedWhileAsked(bool pilot)
+    {
+        Rig rig(pilot);
+        Build& build = rig.shown.document->build();
+        const std::string file = rig.shown.document->file().string();
+        const std::string other = askLoad(rig);
+
+        // Claude's edit while the question is open: the yes was not about that one
+        const double mass = build.get("spec.car.mass") + 11.0;
+        REQUIRE(build.set("spec.car.mass", mass));
+        rig.tick(2);
+        REQUIRE(rig.frame()->askOpen());
+        rig.frame()->askDialog()->answer(true);
+        rig.tick(3);
+        CHECK_FALSE(rig.loadAsking());
+        CHECK(rig.shown.document->file().string() == file);
+        CHECK(build.get("spec.car.mass") == mass);
+        CHECK(rig.shown.document->dirty());
+
+        // asked again, of the build as it now is; the bake's own write meanwhile is nobody's edit: LOAD loads
+        REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+        rig.tick(3);
+        REQUIRE(rig.frame()->askOpen());
+        const std::uint64_t hash = build.hash();
+        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
+        REQUIRE(build.hash() != hash);
+        rig.shown.document->absorbBake(hash, build.hash());   // (as ServiceBake's hook tells it)
+        rig.frame()->askDialog()->answer(true);
+        rig.host->tick(1);
+        CHECK(rig.shown.document->file().string() == other);
+    }
+
+    void answeredAndLeft(bool pilot)
+    {
+        Rig rig(pilot);
+        Build& build = rig.shown.document->build();
+        const std::vector<std::string> ids = rig.shown.workspaces();
+        const auto at = [&](const char* id) { return static_cast<int>(std::find(ids.begin(), ids.end(), id) - ids.begin()); };
+
+        // answered, and another workspace shown before GARAGE's next frame: loaded there and then
+        const std::string other = askLoad(rig);
+        rig.frame()->askDialog()->answer(true);
+        REQUIRE(rig.shown.document->file().string() != other);
+        rig.shown.showWorkspace(at("dyno"));
+        CHECK(rig.shown.document->file().string() == other);
+        CHECK_FALSE(rig.loadAsking());
+
+        // left with the question open: whatever is answered then loads nothing, not even once GARAGE is back
+        rig.shown.showWorkspace(at("garage"));
+        rig.tick(3);
+        const std::string another = askLoad(rig);
+        rig.shown.showWorkspace(at("dyno"));
+        rig.tick(1);
+        rig.frame()->askDialog()->answer(true);
+        rig.tick(2);
+        const double mass = build.get("spec.car.mass");
+        rig.shown.showWorkspace(at("garage"));
+        rig.tick(3);
+        CHECK(rig.shown.document->file().string() == other);
+        CHECK(rig.shown.document->file().string() != another);
+        CHECK(build.get("spec.car.mass") == mass);
+        CHECK(rig.shown.document->dirty());
+    }
+}
+
+TEST_CASE("GARAGE: LOAD over a build that changed while it was asked loads nothing", "[app][garage]")
+{
+    changedWhileAsked(false);
+}
+
+TEST_CASE("GARAGE: LOAD answered as GARAGE is left is done then, never later", "[app][garage]")
+{
+    answeredAndLeft(false);
+}
+
+TEST_CASE("GARAGE, the pilot: LOAD over a build that changed while it was asked loads nothing", "[app][garage][pilot]")
+{
+    changedWhileAsked(true);
+}
+
+TEST_CASE("GARAGE, the pilot: LOAD answered as GARAGE is left is done then, never later", "[app][garage][pilot]")
+{
+    answeredAndLeft(true);
 }
 
 // The same two with GARAGE's pilot (UI-P1: the GarageView, `--pilot garage`), in their own ctest entry (shell.app.pilot).

@@ -193,15 +193,37 @@ namespace tee::ui
         const Part part = b != nullptr ? b->part : Part::whole;
         if (part == Part::whole && lib_->unsaved() && ctx_.ask)
         {
-            if (loadAsked_.valid())
-                return;                                     // one question at a time
-            loadAskedId_ = chosen_;
-            const std::string name = b != nullptr ? b->name : chosen_;
-            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
-                                  "Load", "Keep");
+            loadAsked_.ask(ctx_, *lib_, chosen_, b != nullptr ? b->name : chosen_);   // (one question at a time)
             return;
         }
         loadNow(chosen_, part);
+    }
+
+    void GarageView::takeLoadAnswer()
+    {
+        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
+        const garage::LoadQuestion::Answer answer = loadAsked_.take();
+        if (answer == garage::LoadQuestion::Answer::none)
+            return;
+        if (answer == garage::LoadQuestion::Answer::load)
+        {
+            chosen_ = loadAsked_.id();
+            loadNow(chosen_, Part::whole);
+            return;
+        }
+        message_ = garage::LoadQuestion::words(answer);
+        messageBad_ = false;
+        invalidate();
+    }
+
+    void GarageView::shownChanged(bool shown)
+    {
+        if (shown)
+            return;
+        // GARAGE takes its answers on its own frames, and it has no more: one given already is done now, not when a
+        // person next comes back; one still to come is asked for nothing
+        takeLoadAnswer();
+        loadAsked_.forget();
     }
 
     void GarageView::loadNow(const std::string& id, Part part)
@@ -324,21 +346,7 @@ namespace tee::ui
 
     void GarageView::update(float dt)
     {
-        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
-        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
-        {
-            if (loadAsked_.get())
-            {
-                chosen_ = loadAskedId_;
-                loadNow(loadAskedId_, Part::whole);
-            }
-            else
-            {
-                message_ = "Kept this build: nothing was loaded.";
-                messageBad_ = false;
-                invalidate();
-            }
-        }
+        takeLoadAnswer();
         // The application's library once the frame has been given it: it takes the place of our own.
         if (ctx_.library != nullptr && lib_ != ctx_.library)
         {
@@ -785,8 +793,13 @@ namespace tee::ui
     std::unique_ptr<Workspace> makeGarageViewWorkspace(WorkspaceContext& c)
     {
         // the slot's names; ribbon() as GarageWorkspace's (the Workspace's default)
-        return std::make_unique<ViewWorkspace>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true },
-                                               std::make_unique<GarageView>(c));
+        class Host final : public ViewWorkspace
+        {
+        public:
+            using ViewWorkspace::ViewWorkspace;
+            void shownChanged(bool shown) override { static_cast<GarageView&>(view()).shownChanged(shown); }
+        };
+        return std::make_unique<Host>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true }, std::make_unique<GarageView>(c));
     }
 
     GarageView* garageViewOf(Workspace& ws)

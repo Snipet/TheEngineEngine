@@ -255,8 +255,7 @@ namespace tee::files
 
     bool BuildFile::dirty() const
     {
-        const Mark m = now();
-        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes || m.sources != clean_.sources;
+        return now() != clean_;
     }
 
     void BuildFile::markClean()
@@ -271,6 +270,18 @@ namespace tee::files
         if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
             && build_.sourcesText() == clean_.sources)
             clean_.hash = after;
+        for (const std::weak_ptr<Seen>& held : seen_)
+            if (const std::shared_ptr<Seen> s = held.lock(); s != nullptr && s->mark.hash == before)
+                s->mark.hash = after;
+    }
+
+    std::shared_ptr<const BuildFile::Seen> BuildFile::see()
+    {
+        std::erase_if(seen_, [](const std::weak_ptr<Seen>& s) { return s.expired(); });
+        const auto s = std::make_shared<Seen>();
+        s->mark = now();
+        seen_.push_back(s);
+        return s;
     }
 
     void BuildFile::makeNew()

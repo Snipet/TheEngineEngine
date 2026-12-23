@@ -14,6 +14,7 @@
 
 #include "app/Workspace.h"
 
+#include <functional>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -112,6 +113,9 @@ namespace tee::ui::garage
         virtual bool revert(std::string& error) = 0;
         // Whether the document differs from what was last loaded or saved.
         virtual bool unsaved() const = 0;
+        // For a question about the unsaved changes, answered later: says then whether the document is still as it is now
+        // (the bake's own writes aside), or a person or Claude has changed it since. Not told: it is.
+        virtual std::function<bool()> stillThis() { return [] { return true; }; }
         // The current build's notes (kept with it, saved with it).
         virtual std::string notes() const = 0;
         virtual void setNotes(const std::string& text) = 0;

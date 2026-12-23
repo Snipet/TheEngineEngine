@@ -26,6 +26,9 @@ namespace tee::app
     namespace
     {
         constexpr const char* kPattern = "*.json";
+        // A question over unsaved changes, answered after one more was made (Claude's edits come while a menu is open): its
+        // answer was not about that one, so it does nothing (docs/handoffs/fp-stamps.md, row 6).
+        constexpr const char* kChanged = "file: the build changed while you were asked: nothing was discarded";
 
         // The menus' ids: a range a kind.
         enum : int
@@ -142,8 +145,10 @@ namespace tee::app
         items.push_back({ .label = "The build has unsaved changes", .header = true });
         items.push_back({ kDiscardAndNew, "Discard them and start a new build" });
         items.push_back({ kSaveAs, "Save it first..." });
-        host_->showMenu(request(*host_, std::move(items)), [this](int id) {
-            if (id == kDiscardAndNew)
+        host_->showMenu(request(*host_, std::move(items)), [this, asked = ctx_.document->see()](int id) {
+            if (id == kDiscardAndNew && !ctx_.document->still(*asked))
+                say(kChanged);
+            else if (id == kDiscardAndNew)
             {
                 ctx_.document->makeNew();
                 say("file: a new build (the changes were discarded)");
@@ -256,8 +261,11 @@ namespace tee::app
         items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
         items.push_back({ kSaveAs, "Save it first..." });
         say("file: " + nameOf(path) + " waits: the build has unsaved changes");
-        host_->showMenu(request(*host_, std::move(items)), [this, open, path, nameOf](int id) {
-            if (id == kDiscardAndOpen)
+        host_->showMenu(request(*host_, std::move(items)),
+                        [this, open, path, nameOf, asked = ctx_.document->see()](int id) {
+            if (id == kDiscardAndOpen && !ctx_.document->still(*asked))
+                say(kChanged);
+            else if (id == kDiscardAndOpen)
                 open();
             else if (id == kSaveAs)
                 saveAs();
