@@ -1,0 +1,304 @@
+From 1377a891f430ae474d4e986d34bcea44db6138ac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:03:51 +0000
+Subject: [PATCH] ui/app: Settled asks the dyno what its curve is of, not when
+ it was busy
+
+A build opened while the start's prediction was still being made never read
+Settled, nor did a second edit within the first one's prediction: the frame took
+the document's revision as busy() rose and gave it to the curve as busy() fell,
+and the service shows one busy stretch over both requests. get_status waited
+with it. The other way round, Settled could be said for a frame between a
+request and the predictor's thread beginning it.
+
+DynoSource::predictedCurrent says whether the curve is of the build as it
+stands; ServiceDyno compares the hashes it already keeps. The frame's own three
+members for it go.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/FrameSources.cpp               |  1 +
+ app/FrameSources.h                 |  1 +
+ tests/shell/CMakeLists.txt         |  4 +-
+ tests/shell/app/GarageLoadTest.cpp | 25 ++++++++++++
+ tests/ui/views/FrameTests.cpp      | 64 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                | 11 +----
+ ui/app/AppFrame.h                  |  2 -
+ ui/app/Demo.cpp                    |  3 +-
+ ui/app/Demo.h                      |  3 +-
+ ui/app/Workspace.h                 |  4 ++
+ ui/app/host/HostSources.h          |  1 +
+ 11 files changed, 104 insertions(+), 15 deletions(-)
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index 82c2700..6c1774f 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -38,6 +38,7 @@ namespace tee::app
+     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
+     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
+     bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
++    bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
+     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
+     std::string LateDyno::error() const
+     {
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 20ccf31..1c73b0b 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -70,6 +70,7 @@ namespace tee::app
+         const ui::DynoTrace& predicted() const override;
+         const ui::DynoTrace& before() const override;
+         bool busy() const override;
++        bool predictedCurrent() const override;
+         double progress() const override;
+         std::string error() const override;
+         std::uint64_t revision() const override;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9e3bcd9..ed3e93a 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -192,7 +192,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
+   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
+-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot]" "-garage" "shell;app" 2)
++  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[settled]~[nightly]~[pilot]" "-garage" "shell;app" 2)
++  # (a build opened during the first prediction: one case, a whole prediction waited out)
++  tee_shell_app_entry(shell.app.settled "[garage][settled]" "-settled" "shell;app" 1)
+   # (the owner's Undo past a bake: one case, half a minute)
+   tee_shell_app_entry(shell.app.undo "[garage][bake][undo]~[nightly]~[pilot]" "-undo" "shell;app" 1)
+   # (the bake's clean mark: each case waits out a real bake, some 17 s. They write one file, out/shell/app-bake-stale.json,
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index cc17f34..a10656a 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -263,6 +263,31 @@ TEST_CASE("GARAGE, the pilot: LOAD BUILD with nothing unsaved loads at once, no
+ }
+ 
+ 
++// A build opened while the start's own prediction is still being made (VER-S, 23 Dec): the status line never read
++// Settled, and one who waits on it (get_status) waited for good. A diesel: it has no baked table, so no bake's second
++// request hides it. Fails with the frame's old reading of busy(), and with ServiceDyno or LateDyno not saying what its
++// curve is of.
++TEST_CASE("a build opened while the first prediction is being made: settled once its own is in", "[app][garage][settled]")
++{
++    Rig rig;
++    REQUIRE(rig.frame()->waitingOn() != "");
++    // The start's own prediction under way: the frame says so, or the start's bake over it.
++    rig.tick(20);
++    std::vector<std::string> warnings;
++    std::string error;
++    const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "diesel-20-common-rail.json";
++    REQUIRE(rig.shown.document->open(file, BuildPart::Whole, warnings, error));
++    rig.tick(1);
++    REQUIRE(rig.frame()->waitingOn() == "the dyno's prediction");
++    REQUIRE(rig.settle(240.0, 0.5));
++
++    // an edit no frame has seen yet: the curve is not of it, and nothing is busy
++    Build& build = rig.shown.document->build();
++    REQUIRE(build.set("spec.car.mass", build.get("spec.car.mass") * 1.01));
++    CHECK(rig.frame()->waitingOn() == "the dyno's prediction of the last change");
++}
++
++
+ // A build dirty only from the bake is clean (the lead's ruling, 30 Nov): at the bake's own write, a document with
+ // nothing unsaved moves its clean mark with it (files::BuildFile::absorbBake, from ServiceBake::wrote). Each case below
+ // with the rule taken out (Offline.cpp's wiring removed) is said in docs/handoffs/b-bake-clean.md.
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 516e290..98e283d 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -2164,6 +2164,70 @@ namespace
+         return 0;
+     }
+ 
++    // SETTLED over a prediction asked for again while the first is still made (VER-S, 23 Dec: a build opened soon after
++    // the start never read Settled). The dyno's service shows one busy stretch over both requests, and at a request it
++    // can show an idle frame before its thread has begun; the frame asks what the curve is of, not when busy moved.
++    // Fails under: the document's revision taken as busy rises and given to the curve as it falls (never settled after
++    // the two edits; settled in the idle frame); waitingOn() without its predictedCurrent().
++    VIEW_TEST(testFrameSettledAskedTwice, "frame.settled.askedTwice")
++    {
++        struct Scripted final : tee::ui::DynoSource
++        {
++            void tick(float) override {}
++            const tee::ui::DynoTrace& predicted() const override { return curve; }
++            const tee::ui::DynoTrace& before() const override { return none; }
++            bool busy() const override { return making; }
++            bool predictedCurrent() const override { return of == doc->revision(); }
++            double progress() const override { return 0.0; }
++            std::string error() const override { return why; }
++            std::uint64_t revision() const override { return 1; }
++            tee::ui::DynoTrace curve, none;
++            const tee::ui::FieldDoc* doc = nullptr;
++            std::uint64_t of = 0;
++            bool making = false;
++            std::string why;
++        };
++        tee::ui::DemoRig demo;
++        Scripted dyno;
++        dyno.doc = &demo.doc;
++        dyno.of = demo.doc.revision();
++        dyno.curve = demo.engine.predicted();
++        AppFrame f(demo.doc, demo.units, demo.engine, {}, &dyno, &demo.engine, tee::ui::defaultSlots(), 1280, 800);
++        funkgui::HeadlessHost host(f, 0, 1.0f);
++        const auto edit = [&] {
++            const int comp = demo.doc.find("engine.compression");
++            demo.doc.set(comp, demo.doc.get(comp) + 0.1);
++        };
++        host.tick(2);
++        CHECK_MSG(f.settled(), "at the start: " + f.waitingOn());
++
++        // an edit, and another while its curve is made: one busy stretch, and then the second's curve
++        edit();
++        dyno.making = true;
++        host.tick(2);
++        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the first edit's: '" + f.waitingOn() + "'");
++        edit();
++        host.tick(2);
++        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the second edit's: '" + f.waitingOn() + "'");
++        dyno.making = false;
++        dyno.of = demo.doc.revision();
++        host.tick(2);
++        CHECK_MSG(f.settled(), "the second edit's curve is in, and still waiting on: " + f.waitingOn());
++
++        // an edit's quiet over and its curve asked for, not begun: an idle frame, with the old curve
++        edit();
++        dyno.making = true;
++        host.tick(2);
++        dyno.making = false;
++        host.tick(1);
++        CHECK_MSG(f.waitingOn() == "the dyno's prediction of the last change", "asked for, not begun: '" + f.waitingOn() + "'");
++        // it cannot be made: nothing more comes, so nothing is waited on
++        dyno.why = "no curve";
++        host.tick(1);
++        CHECK_MSG(f.settled(), "a prediction that failed: " + f.waitingOn());
++        return 0;
++    }
++
+     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index df237ba..17f480b 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -424,9 +424,6 @@ namespace tee::ui
+ 
+         unitsSeen_ = units_.revision();
+         selectionSeen_ = selection_.revision();
+-        // The prediction there at the start is of the build as it starts (settled); one being made is taken when it ends.
+-        curveWasBusy_ = dyno_->busy();
+-        curveDocRev_ = curveAskedRev_ = doc_.revision();
+         show(std::max(0, find("engine")));
+     }
+ 
+@@ -508,7 +505,7 @@ namespace tee::ui
+                                                            : "the bake (" + bakeState(b) + ")";
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+-        else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
++        else if (!dyno_->predictedCurrent() && dyno_->error().empty())
+             out = "the dyno's prediction of the last change", bake = false;
+         if (!out.empty() && !ticking)
+             out = bake ? "the window is minimised: the bake is asked for and taken in only while the window is shown, so it "
+@@ -2169,12 +2166,6 @@ namespace tee::ui
+             arrange();
+             dirty_ = true;
+         }
+-        // The prediction's own revision of the document (settled): asked when it begins, of it when it ends.
+-        if (dyno_->busy() && !curveWasBusy_)
+-            curveAskedRev_ = doc_.revision();
+-        if (!dyno_->busy() && curveWasBusy_)
+-            curveDocRev_ = curveAskedRev_;
+-        curveWasBusy_ = dyno_->busy();
+ #ifdef TEE_UI_HAS_LIBRARY
+         if (ctx_->library != nullptr)
+             ctx_->library->tick(dt);
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 359e0dd..2f728f0 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -493,8 +493,6 @@ namespace tee::ui
+         std::string waitingOn() const;
+         bool settled() const { return waitingOn().empty(); }
+     private:
+-        std::uint64_t curveDocRev_ = 0, curveAskedRev_ = 0;   // the document's revision the last prediction is of; asked at
+-        bool curveWasBusy_ = false;                           // (the dyno's quiet after an edit: busy() false, curve old)
+         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
+         Button *undo_ = nullptr, *redo_ = nullptr;
+         // the cockpit
+diff --git a/ui/app/Demo.cpp b/ui/app/Demo.cpp
+index 9845710..8e5585b 100644
+--- a/ui/app/Demo.cpp
++++ b/ui/app/Demo.cpp
+@@ -247,7 +247,7 @@ namespace tee::ui
+         predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
+         predicted_.source = dynoPredictedSource(predicted_);
+         update();
+-        seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
++        seenRevision_ = curveRevision_ = doc_ != nullptr ? doc_->revision() : 0;
+         before_.watch(seenRevision_, false);
+         before_.asked(seenRevision_);
+         before_.arrived(predicted_, true);
+@@ -307,6 +307,7 @@ namespace tee::ui
+             {
+                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
+                 predicted_.source = dynoPredictedSource(predicted_);
++                curveRevision_ = seenRevision_;
+                 before_.arrived(predicted_, true);
+             }
+         }
+diff --git a/ui/app/Demo.h b/ui/app/Demo.h
+index 605d96f..366e0ad 100644
+--- a/ui/app/Demo.h
++++ b/ui/app/Demo.h
+@@ -121,6 +121,7 @@ namespace tee::ui
+         const DynoTrace& predicted() const override { return predicted_; }
+         const DynoTrace& before() const override { return before_.before(); }
+         bool busy() const override { return waiting_ >= 0.0; }
++        bool predictedCurrent() const override { return doc_ == nullptr || curveRevision_ == doc_->revision(); }
+         double progress() const override;
+         std::uint64_t revision() const override { return dynoRevision_; }
+         int runCount() const override { return static_cast<int>(runs_.size()); }
+@@ -162,7 +163,7 @@ namespace tee::ui
+         BeforeCurve before_;
+         std::vector<DynoTrace> runs_;
+         DynoRequest runPlan_;
+-        std::uint64_t seenRevision_ = 0, dynoRevision_ = 1;
++        std::uint64_t seenRevision_ = 0, curveRevision_ = 0, dynoRevision_ = 1;
+         double quiet_ = 0.0, waiting_ = -1.0, runLeft_ = 0.0;
+         std::uint64_t requests_ = 0;
+     };
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 1154c08..9ffb94c 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -270,6 +270,10 @@ namespace tee::ui
+         virtual const DynoTrace& predicted() const = 0;   // empty until the first is in
+         virtual const DynoTrace& before() const = 0;      // the predicted curve before the newest; empty: none
+         virtual bool busy() const = 0;                    // a curve is being made
++        // predicted() is of the build as it stands now. False after an edit until its curve is in, whether that curve is
++        // being made yet or not: busy() alone does not say it (a source may show no busy frame, or no idle one, between
++        // two requests). A source that does not follow a build has nothing to be behind.
++        virtual bool predictedCurrent() const { return true; }
+         virtual double progress() const = 0;              // 0..1 of the one being made
+         virtual std::string error() const { return {}; }  // why there is no curve ("" : no error)
+         virtual std::uint64_t revision() const = 0;       // moves when any curve or the state above changes
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 4d9de56..7012a26 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -42,6 +42,7 @@ namespace tee::ui
+         const DynoTrace& predicted() const override { return predicted_; }
+         const DynoTrace& before() const override { return before_.before(); }
+         bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
++        bool predictedCurrent() const override { return predictedFor_ == build_.hash(); }
+         double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
+         std::string error() const override { return predict_.error(); }
+         std::uint64_t revision() const override { return revision_; }
+-- 
+2.43.0
+
