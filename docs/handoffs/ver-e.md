@@ -30,6 +30,7 @@
 | `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
 | `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
 | `ie1-page-scroll.patch`, `ie1-page-held.patch`, `ie1-page-gone.patch`, in this order | `c74412e6…`, `342f0d6a…`, `a3816f47…` | **GO**, one push (sections 13 and 14) |
+| `ie1-page-keys.patch` | `e9d02157…` | **GO** (section 15); one line no test holds, MEDIUM |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -532,3 +533,34 @@ A workspace or a page chosen from the keys while the pointer is still, a notch t
 
 Caught (`PageStandsTests.cpp` 361): a table's page not asked for; the units not told; the pointer not followed as it moves. **Not caught, each line followed, the code right, LOW:** the pointer's place not taken from the wheel, a press, a drag, a release (a move comes before each, but for a hand that jumps); the title not asked, so that a list page
 which goes gives its stand to another. The case has tables' pages and the units, and no list page that goes; my sweep has (VALVES, TUNE's ECU 1), nothing written.
+
+## 15. The wheel writes only to a row the pointer went to: `ie1-page-keys` (verdict 11:38 UTC, 23 Dec; the breaks 12:09)
+
+**GO.** sha256 `e9d0215700081d0500b41619d6fb9ed18bde6f86299b81c2896cf431e2975b5e`, over `29fd3251`; no hunk moved. `AppFrame`, `FieldInspector` and `PageStandsTests.cpp` only; the dev tree compiles all of them.
+
+- **Run:** no warning in the dev and the application's trees, lint ok (703); the default tier 997 of 997, `host.timing` last and alone; window and probe cases 17 of 17; nightly 18 of 18 (those of section 8). **Not run:** macOS, Windows, a real window; the pointer coming to rest while the list still glides
+  (READ: a notch then scrolls until the next move; nothing is written).
+
+### Both directions (MEASURED)
+
+| | Without the patch | With it |
+|---|---|---|
+| Random walks of 1 to 4 steps, the pointer still, then notches: another row written | 258 of 1,051 | **0** of 1,069; second seed **0** of 1,058 |
+| The same: the pointer's own row written | 316 | 267; 281 |
+| Then the pointer moved to a number, a notch: written | 655 of 800 | 718 of 862; 704 of 828 |
+| The choice cleared by a call, 60 places: written | 16 | **0** |
+| Another part chosen by a call, 60 places: written | 3 | **0** |
+| 980 rows of ENGINE, VALVES, TUNE and CAR, a second notch or drag at the same spot: another value | 0 | 0, the same line for line |
+| Section 14's sweep, 2,500 places | not run again | **0** |
+
+The numbers not written after a move are as many with the patch as without; not traced one by one. A part chosen from the keys, left open in section 14, is closed.
+
+### Broken by me: 10, 8 caught
+
+Caught: the first row that comes back is the wheel's; the wheel does not ask; a press, or a move, does not count; `stand` forgets the row; the list does not wait; the pointer's place not given; the settings and the chat not seen. **Not caught, each followed:**
+
+- **MEDIUM, a missing case; the code is right.** `AppFrame::listWaits` returns when the list is the same one (`listSeen_`). Without that return every `arrange()` makes the wheel wait, and the frame arranges by itself: a bake begins or ends, the limiter's bar comes or goes, the build stops fitting.
+  MEASURED on Bore, Stroke and Cylinders, a notch, the frame laid out again with the value still under the pointer, a notch: as filed both write; broken, the second is dead on all three. The case to add is those two notches with a resize of 2 px between them.
+- **LOW, a missing case; the code is right (READ).** The keyboard's row dropped when the list is made to wait: no case has the keys on a row and then changes the page.
+
+**Seen on the way, LOW, not this patch's:** the settings opened and closed from the keys lose the keyboard's row, 24 of 24 tries, with the patch and without it.

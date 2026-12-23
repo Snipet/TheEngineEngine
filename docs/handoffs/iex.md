@@ -26,9 +26,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | **On the branch: `8c6a25f`,** 11:09, 23 Dec; made on the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | **On the branch: `a396d48`,** 11:09, 23 Dec; made on the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | **On the branch: `949bec3`,** 11:09, 23 Dec; made on the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
-| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`) (**does not apply since `m3-ui-entries-3`: being refiled, with its limit, on the shared `Listen.h`**) | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
-| `iex-listen-limit.patch` (one number and two comments in that case; the lead agrees to 0.03) | `iex-exhaust-listen.patch`, whose GO stands; VER-F's GO | `d653b00f2b64bcfd21fb10ad992d9ef7f0bb7ae99a9108b2eceddffc10da7b27` |
-| `iex-listen-tail-bore.patch` (one row in that case) | `iex-listen-limit.patch`; **only in the same push as `g-solve-open`**: without it two listenings are red; not yet reviewed | `98c6cbbe7420e8b4e806af375780fce73b9a4a1a6b1eeaa2238727f9c61fc4fc` |
+| `iex-listen-moved.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted): the listening case on the shared `Listen.h`, `ui.build.exhauststill` with it | the tip of 12:19, 23 Dec; to VER-F | `f48c87e433c2a05d89aaec12950a6038823d2e77272ecd450a627b8eb3f52bd5` |
+| `iex-listen-tail-bore.patch` (one row in that case) | made for the form before; to be carried over; **only in the same push as `g-solve-open`** | `98c6cbbe7420e8b4e806af375780fce73b9a4a1a6b1eeaa2238727f9c61fc4fc` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -407,7 +406,27 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **The row is in the listening case,** `iex-listen-tail-bore.patch`: the whole case, 66 listenings, at moments 0, 2000 and 3680: none fails, the most 0.51. Without the mend two fail and no other.
 - **Not measured:** other engines, a bore moved with the engine pulling, and the two mends together.
 
+**Under load** (23 Dec; `sim/` `3c625e09`, G's seed off, and on as `41fe1bba` has it; the engine dyno holding the speed, `build.zload` and `build.zsteady` in the harness).
+
+- **As shipped, nothing clicks under load.** Every file as it is: idle, 2000 and 3000 rpm at a quarter throttle, 2000 at full, idle. 300 of 306 ran (12 of them needed 2 s of starter; 6 do not start on that either and are not judged: `large-diesel` and its combo, `cams/compression-brake`, three findings of `combo/`). Four click as they catch, a wall coming on: the three-cylinder and the kei, archetype and part each. With the seed none does.
+- **With other sizes on the pipes an engine clicks as it warms, at a steady speed, nobody touching it.** Three builds with `build.zrows`' sizes, with and without a packed resonator (`probes/iex-steady-*.json`, to be loaded as they are), each held for a minute at 1500, 2000, 2500 and 3000 rpm and 0.15, 0.25 and full throttle; every line in `probes/iex-steady.txt`.
+
+| Build | Clicks in a minute, seed 0 | Seed 1 | Worst, seed 0 / 1, over its surroundings |
+|---|---|---|---|
+| `first.json`, no resonator | 1 in each of 12 runs | none | 45 / - |
+| roadster | 1 in 8 runs of 12 | none | 12 / - |
+| twin-turbo V8 | 1 in each of 12 | none | 99 / - |
+| `first.json`, packed resonator | 1 to 3 | 0 to 2 | 184 / 86 |
+| roadster, packed resonator | 2 or 3 | 2 | 37 / 24 |
+| V8, packed resonator | 0 to 3 | 0 to 2 | 192 / 70 |
+
+  Each once, as that pipe's gas passes the half dB (3 to 52 s after the start, sooner the harder it pulls), and not again: not a ticking. **What the seed leaves is the third cause:** every click left lies within 2 ms of an order's turn, which the wall's coming on brings about.
+- **A size moved under load,** the nine rows at 2000, 3000 and 4500 rpm, full and a quarter throttle, two moments: what clicks is the wall coming on, the order turning (the resonator's row), and the open end (the tail's bore typed: 9 times the V8's own corner at 4500 rpm, a quarter throttle). With the seed, at 2000 rpm: the order's, and four of a wall going off on `first.json`, 3 to 17 times their surroundings.
+- **Put right:** the cold sweep's pull "with the speed held from 1500 rpm" was none: `holdSpeed` is a driver on the same throttle, and at full throttle the engine ran up to its limiter (the roadster 6,900 rpm). The clicks it found come in the first second, before that.
+
+
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
+- **The case as it is now** (`iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit`; what follows this line is of the older form): on `Listen.h`, three moments of each engine, 78 listenings, some 9 minutes. Read at 13 moments of the cycle on `sim/` `5a71fa80`, 780 listenings, none over; the most of a tick's bound 0.66, of a thump's 0.75, of the first write's 0.62 and 0.65. Broken, of 78: one sample of 0.0035 in one ear 76; a half sine 0.01 high, 2 ms, at the first write 78; a jump of 0.0005 78; nothing sent 78; a row's first pipe only 60; the glide taken away 33. A press that writes: `exhauststill` red, on EXHAUST with its pilot and on AIR.
 - **The case,** `ui.build.exhaustnightly.listen`, some 5 minutes: ten quiet sizes on three engines, dragged and typed, 60 listenings. The three rows that tick are named in its head and come in with their mend. `ui.build.exhauststill` takes under 0.1 s.
 - **Refiled after VER-F's NO GO, which was right:** the first form passed with nothing sent to the engine, and with a bump of 2 ms louder than the idle at every write. Now every pipe of a row is read back out of the engine; each ear must differ; the corner is taken over a millisecond too; the reference is the louder idle of the old size and the new;
   and what the first write sets going, against the engine left alone, must begin smoothly. That last one is what sees a single bump: a meter over the whole sound saw it in 2 of the 30 typed rows.

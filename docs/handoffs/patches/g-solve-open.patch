@@ -1,7 +1,7 @@
 From dcf7ccf0bb561bc70b4dab3a6182ffbe9b8664a4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 00:23:33 +0000
-Subject: [PATCH 1/2] exhaust: the open end's sound is the wave's change, not
+Subject: [PATCH 1/3] exhaust: the open end's sound is the wave's change, not
  the impedance's: a bore typed no longer ticks
 
 The sound out of the open end is its flow's change from sample to sample
@@ -199,10 +199,97 @@ index 00000000..424bdbcb
 2.43.0
 
 
-From f00e7f9f1fdafebc1bbc6899454bca1f5fa88e14 Mon Sep 17 00:00:00 2001
+From 9a48b5f6a28d663c69565fc72df9be037a195006 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:17:47 +0000
+Subject: [PATCH 2/3] exhaust: telemetry: tel.exhaust.tailD, the bore of the
+ tail's open end as it runs
+
+The older exhaust's first tail (exhaust.fm, tail[0].diam), or under the builder
+its first open end's pipe (XNet::openD). Written every 16 samples with the
+section's other fields, appended at the section's end; it reads, it changes
+nothing: [.simhash] with the parts 306 of 306 the same against the mend without
+it. For the open end's older-exhaust case, which must read back that the tail
+glided when the engine's bore was moved (VER-F's break: the glide frozen, the
+case still passed).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/models/exhaust.md |  2 ++
+ sim/exhaust/exhaust.fm |  1 +
+ sim/exhaust/network.fm | 11 +++++++++++
+ sim/spec/telemetry.fm  |  2 ++
+ 4 files changed, 16 insertions(+)
+
+diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
+index 76d18574..e89f3697 100644
+--- a/docs/models/exhaust.md
++++ b/docs/models/exhaust.md
+@@ -327,6 +327,8 @@ Telemetry gives the counts as built, for a readout of the cost: `tel.exhaust.pip
+ `openEnds`. The other junctions (ports, closed ends, housings, EXTP heads) sit in the fixed part. They are counted
+ from the builder's network, which is built at every configure, in model 0 too as the reference's topology. This table
+ is the source of the per-element costs; the R figures are this machine's, and the host's measured R scales them.
++`tailD` (tel.exhaust.tailD, 23 Dec) is the bore of the tail's open end as it runs: the older exhaust's first tail, or
++the builder's first open end's pipe. A size moved in place glides it, so a case can read back that the tail moved.
+ 
+ Exact savings taken, each proven by comparing the rendered WAV byte for byte before and after (identical), together
+ 1.749 to 1.708 of the reference (about 120 ns):
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index a8a28df9..e8578ce0 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -1804,6 +1804,7 @@ module Exhaust
+         }
+         t->portPressure = outside() + pPortMean;
+         t->portHeat = qPort;
++        t->tailD = model != 0 ? b.net.openD() : tail[0].diam;
+         if (tcN > 0)
+         {
+             const float tb = tcWT / fmaxf(tcW, 1.0e-9f);
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 897a5731..4148fd04 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -558,6 +558,17 @@ module XNet
+     }
+ 
+     // The open end: the lows come back inverted, the highs go out; the jet leaving loses its momentum
++    // The bore of the first open end's pipe, m (0: none): tel.exhaust.tailD under the builder
++    float openD()
++    {
++        for (int j = 0; j < nj; ++j)
++        {
++            if (jKind[j] == XJ_OPEN)
++                return d[bD[j * XN_BR]].diam;
++        }
++        return 0.0f;
++    }
++
+     void solveOpen(int j)
+     {
+         const int k = j * XN_BR;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 8e1ad08a..17e1369c 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -205,6 +205,8 @@ module ExhaustTel
+     int nodes [[ui::label("Junctions")]] [[ui::help("Its junctions of three or more pipes (some 51 ns each)")]];
+     int pairs [[ui::label("Joints")]] [[ui::help("Its joints of two pipes in series (some 17 ns each)")]];
+     int openEnds [[ui::label("Open ends")]] [[ui::help("Its radiating ends (some 46 ns each); the fixed part some 330 ns")]];
++    float tailD [[ui::label("Tail bore")]] [[ui::quantity("length")]]
++        [[ui::help("The bore of the tail's open end now: the older exhaust's first tail, or the builder's first open end's pipe (a size moved in place glides it)")]];
+ };
+ 
+ module EcuTel
+-- 
+2.43.0
+
+
+From 870551f0c62a282cdea4535818f33e3a1ca68921 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 11:43:26 +0000
-Subject: [PATCH 2/2] tests: exhaust: the older exhaust's half of the open
+Subject: [PATCH 3/3] tests: exhaust: the older exhaust's half of the open
  end's mend has its case, on a build that runs it
 
 VER and VER-F took exhaust.fm's half away and nothing failed: every case built
@@ -211,22 +298,30 @@ non-custom build has no bore to move in place and the custom V8 among them
 idles too rough to hear the end. So first.json is stated with exhaust.model 0
 and boost.model 0 (checked), its custom bore and stroke stated, the bore +12 %
 at 4 s. On the tip (sim 5a71fa80), over the engine's own corner: dragged over
-1 s 2.28 with the half, 24.0 without it (caught at RadiateTest.cpp:143); typed
+1 s 2.28 with the half, 24.0 without it (caught at RadiateTest.cpp:180); typed
 5.31 and 58.6. The bound, stated before the run: under 6. The dragged drive is
 judged; the typed drive is printed (the lead's ruling: it read 6.28 on
 0b92f624, and it meets the 6 with the junction's patch).
 
+The case also holds that something happened (VER-F's breaks): the bore read
+back at its new size (the write taken out: fails at :171); the older tail's
+own bore read back (tel.exhaust.tailD, the commit before) at what the new size
+owes it, (1.12^2)^0.45 = 1.1074 times, within 0.5 % (measured 1.1035; the glide
+frozen: fails at :175); and the dragged sound's energy not within 1 % of the
+engine left alone (245.8 against 202.7). Named for what it holds: the dragged
+drive under six times the engine's own corner.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
- tests/sim/exhaust/RadiateTest.cpp | 75 +++++++++++++++++++++++++++++++
- 1 file changed, 75 insertions(+)
+ tests/sim/exhaust/RadiateTest.cpp | 110 ++++++++++++++++++++++++++++++
+ 1 file changed, 110 insertions(+)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 424bdbcb..ae7fdd78 100644
+index 424bdbcb..21f66272 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
-@@ -51,6 +51,57 @@ namespace
+@@ -51,6 +51,74 @@ namespace
          }
          return most;
      }
@@ -235,7 +330,16 @@ index 424bdbcb..ae7fdd78 100644
 +    // 0), its engine's bore moved by `by` at 4 s in `writes` writes, one a block of 512 (0: left alone). The layout's
 +    // pipe and tail bores follow the engine's bore in place (engine.fm, pipeDWant and tailDWant), so the older exhaust's
 +    // tail glides
-+    double boreCornerOlder(EnginePlayer& p, double by, int writes)
++    struct Older
++    {
++        double corner = 0.0;   // the sharpest corner from 4 s
++        double energy = 0.0;   // the output's energy from 4 s (both ears)
++        double bore = 0.0;     // the engine's bore read back after the drive, and as stated before it
++        double bore0 = 0.0;
++        double tail0 = 0.0;    // the older tail's bore (tel.exhaust.tailD) just before 4 s, and after the drive
++        double tail = 0.0;
++    };
++    Older boreCornerOlder(EnginePlayer& p, double by, int writes)
 +    {
 +        EngineBuild b = test::engineBuild(p, "first");
 +        b.values["exhaust.model"] = {0.0};
@@ -255,17 +359,23 @@ index 424bdbcb..ae7fdd78 100644
 +        REQUIRE(p.spec(static_cast<std::size_t>(bm)) == 0.0);
 +        const double v0 = p.spec(static_cast<std::size_t>(fb));
 +        REQUIRE(v0 > 0.0);
++        const int ft = p.telemetryIndex("exhaust.tailD");
++        REQUIRE(ft >= 0);
++        double tail0 = 0.0;
 +        std::vector<float> l(512), r(512);
 +        EnginePlayer::Controls& c = p.controls();
 +        c.mode = EnginePlayer::kModeBench;
 +        double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
 +        long n = 0;
++        double energy = 0.0;
 +        const int k4 = static_cast<int>(4.0 * 48000.0 / 512.0);
 +        for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
 +        {
 +            const double t = k * 512.0 / 48000.0;
 +            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
 +            c.throttle = 0.0f;
++            if (k == k4)
++                tail0 = p.telemetry(static_cast<std::size_t>(ft));
 +            if (writes > 0 && k >= k4 && k < k4 + writes)
 +                p.setSpec(static_cast<std::size_t>(fb), v0 * (1.0 + by * (k - k4 + 1) / writes));
 +            p.process(l.data(), r.data(), 512);
@@ -275,16 +385,18 @@ index 424bdbcb..ae7fdd78 100644
 +                    const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
 +                    if (n >= 2 && t >= 4.0)
 +                        most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
++                    if (t >= 4.0)
++                        energy += x * x;
 +                    last[s][1] = last[s][0];
 +                    last[s][0] = x;
 +                }
 +        }
-+        return most;
++        return {most, energy, p.spec(static_cast<std::size_t>(fb)), v0, tail0, p.telemetry(static_cast<std::size_t>(ft))};
 +    }
  }
  
  // A tail bore typed while the engine idles glides there, and the pipe's impedance moves with it once in 16 samples: the flow
-@@ -69,3 +120,27 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
+@@ -69,3 +137,45 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
      CHECK(alone > 0.0);
      CHECK(typed < 6.0 * alone);
  }
@@ -295,22 +407,40 @@ index 424bdbcb..ae7fdd78 100644
 +// than first, which buries the end's tick. So the build is made for it: first.json with both models stated 0, its custom
 +// bore and stroke stated, the bore +12 % at 4 s. Measured 23 Dec, the corner over the engine's own: on 0b92f624 dragged
 +// over 1 s 2.85 with this half and 31.0 without it, typed in one write 6.28 and 66.5; on the third window's tip
-+// (07ed2611, sim 5a71fa80) dragged 2.28 and 24.0, typed 5.31 and 58.6.
++// (07ed2611, sim 5a71fa80) dragged 2.28 and 24.0 (VER-F: 1.40 to 2.70 over 24 starts), typed 5.31 and 58.6 (2.44
++// to 5.73; with the tail's glide frozen 4.89: what is left on the typed drive is not the tail's).
 +// The bound, stated before the run: under 6 times, the builder case's. The DRAGGED drive is judged by it. The TYPED drive
 +// is printed, not judged (the lead's ruling, 23 Dec): it read 6.28 against that 6 on the first tree, and it meets it as
 +// a check with the junction's patch, which takes the pipe before the tail (an engine bore glides lay.pipeD with
 +// lay.tailD, and that pipe's impedance steps once in 16 samples too)
-+TEST_CASE("an engine bore moved on the older exhaust is not heard as a tick at its open end", "[exhaust][engine][radiate][part-2]")
++TEST_CASE("an engine bore dragged on the older exhaust stays under six times the engine's own corner at its open end",
++          "[exhaust][engine][radiate][part-2]")
 +{
 +    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    const double alone = boreCornerOlder(*p, 0.0, 0);
-+    const double dragged = boreCornerOlder(*p, 0.12, static_cast<int>(48000.0 / 512.0));
-+    const double typed = boreCornerOlder(*p, 0.12, 1);
-+    std::printf("first.json on the older exhaust, the engine's bore +12 %% at 4 s: the sharpest corner after it dragged over 1 s "
-+                "%.6f (%.2f times the engine's own); typed %.6f (%.2f times: printed, not judged); left alone %.6f\n",
-+                dragged, dragged / alone, typed, typed / alone, alone);
-+    CHECK(alone > 0.0);
-+    CHECK(dragged < 6.0 * alone);
++    const Older alone = boreCornerOlder(*p, 0.0, 0);
++    const Older dragged = boreCornerOlder(*p, 0.12, static_cast<int>(48000.0 / 512.0));
++    const Older typed = boreCornerOlder(*p, 0.12, 1);
++    std::printf("first.json on the older exhaust, the engine's bore %.4f to %.4f m at 4 s: the sharpest corner after it dragged "
++                "over 1 s %.6f (%.2f times the engine's own); typed %.6f (%.2f times: printed, not judged); left alone %.6f; "
++                "the energy from 4 s dragged %.2f, left alone %.2f; the older tail %.5f to %.5f m (%.4f times) dragged, "
++                "%.5f to %.5f m (%.4f times) typed\n",
++                dragged.bore0, dragged.bore, dragged.corner, dragged.corner / alone.corner, typed.corner,
++                typed.corner / alone.corner, alone.corner, dragged.energy, alone.energy, dragged.tail0, dragged.tail,
++                dragged.tail / dragged.tail0, typed.tail0, typed.tail, typed.tail / typed.tail0);
++    // (VER-F's breaks, 23 Dec: the case must hold that something happened. The bore read back at its new size; the
++    // older tail's own bore read back (tel.exhaust.tailD) at what the new size owes it, (1.12^2)^0.45 times, the pipes
++    // following the engine's swept volume as its 0.45th power (engine.fm, sizesInPlace); the dragged sound not the
++    // engine left alone)
++    REQUIRE(std::fabs(dragged.bore - 1.12 * dragged.bore0) <= 1.0e-6 * dragged.bore0);
++    REQUIRE(std::fabs(typed.bore - 1.12 * typed.bore0) <= 1.0e-6 * typed.bore0);
++    const double owed = std::pow(1.12 * 1.12, 0.45);
++    REQUIRE(dragged.tail0 > 0.0);
++    REQUIRE(std::fabs(dragged.tail / dragged.tail0 - owed) <= 0.005 * owed);
++    REQUIRE(std::fabs(typed.tail / typed.tail0 - owed) <= 0.005 * owed);
++    REQUIRE(alone.tail == alone.tail0);
++    CHECK(std::fabs(dragged.energy - alone.energy) > 0.01 * alone.energy);
++    CHECK(alone.corner > 0.0);
++    CHECK(dragged.corner < 6.0 * alone.corner);
 +}
 -- 
 2.43.0

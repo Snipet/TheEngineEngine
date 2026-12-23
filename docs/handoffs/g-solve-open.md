@@ -34,10 +34,10 @@ the arithmetic is as before.
 
 ## Refiled 23 Dec, on the third window's tip, with the older exhaust's case (the lead's ruling of 10:33)
 
-`docs/handoffs/patches/g-solve-open.patch` is now sha256 `fd920df4a589fccf727535b8fb612a60a491020ad33f5c1546484f72be85fd4e`
-(it replaces `1751a3c3…`). Two commits on `07ed2611` (sim `5a71fa80`, the tip with the default-0 patch and
+`docs/handoffs/patches/g-solve-open.patch` is now sha256 `861ac21f45705ee7723f79b76851f850712a5edaa4d08be86e491c0993b406bc`
+(it replaces `384095ae…`, `fd920df4…` and `1751a3c3…`; the last section says what changed). Two commits on `07ed2611` (sim `5a71fa80`, the tip with the default-0 patch and
 `n1-shape-returned` landed): the mend unchanged, then its older-exhaust case. After `git am`: sim `9e3a0d34`, tests
-`31b18c25`.
+`e67722e7`.
 
 - **Why a case.** VER and VER-F each took the older exhaust's half (`exhaust.fm`'s tail) away and nothing failed,
   because every case and drive ran the builder. 192 of the 306 shipped files run the older exhaust (neither
@@ -53,7 +53,7 @@ the arithmetic is as before.
   |---|---|---|
   | dragged over 1 s, on 0b92f624 | 2.85 | 31.0 |
   | typed, on 0b92f624 | 6.28 | 66.5 |
-  | dragged over 1 s, on the tip 07ed2611 | 2.28 | 24.0 (fails at RadiateTest.cpp:143) |
+  | dragged over 1 s, on the tip 07ed2611 | 2.28 | 24.0 (fails at RadiateTest.cpp:165; :145 in fd920df4, not the :143 this page first said) |
   | typed, on the tip | 5.31 | 58.6 |
 
   The dragged drive is judged. The typed drive is printed, not judged, on the lead's ruling: it read 6.28 against 6
@@ -61,10 +61,57 @@ the arithmetic is as before.
   `lay.tailD`, and the pipe before the tail steps its impedance once in 16 samples too.
 - **Measured on the tip with both commits.** [.simhash] with the parts, through `TEE_CORE_SIM` against the tip's own
   sim/: 306 of 306 identical. The exhaust's dev entries (engine-1, engine-2, engine-all, harness): 4 of 4. Lint: ok
-  (711 sources). The whole dev tier was NOT re-run on this tip; its last run was on 0b92f624 (986 of 988, the stale
-  tables), and on the fourth window's stack (a850ee41) it was 994 of 996.
+  (711 sources). The whole dev tier on this tip (wtS, fd920df4's trees): 999 of 1000. The one red is host.sim.bakes,
+  which passes on the tip's own sim/: it REQUIREs the shipped tables "baked on this program" (knockLimitCurrent), so
+  any change under sim/ makes them stale until the window's bake. It is not a fault of this patch.
 - **Over the fourth window's stack** (N1's 2 s pipes beneath), the typed tail bore, median over the engine left alone
   at 75 starts: `first` 21.5 → 2.91 (22 of 75 starts at 3 or over), the roadster 3.88 → 1.39, the hot-vee 32.5 → 4.61
   (every start over 3). Dragged, every engine is under 1.9. What is left on the typed bore is neither the open end nor
   the wall switch (the refiled wall switch leaves these rows identical to the digit). My reading, untested: the
   junction with the pipe before the tail, in `network.fm`. No case claims 3 on the typed tail bore.
+
+## Refiled again: the case holds that something happened (VER-F's breaks, the lead's ruling of 11:54)
+
+VER-F found that the older-exhaust case passed with nothing moving: with the bore's write taken out (1.00), and with
+the tail's glide frozen in `pipesGlide` (2.54). Now, with the bounds stated before the run:
+
+- the bore is read back at its new size after both drives (within 1e-6 of 1.12 times the stated bore). With the write
+  taken out the case fails at RadiateTest.cpp:161.
+- the dragged run's energy from 4 s must differ from the engine left alone by more than 1 %. Measured 245.8 against
+  202.7.
+- nothing reads the older tail's own bore back, so with the tail frozen the case still passes (2.54; typed 4.89). The
+  lead ruled sim/ stays 9e3a0d34, so no telemetry field was added. Over 24 starts VER-F reads dragged 1.40 to 2.70
+  and typed 2.44 to 5.73. With the tail held still the typed drive reads 4.89 of its 5.31: what is left there is not
+  the tail's. That fits the junction reading.
+- the case is named for what it holds: "an engine bore dragged on the older exhaust stays under six times the engine's
+  own corner at its open end".
+
+The mend's commit is unchanged; sim/ is `9e3a0d34` and the reads of it stand. Tests: `e67722e7`.
+
+## Refiled a third time: the older tail's bore read back (the lead's ruling of 11:54:50)
+
+The patch is now THREE commits on `07ed2611`:
+1. the mend, unchanged;
+2. `tel.exhaust.tailD`, a read-only telemetry field of its own: the bore of the tail's open end as it runs (the older
+   exhaust's first tail; under the builder its first open end's pipe, `XNet::openD`), appended at the end of the
+   exhaust's section;
+3. the case.
+
+After `git am`: sim `afc2e329`, tests `046e1e36`.
+
+- **The field changes nothing it is not asked for.** [.simhash] with the parts, 306 of 306 identical against the mend
+  without it (sim `9e3a0d34`), predicted first. Listed in `docs/models/exhaust.md` beside `openEnds` (no page lists
+  every telemetry field; `tests/host/schema.snapshot` holds no telemetry). OWED: C's word that nothing in the host or
+  tools reads the exhaust's telemetry by count or position (asked 12:10).
+- **The case now requires, with the bounds stated before the run:**
+  - the engine's bore read back at 1.12 times;
+  - the older tail's bore read back at what the new size owes it, (1.12²)^0.45 = 1.1074 times (the pipes follow the
+    swept volume as its 0.45th power, `sizesInPlace`), within 0.5 %. Measured 50.00 → 55.17 mm, 1.1035 times, the same
+    dragged and typed; the engine left alone, its tail unmoved;
+  - the dragged sound's energy more than 1 % from the engine left alone (245.8 against 202.7);
+  - the dragged corner under 6 times the engine's own (2.28).
+- **VER-F's breaks, run again; each fails:**
+  - the write taken out: RadiateTest.cpp:171;
+  - the tail's glide frozen in `pipesGlide`: :175;
+  - the older half taken out: :180 (23.99).
+- The exhaust, ref.null and exhaust-view entries on this tree: 52 of 52. Lint: ok.

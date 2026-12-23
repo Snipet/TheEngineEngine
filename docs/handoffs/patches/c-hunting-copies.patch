@@ -1,0 +1,131 @@
+From 5b2224b6fe524d7b39d0244739ba2d5d58613186 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:00:12 +0000
+Subject: [PATCH] tests/host: the turbo four's top point judged by what it says
+ of itself, not by a draw of its hunt
+
+The lead's ask (23 Dec), on G's finding: "the turbo four's top point (6700 rpm) keeps hunting with a boost swing over
+5 kPa" (EngineTest.cpp:636-637) was a coin, said hunting on 3 of 9 copies nudged 0, +-0.01, +-0.03, +-0.05, +-0.07 K.
+MEASURED here over the same nine (C, 23 Dec): held on the dyno at 6700 rpm, full throttle, the heat settled, each engine
+cycle's mean boost swings 27.3 to 28.2 kPa over 8 to 14 s and 24.4 to 25.3 over 20 to 26 s on EVERY copy: the engine
+hunts on all nine. The predictor said so on 3 (0, -0.01, +0.03: spreads 8.6 to 19.4 kPa, 196 to 244 cycles); the six
+others settled by their torque in 90 to 94 cycles, some 1.6 s, as the slow boost cycle turned between two cycles of the
+check after boostHuntSeconds (1.5). So the flag is the draw, not the engine; its cure is the predictor's, a host window.
+- The default case keeps the top point at 6700 rpm, unlimited, and judges what holds on every copy (G's nine and these):
+  said hunting, its torque's least and most about its mean and its boost's swing over 5 kPa; said settled, no size
+  (spread and least and most 0). The draw of which it is said is no longer judged; the comment says why and what cures it.
+- A [nightly] case runs the nine copies and judges the same on each, printing how many are said hunting (3 of 9 today).
+Broken by hand (host/src/Predict.cpp, not kept): a hunting point's swing not set fails the default case at :648 (and the
+2100 rpm point's :622); a settled point given a swing fails the nightly case at :777, on its six settled copies.
+Tests only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp | 75 +++++++++++++++++++++++++++++++++++----
+ 1 file changed, 69 insertions(+), 6 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..44e9c295 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -621,9 +621,15 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+     CHECK(p.torqueMax < 1.25 * p.torque);
+     CHECK(p.boostSpread > 0.0);
+ 
+-    // the curve's top point (the redline less 100 rpm) waits out the hunt's window before it may settle (VER, 17 Dec: it
+-    // settled in 29 cycles, 0.5 s, and held longer it was the curve's worst hunter): on the turbo four it is kept and
+-    // said hunting, its size beside its mean (tee-dyno --predict: 6700 rpm 277.9 N m, 257.3 to 301.0, 19.4 kPa)
++    // the curve's top point (the redline less 100 rpm) is kept and said as it was measured: a hunting point carries its
++    // size beside its mean, a settled one none (VER, 17 Dec: it settled in 29 cycles, 0.5 s, and held longer it was the
++    // curve's worst hunter). Whether it is said hunting is a draw today, and is not judged here (C, 23 Dec, measured over
++    // nine copies nudged 0, +-0.01, +-0.03, +-0.05, +-0.07 K): held on the dyno at 6700 rpm the engine hunts on every copy
++    // (each cycle's mean boost swings 24 to 28 kPa, 8 to 26 s), but the predictor said so on 3 of the 9 (spreads 8.6 to
++    // 19.4 kPa); the other six settled by their torque in 90 to 94 cycles, some 1.6 s, as the slow boost cycle turned
++    // between two cycles of the check (Predict.cpp: boostHuntSeconds, 1.5). The cure is the predictor's (a host window:
++    // the boost watched over a window that sees the slow cycle before the torque may settle the point), and with it the
++    // case "said hunting on every copy". Here, what holds on every copy (G's nine and C's): the flag and its size agree.
+     {
+         PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
+                             // settled early (with two points it starts its share and settles late either way)
+@@ -631,10 +637,23 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+         REQUIRE(predictCurve(sim, build, t, tc, error));
+         REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
+         const PredictPoint& top = tc.points.back();
+-        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.torque, top.torqueMin, top.torqueMax, top.boostSpread);
++        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.boostHunting, top.torque, top.torqueMin, top.torqueMax,
++                top.boostSpread);
+         CHECK_FALSE(top.limited);
+-        CHECK(top.boostHunting);
+-        CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it some 20
++        CHECK(std::fabs(top.speed * 30.0 / 3.14159265358979 - 6700.0) < 1.0);
++        if (top.boostHunting)
++        {
++            CHECK(top.torqueMin < top.torque);
++            CHECK(top.torqueMax > top.torque);
++            CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it 7.5 to 24 when said
++        }
++        else
++        {
++            CHECK(top.settled);
++            CHECK(top.boostSpread == 0.0);     // a settled point carries no size (Predict.h)
++            CHECK(top.torqueMin == 0.0);
++            CHECK(top.torqueMax == 0.0);
++        }
+     }
+ 
+     // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three
+@@ -719,6 +738,50 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
+ // between a cure and none (g-rarefaction-floor.md 6.1: the midpoint of the tip's and unhealed item 17's rates, 33 of
+ // 153): 34 or more fails. A tree at the pair's rate fails it with a chance under 1 in 5000, at the base's about 1 in 8,
+ // at unhealed item 17's (16 of 51) about 199 in 200.
++// The turbo four's top point over nine copies nudged 0, +-0.01, +-0.03, +-0.05, +-0.07 K (G's and C's, 23 Dec): on each,
++// the flag and its size agree (the default case above judges the nominal copy only). How many are said hunting is
++// printed, not judged: 3 of 9 on 23 Dec's tip, where held the engine hunts on all nine (the default case's comment).
++TEST_CASE("the turbo four's top point says its hunt and its size together on every one of nine nudged copies",
++          "[engine][sim][predict][nightly]")
++{
++    if (!haveSim())
++        SKIP("no simulator");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    int hunting = 0;
++    for (const double dT : {0.0, 0.01, -0.01, 0.03, -0.03, 0.05, -0.05, 0.07, -0.07})
++    {
++        Build build(sim->fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
++                               BuildPart::Whole, warnings, error));
++        if (dT != 0.0)
++            REQUIRE(build.set("env.temperature", build.get("env.temperature") + dT));
++        PredictOptions t;   // the ribbon's own curve, as the default case's
++        PredictCurve tc;
++        REQUIRE(predictCurve(sim, build, t, tc, error));
++        const PredictPoint& top = tc.points.back();
++        CAPTURE(dT, top.boostHunting, top.torque, top.torqueMin, top.torqueMax, top.boostSpread, top.cycles);
++        CHECK_FALSE(top.limited);
++        if (top.boostHunting)
++        {
++            ++hunting;
++            CHECK(top.torqueMin < top.torque);
++            CHECK(top.torqueMax > top.torque);
++            CHECK(top.boostSpread > 5000.0);
++        }
++        else
++        {
++            CHECK(top.settled);
++            CHECK(top.boostSpread == 0.0);
++            CHECK(top.torqueMin == 0.0);
++            CHECK(top.torqueMax == 0.0);
++        }
++    }
++    std::printf("the turbo four's top point said hunting on %d of 9 nudged copies\n", hunting);
++}
++
+ TEST_CASE("X-060: the flat-plane V8's 8700 rpm point is over the settle floor in at most 33 of 153 nudges",
+           "[engine][sim][predict][nightly]")
+ {
+-- 
+2.43.0
+
