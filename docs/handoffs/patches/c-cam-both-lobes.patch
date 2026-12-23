@@ -1,0 +1,177 @@
+From fea6454e8f59d6e992e7b23a2204d063926eb2ef Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:33:44 +0000
+Subject: [PATCH] bake: an intake cam advance moves a two-stage cam's second
+ lobe with the first, as the phaser does (kCamBakeVersion 5)
+
+The cam bake applied an advance by moving spec.valve.inCentre, the first intake lobe's centreline, alone. The phaser
+turns the whole camshaft (valvetrain/lab.fm, shiftOf: both intake lobes by -phase), so above a two-stage cam's stage
+speed every row measured the same second lobe at every advance: the turbo four's rows flat to 0.5 % from 3131 rpm (its
+stage at 3100), the map's choice a coin there (0 on one rod-nudged copy of first.json, 33 to 8 on the others), and the
+map then moved the second lobe for real. P's held steps at 6500 rpm on such a map: 284 / 240 / 207 N m at 6 / 36.7 /
+50 degrees, where the bake had read 280 to 286 at every advance. With both lobes moved the bake reads 284.2 / 232.6 /
+207.9 at 0 / 40 / 50, and at 3357 rpm 350.9 / 345.4 / 324.8 against the held 360 / 349 / 333.
+
+Of the 14 shipped builds with an intake phaser, the turbo four alone has two stages; nothing else in host/ or tools/
+sets a centreline (no exhaust cam bake; the predictor and the dyno set no phase). kCamBakeVersion 4 -> 5: every
+phased build's map reads stale until the window's bake (only the turbo four's changes).
+
+The case (EngineTest, the turbo four at 4500 rpm, above its stage): the first lobe moved 40 degrees alone changes the
+torque by under 0.5 % (361.1 against 361.9 N m), and the bake's 40 degree cell is more than 5 % under its 0 degree cell.
+With the second lobe left where it was, it fails at the last check (361.9 against 361.1: the flat row).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Bake.h   |  5 +--
+ host/src/Bake.cpp         | 18 +++++++++--
+ tests/host/EngineTest.cpp | 67 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 85 insertions(+), 5 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index bcf72aaf..88b885ee 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -111,8 +111,9 @@ namespace tee
+     // The cam bake's own rules' version, in its key: a map baked by older rules reads stale (2: no knock gate, the
+     // choice on knock-limited torque; ties inside a point's floor to the neighbours' choice. 3: a cell's torque the
+     // mean of its last cycles, the floor its own standard error; the smoothing capped at 1 % of a row's best. 4: a point
+-    // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor))
+-    constexpr int kCamBakeVersion = 4;
++    // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor).
++    // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does)
++    constexpr int kCamBakeVersion = 5;
+     std::int64_t intakeCamKey(const Build& build, const Sim& sim);
+     // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
+     // another program, a candidate to be checked, never current by itself)
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index aa8e2076..ea4b4091 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -251,6 +251,18 @@ namespace tee
+             return false;
+         }
+         result.parkedCentre = build.get("valve.inCentre");
++        // The phaser turns the whole camshaft: a two-stage cam's second intake lobe with the first (valvetrain/lab.fm:
++        // shiftOf, both intake lobes by -phase), so an advance moves both centrelines. Moved alone, the first lobe's
++        // left every row above the stage speed on the same second lobe: the turbo four's rows flat to 0.5 % from 3131
++        // rpm (its stage at 3100), the map's choice a coin there, and the map then moved the second lobe for real (P's
++        // held steps at 6500 rpm: 284 / 240 / 207 N m at 6 / 36.7 / 50 degrees, where the bake read 280 to 286 at all)
++        const bool secondLobe = build.fieldOf("valve.inCentreB") >= 0;
++        const double parkedB = secondLobe ? build.get("valve.inCentreB") : 0.0;
++        const auto centreAt = [&](Build& b, double advance) {
++            b.set("valve.inCentre", result.parkedCentre - advance);
++            if (secondLobe)
++                b.set("valve.inCentreB", parkedB - advance);
++        };
+         // The spark a cell gives up, reported (CamBakeResult::knock): knock control's retard plus the baked knock-limit
+         // table's cell at the point, read at its speed and manifold as the simulator reads it. Not a gate (the lead's
+         // ruling, 25 Nov, from C's trace of P's knock-limit pass): each cell's torque is already measured at the spark
+@@ -330,7 +342,7 @@ namespace tee
+             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                 return false;
+             held.set("valve.inPhaseRange", 0.0);
+-            held.set("valve.inCentre", result.parkedCentre - advance);
++            centreAt(held, advance);
+             PredictCurve curve;
+             if (!predictCurve(sim, held, base, curve, error, cancel))
+                 return false;
+@@ -363,7 +375,7 @@ namespace tee
+             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                 return false;
+             held.set("valve.inPhaseRange", 0.0);
+-            held.set("valve.inCentre", result.parkedCentre - advance);
++            centreAt(held, advance);
+             PredictOptions po = base;
+             if (!speeds.empty())
+                 po.speeds = speeds;
+@@ -486,7 +498,7 @@ namespace tee
+                 if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                     return false;
+                 held.set("valve.inPhaseRange", 0.0);
+-                held.set("valve.inCentre", result.parkedCentre - result.advances[a]);
++                centreAt(held, result.advances[a]);
+                 PredictOptions po = base;
+                 po.speeds = at;
+                 PredictCurve curve;
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..f40c16bd 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -531,6 +531,73 @@ TEST_CASE("a cam bake cancelled inside its stage rows says cancelled: the turbo
+     camBakeCancelledAt("turbo-four-20-gdi.json", 7);
+ }
+ 
++// The phaser turns the whole camshaft (valvetrain/lab.fm: shiftOf, both intake lobes by -phase), so the cam bake moves a
++// two-stage cam's second intake lobe with the first (C, 23 Dec: it moved the first lobe's centreline alone, and above the
++// turbo four's stage speed, 3100 rpm, every row measured the same second lobe: flat to 0.5 %, the map's choice a coin,
++// and the map then moved the second lobe for real: P's held steps at 6500 rpm 284 / 240 / 207 N m at 6 / 36.7 / 50
++// degrees). At 4500 rpm, above the stage: the first lobe moved alone changes nothing (the control), and the bake's row
++// is not flat.
++TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage speed the first lobe's centreline alone "
++          "changes nothing, and the bake's row there is not flat (the turbo four)",
++          "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
++                           BuildPart::Whole, warnings, error));
++    unbaked(build);
++    const double w = 4500.0 * 3.14159265358979 / 30.0;
++    REQUIRE(build.get("valve.stages") != 0.0);
++    REQUIRE(w > build.get("valve.stageSpeed") + build.get("valve.stageHyst"));   // the second lobe's, beyond doubt
++
++    // the control: the phaser held, the first lobe's centreline moved 40 degrees: the torque as it was
++    PredictOptions po;
++    po.speeds = {w};
++    po.topPointRpm = 0.0;
++    const auto torqueOf = [&](double firstLobeAdvance) {
++        Build b(sim->fields());
++        std::vector<std::string> said;
++        REQUIRE(b.load(build.save(), BuildPart::Whole, said, error));
++        REQUIRE(b.set("valve.inPhaseRange", 0.0));
++        REQUIRE(b.set("valve.inCentre", build.get("valve.inCentre") - firstLobeAdvance));
++        PredictCurve c;
++        REQUIRE(predictCurve(sim, b, po, c, error));
++        REQUIRE(c.points.size() == 1);
++        return c.points[0].torque;
++    };
++    const double parked = torqueOf(0.0), firstAlone = torqueOf(40.0);
++    CAPTURE(parked, firstAlone);
++    CHECK(std::fabs(firstAlone - parked) < 0.005 * parked);
++
++    // the bake, two cells (0 and 40 degrees) at that speed: the second lobe moves with the first, and 40 degrees there
++    // costs what it does on the engine (some 11 % at 4143 rpm, 18 % at 6500)
++    CamBakeOptions o;
++    o.step = 40.0;
++    o.halfSteps = false;
++    o.accept = false;
++    o.predict.speeds = {w};
++    o.predict.topPointRpm = 0.0;
++    CamBakeResult r;
++    REQUIRE(bakeIntakeCam(sim, build, o, r, error));
++    INFO(error);
++    const auto at = [&](double advance) {
++        return static_cast<std::size_t>(std::find(r.advances.begin(), r.advances.end(), advance) - r.advances.begin());
++    };
++    REQUIRE(at(0.0) < r.advances.size());
++    REQUIRE(at(40.0) < r.advances.size());
++    const auto s = static_cast<std::size_t>(std::min_element(r.speeds.begin(), r.speeds.end(), [&](double a, double b) {
++                                                return std::fabs(a - w) < std::fabs(b - w);
++                                            }) - r.speeds.begin());
++    REQUIRE(std::fabs(r.speeds[s] - w) < 1e-6);
++    CAPTURE(r.torque[at(0.0)][s], r.torque[at(40.0)][s]);
++    CHECK(r.torque[at(40.0)][s] < 0.95 * r.torque[at(0.0)][s]);
++}
++
+ namespace
+ {
+     // The predicted curve against the stepped dyno with the exhaust's heat settled (both the steady state) at the
+-- 
+2.43.0
+
