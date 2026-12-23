@@ -53,7 +53,8 @@ torque went from 632 to 511 N m. The boost then dipped to 98.7 kPa and recovered
 
 - The phase dithers wherever the map slopes with speed, by the crank's own ripple. At the V6's 3014 rpm it moves
   between 48.4 and 50.0 deg.
-- The turbo four's phase moves as fast and loses none: section 2b says why.
+- **Corrected (S1's find, confirmed here):** the turbo four does not escape. It loses none, but gets charges TWICE: the
+  closing moved later, past the crank, is met again. This table's count could not see that; section 2c's does.
 - The single loss in each still V6 run is not traced (it may be the count's own edge).
 
 **By tee-dyno** (`--measure 10`), shipped then still: V6 3014 622.5, 629.6; flat-plane-v8-45 3200 408.4, 410.7;
@@ -75,7 +76,7 @@ straight-six 1814 483.2, 507.8.
   is counted against the map. The straight-six's 4.42 % is this: the shipped 64.7 deg held still makes 507.8 N m
   against 496.2 at 60 deg (tee-dyno, 10 s). The turbo four's cells at 3356 and 4144 rpm lose no charges.
 - **The bakes are not touched:** they hold the phase with no range.
-- **Not measured:** the other phased builds; the exhaust phasers, whose events use the same test.
+- The other phased builds and the exhaust phasers: section 2c.
 
 ## 2b. Why the phase moves at a held speed, and what a person meets (the lead's 22:29; 22:51 to 22:56 UTC)
 
@@ -91,26 +92,95 @@ Traced every 16 samples for 0.4 s (the rig, 288.15 K). Both builds are custom la
 | the phase advances there | 84 % of steps | none: it is always retarding |
 
 - So it is not a hunt and not the two-stage switch. The phaser chases the ripple at its slew limit, once a firing, always
-  at the same crank angles. **A build loses charges when its closing falls where the phase is advancing.** That is why the
-  turbo four escapes.
+  at the same crank angles. **A closing that falls where the phase advances is lost; where it retards, it comes twice.**
+  The V6 is the first kind and the turbo four the second.
 - The size fits: a step of 0.0334 deg against the crank's 3.0 deg in the same 16 samples is 1.1 % of closings, against
   1.0 % counted.
 
 **Driving, the V6 in its car** (its automatic in D, from rest, `ctl` as p-pull-auto, warm, 288.15 K; the closings
 counted by the engine's own nIvc):
 
-| pedal | time | closings | lost | fired twice |
-|---|---|---|---|---|
-| full, 13 s pull | 13 s | 2232 | 0 | 0 |
-| full | 45 s | 9765 | 0 | 0 |
-| 0.7 | 45 s | 8800 | 3 | 0 |
-| 0.5 | 45 s | 7532 | 29 | 0 |
-| 0.3 | 45 s | 6424 | 26 | 0 |
+| pedal | time | closings | lost |
+|---|---|---|---|
+| full, 13 s pull | 13 s | 2232 | 0 |
+| full | 45 s | 9765 | 0 |
+| 0.7 | 45 s | 8800 | 3 |
+| 0.5 | 45 s | 7532 | 29 |
+| 0.3 | 45 s | 6424 | 26 |
+
+(Read every 16 samples: a closing met twice is not seen here.)
 
 - A hard pull runs through the map's slope (3014 to 3686 rpm) in under a second, in first gear, and stays above it.
 - At a third to half pedal the box holds the engine on that slope. There one to four cylinders miss in a bad second, and
   about one every 1.5 s over the whole drive: a random single miss at a steady road speed.
 - One run each. The same 13 s pull with the phasers fixed loses none.
+
+### 2c. The baseline a mend is judged against (the lead's 22:50; 23:00 to 23:08 UTC)
+
+Unmodified simulator, the rig on the program's dyno, 288.15 K. Each cell is a hold at a speed of the build's own cam map,
+settled (3 s, the three settles, 2 s), then 20 s read sample by sample. An event is **lost** where a cylinder goes over
+1.5 cycles without it, **twice** where it comes again within half a cycle. Expected closings are those seen, plus lost,
+less twice. One run a cell. The limiter acted in none.
+
+**Intake closings, full pedal** (rpm: lost, twice of expected; cells with neither are listed last):
+
+| build | cells |
+|---|---|
+| boxer-four-turbo-unequal | 1000: 0, 12 of 667; 1814: 0, 1 of 1210; 2629: 1, 0 of 1752; 3443: 0, 3 of 2296; 5886: 19, 0 of 3923; 6700: 0, 24 of 4467. None: 4257, 5071 |
+| economy-four-15 | 2514: 2, 0 of 1677; 3271: 2, 0 of 2181. None: 1000, 1757, 4029, 4786, 5543, 6300 |
+| flat-plane-v8-39-twin-turbo | 3871: 15, 0 of 5162; 4829: 14, 0 of 6439; 5786: 1, 0 of 7715. None: 1000, 1957, 2914, 6743, 7700 |
+| flat-plane-v8-45 | 2100: 31, 2 of 2800; 3200: 28, 3 of 4266; 6500: 0, 42 of 8667; 7600: 50, 0 of 10132; 8700: 31, 18 of 11600. None: 1000, 4300, 5400 |
+| four-cam-v8-50 | 1000: 0, 15 of 1334; 1886: 13, 3 of 2514; 2771: 12, 0 of 3696; 3657: 24, 0 of 4876; 4543: 13, 0 of 6057; 5429: 9, 0 of 7238; 6314: 27, 1 of 8419. None: 7200 |
+| straight-six-32-high-rev | 1000: 21, 0 of 1000; 1957: 30, 0 of 1957; 5786: 9, 0 of 5785; 6743: 0, 22 of 6743; 7700: 0, 23 of 7700. None: 2914, 3871, 4829 |
+| straight-six-twin-turbo-30 | 1814: 37, 0 of 1814; 2629: 39, 0 of 2629; 3443: 42, 0 of 3443; 4257: 30, 0 of 4256; 5071: 0, 23 of 5071. None: 1000, 5886, 6700 |
+| three-cylinder-10-turbo | 2486: 0, 23 of 1243; 3229: 0, 16 of 1614; 3971: 0, 20 of 1986. None: 1000, 1743, 4714, 5457, 6200 |
+| turbo-four-20-gdi | 2571: 0, 21 of 1714; 2772: 0, 23 of 1848; 3131: 2, 21 of 2087; 3357: 0, 27 of 2238; 4143: 0, 19 of 2762; 4929: 4, 0 of 3285. None: 1000, 1786, 5714, 6500 |
+| twin-turbo-hot-vee-v8-40 | 1000: 0, 7 of 1334; 2571: 9, 0 of 3429; 3357: 20, 0 of 4476. None: 1786, 4143, 4929, 5714, 6500 |
+| v10-52 | 1000: 7, 0 of 1666; 2057: 0, 5 of 3429; 4171: 0, 52 of 6952; 5229: 12, 0 of 8714; 6286: 29, 25 of 10476; 7343: 62, 3 of 12238; 8400: 6, 0 of 14000. None: 3114 |
+| v12-65 | 1000: 18, 0 of 2000; 2086: 0, 4 of 4172; 4257: 58, 0 of 8513; 5343: 3, 62 of 10686; 6429: 29, 6 of 12857; 7514: 0, 81 of 15029; 8600: 61, 1 of 17200. None: 3171 |
+| v6-35-na | 3314: 19, 0 of 3315; 4857: 7, 0 of 4857. None: 1000, 1771, 2543, 4086, 5629, 6400 |
+| v6-35-twin-turbo-pickup | 3014: 32, 0 of 3014; 3686: 38, 0 of 3685. None: 1000, 1671, 2343, 4357, 5029, 5700 |
+
+**All three events at 0.3 pedal,** four map speeds a build, 10 s each (lost, twice; only cells where an exhaust event slipped):
+
+| build, rpm | intake closing | exhaust opening | exhaust closing | expected |
+|---|---|---|---|---|
+| flat-plane-v8-39-twin-turbo 1957 | 0, 0 | 0, 33 | 23, 0 | 1305 |
+| flat-plane-v8-39-twin-turbo 4829 | 9, 0 | 13, 0 | 0, 0 | 3219 |
+| flat-plane-v8-45 2100 | 0, 25 | 0, 21 | 24, 0 | 1400 |
+| four-cam-v8-50 1886 | 0, 0 | 0, 4 | 1, 0 | 1257 |
+| four-cam-v8-50 4543 | 0, 20 | 12, 0 | 0, 6 | 3028 |
+| straight-six-32-high-rev 1957 | 10, 0 | 19, 0 | 0, 25 | 978 |
+| straight-six-32-high-rev 4829 | 16, 0 | 5, 0 | 0, 9 | 2415 |
+| straight-six-twin-turbo-30 4257 | 8, 0 | 0, 5 | 1, 0 | 2128 |
+| three-cylinder-10-turbo 3229 | 0, 7 | 0, 8 | 0, 10 | 807 |
+| three-cylinder-10-turbo 3971 | 0, 11 | 11, 0 | 0, 6 | 993 |
+| twin-turbo-hot-vee-v8-40 4143 | 0, 0 | 15, 0 | 0, 1 | 2761 |
+| v10-52 2057 | 0, 20 | 8, 2 | 29, 0 | 1715 |
+| v10-52 5229 | 0, 0 | 2, 0 | 0, 10 | 4357 |
+| v12-65 2086 | 27, 0 | 21, 0 | 0, 17 | 2083 |
+| v12-65 5343 | 0, 0 | 0, 11 | 0, 0 | 5343 |
+| v6-35-na 1771 | 15, 0 | 0, 0 | 0, 1 | 885 |
+| v6-35-na 4086 | 0, 14 | 0, 9 | 0, 0 | 2043 |
+| v6-35-twin-turbo-pickup 3014 | 17, 0 | 1, 0 | 17, 0 | 1508 |
+| v6-35-twin-turbo-pickup 3686 | 17, 0 | 0, 11 | 8, 0 | 1842 |
+
+- **All 14 phased builds are touched:** 63 of the 114 full-pedal cells, 31 of them over 0.5 % of closings and 16 over
+  1 %. The most: straight-six-32-high-rev at 1000 rpm, 2.1 % lost, and straight-six-twin-turbo-30 at 1814, 2.0 % lost.
+- Over all full-pedal cells: 916 lost and 608 twice of 521,667.
+- **At full pedal no exhaust event slips** in any cell (the exhaust phase stands still there). At 0.3 pedal they do in 19
+  of 56 cells, on 11 builds; the intake closing slips in 44 of the 56.
+- By cylinder it can be very uneven: flat-plane-v8-45 at 3200 rpm loses 2, 13, 0, 1, 0, 0, 0, 12.
+
+**One pull through the gears** (start, first at 3 s, full pedal 4.6 to 13 s, then closed to 18 s, every sample read):
+
+| build | intake closing | exhaust opening | exhaust closing |
+|---|---|---|---|
+| V6 pickup, automatic in D | 0 lost, 0 twice of 3013 | 0, 0 | 0, 2 |
+| turbo four, dual clutch by the paddle | 0, 3 of 2229 | 4, 1 | 1, 3 |
+
+- On the turbo four the doubled closings come at 2300 to 5000 rpm in first gear. The lost exhaust openings come in the
+  two seconds after the lift, as the exhaust phaser moves.
 
 ## 3. Point 1: the pickup diesel's high cell is a crest
 
@@ -250,5 +320,5 @@ The rig, 288.15 K, unmodified simulator: BoostHousing's own pressure, mean of th
   were on a scratch simulator. Which change makes the difference is not traced.
 
 ## 8. Owed, if wanted
-- The count of lost charges on every phased build.
+- What a doubled charge does to the torque and the sound, and what a lost exhaust event does.
 - The straight-six's two levels after the scroll's and the charges' mends.
