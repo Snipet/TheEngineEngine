@@ -3093,6 +3093,52 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 23:25 UTC (the lead, by `date -u`). THE OWNER ACCEPTS THE STEADY BAKE's COST. THE FOURTH WINDOW IS CALLED
+BUT FOR TWO THINGS. THE NEXT TIP FOR `main` IS TO BE THE `ui/` ROUND's LAST COMMIT, NOT T2. THREE FAULTS FOUND.**
+
+- **THE OWNER, 23:24, to "Accept bakes taking about twice as long, in exchange for steady tables?": "Accept slower
+  bake".** C's run of the 31 on the window's form: one bake on 4 cores roughly 1.5 to 8 minutes. The form is built
+  as measured: v5's settled probes, K1 + K3 + K4, the windows rule on every boosted point (it refuses a crest: the
+  pickup diesel's false cells 977 to 998 N·m now read 1010 to 1018 against a held 1020.7), the periodic press,
+  `c-cam-both-lobes` d4de746b, the hot cells measured from above, a diesel not held under the air's pressure.
+- **THE FOURTH WINDOW (stack A) NO LONGER WAITS ON X's JUDGEMENT:** K's record: 18 finished long runs since 20 Dec
+  on five classes of runner, no combination entry red by chance. The integrator's control bake reproduces the
+  shipped tables to the bit (`bake-maps.json` f92aaae0) and its proof on the stack is KEYS ONLY (58 files, 128
+  keys, no value in any file; f9ffcd99). VER-F: `iex-listen-tail-bore` GO on this stack. IT WAITS ON: P's own
+  bake of the stack equal to the byte (started 23:08); the owner's word in the integrator's session. `fp-settled`
+  is out of it (v2 5933b166 filed on VER-S's finding; its reading open).
+- **T2 = b3323aa5 WILL NOT BECOME A TIP:** its macOS job was cancelled unacquired five times (19:49 to 22:30); no
+  macOS job of ours has had a runner since 18:52:45. Not started again at 23:15. The round below goes above it and
+  ITS LAST COMMIT R is the next tip: one macOS run on a scarce pool. R's counted trees are f9bf13ad's.
+- **THE ROUND, in order: 6a 184988ca; step 6 759472ea; step 7 e74e9d0c; 8a `insp1-one-closer` 9f3a6821;
+  `m3-picture-folder` 4ee73427; `ie1-settings-lines` 4f8c1d1d; `k-schedule-trees` a919a49d.** VER-E: GO on the
+  first four; its line for all six and its two small verdicts to come. THE LEAD's BUILD of the six (top
+  3b218365): each with a break of its own caught; the sanitizer 491, 491, 492 at the landing points; from a tree
+  with NO `out/ui`: 521 of 521 `ui.` and `docs.` entries with the 27 nightly-labelled. NOT CALLED until VER-E's
+  line and INSP-1's tier on 8a are in.
+- **FAULTS FOUND TONIGHT, each with an owner, none mended:**
+  - **Every twin-scroll turbine shipped runs on one scroll** (N2's `houseSeen`; G's print of the collectors; N3's
+    pressures on the unmodified simulator): the turbo four, the flat-plane twin turbo, the straight-six twin
+    turbo, the hot vee. `docs/handoffs/twin-scroll-feed.md` (N2): the feed mended alone moves the default engine
+    away from its source (389 to 237 or 269 N·m at 2000 rpm); re-matched as one scroll (its source says
+    mono-scroll) it is within 3.1 % of shipped from 2000 rpm. `n2-gate-a` waits on it. For the owner, with a table.
+  - **Cylinders lose or double a charge while a cam's phase moves** (N3; S1 by its own probe; all 14 phased builds;
+    63 of 114 full-pedal cells; `first.json` among them). S1: the mend written (each event armed a quarter of a
+    cycle ahead), filing after its runs; a second patch (the cams' maps at an averaged speed and load: H2 read
+    ahead and widened it).
+  - **The rotary's second gate opens at its spring against the loop** (`machine.fm:1373-1374`; N3, confirmed by N2:
+    51.7 to 60.4 kPa and +8.8 % at 5573 rpm with the lines out; the gap to its 70 target untraced).
+  - **The status that never says "Settled"** (VER-S; FP: 32 of 32 builds opened 1 s after the start, on `main` too).
+    FP's audit `fp-stamps.md`: eleven more places where a result meets the wrong request; rows 1 and 2 first.
+- **CORRECTED TO THE OWNER TONIGHT:** the turbo four's two states at 1733 rpm are real on the shipped simulator at
+  288.15 K (C and VER) and are the starved scroll's doing (gone with it fed); N2's surge census: true on the
+  flat-plane twin turbo and the hot vee (VER reproduced 2445 rpm), not on the turbo four (a start's transient); P's
+  cam census mixed the lost charges with the maps (the straight-six's 4.4 % is the charges).
+- **VER's list of scenarios that set their own ambient** (22 of 83; `content/scenarios/full-load.json` and nine more
+  at 300 K; the combination scenarios at 293.15 K by `tests/sim/combo/Combo.cpp:184`; `combo/cold.json` 253.15;
+  `p-hot-start.json` 318): every shipped build runs at 288.15 K unless the Air temperature dial is moved. A hold
+  copied from a scenario carries its ambient: say the ambient in every figure's line.
+
 **23 Dec, 22:16 UTC (the lead, by `date -u`). T2's macOS: THE HOURLY START (attempt 5). THE DEFAULT ENGINE HAS TWO
 STATES AT 1733 rpm (TWO HANDS). THE CAM BAKE's FLAT ROWS ARE A BUG IN THE CAM BAKE. THE NEXT `ui/` ROUND IS BUILT.**
 
