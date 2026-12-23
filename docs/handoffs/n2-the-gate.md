@@ -1537,6 +1537,22 @@ gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotar
   - So the rotary wants two things in the mend: the duty on both gates, and a feed-forward that knows a sequential
     pair's two gates, or an integral that reaches. The second touches every wastegated build's loop, so it is a
     choice for the window with the tip-in pins measured again, not a rider on the first.
+- **The narrow road alone, measured (23:30 UTC; the lead's 23:28):** both gates bled, and the feed-forward given the
+  larger of the pair's two pushes (max of housings 0 and 2), the integral's window left at 0.1.
+  - Result, to the digit the same as the bled gates alone: 60.4 kPa at 5573, 55.2 at 7318. **The narrow road leaves
+    the rotary short.**
+  - **Why, measured:** the gate's signal is the charge pipe before the intercooler (v1), the boost the plenum after it
+    (v2). On the rotary at 5573 the pipe reads 78.2 kPa against the boost's 60.4: a drop of 17.8 kPa across the
+    charge path. The turbo four at 4500 reads 125.0 against 119.9: 5.1.
+  - The feed-forward (1 − (spring − push) / target) assumes the signal is the boost. So on the rotary it cracks the
+    gates 18 kPa early, and the integral, out of its window, never closes the rest.
+  - So what leaves the rotary short is its charge path's drop, not its pair. Two candidates:
+    - a feed-forward on the signal the target wants, the target plus the pipe's present drop (it touches every
+      wastegated build, by a little where the drop is small);
+    - the rotary's charge path itself, a content question: an 18 kPa drop is a quarter of its signal, and its cooler
+      may be small for its flow (X-021's warnings would say).
+  - Either is a choice for the window, measured with every build's tip-in pins. The narrow road is still owed as the
+    duty on both gates, which evens the pair (+8.8 % at 5573).
 - The mend (the duty's bleed on both gates of a sequential pair, or what a real sequential pair's actuator plumbing
   is, with a source) is one cause and one patch for the boost's window. The rotary's tip-in, shift and pull are
   measured again on it.
