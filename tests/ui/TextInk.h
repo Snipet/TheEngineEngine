@@ -44,6 +44,7 @@ namespace tee::test
         std::string a, b;
         float px = 0.0f, x = 0.0f, y = 0.0f;   // the deepest place
         int pairs = 0;
+        bool hidden = true;                     // every such place is covered by something opaque
         std::string words() const
         {
             char buf[80];
@@ -159,8 +160,12 @@ namespace tee::test
                             continue;   // (each two once; in one word, the later letter over the earlier)
                         const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1);
                         const float edge = g.texel + k.texel, deep = std::min(x1 - x0, y1 - y0);
-                        if (deep <= edge || (!covered && hidden(g, k, x0, y0, x1, y1)))
+                        if (deep <= edge)
                             continue;
+                        const bool under = hidden(g, k, x0, y0, x1, y1);
+                        if (under && !covered)
+                            continue;
+                        found.hidden = found.hidden && under;
                         ++found.pairs;
                         if (deep > found.px)
                             found.px = deep, found.x = x0, found.y = y0;

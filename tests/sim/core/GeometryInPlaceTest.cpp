@@ -113,10 +113,14 @@ const char* differsByDesign(const std::string& p)
         return "the ECU's records: its start's air, its fuel account";
     if (starts("boost.mach.mapRev"))
         return "the boost machine's revision count (one sizing more in place)";
+    // (pgLast is the pass gain made from pgIn in the same step and kept with it while every input stays within 1e-4 of
+    // pgIn (XBuild::filterFirst): a cache of the same kind, apart wherever pgIn is. The two runs refresh it at their own
+    // moments; on CI's AMD EPYC 7763 the masses' landing read exh.b.net.d[55].pgLast a last digit apart, 0.990068 both
+    // to six, where this machine reads it equal)
     // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
     // place at its landing; each holds still between, and moves with the gas over seconds)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
-        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.tickPass"))
+        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast") || starts("exh.b.tickPass"))
         return "the pipes' delays and wall losses from the gas's temperature when they were made";
     // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
     // topo and the rest, are compared; VER's nit (iii))

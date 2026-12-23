@@ -547,6 +547,19 @@ int main(int argc, char** argv)
         return name == n || name == "--list"
                || ((name == "all" || reverse || inGroup(n, group)) && !pictures(n) && !excepted(n));
     };
+    // A choice that chooses nothing is a slip of the pen, and is refused, not run as something else: a group without its
+    // last dot, a group or a case to leave out that no case has.
+    if (name == "--group" && (group.empty() || group.back() != '.'))
+    {
+        std::printf("--group takes the start of the cases' names with its last dot (build.engine.), not '%s'\n", group.c_str());
+        return 2;
+    }
+    for (const std::string& g : except)
+        if (std::none_of(tests().begin(), tests().end(), [&](const auto& t) { return inGroup(t.first, g); }))
+        {
+            std::printf("--except %s: no case has that %s (--list)\n", g.c_str(), !g.empty() && g.back() == '.' ? "start" : "name");
+            return 2;
+        }
     std::vector<std::pair<std::string, Test>> order = tests();
     if (reverse)
         std::reverse(order.begin(), order.end());
@@ -558,10 +571,10 @@ int main(int argc, char** argv)
         return 0;
     }
     Rig rig;
-    // CTest runs the entries side by side: a group's builds folder is its own (build.files writes and removes a file in
+    // CTest runs the entries side by side: each has a builds folder of its own (build.files writes and removes a file in
     // its, which another process's garage would see come and go)
-    if (!group.empty())
-        rig.user += "-" + group.substr(0, group.find_last_not_of('.') + 1);
+    if (name != "all")
+        rig.user += "-" + (reverse ? "reverse" : group.empty() ? name : group.substr(0, group.size() - 1));
     using Clock = std::chrono::steady_clock;
     const auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
     const auto opening = Clock::now();

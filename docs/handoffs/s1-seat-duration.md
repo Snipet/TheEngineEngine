@@ -1,6 +1,6 @@
 # S1: a seat duration pulled out over the same 1 mm duration
 
-*22 Dec. An investigation: this page and its patch files; no code pushed. Sections 9 to 11, the evening's, are three more: a tick, a loud firing, a value that is not a number. Measured on the branch at `ace4b86`, dev build, Linux.
+*22 Dec. An investigation: this page and its patch files; no code pushed. Sections 9 to 12, the evening's, are a tick, a loud firing, and values that are not numbers; their three patches go in the order `s1-listen-notanumber`, `s1-guard-carriers`, `s1-reset-paths`. Measured on the branch at `ace4b86`, dev build, Linux.
 Eleven patches, in this order, all in [`patches/`](patches/): `s1-soft-ramp`, `s1-short-ramp`, `s1-valve-telemetry`,
 `s1-two-stage-float`, `s1-free-valve-stage`, `s1-scope-lift`, `s1-free-valve-twice`, `s1-float-by-lobe`, `s1-free-valve-float`,
 `s1-cases-more` and `s1-cases-last` (tests only).*
@@ -621,7 +621,7 @@ Through the reference's own listener (`sound.model` 0) a layout did not tick bef
 **Two cases** (`tests/sim/listen/EngineTest.cpp`): four remakes on each of `first` and the big block, two packages' switches and a pin, against a null; and the fault. **Broken:** always emptied: the first fails (22 times on `first`, 4.4 on the big block). Never emptied, and
 always said to be running: the second fails.
 
-**Counts, 22 Dec 22:53 UTC:** 306 builds hashed, 0 differ. **The full tier failed in 15 cases of the listener's rig and was right:** the patch gave `resetPaths` an argument and the rig (`tests/sim/listen/rig.fm`) still called it without. Mended, and made again on top of `s1-listen-notanumber` (section 11), which goes in first; its tier has not run yet, so it is **not filed**.
+**Counts, 22 Dec 22:53 UTC:** 306 builds hashed, 0 differ. **The full tier failed in 15 cases of the listener's rig and was right:** the patch gave `resetPaths` an argument and the rig (`tests/sim/listen/rig.fm`) still called it without. Mended, and made again on top of sections 11 and 12's patches, which go in first: 0 of 306 again; the tier on the three together is in section 11.
 
 **The listener:** `probes/s1-switch-tick.cpp.txt`: a running engine copied by `fork` at 5 s, so each press and the null start from the same state. It prints the largest step between samples, the largest second difference, and the 10 ms high-band energy (third
 differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras.
@@ -709,4 +709,35 @@ block 17.8, V10 4.4, the same with the patch).
 
 **Broken once each, and a case fails for every one:** the resampler's pass, the call of `rest()`, the hall's lines, the resampler's rings, the place's level, the limiter's look-ahead, the camera's stage, the note taken in `finish`, the sum of what is held, the two indexes, the hall's sway put back, the count, the 0.1 s of silence.
 
-**Counts, 22 Dec 23:18 UTC:** 306 builds hashed, 0 differ. Full tier 985 of 986: the one red is `host.sim.bakes`, the bake key, as at every change of `sim/`. The listener's nightly cases 7 of 7. After the tier one case was made stricter (silence held over the half second after a fault) and run alone: 6 of 6.
+**Added after VER-S's sweep of the first version** (three things it found left): an infinity in the limiter's delay, which the ceiling's `tanh` made 0.95; the resampler's position infinite, which hung the call; the sources' places, loud and untold. And from its breaks: stores for `autoQ`, `boomG` and a resting tap's gain, and two cases from the driver's seat.
+
+**Counts, 23 Dec 00:27 UTC, on the code as filed:** 306 builds hashed, 0 differ; seven cases pass; each line VER-S asked for broken, and a case fails. The first version's full tier was 985 of 986 (the red: `host.sim.bakes`, the bake key) and its listener's nightlies 7 of 7. 
+
+**On tonight's tip (6618fb7, after the second simulator window), the three patches together, 23 Dec 00:56 UTC:** 306 builds hashed, 0 differ. Full tier 991 of 993; the listener's nightlies 7 of 7. The two reds: `host.sim.bakes`, the bake key; and **`listen.sim`, one case of the tick's patch, my own**: it expected the limiter's ring at 96 after a fault, and stands at 144 now that a fault empties the resampler too, which fills 48 ahead again. The number was put right, a case added for an engine made at rest (which that one no longer covers), and the listener's, the guard's and the lint's entries run again at 01:03: 20 of 20. The whole tier was not run a second time: only tests and a comment changed.
+
+## 12. The guard: a bad value anywhere in the engine
+
+**`s1-guard-carriers.patch`, on section 11's.** `guard()` looked at the crank's speed alone, which a bad value seldom reaches: the crank's own floor makes a torque that is not a number a standing crank, and other floors and ceilings hide it upstream (VER-S's sweep: 162 plants on the turbo four changed the sound for good, untold).
+
+| Part | What it does |
+|---|---|
+| `core/crank.fm`, `core/inertia.fm` | the floors let a value that is not a number pass; `crankStep` notes it and keeps the speed until the call's end, so that no table is read at an angle that is none |
+| `carried()`, once a call | reads the few stores that carry the engine (VER-S's 27, and the shafts, the intercooler's flow, the valve events and some of the idle's), each **not a number or past a bound no engine reaches**: 1e9 Pa, 2e4 K, 1e6 rad/s for a turbo's shaft, 1 kg in a cylinder. The nearest any came at full throttle on four builds was 0.16 of its bound (a cylinder's gas) |
+| The mix | a source left out for 0.05 s without a pause is told as a fault; the listener tells a level 120 dB over full scale |
+| `recover()` | puts the engine's parts back as they were when first made (`Kept`, copied once at setup), its warmth kept. This goes further than was asked; the integrator has read it and finds the copy right (23 Dec): it rests on every part allocating in its setup and nowhere later, which its comment now says |
+| Any fault | the call is silent, the listener emptied, and silent for 0.1 s more |
+
+**Why `recover()` had to change:** `configure()` leaves some stores as they are. On the default V8, with section 11's patch alone, one bad cylinder pressure is **50 faults in 50 calls**, and the key does not start it. With this patch: one, and it starts.
+
+**Swept** (3364 numbers of the engine and the listener, the first of each array, `first` and `default` idling, 48 kHz, not a number planted): 558 told once and started again. 121 heal or change nothing for long. 5895 make no difference. Left:
+
+- told on every call, silent: constants of setup (`rate`, `dt`, the listener's gains);
+- **untold, the sound changed for good:** 91 on `first` and 20 on `default`. By name nearly all are constants (cam tables, resonators' coefficients, a turbine's sizes): nothing writes them in a running engine (**judgement**, by name; not each read). None is loud. A few on `default` (`cyl[].burnDur`, `sparkAt`, `cBurn`, `qTot`) are made again within a second (measured).
+
+**Cost:** 0.16 to 0.29 microseconds a call, whatever its length, by calls of one sample, the two versions side by side on three builds (`first`, `default`, a V12). A call of 512 takes 2400 to 4600. `tee-bench` on `first` cannot tell them apart (1.88 to 1.92 times the reference, both).
+
+**A mistake on the way, caught by the hashes:** one bound was given in the wrong unit, and 14 of 306 good builds were stopped as faults. The bounds are only as good as that check.
+
+**Not cured, and not new:** an engine stalled by an emptied plenum needs the key off before it starts again; today's simulator does the same.
+
+**Counts, 23 Dec 00:27 UTC:** 306 builds hashed, 0 differ; four cases; eleven breaks, a case fails for each. The tier: section 11's last lines.

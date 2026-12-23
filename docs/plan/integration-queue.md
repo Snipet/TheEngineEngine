@@ -3093,6 +3093,77 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 00:56 UTC (the lead, by `date -u`). `main` = 56280731 AND DOES NOT MOVE TONIGHT ON EITHER WINDOW: THE LONG RUN
+ON THE FIRST WINDOW'S BAKED TIP (ba279ff6) ENDED RED, 228 of 239. THE SECOND WINDOW IS IN (502e2d08, f7ad62d5). A THIRD,
+SMALL WINDOW IS CALLED (00:51): ONE FILE, `g-valvesolve-default-0`: item 17's converged exhaust-valve solve OFF BY
+DEFAULT, its code kept. A HOLD ON CODE SINCE 00:53: only the steward's one line of `build.yml`, the integrator and P
+push. The branch's code tip is 4875bcd7.**
+
+- **THE SECOND WINDOW LANDED.** 502e2d08 at 23:41 (the integrator, on the owner's "Push the window" in its session;
+  the lead's read: the filed `n1-pipes-glide` to the patch-id, two files, no `[soak]`); f7ad62d5 at 23:42 (P's bake: 58
+  files under content/builds, `[soak]` alone on its line; sim e206eb4d, content/builds 53b1c02e, host 9358a6a5, tools
+  b953fe4a). Its fast jobs: Linux 987 of 988 (the bakes' key), macOS 985 of 987 and Windows 976 of 978 (the key and
+  `ui.engine.edit.hold`), as expected.
+- **THE WAVE ABOVE THE BAKE, each read back.** da63d7b7 `ie3-held-edge` (23:48); 66127fcb `iec-listen-case` (23:59);
+  4734a564 `m3-ui-entries` (00:01); 82eed94c `ie3-listen-case`; 8ca6a00e `m3-ui-entries-2`; db05c438 `iex-air-vanes`;
+  40d1dff4 with merge 285ae718 `ie1-text-over`; 4875bcd7 `n1-landing-pglast`. THE LEAD'S RUNS: on f7ad62d5 +
+  held-edge + vanes + iec-listen + ie3-listen + text-over: WHOLE TIER 988 of 988 (`host.sim.bakes` 85 s,
+  `ui.engine.edit.hold` passing), 17 window tests; on 4734a564 as landed: 0 warnings, lint 0 (698), 471 of 471 `ui.`,
+  `docs.` and entries; BREAK (`ui.build` no longer leaving `build.dyno` out) fails `ui.build.entries` with the four
+  cases by name; on tip + `ie3-held-edge` alone: the application's tree clean, 17 window tests; `ie3-listen-case`
+  fails with the glide taken out of `engine.fm` and passes with it. The tip 4875bcd7's trees but `tests` equal that
+  run's; its whole tier is running in the lead's tree. CI: the candidate 4734a564's macOS was cancelled unacquired
+  (15.0 min, not replaced: the annotation tells the two apart); macOS runs 82eed94c; Linux and Windows run 4734a564.
+- **THE LONG RUN ON ba279ff6 (job 158005701788, EPYC 7763, 10346 s): 11 OF 239 FAILED.** (1) `core: geometry in place:
+  changed masses and flywheel…`: ONE field, `exh.b.net.d[55].pgLast`, a last digit apart on that machine, equal on
+  ours: a cache made with `pgIn` in one step (`slots.fm:1726-1734`, read by the lead): NAMED in the test, 4875bcd7.
+  (2) TEN COMBINATION ENTRIES (seven shards of the triples, `combo.switch 5 alone`, `…with each switch after it`, the
+  corpus), TWELVE ROWS, eleven with `exhaust.model` on. THE LEAD'S MEASURES: `combo.switch 5 alone` fails the same
+  to the digit on the second window's sim (2.76 of 2.38): the glide does not mend it; `git bisect` over
+  56280731..ba279ff6: first bad c40f7f19 (N1's hold on the converged exhaust flow), `exhaust.model | turbo-six |
+  pull` 1.87 of 3.08 before, 2.76 of 2.38 after, the reference's copies unchanged; with the hold alone switched off on
+  the tip the two switch-5 entries pass and the corpus fails by TWO rows, the diesel (4.98 of 2.98) and a NEW one
+  (`flat-plane-v8-39-twin-turbo | tour` 3.27 of 3.04). X's bisects (clean worktrees, references afresh) put the
+  three kinds in three of item 17's five commits. THEN THE COPIES: N1: the hold binds 26 samples in the 17 s pull,
+  none from 6.4 to 10.5 s; the 2-3 shift's excess over nine temperature copies: held 1.52–2.76, unheld 1.44–2.17, one
+  distribution within the noise; the 6.7 diesel's late cut window BIMODAL on every tree (about 2.2 or 5 to 6; over in
+  5 of 9 at 9ac816a0, 7 of 9 at 05841889, 5 of 9 on the tip), its "21.8 times" a firing after a quiet stretch at a
+  third of the running engine's largest step; G's nudges of the air agree (2 of 4 over with and without the bracket).
+  X CORRECTED ITS BISECT: one draw at each commit is the coin. WHAT STANDS: TWO KINDS ARE COINS OF THE MEASURE (one
+  draw against a per-event bound from five copies of the reference, which plays with `exhaust.model` off); ONE IS A
+  CLEAN STEP: the twin-turbo V8 dual's running mean in the pull, 0.0036 to 0.0055–0.0065 against an absolute 0.005,
+  from 9ac816a0 on, five rows alike, NOT YET EXPLAINED (G's).
+  THE LEAD TOLD THE OWNER TOO EARLY that the diesel's cut was "the one that matters most" (00:41), from one draw;
+  corrected to the owner at 00:53. RULE: a bisect over a measure that moves with a hundredth of a kelvin is read
+  over copies, never one draw.
+- **THE THIRD WINDOW, WHY AND WHAT.** Not because the pair is shown faulty: because one real step is unexplained and
+  the nightly combinations cannot judge the pair as built, and what ships must have a green long run under it. With
+  `sim/spec/exhaust.fm:159` at 0, X reads the three rows at 112c1e17's figures TO THE DIGIT (1.46 of 2.31; dc 0.0036;
+  2.11 of 2.98); the integrator: one reader (`engine.fm:2277`), the hold, the face and the counters all inert by that
+  flag; G: inert to the bit of the passes (83 of 83 on 8ea7ca74), no build states the field. THE PATCH carries: the
+  one line; G's two `ValveTest` cases and X's `x-060-rate` stating 1; BOTH copies of the parameters page; the
+  prediction checked (`[.simhash]` of item 17's 83 back at the old chain's values). VER reads; the integrator checks
+  and pushes on the owner's word; P bakes with `[soak]` and names every table that differs from `main`'s bake by its
+  commit. THE PRICE: the limiter's spikes the pair removed are back and the power figures go back to the passes';
+  the owner is told. X's 138 nightly combination entries on the default-0 tree run since 00:45:57: the early warning.
+  THE PAIR RETURNS by its own window when X's judgement over several draws exists (a page, the test written down
+  before any run) and the DC is explained. f7ad62d5's long run (since 00:07) is expected red by the same rows.
+  `k-soak-timeout.diff` (the soak job's limit 240 to 300 min: IE-1's six text entries bring a slow draw to 85–89 % of
+  240) rides now, the steward's push, read by the lead.
+- **FILED AND WAITING BEHIND THE THIRD WINDOW.** For the window after it: `n1-pipes-smooth` e1048d30 (census 0 of 306;
+  IE-1's corner at 45 px 0.0270 to 0.0014 by IE-1's own script; the cost: the exhaust's note and the turbo follow a
+  size over 4 s; VER and VER-G read); G's two exhaust patches (the wall-filter switch seeded at the shelf's steady
+  state: the two parts' cold-start clicks 22.97 and 8.69 times to 0.77 and 0.90, 47 of 306 files move, each named;
+  `solveOpen` gated on the end pipe's area: 306 of 306 at rest, typed tail bore 24.6 to 3.15 on `first`); S1's three
+  (`s1-listen-notanumber`, `s1-guard-carriers`, `s1-reset-paths`; VER-S). Interface and tests: `ie1-page-scroll`
+  (NOT FILED: the page made again loses its scroll and the next wheel notch writes ANOTHER field: Cylinders 4 to 5;
+  on `main` too, VER-E) then `ie1-page-held` 3b94c791 (VER-E: the code GO; never without the scroll's cure);
+  `ie3-window-edit` ff69e13c with `ie3-window-count.diff` (VER-F and VER-G GO; `[soak]`); `ie3-listen-first-write`
+  7b6822d3, `ie3-listen-bound` 7ffe498f (with or after `n1-pipes-smooth`), `ie3-golden-words` c5ecced3;
+  `iex-exhaust-listen` 4ad9f240 (VER-F: NO GO: a step at the first write's own sample unheard); IE-X's pilot five;
+  `m3-ui-entries-3` ebe1371e. RULE from tonight's listening cases: a case is tried with nothing sent, a 2 ms bump at
+  ONE write, one ear, and a step at the first write's own sample, before its GO.
+
 **22 Dec, 23:22 UTC (the lead, by `date -u`). `main` = 56280731. THE SECOND WINDOW IS CHECKED AND WAITS FOR THE OWNER'S
 WORD IN THE INTEGRATOR'S SESSION (asked at 23:03; that session is idle on its question). THE HOLD STANDS: nobody but
 the integrator and P pushes code. EVERY TIP SINCE THE ENGINE PILOT LANDED IS RED ON macOS AND WINDOWS BY ONE CASE

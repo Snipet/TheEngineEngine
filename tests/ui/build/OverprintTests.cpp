@@ -457,7 +457,7 @@ namespace
                 std::string first;
                 int bad = 0;
                 for (int w = 640; w <= 1300; w += 130)
-                    for (const int h : { 440, 490, 520, 600, 700 })
+                    for (const int h : { 440, 490, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
                     {
                         host.resize(w, h);
                         host.tick(2);

@@ -1,3 +1,7 @@
+s1-guard-carriers.patch: S1's second, on s1-listen-notanumber.patch: the guard reads the stores that carry the engine, not a number or absurd, once a call; told once, silent, and `recover()` puts the parts back as first made (`sim/engine.fm`, `core/crank.fm`, `core/inertia.fm`, `listen.fm`, `GuardTest.cpp`). For VER-S's and the integrator's reading. Page: docs/handoffs/s1-seat-duration.md, section 12. Not applied.
+
+s1-reset-paths.patch: S1's third, on the two above: no tick at a model switch, a layout or a size (`listen.fm`, one word in `sim/engine.fm`, the rig, two cases). Page, section 9. Not applied.
+
 s1-listen-notanumber.patch: S1's, 22 Dec, for the next simulator window, first of its three (`sim/listen/listen.fm`, `hall.fm`, `scene.fm`, `tel.sound.dropped` in `sim/spec/telemetry.fm`, `NotANumberTest.cpp`), one commit: a value that is not a number in the listener is told as a fault and emptied, not played at full scale. 306 of 306 hashes unmoved. For VER-S's reading. Page: docs/handoffs/s1-seat-duration.md, section 11. Not applied.
 
 s1-cases-last.patch: S1's eleventh and last, tests only, on s1-cases-more.patch: VER-S's four uncaught breaks. VER-S has read the ten before it: GO, s1-two-stage-float with s1-float-by-lobe, s1-free-valve-stage with s1-free-valve-float, s1-scope-lift with iex-scope-events. Page: docs/handoffs/s1-seat-duration.md. Not applied.

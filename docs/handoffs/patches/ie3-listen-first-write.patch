@@ -1,0 +1,95 @@
+From 3447526fe239a2c723356602003257fd4da6376b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 00:40:43 +0000
+Subject: [PATCH] tests/ui/build: ENGINE's listening case hears one bump at the
+ first write, which the idle's beat hid
+
+The thump is the greatest over the whole sound, and an idle thumps by itself: one bump of 2 ms at a single write passed when it
+was 0.006, against an idle of 0.031 to 0.039 at its loudest, and one of 0.01 passed on one build of the two (IE-X's find on
+EXHAUST's case, tried here). The 20 ms after the first new value are now held by themselves too, less the same engine's left
+alone: to that write the two are the same samples, so what is left is the write's own. It may have no tick as sharp as the
+idle's and no thump of 0.3 of its. A write as it is reads 0.30 and 0.19 at the most. One bump of 0.003 there fails all ten sounds.
+
+At a later write of a drag the two engines have parted, and one bump of 0.006 still passes there; one of 0.02 does not.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/EngineListenTests.cpp | 33 ++++++++++++++++++++++++++--
+ 1 file changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/EngineListenTests.cpp b/tests/ui/build/EngineListenTests.cpp
+index 89dbcc4e..a4377429 100644
+--- a/tests/ui/build/EngineListenTests.cpp
++++ b/tests/ui/build/EngineListenTests.cpp
+@@ -32,6 +32,8 @@ namespace
+     struct Heard
+     {
+         std::vector<float> sound[2];                  // each side, from the hand's going down on
++        bool written = false;                         // a new value was sent, the first at this sample
++        std::size_t wrote = 0;
+         double least = 1e9, most = 0.0;               // rpm
+ 
+         double peak() const
+@@ -42,6 +44,19 @@ namespace
+                     loudest = std::max(loudest, std::fabs(static_cast<double>(x)));
+             return loudest;
+         }
++        // What the first write alone sets going: the 20 ms after it, less the same engine's left alone (to the write they are the
++        // same samples). A bump at one write that hides under the idle's own beat stands here by itself.
++        Heard begun(const Heard& alone) const
++        {
++            Heard d;
++            for (int s = 0; s < 2; ++s)
++            {
++                d.sound[s].assign(96, 0.0f);          // (the corner's two sides, before it)
++                for (std::size_t i = wrote; i < wrote + 960; ++i)
++                    d.sound[s].push_back(sound[s][i] - alone.sound[s][i]);
++            }
++            return d;
++        }
+         // The sharpest corner, its two sides `over` samples long; and when it is (s).
+         std::pair<double, double> corner(std::size_t over) const
+         {
+@@ -121,6 +136,11 @@ namespace
+                         host.release();
+                     host.tick(1);
+                 }
++                if (!heard.written && doc.get(field) != from)
++                {
++                    heard.written = true;
++                    heard.wrote = heard.sound[0].size();
++                }
+                 player.setSpec(static_cast<std::size_t>(spec), doc.get(field));
+             }
+             player.process(buffer[0], buffer[1], kFrame);
+@@ -141,8 +161,9 @@ namespace
+ 
+     // Fails under: a part of the engine's size set in one step while it runs (the exhaust's pipes, on 22 Dec: 0.62 for three
+     // samples over an idle of 0.03, half a second after a bore was written); a size that stops the engine or shakes its idle;
+-    // a hand the engine does not hear; a bump of 2 ms, or one sample of 0.0035, or a click in the right ear alone, at each write. Not
+-    // under one sample of 0.0015 on first.json: see the bound of a tick.
++    // a hand the engine does not hear; one bump of 2 ms and a tenth of the idle's loudest at the first write alone; a bump of 2 ms, or
++    // one sample of 0.0035, or a click in the right ear alone, at each write. Not under one sample of 0.0015 on first.json at each
++    // (see the bound of a tick) but the first, nor under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
+     BUILD_TEST(engineListenTest, "build.enginenightly.listen")
+     {
+         std::string error;
+@@ -180,6 +201,14 @@ namespace
+                 CHECK_MSG(tick < std::max(3.5 * tickAlone, 0.1 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
+                 // A thump has no sharp corner; over a millisecond it has (a bump 2 ms long, as loud as the idle, reads 4.6 and 6.5 times its own).
+                 CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
++                if (hand.field[0] != '\0')
++                {
++                    const Heard begun = h.begun(alone);
++                    const double first = begun.corner(1).first, slow = begun.corner(48).first;
++                    std::printf("  %-38s %-25s the first write's 20 ms: tick %.6f (%.2f), thump %.5f (%.2f)\n", file, hand.name, first, first / tickAlone, slow, slow / thumpAlone);
++                    // (The whole sound's thump hears one bump of 0.02 and not one of 0.006: that hides under the idle's own beat.)
++                    CHECK_MSG(first < tickAlone && slow < 0.3 * thumpAlone, what + ": the first write sets going a tick of " + std::to_string(first) + " and a thump of " + std::to_string(slow));
++                }
+                 CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
+             }
+         }
+-- 
+2.43.0
+

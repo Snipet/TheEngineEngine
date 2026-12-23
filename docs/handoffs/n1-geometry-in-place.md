@@ -714,7 +714,9 @@ step is 0.0037 at 5.5043 s against the idle's 0.00033.
 ## (14) `n1-pipes-smooth.patch` (the next window's second item, filed 23 Dec)
 
 sha256 `e1048d307e214c82bbcfb2d91934c104727d09827d6fcef324ade9344426767b`. It applies on the branch head (`2e71c0b0`)
-with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
+with `git am`: sim `f66ac8fc`, tests `54678dc6` (VER's read, 23 Dec 00:59: the `fe29f0b1` first stated here was my
+build tree's, on `b0141095`, whose other tests differ; the two files the patch changes are the same blobs on both bases,
+`7cad7691` and `c747cc17`). Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 - **What it cures:**
   - **The glide's staircase.** The pipes' diameters glided at the dials' 80 ms, re-sizing every duct, junction and the
@@ -763,6 +765,19 @@ with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tes
   - `mechanicsSetup()`'s speed drop at a remake (S1, (13));
   - the shape's own 80 ms glide (a page first: what a 0.2, 0.5 and 1 s ramp does to the step, and to the delay a
     person hears between the hand and the engine).
+
+## (15) `pgLast` named (`n1-landing-pglast`, pushed as 4875bcd7, tests only)
+
+- **The red:** CI's long run on ba279ff6 (an AMD EPYC 7763) failed the nightly masses landing on
+  `exh.b.net.d[55].pgLast`, a last digit apart (0.990068 both to six). This machine and the lead's read it equal.
+- **Why it is named, by the code:** `XBuild::filterFirst` (`slots.fm`) makes `pgLast = passGain(p)` in the same step
+  as `pgIn[k] = in[k]`, and keeps both while every input stays within 1e-4 of `pgIn`. It is a cache of the same kind
+  as `pgIn`, already named, and it is apart wherever `pgIn` is. It is not a state the landing carries.
+- **Why only that machine: a READING, not tested.** This machine is an Intel Xeon with AVX-512 and FMA; the EPYC has
+  AVX2 and FMA but not AVX-512. The JIT compiles for its host, so `passGain`'s sums may vectorize at another width and
+  round in another order.
+- **What is not yet known:** the nightly geometry cases have only ever run on CI's kind of runner in a long run, so the
+  next long run tells whether any other field of the whole-instance diff splits there.
 
 ## (6) Order
 
