@@ -255,6 +255,11 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## The rest of VER-E's list on the settings: `ie1-settings-cases.patch`, filed 23 Dec, 15:03 UTC, over `ie1-settings-rest`; after those two have landed
+
+sha256 `7c3cd2865561f9d58fd83dd6ae80e854121f1f3528ea960590538a7210da7033`. Tests alone: `frame.settings.over`, and more in `build.page.stands.settings`. Five things the code did right and nothing held, each broken once and caught: a notch up at the page's top counts as a scroll; a press on a unit makes it the wheel's; under a question the settings' page neither steps nor scrolls; a page is found again by its title and not its place; a search being typed is left as the settings open, its words standing.
+**Two of VER-E's nine have no case, for a person could see nothing of them:** the chat not asked in `stepperAt` (with the chat open no stepper is shown, and the wheel does not reach the page), and the pointer not followed in a drag (the next move or notch says where it is). The other two of the nine are `ie1-settings-rest`'s. `ui.*` 481 of 481, lint 0.
+
 ## THE FIVE HAVE LANDED, 23 Dec 13:35 UTC (`2e729b92`, on the lead's word and VER-E's GO)
 
 ad1964ef (`ie1-page-keys`), 54bdc399 (`ie1-wheel-rest`), 7c82ab6e (`ie1-held-listen`), 7960701d (`ie1-page-same`), 2e729b92 (`ie1-wheel-long`). The five together before the push, over 8cba7b18, Linux: the whole tier 1025 of 1025; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0. Only `docs/` had moved since. Not on macOS or Windows yet, nor by hand in a window. The sections below are as they were filed.
