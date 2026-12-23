@@ -1,8 +1,8 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 17:13 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
-Steps 2 and 2b have VER-E's GO and wait for the lead's word. Steps 3 to 5 are filed, and `insp1-own-cases` with them. Step 6, the cases that go
-before it, and step 7 are written and running. All apply in order on 94d1a34d, the filed ones with their patch-ids unchanged.
+**State, 23 Dec, 17:25 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+(`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 and `insp1-own-cases` are filed; that one lands
+in one push with 5. Step 6, the cases that go before it, and step 7 are written and running.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -70,7 +70,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
