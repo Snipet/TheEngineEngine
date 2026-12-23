@@ -1,14 +1,15 @@
 # G: a pipe's filter order turning, without a click: `g-filter-order.patch`
 
-Card G, filed 23 Dec 17:47Z; refiled 18:08Z with a third commit, a case only (VER's LOW, below). A SIMULATOR patch,
-a document only: the integrator lands it.
+Card G, filed 23 Dec 17:47Z; refiled 18:08Z with a third commit, a case only (VER's LOW, below); refiled 19:19Z
+with a fourth, comments only (the scan, below). A SIMULATOR patch, a document only: the integrator lands it.
 
-- **The patch:** `docs/handoffs/patches/g-filter-order.patch`, three commits, sha256
-  `5d132f501469d48159623778c16ce0faa1bba07ed184a1c89e103579ce9485e5`. (The first filing, `2293c66e…26c1`, was its
-  first two; the simulator is the same to the bit, sim `96d0993b`: what was measured on it stands.)
+- **The patch:** `docs/handoffs/patches/g-filter-order.patch`, four commits, sha256
+  `ff47b355ae9065584e36909354d9fb0c34c0927a2bf70675bd048e576b52e2be`. (The first filing, `2293c66e…26c1`, was its
+  first two; the second, `5d132f50…85e5`, its first three. The fourth commit adds comments only: the simulator
+  behaves the same to the bit as sim `96d0993b`, on which everything here was measured.)
 - **It goes on:** `bb196ea1` + `n1-pipes-smooth-v2` + `n1-pipes-smooth-v2-2s` + `g-solve-open` + `g-wall-switch`
-  (`git am` in that order; checked on a fresh tree, 18:08Z). The tree as it lands: `4e4c5e55`, sim `96d0993b`, tests
-  `e13ea98c` (the first filing's tests `76658412`; its tree `d75080e0`, wtD2 `63b0522e`, is the one the tier and the
+  (`git am` in that order; checked on a fresh tree, 19:19Z). The tree as it lands: `9926d138`, sim `50500f23`
+  (`96d0993b` with the two comments), tests `e13ea98c` (the first filing's tests `76658412`; its tree `d75080e0`, wtD2 `63b0522e`, is the one the tier and the
   nightly below were run on).
 
 ## What it mends
@@ -115,6 +116,31 @@ under 1e-3, stated before the run (18:05Z).
 All five breaks red. I had predicted the mend under 1e-5: **a miss**, ten times over at the far end (still a tenth of
 the bound). I take the residue for the steady flow's tracker, which follows the wave after the filters in one order and
 before them in the other; that is not measured. `[order]` 3 of 3; lint ok.
+
+## Which stages a shipped file turns its order with (the scan, 23 Dec)
+
+The lead's ruling on VER's LOW: does a build turn a pipe's order with the wall, the scattering and the low-pass
+running? A scratch tree (08b8b33f, no mend) with IE-X's harness, the counters recast to count each turn by the stages
+running at it; both of IE-X's drives over every shipped file; predictions written first, all held.
+
+| at the turn | cold start (16 s), 306 files, 2 not loaded | load drive (23 s), 306, 2 not loaded, 18 stopped |
+|---|---|---|
+| the wall on | 75 turns in 26 files | 70 in 32 |
+| the scattering on | 4, all in `exhausts/dual-x-resonated-valved` | 4, the same file |
+| a low-pass | 0 | 0 |
+| all three | 0 | 0 |
+
+All three cannot run at once (by reading): the low-pass is set only on a collector's pipe that feeds a turbine
+directly (slots.fm:1167); the scattering only on a muffler's pipes and the pipe its inlet follows (the main pipe, the
+post pipe or a resonator's link; :605, :631, :652, :1332), never a collector.
+
+Ruled by the lead, branch by branch:
+- **The wall's later shelves:** needed in 26 to 32 shipped files; held by the probe case.
+- **The scattering's moves:** one shipped file reaches them, and there the step is under its surroundings even with no
+  mend (IE-X's windowed meter on the scan tree: 0.13, 0.53, 0.43 cold, 0.85, 0.92 under load), so no case at the ear's
+  meter can hold the branch; no engine case is added. Held by the probe case; said in its comment.
+- **The low-pass's move:** no shipped file reaches it in either drive; kept, because nothing shows a direct turbine's
+  collector can never gain a pass; held by the probe case; said in its comment.
 
 ## The moved files: at least 32 of 306 (corrected 23 Dec, IE-X's second measure and the lead)
 

@@ -1,7 +1,7 @@
 From eeb79b5cf9a3a8422184747d87afa6f16bc173ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 15:04:54 +0000
-Subject: [PATCH 1/3] exhaust: a pipe's filter order turning carries its
+Subject: [PATCH 1/4] exhaust: a pipe's filter order turning carries its
  filters' states across, so the wave does not step at the turn
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -99,7 +99,7 @@ index 09676e34..6fda121b 100644
 From 63b0522ee3a54805cf7fb3787e2374deccb23450 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 15:04:54 +0000
-Subject: [PATCH 2/3] tests: exhaust: a packed resonator's length typed, and a
+Subject: [PATCH 2/4] tests: exhaust: a packed resonator's length typed, and a
  resonator in steady running, turn a pipe's order without a click
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -249,7 +249,7 @@ index 00000000..57539a73
 From 0cee1bdac6563b6faf8864c736778db16196c667 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 18:07:23 +0000
-Subject: [PATCH 3/3] tests: exhaust: a pipe's order turned by hand carries
+Subject: [PATCH 3/4] tests: exhaust: a pipe's order turned by hand carries
  every stage across, both ways (VER's LOW)
 
 One probe pipe running every stage at once (a 20 mm wall, a packing, a scattering
@@ -362,6 +362,53 @@ index 37a2a8b9..16fbc961 100644
      // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
      void rebuild()
      {
+-- 
+2.43.0
+
+
+From b0232af55572a2e7b1ac5e53217f23ddae6d8354 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:19:21 +0000
+Subject: [PATCH 4/4] exhaust: the order's turn: why the scattering's and the
+ low-pass's moves are kept, which no shipped file's ear can hear
+
+Comments only. The scan over every shipped file by IE-X's cold start and load
+drive (23 Dec): one file turns a pipe's order with the scattering running
+(exhausts/dual-x-resonated-valved, 4 turns in each), its step under its
+surroundings even with no mend (0.13 to 0.92); none with the low-pass running.
+Both branches are right by reading and held by the probe case (FilterOrderTest.cpp),
+which fails when either is taken out.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 17edc8f8..145fa123 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -359,6 +359,9 @@ module Duct
+                 dB *= g;
+             }
+         }
++        // (the scattering's moves, 23 Dec: one shipped file turns its order with the scattering running
++        // (exhausts/dual-x-resonated-valved, 4 turns in each of IE-X's drives); there the step is under its surroundings
++        // even with no mend (0.13 to 0.92), so the ear's meter cannot hold this branch; the probe case does)
+         if (backOn != 0)
+         {
+             for (int i = 0; i < 2; ++i)
+@@ -368,6 +371,9 @@ module Duct
+                 dB *= g;
+             }
+         }
++        // (the low-pass's move: no shipped file turns a pipe's order with its low-pass running, by IE-X's cold start or
++        // load drive, 23 Dec; the low-pass is only on a collector that feeds a turbine directly. Kept: nothing shows such
++        // a pipe can never gain a pass, so a build that turned it would click without it; the probe case holds it)
+         if (lp > 0.0f)
+         {
+             sF += dF;
 -- 
 2.43.0
 
