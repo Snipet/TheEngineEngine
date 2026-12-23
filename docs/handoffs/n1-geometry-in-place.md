@@ -714,7 +714,9 @@ step is 0.0037 at 5.5043 s against the idle's 0.00033.
 ## (14) `n1-pipes-smooth.patch` (the next window's second item, filed 23 Dec)
 
 sha256 `e1048d307e214c82bbcfb2d91934c104727d09827d6fcef324ade9344426767b`. It applies on the branch head (`2e71c0b0`)
-with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
+with `git am`: sim `f66ac8fc`, tests `54678dc6` (VER's read, 23 Dec 00:59: the `fe29f0b1` first stated here was my
+build tree's, on `b0141095`, whose other tests differ; the two files the patch changes are the same blobs on both bases,
+`7cad7691` and `c747cc17`). Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 - **What it cures:**
   - **The glide's staircase.** The pipes' diameters glided at the dials' 80 ms, re-sizing every duct, junction and the
