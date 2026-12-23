@@ -192,6 +192,116 @@ turbine inlet pressures prior to when it is commanded".
   To measure next: the held census on all builds; the spools (first.json's tip-in, the 133 kPa peak); and the
   2.0 CR's VGT loop with its loop opened.
 
+- **The lead's rulings** (16:56): (a) kFace 0.17, yes, with VER's second reading. (b) push0 low-passed, yes in kind,
+  with the constant chosen by what it stands for and the transients measured first. (c) not in this patch.
+
+- **What the slow feed-forward stands for: a maker's source.** US 8,572,961 B2, "Turbocharger control" (Ford Global
+  Technologies; Karnik, Buckland), read at patents.google.com:
+  - "Feed-forward control 1010 may include a static feed-forward term and/or a dynamic feed-forward term."
+  - "The static feed-forward term may calculate a feed-forward component from one or more engine operating
+    conditions, including the desired boost, for example."
+  - "Mapping to a wastegate duty cycle may include using look-up tables or calculating the wastegate duty cycle."
+
+  So a production feed-forward is a function of the operating point (the speed, the target), not of a sensor in the
+  turbine's housing. That text says nothing of learning or slowness. (The Linköping texts the search offered, a
+  thesis and an ECOSM 2009 paper, answer 404 at their new address and were not read.)
+
+- **The transients, measured before anything is filed** (17:10 UTC; a scratch probe `[.n2trans]`).
+  - The probe runs three cases on each wastegated build:
+    - a tip-in at half the redline, pedal 0.15 to 1;
+    - a pull from 0.3 to 0.95 of the redline in 8 s;
+    - a shift: held at 0.85 of the redline, a lift for 0.3 s while the dyno drops the speed to 0.6.
+  - Boost is read against the target row by row: ecu.boostTarget where the ECU gives one, the spec's otherwise.
+  - "Shipped" is today's tree; the other columns are kFace 0.17 plus push0 low-passed over the constant shown.
+  - Builds left out: five with no target (boost/turbo-four, boost/twin-turbo-v8 and the three combo turbos read 0
+    for it), and first.json, which reads the same as the turbo four to the digit.
+
+  **tip-in at half the redline: seconds to 95 % of the target** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 1.51 | 1.97 | 1.53 | 1.51 |
+  | flat-plane-v8-39-twin-turbo | 0.98 | 1.54 | 1.01 | 0.98 |
+  | inline-five-turbo-rally | 0.99 | 1.29 | 1.00 | 0.99 |
+  | kei-660-triple-turbo | 0.45 | never | never | never |
+  | rotary-twin-13 | 0.35 | 2.62 | 1.24 | 0.70 |
+  | straight-six-twin-turbo-30 | 0.95 | 1.27 | 0.96 | 0.95 |
+  | three-cylinder-10-turbo | 1.00 | 1.42 | 1.02 | 1.00 |
+  | turbo-four-20-gdi | 0.65 | 1.23 | 0.68 | 0.66 |
+  | twin-turbo-hot-vee-v8-40 | 0.96 | 1.69 | 1.00 | 0.97 |
+  | v6-35-twin-turbo-pickup | 1.14 | 1.99 | 1.38 | 1.17 |
+
+  **tip-in: most over the target, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 6.4 | 5.4 | 5.3 | 4.6 |
+  | flat-plane-v8-39-twin-turbo | 22.9 | 5.6 | 6.9 | 7.6 |
+  | inline-five-turbo-rally | 14.0 | 3.2 | 3.3 | 4.3 |
+  | kei-660-triple-turbo | 14.2 | -8.2 | -8.2 | -8.2 |
+  | rotary-twin-13 | 9.5 | 4.1 | 4.4 | 4.0 |
+  | straight-six-twin-turbo-30 | 14.3 | 4.8 | 5.4 | 5.4 |
+  | three-cylinder-10-turbo | 10.2 | 6.4 | 6.6 | 5.9 |
+  | turbo-four-20-gdi | 21.9 | 7.7 | 9.2 | 8.7 |
+  | twin-turbo-hot-vee-v8-40 | 25.0 | 5.5 | 7.2 | 7.3 |
+  | v6-35-twin-turbo-pickup | 5.7 | 2.7 | 3.0 | 4.2 |
+
+  **shift (lift 0.3 s, 0.85 to 0.6 of the redline): most over the target after it, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 19.3 | 15.5 | 15.4 | 15.4 |
+  | flat-plane-v8-39-twin-turbo | 51.3 | 26.7 | 19.5 | 18.3 |
+  | inline-five-turbo-rally | 27.0 | 21.0 | 20.8 | 21.0 |
+  | kei-660-triple-turbo | 33.5 | 7.9 | 7.9 | 7.9 |
+  | rotary-twin-13 | -2.6 | -10.1 | -12.5 | -10.3 |
+  | straight-six-twin-turbo-30 | 37.2 | 23.6 | 18.9 | 16.9 |
+  | three-cylinder-10-turbo | 31.2 | 23.4 | 19.3 | 19.4 |
+  | turbo-four-20-gdi | 47.2 | 23.4 | 19.1 | 18.8 |
+  | twin-turbo-hot-vee-v8-40 | 47.3 | 27.5 | 19.3 | 19.3 |
+  | v6-35-twin-turbo-pickup | 28.9 | 19.4 | 17.7 | 17.7 |
+
+  **pull (0.3 to 0.95 of the redline in 8 s): most over the target, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 8.8 | 9.2 | 8.2 | 7.9 |
+  | flat-plane-v8-39-twin-turbo | 17.2 | 5.5 | 6.2 | 6.1 |
+  | inline-five-turbo-rally | 32.8 | 28.5 | 29.0 | 28.5 |
+  | kei-660-triple-turbo | 15.2 | 13.1 | 13.1 | 13.1 |
+  | rotary-twin-13 | 12.4 | 5.1 | 7.0 | 7.4 |
+  | straight-six-twin-turbo-30 | 7.3 | 5.0 | 5.2 | 6.5 |
+  | three-cylinder-10-turbo | 9.2 | 10.6 | 9.5 | 9.1 |
+  | turbo-four-20-gdi | 11.2 | 12.8 | 11.9 | 11.1 |
+  | twin-turbo-hot-vee-v8-40 | 15.2 | 5.6 | 6.3 | 6.1 |
+  | v6-35-twin-turbo-pickup | 5.4 | 4.1 | 4.1 | 4.8 |
+
+  **Read (measured):**
+  - **The constant is not free on a ramp.** On the held points 0.3 to 3 s read alike; on the tip-in they do not.
+    - At 1.5 s (a decade over the plant's 0.15 s settle, the rule as stated) every build reaches its target later
+      than shipped: by 0.3 to 0.9 s, and the rotary by 2.3 s.
+    - At 0.3 s the reach is the shipped one within 0.03 s on every build but the rotary (0.70 against 0.35).
+    - At 0.6 s it is within 0.05 s except the rotary (1.24) and the V6 pickup (1.38 against 1.14).
+  - **The overshoots fall at every constant.** Tip-in: flat-plane 22.9 → 5.6 to 7.6 kPa, turbo four 21.9 → 7.7 to
+    9.2, hot vee 25.0 → 5.5 to 7.3. Shift: flat-plane 51.3 → 18.3 to 26.7, turbo four 47.2 → 18.8 to 23.4. The pull
+    rises by no more than 1.6 kPa anywhere (turbo four 11.2 → 12.8 at 1.5 s; 11.1 at 0.3 s).
+  - So the transients choose the constant. 0.3 s, twice the plant's settle, keeps the reach and cuts the overshoot
+    as much as 1.5 s does. "Slow beside the plant" by a decade costs a second of reach.
+  - **Two costs that do not follow the constant, kFace's own:**
+    - **the kei's tip-in** stops at 55.1 kPa of 64.2 at every constant, against reaching it in 0.45 s shipped;
+    - **the rotary's shift** recovers to 46 to 48 kPa of 70 in the 6 s, against 56.6 shipped.
+
+    Suspected, not traced: the kei's spring is 10 kPa (P's design: "a low spring under a duty"). At kFace 0.17 the
+    poppet's push alone may open the gate past what any duty can close. Both errors stand over the integral's 10 %
+    window, so nothing trims them. That would be a case where the window's edge shows ((c)'s own patch).
+  - **Unexplained, alike before and after:** at the pull's top end every build stands far under its target (the
+    boxer 28 to 33 of 100 kPa at 0.95 of the redline, the flat-plane 48 to 72 of 130). The held points at those
+    speeds make their target, so it is the sweep's (the shaft's speed, the ceiling, or the sweep rate). Not traced.
+
+  **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
+  and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
+  before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
