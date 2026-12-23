@@ -1,0 +1,2 @@
+32 mine; not in G's 18: 14 ['archetypes/air-cooled-flat-six-36', 'archetypes/diesel-20-common-rail', 'archetypes/flat-plane-v8-39-twin-turbo', 'archetypes/straight-six-twin-turbo-30', 'archetypes/turbo-four-20-gdi', 'archetypes/vr6-28', 'combo/findings/x004-six-launch', 'combo/pack/turbo-six-all', 'first', 'parts/engines/air-cooled-flat-six-36', 'parts/engines/economy-four-15', 'parts/engines/hot-hatch-16-16v', 'parts/engines/twin-cam-roadster-18', 'parts/engines/vr6-28']
+G's not seen in mine: []

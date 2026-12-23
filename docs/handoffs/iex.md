@@ -26,8 +26,9 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | **On the branch: `8c6a25f`,** 11:09, 23 Dec; made on the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | **On the branch: `a396d48`,** 11:09, 23 Dec; made on the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | **On the branch: `949bec3`,** 11:09, 23 Dec; made on the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
-| `iex-listen-moved.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted): the listening case on the shared `Listen.h`, `ui.build.exhauststill` with it | the tip of 16:12, 23 Dec (`iec-listen-filed` in it, ddf17dc) | `fee4233fcbc2c8c05a6539989d7715eb367f09d2d4ffc8be0aa5ba5d8fa72e19` |
-| `iex-listen-tail-bore.patch` (one row in that case, and the head's lines on it) | `iex-listen-moved.patch`; **only in the same push as `g-solve-open`** (`861ac21f…`): with it 90 listenings, none over; without it 6 are red | `35b989d6b58db2e99ad04ad246f8ae079ab2321c05e5aefa1ddf5be54f000b9d` |
+| `iex-listen-moved.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted): the listening case on the shared `Listen.h`, `ui.build.exhauststill` with it | the tip of 16:12, 23 Dec (`iec-listen-filed` in it, ddf17dc); **VER-F's GO, 18:32** | `fee4233fcbc2c8c05a6539989d7715eb367f09d2d4ffc8be0aa5ba5d8fa72e19` |
+| `iex-listen-tail-bore.patch` (one row in that case, the head's lines on it; the V8's filed row taken out, VER-F's change) | `iex-listen-moved.patch`; **only in the same push as `g-solve-open`**: with it 94 listenings, none over; without it 7 are red | `9ad422aa24b566087a83b66d5e47daea7d63bf0373075c71fa75b9c1fb07f5df` |
+| `iex-listen-tail-length.patch` (one row more: the tail's length) | `iex-listen-tail-bore.patch`; **only in the same push as `g-wall-switch`**, over N1's 2 s pipes and `g-solve-open`: with it 107 listenings, none over; without it 13 are red; not yet reviewed | `210ee5b895609c731384b1939fdb41d7ce2b4a7fbcfca7f26b6ca7c9e09e24c3` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -440,6 +441,20 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **Not its business, and as before:** the packed resonator's length, 44 to 100 times, the same to every figure with it on and off; and with a resonator fitted, 34 clicks in 36 steady minutes (I first wrote 63: a click was counted at the wall's switch and again at the order's turn 2 ms after it; `probes/iex-steady.txt` has both lines), each within 50 ms of an order's turn. Both are the third cause, `g-filter-order`'s.
 - **36 files move** on a cold start, as many as with the seed alone. What they sound like was not judged here but for their clicks.
 
+
+**G's filter order: CURED** (`g-filter-order.patch` `2293c66e…`; refiled since as `5d132f50…`, a case more, the same `sim/` `96d0993b`; over the wall switch; 17:53 to 18:45, 23 Dec). Beside the same runs without it, on `9f3b4980`.
+
+| | Without | With |
+|---|---|---|
+| The packed resonator's length, dragged / typed: roadster; `first.json`; V8 | 44* / 49*; 44* / 100*; 67* / 82* | **0.75 / 0.73; 0.57 / 0.88; 1.0 / 1.0**; at three moments more 0.55 to 1.22 |
+| A minute at a steady speed, six builds, 72 runs | 34 clicks, all with a resonator | **none**, 252 switches and turns |
+| Every shipped file under load | no click | no click of 333 |
+| The bore +12 % on 62 files | none of 428 | none of 428 |
+| Cold starts | the diesel's knock | the same |
+
+- The other eight of the nine rows are the same to every figure.
+- **More than 18 files move:** G's hash has 18; over my cold start and my loads 32 do, 14 of them not on that list. A longer drive meets the order's turn in more files. None clicks; how they sound otherwise was not judged here.
+- **So all three causes have a mend that measures good:** the walls (`g-wall-switch`), the open end (`g-solve-open`), the order (`g-filter-order`).
 
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`. Over the fourth window's stack with `g-wall-switch` (`sim/` `9f3b4980`): `iex-click-counter-stack.diff`, walls and orders counted, and `iex-click-control-order-held.diff` (`patch -p1`), the order held.
 - **The case as it is now** (`iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit`; what follows this line is of the older form): on `Listen.h`, three moments of each engine, 78 listenings, some 9 minutes. Read at 13 moments of the cycle on `sim/` `5a71fa80`, 780 listenings, none over; the most of a tick's bound 0.66, of a thump's 0.75, of the first write's 0.62 and 0.65. Broken, of 78: one sample of 0.0035 in one ear 76; a half sine 0.01 high, 2 ms, at the first write 78; a jump of 0.0005 78; nothing sent 78; a row's first pipe only 60; the glide taken away 33. A press that writes: `exhauststill` red, on EXHAUST with its pilot and on AIR. The whole default tier on it, over 7aa2c50: **1006 of 1006**.

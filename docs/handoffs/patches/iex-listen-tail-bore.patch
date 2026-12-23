@@ -1,4 +1,4 @@
-From 2affb27717838cbd86dc61d9adee2798dc03c803 Mon Sep 17 00:00:00 2001
+From 3d35dc77a7a3e7a5f6ff794d8b449465951a6940 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:27:45 +0000
 Subject: [PATCH] tests/ui/build: the tail's bore listened to with the other
@@ -9,18 +9,21 @@ flow's change from one sample to the next. The mend reads the last flow again at
 named in this file's head as known to tick; it is held now, typed at every moment, and lands in the same push as the mend. The
 head says what is left of it: under the bounds, not silent.
 
-With the mend 90 listenings, none over; the row's own first write reaches 0.56 of its bound. Without it six are red, the bore
-typed at each of the three moments on first.json and on the V8, up to 4.5 times the tick's bound; on the roadster it is under
-the bound either way.
+The row states the tail at 45 mm from the start of every run, so the V8 is another engine: its runners' bore, typed, filed at 0.92
+of the thump's bound, reads 0.72 at the most over all 75 starts, with the mend or without it. Its filing goes out.
+
+With the mend 94 listenings, none over, nor at 0.9 of any bound; the row at 75 starts on three engines, 450 more, 0.70 at the
+most. Without it seven are red, the bore typed at every moment played on first.json and on the V8, up to 4.5 times the tick's
+bound; on the roadster it is under the bound either way.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/ExhaustListenTests.cpp | 12 ++++++++----
- 1 file changed, 8 insertions(+), 4 deletions(-)
+ tests/ui/build/ExhaustListenTests.cpp | 30 ++++++++++++++-------------
+ 1 file changed, 16 insertions(+), 14 deletions(-)
 
 diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
-index 2122870..4a4abcc 100644
+index 03e4548..922d910 100644
 --- a/tests/ui/build/ExhaustListenTests.cpp
 +++ b/tests/ui/build/ExhaustListenTests.cpp
 @@ -2,7 +2,7 @@
@@ -56,6 +59,44 @@ index 2122870..4a4abcc 100644
                            { "the runners' bore out", "intake.runnerBore", 1, 0.040, 0.050, true },
                            { "the runners' length in", "intake.runnerLength", 1, 0.45, 0.30 } };
  
+@@ -95,21 +99,20 @@ namespace
+             }
+         // THE BOUNDS, read on the simulator of sim/ tree 5a71fa80 (23 Dec): every row at 39 moments of a cycle (13 of mine, 26 of the
+         // reviewer's between them), the runners' rows at all 75, 80 samples apart. A tick reaches 0.71 of its bound (the V8's main
+-        // pipe, its bore typed). A thump reaches 0.92: the V8's runners, their bore typed, one spike at 5440 samples (its neighbours
+-        // read 0.56 and 0.66); no other row of theirs is over 0.80 on any engine. Nothing is heard in the first 190 samples: a
+-        // pipe's change takes that long to reach the tail. The three rows that go furthest are typed at every moment below, the
+-        // engine's worst among them.
++        // pipe, its bore typed), a thump 0.80. The tail's row since then states a bore of 45 mm at the start of every run, another V8:
++        // its runners' bore typed, 0.92 of the thump's bound at 5440 samples before, is 0.72 at the most over all 75 starts (the
++        // reviewer's), and the tail's own row 0.70. Nothing is heard in the first 180 samples: a pipe's change takes that long to
++        // reach the tail. The rows that go furthest are typed at every moment below, the engine's worst among them.
+         // WHAT THE FIRST WRITE'S THUMP CAN HEAR. It is held in times of the idle's own thump, each engine to a bound of its own, for
+         // what it reads there with nothing wrong, every row typed at all 75 starts, is 0.41 at the most on the roadster (2160, the
+         // muffler's length), 0.43 on first.json (5600, the primaries' bore) and 0.78 on the V8 (3840, the main pipe's bore). A bump
+         // at the write itself is refused whatever its size (`silent`). A half sine 2 ms long that comes 300 samples later is
+         // red at every row played from 0.0025 high on first.json, 0.005 on the roadster and 0.01 on the V8; not at 0.0025 on the
+         // roadster nor at 0.0075 on the V8, whose loudest sample at idle is 0.06: an eighth of that passes there.
+-        const std::vector<listen::Filed> none, spike = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bore out, typed", "thump", 0.92, 5440 } };
+-        const struct { const char* file; std::vector<int> moments; double begunThump; const std::vector<listen::Filed>& filed; } engines[] = {
+-            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5, none },
+-            { "first.json", { 5600, 1920, 960 }, 0.5, none },
+-            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0, spike } };
++        const struct { const char* file; std::vector<int> moments; double begunThump; } engines[] = {
++            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5 },
++            { "first.json", { 5600, 1920, 960 }, 0.5 },
++            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0 } };
+         for (const auto& e : engines)
+         {
+             std::vector<listen::Turn> turns;
+@@ -122,7 +125,6 @@ namespace
+             bounds.begun = { { 20, 6.0, e.begunThump } };
+             bounds.silent = 96;
+             bounds.there = true;                          // another pipe is another sound, for good
+-            bounds.filed = e.filed;                       // the one row over the room that a window's check asks (Listen.h)
+             listen::play(rig, bare, hands, turns, bounds);
+         }
+         return 0;
 -- 
 2.43.0
 
