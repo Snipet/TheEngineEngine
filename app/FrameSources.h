@@ -70,6 +70,7 @@ namespace tee::app
         const ui::DynoTrace& predicted() const override;
         const ui::DynoTrace& before() const override;
         bool busy() const override;
+        bool predictedCurrent() const override;
         double progress() const override;
         std::string error() const override;
         std::uint64_t revision() const override;

@@ -263,6 +263,31 @@ TEST_CASE("GARAGE, the pilot: LOAD BUILD with nothing unsaved loads at once, no 
 }
 
 
+// A build opened while the start's own prediction is still being made (VER-S, 23 Dec): the status line never read
+// Settled, and one who waits on it (get_status) waited for good. A diesel: it has no baked table, so no bake's second
+// request hides it. Fails with the frame's old reading of busy(), and with ServiceDyno or LateDyno not saying what its
+// curve is of.
+TEST_CASE("a build opened while the first prediction is being made: settled once its own is in", "[app][garage][settled]")
+{
+    Rig rig;
+    REQUIRE(rig.frame()->waitingOn() != "");
+    // The start's own prediction under way: the frame says so, or the start's bake over it.
+    rig.tick(20);
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "diesel-20-common-rail.json";
+    REQUIRE(rig.shown.document->open(file, BuildPart::Whole, warnings, error));
+    rig.tick(1);
+    REQUIRE(rig.frame()->waitingOn() == "the dyno's prediction");
+    REQUIRE(rig.settle(240.0, 0.5));
+
+    // an edit no frame has seen yet: the curve is not of it, and nothing is busy
+    Build& build = rig.shown.document->build();
+    REQUIRE(build.set("spec.car.mass", build.get("spec.car.mass") * 1.01));
+    CHECK(rig.frame()->waitingOn() == "the dyno's prediction of the last change");
+}
+
+
 // A build dirty only from the bake is clean (the lead's ruling, 30 Nov): at the bake's own write, a document with
 // nothing unsaved moves its clean mark with it (files::BuildFile::absorbBake, from ServiceBake::wrote). Each case below
 // with the rule taken out (Offline.cpp's wiring removed) is said in docs/handoffs/b-bake-clean.md.

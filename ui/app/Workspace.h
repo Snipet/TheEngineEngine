@@ -270,6 +270,10 @@ namespace tee::ui
         virtual const DynoTrace& predicted() const = 0;   // empty until the first is in
         virtual const DynoTrace& before() const = 0;      // the predicted curve before the newest; empty: none
         virtual bool busy() const = 0;                    // a curve is being made
+        // predicted() is of the build as it stands now, and whole. False after an edit until its last curve is in (not a
+        // coarse one before it), whether that is being made yet or not: busy() alone does not say it (a source may show no busy frame, or no idle one, between
+        // two requests). A source that does not follow a build has nothing to be behind.
+        virtual bool predictedCurrent() const { return true; }
         virtual double progress() const = 0;              // 0..1 of the one being made
         virtual std::string error() const { return {}; }  // why there is no curve ("" : no error)
         virtual std::uint64_t revision() const = 0;       // moves when any curve or the state above changes

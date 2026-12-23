@@ -38,6 +38,7 @@ namespace tee::app
     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
     bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
+    bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
     std::string LateDyno::error() const
     {

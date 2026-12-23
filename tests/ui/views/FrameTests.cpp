@@ -2164,6 +2164,70 @@ namespace
         return 0;
     }
 
+    // SETTLED over a prediction asked for again while the first is still made (VER-S, 23 Dec: a build opened soon after
+    // the start never read Settled). The dyno's service shows one busy stretch over both requests, and at a request it
+    // can show an idle frame before its thread has begun; the frame asks what the curve is of, not when busy moved.
+    // Fails under: the document's revision taken as busy rises and given to the curve as it falls (never settled after
+    // the two edits; settled in the idle frame); waitingOn() without its predictedCurrent().
+    VIEW_TEST(testFrameSettledAskedTwice, "frame.settled.askedTwice")
+    {
+        struct Scripted final : tee::ui::DynoSource
+        {
+            void tick(float) override {}
+            const tee::ui::DynoTrace& predicted() const override { return curve; }
+            const tee::ui::DynoTrace& before() const override { return none; }
+            bool busy() const override { return making; }
+            bool predictedCurrent() const override { return of == doc->revision(); }
+            double progress() const override { return 0.0; }
+            std::string error() const override { return why; }
+            std::uint64_t revision() const override { return 1; }
+            tee::ui::DynoTrace curve, none;
+            const tee::ui::FieldDoc* doc = nullptr;
+            std::uint64_t of = 0;
+            bool making = false;
+            std::string why;
+        };
+        tee::ui::DemoRig demo;
+        Scripted dyno;
+        dyno.doc = &demo.doc;
+        dyno.of = demo.doc.revision();
+        dyno.curve = demo.engine.predicted();
+        AppFrame f(demo.doc, demo.units, demo.engine, {}, &dyno, &demo.engine, tee::ui::defaultSlots(), 1280, 800);
+        funkgui::HeadlessHost host(f, 0, 1.0f);
+        const auto edit = [&] {
+            const int comp = demo.doc.find("engine.compression");
+            demo.doc.set(comp, demo.doc.get(comp) + 0.1);
+        };
+        host.tick(2);
+        CHECK_MSG(f.settled(), "at the start: " + f.waitingOn());
+
+        // an edit, and another while its curve is made: one busy stretch, and then the second's curve
+        edit();
+        dyno.making = true;
+        host.tick(2);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the first edit's: '" + f.waitingOn() + "'");
+        edit();
+        host.tick(2);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the second edit's: '" + f.waitingOn() + "'");
+        dyno.making = false;
+        dyno.of = demo.doc.revision();
+        host.tick(2);
+        CHECK_MSG(f.settled(), "the second edit's curve is in, and still waiting on: " + f.waitingOn());
+
+        // an edit's quiet over and its curve asked for, not begun: an idle frame, with the old curve
+        edit();
+        dyno.making = true;
+        host.tick(2);
+        dyno.making = false;
+        host.tick(1);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction of the last change", "asked for, not begun: '" + f.waitingOn() + "'");
+        // it cannot be made: nothing more comes, so nothing is waited on
+        dyno.why = "no curve";
+        host.tick(1);
+        CHECK_MSG(f.settled(), "a prediction that failed: " + f.waitingOn());
+        return 0;
+    }
+
     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke

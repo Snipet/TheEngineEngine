@@ -502,8 +502,6 @@ namespace tee::ui
         std::string waitingOn() const;
         bool settled() const { return waitingOn().empty(); }
     private:
-        std::uint64_t curveDocRev_ = 0, curveAskedRev_ = 0;   // the document's revision the last prediction is of; asked at
-        bool curveWasBusy_ = false;                           // (the dyno's quiet after an edit: busy() false, curve old)
         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
         Button *undo_ = nullptr, *redo_ = nullptr;
         // the cockpit

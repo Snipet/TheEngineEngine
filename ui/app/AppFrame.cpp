@@ -403,9 +403,6 @@ namespace tee::ui
 
         unitsSeen_ = units_.revision();
         selectionSeen_ = selection_.revision();
-        // The prediction there at the start is of the build as it starts (settled); one being made is taken when it ends.
-        curveWasBusy_ = dyno_->busy();
-        curveDocRev_ = curveAskedRev_ = doc_.revision();
         show(std::max(0, find("engine")));
     }
 
@@ -487,7 +484,7 @@ namespace tee::ui
                                                            : "the bake (" + bakeState(b) + ")";
         else if (dyno_->busy())
             out = "the dyno's prediction", bake = false;
-        else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
+        else if (!dyno_->predictedCurrent() && dyno_->error().empty())
             out = "the dyno's prediction of the last change", bake = false;
         if (!out.empty() && !ticking)
             out = bake ? "the window is minimised: the bake is asked for and taken in only while the window is shown, so it "
@@ -2144,12 +2141,6 @@ namespace tee::ui
             arrange();
             dirty_ = true;
         }
-        // The prediction's own revision of the document (settled): asked when it begins, of it when it ends.
-        if (dyno_->busy() && !curveWasBusy_)
-            curveAskedRev_ = doc_.revision();
-        if (!dyno_->busy() && curveWasBusy_)
-            curveDocRev_ = curveAskedRev_;
-        curveWasBusy_ = dyno_->busy();
 #ifdef TEE_UI_HAS_LIBRARY
         if (ctx_->library != nullptr)
             ctx_->library->tick(dt);

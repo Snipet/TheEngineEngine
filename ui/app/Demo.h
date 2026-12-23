@@ -121,6 +121,7 @@ namespace tee::ui
         const DynoTrace& predicted() const override { return predicted_; }
         const DynoTrace& before() const override { return before_.before(); }
         bool busy() const override { return waiting_ >= 0.0; }
+        bool predictedCurrent() const override { return doc_ == nullptr || curveRevision_ == doc_->revision(); }
         double progress() const override;
         std::uint64_t revision() const override { return dynoRevision_; }
         int runCount() const override { return static_cast<int>(runs_.size()); }
@@ -162,7 +163,7 @@ namespace tee::ui
         BeforeCurve before_;
         std::vector<DynoTrace> runs_;
         DynoRequest runPlan_;
-        std::uint64_t seenRevision_ = 0, dynoRevision_ = 1;
+        std::uint64_t seenRevision_ = 0, curveRevision_ = 0, dynoRevision_ = 1;
         double quiet_ = 0.0, waiting_ = -1.0, runLeft_ = 0.0;
         std::uint64_t requests_ = 0;
     };

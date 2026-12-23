@@ -42,6 +42,8 @@ namespace tee::ui
         const DynoTrace& predicted() const override { return predicted_; }
         const DynoTrace& before() const override { return before_.before(); }
         bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
+        // (the whole curve, not its coarse one: the predictor can be done, and no longer busy, with its last not yet taken)
+        bool predictedCurrent() const override { return refined_ && predictedFor_ == build_.hash(); }
         double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
         std::string error() const override { return predict_.error(); }
         std::uint64_t revision() const override { return revision_; }
