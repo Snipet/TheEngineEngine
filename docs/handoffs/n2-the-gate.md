@@ -58,10 +58,28 @@ turbine inlet pressures prior to when it is commanded".
 - **Held, four points hunt for good:** the turbo four at 6700 rpm (24.7 kPa on 77), the flat-plane twin-turbo V8 at
   2787 (21 on 118), the rotary at 4127 (15 on 67), the 2.0 CR at 3940 (10.6 on 167). Three top points stand far under
   their boost: the rally five, the kei, the V6 pickup.
-- **What `kFace` does to those seven: not measured yet. It is the first measure of this page's census**, since the
-  push enters the feed-forward (:1340-1341) and the balance (:1371-1376). A larger push opens the gate sooner at high
-  housing pressure. That may damp a hunt whose gate cycles shut against the housing, or lower a top point's boost
-  further.
+- **What `kFace` 0.17 does to those seven** (measured 16:3x to 16:5x UTC; C's held meter, cycle-mean swing at 20 to
+  26 s, three copies 0 and ±0.04 K; scratch sim with only `kFace` moved):
+
+  | point | swing (kPa), kFace 0.03 | swing (kPa), kFace 0.17 | held boost (kPa), 0.03 → 0.17 |
+  |---|---|---|---|
+  | turbo four, 6700 rpm | 24.8 24.7 24.5 | **37.8 37.6 36.8** | 77 → 80 |
+  | rotary, 4127 rpm | 15.3 15.1 15.4 | **21.8 22.1 21.8** | 67 → 68 |
+  | flat-plane twin-turbo V8, 2787 rpm | 21.4 20.8 20.8 | 20.7 20.5 21.2 | 118 → 118 |
+  | 2.0 CR, 3940 rpm (VGT: the gate is a relief only) | 10.9 10.7 10.3 | 10.9 10.7 10.3 | 167 → 167 |
+  | rally five, 6900 rpm (a low top point) | 0.8 | 0.8 | 24 → 24 |
+  | kei, 7700 rpm (a low top point) | 0.6 0.5 0.6 | 0.4 0.6 0.5 | **20 → 17** |
+  | V6 pickup, 5900 rpm (a low top point) | 0.4 | 0.4 | 15 → 15 |
+
+  **Read (measured):**
+  - **The push alone makes two hunts worse:** the turbo four by half again (24.7 → 37.4 kPa), the rotary by 45 %.
+  - **It lowers one low top point further:** the kei, 20 → 17 kPa.
+  - The housing's pressure through the push is a second path round the gate's loop: more pressure, more lift, less
+    pressure. With today's gains it adds to the loop's gain where the loop already hunts.
+  - **So the push cannot land without the gate loop's mend.** The lead's ruling is borne out by measure: one page, one
+    window.
+  - The three low top points are not the gate's hunt (swings under 1 kPa). They are boost the turbine cannot make at
+    the redline: their own trace, not done.
 - **Mend design:** gains from each point's measured plant (the boost's gain and lag to a held step of duty), by a
   published rule read before use. It is proved by the held census.
 
