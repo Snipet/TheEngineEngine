@@ -185,3 +185,6 @@ bake patch goes first. VER-S: GO, 21:30 (`ver-s.md`: the tier 1036 of 1036 and a
 3. LOW: a newer record with the same key and `for` takes the older's place (a wrong `from`, then the right one: current).
 4. LOW, code: among the records with the table's key a save writes the one for the attached program, else the newest. Today it is the newest
    always, so a build kept for Y that then reads a file kept for Z is current on Y in memory and, saved and opened again on Y, bakes. Its case with it.
+
+**The whole default tier (MEASURED, Linux, Release, ctest -j3, 23 Dec 21:33 UTC):** on c010f85 with this patch, 1054 of 1054 in 1506 s. No bake patch
+was under it, so it does not meet C's condition: that run is still owed.
