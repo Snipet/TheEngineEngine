@@ -48,7 +48,8 @@ namespace
         return out;
     }
 
-    // Fails under: shownOf() keeping one array of a section; ENGINE's cylinder page without which cylinder; a field, a table or
+    // Fails under: shownOf() keeping one array of a section; ENGINE's cylinder page without which cylinder; AIR's pages without their title;
+    // VALVES' springs without the lab's note; a field, a table or
     // a section of these pages lost, moved, or another's.
     BUILD_TEST(outlineHoldsTest, "build.outline.holds")
     {
@@ -92,6 +93,16 @@ namespace
         holds("exhaust", "exhaust.muffler[1]", { "CHAIN", "exhaust.mufKind[1]", "exhaust.mufSize[1]", "exhaust.mufLen[1]", "exhaust.bypass[1]", "MUFFLER (RIGHT)", "exhaust.muffler" });
         holds("car", "car.aero", { "BODY", "car.cdA", "car.clA", "car.aeroBalance" });
         holds("air", "boost.nitrous", { "EXTRAS", "boost.nitrousShot", "boost.nitrousBottle" });
+        holds("air", "env.outside", { "OUTSIDE AIR", "env.pressure", "env.temperature" });   // (no group: the page's own title)
+        // The note at the top of VALVES' pages while the lab is off, on the page VER-E lost it from.
+        set("valve.model", 0.0);
+        rig.frame->selection().select("valve.springs");
+        const tee::ui::Outline springs = rig.frame->workspace(rig.frame->find("valves")).inspectorOutline();
+        rig.frame->selection().select({});
+        std::string note;
+        for (std::size_t i = 0; i < springs.size() && springs[i].kind == OutlineEntry::Kind::note; ++i)
+            note += (note.empty() ? "" : " ") + springs[i].text;
+        CHECK_MSG(note == "THE LAB IS OFF: THESE TAKE EFFECT WITH THE LAB MODEL", "valves / valve.springs says '" + note + "'");
         set("sound.model", 1.0);
         holds("listen", "", { "HEARD FROM", "sound.model", "sound.camera", "sound.distance", "PLACE", "sound.place", "sound.ground",
                               "sound.enginePlace", "THE FREE LISTENER", "sound.listenerX", "sound.listenerY", "sound.listenerZ",
