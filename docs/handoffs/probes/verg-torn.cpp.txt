@@ -1,0 +1,39 @@
+// Two threads on one SimHost: does a read of the telemetry that a write met leave the caller its frame? Put at the end of
+// tests/host/SimHostTest.cpp with <atomic>, <chrono>, <cstdio> and <thread>. Red before the mend, green with it (VER-G, 23 Dec).
+// The mend tried with it (scratch, not filed as a patch), in SimHost::telemetry (host/src/SimHost.cpp), the four lines that
+// read into `out.tel`:
+//     thread_local std::vector<unsigned char> read;
+//     read.resize(telemetryBuffer_.size());
+//     if (!telemetryBuffer_.read(read.data()))
+//         return false;
+//     std::vector<unsigned char>& raw = out.tel;
+//     raw.swap(read);
+TEST_CASE("a telemetry read met by a write leaves the caller's frame as it was", "[simhost][vgtorn]")
+{
+    SimHost host;
+    std::string errors;
+    REQUIRE(host.attach(standinSim(), offline(), errors));
+    host.setControls(running());
+    Blocks b(64);
+    b.play(host, 2000);
+    const FieldInfo* state = host.fields().find("tel.engine.state");
+    REQUIRE(state != nullptr);
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    std::atomic<bool> stop{ false };
+    std::thread audio([&] { while (!stop) b.play(host); });
+    long failed = 0, changed = 0, reads = 0;
+    std::vector<unsigned char> was = t.tel;
+    const auto t0 = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - t0 < std::chrono::seconds(5))
+    {
+        ++reads;
+        if (host.telemetry(t)) { was = t.tel; continue; }
+        ++failed;
+        if (t.tel != was) { ++changed; host.telemetry(t); was = t.tel; }
+    }
+    stop = true;
+    audio.join();
+    std::printf("VG %zu bytes of telemetry: %ld reads, %ld failed, %ld of them changed the caller's frame\n", was.size(), reads, failed, changed);
+    CHECK(changed == 0);
+}
