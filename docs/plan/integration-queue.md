@@ -3093,6 +3093,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 17:25 UTC (the lead, by `date -u`). T = 028a81d9 HAS THREE OF ITS FOUR JOBS GREEN, AND ITS macOS JOB
+WAS STARTED AGAIN ONCE BY THE STANDING EXCEPTION, RECORDED HERE.**
+
+- **T's run 51379723143, attempt 1 (K from the logs, the lead from GitHub):** Linux success 17:23:26 (1034 of 1034),
+  Windows success 17:22:48 (1024 of 1024), ASan success 16:23:51 (482 of 482), `macos-arm64` CANCELLED 17:08:02 WITH
+  NO STEP RUN ("not acquired by Runner of type hosted": the sixth of the day). The run ended 17:23:26.
+- **THE RESTART:** `rerun-failed-jobs` on that run at 17:24:25, by the lead: attempt 2: `macos-arm64` queued; the
+  other four carried over as they ended, none run again. The exception is for this kind of cancel (GitHub's, no step
+  run), after the run has ended; if it is cancelled unacquired again it is started again and recorded again.
+- **`main` moves to T on:** that macOS job green; L's long run green (f9bf13ad; due 17:45 to 18:15); the 26
+  nightly-labelled `ui.` entries on T, 26 of 26 (the lead, 16:48). The lead's own run of T under the `asan` preset
+  (a tree of its own): 482 of 482, no report.
+- **ABOVE T, THE WORD GIVEN 17:24:** INSP-1: `insp1-generated` b705b939 with `insp1-tables-case` d1bb14a6, two
+  commits, one push (VER-E: GO on both, ASan no report; the lead on T itself: the dev build no warning, lint 0,
+  the break caught at `TablePageTests.cpp:75`, 483 of 483 under the sanitizer). Its tip goes to `main` after T on
+  its own four jobs and the lead's 26 on it, with no long run of its own.
+
 **23 Dec, 16:49 UTC (the lead, by `date -u`). THE TIP FOR `main` IS FIXED: T = 028a81d9 (IE-1's mend to a test,
 16:18:07). `main` = 2e729b92 and moves to T, NOT TO THE BRANCH'S HEAD, when T's FOUR jobs are green (Linux, macOS,
 Windows, ASan) and the long run of L = f9bf13ad is green (run 51369579179; started 15:31:10, Test since 15:39:48;
