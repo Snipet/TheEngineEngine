@@ -887,6 +887,24 @@ settled.
   scrolls fed, the rule's arithmetic from the scrolls' mean is what the push sees. Filed: nothing. The refile (the
   base case, the overshoot pins, Deere, L1; tier 1028 of 1030, the two reds of (b)) waits on the lead's ruling.
 
+- **Ruled (the lead, 22:20):**
+  - no content springs set around a model fault: the "springs by measure" are withdrawn unfiled;
+  - (a) waits for the scroll's mend, then is measured again with the rule's springs (its base case passes on all
+    ten, or the rule is wrong);
+  - (b) is untouched.
+  - The refile (the base case, the overshoot pins, Deere, L1) is kept in my tree.
+- **The scratch simulators are the simulator** (22:27 UTC): content/scenarios/combo/pull.json, run by tee-render on the
+  turbo four with (a)'s content, gives the same audio to the byte (sha256 56c9e1dd…f0b7) on the unmodified (a)+(b)
+  simulator, on simPHI3 (phi/phiK) and on simPUSH (the push, the scrolls, houseSeen).
+- **Where the scroll is lost, read in the code** (the trace is G's to confirm; asked):
+  - exhaust.fm:1476-1479 fills hmap[bank × 2 + g] from housingOf(bank, g, banks);
+  - slots.fm:375-394 gives each live collector hmap[bank × 2 + its order on the bank].
+  - So a second scroll is fed only if the builder makes a second collector on that bank. These four's exhaust is the
+    builder with headers 0.
+  - Since 1be30697 (24 Nov, "twin turbos on one bank fed by collector group") a one-bank twin maps group 1 to turbo
+    1's scroll 0, so a one-bank twin-scroll twin (the straight-six) has no group for either turbo's scroll 1.
+
+
 ### 2e, part 5. The sources, found again: addresses, pages and lines (the lead's 20:52; 21:21 UTC)
 
 A reader fetched each source again at the address given, by pdftotext. The patent's equations and the EFR figure were
