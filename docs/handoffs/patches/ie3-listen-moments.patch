@@ -1,4 +1,4 @@
-From 70997cb57e246a4472b4a30ebf073607146c2fed Mon Sep 17 00:00:00 2001
+From 1096b2a4fc5de26e27199b70d8915fe1b8d7a9f1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 01:12:59 +0000
 Subject: [PATCH] tests/ui/build: ENGINE's listening case stands on three
@@ -10,8 +10,8 @@ the starter held 0 to 117 ms longer and nothing wrong, nine moments of twelve fa
 are others, may come to any of them.
 
 This is not a bound moved to pass. It is now stated from seventeen moments, 0 to 130 ms on: the worst is 0.195 of the idle's
-loudest on the roadster and 0.146 on the first build, and the bound is 0.3 of it, once and a half the worst. The click the case
-is for is 13 times the idle and more. The case itself plays three of the moments, the one it was filed with and each engine's
+loudest on the roadster and 0.146 on the first build, and the bound is 0.3 of it, once and a half the worst. With the glide
+taken out, the bore and the stroke fail it at every moment: ticks of 0.053 to 0.81, 1.4 to 26 times the idle's loudest. The case itself plays three of the moments, the one it was filed with and each engine's
 worst, the bore and the stroke at the two others: 106 s where it was 42. It comes down to VALVES' bound with n1-pipes-smooth.
 
 What it no longer hears: one sample of 0.0035 at each write; one of 0.007 it does.
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
  1 file changed, 27 insertions(+), 11 deletions(-)
 
 diff --git a/tests/ui/build/EngineListenTests.cpp b/tests/ui/build/EngineListenTests.cpp
-index 89dbcc4e..0b373f9f 100644
+index 89dbcc4e..557d1de8 100644
 --- a/tests/ui/build/EngineListenTests.cpp
 +++ b/tests/ui/build/EngineListenTests.cpp
 @@ -67,7 +67,8 @@ namespace
@@ -98,7 +98,7 @@ index 89dbcc4e..0b373f9f 100644
 +                // to VALVES' the day the pipes go smoothly (ie3-listen-bound): what their glide leaves, half a second after a bore, is
 +                // 0.0061 on the roadster and 0.0056 on first.json at the worst of seventeen moments of the beat, 0.195 and 0.146 of the
 +                // idle's loudest sample. So 0.3 of it: once and a half the worst. (A bound of 0.1 stood on one moment, where first.json's
-+                // is 0.0028, and nine moments of twelve failed it with nothing wrong: VER-G's find.) The click it is for is 0.38 to 0.81.
++                // is 0.0028, and nine moments of twelve failed it with nothing wrong: VER-G's find.) The click it is for is 0.053 to 0.81.
 +                CHECK_MSG(tick < 0.3 * idle, what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
                  // A thump has no sharp corner; over a millisecond it has (a bump 2 ms long, as loud as the idle, reads 4.6 and 6.5 times its own).
                  CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
