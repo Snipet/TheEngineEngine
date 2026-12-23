@@ -92,7 +92,7 @@ a person could see.
 - **A page differs in a corner no build shows.** The comparison cannot see it, so I take the cuts and the quotes from the reader's
   code and give each a case made for it.
 - **A row, a fold or a page is not found again after a remake.** They are found by field, heading text and page title, so those stay
-  the same to the letter. I have asked IE-1 what else it relies on.
+  the same to the letter.
 - **Step 6 is the risky one.** `showInspectorPage()` closes the rows' gestures only inside "if there is a hidden panel"
   (`AppFrame.cpp:1267`): dropping the panel without mending that would leave a gesture open. The frame's draw key also mixes the
   hidden panel's items, so a needed redraw could be lost. Both get a case.
@@ -100,6 +100,18 @@ a person could see.
   route as now.
 - **A returned temporary looped over** (this morning's Windows lesson): every returned page is kept in a name; I look for the shape
   before each filing.
+
+## What IE-1 relies on (its answer, 12:04 UTC, READ by it)
+
+- The old rows live until `makeInspector()`: their place, focus and keys are taken before it. The bursts are closed first, which keeps a
+  roll of the wheel one step of undo.
+- `inspectorMade_` moves whenever the `RowsPage`s are other ones, and `arrange()` follows with the rows placed.
+- Titles, field indexes, action ids and heading texts as they are; a field on one row of a page only.
+- `inspectorPageCount()`, `inspectorTitle(p)`, and `inspectorRows() == nullptr` for a table's page, stay.
+- Its cases do not need the hidden panel. Besides the places named above, `setKeyReleases()`, `keysLost()`, `openChat()` and
+  `inspectorValueRect()` use it: step 6 goes through each.
+- It files nothing more in `makeInspector()` or `RowsPage.*` today. **My check for its part at every step:** the group `build.page.` and
+  `ui.inspect.wheel`.
 
 ## What I do not touch
 
