@@ -1068,10 +1068,8 @@
     void kitPicture(funkgui::HeadlessHost& host, const std::string& name)
     {
         const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
         TEE_DRAW(host);
-        host.writePng((dir / (name + ".png")).string().c_str(), 1);
+        TEE_PICTURE(host, (dir / (name + ".png")).string());
     }
 
     // A RESULT: a label and a value, read-only, in the value's neutral ink and the label's, never the accent a note

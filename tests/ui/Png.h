@@ -8,7 +8,9 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace tee::test
@@ -34,6 +36,16 @@ namespace tee::test
         return ~crc;
     }
 
+    // The folder a file is about to be written in, made if it is not there (nothing said: the write then says).
+    inline void makeFolderOf(const std::string& path)
+    {
+        const std::filesystem::path folder = std::filesystem::path(path).parent_path();
+        std::error_code ec;
+        if (!folder.empty())
+            std::filesystem::create_directories(folder, ec);
+    }
+
+    // The picture as a file, its folder made. False: not written.
     inline bool writePng(const funkgui::Image& img, const std::string& path)
     {
         if (img.w <= 0 || img.h <= 0 || img.rgba.size() != static_cast<std::size_t>(img.w) * static_cast<std::size_t>(img.h) * 4)
@@ -88,6 +100,7 @@ namespace tee::test
         chunk("IHDR", head);
         chunk("IDAT", z);
         chunk("IEND", {});
+        makeFolderOf(path);
         std::FILE* f = std::fopen(path.c_str(), "wb");
         if (f == nullptr)
             return false;

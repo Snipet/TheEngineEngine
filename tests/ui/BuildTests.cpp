@@ -61,7 +61,7 @@ namespace
                 {
                     rig.host->tick(2);
                     TEE_DRAW(*rig.host);
-                    rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/build.frame.tune.png").c_str(), 1);
+                    TEE_PICTURE(*rig.host, (tee::test::build::outDir() / "build.frame.tune.png").string());
                 }
             }
             for (int p = 0; p < f.inspectorPageCount(); ++p)
@@ -501,6 +501,11 @@ namespace tee::test::build
         ++fails();
         std::printf("  FAIL %s:%d: %s\n", std::filesystem::path(file).filename().string().c_str(), line, what.c_str());
     }
+    std::filesystem::path& outDir()
+    {
+        static std::filesystem::path dir = TEE_UI_OUT_DIR;
+        return dir;
+    }
     std::vector<std::pair<std::string, Test>>& tests()
     {
         static std::vector<std::pair<std::string, Test>> all;
@@ -571,6 +576,15 @@ int main(int argc, char** argv)
             if (chosen(t.first))
                 std::printf("%s\n", t.first.c_str());
         return 0;
+    }
+    // The reverse run writes in a folder of its own, removed first: it starts as on a clean tree wherever it runs, so a
+    // case that leans on a folder another made fails there (Picture.h).
+    if (reverse)
+    {
+        outDir() = std::string(TEE_UI_OUT_DIR) + "-reverse";
+        std::error_code ec;
+        if (!folder)
+            std::filesystem::remove_all(outDir(), ec);
     }
     Rig rig;
     // CTest runs the entries side by side: each has a builds folder of its own (build.files writes and removes a file in

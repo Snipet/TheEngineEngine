@@ -148,7 +148,7 @@ namespace
         funkgui::PointerEvent at;
 
         RowPage(tee::Build& spare, tee::ui::BuildDoc& doc)
-            : frame(doc, units, telemetry, tee::ui::buildServices(spare, TEE_UI_BUILDS_DIR, std::filesystem::path(TEE_UI_OUT_DIR) / "builds", {})),
+            : frame(doc, units, telemetry, tee::ui::buildServices(spare, TEE_UI_BUILDS_DIR, tee::test::build::outDir() / "builds", {})),
               watch(frame, doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); }), host(watch, 0, 2.0f)
         {
             host.tick(10);

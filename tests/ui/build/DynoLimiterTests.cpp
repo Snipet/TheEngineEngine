@@ -124,10 +124,8 @@ namespace
             if (raw.speed[i] > cut - 600.0 * tee::ui::chart::kRpm)
                 std::printf("  %5.0f rpm  %6.1f N m  %s\n", raw.speed[i] / tee::ui::chart::kRpm, raw.torque[i],
                             t->limitedAt(i) ? "limited (the runner's mark)" : "");
-        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.limiter.png";
         TEE_DRAW(host);
-        if (!host.writePng(shot.c_str(), 1))
-            std::printf("  (no picture %s)\n", shot.c_str());
+        TEE_PICTURE(host, (tee::test::build::outDir() / "build.dyno.limiter.png").string());
         return 0;
     }
 
@@ -197,10 +195,8 @@ namespace
         CHECK_MSG(firstMarked > 1500.0 * tee::ui::chart::kRpm, std::to_string(firstMarked / tee::ui::chart::kRpm));
         CHECK(!t->limitedAt(0));
         CHECK(t->peakTorque().speed < firstMarked && t->peakPower().speed < firstMarked);
-        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.governor.png";
         TEE_DRAW(host);
-        if (!host.writePng(shot.c_str(), 1))
-            std::printf("  (no picture %s)\n", shot.c_str());
+        TEE_PICTURE(host, (tee::test::build::outDir() / "build.dyno.governor.png").string());
         return 0;
     }
 }

@@ -17,7 +17,7 @@
 #include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"
-#include "Png.h"
+#include "Picture.h"
 
 #include "app/AskDialog.h"
 #include "kit/gui/DisplayItem.h"
@@ -1011,6 +1011,34 @@ namespace
             c.rrect(10.0f, 10.0f, 180.0f * value, 20.0f, 3.0f, th.accent);     // the fill: NaN wide when value is
         }
     };
+    // Picture.h: a picture goes into a folder nobody has made, by either way of writing one.
+    TEST(testPictureFolder, "picture.folder")
+    {
+        const std::filesystem::path top = kOutDir / "picture.folder";
+        std::error_code ec;
+        std::filesystem::remove_all(top, ec);
+        CHECK(!std::filesystem::exists(top));
+        NanBar bar;
+        funkgui::HeadlessHost host(bar, 0, 1.0f);
+        const funkgui::PrimList& frame = TEE_DRAW(host);
+        TEE_PICTURE(host, (top / "host" / "a.png").string());
+        TEE_PICTURE(funkgui::rasterise(frame, funkgui::FontService::get().atlas(), 1), (top / "image" / "b" / "c.png").string());
+        CHECK(std::filesystem::file_size(top / "host" / "a.png", ec) > 100);
+        CHECK(std::filesystem::file_size(top / "image" / "b" / "c.png", ec) > 100);
+        // and a picture that cannot be written (a file stands where its folder should be) fails the case that asked for it,
+        // either way: seen on this case's own count, which is then put back
+        const int before = g_fails;
+        std::printf("  two failures are meant here:\n");
+        TEE_PICTURE(host, (top / "host" / "a.png" / "d.png").string());
+        const int byHost = g_fails - before;
+        TEE_PICTURE(funkgui::rasterise(frame, funkgui::FontService::get().atlas(), 1), (top / "host" / "a.png" / "e.png").string());
+        const int byImage = g_fails - before - byHost;
+        g_fails = before;
+        CHECK(byHost == 1);
+        CHECK(byImage == 1);
+        return 0;
+    }
+
     TEST(testFrameRejected, "frame.rejected")
     {
         NanBar bar;
