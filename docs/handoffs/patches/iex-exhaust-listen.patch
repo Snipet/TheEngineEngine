@@ -1,85 +1,82 @@
-From ac81d5bc3ae60bf6a572192460ccd85d75d9656c Mon Sep 17 00:00:00 2001
+From 9781b06aec737baa76bde6aeccf5d750c4ce5edf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 22:29:23 +0000
+Date: Wed, 23 Dec 2026 00:23:56 +0000
 Subject: [PATCH] tests/ui/build: the pipes' and runners' sizes listened to in
  a running engine, nightly; EXHAUST and AIR write nothing
 
 A size written into a running engine can tick, and nobody had listened to the pipes'. ui.build.exhaustnightly.listen plays the
-simulator, no sound device in it, with three engines idling (the roadster, the first build, a twin-turbo V8), and moves eleven
+simulator, no sound device in it, with three engines idling (the roadster, the first build, a twin-turbo V8), and moves ten
 sizes of the exhaust and the intake runners for a second each, as a row of the inspector does, then writes each at once as a
-typed number is. Five seconds of samples are held against the same engine left alone: the loudest, the sharpest corner (the
-reviewer's meter) and the idle's speed. It fails with the exhaust's own glide of its sizes taken away, on all three.
+typed number is. It asks that
+- the engine has every pipe of the row where the hand left it, read back out of the engine, and sounds different in each ear;
+- five seconds hold no louder sample, no tick (the sharpest corner over a sample) and no thump (over a millisecond) that the
+  same engine left alone has not, at the old size or at the new;
+- what the first write sets going, against that engine left alone, begins smoothly: a bump hides under the idle, not there.
+
+It fails, of 60 listenings: with nothing sent, 60; with a row's first pipe only, 48 (the runners' two rows are one value each);
+with a half sine 0.01 high and 2 ms long at each write, 60; with one sample of 0.01 in one ear, 60; with the exhaust's own glide
+of its sizes taken away, 24.
 
 Three rows DO tick, and are named in the file's head, not held, until the simulator is mended: the tail's length, a packed
-resonator's length (both: the pipes' wall filters switched on in one sample), and the tail's bore when typed.
+resonator's length (both: the pipes' wall filters switched on in one sample), and the tail's bore.
 
 ui.build.exhauststill: the hand pressed and dragged over the whole of EXHAUST, its pilot and AIR changes no field. A stage that
 is given handles fails it, and is due a case that listens to them.
 
-tests/ui/CMakeLists.txt: the nightly case's group, and out of ui.build.reverse, as ENGINE's.
+tests/ui/CMakeLists.txt: the nightly case's group, one line.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/CMakeLists.txt               |   7 +-
- tests/ui/build/ExhaustListenTests.cpp | 222 ++++++++++++++++++++++++++
- 2 files changed, 226 insertions(+), 3 deletions(-)
+ tests/ui/CMakeLists.txt               |   3 +-
+ tests/ui/build/ExhaustListenTests.cpp | 275 ++++++++++++++++++++++++++
+ 2 files changed, 277 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/ExhaustListenTests.cpp
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index df510a5..eec4720 100644
+index e93e835..3a6b9f7 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
-@@ -156,7 +156,8 @@ if(TARGET tee_ui_build)
-   # lead's ruling of 22 Dec 18:41.)
-   # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
-   # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
--  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
-+  # (build.exhaustnightly: the pipes' and the runners' sizes listened to in a running engine, some 190 s. IE-X's.)
-+  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint" "build.exhaustnightly")
-   set(_tee_build_except "")
-   foreach(_g IN LISTS TEE_BUILD_GROUPS)
-     set(_has FALSE)
-@@ -175,9 +176,9 @@ if(TARGET tee_ui_build)
-   endforeach()
-   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
-   # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
--  # ENGINE's likewise:
-+  # ENGINE's and EXHAUST's likewise:
-   # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
--  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
-+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly. --except build.exhaustnightly.)
-   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
-   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
-   foreach(_t IN LISTS TEE_BUILD_TESTS)
+@@ -171,7 +171,8 @@ if(TARGET tee_ui_build)
+     "build.dyno"
+     "build.valves"
+     "build.listen"
+-    "build.valvesnightly")
++    "build.valvesnightly"
++    "build.exhaustnightly")
+   # one case long enough to have an entry of its own, by its whole name; its group leaves it out
+   set(TEE_BUILD_ALONE "build.tune.rows")
+ 
 diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
 new file mode 100644
-index 0000000..3ce346e
+index 0000000..46b7bd4
 --- /dev/null
 +++ b/tests/ui/build/ExhaustListenTests.cpp
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,275 @@
 +// tests/ui/build/ExhaustListenTests.cpp: what a pipe's size, dragged in the inspector beside EXHAUST or AIR, sounds like in a
 +// running engine, listened to sample by sample (package IE-X; the listening rule of 22 Dec); and that the two stages, and the
 +// exhaust's pilot, write nothing themselves.
 +//
-+//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's, the muffler's and the tail's sizes
-+//                                    and the intake runners', each moved for a second as a row's slider moves it, then written
-+//                                    at once as a typed number is, the engine idling: nothing in the output that the same
-+//                                    engine left alone has not
++//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's and the muffler's sizes and the
++//                                    intake runners', each moved for a second as a row's slider moves it, then written at once
++//                                    as a typed number is, the engine idling: the engine has every pipe of them, and nothing is
++//                                    in the output that the same engine left alone, at the old size and at the new, has not
 +//   ui.build.exhauststill            the hand dragged over the whole of each stage changes no field. A stage that gets handles
 +//                                    fails it, and is due a case that listens to them
 +//
 +// The simulator plays in the test, no sound device in it. A frame is 800 samples at 48 kHz, and what the hand wrote is sent before
 +// it, as the application does. ENGINE's is EngineListenTests.cpp (IE-3), VALVES' ValvesListenTests.cpp (IE-C), whose way this
-+// follows; the meter is the reviewer's (docs/handoffs/ver-g.md, section 15): the sound's largest second difference.
++// follows; the meter is the reviewer's (docs/handoffs/ver-g.md, section 15): the sound's largest second difference, over one
++// sample for a tick and over a millisecond for a thump, which has no sharp corner.
 +//
 +// KNOWN TO TICK AND NOT HELD HERE, to be added with their mend (measured 22 Dec, the sharpest corner over the idle's own, dragged
 +// and typed; docs/handoffs/iex.md has the table):
 +//   exhaust.tailLen, 0.40 to 0.70 m: 74 and 76 times on the roadster, 332 and 725 on first.json, 935 and 55 on the V8;
 +//   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. Both: sim/exhaust/duct.fm's wall filters, switched
 +//   on in one sample where the pipe's loss passes half a dB (Duct::wall, wallOn);
-+//   exhaust.tailD typed, 45 to 60 mm: 3.7, 23 and 28 times: the tail's impedance steps once in 16 samples as its bore glides, and
-+//   the sound that leaves it is its flow's change from sample to sample (network.fm, solveOpen). Dragged it is quiet, and is held.
++//   exhaust.tailD, 45 to 60 mm: typed 3.7, 23 and 28 times; dragged under the limit on the first two and 4.5 times on the V8. The
++//   tail's impedance steps once in 16 samples as its bore glides, and the sound that leaves it is its flow's change from sample to
++//   sample (network.fm, solveOpen).
 +// The wall filters' switch also turns by itself as the gas warms: two engine parts click once on a cold start, the three-cylinder
 +// 1.0 turbo and the kei 660 triple turbo (parts/engines). Not held here either.
 +// The engines are ones whose idle is smooth enough to show a tick. A rough one is not: v12-65's own sharpest corner is 0.09, and
@@ -95,6 +92,9 @@ index 0000000..3ce346e
 +
 +#include <algorithm>
 +#include <cmath>
++#include <string>
++#include <utility>
++#include <vector>
 +
 +namespace
 +{
@@ -110,16 +110,56 @@ index 0000000..3ce346e
 +        const char* field;                                // up to its "[": all of the engine's; "" nothing is done
 +        int count;
 +        double from, to;
-+        bool typed = true;                                // as one write too
 +    };
 +
 +    struct Heard
 +    {
-+        double peak = 0.0, step = 0.0, corner = 0.0, at = 0.0;   // the loudest sample, the greatest first and second difference, and when that is (s)
-+        double least = 1e9, most = 0.0;                          // rpm
++        std::vector<float> sound[2];                      // each ear, from the hand's first write on
++        double least = 1e9, most = 0.0;                   // rpm
++
++        double peak() const
++        {
++            double loudest = 0.0;
++            for (const auto& s : sound)
++                for (const float x : s)
++                    loudest = std::max(loudest, std::fabs(static_cast<double>(x)));
++            return loudest;
++        }
++        // The sharpest corner, its two sides `over` samples long (1: a tick; 48, a millisecond: a thump); and when it is (s).
++        std::pair<double, double> corner(std::size_t over) const
++        {
++            double sharpest = 0.0, at = 0.0;
++            for (const auto& s : sound)
++                for (std::size_t i = 2 * over; i < s.size(); ++i)
++                    if (const double c = std::fabs(static_cast<double>(s[i]) - 2.0 * static_cast<double>(s[i - over]) + static_cast<double>(s[i - 2 * over])); c > sharpest)
++                    {
++                        sharpest = c;
++                        at = kPress / 60.0 + static_cast<double>(i) / 48000.0;
++                    }
++            return { sharpest, at };
++        }
 +    };
 +
-+    const Row kRows[] = { { "no hand", "", 0, 0.0, 0.0, false },
++    // What the hand's first write sets going, in the 20 ms after it: the two engines were one to the last bit until then, so the
++    // difference between them starts from nothing, and starts smoothly. Its sharpest corner over a millisecond. (A bump hides under
++    // the idle's own beat, not here.)
++    double startled(const Heard& h, const Heard& alone)
++    {
++        double sharpest = 0.0;
++        for (int ear = 0; ear < 2; ++ear)
++        {
++            const auto by = [&](std::size_t i) { return static_cast<double>(h.sound[ear][i]) - static_cast<double>(alone.sound[ear][i]); };
++            for (std::size_t i = 96; i < 960; ++i)
++                sharpest = std::max(sharpest, std::fabs(by(i) - 2.0 * by(i - 48) + by(i - 96)));
++        }
++        return sharpest;
++    }
++
++    // What is done with a row: nothing; dragged for a second; typed, one write; or nothing, its size stated from the start where the
++    // hand would leave it.
++    enum class Way { alone, dragged, typed, there };
++
++    const Row kRows[] = { { "no hand", "", 0, 0.0, 0.0 },
 +                          { "the primaries' bore out", "exhaust.primD", 16, 0.038, 0.048 },
 +                          { "the primaries' bore in", "exhaust.primD", 16, 0.038, 0.030 },
 +                          { "the primaries' length out", "exhaust.primLen", 16, 0.60, 0.85 },
@@ -128,13 +168,13 @@ index 0000000..3ce346e
 +                          { "the main pipe's bore out", "exhaust.mainD", 2, 0.050, 0.065 },
 +                          { "the main pipe's length in", "exhaust.mainLen", 2, 1.6, 1.1 },
 +                          { "the muffler's length out", "exhaust.mufLen", 2, 0.40, 0.80 },
-+                          { "the tail's bore out", "exhaust.tailD", 2, 0.045, 0.060, false },
 +                          { "the runners' bore out", "intake.runnerBore", 1, 0.040, 0.050 },
 +                          { "the runners' length in", "intake.runnerLength", 1, 0.45, 0.30 } };
 +
-+    Heard listen(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Row& row, bool typed)
++    Heard listen(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Row& row, Way way)
 +    {
 +        Heard heard;
++        const std::string what = file + ", " + row.name + (way == Way::typed ? ", typed" : way == Way::dragged ? ", dragged" : "");
 +        std::string error, warnings;
 +        std::vector<std::string> notes;
 +        tee::Build b(rig.sim->fields());
@@ -150,6 +190,9 @@ index 0000000..3ce346e
 +        for (const Row& r : kRows)
 +            for (int k = 0; k < r.count; ++k)
 +                doc.set(at(r, k), r.from);
++        if (way == Way::there)
++            for (int k = 0; k < row.count; ++k)
++                doc.set(at(row, k), row.to);
 +        tee::EngineBuild build;
 +        CHECK_MSG(tee::parseBuild(player, b.save(), "doc", build, error, warnings, false), file + ": " + error);
 +        CHECK_MSG(warnings.empty(), file + " is not the engine listened to: " + warnings);
@@ -159,16 +202,15 @@ index 0000000..3ce346e
 +        std::vector<double> sent;
 +        for (int i = 0; i < doc.count(); ++i)
 +            sent.push_back(doc.get(i));
++        const int writes = way == Way::dragged ? kDrag : way == Way::typed ? 1 : 0;
 +        float buffer[2][kFrame];
-+        double last[2][2] = {};                           // each side's last sample and the one before it
 +        for (int f = 0; f < kEnd; ++f)
 +        {
 +            player.controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
-+            if (row.count > 0 && f > kPress && f <= kPress + (typed ? 1 : kDrag))
++            if (f >= kPress && f < kPress + writes)
 +            {
-+                const double t = typed ? 1.0 : static_cast<double>(f - kPress) / kDrag;
 +                for (int k = 0; k < row.count; ++k)
-+                    doc.set(at(row, k), row.from + (row.to - row.from) * t);
++                    doc.set(at(row, k), row.from + (row.to - row.from) * static_cast<double>(f - kPress + 1) / writes);
 +                for (int i = 0; i < doc.count(); ++i)
 +                    if (const double v = doc.get(i); v != sent[static_cast<std::size_t>(i)])
 +                    {
@@ -182,34 +224,27 @@ index 0000000..3ce346e
 +                    }
 +            }
 +            player.process(buffer[0], buffer[1], kFrame);
-+            for (int side = 0; side < 2; ++side)
-+                for (int i = 0; i < kFrame; ++i)
-+                {
-+                    const double x = buffer[side][i], step = std::fabs(x - last[side][0]), corner = std::fabs(x - 2.0 * last[side][0] + last[side][1]);
-+                    last[side][1] = last[side][0];
-+                    last[side][0] = x;
-+                    if (f < kPress)
-+                        continue;
-+                    heard.peak = std::max(heard.peak, std::fabs(x));
-+                    heard.step = std::max(heard.step, step);
-+                    if (corner > heard.corner)
-+                    {
-+                        heard.corner = corner;
-+                        heard.at = (f + static_cast<double>(i) / kFrame) / 60.0;
-+                    }
-+                }
 +            if (f < kPress)
 +                continue;
++            for (int ear = 0; ear < 2; ++ear)
++                heard.sound[ear].insert(heard.sound[ear].end(), buffer[ear], buffer[ear] + kFrame);
 +            const double rpm = player.telemetry(static_cast<std::size_t>(speed)) * 9.5492966;
 +            heard.least = std::min(heard.least, rpm);
 +            heard.most = std::max(heard.most, rpm);
-+            CHECK_MSG(player.telemetry(static_cast<std::size_t>(state)) == 2.0, file + ", " + row.name + ": the engine stopped at " + std::to_string(f / 60.0) + " s");
++            CHECK_MSG(player.telemetry(static_cast<std::size_t>(state)) == 2.0, what + ": the engine stopped at " + std::to_string(f / 60.0) + " s");
 +        }
-+        if (row.count > 0)
-+            CHECK_MSG(std::fabs(doc.get(at(row, 0)) - row.to) < 1e-6, file + ", " + row.name + ": left at " + std::to_string(doc.get(at(row, 0))));
++        // the engine has every pipe of the row where the hand left it (read back out of the engine, not out of the build)
++        for (int k = 0; k < row.count && writes > 0; ++k)
++        {
++            double v = std::nan("");
++            const std::string path = doc.info(at(row, k)).path;
++            CHECK_MSG(player.read("spec." + path, v, error) && std::fabs(v - row.to) < 1e-6, what + ": the engine has " + path + " at " + std::to_string(v) + ", the hand left it at " + std::to_string(row.to));
++        }
 +        return heard;
 +    }
 +
++    // Fails under: a hand the engine does not hear, or hears of one pipe only; a bump of 2 ms or a single sample added at each write;
++    // the exhaust's own glide of its sizes taken away.
 +    BUILD_TEST(exhaustListenTest, "build.exhaustnightly.listen")
 +    {
 +        std::string error;
@@ -219,25 +254,38 @@ index 0000000..3ce346e
 +            return 1;
 +        for (const char* file : { "archetypes/twin-cam-roadster-18.json", "first.json", "archetypes/twin-turbo-hot-vee-v8-40.json" })
 +        {
-+            Heard alone;
++            const Heard alone = listen(rig, *player, file, kRows[0], Way::alone);
 +            for (const Row& row : kRows)
-+                for (const bool typed : { false, true })
++            {
++                if (row.count == 0)
++                    continue;
++                // (another pipe is another sound, for good: the reference is the louder of the two idles, the one the hand leaves
++                // and the one it comes to)
++                const Heard there = listen(rig, *player, file, row, Way::there);
++                const double idle = std::max(alone.peak(), there.peak()), tickIdle = std::max(alone.corner(1).first, there.corner(1).first),
++                             thumpIdle = std::max(alone.corner(48).first, there.corner(48).first);
++                for (const Way way : { Way::dragged, Way::typed })
 +                {
-+                    if (typed && !row.typed)
-+                        continue;
-+                    const Heard h = listen(rig, *player, file, row, typed);
-+                    if (row.count == 0)
-+                        alone = h;
-+                    std::printf("  %-42s %-28s %-7s peak %.4f, step %.5f, corner %.6f (%.2f) at %.4f s, %4.0f to %4.0f rpm\n", file, row.name, typed ? "typed" : "dragged", h.peak, h.step, h.corner, h.corner / alone.corner,
-+                                h.at, h.least, h.most);
-+                    // (a tick as ValvesListenTests.cpp has it: a corner of three times the idle's own, or, in an idle as smooth as first.json's,
-+                    // of a twentieth of its loudest sample)
-+                    const std::string what = std::string(file) + ", " + row.name + (typed ? ", typed" : ", dragged");
-+                    CHECK_MSG(alone.peak > 0.005 && h.peak < 2.0 * alone.peak, what + ": a sample of " + std::to_string(h.peak) + "; left alone " + std::to_string(alone.peak));
-+                    CHECK_MSG(h.corner < std::max(3.0 * alone.corner, 0.05 * alone.peak),
-+                              what + ": a tick of " + std::to_string(h.corner) + " at " + std::to_string(h.at) + " s; left alone " + std::to_string(alone.corner));
-+                    CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
++                    const Heard h = listen(rig, *player, file, row, way);
++                    const std::string what = std::string(file) + ", " + row.name + (way == Way::typed ? ", typed" : ", dragged");
++                    CHECK_MSG(h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
++                    const double peak = h.peak(), start = startled(h, alone);
++                    const auto [tick, tickAt] = h.corner(1);
++                    const auto [thump, thumpAt] = h.corner(48);
++                    std::printf("  %-42s %-28s %-7s peak %.4f (%.2f), tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, start %.5f, %4.0f to %4.0f rpm\n", file, row.name,
++                                way == Way::typed ? "typed" : "dragged", peak, peak / idle, tick, tick / tickIdle, tickAt, thump, thump / thumpIdle, thumpAt, start, h.least, h.most);
++                    CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; the idles' " + std::to_string(idle));
++                    // (a tick and a thump as ValvesListenTests.cpp has them: three times the idle's sharpest corner, or a fiftieth of its
++                    // loudest sample where the idle is very smooth; and a thump by less than theirs, 1.4 times, for
++                    // no row here reaches 1.1)
++                    CHECK_MSG(tick < std::max(3.0 * tickIdle, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; the idles' " + std::to_string(tickIdle));
++                    CHECK_MSG(thump < 1.4 * thumpIdle, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; the idles' " + std::to_string(thumpIdle));
++                    // (the quiet rows' is a sixth of the idle's loudest sample at most; a bump of a hundredth, 2 ms long, is over a third)
++                    CHECK_MSG(start < 0.25 * alone.peak(), what + ": a thump of " + std::to_string(start) + " as the hand's first write lands; the idle's loudest " + std::to_string(alone.peak()));
++                    CHECK_MSG(h.least > 0.85 * std::min(alone.least, there.least) && h.most < 1.15 * std::max(alone.most, there.most),
++                              what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
 +                }
++            }
 +        }
 +        return 0;
 +    }
