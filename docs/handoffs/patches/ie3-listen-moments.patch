@@ -1,0 +1,108 @@
+From 70997cb57e246a4472b4a30ebf073607146c2fed Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 01:12:59 +0000
+Subject: [PATCH] tests/ui/build: ENGINE's listening case stands on three
+ moments of the idle's beat and not on one
+
+What a bore written into a running engine leaves under n1-pipes-glide depends on where in the idle's beat it is written. The
+bound for a tick, a tenth of the idle's loudest sample, was drawn from one draw of a quantity that varies with the beat: with
+the starter held 0 to 117 ms longer and nothing wrong, nine moments of twelve failed it (VER-G). CI's machines, whose last bits
+are others, may come to any of them.
+
+This is not a bound moved to pass. It is now stated from seventeen moments, 0 to 130 ms on: the worst is 0.195 of the idle's
+loudest on the roadster and 0.146 on the first build, and the bound is 0.3 of it, once and a half the worst. The click the case
+is for is 13 times the idle and more. The case itself plays three of the moments, the one it was filed with and each engine's
+worst, the bore and the stroke at the two others: 106 s where it was 42. It comes down to VALVES' bound with n1-pipes-smooth.
+
+What it no longer hears: one sample of 0.0035 at each write; one of 0.007 it does.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/EngineListenTests.cpp | 38 ++++++++++++++++++++--------
+ 1 file changed, 27 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/build/EngineListenTests.cpp b/tests/ui/build/EngineListenTests.cpp
+index 89dbcc4e..0b373f9f 100644
+--- a/tests/ui/build/EngineListenTests.cpp
++++ b/tests/ui/build/EngineListenTests.cpp
+@@ -67,7 +67,8 @@ namespace
+         float px;                                     // the hand's way, in the direction of the handle's own axis; 0: from the drawing's scale
+     };
+ 
+-    Heard listen(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Hand& hand)
++    // `later`: the starter is held so many samples longer (by the 80), so the hand comes at another moment of the idle's beat.
++    Heard listen(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Hand& hand, int later)
+     {
+         Heard heard;
+         std::string error, warnings;
+@@ -94,6 +95,9 @@ namespace
+         float way = hand.px;
+         const bool across = hand.handle == 0;         // the bore's wall goes to the right, the others down
+         float buffer[2][kFrame];
++        player.controls().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < later; i += 80)
++            player.process(buffer[0], buffer[1], 80);
+         for (int f = 0; f < kEnd; ++f)
+         {
+             player.controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
+@@ -141,8 +145,8 @@ namespace
+ 
+     // Fails under: a part of the engine's size set in one step while it runs (the exhaust's pipes, on 22 Dec: 0.62 for three
+     // samples over an idle of 0.03, half a second after a bore was written); a size that stops the engine or shakes its idle;
+-    // a hand the engine does not hear; a bump of 2 ms, or one sample of 0.0035, or a click in the right ear alone, at each write. Not
+-    // under one sample of 0.0015 on first.json: see the bound of a tick.
++    // a hand the engine does not hear; a bump of 2 ms, or one sample of 0.007, or a click in the right ear alone, at each write. Not
++    // under a smaller sample: see the bound of a tick.
+     BUILD_TEST(engineListenTest, "build.enginenightly.listen")
+     {
+         std::string error;
+@@ -156,13 +160,24 @@ namespace
+                                { "the stroke dragged", "engine.stroke", 0.0100, 1, 0.0f },
+                                { "the rod dragged", "engine.rodLength", 0.0300, 2, 0.0f },
+                                { "the compression dragged", "engine.compression", 1.5, 3, 9.0f } };
+-        for (const char* file : { "archetypes/twin-cam-roadster-18.json", "first.json" })
++        // Three moments of the beat: what a write leaves depends on where in it the write comes, and a machine whose last bits are
++        // others idles elsewhere in it. Of seventeen, 0 to 130 ms on, these are the first and the two worst; there, the bore and the stroke.
++        struct Turn
+         {
++            const char* file;
++            int later;
++        };
++        for (const auto& [file, later] : { Turn{ "archetypes/twin-cam-roadster-18.json", 0 }, Turn{ "archetypes/twin-cam-roadster-18.json", 1040 },
++                                           Turn{ "archetypes/twin-cam-roadster-18.json", 5040 }, Turn{ "first.json", 0 }, Turn{ "first.json", 1040 }, Turn{ "first.json", 5040 } })
++        {
++            std::printf("  the starter held %.1f ms longer\n", later / 48.0);
+             Heard alone;
+             for (const Hand& hand : hands)
+             {
+-                const Heard h = listen(rig, *player, file, hand);
+-                const std::string what = std::string(file) + ", " + hand.name;
++                if (later != 0 && hand.handle > 1)
++                    continue;
++                const Heard h = listen(rig, *player, file, hand, later);
++                const std::string what = std::string(file) + ", " + std::to_string(later) + " samples on, " + hand.name;
+                 if (hand.field[0] == '\0')
+                     alone = h;
+                 else
+@@ -173,11 +188,12 @@ namespace
+                 std::printf("  %-38s %-25s peak %.4f, tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, %4.0f to %4.0f rpm\n", file, hand.name, peak, tick, tick / tickAlone, tickAt,
+                             thump, thump / thumpAlone, thumpAt, h.least, h.most);
+                 CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; left alone " + std::to_string(idle));
+-                // A tick is a corner out of proportion to the sound it is in, which is what an ear picks out: 3.5 times the idle's own, or,
+-                // in an idle as smooth as first.json's (0.00014), a tenth of its loudest sample. THE BOUND IS TO COME DOWN: the pipes'
+-                // glide leaves one of 0.0055 on the roadster and 0.0028 on first.json, half a second after the bore, where nothing in
+-                // that idle covers it (VER-G's reading; faint, and nobody has listened). VALVES', which has none, is held to a fiftieth.
+-                CHECK_MSG(tick < std::max(3.5 * tickAlone, 0.1 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
++                // A tick is a corner out of proportion to the sound it is in, which is what an ear picks out. THE BOUND IS TO COME DOWN
++                // to VALVES' the day the pipes go smoothly (ie3-listen-bound): what their glide leaves, half a second after a bore, is
++                // 0.0061 on the roadster and 0.0056 on first.json at the worst of seventeen moments of the beat, 0.195 and 0.146 of the
++                // idle's loudest sample. So 0.3 of it: once and a half the worst. (A bound of 0.1 stood on one moment, where first.json's
++                // is 0.0028, and nine moments of twelve failed it with nothing wrong: VER-G's find.) The click it is for is 0.38 to 0.81.
++                CHECK_MSG(tick < 0.3 * idle, what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
+                 // A thump has no sharp corner; over a millisecond it has (a bump 2 ms long, as loud as the idle, reads 4.6 and 6.5 times its own).
+                 CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
+                 CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
+-- 
+2.43.0
+
