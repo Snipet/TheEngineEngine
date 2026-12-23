@@ -261,6 +261,23 @@ blanket change to the steepening. Before it is proposed:
 
 It is a window after the fourth. **Not measured:** what 0.2 does to the other builds' boost and torque.
 
+**The source looked for** (a reader, sources opened and read, 16:1x UTC; texts in scratchpad/dl4/):
+- **No published k for an OEM internal gate was found.** No source gives the seat, the diaphragm's effective area and
+  both levers for one turbo.
+- **The force balance's form is sourced:** GM, US 9,835,094 B2, eqs. 72 to 76. The drop across the valve,
+  (p_em − p_turbine-out) × A_wg, "tends to push it open", scaled by the levers r_valve / r_actuator, against
+  (p_act − p_baro) × A_act. So k = (A_seat / A_diaphragm) × (r_valve / r_act), on the drop across the valve. The
+  model's `house.p − pOut` is close to that drop.
+- **Dimensions read:**
+  - BorgWarner EFR training guide pp. 25-26: internal gate ports of 31 and 36 mm. P. 30: a soft spring's gate "will
+    blow open when exposed to turbine inlet pressures prior to when it is commanded".
+  - A Scania gate assumed at 20 mm with a 1:1 lever: Edling Huvén, KTH MSc 2010:81, pp. 21-22.
+  - Aftermarket internal actuators of 57 and 76 mm outer diameter: Turbosmart vIWG sheet.
+- **The bracket, as the reader's arithmetic, not a published figure:** at a 1:1 lever, k = (seat / diaphragm)² is about
+  0.07 to 0.40. A 2.0 L-class gate (25 mm seat, 60 mm effective diaphragm) gives about 0.17.
+- **So the model's 0.03 lies under the whole bracket,** and 0.2 sits inside it. The value to ship still wants one OEM
+  gate's measured geometry, or the build's own seat and actuator sizes as fields (a spec change, the lead's to place).
+
 ## 7. (b) The pickup diesel's tour cut, 5.54 and 5.67 (measured 16:2x to 16:4x UTC)
 
 Corpus route, pickup-diesel-67-inline-six, tour, as built. A local probe case (n2 corpus trace) prints each cut window
