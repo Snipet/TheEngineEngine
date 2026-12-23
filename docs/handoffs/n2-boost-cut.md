@@ -30,7 +30,7 @@ steps 0.05 to 0.14.
 - throttle 0.005, closing;
 - charge pipe 94.6 kPa g, blow-off valve fully open (opened at 9.64 s);
 - manifold 70 kPa a (39 kPa a with every switch off);
-- turbine collector 186 kPa a;
+- turbine collector 185 to 188 kPa above the outside (tel.exhaust.pTurbine, a smoothed mean over the air);
 - gate 0.80, rising;
 - shaft 16,300 rad/s;
 - spark about 20°, no knock;
@@ -136,9 +136,20 @@ allows without folding" is one sample wide. That is the design's limit, and the 
   - **The excess at the cut is turbo-six-mild's**, about +1.5 over its own all-off. The other three are within about
     0.3 of theirs.
   - **At the limiter the boost model adds nothing on any of the four**, and lowers it on the twin-turbo V8.
-  - turbo-six-mild is the small turbo (`size` 0.5, `level` 0.6). Its housing stands at 230 to 240 kPa at the cut, so
-    its headers carry the strongest pulses there. That is suspected as why it alone reaches the law's limit; not
-    measured against the others' housings.
+  - **Why that build (measured, 15:4x UTC):** one run per size, turbo-six-mild, boost alone, five copies, with
+    `boost.size` moved. Collector, manifold and boost are read at 9.765 s, just before the cut; the excess is the cut's
+    worst window by copy.
+
+    | boost.size | collector (above outside) | manifold | boost | the cut's worst windows |
+    |---|---|---|---|---|
+    | 0.5 (as built) | 185 to 188 kPa | 76 to 78 kPa a | 87 to 88 kPa | 2.66 1.76 2.94 3.44 3.48 |
+    | 0.75 | 109 to 110 | 57 to 58 | 71 | 1.39 1.79 1.55 1.87 1.34 |
+    | 1.0 | 55 to 57 | 40 | 35 to 37 | 1.60 1.81 1.62 1.50 1.35 |
+    | 1.5 | 18 to 20 | 31 to 32 | 10 to 11 | 1.68 1.37 1.69 1.63 1.75 |
+
+    The click is the undersized turbo's. At size 0.5 the collectors stand at 185 kPa over the air as the cut comes, so
+    the headers' pulses run into that and steepen to the limit. At 0.75 (110 kPa) it is already gone, back inside the
+    all-off spread. The threshold lies between 110 and 185 kPa of collector pressure on this build; not narrowed.
   - The 31 archetypes need X's corpus route (BOUNDPROOF="corpus <stem> tour"). Not run yet.
 
 ## 5. The mend
