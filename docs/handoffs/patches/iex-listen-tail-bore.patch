@@ -1,72 +1,61 @@
-From 3119d4fb4a543377c8f168251fd6e4353bf23c8f Mon Sep 17 00:00:00 2001
+From 2affb27717838cbd86dc61d9adee2798dc03c803 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 09:12:47 +0000
+Date: Wed, 23 Dec 2026 12:27:45 +0000
 Subject: [PATCH] tests/ui/build: the tail's bore listened to with the other
  pipes, for the open end's mend
 
 The tail's bore, typed, ticked: the open end's impedance stepped with it once in 16 samples, and the sound out of it is its
-flow's change from one sample to the next. The mend reads the last flow again at the new impedance (network.fm, solveOpen;
-g-solve-open). The row was named in this file's head as known to tick; it is held now, and lands in the same push as the mend.
+flow's change from one sample to the next. The mend reads the last flow again at the new impedance (g-solve-open). The row was
+named in this file's head as known to tick; it is held now, typed at every moment, and lands in the same push as the mend. The
+head says what is left of it: under the bounds, not silent.
 
-With the mend: at twelve moments of the engine's cycle, 45 to 60 mm and 60 to 45, dragged and typed, on the three engines, 144
-listenings, none fails; the most is 0.55 of the tick's limit. The whole case with the row in it, 66 listenings, at three moments:
-none fails. Without the mend two fail, the bore typed on first.json and on the V8, at 2.4 to 4.3 times the limit over four moments;
-on the roadster it is under the limit either way.
+With the mend 90 listenings, none over; the row's own first write reaches 0.56 of its bound. Without it six are red, the bore
+typed at each of the three moments on first.json and on the V8, up to 4.5 times the tick's bound; on the roadster it is under
+the bound either way.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/ExhaustListenTests.cpp | 16 ++++++++--------
- 1 file changed, 8 insertions(+), 8 deletions(-)
+ tests/ui/build/ExhaustListenTests.cpp | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
-index 4991ef1..b6b823b 100644
+index 2122870..4a4abcc 100644
 --- a/tests/ui/build/ExhaustListenTests.cpp
 +++ b/tests/ui/build/ExhaustListenTests.cpp
 @@ -2,7 +2,7 @@
- // running engine, listened to sample by sample (package IE-X; the listening rule of 22 Dec); and that the two stages, and the
- // exhaust's pilot, write nothing themselves.
+ // running engine (package IE-X; the listening rule of 22 Dec); and that the two stages, and the exhaust's pilot, write nothing
+ // themselves.
  //
 -//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's and the muffler's sizes and the
 +//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's, the muffler's and the tail's sizes and the
  //                                    intake runners', each moved for a second as a row's slider moves it, then written at once
- //                                    as a typed number is, the engine idling: the engine has every pipe of them, and nothing is
- //                                    in the output that the same engine left alone, at the old size and at the new, has not
-@@ -16,12 +16,10 @@
- //
- // KNOWN TO TICK AND NOT HELD HERE, to be added with their mend (measured 22 Dec, the sharpest corner over the idle's own, dragged
- // and typed; docs/handoffs/iex.md has the table):
--//   exhaust.tailLen, 0.40 to 0.70 m: 74 and 76 times on the roadster, 332 and 725 on first.json, 935 and 55 on the V8;
--//   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. Both: sim/exhaust/duct.fm's wall filters, switched
--//   on in one sample where the pipe's loss passes half a dB (Duct::wall, wallOn);
--//   exhaust.tailD, 45 to 60 mm: typed 3.7, 23 and 28 times; dragged under the limit on the first two and 4.5 times on the V8. The
--//   tail's impedance steps once in 16 samples as its bore glides, and the sound that leaves it is its flow's change from sample to
--//   sample (network.fm, solveOpen).
-+//   exhaust.tailLen, 0.40 to 0.70 m: 74 and 76 times on the roadster, 332 and 725 on first.json, 935 and 55 on the V8.
-+//   sim/exhaust/duct.fm's wall filters, switched on in one sample where the pipe's loss passes half a dB (Duct::wall, wallOn);
-+//   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. The order of that pipe's filtering, turned in one
+ //                                    as a typed number is, the engine idling. The listener is Listen.h, every stage's
+ //   ui.build.exhauststill            the hand dragged over the whole of each stage changes no field. A stage that gets handles
+@@ -13,9 +13,12 @@
+ //   exhaust.tailLen, 0.40 to 0.70 m: 74 and 76 times on the roadster, 332 and 725 on first.json, 935 and 55 on the V8. A pipe's
+ //   wall filters come on in one sample where its loss passes half a dB (sim/exhaust/duct.fm, Duct::wall, wallOn);
+ //   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. The order of that pipe's filtering turns in one
+-//   sample as its packing deepens (filtFirst: slots.fm, filterFirst);
+-//   exhaust.tailD, 45 to 60 mm: typed 3.7, 23 and 28 times; dragged 4.5 times on the V8. The tail's impedance steps once in 16
+-//   samples as its bore glides, and the sound that leaves it is its flow's change from sample to sample (network.fm, solveOpen).
 +//   sample as its packing deepens (filtFirst: slots.fm, filterFirst).
- // The wall filters' switch also turns by itself as the gas warms: two engine parts click once on a cold start, the three-cylinder
- // 1.0 turbo and the kei 660 triple turbo (parts/engines). Not held here either.
++// THE TAIL'S BORE is held here by the bounds below, and is not silent: on the fourth window's stack (N1's 2 s pipes and
++// g-solve-open), typed 45 to 60 mm, over the engine left alone at the old bore, 75 starts in steps of 80: first.json median 2.91,
++// worst 3.11, 22 of 75 starts at 3 or over; the twin-turbo V8 median 4.61, worst 5.81, every start over 3; the roadster 1.39, none;
++// dragged, every engine under 1.9 (G). What is left is not the open end and not the wall's switch; the junction with the pipe
++// before the tail, untested.
+ // The wall filters' switch also turns by itself as the gas warms: the three-cylinder 1.0 turbo and the kei 660 triple turbo click
+ // once on a cold start. Not held here either.
  // The engines are ones whose idle is smooth enough to show a tick. A rough one is not: v12-65's own sharpest corner is 0.09, and
-@@ -123,6 +121,7 @@ namespace
-                           { "the main pipe's bore out", "exhaust.mainD", 2, 0.050, 0.065 },
+@@ -53,6 +56,7 @@ namespace
+                           { "the main pipe's bore out", "exhaust.mainD", 2, 0.050, 0.065, true },
                            { "the main pipe's length in", "exhaust.mainLen", 2, 1.6, 1.1 },
-                           { "the muffler's length out", "exhaust.mufLen", 2, 0.40, 0.80 },
-+                          { "the tail's bore out", "exhaust.tailD", 2, 0.045, 0.060 },
-                           { "the runners' bore out", "intake.runnerBore", 1, 0.040, 0.050 },
+                           { "the muffler's length out", "exhaust.mufLen", 2, 0.40, 0.80, true },
++                          { "the tail's bore out", "exhaust.tailD", 2, 0.045, 0.060, true },
+                           { "the runners' bore out", "intake.runnerBore", 1, 0.040, 0.050, true },
                            { "the runners' length in", "intake.runnerLength", 1, 0.45, 0.30 } };
  
-@@ -199,7 +198,8 @@ namespace
-     }
- 
-     // Fails under: a hand the engine does not hear, or hears of one pipe only; a bump of 2 ms or a single sample added at each write;
--    // the exhaust's own glide of its sizes taken away.
-+    // the exhaust's own glide of its sizes taken away; the open end's last flow not read again as its bore glides (network.fm,
-+    // solveOpen), two: the tail's bore typed, on first.json and on the V8.
-     BUILD_TEST(exhaustListenTest, "build.exhaustnightly.listen")
-     {
-         std::string error;
 -- 
 2.43.0
 
