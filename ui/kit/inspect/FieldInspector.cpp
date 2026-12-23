@@ -617,6 +617,81 @@ namespace tee::ui
         return false;
     }
 
+    int FieldInspector::fieldAt(funkgui::Point p) const
+    {
+        const int i = rowAt(p);
+        return i >= 0 ? rows_[static_cast<std::size_t>(i)].field : -1;
+    }
+
+    void FieldInspector::pointerAt(funkgui::Point p)
+    {
+        if (p.x != pointer_.x || p.y != pointer_.y)
+            wheelWaits_ = false;
+        pointer_ = p;
+    }
+
+    FieldInspector::Stand FieldInspector::stand() const
+    {
+        Stand s;
+        s.filter = filter_;
+        s.changedOnly = changedOnly_;
+        s.folded = folded_;
+        s.focus = focusedField();
+        s.action = focusedAction();
+        s.pointer = pointer_;
+        s.under = fieldAt(pointer_);
+        s.waits = wheelWaits_;
+        s.swipeRest = swipeRest_;
+        s.searching = filtering_;
+        s.typed = editing_;
+        s.edit = edit_;
+        s.refusal = refusedField_ == editing_ ? refusal_ : std::string();
+        const Rect c = contentRect();
+        for (const Row& r : rows_)
+            if (const Rect at = onScreen(r.rect); r.field >= 0 && at.bottom() > c.y && at.y < c.bottom())
+                s.seen.emplace_back(r.field, at.y);
+        const float from = c.contains(pointer_) ? pointer_.y : c.y;
+        std::stable_sort(s.seen.begin(), s.seen.end(),
+                         [&](const auto& a, const auto& b) { return std::fabs(a.second - from) < std::fabs(b.second - from); });
+        // (the row under the pointer first of all: its top may be farther than the next row's)
+        std::stable_partition(s.seen.begin(), s.seen.end(), [&](const auto& a) { return a.first == s.under; });
+        return s;
+    }
+
+    void FieldInspector::standAs(const Stand& was)
+    {
+        filter_ = was.filter;
+        changedOnly_ = was.changedOnly;
+        folded_ = was.folded;
+        rebuild();
+        const auto rowOf = [&](int field) {
+            const auto it = std::find_if(rows_.begin(), rows_.end(), [&](const Row& r) { return field >= 0 && r.field == field; });
+            return it == rows_.end() ? -1 : static_cast<int>(it - rows_.begin());
+        };
+        focus_ = rowOf(was.focus);
+        if (!was.action.empty())
+            focusAction(was.action);
+        if (was.typed >= 0 && rowOf(was.typed) >= 0)
+        {
+            editing_ = was.typed;
+            edit_ = was.edit;
+            refusal_ = was.refusal;
+            refusedField_ = refusal_.empty() ? -1 : editing_;
+            layout();                        // (a refused row holds its sentence)
+        }
+        filtering_ = was.searching;
+        for (const auto& [field, top] : was.seen)
+            if (const int i = rowOf(field); i >= 0)
+            {
+                scrollTo(contentRect().y + rows_[static_cast<std::size_t>(i)].rect.y - top);
+                shownScroll_ = scroll_;
+                break;
+            }
+        pointer_ = was.pointer;
+        wheelWaits_ = was.waits || fieldAt(pointer_) != was.under;
+        swipeRest_ = was.swipeRest;
+    }
+
     int FieldInspector::focusedField() const noexcept
     {
         return focus_ >= 0 && focus_ < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(focus_)].field : -1;
@@ -953,7 +1028,11 @@ namespace tee::ui
     void FieldInspector::step(float dt)
     {
         if (doc_.revision() != docSeen_ && changedOnly_ && editing_ < 0 && !scrubbing_ && wheelField_ < 0)
+        {
+            const int under = fieldAt(pointer_);
             rebuild();                       // CHANGED holds what is changed now
+            wheelWaits_ = wheelWaits_ || fieldAt(pointer_) != under;
+        }
         docSeen_ = doc_.revision();
         if (refusedField_ != refusalLaidField_ || refusal_ != refusalLaid_)
             layout();                        // a refused row grows to hold its sentence, and shrinks after
@@ -966,6 +1045,7 @@ namespace tee::ui
     // ---- input -------------------------------------------------------------------------------------------------------
     void FieldInspector::pointerMove(const funkgui::PointerEvent& e)
     {
+        pointerAt({ e.x, e.y });
         hoverRow_ = rowAt({ e.x, e.y });
         hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
         hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
@@ -1020,6 +1100,8 @@ namespace tee::ui
         closePress();                        // one whose release never came
         closeWheel();                        // a drag begun now is a step of its own
         const funkgui::Point p{ e.x, e.y };
+        pointerAt(p);
+        wheelWaits_ = false;                 // (a press is the hand's own word for where it is)
         pressRow_ = -1;
         scrubbing_ = false;
         if (e.popup)
@@ -1217,10 +1299,11 @@ namespace tee::ui
         if (e.dy == 0.0f)
             return false;
         const funkgui::Point p{ e.x, e.y };
+        pointerAt(p);
         const int i = rowAt(p);
         // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
         const bool swipe = e.smooth && swipeRest_ < 0.5f;
-        if (i >= 0 && editing_ < 0 && !swipe)
+        if (i >= 0 && editing_ < 0 && !swipe && !wheelWaits_)
         {
             const Row& r = rows_[static_cast<std::size_t>(i)];
             const bool on = r.kind == Row::Kind::field

@@ -78,6 +78,13 @@ namespace tee::ui
         return rows_->focusAction(id);
     }
 
+    void RowsPage::standAs(const FieldInspector::Stand& was, bool focused)
+    {
+        if (focused)
+            setFocus(0);
+        rows_->standAs(was);
+    }
+
     bool RowsPage::focusSearch()
     {
         setFocus(0);

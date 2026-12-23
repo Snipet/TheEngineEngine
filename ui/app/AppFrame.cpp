@@ -1130,6 +1130,10 @@ namespace tee::ui
     {
         const std::string title = inspectorTitle(page_);
         const int was = page_;
+        // The list as it stands under the hand (its search, its folds, its place, its focus): the new one stands so again.
+        RowsPage* old = inspectorRows();
+        const std::optional<FieldInspector::Stand> stood = old != nullptr ? std::optional(old->rows().stand()) : std::nullopt;
+        const bool focused = old != nullptr && old->focus() >= 0, keys = old != nullptr && panes_->hasKeys(old);
         makeInspector();
         int to = -1;
         for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
@@ -1139,6 +1143,12 @@ namespace tee::ui
             to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
         page_ = to;
         arrange();
+        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
+        {
+            rows->standAs(*stood, focused);
+            if (keys)
+                panes_->giveKeys(rows);
+        }
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
