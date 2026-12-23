@@ -62,6 +62,10 @@ namespace tee::ui
         // many elements once, a table, at its first. No field: a note that there is nothing to set.
         Outline ofFields(const FieldDoc& doc, const std::vector<int>& fields, std::string_view title = {});
 
+        // A page as a .gui text, which reads back as the same entries: a table's page (pageGui's text), and what the tests
+        // read (docs/handoffs/insp1.md, step 8 takes the tests off it).
+        std::string text(const FieldDoc& doc, const Outline& page);
+
         // The page of these entries, one of no words left out: a field once (one a table has shown is not shown again after it), a heading with
         // nothing under it left out, the absent fields last, each once and none the page shows.
         Outline page(Outline entries);

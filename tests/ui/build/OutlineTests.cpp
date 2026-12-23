@@ -157,6 +157,38 @@ namespace
                 f.show(w);
                 rig.host->tick(1);
                 pages += same(rig, file.filename().string(), &notes, &absent);
+                // (the frame writes a generated page's text from its outline, when a test asks: so the notes and the absent
+                // lines against what the workspace says, at the first page of a section with numbers)
+                for (const std::string& section : sections)
+                {
+                    Outline want, have;
+                    for (const std::string& n : ws.sectionNotes(section))
+                        for (const std::string& line : outline::lines(n))
+                            want.push_back(outline::note(line));
+                    for (const std::string& o : ws.sectionOmits(section))
+                    {
+                        const std::string why = ws.omitReason(section, o);
+                        want.push_back(outline::absent(*rig.doc, o, why.empty() ? std::string("Not read by this build.") : why));
+                    }
+                    const std::string title = tee::ui::upper(section);
+                    int first = 0;
+                    while (first < f.inspectorPageCount() && f.inspectorTitle(first) != title && f.inspectorTitle(first) != title + " 1")
+                        ++first;
+                    const Outline page = f.inspectorOutline(first);
+                    for (std::size_t i = 0; i < page.size(); ++i)
+                        if (page[i].kind == OutlineEntry::Kind::note || page[i].kind == OutlineEntry::Kind::absent)
+                        {
+                            have.push_back(page[i]);
+                            CHECK_MSG(page[i].kind == OutlineEntry::Kind::absent || i < want.size(), title + ": a note under the fields");
+                        }
+                    const auto kindThenPath = [](const OutlineEntry& a, const OutlineEntry& b) {
+                        return a.kind != b.kind ? a.kind < b.kind : a.field < b.field;
+                    };
+                    std::stable_sort(want.begin(), want.end(), kindThenPath);   // (the frame's are in the Spec's order)
+                    std::stable_sort(have.begin(), have.end(), kindThenPath);
+                    const std::string why = parts(have, want);
+                    CHECK_MSG(why.empty(), file.filename().string() + ", " + title + ": " + why);
+                }
             }
         }
         // a selection's pages, whose fields are the Spec's: every path, in a workspace with no page of its own

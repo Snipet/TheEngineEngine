@@ -3,6 +3,8 @@
 // drawn again, the window's key releases and the loss of the keyboard. Written and green while the panel was still made.
 #include "ViewKit.h"
 
+#include "kit/bind/Binding.h"
+#include "kit/inspect/Outline.h"
 #include "kit/inspect/RowsPage.h"
 #include "kit/widgets/Basic.h"
 #include "kit/widgets/Tables.h"
@@ -244,16 +246,73 @@ namespace
         return 0;
     }
 
+    // A table's burst from the controller (MapEdit::edit) as the window loses the keyboard: closed at once, one step to
+    // undo, and with the pointer holding the stage too, where closeBursts() leaves all as it is. A table's page left with
+    // a burst open closed it as it was left: nothing is held on a page not shown.
+    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with nothing let
+    // go (showInspectorPage() without closeInspectorBursts() and letGo(), and Panes::set() without its closeGestures()).
+    VIEW_TEST(testTableKeysLost, "frame.rows.tablekeys")
+    {
+        enum class How { lost, lostHeld, left };
+        for (const How how : { How::lost, How::lostHeld, How::left })
+        {
+            const std::string at = how == How::lost ? "lost" : how == How::lostHeld ? "lost, the pointer down" : "left";
+            RowsRig rig;
+            AppFrame& f = *rig.frame;
+            f.showInspectorPage(rig.tablePage());
+            rig.host->tick(5);
+            CHECK(f.inspectorRows() == nullptr && f.inspector() != nullptr);
+            tee::ui::MapEdit* cells = nullptr;
+            for (const std::unique_ptr<tee::ui::Item>& item : f.inspector()->items())
+                if (cells == nullptr)
+                    cells = dynamic_cast<tee::ui::MapEdit*>(item.get());
+            CHECK(cells != nullptr);
+            if (cells == nullptr)
+                return 0;
+            const funkgui::Rect cell = cells->cellRect(1, 1);
+            rig.host->press(cell.centreX(), cell.centreY());
+            rig.host->release();
+            CHECK(!rig.demo.doc.gestureOpen());
+            const int steps = rig.demo.doc.steps();
+            if (how == How::lostHeld)
+                rig.host->press(f.stageRect().centreX(), f.stageRect().bottom() - 2.0f);
+            CHECK_MSG(!rig.demo.doc.gestureOpen(), at + ": the press is a gesture of its own");
+            CHECK_MSG(cells->edit(tee::ui::EditCommand::valueUp, false) || cells->edit(tee::ui::EditCommand::valueDown, false), at + ": no nudge");
+            CHECK_MSG(rig.demo.doc.gestureOpen(), at + ": no burst");
+            if (how == How::left)
+                f.showInspectorPage(rig.page("BOOST"));
+            else
+                f.keysLost();
+            CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == steps + 1, at + ": the table's burst is still open");
+            if (how == How::lostHeld)
+                rig.host->release();
+        }
+        return 0;
+    }
+
     // A table's page, a panel among pages of rows, follows the window: laid out again when it is resized, shown or not, and
     // inside the inspector's room. One made before the window's host (the workspace the application starts on) has the host
-    // once there is one: a drag on it is a gesture, as on one made after.
-    // Fails under: placeInspector() or attached() going past a page's panel.
+    // once there is one, and one made after has it as it is made: a drag on either is a gesture.
+    // Fails under: placeInspector() or attached() going past a page's panel; makePanel() without its attach().
     VIEW_TEST(testTablePlaced, "frame.rows.table")
     {
         RowsRig rig;
         AppFrame& f = *rig.frame;
         const int table = rig.tablePage();
         CHECK(table >= 0);
+        const auto dragged = [](AppFrame& frame, funkgui::HeadlessHost& at, const auto& doc) {
+            for (const std::unique_ptr<tee::ui::Item>& item : frame.inspector()->items())
+                if (auto* cells = dynamic_cast<tee::ui::MapEdit*>(item.get()))
+                {
+                    const funkgui::Rect cell = cells->cellRect(1, 1);
+                    at.press(cell.centreX(), cell.centreY());
+                    at.moveTo(cell.centreX(), cell.centreY() - 12.0f, 3);
+                    const bool open = doc.gestureOpen();
+                    at.release();
+                    return open && !doc.gestureOpen() && doc.steps() == 1;
+                }
+            return false;
+        };
         for (const bool shown : { true, false })
             for (const auto& [w, h] : { std::pair{ 1600, 1000 }, std::pair{ 1100, 700 } })
             {
@@ -292,19 +351,115 @@ namespace
         }
         CHECK(early.inspectorRows() == nullptr && early.inspector() != nullptr);
         host.tick(5);
-        tee::ui::MapEdit* cells = nullptr;
-        for (const std::unique_ptr<tee::ui::Item>& item : early.inspector()->items())
-            if (cells == nullptr)
-                cells = dynamic_cast<tee::ui::MapEdit*>(item.get());
-        CHECK(cells != nullptr && early.inspectorMade() == made);
-        if (cells == nullptr)
-            return 0;
-        const funkgui::Rect cell = cells->cellRect(1, 1);
-        host.press(cell.centreX(), cell.centreY());
-        host.moveTo(cell.centreX(), cell.centreY() - 12.0f, 3);
-        CHECK_MSG(demo.doc.gestureOpen(), "a table's page made before the host takes no drag");
-        host.release();
-        CHECK(!demo.doc.gestureOpen() && demo.doc.steps() == 1);
+        CHECK(early.inspectorMade() == made);
+        CHECK_MSG(dragged(early, host, demo.doc), "a table's page made before the host takes no drag");
+        // made after the host
+        f.showInspectorPage(table);
+        rig.host->tick(5);
+        CHECK_MSG(dragged(f, *rig.host, rig.demo.doc), "a table's page made after the host takes no drag");
+        return 0;
+    }
+
+    // An own page of rows on AIR's place that counts the times its text is asked for.
+    int textsAsked = 0;
+    std::uint64_t countingKey = 0;
+    class CountingWorkspace final : public tee::ui::Workspace
+    {
+    public:
+        explicit CountingWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c) {}
+        const char* id() const override { return "air"; }
+        const char* title() const override { return "AIR"; }
+        std::vector<std::string> sections() const override { return { "boost" }; }
+        tee::ui::Outline inspectorOutline() const override
+        {
+            namespace outline = tee::ui::outline;
+            tee::ui::Outline page{ outline::heading("COUNTED"), outline::field(ctx_.doc.find("boost.level")),
+                                   outline::action("press", "PRESS", false, "Does nothing.") };
+            return outline::page(std::move(page));
+        }
+        std::string inspectorPage() const override
+        {
+            ++textsAsked;
+            return tee::ui::pageGui(ctx_.doc, { ctx_.doc.find("boost.level") });
+        }
+        bool inspectorAction(const std::string&) override { return true; }
+        std::uint64_t inspectorKey() const override { return countingKey; }
+
+    protected:
+        void layout(const funkgui::Rect&) override {}
+    };
+
+    // A page of rows is never made from text: a workspace's own is not asked for its text while its page is made, shown,
+    // made again (its key, an action, the units), searched, wheeled, turned and covered; and over every workspace of the
+    // rail only a page with no rows has a FieldPage. A test that asks for one gets it, and only that page.
+    // Fails under: makeInspector() asking inspectorPage() of a workspace that gives an outline, or making a panel under rows;
+    // the constructor asking for the text; showInspectorPage(), openChat() or frameKey() going by inspector() under rows.
+    VIEW_TEST(testRowsNoText, "frame.rows.notext")
+    {
+        tee::ui::DemoRig demo{ 4.6, true };
+        tee::ui::FrameServices services;
+        services.app = demo.app;
+        std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
+        for (tee::ui::WorkspaceSlot& sl : slots)
+            if (sl.id == "air")
+                sl.make = [](tee::ui::WorkspaceContext& c) -> std::unique_ptr<tee::ui::Workspace> {
+                    return std::make_unique<CountingWorkspace>(c);
+                };
+        textsAsked = 0;
+        AppFrame f(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1280, 800);
+        f.mountChat(std::make_unique<tee::ui::Button>(f.nextId(), "Chat"));
+        tee::test::GestureWatch watch(f, demo.doc, TEE_GESTURE_FAIL);
+        funkgui::HeadlessHost host(watch, 0, 1.0f);
+        f.show(f.find("air"));
+        host.settle();
+        CHECK(f.inspectorPageCount() == 1 && f.inspectorRows() != nullptr && f.inspectorOutline(0).size() == 3);
+        const int made = f.inspectorMade();
+        ++countingKey;
+        host.tick(2);
+        demo.units.choose(tee::ui::Quantity::pressure, 1);
+        host.tick(2);
+        CHECK(f.inspectorAction("press"));
+        host.tick(2);
+        CHECK_MSG(f.inspectorMade() >= made + 3, std::to_string(f.inspectorMade() - made) + " remakes");
+        const funkgui::Rect v = f.inspectorValueRect("boost.level");
+        host.move(v.centreX(), v.centreY());
+        host.wheel(v.centreX(), v.centreY(), 1.0f);
+        host.tick(60);
+        f.inspectorRows()->rows().setFilter("level");
+        host.tick(5);
+        f.openChat(true);
+        host.tick(2);
+        f.openChat(false);
+        f.setKeyReleases(true);
+        f.keysLost();
+        TEE_DRAW(host);
+        (void)f.fieldsShown();
+        (void)f.fieldsNotRead();
+        CHECK_MSG(textsAsked == 0, "asked for its text " + std::to_string(textsAsked) + " times");
+        int rows = 0, texts = 0;
+        for (int w = 0; w < f.workspaceCount(); ++w)
+        {
+            f.show(w);
+            host.tick(2);
+            std::vector<bool> fromText;
+            for (int p = 0; p < f.inspectorPageCount(); ++p)
+            {
+                f.showInspectorPage(p);
+                host.tick(1);
+                const bool shownAsRows = f.inspectorRows() != nullptr;
+                (void)f.needsDraw();
+                CHECK_MSG(f.inspectorFromText(p) != shownAsRows, f.slot(w).id + " / " + f.inspectorTitle(p));
+                (shownAsRows ? rows : texts) += 1;
+                fromText.push_back(!shownAsRows);
+            }
+            for (int p = 0; p < f.inspectorPageCount(); ++p)   // (and once each has been turned from)
+                CHECK_MSG(f.inspectorFromText(p) == fromText[static_cast<std::size_t>(p)], f.slot(w).id + " / " + f.inspectorTitle(p) + ", turned from");
+        }
+        CHECK(rows > 5 && texts > 0 && textsAsked == 0);
+        f.show(f.find("air"));
+        host.tick(1);
+        CHECK(f.inspector() != nullptr && f.inspectorFromText(0) && textsAsked == 1 && f.inspectorRows() != nullptr);
+        std::printf("  %d pages of rows made from no text; %d pages with no rows, each a panel from text\n", rows, texts);
         return 0;
     }
 }

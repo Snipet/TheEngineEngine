@@ -39,27 +39,6 @@ namespace tee::ui
 
         std::string firstLine(const std::string& s) { return s.substr(0, s.find('\n')); }
 
-        // A generated page with a workspace's notes on its section (Workspace::sectionNotes) at its top, amber, each in
-        // lines of at most 46 characters (a label's most is 48) broken at spaces.
-        std::string withNotes(std::string gui, const std::vector<std::string>& notes)
-        {
-            const std::size_t open = gui.find('{');
-            if (notes.empty() || open == std::string::npos)
-                return gui;
-            std::string labels;
-            for (const std::string& note : notes)
-                for (std::size_t at = 0; at < note.size();)
-                {
-                    std::size_t end = std::min(note.size(), at + 46);
-                    if (end < note.size())
-                        if (const std::size_t sp = note.rfind(' ', end); sp != std::string::npos && sp > at)
-                            end = sp;
-                    labels += " label \"" + note.substr(at, end - at) + "\" size=small color=yellow ;";
-                    at = end + (end < note.size() && note[end] == ' ' ? 1 : 0);
-                }
-            return gui.insert(open + 1, labels);
-        }
-
         // A quantity's unit as a stepped parameter: its units' index (the units page's steppers).
         class UnitPort final : public funkgui::ParamPort
         {
@@ -595,19 +574,12 @@ namespace tee::ui
                 ws->resize(width(), height());
                 workspaces_.push_back(std::move(ws));
             }
-        // The sections no workspace names (in its sections or by `auto` in its page) go to ENGINE's inspector.
+        // The sections no workspace names go to ENGINE's inspector.
         std::set<std::string> claimed;
         for (const auto& ws : workspaces_)
         {
-            for (const std::string& s : ws->sections())
-                claimed.insert(s);
-            const std::string gui = ws->inspectorPage();
-            for (std::size_t at = gui.find("auto"); at != std::string::npos; at = gui.find("auto", at + 4))
-            {
-                const std::size_t q0 = gui.find('"', at), q1 = q0 == std::string::npos ? q0 : gui.find('"', q0 + 1);
-                if (q1 != std::string::npos)
-                    claimed.insert(gui.substr(q0 + 1, q1 - q0 - 1));
-            }
+            const std::vector<std::string> names = ws->sections();
+            claimed.insert(names.begin(), names.end());
         }
         for (const std::string& sec : tee::ui::sectionsOf(doc_))
             if (!claimed.count(sec) && !sectionFields(doc_, sec).empty())
@@ -722,7 +694,8 @@ namespace tee::ui
             ws->attach(*host());
         for (Page& p : pages_)
         {
-            p.panel->attach(*host());
+            if (p.panel)
+                p.panel->attach(*host());
             if (p.rows)   // Rows made before the host (the launch workspace's) need it too (J2's finding)
                 p.rows->attach(*host());
         }
@@ -809,6 +782,35 @@ namespace tee::ui
     int AppFrame::homeWorkspace() const { return find("engine") >= 0 ? find("engine") : 0; }
 
     // ---- the inspector ----------------------------------------------------------------------------------------------
+    std::string AppFrame::textOf(const Page& page) const
+    {
+        if (!page.gui.empty())
+            return page.gui;
+        return page.own ? current().inspectorPage() : outline::text(doc_, page.outline);
+    }
+
+    void AppFrame::makePanel(const Page& page) const
+    {
+        const funkgui::Rect room = inspectorRect();
+        GuiPanel::Options o;
+        o.width = width();
+        o.height = height();
+        o.minWidth = kMinW;
+        o.minHeight = kMinH;
+        o.name = "app";
+        o.dimAtDefault = false;   // a value is what a person reads, at its default or not
+        o.tabWraps = false;       // Tab goes on from the page's last control to the frame's
+        o.keyReleases = keyReleases();   // FG4: the window's host sends key releases
+        o.insetLeft = static_cast<int>(room.x) + 4;
+        o.insetTop = static_cast<int>(room.y) + 2;
+        o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
+        o.insetBottom = std::max(0, height() - static_cast<int>(room.bottom()));
+        page.panel = std::make_unique<FieldPage>(doc_, units_, telemetry_, Sources{ { std::string(current().id()) + ".gui", textOf(page) } },
+                                                 std::move(o));
+        if (host() != nullptr)
+            page.panel->attach(*host());
+    }
+
     void AppFrame::makeInspector()
     {
         closeInspectorBursts();
@@ -840,34 +842,33 @@ namespace tee::ui
         // A section's numbers, switches and menus on a page (or several), and each of its tables (a map, a curve) on a page
         // of its own: the inspector is narrow, and a table wants all of it. What the workspace says the build does not
         // read now (sectionOmits) has no row; the section's first page says so, an `absent` line each (J2's element).
+        const auto add = [this](std::string title, Outline outline) {
+            Page page;
+            page.title = std::move(title);
+            page.outline = std::move(outline);
+            pages_.push_back(std::move(page));
+        };
         const auto generated = [&](const std::vector<std::string>& secs) {
             for (const std::string& sec : secs)
             {
                 std::vector<int> scalars, tables;
                 const std::vector<std::string> omits = ws.sectionOmits(sec);
-                std::string absent;
                 Outline away;
                 for (const int f : sectionFields(doc_, sec))
                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
                         (doc_.info(f).table() ? tables : scalars).push_back(f);
                     else
                     {
-                        // Its own reason (Workspace::omitReason), else the frame's words; a double quote would end the
-                        // page's string, so it is read as a single one.
+                        // Its own reason (Workspace::omitReason), else the frame's words.
                         std::string why = ws.omitReason(sec, doc_.info(f).path);
                         if (why.empty())
                             why = "Not read by this build.";
                         away.push_back(outline::absent(doc_, doc_.info(f).path, why));
-                        std::replace(why.begin(), why.end(), '"', '\'');
-                        absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
                     }
                 const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
                 const std::vector<std::string> notes = ws.sectionNotes(sec);
                 for (std::size_t k = 0; k < split.size(); ++k)
                 {
-                    std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
-                    if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
-                        gui.insert(open + 1, absent);
                     Outline entries;
                     if (k == 0)
                     {
@@ -878,22 +879,26 @@ namespace tee::ui
                     }
                     const Outline fields = outline::ofFields(doc_, split[k]);
                     entries.insert(entries.end(), fields.begin(), fields.end());
-                    pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
-                                       std::move(gui), outline::page(std::move(entries)), nullptr, nullptr });
+                    add(upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
+                        outline::page(std::move(entries)));
                 }
                 for (const int f : tables)
                 {
                     const FieldInfo& info = doc_.info(f);
-                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}),
-                                       outline::page(outline::ofFields(doc_, { f })), nullptr, nullptr });
+                    add(upper(info.label.empty() ? info.path : info.label), outline::page(outline::ofFields(doc_, { f })));
                 }
             }
         };
         if (!unitsPage_)
         {
-            if (const std::string gui = ws.inspectorPage(); !gui.empty())
+            // A workspace's own page: its outline; one that gives text alone, the text, read back below.
+            Outline own = ws.inspectorOutline();
+            std::string text = own.empty() ? ws.inspectorPage() : std::string();
+            if (!own.empty() || !text.empty())
             {
-                pages_.push_back({ inspectorHead_, gui, ws.inspectorOutline(), nullptr, nullptr });
+                add(inspectorHead_, std::move(own));
+                pages_.back().own = true;
+                pages_.back().gui = std::move(text);
                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
                 if (sel.empty() && shown_ == homeWorkspace())
@@ -906,9 +911,8 @@ namespace tee::ui
                 {
                     const auto split = splitPages(doc_, fields, 60);
                     for (std::size_t k = 0; k < split.size(); ++k)
-                        pages_.push_back({ split.size() > 1 ? std::to_string(k + 1) : inspectorHead_,
-                                           pageGui(doc_, split[k], {}), outline::page(outline::ofFields(doc_, split[k])),
-                                           nullptr, nullptr });
+                        add(split.size() > 1 ? std::to_string(k + 1) : inspectorHead_,
+                            outline::page(outline::ofFields(doc_, split[k])));
                 }
                 else
                 {
@@ -927,33 +931,20 @@ namespace tee::ui
             inspectorHead_ = "SETTINGS";
         }
         const funkgui::Rect room = inspectorRect();
-        const auto makePanel = [&](Page& page) {
-            GuiPanel::Options o;
-            o.width = width();
-            o.height = height();
-            o.minWidth = kMinW;
-            o.minHeight = kMinH;
-            o.name = "app";
-            o.dimAtDefault = false;   // a value is what a person reads, at its default or not
-            o.tabWraps = false;       // Tab goes on from the page's last control to the frame's
-            o.keyReleases = keyReleases();   // FG4: the window's host sends key releases
-            o.insetLeft = static_cast<int>(room.x) + 4;
-            o.insetTop = static_cast<int>(room.y) + 2;
-            o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
-            o.insetBottom = std::max(0, height() - static_cast<int>(room.bottom()));
-            page.panel = std::make_unique<FieldPage>(doc_, units_, telemetry_, Sources{ { std::string(ws.id()) + ".gui", page.gui } },
-                                                     std::move(o));
-            if (host() != nullptr)
-                page.panel->attach(*host());
-            if (page.outline.empty())        // a workspace's own page, given as text alone: read back
-                page.outline = outlineOf(*page.panel, doc_);
-        };
-        for (Page& page : pages_)
-            makePanel(page);
         // Rows (J2's RowsPage) over every page that is not a table alone; a table inside a workspace's own page gets a
-        // page of its own (the generated pages already give each table one), and the filter reaches every page.
+        // page of its own (the generated pages already give each table one), and the filter reaches every page. A page with
+        // no rows (a table, or a note that there is nothing to set) is a FieldPage, made from .gui text.
         for (Page& page : pages_)
+        {
+            if (page.outline.empty())        // (a text alone: read back)
+            {
+                makePanel(page);
+                page.outline = outlineOf(*page.panel, doc_);
+            }
             page.rows = RowsPage::over(page.outline, doc_, units_, width(), height());
+            if (!page.rows && !page.panel)
+                makePanel(page);
+        }
         const auto heldAlone = [this](int field) {
             for (const Page& p : pages_)
                 if (!p.rows)
@@ -973,7 +964,7 @@ namespace tee::ui
                         missing.push_back(t);
         for (const RowsPage::Table& t : missing)
         {
-            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), outline::page(outline::ofFields(doc_, t.fields)), nullptr, nullptr });
+            add(upper(t.title), outline::page(outline::ofFields(doc_, t.fields)));
             makePanel(pages_.back());
         }
         std::vector<int> searchable;
@@ -1239,7 +1230,12 @@ namespace tee::ui
 
     FieldPage* AppFrame::inspector() const
     {
-        return page_ >= 0 && page_ < inspectorPageCount() ? pages_[static_cast<std::size_t>(page_)].panel.get() : nullptr;
+        if (page_ < 0 || page_ >= inspectorPageCount())
+            return nullptr;
+        const Page& page = pages_[static_cast<std::size_t>(page_)];
+        if (!page.panel)                     // under rows: a test asks (nothing of the frame's does)
+            makePanel(page);
+        return page.panel.get();
     }
 
     RowsPage* AppFrame::inspectorRows() const
@@ -1295,22 +1291,31 @@ namespace tee::ui
         }
     }
 
+    void AppFrame::letGo()
+    {
+        if (page_ < 0 || page_ >= inspectorPageCount())
+            return;
+        const Page& page = pages_[static_cast<std::size_t>(page_)];
+        if (page.panel)
+        {
+            page.panel->pointerExit();
+            page.panel->closeGestures();
+        }
+        if (page.rows)
+        {
+            page.rows->pointerExit();
+            page.rows->closeGestures();
+        }
+    }
+
     void AppFrame::showInspectorPage(int p)
     {
         if (p < 0 || p >= inspectorPageCount())
             return;
         if (p != page_)
             closeInspectorBursts();
-        if (FieldPage* was = inspector(); was != nullptr && p != page_)
-        {
-            was->pointerExit();
-            was->closeGestures();
-            if (RowsPage* rows = inspectorRows())
-            {
-                rows->pointerExit();
-                rows->closeGestures();
-            }
-        }
+        if (p != page_)
+            letGo();
         page_ = p;
         arrange();
     }
@@ -1461,16 +1466,7 @@ namespace tee::ui
             card_->close();
         // Closed while its line had the keyboard (B, 30 Nov): the hidden line holds no key (keysToText(), AppFrame::key:
         // what is not shown does not hold the keys).
-        if (FieldPage* page = inspector())
-        {
-            page->pointerExit();
-            page->closeGestures();
-        }
-        if (RowsPage* rows = inspectorRows())
-        {
-            rows->pointerExit();
-            rows->closeGestures();
-        }
+        letGo();
         setPanes();
         arrange();
         bump();
@@ -1805,9 +1801,11 @@ namespace tee::ui
         const funkgui::Rect room = inspectorRect();
         for (Page& p : pages_)
         {
-            p.panel->resize(width(), height());
             if (p.rows)
                 p.rows->place(width(), height(), room);
+            if (!p.panel)
+                continue;
+            p.panel->resize(width(), height());
             p.panel->setInsets(static_cast<int>(room.x) + 4, static_cast<int>(room.y) + 2,
                                std::max(0, width() - static_cast<int>(room.right()) + 4),
                                std::max(0, height() - static_cast<int>(room.bottom())));
@@ -2274,12 +2272,13 @@ namespace tee::ui
                 if (ws.item(i).shown())
                     k.mix(ws.item(i).drawKey());
         }
-        if (const FieldPage* page = inspector())
-            k.mix(page->tooltip().drawKey());   // hover help shown or gone
+        const FieldPage* page = nullptr;        // a page shown as a panel: a table's
         if (const RowsPage* rows = inspectorRows())
             k.mix(rows->drawKey());             // Rows: values, typing, scroll, hover help
+        else if (page = inspector(); page != nullptr)
+            k.mix(page->tooltip().drawKey());   // hover help shown or gone
         k.mix(tooltip().drawKey()).mix(current().tooltip().drawKey());
-        if (const FieldPage* page = inspector())
+        if (page != nullptr)
             for (const auto& it : page->items())
                 if (it->shown())
                     k.mix(it->drawKey());
@@ -2416,10 +2415,7 @@ namespace tee::ui
     {
         closeBursts();   // (a window minimised does not tick: a burst would not rest until it is back)
         Board::keysLost();
-        for (Page& page : pages_)
-            if (page.panel)
-                page.panel->keysLost();
-        panes_->keysLost();
+        panes_->keysLost();   // the inspector's page too; one not shown let go when it was left
     }
 
     void AppFrame::closeInspectorBursts()
@@ -2747,14 +2743,8 @@ namespace tee::ui
             arrange();
             for (int p = 0; p < inspectorPageCount(); ++p)
             {
-                showInspectorPage(p);
-                FieldPage& page = *inspector();
-                for (int i = 0; i < page.params().count(); ++i)   // a page scrolls: each of its controls is reachable
-                    out.insert(page.params().field(i));
-                for (const GuiPanel::WidgetAt& wa : page.widgets())
-                    if (page.items()[static_cast<std::size_t>(wa.item)]->shown())   // a table, or an array's elements
-                        for (const int f : fieldsOfWidget(doc_, page.spec().gui.nodes[static_cast<std::size_t>(wa.node)]))
-                            out.insert(f);
+                const std::vector<int> held = fieldsOf(pages_[static_cast<std::size_t>(p)].outline);   // a table's too
+                out.insert(held.begin(), held.end());
             }
         }
         show(wasShown);

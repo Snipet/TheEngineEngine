@@ -494,14 +494,14 @@ namespace tee::ui
         // The Spec sections it edits, in order: its inspector's pages when nothing is selected (and the frame's check
         // that every field is on some page).
         virtual std::vector<std::string> sections() const = 0;
-        // The .gui text of the inspector for what is selected (ctx.selection), which may use `auto "section"`, J2's
-        // widgets and dotted field paths. "" (the default): the frame's generated pages for the selection's fields,
-        // or for sections() when nothing is selected or the selection has no fields.
-        virtual std::string inspectorPage() const { return {}; }
-        // The same page as the Outline the inspector shows (INSP-1; outline::page() of its entries): what the frame takes when
-        // a workspace gives one. Empty when, and only when, inspectorPage() is "" (a workspace that writes text alone gives
-        // none, and its text is read back). The two are made from one description of the page (build.outline.own).
+        // The inspector's page for what is selected (ctx.selection), as the Outline it shows: outline::page() of its entries
+        // (kit/inspect/Outline.h). Empty (the default): the frame's generated pages for the selection's fields, or for
+        // sections() when nothing is selected or the selection has no fields.
         virtual Outline inspectorOutline() const { return {}; }
+        // The same page as a .gui text, from the one description (build.outline.own); "" when it has none. The frame takes
+        // it only where a page is no rows (a map with nothing beside it), or where a workspace gives a text and no outline
+        // (read back then); else the tests read it (docs/handoffs/insp1.md, step 8).
+        virtual std::string inspectorPage() const { return {}; }
         // sectionNotes() and sectionOmits() reach the frame's GENERATED pages only: a workspace's own page (inspectorPage())
         // carries its own lines and leaves out its own rows.
         // Lines in words for the frame's generated page of a section of sections() (when inspectorPage() is ""), amber,
