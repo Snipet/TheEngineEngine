@@ -327,7 +327,8 @@ namespace tee::ui
         void makeInspector();                                // the pages for the current workspace and selection
         int inspectorMade_ = 0;
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
-        void listWaits();                // a list come in another's place: its wheel writes nothing until the pointer moves
+        void listWaits();                // the list shown is another: its wheel writes nothing until the pointer moves
+        std::pair<int, int> listSeen_{ -1, -1 };   // the list shown at the last arrange(): the making of its pages, its page
         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
         bool keysLast_ = false;                              // the last input was a key (not a press)

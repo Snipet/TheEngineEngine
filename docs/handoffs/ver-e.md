@@ -30,7 +30,9 @@
 | `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
 | `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
 | `ie1-page-scroll.patch`, `ie1-page-held.patch`, `ie1-page-gone.patch`, in this order | `c74412e6…`, `342f0d6a…`, `a3816f47…` | **GO**, one push (sections 13 and 14) |
-| `ie1-page-keys.patch` | `e9d02157…` | **GO** (section 15); one line no test holds, MEDIUM |
+| `ie1-page-keys.patch` | `e9d02157…` | **GO** (section 15); its missing cases are in `ie1-page-same` |
+| `ie1-wheel-rest.patch`, refiled | `dd4404e1…` | **GO** (section 16), after `ie1-page-keys` |
+| `ie1-held-listen.patch`, `ie1-page-same.patch`, `ie1-wheel-long.patch`, tests alone | `9b54bf6a…`, `d2efa085…`, `4e88402d…` | **GO**, the five one push (section 16) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -564,3 +566,30 @@ Caught: the first row that comes back is the wheel's; the wheel does not ask; a 
 - **LOW, a missing case; the code is right (READ).** The keyboard's row dropped when the list is made to wait: no case has the keys on a row and then changes the page.
 
 **Seen on the way, LOW, not this patch's:** the settings opened and closed from the keys lose the keyboard's row, 24 of 24 tries, with the patch and without it.
+
+## 16. A roll that began as a scroll, and the chain of five (verdicts 12:54 and 13:33 UTC, 23 Dec)
+
+**GO on the five as one push, in this order:** `ie1-page-keys` (section 15), `ie1-wheel-rest` `dd4404e1643b4f0fdc1f71d2f5d703084f2975d3f3d87974e060306f4d0b7bf9` (its first filing `60fc4e90…` not to be used), `ie1-held-listen` `9b54bf6ab01e0a2aaa10b6df08e0cf5d6d5d615a63e740ba34da62ceeed81ae3`,
+`ie1-page-same` `d2efa0856cc7e2428b89c14ce0c94913534ac65fa536743bc5fd8b7473822fc5`, `ie1-wheel-long` `4e88402d944e033dc647ec0ea8184de1f78692266cc0ea887f88e057be0bc839`.
+
+- **Run, the five over `8cba7b18`:** no conflict, no warning in either tree, lint ok (714); the default tier 1,025 of 1,025, `host.timing` last and alone; window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). `ie1-wheel-rest` on `ie1-page-keys` over `44ba83c5` before it: 997 of 997, 17 of 17, 18 of 18. **Not run:** macOS, Windows, a real window.
+- **Outside IE-1's paths:** `docs/manual/controls.md`, on the lead's word.
+- **What `ie1-wheel-rest` does (READ):** a notch that scrolls, or would were the list not at its end, begins half a second in which every notch scrolls. A list all in sight does not begin it (IE-2's find, the refiling).
+
+### Rolls of 24 notches, a notch every 2, 8, 20 or 28 frames, the hand trembling a pixel (MEASURED)
+
+| | Another value written, begun beside a value | Begun on a value | Its own written |
+|---|---|---|---|
+| `ie1-page-keys` alone | 102 of 429 | 3 of 287 | 222 |
+| With `ie1-wheel-rest` | **0** of 429 | **0** of 287 | 222 |
+| Broken: a notch in the half second does not begin it again (the first seed alone) | 36 of 199 | 2 of 152 | 117 |
+
+After a rest and a move a notch writes, at 87 of 101 and 275 of 282 places; not where a value is at its end, I take it (not traced).
+
+### Broken by me
+
+`ie1-wheel-rest`: 12, 7 caught by its own cases. **Not caught, the code right:** a notch in the half second not beginning it again (**MEDIUM**, the last row above: the fault the patch cures); LOW: a rest of 0.1 s, of 0.3 s, its clock doubled, a notch at the list's top not counted. **All five are caught with `ie1-wheel-long`**, by my own run. The two of section 15 are caught with `ie1-page-same`, by my own run; the page not held is caught.
+
+### Left, LOW
+
+`ie1-held-listen`'s worst tick is 2.68 for 3 by IE-1's count of 75 moments: 0.89 of its bound, and 0.89 by my own play of the 75 (the thump 0.64, the next nearest), where the check of a simulator window (`Listen.h`) goes red at 0.9. A window that moves the idle's beat a little may turn it red with nothing wrong in the interface. `Listen.h` still says the nearest is 0.82.

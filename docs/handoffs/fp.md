@@ -154,6 +154,47 @@ GO too for `fp-scope-pace` (11:56: 105 and 79 of 479 stale frames to 0 there), a
 To read closely: whether `values_` has a writer that does not forget the hash; and whether anything counted on GARAGE being
 read again every three seconds. A file rewritten with the same size and the same time is not seen.
 
+## Landed, 23 Dec
+
+d73fc2d `fp-hash-kept`, 675c67f `fp-scope-pace`, b79aab4 `fp-garage-looks`, e19e17c `fp-garage-held` (12:33); 8fc9cef
+`fp-frame-times`, bea411b `fp-frame-clock` (12:49).
+
+## A read of the telemetry that fails: `fp-telemetry-whole-v2.patch`, for the next application batch
+
+sha256 113a8a85d74892a49537bdda2bee19d2a8c26ec9a9770db0ca1aa96910d49bee, base bea411b. VER-G's find, the lead's order. (The first filing,
+95bbfba9, was withdrawn for this one: the same mend, C's change to its case.)
+`SimHost::telemetry` read straight into the caller's frame. When the audio thread's writes spoiled all eight tries, it said
+false over bytes already written, and the interface showed them for one frame.
+- **The mend:** `telemetry()` and `scope()` read into spare bytes and swap them in once the read is whole.
+- **Where those bytes live:** in the caller's own frame (`TelemetryFrame::spare`, `ScopeFrame::spare`), so readers on different
+  threads share nothing. They are allocated at a frame's first read and kept. The audio thread's side is not touched.
+  `SimScope::poll` makes a new `ScopeFrame` at each call, so it allocates each time, as it did before.
+- **`SimAdapter::refresh`** needs no change of code: the frame it holds stays the last whole one.
+- **The case that needs no race (C's):** a frame filled from a host that has played, read again from one that has not: that read
+  fails every time, and every member stays. With either read put back it fails at once.
+- **The case under contention:** a thread plays blocks of one sample without a pause while another reads. MEASURED: 0.1 s a run; 6 runs gave 872
+  to 1882 failed reads of the telemetry and 10 of the scope, none changing the frame. With either read put back as it was, it
+  failed 8 runs of 8. Where a machine's reads never fail it says "not judged on this machine" and passes.
+- **Run (Linux):** `tee-host-tests` less `[sim]`, `[timing]`, nightly; 27 entries of host, shell, window and `ui.build`; under
+  ThreadSanitizer both cases, and `[simhost]` as first filed, no report; lint. Not macOS, not Windows, not the whole tier.
+
+## CI, read 23 Dec 13:26 UTC
+
+- **Windows, bea411b9 (all six):** passed, 1015 tests. **macOS, e19e17c3 (the first four):** passed. **Linux, a5f688d9 (holds
+  all six):** build, tests and window tests passed. The recorder's two on macOS: not compiled yet (a5f688d9, waiting).
+- **The recorder's first page from Windows** (Direct3D 11 on a virtual machine: it proves the recorder runs there, and nothing
+  of smoothness): the display read as 64.00 Hz, bgfx's stamps found, SDL's timer hint not set, so 1 ms.
+- **It showed a fault of mine:** "3 frames have no split", laid to the clock. The rows say why: each drawn frame followed by
+  four or more that drew nothing lost its split, 4 of 4, and none of the 155 others. Mend: `fp-frame-lookback.patch`
+  6531265f2cb2282e7cb27d32f6f99283844d32b31a2286217c3dd8d54f571b25, for the next application batch, with a case that fails without it. Until then that
+  line of a page may mean only this.
+
+## Owed, all LOW: a line in a case for each
+
+- `fp-telemetry-whole-v2` (C: GO; VER-G: GO): `SimAdapter::refresh` keeping `have_` after a failed read (an adapter whose read
+  fails after a good one, its `value()` the same); one spare shared by all readers.
+- `fp-garage-looks`: the size, the program's fields, the document's notes. `fp-scope-pace`: three breaks of its pace that pass.
+
 ## How to take this up again
 
 1. **First, whether the application batch has landed.** The owner's build must hold the first three patches, or the test
