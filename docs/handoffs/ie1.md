@@ -241,6 +241,12 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
+## THE FIVE HAVE LANDED, 23 Dec 13:35 UTC (`2e729b92`, on the lead's word and VER-E's GO)
+
+ad1964ef (`ie1-page-keys`), 54bdc399 (`ie1-wheel-rest`), 7c82ab6e (`ie1-held-listen`), 7960701d (`ie1-page-same`), 2e729b92 (`ie1-wheel-long`). The five together before the push, over 8cba7b18, Linux: the whole tier 1025 of 1025; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0. Only `docs/` had moved since. Not on macOS or Windows yet, nor by hand in a window. The sections below are as they were filed.
+
+**Open:** the wheel on the settings' page; the keyboard's row lost when the settings open and close from the keys; Bore's long drags (tick and thump) until `n1-pipes-smooth`, and then drag them always; `build.listen.held`'s worst tick is 0.89 of its bound, so the 0.9 check of a simulator window may turn red with nothing wrong here.
+
 ## THE THREE HAVE LANDED, 23 Dec 10:44 UTC (`7042eb36..29fd3251`, on the lead's word)
 
 78aa6806 (`ie1-page-scroll`), c401a90f (`ie1-page-held`), 29fd3251 (`ie1-page-gone`). Linux only; not macOS, Windows or by hand in a window.
