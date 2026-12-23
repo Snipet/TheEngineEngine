@@ -5,6 +5,7 @@
 
 #include "app/Workspace.h"
 #include "kit/bind/Binding.h"
+#include "kit/gui/Controls.h"
 #include "kit/inspect/Outline.h"
 
 #include <algorithm>
@@ -55,6 +56,23 @@ namespace tee::test
         return outlineOf(page, doc);
     }
 
+    // The page as its text reads back: a page of text has room for 64 fields (kMaxControls), the first in the document's order.
+    // ENGINE's page of a two-stroke has 69 (build.outline.room).
+    inline tee::ui::Outline withRoomFor64(tee::ui::Outline page)
+    {
+        std::vector<int> named;
+        for (const tee::ui::OutlineEntry& e : page)
+            if (e.kind == tee::ui::OutlineEntry::Kind::field)
+                named.push_back(e.field);
+        std::sort(named.begin(), named.end());
+        const std::size_t room = static_cast<std::size_t>(tee::ui::kMaxControls);
+        if (named.size() > room)
+            std::erase_if(page, [last = named[room - 1]](const tee::ui::OutlineEntry& e) {
+                return e.kind == tee::ui::OutlineEntry::Kind::field && e.field > last;
+            });
+        return page;
+    }
+
     // A workspace's own page as it is now, against its text read back (each text once: what it holds is the text's and the
     // document's fields', never their values).
     class OwnPages
@@ -74,7 +92,7 @@ namespace tee::test
             if (fresh)
                 at->second = readBack(doc_, gui);
             ++compared;
-            return parts(direct, at->second);
+            return parts(withRoomFor64(direct), at->second);
         }
         std::size_t different() const { return read_.size(); }
         int asked = 0, compared = 0;
