@@ -737,6 +737,16 @@ with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tes
     of its null, every step ×1.3 or under.
   - **IE-1's drag**, emulated by 45 bore writes over 0.75 s on the roadster: the baked tip 0.00647 at 4.5504 s (×6.0,
     +18/+19 dB) → nothing at 4.55 s (×1.2, −0.2/+2.0 dB).
+  - **IE-1's own drag, run to its script** (the Bore row through the program with `ie1-page-held`, 1600×1000; IE-1's
+    meter, the greatest second difference of the left channel over 4.0–8.9 s against the run with no hand):
+
+    | drag | baked tip | `n1-pipes-smooth` |
+    |---|---|---|
+    | 45 px | 0.0270, ×22.9, at 4.554 s | 0.0014, ×1.2 |
+    | 15 px | 0.0085, ×7.2, at 4.554 s | 0.0014, ×1.2 |
+    | slow 45 px | 0.0052, ×4.4 | 0.0013, ×1.2 |
+
+    The tip's figures are IE-1's own, to the digit.
 - **The case:** one listener against a null, with the bound stated before the run (within 5 dB; the step within 1.5×).
   - On the filed glide it fails: first +15.6 dB ×11.9; the roadster +11.8 dB ×3.5.
   - On the design it passes everywhere. The one exception, the twin-turbo V8's one write, is held by the band (+3.5 dB),
