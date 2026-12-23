@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 18:36 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 19:10 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -360,6 +360,42 @@ that at 2772 rpm (§3b). Through the chain, with K1 + K3 + K4, seven copies; cel
   pedal 0.25 up) is not in the table; knock control takes it at run time. N2 measures what that is for a person.
 - **K2 is C's form** (the lead, 18:18): a servo in the predictor's point loop, about today's cost, measured by C.
   My bisection (§3c) stands only as the measure that showed the held step cures K2; it is not to be filed.
+
+### 3f. C1's third form: a blend, no switch (the lead's 18:43; measured 18:45 to 19:10)
+
+**Built (scratch):** the cam cell is the band's torque-weighted centre and the formula's phase, mixed by a weight that
+rises smoothly with the band's width: a smoothstep from 10 to 25 deg. The band is the cells within 1 % of the best;
+the weights fall to 0 at 2 %. Through the chain with K1 + K3 + K4, seven copies. Cam cells more than 1 deg apart, and
+the widest:
+
+| build, cam | second form (switch at 20 deg) | third form (blend) |
+|---|---|---|
+| turbo four | 6, 12.5 deg | 10, 30.9 |
+| three-cylinder | 10, 10 | 6, 6.3 |
+
+By speed, at full load (copies 0, +1e-6, −1e-6, +3e-6, −3e-6, +1e-5, −1e-5):
+- **Most speeds are now steady to under 2 deg:** 13 of 18 across the two builds. For example the turbo four at 2571 rpm
+  is 54.3 to 56.2 (55 or 60 before); the three-cylinder at 3229 to 4714 rpm and 6200 is within 0.5.
+- **Two clusters remain at three speeds:** the turbo four's 2772 rpm (41 against 47.7 on one copy), its 4143 (19 against
+  26 on one), and the three-cylinder's 5457 (22.4 against 28.6). The blend is smooth, but its input is not. The band's
+  width is read on the 5 deg grid (hi − lo of the cells in the band), so a cell entering or leaving the band moves the
+  width by 5 deg, a third of the 10 to 25 deg stretch. **The next form takes a width that is itself continuous:** the
+  band's torque-weighted spread (the second moment of the same weights). Not built.
+- **One copy is far off at 6500 rpm:** the turbo four's −1e-6 copy reads 36.9 deg where the six others keep 6.0.
+
+**The listening figure, where it moves most** (first.json held at full load; the bands against copy 0's tables; the
+floor is copy 0 with the air nudged 0.01 K):
+- **2772 rpm (41.3 against 41.0 deg):** 0.34 dB of band rms against a floor of 0.44. Under the floor. Torque 351.0
+  against 350.8.
+- **6500 rpm (36.7 against 6.0 deg): heard.** 1.84 dB of band rms against a floor of 0.25 (4.78 dB at 400 Hz); the
+  level 1.6 dB down; torque 240.6 against 284.1 N·m, **15 % less**. Yet the bake's own row at 6500 rpm was flat to
+  about 2 % over 0 to 60 deg (282.7 to 288.9 on the fixed-knock row). So a cell the bake reads as a tie costs 15 % in the
+  running engine.
+- **Not yet traced; my reading, unmeasured:** the cam cells are measured on the first spark stage's knock table, and
+  the bake then bakes the spark again on the chosen cam. A phase that was a tie on the first table may knock on the
+  second, which is tuned for the phase the other copies chose. If so, the tie band must be read with the knock table
+  the map will ship with: the acceptance after the second spark stage, or the second stage folded into the cam's own
+  read. That is the next measure, before any C1 form is filed.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
