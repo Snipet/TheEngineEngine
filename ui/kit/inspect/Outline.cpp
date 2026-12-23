@@ -165,6 +165,15 @@ namespace tee::ui
             return e;
         }
 
+        OutlineEntry table(const FieldDoc& doc, int f)
+        {
+            const FieldInfo& info = doc.info(f);
+            OutlineEntry e = entry(Kind::table, read(info.label.empty() ? info.path : info.label, kMaxGuiText));
+            e.fields = { f };
+            e.widget = info.kind == FieldKind::map ? "map" : "curve";
+            return e;
+        }
+
         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason)
         {
             OutlineEntry e = entry(Kind::absent, read(reason, kMaxGuiReason));
@@ -215,10 +224,9 @@ namespace tee::ui
                     }
                     else if (f.table())
                     {
-                        OutlineEntry e = entry(Kind::table, read(f.label.empty() ? nameOfPath(f.path) : f.label, kMaxGuiText));
-                        e.fields = { fields[i] };
-                        e.widget = f.kind == FieldKind::map ? "map" : "curve";
-                        tables.push_back(std::move(e));
+                        tables.push_back(table(doc, fields[i]));
+                        if (f.label.empty())
+                            tables.back().text = nameOfPath(f.path);
                     }
                     else
                         out.push_back(field(fields[i]));

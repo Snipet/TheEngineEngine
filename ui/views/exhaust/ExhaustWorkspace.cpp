@@ -95,12 +95,14 @@ namespace tee::ui
         std::string inspectorPage() const override
         {
             std::string title;
-            const std::vector<std::string> paths = elementFields(ctx_.selection.path(), title);
-            std::vector<int> fields;
-            for (const std::string& path : paths)
-                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
-                    fields.push_back(f);
+            const std::vector<int> fields = selectedFields(title);
             return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, title);
+        }
+        Outline inspectorOutline() const override
+        {
+            std::string title;
+            const std::vector<int> fields = selectedFields(title);
+            return fields.empty() ? Outline{} : outline::page(outline::ofFields(ctx_.doc, fields, title));
         }
 
         bool moving() const override
@@ -218,6 +220,16 @@ namespace tee::ui
     private:
         // An element's selection path to its Spec fields: "exhaust.muffler[1]" -> the muffler's kind, size and chamber
         // on side 1, and its bypass. The section's own dials and shared fields come after the element's.
+        std::vector<int> selectedFields(std::string& title) const
+        {
+            const std::vector<std::string> paths = elementFields(ctx_.selection.path(), title);
+            std::vector<int> fields;
+            for (const std::string& path : paths)
+                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
+                    fields.push_back(f);
+            return fields;
+        }
+
         static std::vector<std::string> elementFields(const std::string& sel, std::string& title)
         {
             const auto index = [&](std::string_view prefix) -> int {

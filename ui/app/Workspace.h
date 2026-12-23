@@ -24,6 +24,7 @@
 #include "app/BakeStatus.h"
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
+#include "kit/inspect/Outline.h"
 #include "kit/widgets/Board.h"
 
 #include <tee/app/Sources.h>
@@ -497,6 +498,10 @@ namespace tee::ui
         // widgets and dotted field paths. "" (the default): the frame's generated pages for the selection's fields,
         // or for sections() when nothing is selected or the selection has no fields.
         virtual std::string inspectorPage() const { return {}; }
+        // The same page as the Outline the inspector shows (INSP-1; outline::page() of its entries): what the frame takes when
+        // a workspace gives one. Empty when, and only when, inspectorPage() is "" (a workspace that writes text alone gives
+        // none, and its text is read back). The two are made from one description of the page (build.outline.own).
+        virtual Outline inspectorOutline() const { return {}; }
         // sectionNotes() and sectionOmits() reach the frame's GENERATED pages only: a workspace's own page (inspectorPage())
         // carries its own lines and leaves out its own rows.
         // Lines in words for the frame's generated page of a section of sections() (when inspectorPage() is ""), amber,

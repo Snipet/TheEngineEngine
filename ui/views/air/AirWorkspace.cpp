@@ -142,6 +142,20 @@ namespace tee::ui
         // The selected part's fields on a page of their own (those the build has; none: the frame's pages).
         std::string inspectorPage() const override
         {
+            std::string title;
+            const std::vector<int> fields = selectedFields(title);
+            return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, title);
+        }
+        Outline inspectorOutline() const override
+        {
+            std::string title;
+            const std::vector<int> fields = selectedFields(title);
+            return fields.empty() ? Outline{} : outline::page(outline::ofFields(ctx_.doc, fields, title));
+        }
+
+        // The selected part's fields and its page's title; none when no part is selected.
+        std::vector<int> selectedFields(std::string& title) const
+        {
             struct Group
             {
                 const char* sel;
@@ -172,16 +186,17 @@ namespace tee::ui
                 { "boost.antiLag", "Anti-lag", { "boost.antiLag" } },
                 { "boost.nitrous", "Nitrous", { "boost.nitrousShot", "boost.nitrousBottle" } },
             };
+            std::vector<int> fields;
             for (const Group& g : kGroups)
                 if (ctx_.selection.is(g.sel))
                 {
-                    std::vector<int> fields;
+                    title = g.title;
                     for (const char* path : g.fields)
                         if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
                             fields.push_back(f);
-                    return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, g.title);
+                    break;
                 }
-            return {};
+            return fields;
         }
 
         std::uint64_t drawKey() const override

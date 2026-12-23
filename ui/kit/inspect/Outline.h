@@ -49,6 +49,7 @@ namespace tee::ui
         OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
         OutlineEntry field(int f);
+        OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
         // Words in lines of at most 46 characters, broken at spaces.
         std::vector<std::string> lines(const std::string& text);

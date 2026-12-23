@@ -195,17 +195,13 @@ namespace tee::ui
 
         std::string inspectorPage() const override
         {
-            const bool b = bike();
-            for (const Group& g : b ? std::span<const Group>(kBikeGroups) : std::span<const Group>(kGroups))
-                if (ctx_.selection.is(g.path))
-                {
-                    std::vector<int> fields;
-                    for (const char* path : g.fields)
-                        if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
-                            fields.push_back(f);
-                    return pageGui(ctx_.doc, fields, g.title);
-                }
-            return {};
+            const Group* g = selectedGroup();
+            return g == nullptr ? std::string() : pageGui(ctx_.doc, groupFields(*g), g->title);
+        }
+        Outline inspectorOutline() const override
+        {
+            const Group* g = selectedGroup();
+            return g == nullptr ? Outline{} : outline::page(outline::ofFields(ctx_.doc, groupFields(*g), g->title));
         }
 
         std::uint64_t drawKey() const override
@@ -330,6 +326,23 @@ namespace tee::ui
         {
             const int r = bike() ? ctx_.doc.find("car.riderMass") : -1;
             return field(fMass) + (r >= 0 ? ctx_.doc.get(r) : 0.0);
+        }
+        // The group selected, of the car's or a motorcycle's; none when no part is.
+        const Group* selectedGroup() const
+        {
+            const std::span<const Group> groups = bike() ? std::span<const Group>(kBikeGroups) : std::span<const Group>(kGroups);
+            for (const Group& g : groups)
+                if (ctx_.selection.is(g.path))
+                    return &g;
+            return nullptr;
+        }
+        std::vector<int> groupFields(const Group& g) const
+        {
+            std::vector<int> fields;
+            for (const char* path : g.fields)
+                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
+                    fields.push_back(f);
+            return fields;
         }
         // A motorcycle: car.kind says so (spec.car.kind "Motorcycle").
         bool bike() const

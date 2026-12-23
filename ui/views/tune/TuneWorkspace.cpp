@@ -307,6 +307,17 @@ namespace tee::ui
             page += "  map " + ctx_.doc.info(s.field).path + "\n}\n";
             return page;
         }
+        Outline inspectorOutline() const override
+        {
+            const Slot& s = slot();
+            if (s.field < 0 || !ctx_.selection.is(ctx_.doc.info(s.field).path))
+                return {};
+            Outline page{ outline::heading(upper(kMaps[shown_].name)) };
+            if (s.autoField >= 0)
+                page.push_back(outline::field(s.autoField));
+            page.push_back(outline::table(ctx_.doc, s.field));
+            return outline::page(std::move(page));
+        }
 
         // The limiter's speed and the redline, said together (docs/handoffs/u2-rev-limits.md, ENGINE's one rule): under
         // the reference ECU its row goes (the search answers it) and the words say where the engine cuts; under Maps the

@@ -893,7 +893,7 @@ namespace tee::ui
         {
             if (const std::string gui = ws.inspectorPage(); !gui.empty())
             {
-                pages_.push_back({ inspectorHead_, gui, {}, nullptr, nullptr });
+                pages_.push_back({ inspectorHead_, gui, ws.inspectorOutline(), nullptr, nullptr });
                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
                 if (sel.empty() && shown_ == homeWorkspace())
@@ -945,7 +945,7 @@ namespace tee::ui
                                                      std::move(o));
             if (host() != nullptr)
                 page.panel->attach(*host());
-            if (page.outline.empty())        // a workspace's own page: read back from its text
+            if (page.outline.empty())        // a workspace's own page, given as text alone: read back
                 page.outline = outlineOf(*page.panel, doc_);
         };
         for (Page& page : pages_)

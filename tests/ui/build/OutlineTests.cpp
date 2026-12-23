@@ -3,7 +3,10 @@
 //
 //   build.outline.selections   every path that selects something: each field's, each array's, each section's
 //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
+//   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
+//   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
 //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
+#include "OutlineSame.h"
 #include "build/BuildKit.h"
 
 #include "kit/inspect/Outline.h"
@@ -22,40 +25,8 @@ namespace
     using tee::ui::OutlineEntry;
     namespace outline = tee::ui::outline;
 
-    std::string said(const OutlineEntry& e)
-    {
-        static const char* const kinds[] = { "heading", "field", "table", "note", "result", "action", "absent" };
-        std::string s = std::string(kinds[static_cast<int>(e.kind)]) + " '" + e.text + "' field " + std::to_string(e.field) + " of";
-        for (const int f : e.fields)
-            s += " " + std::to_string(f);
-        return s + " widget '" + e.widget + "' value '" + e.value + "' help '" + e.help + "'" + (e.lit ? " lit" : "");
-    }
-
-    // Where the two part, or "".
-    std::string parts(const Outline& direct, const Outline& read)
-    {
-        for (std::size_t i = 0; i < std::max(direct.size(), read.size()); ++i)
-        {
-            const std::string a = i < direct.size() ? said(direct[i]) : "nothing", b = i < read.size() ? said(read[i]) : "nothing";
-            if (a != b)
-                return "entry " + std::to_string(i) + ": built " + a + "; read " + b;
-        }
-        return {};
-    }
-
-    // The outline a page of text gives when it is read back, as the frame reads it.
-    Outline readBack(tee::ui::FieldDoc& doc, const std::string& gui, std::string* notes = nullptr)
-    {
-        static tee::test::build::NoTelemetry none;
-        const tee::ui::Units units;
-        tee::ui::GuiPanel::Options o;
-        o.width = 340;
-        o.height = 600;
-        const tee::ui::FieldPage page(doc, units, none, tee::ui::Sources{ { "page.gui", gui } }, o);
-        if (notes != nullptr)
-            *notes = page.notes();
-        return outlineOf(page, doc);
-    }
+    using tee::test::parts;
+    using tee::test::readBack;
 
     // Fails under: the tables left in their places among a group's fields; a heading made where the section changes and
     // the group does not; an array's table made at each of its elements.
@@ -210,6 +181,117 @@ namespace
         std::printf("  %d builds, a workspace's generated pages %d times, %zu of them different: %d pages, %d notes and %d absent"
                     " lines; %d pages of %zu paths selected; the same built and read\n", builds, states, read.size(), pages, notes,
                     absent, selected, paths.size());
+        return 0;
+    }
+
+    // The workspaces whose own page is still read back from its text.
+    bool textOnly(const std::string& id) { return id == "engine" || id == "valves" || id == "listen"; }
+
+    // Every page of its own that the build has now, for all that can be selected.
+    void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
+    {
+        tee::ui::AppFrame& f = *rig.frame;
+        for (int w = 0; w < f.workspaceCount(); ++w)
+        {
+            const std::string id = f.slot(w).id;
+            if (textOnly(id))
+                continue;
+            for (const std::string& s : tee::test::ownSelections(id, few))
+            {
+                f.selection().select(s);
+                const std::string why = own.compare(f.workspace(w));
+                CHECK_MSG(why.empty(), at + ", " + id + " / " + s + ": " + why);
+            }
+        }
+        f.selection().select({});
+    }
+
+    // Fails under: a workspace's outline without its title, or with a field its text leaves out.
+    BUILD_TEST(outlineOwnTest, "build.outline.own")
+    {
+        tee::ui::AppFrame& f = *rig.frame;
+        tee::test::OwnPages own(*rig.doc);
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+            if (e.path().extension() == ".json")
+                files.push_back(e.path());
+        std::sort(files.begin(), files.end());
+        int builds = 0;
+        for (const std::filesystem::path& file : files)
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
+                continue;
+            ++builds;
+            ownPages(rig, own, file.filename().string());
+        }
+        const int pages = own.compared;
+        // TUNE's: a map's row pressed on its stage, down the whole list (which maps there are is the Spec's)
+        const int tune = f.find("tune");
+        rig.host->resize(1600, 1000);        // (a narrow stage has no list)
+        f.show(tune);
+        rig.host->tick(5);
+        std::set<std::string> maps;
+        const funkgui::Rect stage = f.workspace(tune).stage();
+        for (float y = stage.y + 40.0f; y < stage.y + 560.0f; y += 10.0f)
+        {
+            f.select({});                    // (the card a press opens would lie over the rows)
+            rig.host->tick(1);
+            rig.host->click(stage.x + 60.0f, y);
+            const std::string why = own.compare(f.workspace(tune));
+            CHECK_MSG(why.empty(), "tune / " + f.selection().path() + ": " + why);
+            if (!f.workspace(tune).inspectorPage().empty())
+            {
+                maps.insert(f.selection().path());
+                rig.host->tick(1);
+                same(rig, "a map pressed");
+            }
+        }
+        CHECK_MSG(maps.size() >= 5, std::to_string(maps.size()) + " maps pressed");
+        CHECK(builds > 0 && pages > 20 * builds);
+        std::printf("  %d builds: %d pages of their own, %zu different; %zu of TUNE's maps: the same built and read\n", builds, pages,
+                    own.different(), maps.size());
+        return 0;
+    }
+
+    // Fails under: a page that follows a value in its text and not in its outline.
+    BUILD_TEST(outlineEditedTest, "build.outline.edited")
+    {
+        tee::test::OwnPages own(*rig.doc);
+        int edits = 0;
+        for (const char* name : { "v8.json", "engines/two-stroke-triple.json", "diesel-v8-truck.json", "bike-superbike.json" })
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / name, tee::BuildPart::Whole, warnings, error), name);
+            for (int i = 0; i < rig.doc->count(); ++i)
+            {
+                const FieldInfo& f = rig.doc->info(i);
+                const std::string_view section = f.section();   // (no page that follows a value reads these four)
+                if (f.table() || f.kind == FieldKind::number || f.element > 0 || section == "exhaust" || section == "boost"
+                    || section == "intake" || section == "env")
+                    continue;
+                const double was = rig.doc->get(i);
+                for (const double v : { f.min, f.min + 1.0, f.max })
+                {
+                    if (v == was || v > f.max)
+                        continue;
+                    rig.doc->set(i, v);
+                    ownPages(rig, own, std::string(name) + ", " + f.path + " " + std::to_string(v), true);
+                    ++edits;
+                }
+                rig.doc->set(i, was);
+            }
+            ownPages(rig, own, std::string(name) + ", every edit put back");
+        }
+        for (int q = 0; q < tee::ui::kQuantities; ++q)
+        {
+            rig.units.choose(static_cast<tee::ui::Quantity>(q), 1);
+            ownPages(rig, own, "the units changed, quantity " + std::to_string(q));
+        }
+        CHECK(edits > 100);
+        std::printf("  %d edits: %d pages of their own, %zu different: the same built and read\n", edits, own.compared, own.different());
         return 0;
     }
 
