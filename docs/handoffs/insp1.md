@@ -1,8 +1,8 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 17:59 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+**State, 23 Dec, 18:19 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
 (`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 have VER-E's GO and the lead's build.
-**The order of landing (the lead, 17:50):** 3 alone; 4 with `insp1-sections-case`; 5 with `insp1-own-cases` and `insp1-engine-case`. Step 6, the
+**The order of landing (the lead, 17:58):** 3 with `insp1-four-pages-case`; 4 with `insp1-sections-case`; 5 with `insp1-own-cases` and `insp1-engine-case`. Step 6, the
 cases that go before it, and step 7 are written and running.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
@@ -20,11 +20,12 @@ code) or JUDGEMENT.
 | 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
 | 2b | `insp1-tables-case.patch` | `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503` | 1035 of 1035, 2859 s (with 2) | none | two, below |
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
+| 3b | `insp1-four-pages-case.patch` | `9ab0fc3bcfcc20c3e6c8b5473ce5280e8389274cc51cfd781d20eeb25e3d6c9e` | running | none | five, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
-| 4b | `insp1-sections-case.patch` | `e823e6f96ea1d7ab79abbef981ca82799c8adce70398ef36c04eab84c358308a` | running | none | five, below |
+| 4b | `insp1-sections-case.patch` | `d70787030c47d8390c92e179ee6d7ff52713fb2c4508b83f4c3e9ce7f95870a4` | running | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | to run | none | two, below |
-| 5d | `insp1-engine-case.patch` | `fadf71e8dd999e6cadcbfc24cdbe1edce364898dfd2c7e4a68cb7efb86c1e494` | running | none | four, below |
+| 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | running | none | four, below |
 
 ### 1, `insp1-page-outline`
 
@@ -73,7 +74,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
@@ -98,11 +99,14 @@ agrees. Two breaks failed nothing: ENGINE's page of one's own engine keeping one
 one's fields. `build.outline.holds` says by path what the pages hold: those four arrays, three of the cylinders, and one page each of VALVES,
 EXHAUST, CAR, AIR and LISTEN. Both breaks fail it. Its head lists the pages it does not state. (Filed again 17:19 for that list alone; 69ee9e3a before.) The dump of old and new pages (24,943, the same) says the code is right; it guards nothing later.
 
-### 4b, `insp1-sections-case`; 5d, `insp1-engine-case` (tests only, the lead's ruling of 17:50)
+### 3b, `insp1-four-pages-case`; 4b, `insp1-sections-case`; 5d, `insp1-engine-case` (tests only, the lead's rulings of 17:50 and 17:58)
 
 **The lead's break:** VALVES' two cams exchanged on its timing page failed nothing, for the reason above. So the pages made from a shared
 description are said by path, whole: their sections in order, fields, notes, results, actions, absent lines (`PagesSaid.h`, a line a section).
 
+- `build.outline.parts` (3b): EXHAUST, CAR, AIR and TUNE, every part their stages can select, 65 pages: a two-stroke's pipe, a motorcycle's parts and
+  TUNE's maps among them. **Broken, all caught:** a field dropped from AIR's list, and from CAR's; a motorcycle shown a car's parts; a tail given the
+  other side's length; TUNE's page without its switch.
 - `build.outline.valves`: every page, 29 states: the lab, two stages with either running, free valves, the Reference model, a rotary, a
   two-stroke. **Broken, all caught:** the lead's; the running stage not first; a two-stroke's sections exchanged; the rotary's note lost.
 - `build.outline.listen`: LISTEN's page under both models. **Broken, caught:** ROOM moved first.
@@ -111,8 +115,14 @@ description are said by path, whole: their sections in order, fields, notes, res
   line lost; an action lost.
 
 Written out in the test, no golden file: a page is one short line a section, and a change to it is then read in the same patch that makes it.
-**Not said by path anywhere:** the parts of EXHAUST but the muffler, of CAR but the aero (and a motorcycle's), of AIR but the nitrous and the
-outside air; TUNE's maps.
+**Not said by path:** ENGINE's amber lines (`engine.refused` and `engine.warnings` read them in the text), the words of a result or of an absent
+field's reason, and the frame's generated pages (`build.outline.generated`). 4b and 5d were filed again for 3b, which brings `PagesSaid.h` first
+(e823e6f9 and fadf71e8 before: void).
+
+**VER-E: GO on the three** (18:18; every expected line held against the source; its own breaks all caught). **Its LOW, older than this package:** seven names
+in the workspaces' lists are in no Spec: `intake.filter`, `intake.throttle`, `intake.plenum`, `intake.runner`, `boost.wastegateSpring`,
+`car.tractionControl`, `exhaust.cat`. All seven are fields of the demo's document (`ui/app/Demo.cpp`), which the views' tests run on, and a page skips
+a name its document lacks. So they show nothing in the application, and taking them out would change the demo's pages. Left as they are.
 
 **The time of `ui.build.outline`:** 46 s with steps 1 to 7 and all its cases (the rule: 90), its longest case 23 s (30); beside one light run.
 
