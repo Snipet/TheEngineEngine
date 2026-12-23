@@ -1,6 +1,8 @@
 // ui/kit/inspect/Outline.cpp: see Outline.h.
 #include "kit/inspect/Outline.h"
 
+#include "kit/gui/GuiSpec.h"
+
 #include <algorithm>
 #include <set>
 
@@ -121,5 +123,137 @@ namespace tee::ui
             out.insert(out.end(), e.fields.begin(), e.fields.end());
         }
         return out;
+    }
+
+    namespace outline
+    {
+        namespace
+        {
+            using Kind = OutlineEntry::Kind;
+
+            // A text as the .gui reader hands it on.
+            std::string read(std::string s, std::size_t max)
+            {
+                for (char& c : s)
+                    if (c == '"' || c == '\n' || c == '\r')
+                        c = '\'';
+                return cutText(s, max);
+            }
+
+            std::string nameOfPath(const std::string& path)
+            {
+                const std::size_t dot = path.rfind('.');
+                return dot == std::string::npos ? path : path.substr(dot + 1);
+            }
+
+            OutlineEntry entry(Kind kind, std::string text)
+            {
+                OutlineEntry e;
+                e.kind = kind;
+                e.text = std::move(text);
+                return e;
+            }
+        }
+
+        OutlineEntry heading(const std::string& title) { return entry(Kind::heading, read(title, kMaxSectionTitle)); }
+        OutlineEntry note(const std::string& line) { return entry(Kind::note, read(line, kMaxGuiText)); }
+
+        OutlineEntry field(int f)
+        {
+            OutlineEntry e;
+            e.field = f;
+            return e;
+        }
+
+        OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason)
+        {
+            OutlineEntry e = entry(Kind::absent, read(reason, kMaxGuiReason));
+            e.field = doc.find(path);
+            e.value = path;
+            return e;
+        }
+
+        std::vector<std::string> lines(const std::string& text)
+        {
+            std::vector<std::string> out;
+            for (std::size_t at = 0; at < text.size();)
+            {
+                std::size_t end = std::min(text.size(), at + 46);
+                if (end < text.size())
+                    if (const std::size_t sp = text.rfind(' ', end); sp != std::string::npos && sp > at)
+                        end = sp;
+                out.push_back(text.substr(at, end - at));
+                at = end + (end < text.size() && text[end] == ' ' ? 1 : 0);
+            }
+            return out;
+        }
+
+        Outline ofFields(const FieldDoc& doc, const std::vector<int>& fields, std::string_view title)
+        {
+            Outline out;
+            if (fields.empty())
+                return { note("NOTHING TO SET HERE YET") };
+            std::set<std::string> arrays;
+            for (std::size_t i = 0; i < fields.size();)
+            {
+                const std::string& group = doc.info(fields[i]).group;
+                out.push_back(heading(upper(!group.empty() ? std::string_view(group)
+                                            : !title.empty() ? title
+                                                             : std::string_view(doc.info(fields[i]).section()))));
+                Outline tables;
+                for (; i < fields.size() && doc.info(fields[i]).group == group; ++i)
+                {
+                    const FieldInfo& f = doc.info(fields[i]);
+                    if (arrayAsTable(f))
+                    {
+                        if (!arrays.insert(f.array).second)
+                            continue;
+                        OutlineEntry e = entry(Kind::table, read(f.arrayLabel.empty() ? nameOfPath(f.array) : f.arrayLabel, kMaxGuiText));
+                        e.fields = arrayElements(doc, f.array);
+                        e.widget = "array";
+                        tables.push_back(std::move(e));
+                    }
+                    else if (f.table())
+                    {
+                        OutlineEntry e = entry(Kind::table, read(f.label.empty() ? nameOfPath(f.path) : f.label, kMaxGuiText));
+                        e.fields = { fields[i] };
+                        e.widget = f.kind == FieldKind::map ? "map" : "curve";
+                        tables.push_back(std::move(e));
+                    }
+                    else
+                        out.push_back(field(fields[i]));
+                }
+                out.insert(out.end(), tables.begin(), tables.end());
+            }
+            return out;
+        }
+
+        Outline page(Outline entries)
+        {
+            Outline shown, away, out;
+            std::set<int> seen;
+            for (OutlineEntry& e : entries)
+            {
+                const bool says = !e.text.empty();   // (a heading, a note and a reason of no words are none)
+                if (e.kind == Kind::absent)
+                {
+                    if (says)
+                        away.push_back(std::move(e));
+                }
+                else if (e.kind == Kind::field ? seen.insert(e.field).second : says || (e.kind != Kind::heading && e.kind != Kind::note))
+                {
+                    seen.insert(e.fields.begin(), e.fields.end());
+                    shown.push_back(std::move(e));
+                }
+            }
+            for (std::size_t i = 0; i < shown.size(); ++i)
+                if (shown[i].kind != Kind::heading || (i + 1 < shown.size() && shown[i + 1].kind != Kind::heading))
+                    out.push_back(std::move(shown[i]));
+            std::set<std::string> said;
+            for (OutlineEntry& a : away)
+                if ((a.field < 0 || seen.count(a.field) == 0) && said.insert(a.value).second)
+                    out.push_back(std::move(a));
+            return out;
+        }
     }
 }

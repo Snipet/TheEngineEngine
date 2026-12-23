@@ -1,0 +1,665 @@
+From c69689c266ef369c4741d0fa83f165d0036a2b93 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:17:15 +0000
+Subject: [PATCH] ui: EXHAUST, CAR, AIR and TUNE give their own pages as
+ outlines
+
+Workspace::inspectorOutline(): the page of inspectorPage() as the Outline the
+inspector shows, from the same fields and title. The frame takes it when there is
+one; a workspace that gives text alone is read back as before (ENGINE, VALVES and
+LISTEN still are).
+
+Tests: build.outline.own (every shipped build, all that each stage can select, and
+TUNE's maps pressed), .edited (each choice, switch and count of four builds at up to
+three values, then the units), frame.outline.demo (the demo's document, whose maps
+include some with no switch: a page that is a table alone). No golden moves; no
+existing test changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/OutlineSame.h                | 124 +++++++++++++++++++++
+ tests/ui/build/OutlineTests.cpp       | 150 ++++++++++++++++++++------
+ tests/ui/views/OutlineViewTests.cpp   |  61 +++++++++++
+ ui/app/AppFrame.cpp                   |   4 +-
+ ui/app/Workspace.h                    |   5 +
+ ui/kit/inspect/Outline.cpp            |  16 ++-
+ ui/kit/inspect/Outline.h              |   1 +
+ ui/views/air/AirWorkspace.cpp         |  21 +++-
+ ui/views/car/CarWorkspace.cpp         |  35 ++++--
+ ui/views/exhaust/ExhaustWorkspace.cpp |  22 +++-
+ ui/views/tune/TuneWorkspace.cpp       |  11 ++
+ 11 files changed, 391 insertions(+), 59 deletions(-)
+ create mode 100644 tests/ui/OutlineSame.h
+ create mode 100644 tests/ui/views/OutlineViewTests.cpp
+
+diff --git a/tests/ui/OutlineSame.h b/tests/ui/OutlineSame.h
+new file mode 100644
+index 0000000..9d40dd2
+--- /dev/null
++++ b/tests/ui/OutlineSame.h
+@@ -0,0 +1,124 @@
++// tests/ui/OutlineSame.h: two outlines entry for entry, and a page of .gui text read back as the frame read it before a
++// page was built directly (INSP-1). Shared by tests/ui/build/OutlineTests.cpp (the real Spec, the shipped builds) and
++// tests/ui/views/OutlineTests.cpp (the demo's document).
++#pragma once
++
++#include "app/Workspace.h"
++#include "kit/bind/Binding.h"
++#include "kit/inspect/Outline.h"
++
++#include <algorithm>
++#include <map>
++#include <string>
++#include <string_view>
++#include <vector>
++
++namespace tee::test
++{
++    // Every member of an entry, in words.
++    inline std::string said(const tee::ui::OutlineEntry& e)
++    {
++        static const char* const kinds[] = { "heading", "field", "table", "note", "result", "action", "absent" };
++        std::string s = std::string(kinds[static_cast<int>(e.kind)]) + " '" + e.text + "' field " + std::to_string(e.field) + " of";
++        for (const int f : e.fields)
++            s += " " + std::to_string(f);
++        return s + " widget '" + e.widget + "' value '" + e.value + "' help '" + e.help + "'" + (e.lit ? " lit" : "");
++    }
++
++    // Where the two part, or "".
++    inline std::string parts(const tee::ui::Outline& direct, const tee::ui::Outline& read)
++    {
++        for (std::size_t i = 0; i < std::max(direct.size(), read.size()); ++i)
++        {
++            const std::string a = i < direct.size() ? said(direct[i]) : "nothing", b = i < read.size() ? said(read[i]) : "nothing";
++            if (a != b)
++                return "entry " + std::to_string(i) + ": built " + a + "; read " + b;
++        }
++        return {};
++    }
++
++    // The outline a page of text gives when it is read back: a FieldPage made from it, outlineOf that.
++    inline tee::ui::Outline readBack(tee::ui::FieldDoc& doc, const std::string& gui)
++    {
++        struct None final : tee::TelemetrySource
++        {
++            int findValue(std::string_view) const override { return -1; }
++            double value(int) const override { return 0.0; }
++            float outputPeak() const override { return 0.0f; }
++        };
++        None none;
++        const tee::ui::Units units;
++        tee::ui::GuiPanel::Options o;
++        o.width = 340;
++        o.height = 600;
++        const tee::ui::FieldPage page(doc, units, none, tee::ui::Sources{ { "page.gui", gui } }, o);
++        return outlineOf(page, doc);
++    }
++
++    // A workspace's own page as it is now, against its text read back (each text once: what it holds is the text's and the
++    // document's fields', never their values).
++    class OwnPages
++    {
++    public:
++        explicit OwnPages(tee::ui::FieldDoc& doc) : doc_(doc) {}
++
++        // "" when the two are the same, or when it has no page of its own just now.
++        std::string compare(const tee::ui::Workspace& ws)
++        {
++            const std::string gui = ws.inspectorPage();
++            const tee::ui::Outline direct = ws.inspectorOutline();
++            ++asked;
++            if (gui.empty() || direct.empty())
++                return gui.empty() == direct.empty() ? std::string() : gui.empty() ? "an outline and no text" : "a text and no outline";
++            const auto [at, fresh] = read_.try_emplace(gui);
++            if (fresh)
++                at->second = readBack(doc_, gui);
++            ++compared;
++            return parts(direct, at->second);
++        }
++        std::size_t different() const { return read_.size(); }
++        int asked = 0, compared = 0;
++
++    private:
++        tee::ui::FieldDoc& doc_;
++        std::map<std::string, tee::ui::Outline> read_;
++    };
++
++    // What a person can select on a workspace's stage that has a page of its own ("" : nothing selected). `few`: one of the
++    // engine's cylinders for all, and nothing of AIR and EXHAUST, whose pages no value changes.
++    inline std::vector<std::string> ownSelections(std::string_view workspace, bool few = false)
++    {
++        if (few && (workspace == "air" || workspace == "exhaust"))
++            return {};
++        std::vector<std::string> out{ "" };
++        const auto add = [&out](std::initializer_list<const char*> paths) { out.insert(out.end(), paths.begin(), paths.end()); };
++        const auto each = [&out](const char* base, int n) {
++            for (int i = 0; i < n; ++i)
++                out.push_back(std::string(base) + "[" + std::to_string(i) + "]");
++        };
++        if (workspace == "air")
++            add({ "env.outside", "intake.airbox", "boost.turbo", "boost.compressor", "boost.supercharger", "boost.intercooler",
++                  "intake.throttle", "intake.plenum", "intake.runners", "boost.shaft", "boost.gate", "boost.blowOff", "boost.antiLag",
++                  "boost.nitrous" });
++        else if (workspace == "car")
++            add({ "car.body", "car.tyres", "car.diffs", "car.gearbox", "car.aero", "car.brakes" });
++        else if (workspace == "exhaust")
++        {
++            for (const char* base : { "exhaust.primary", "exhaust.collector" })
++                each(base, 16);
++            for (const char* base : { "exhaust.converter", "exhaust.main", "exhaust.resonator", "exhaust.muffler", "exhaust.bypass", "exhaust.tail" })
++                each(base, 2);
++            add({ "exhaust.crossover", "boost", "engine.tsHeader", "engine.tsDiffuser", "engine.tsBelly", "engine.tsBaffle",
++                  "engine.tsStinger", "engine.tsSilencer" });
++        }
++        else if (workspace == "engine")
++        {
++            add({ "engine.layout", "engine.bore" });
++            each("engine.cylinder", few ? 1 : 16);
++        }
++        else if (workspace == "valves")
++            add({ "valve.intake", "valve.exhaust", "valve.timing", "valve.head", "valve.phasers", "valve.springs", "valve.ports",
++                  "valve.powervalve", "valve.crankcase", "valve.scavenging" });
++        return out;
++    }
++}
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 834118c..a4d9dbf 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -3,7 +3,10 @@
+ //
+ //   build.outline.selections   every path that selects something: each field's, each array's, each section's
+ //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
++//   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
++//   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
+ //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
++#include "OutlineSame.h"
+ #include "build/BuildKit.h"
+ 
+ #include "kit/inspect/Outline.h"
+@@ -22,40 +25,8 @@ namespace
+     using tee::ui::OutlineEntry;
+     namespace outline = tee::ui::outline;
+ 
+-    std::string said(const OutlineEntry& e)
+-    {
+-        static const char* const kinds[] = { "heading", "field", "table", "note", "result", "action", "absent" };
+-        std::string s = std::string(kinds[static_cast<int>(e.kind)]) + " '" + e.text + "' field " + std::to_string(e.field) + " of";
+-        for (const int f : e.fields)
+-            s += " " + std::to_string(f);
+-        return s + " widget '" + e.widget + "' value '" + e.value + "' help '" + e.help + "'" + (e.lit ? " lit" : "");
+-    }
+-
+-    // Where the two part, or "".
+-    std::string parts(const Outline& direct, const Outline& read)
+-    {
+-        for (std::size_t i = 0; i < std::max(direct.size(), read.size()); ++i)
+-        {
+-            const std::string a = i < direct.size() ? said(direct[i]) : "nothing", b = i < read.size() ? said(read[i]) : "nothing";
+-            if (a != b)
+-                return "entry " + std::to_string(i) + ": built " + a + "; read " + b;
+-        }
+-        return {};
+-    }
+-
+-    // The outline a page of text gives when it is read back, as the frame reads it.
+-    Outline readBack(tee::ui::FieldDoc& doc, const std::string& gui, std::string* notes = nullptr)
+-    {
+-        static tee::test::build::NoTelemetry none;
+-        const tee::ui::Units units;
+-        tee::ui::GuiPanel::Options o;
+-        o.width = 340;
+-        o.height = 600;
+-        const tee::ui::FieldPage page(doc, units, none, tee::ui::Sources{ { "page.gui", gui } }, o);
+-        if (notes != nullptr)
+-            *notes = page.notes();
+-        return outlineOf(page, doc);
+-    }
++    using tee::test::parts;
++    using tee::test::readBack;
+ 
+     // Fails under: the tables left in their places among a group's fields; a heading made where the section changes and
+     // the group does not; an array's table made at each of its elements.
+@@ -213,6 +184,117 @@ namespace
+         return 0;
+     }
+ 
++    // The workspaces whose own page is still read back from its text.
++    bool textOnly(const std::string& id) { return id == "engine" || id == "valves" || id == "listen"; }
++
++    // Every page of its own that the build has now, for all that can be selected.
++    void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        for (int w = 0; w < f.workspaceCount(); ++w)
++        {
++            const std::string id = f.slot(w).id;
++            if (textOnly(id))
++                continue;
++            for (const std::string& s : tee::test::ownSelections(id, few))
++            {
++                f.selection().select(s);
++                const std::string why = own.compare(f.workspace(w));
++                CHECK_MSG(why.empty(), at + ", " + id + " / " + s + ": " + why);
++            }
++        }
++        f.selection().select({});
++    }
++
++    // Fails under: a workspace's outline without its title, or with a field its text leaves out.
++    BUILD_TEST(outlineOwnTest, "build.outline.own")
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        tee::test::OwnPages own(*rig.doc);
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        int builds = 0;
++        for (const std::filesystem::path& file : files)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
++                continue;
++            ++builds;
++            ownPages(rig, own, file.filename().string());
++        }
++        const int pages = own.compared;
++        // TUNE's: a map's row pressed on its stage, down the whole list (which maps there are is the Spec's)
++        const int tune = f.find("tune");
++        rig.host->resize(1600, 1000);        // (a narrow stage has no list)
++        f.show(tune);
++        rig.host->tick(5);
++        std::set<std::string> maps;
++        const funkgui::Rect stage = f.workspace(tune).stage();
++        for (float y = stage.y + 40.0f; y < stage.y + 560.0f; y += 10.0f)
++        {
++            f.select({});                    // (the card a press opens would lie over the rows)
++            rig.host->tick(1);
++            rig.host->click(stage.x + 60.0f, y);
++            const std::string why = own.compare(f.workspace(tune));
++            CHECK_MSG(why.empty(), "tune / " + f.selection().path() + ": " + why);
++            if (!f.workspace(tune).inspectorPage().empty())
++            {
++                maps.insert(f.selection().path());
++                rig.host->tick(1);
++                same(rig, "a map pressed");
++            }
++        }
++        CHECK_MSG(maps.size() >= 5, std::to_string(maps.size()) + " maps pressed");
++        CHECK(builds > 0 && pages > 20 * builds);
++        std::printf("  %d builds: %d pages of their own, %zu different; %zu of TUNE's maps: the same built and read\n", builds, pages,
++                    own.different(), maps.size());
++        return 0;
++    }
++
++    // Fails under: a page that follows a value in its text and not in its outline.
++    BUILD_TEST(outlineEditedTest, "build.outline.edited")
++    {
++        tee::test::OwnPages own(*rig.doc);
++        int edits = 0;
++        for (const char* name : { "v8.json", "engines/two-stroke-triple.json", "diesel-v8-truck.json", "bike-superbike.json" })
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / name, tee::BuildPart::Whole, warnings, error), name);
++            for (int i = 0; i < rig.doc->count(); ++i)
++            {
++                const FieldInfo& f = rig.doc->info(i);
++                const std::string_view section = f.section();   // (no page that follows a value reads these four)
++                if (f.table() || f.kind == FieldKind::number || f.element > 0 || section == "exhaust" || section == "boost"
++                    || section == "intake" || section == "env")
++                    continue;
++                const double was = rig.doc->get(i);
++                for (const double v : { f.min, f.min + 1.0, f.max })
++                {
++                    if (v == was || v > f.max)
++                        continue;
++                    rig.doc->set(i, v);
++                    ownPages(rig, own, std::string(name) + ", " + f.path + " " + std::to_string(v), true);
++                    ++edits;
++                }
++                rig.doc->set(i, was);
++            }
++            ownPages(rig, own, std::string(name) + ", every edit put back");
++        }
++        for (int q = 0; q < tee::ui::kQuantities; ++q)
++        {
++            rig.units.choose(static_cast<tee::ui::Quantity>(q), 1);
++            ownPages(rig, own, "the units changed, quantity " + std::to_string(q));
++        }
++        CHECK(edits > 100);
++        std::printf("  %d edits: %d pages of their own, %zu different: the same built and read\n", edits, own.compared, own.different());
++        return 0;
++    }
++
+     // Fails under: a text handed on longer than the reader keeps it, cut inside a UTF-8 letter, or with its double quote;
+     // a field shown twice; a heading with nothing under it; an absent line of a field that is shown, or said twice.
+     BUILD_TEST(outlineCornersTest, "build.outline.corners")
+diff --git a/tests/ui/views/OutlineViewTests.cpp b/tests/ui/views/OutlineViewTests.cpp
+new file mode 100644
+index 0000000..7d06964
+--- /dev/null
++++ b/tests/ui/views/OutlineViewTests.cpp
+@@ -0,0 +1,61 @@
++// tests/ui/views/OutlineViewTests.cpp: the workspaces' own pages over the demo's document, each built directly and read
++// back from its text (tests/ui/OutlineSame.h; INSP-1). The real Spec's are tests/ui/build/OutlineTests.cpp's: the demo has
++// fields and labels of its own, and some of its maps have no formula switch, so their page is a table alone.
++#include "OutlineSame.h"
++#include "ViewKit.h"
++
++#include "views/tune/Tune.h"
++#include "views/tune/TuneDemo.h"
++
++#include <set>
++
++namespace
++{
++    using namespace tee::test::views;
++
++    // Fails under: TUNE's outline with a switch for a map that has none.
++    VIEW_TEST(testOutlineDemo, "frame.outline.demo")
++    {
++        int pages = 0;
++        for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
++        {
++            const std::string id = e.id;
++            if (id == "engine" || id == "valves" || id == "listen")
++                continue;                    // (their pages are still read back from their text)
++            StageRig rig(e.make, 1100, 700, 1.0f);
++            tee::test::OwnPages own(rig.demo.doc);
++            std::set<std::string> paths;
++            for (int i = 0; i < rig.demo.doc.count(); ++i)
++                paths.insert(rig.demo.doc.info(i).path);
++            for (const std::string& s : tee::test::ownSelections(id))
++                paths.insert(s);
++            for (const std::string& s : paths)
++            {
++                rig.demo.selection.select(s);
++                const std::string why = own.compare(*rig.ws);
++                CHECK_MSG(why.empty(), id + " / " + s + ": " + why);
++            }
++            pages += own.compared;
++        }
++        CHECK_MSG(pages > 30, std::to_string(pages) + " pages");
++        // TUNE's maps, by their rows
++        StageRig rig(tee::ui::makeTuneWorkspace, 1100, 700, 1.0f, 4.6);
++        tee::ui::tunedemo::fillDocument(rig.demo.doc);
++        rig.settle();
++        tee::test::OwnPages own(rig.demo.doc);
++        std::set<std::string> alone, switched;
++        for (float y = 90.0f; y < 420.0f; y += 8.0f)
++        {
++            rig.host->click(100.0f, y);
++            const std::string why = own.compare(*rig.ws);
++            CHECK_MSG(why.empty(), "tune / " + rig.demo.selection.path() + ": " + why);
++            const tee::ui::Outline o = rig.ws->inspectorOutline();
++            if (!o.empty())
++                (o.size() == 2 ? alone : switched).insert(rig.demo.selection.path());
++        }
++        CHECK_MSG(!alone.empty() && !switched.empty(), std::to_string(alone.size()) + " and " + std::to_string(switched.size()));
++        std::printf("  %d pages of their own; TUNE's maps: %zu a table alone, %zu with a switch: the same built and read\n", pages,
++                    alone.size(), switched.size());
++        return 0;
++    }
++}
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index c194445..a150be5 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -893,7 +893,7 @@ namespace tee::ui
+         {
+             if (const std::string gui = ws.inspectorPage(); !gui.empty())
+             {
+-                pages_.push_back({ inspectorHead_, gui, {}, nullptr, nullptr });
++                pages_.push_back({ inspectorHead_, gui, ws.inspectorOutline(), nullptr, nullptr });
+                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
+                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
+                 if (sel.empty() && shown_ == homeWorkspace())
+@@ -945,7 +945,7 @@ namespace tee::ui
+                                                      std::move(o));
+             if (host() != nullptr)
+                 page.panel->attach(*host());
+-            if (page.outline.empty())        // a workspace's own page: read back from its text
++            if (page.outline.empty())        // a workspace's own page, given as text alone: read back
+                 page.outline = outlineOf(*page.panel, doc_);
+         };
+         for (Page& page : pages_)
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index bca9196..1154c08 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -24,6 +24,7 @@
+ #include "app/BakeStatus.h"
+ #include "kit/bind/Fields.h"
+ #include "kit/bind/Units.h"
++#include "kit/inspect/Outline.h"
+ #include "kit/widgets/Board.h"
+ 
+ #include <tee/app/Sources.h>
+@@ -497,6 +498,10 @@ namespace tee::ui
+         // widgets and dotted field paths. "" (the default): the frame's generated pages for the selection's fields,
+         // or for sections() when nothing is selected or the selection has no fields.
+         virtual std::string inspectorPage() const { return {}; }
++        // The same page as the Outline the inspector shows (INSP-1; outline::page() of its entries): what the frame takes when
++        // a workspace gives one. Empty when, and only when, inspectorPage() is "" (a workspace that writes text alone gives
++        // none, and its text is read back). The two are made from one description of the page (build.outline.own).
++        virtual Outline inspectorOutline() const { return {}; }
+         // sectionNotes() and sectionOmits() reach the frame's GENERATED pages only: a workspace's own page (inspectorPage())
+         // carries its own lines and leaves out its own rows.
+         // Lines in words for the frame's generated page of a section of sections() (when inspectorPage() is ""), amber,
+diff --git a/ui/kit/inspect/Outline.cpp b/ui/kit/inspect/Outline.cpp
+index eaa872b..bccb7d8 100644
+--- a/ui/kit/inspect/Outline.cpp
++++ b/ui/kit/inspect/Outline.cpp
+@@ -165,6 +165,15 @@ namespace tee::ui
+             return e;
+         }
+ 
++        OutlineEntry table(const FieldDoc& doc, int f)
++        {
++            const FieldInfo& info = doc.info(f);
++            OutlineEntry e = entry(Kind::table, read(info.label.empty() ? info.path : info.label, kMaxGuiText));
++            e.fields = { f };
++            e.widget = info.kind == FieldKind::map ? "map" : "curve";
++            return e;
++        }
++
+         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason)
+         {
+             OutlineEntry e = entry(Kind::absent, read(reason, kMaxGuiReason));
+@@ -215,10 +224,9 @@ namespace tee::ui
+                     }
+                     else if (f.table())
+                     {
+-                        OutlineEntry e = entry(Kind::table, read(f.label.empty() ? nameOfPath(f.path) : f.label, kMaxGuiText));
+-                        e.fields = { fields[i] };
+-                        e.widget = f.kind == FieldKind::map ? "map" : "curve";
+-                        tables.push_back(std::move(e));
++                        tables.push_back(table(doc, fields[i]));
++                        if (f.label.empty())
++                            tables.back().text = nameOfPath(f.path);
+                     }
+                     else
+                         out.push_back(field(fields[i]));
+diff --git a/ui/kit/inspect/Outline.h b/ui/kit/inspect/Outline.h
+index ce0503f..0731894 100644
+--- a/ui/kit/inspect/Outline.h
++++ b/ui/kit/inspect/Outline.h
+@@ -49,6 +49,7 @@ namespace tee::ui
+         OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
+         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
+         OutlineEntry field(int f);
++        OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
+         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
+         // Words in lines of at most 46 characters, broken at spaces.
+         std::vector<std::string> lines(const std::string& text);
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 58e11c1..3952944 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -141,6 +141,20 @@ namespace tee::ui
+ 
+         // The selected part's fields on a page of their own (those the build has; none: the frame's pages).
+         std::string inspectorPage() const override
++        {
++            std::string title;
++            const std::vector<int> fields = selectedFields(title);
++            return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, title);
++        }
++        Outline inspectorOutline() const override
++        {
++            std::string title;
++            const std::vector<int> fields = selectedFields(title);
++            return fields.empty() ? Outline{} : outline::page(outline::ofFields(ctx_.doc, fields, title));
++        }
++
++        // The selected part's fields and its page's title; none when no part is selected.
++        std::vector<int> selectedFields(std::string& title) const
+         {
+             struct Group
+             {
+@@ -172,16 +186,17 @@ namespace tee::ui
+                 { "boost.antiLag", "Anti-lag", { "boost.antiLag" } },
+                 { "boost.nitrous", "Nitrous", { "boost.nitrousShot", "boost.nitrousBottle" } },
+             };
++            std::vector<int> fields;
+             for (const Group& g : kGroups)
+                 if (ctx_.selection.is(g.sel))
+                 {
+-                    std::vector<int> fields;
++                    title = g.title;
+                     for (const char* path : g.fields)
+                         if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
+                             fields.push_back(f);
+-                    return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, g.title);
++                    break;
+                 }
+-            return {};
++            return fields;
+         }
+ 
+         std::uint64_t drawKey() const override
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index f7805b8..583234d 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -195,17 +195,13 @@ namespace tee::ui
+ 
+         std::string inspectorPage() const override
+         {
+-            const bool b = bike();
+-            for (const Group& g : b ? std::span<const Group>(kBikeGroups) : std::span<const Group>(kGroups))
+-                if (ctx_.selection.is(g.path))
+-                {
+-                    std::vector<int> fields;
+-                    for (const char* path : g.fields)
+-                        if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
+-                            fields.push_back(f);
+-                    return pageGui(ctx_.doc, fields, g.title);
+-                }
+-            return {};
++            const Group* g = selectedGroup();
++            return g == nullptr ? std::string() : pageGui(ctx_.doc, groupFields(*g), g->title);
++        }
++        Outline inspectorOutline() const override
++        {
++            const Group* g = selectedGroup();
++            return g == nullptr ? Outline{} : outline::page(outline::ofFields(ctx_.doc, groupFields(*g), g->title));
+         }
+ 
+         std::uint64_t drawKey() const override
+@@ -331,6 +327,23 @@ namespace tee::ui
+             const int r = bike() ? ctx_.doc.find("car.riderMass") : -1;
+             return field(fMass) + (r >= 0 ? ctx_.doc.get(r) : 0.0);
+         }
++        // The group selected, of the car's or a motorcycle's; none when no part is.
++        const Group* selectedGroup() const
++        {
++            const std::span<const Group> groups = bike() ? std::span<const Group>(kBikeGroups) : std::span<const Group>(kGroups);
++            for (const Group& g : groups)
++                if (ctx_.selection.is(g.path))
++                    return &g;
++            return nullptr;
++        }
++        std::vector<int> groupFields(const Group& g) const
++        {
++            std::vector<int> fields;
++            for (const char* path : g.fields)
++                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
++                    fields.push_back(f);
++            return fields;
++        }
+         // A motorcycle: car.kind says so (spec.car.kind "Motorcycle").
+         bool bike() const
+         {
+diff --git a/ui/views/exhaust/ExhaustWorkspace.cpp b/ui/views/exhaust/ExhaustWorkspace.cpp
+index 03a46c8..9d4b6f6 100644
+--- a/ui/views/exhaust/ExhaustWorkspace.cpp
++++ b/ui/views/exhaust/ExhaustWorkspace.cpp
+@@ -95,13 +95,15 @@ namespace tee::ui
+         std::string inspectorPage() const override
+         {
+             std::string title;
+-            const std::vector<std::string> paths = elementFields(ctx_.selection.path(), title);
+-            std::vector<int> fields;
+-            for (const std::string& path : paths)
+-                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
+-                    fields.push_back(f);
++            const std::vector<int> fields = selectedFields(title);
+             return fields.empty() ? std::string() : pageGui(ctx_.doc, fields, title);
+         }
++        Outline inspectorOutline() const override
++        {
++            std::string title;
++            const std::vector<int> fields = selectedFields(title);
++            return fields.empty() ? Outline{} : outline::page(outline::ofFields(ctx_.doc, fields, title));
++        }
+ 
+         bool moving() const override
+         {
+@@ -218,6 +220,16 @@ namespace tee::ui
+     private:
+         // An element's selection path to its Spec fields: "exhaust.muffler[1]" -> the muffler's kind, size and chamber
+         // on side 1, and its bypass. The section's own dials and shared fields come after the element's.
++        std::vector<int> selectedFields(std::string& title) const
++        {
++            const std::vector<std::string> paths = elementFields(ctx_.selection.path(), title);
++            std::vector<int> fields;
++            for (const std::string& path : paths)
++                if (const int f = ctx_.doc.find(path); f >= 0 && !ctx_.doc.info(f).hidden)
++                    fields.push_back(f);
++            return fields;
++        }
++
+         static std::vector<std::string> elementFields(const std::string& sel, std::string& title)
+         {
+             const auto index = [&](std::string_view prefix) -> int {
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 3fb4014..2c81e54 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -307,6 +307,17 @@ namespace tee::ui
+             page += "  map " + ctx_.doc.info(s.field).path + "\n}\n";
+             return page;
+         }
++        Outline inspectorOutline() const override
++        {
++            const Slot& s = slot();
++            if (s.field < 0 || !ctx_.selection.is(ctx_.doc.info(s.field).path))
++                return {};
++            Outline page{ outline::heading(upper(kMaps[shown_].name)) };
++            if (s.autoField >= 0)
++                page.push_back(outline::field(s.autoField));
++            page.push_back(outline::table(ctx_.doc, s.field));
++            return outline::page(std::move(page));
++        }
+ 
+         // The limiter's speed and the redline, said together (docs/handoffs/u2-rev-limits.md, ENGINE's one rule): under
+         // the reference ECU its row goes (the search answers it) and the words say where the engine cuts; under Maps the
+-- 
+2.43.0
+

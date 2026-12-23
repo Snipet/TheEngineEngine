@@ -3093,6 +3093,86 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 15:29 UTC (the lead, by `date -u`). `main` MOVED: 56280731 TO 2e729b92, A FAST-FORWARD, AT 15:27:22.**
+
+- **ON WHAT.** The long run of a5f688d9 (run 51337678497, `linux-x64-soak`): 249 of 249, no red, 13:14:55 to 15:25:31
+  (K from the log; the lead from GitHub: success). X-051's nightly case passed (415.87 s, G's mend). 2e729b92's own
+  run 51345431841: Linux, macOS and Windows success at attempt 1, a Windows job having built it. The eight counted
+  trees of a5f688d9 and 2e729b92 equal by `rev-parse`; between them 4 files under `ui/`, 3 under `tests/` (IE-1's
+  five, reviewed, built and broken) and documents; nothing but documents above 2e729b92 when it moved.
+- **WHAT `main` NOW HOLDS OVER 56280731.** The third simulator window (`g-valvesolve-default-0`,
+  `n1-shape-returned`, the bake b458b753; `g-chatter-states-solve`); the tests-and-interface round (N2, IE-3, M3,
+  IE-1, IE-X's pilot five and its Windows mend, IE-C's five); the application batch (C's two, IE-3's two, FP's six,
+  M3's settle); IE-1's chain of five.
+- **THE WORDS GIVEN AT 15:27, each author its own push by `git am` on the tip:** FP: `fp-telemetry-whole-v2`,
+  `fp-frame-lookback`, `fp-frame-last`, `[soak]` on the last (the lead's stack: 106 of 106 `shell` and `host.`,
+  each broken once and caught: `SimHostTest.cpp:369`, `FrameTimesTest.cpp:250`, `:261`); INSP-1:
+  `insp1-page-outline`; K: `k-asan-job` when those four are on the branch, its first run READ before it counts;
+  `k-schedule-yields` on a word of its own after that.
+- **WAITING FOR THE LEAD'S BUILD (running):** `ie1-settings-wheel` 1fc5043f with `ie1-settings-rest` edab493c in one
+  push, `ie1-settings-cases` 7c3cd286 (VER-E: GO on each); `iec-listen-filed` 241976ab (VER-G: GO). Then the tip is
+  fixed and nobody pushes code until `main` moves again.
+- **N2, 15:26: THE OWNER'S CLICK IS THE EXHAUST PIPES' STEEPENING** (`duct.fm:453`, `:538`): with it off the cut's
+  windows fall into the all-off reference's range. RULED: G's mend of the front's rise goes BEFORE the junction,
+  after `g-filter-order` is filed, and begins with a page (`g-front-rise.md`): it is the rasp of every exhaust, so
+  its census is not expected at 0 of 306 and the owner hears what changes before it lands.
+- **N1, 15:00: the remake's carry lowers every face in every start and ends none in every start** (ten starts; the
+  page's cure figures were one start each). No patch and no case until the worst starts are traced.
+  `n1-remake-speed`'s idle bounds restated from the distribution (0.95, 0.75).
+- **X, 15:20: a bound from five copies moves by up to a fifth between draws** (the null control: 3 of 12 cells).
+  Every switched cell gets its own reference; before the patch is filed: the bound's own steadiness under about
+  5 %, the lean of the highest of four, and the four known faults planted and still red.
+
+**23 Dec, 14:59 UTC (the lead, by `date -u`). THE TIP THAT GOES TO `main` IS FIXED: CODE 2e729b92 (`ie1-wheel-long`,
+13:35), GREEN ON ITS OWN THREE JOBS, none replaced: macOS 1024 of 1024 (14:05:25), Linux 1025 of 1025 (14:09:40),
+Windows 1015 of 1015 (14:37:21; it BUILT the tip). Its eight counted trees are a5f688d9's; between them only IE-1's
+five under `ui/` and `tests/` (VER-E: GO on the chain, 1025 of 1025; the lead: 482 of 482, three breaks caught).
+`main` = 56280731 and moves when a5f688d9's long run (run 51337678497, in Test since 13:17:09; due 15:33 to 16:15 by
+the runner's class; limit 18:14:55) is green. UNTIL THEN NOBODY PUSHES CODE: documents only.**
+
+- **WHAT LANDS AFTER `main` MOVES, each on the lead's word by name:**
+  - *The next application batch, its last commit carrying `[soak]`* (FP pushes): `fp-telemetry-whole-v2` 113a8a85
+    (C: GO; VER-G: GO; the lead: `[simhost]` 24 of 24, `^shell|^host\.` 81 of 81, one break caught at
+    `SimHostTest.cpp:369`, `:440`), `fp-frame-lookback` 6531265f and `fp-frame-last` 630bea50 (VER-G: GO; the
+    lead's build and break owed).
+  - *The workflow, K, each its own push:* `k-asan-job` ad25afeb (the owner: "Add memory check"), then
+    `k-schedule-yields` (a scheduled run names the tip's sha and yields to a long run queued or running).
+  - *Tests and interface:* `insp1-page-outline` 57dabd15 (VER-E: GO; the lead: 31 of 31, a break caught at
+    `OutlineTests.cpp:257`) and INSP-1's steps after it (`insp1-generated` b705b939 is with VER-E);
+    `ie1-settings-wheel` 1fc5043f (VER-E: GO; a case for the half second's rest asked first: 9 of VER-E's 13 breaks
+    fail nothing); `iec-listen-filed` 241976ab (one patch now; VER-G reads it), then IE-X's `iex-listen-moved`;
+    `x-060-two-paths` a921e8cb; `c-hunting-copies` 5f54d97b.
+- **THE BAKE IS A COIN (P, 14:14; `docs/handoffs/p-bake-coin.md`).** One binary, a rod length moved by at most
+  1.4 micrometres: seven distinct tables of seven in every table of three builds (the turbo four's knock limit: one
+  cell 12.36 as shipped, 2.16 to 5.27 on the six others; its intake cam 16 of 40 cells, the widest 15 degrees); the
+  hold pinned at 1796 rpm 385.63 as shipped against 389.66 to 391.47. Why, from the code: the knock cell is a cliff
+  (`Bake.cpp:1139`), the pedal steps prune on it (`:1142`), the load axis's top is the most load measured (`:1149`),
+  the cam is picked on a 5 degree grid over a flat torque. RULED: NO VALUE-MOVING BAKE ENTERS A WINDOW UNTIL THE BAKE
+  DECIDES STEADILY; the fourth window's "no value moves" is now a CONDITION; check five reads against a build's
+  spread or says "not judged"; `n1-dyno-inertia`'s moved cells were a draw, not a mechanism. P drafts (A) a smooth
+  cell, (B) the axis's top from the build, (C) the cam with a tolerance, each its own patch and measure, for A WINDOW
+  OF ITS OWN after the fourth, with one bake of every build put to the OWNER first; the 31-build baseline runs.
+- **THE COMBINATIONS' JUDGEMENT IS REWORKED (X).** The proof's two reds (shard 1's boost row at the cut, shard 15's
+  `car.model`+`ecu.model` row at a shift) were bounds from a reference that is not like for like: with `boost.model`
+  on, the reference's own bound at the cut is 3.52 and the row sits inside it. No X-091, no `Known.h` line. Proof (i)
+  stopped at 54 of 138 (52 passed) as a record; (ii) and (iii) wait for the patch with like-for-like references.
+  THE COST MUST FIT: 54 % of 2215 rows sit over 0.70 of their bound on one draw (11 % over 0.90), so copies at 0.70
+  make the combinations about 3.2 times as long: X measures the designs that fit under 4 h of the job's 5.
+- **THE OWNER, 14:19, of the boost model's click at a cut: "Have it look at this. It seems a bit much".** N2 has it
+  ahead of the gate loop (`docs/handoffs/n2-boost-cut.md`): it is the overrun fuel cut after the lift, a one-sample
+  step of 0.53 to 0.72 of full scale in the EXHAUST TAIL's signal on 4 of 5 copies; a corner, not a valve's sound;
+  the line not yet named. The reference's 3.52 is "what the boost model does today", drawn again after the mend.
+- **THE REMAKE'S TRANSIENT IS TRACED (N1, section 23 of `n1-geometry-in-place.md`).** A remake loses the cylinders'
+  gas, the runners' pressure and the spark and burn (`configure()` calls `valvesMade()`). Carried across, the lost
+  block ends (200.5 against a control of 203) and the loud firing ends on `first` and the roadster and halves on the
+  big block and the V10 (cause of the residue not found). RULED: `n1-remake-carry` goes to code now for a window
+  after the fourth, the residue named as open; "another engine's cylinders at the old mean" is measured first.
+- **G:** `g-wall-switch` refiled on the fourth window's stack (e8a9d9a4; lands as sim 9f3b4980; on against off over
+  the 13 rows' copies: 2 of 104 against 6 of 104; its prediction written as a miss); it waits for that window and
+  for X's judgement. `g-filter-order`: the click is the order's turn (plain 44 to 100 times; held 0.54 to 1.03).
+- **THE PARKED STUTTER** (`STATUS.md`, added 14:30): on CI's macOS runner FunkGui's wait ended late at 60 Hz, so a
+  Mac's "still there at 60 Hz" does not clear the loop's clock; the owner sends `frame-times.txt` on the day.
+
 **23 Dec, 13:16 UTC (the lead, by `date -u`). THE BATCH'S LONG RUN STARTED AT 13:14:55 (run 51337678497,
 `linux-x64-soak` of a5f688d9; its 300-minute limit falls at 18:14:55; by the last run's pace it ends about 15:35).
 `main` = 56280731. The hold of the 12:58 entry stands: only `ui/`, `tests/` and documents above a5f688d9 until `main`

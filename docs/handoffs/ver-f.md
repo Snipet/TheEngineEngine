@@ -47,8 +47,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
-| `iex-listen-tail-bore.patch` (`98c6cbbe…`) | **GO**, in one push with `g-solve-open` and never before it (section 41) |
-| `g-solve-open.patch` (`384095ae…`), the older exhaust's case only | **GO** (sections 43 and 44) |
+| `iex-listen-tail-bore.patch` (`98c6cbbe…`) | was GO (section 41); **void**, the file it named was replaced |
+| `g-solve-open.patch` (`384095ae…`, `861ac21f…`, then `1fd397ae…`), the older exhaust's case only | **GO** (sections 43 to 45) |
+| `iex-listen-moved.patch` (`f48c87e4…`), in place of `iex-exhaust-listen` and `iex-listen-limit` | **GO WITH** one change (section 46) |
+| `iex-listen-tail-bore.patch` refiled (`35b989d6…`), over `iex-listen-moved` | **GO**, in one push with `g-solve-open` and never before it (section 47) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -768,3 +770,43 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **Breaks:** nothing written fails at `RadiateTest.cpp:161`; the older half taken away at `:165` (23.99 for 6); the bore written in the last block, too late to be heard, at `:163`.
 - **NO TEST FAILS, LOW, and its page says so:** the tail's bore held still in `engine.fm`. **It can be caught with no new field:** the drag moves the energy by 21.2 to 21.7 % at 24 starts, and by 11.0 to 11.6 % at 12 starts with the tail still. A floor of 16 % in place of 1 % lies between.
 - A break of mine that did not compile ran the old program and passed; I made it again before counting it.
+
+## 45. `g-solve-open.patch`, third and fourth filings (`861ac21f…`, `1fd397ae…`): the older exhaust's case, GO
+
+- **What changed:** a telemetry field, `tel.exhaust.tailD`, and the case reads the tail's bore from it; `sim/` is `afc2e329` in both, the fourth changes tests only. No warning, lint ok, `[radiate]` 2 of 2. No tier run; the mend itself is not reviewed by me.
+- **Breaks, all caught:** the field left at 0 under the builder `RadiateTest.cpp:144`; the builder's half away `:149`; the tail held still `:186`; the older half away `:191` (23.99 for 6). In the third filing: nothing written `:171`; the tail jumping with no glide `:180` (705).
+- So the tail that stands still, green in sections 43 and 44, now fails. **Whether a field is worth that is the lead's:** `384095ae…` with a floor of 16 % does it with none.
+- The tail lands at 1.1035 where the formula says 1.1074. G gives the clamp of the swept volume as the cause, by reading; I did not trace it.
+- Two of my breaks first ran a stale program, having not compiled; I made both again before counting them.
+
+## 46. `iex-listen-moved.patch` (`f48c87e4…`): GO WITH one change
+
+- **What it is:** tests only; the pipes' and runners' sizes listened to through the shared `Listen.h`. `sim/` `5a71fa80`. Lint ok (711 sources). `build.exhaustnightly.listen` as filed: 0 of 78 fail (383 s, four at a time). `ui.build.entries`, its reverse and the still case pass. I ran no whole tier; IE-X reports 1006 of 1006.
+- **More starts:** 26 for each engine (160 and 320 on from each 480, to 6400), 1560 listenings: none fails.
+- **MEDIUM: the V8 has a start the case does not name, at 0.92 of a bound.** The runners' bore out, typed, 5440 samples on: the thump. Its neighbours read 0.71 (5280), 0.56 (5360), 0.66 (5520) and 0.80 (5600). It passes, but it is over the 0.9 `Listen.h` keeps as room, and the comment says 0.75 at most. The change: name that start or a worse one, give the thump's bound its room, and correct the comment.
+
+| Break, as the engine is heard | Fails, of 78 |
+|---|---|
+| A tick of 0.0035 in the left ear alone | 76 |
+| A step of 0.01, 300 samples after the write | 78 |
+| The left ear deaf | 78 |
+| The write heard late, 0.01 / 0.02 | 25 / 78 |
+| **A 2 ms bump of 0.005 on the first write alone, 300 samples on** | **0** |
+
+- **The last row, LOW:** only the first write's own thump meter can hear it. It reads 1.02 to 1.05 on `first`, 0.71 to 0.76 on the roadster and 0.55 to 0.77 on the V8, for a bound of 1.2; the V8 as filed already reads up to 0.77. No one bound catches that bump on all three. 0.9 would catch it on `first`.
+
+## 47. `iex-listen-tail-bore.patch` refiled (`35b989d6…`): GO with `g-solve-open`
+
+- **Run on:** `aa059567` with `g-solve-open` `1fd397ae…` and `iex-listen-moved` `f48c87e4…` under it, `sim/` `afc2e329`. Clean, no warning, lint ok (716 sources). No whole tier on this stack.
+- **What I read:** the tail's bore, typed, joins the rows at every moment, and the head now gives what is left of its tick with G's figures. That was the finding of section 43; it is answered.
+- **As filed:** 0 of 90 fail; the most of any bound is 0.63.
+
+| Break | Fails, of 90 |
+|---|---|
+| **The builder's half of the mend taken away** | **6**: the tail's bore, typed, on `first` and the V8 at each of three moments, and nothing else |
+| A tick of 0.0035 in the left ear alone | 88 (the two that pass: the roadster at 0, the primaries' bore in, dragged and typed) |
+| A bump of 0.01 | 90 |
+
+- The six are why it must never land before the mend. The roadster's row passes without the mend, so it guards nothing there.
+- **More starts:** 27 for each engine (80 and 320 on from each 480, to 6400), 1782 listenings: none fails; the most of any bound is 0.69.
+- **The V8's 5440 with the mend in reads 0.72, for 0.92 without.** One reading, beside 5920. The rest of the 160 line, and the lines at 240, 400 and 0, were not read on this stack. Section 46's change is still wanted: `iex-listen-moved` may land first.
