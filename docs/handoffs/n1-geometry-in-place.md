@@ -1214,6 +1214,83 @@ builds' cylinders are kept whole (their gas was: 1061 K just after).
 2. `n1-dyno-absorber` over it, its case at 0.90 to 1.10.
 3. The big block's and the V10's residue: found first, or named as open in the window.
 
+## (24) The carry over ten starts: (23) corrected (23 Dec, afternoon; a page, the code a local draft)
+
+**(23)'s cure figures were one start each. Over ten starts (1.5 to 2.4 s) they did not hold**, and the faces left were
+the edits I had used, not lost stores. So the carry is measured here under a **pure remake**: `car.model` switched, which
+remakes the engine through `configure` and changes nothing on the bench or the dyno. The no-write control is the same
+hold with nothing written. All on `f3fde9d4` (S1's three under it), ten starts each, one binary.
+
+### What the carry now carries (the draft, `sim/engine.fm` and `sim/intake/intake.fm`)
+
+- **The cylinders of the same engine**: the same count, cycle, kind, fuel, and each one's firing angle (D's point (1):
+  a kept cylinder keeps its place in its cycle, so a moved firing angle makes it another engine's). Their shape is made
+  again; their gas and all they hold are kept. Where the volume at that angle moved: the pressure, temperature and burned
+  share kept, the charge and its burn's books (`qTot`, `burnCharged`, `burnReleased`, `burnOut`) by the new volume; the
+  runner's and the header's stores as they are (D's (4)). The valves' solve's memo and warm start dropped (D's (3)). The
+  bias kept. The old engine is noted before `lay.load` (D's (2)).
+- **Their spark and burn** across the valves' making (the third store, (23)).
+- **The runners** filled at the plenum's pressure (S1's fill); the end filters and the ITBs need nothing (fed the wave less
+  half that, their emptied state is the steady one); the ends' smoothed pressure at the plenum's.
+- **The exhaust, kept** while running with the same cylinders, ports and exhaust model (a fourth store: cleared, the turbo
+  `first`'s boost fell from 1.26 to 1.04 bar in two cycles and its torque swung 7 % over and 15 % under; kept, 1.20 bar
+  and 381 to 393 N m against 372 to 394 before). (23) said keeping the exhaust changed no face: that was the naturally
+  aspirated builds' peaks only.
+- **The walls' state** from each cylinder's intake closing kept when every cylinder is (D's (5): `wall.size` as the
+  in-place path does).
+- **Another engine's cylinders**: made new and cold, as today. Made at the old ones' mean temperature and burned share
+  they were no better (the lead's condition (2), measured: pin and count writes on the four builds; the first firing
+  louder on half, the idle's lowest speed lower on every change of count: the big block 0.946 to 0.891): not taken.
+- **`recover()`**: restores the engine as first made (`ecu.state` 0) before its `configure`, so nothing is carried there
+  and a fault's gas cannot be (the lead's condition (3)).
+
+### The faces under a pure remake, ten starts
+
+| | today | the carry | the control |
+|---|---|---|---|
+| **lost block** (the cycle after over the cycle before, dyno 3000): roadster | 0.754 to 0.955 | 0.982 to 1.020 | 0.984 to 1.029 |
+| `first` | 0.454 to 0.818 | 0.967 to 1.036 | 0.986 to 1.059 |
+| **loud firing** (peak over the 0.4 s after over the 0.4 s before, idle): roadster | 3.13 to 3.56 | 0.975 to 1.048 | 0.953 to 1.034 |
+| big block | 2.41 to 3.82 | 0.995 to 1.019 | 0.984 to 1.014 |
+| V10 | 3.28 to 4.55 | 0.970 to 1.132 | 0.960 to 1.032 |
+| `first` | 0.98 to 1.83 | 0.770 to 1.176 | 0.743 to 1.196 |
+
+Open, by start: the V10 at 1.9 s reads 1.132 and at 1.6 s 1.036, the other eight within its control; `first`'s lost
+block reads 0.967 at its lowest, 0.019 under its control's lowest. Not yet traced. `first`'s peak cannot be bounded: its
+control alone spreads 0.74 to 1.20.
+
+### What (23) got wrong, and the residue list withdrawn
+
+- The big block's and the V10's "residue" (1.5 to 2.3) was the edits' own: under a pure remake it is gone (above). The four
+  stores ruled out there (the exhaust's waves, the listener's paths, the block's walls, S1's listen patch) were ruled out
+  against the wrong write; three of them turned out to matter or be needed after all for other builds (the exhaust for a
+  turbo, the walls by D's reading). Do not take that list as "tried and harmless".
+- (23)'s faces table and its G R S A figures are single starts: superseded by this section.
+
+### Two open faults: the edits' own (the lead's ruling of 15:30)
+
+After the carry these are the whole of what a person hears at a remake.
+
+1. **A valve model's switch moves the cam's events in mid-cycle.** At the switch every cylinder takes the new model's events
+   at once: a cylinder past the new intake closing and short of the old one misfires (the roadster on the dyno at start
+   2.1: cylinder 2 at 598 degrees, the closing 610 to 595; its cycle's torque -1.5 N m against some 50; the cycle's whole
+   loss, 145 against 203). Measured with the carry, ten starts: the roadster's lost block 0.738 to 1.019, its loud firing
+   1.01 to 1.87; the big block 1.51 to 1.95, the V10 1.46 to 2.49. A person meets it by switching the valvetrain's model
+   (the valve section's model row), and a drag that crosses it writes it once. Proposal, NOT MEASURED: a moved cam takes
+   effect for each cylinder at its own next intake opening, so no cylinder is caught between an old closing and a new
+   one. The lead asks this measured first, as the commoner edit.
+2. **A layout write that moves a cylinder's firing angle** (a crank pin's, a firing order's) makes that cylinder new and
+   cold, as today: the roadster's lost block with the pin written 0.67 to 1.04, the V10's loud firing 2.64 to 2.97. A person
+   meets it by writing a crank pin or the firing in the layout's rows; a drag writes many in a second. Proposal, not
+   measured: the gas carried by the cylinder's place even when its firing angle moved, or the new angle taken at that
+   cylinder's next cycle.
+
+### Next
+
+The V10's start at 1.9 and `first`'s 0.967 traced; then the cam proposal measured; then the cases (the pure remake, bounds
+from these ten starts with room; `first`'s peak not bounded, said so), the census, the nightly entries and the window's
+listening check, and `n1-dyno-absorber` over it.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
