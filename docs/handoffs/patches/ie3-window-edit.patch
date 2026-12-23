@@ -1,4 +1,4 @@
-From 0c16f875d1e6b132d100e5c875ef64551dec5271 Mon Sep 17 00:00:00 2001
+From 4020444e3bb3afed4508cf02af4e818552db7312 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:32:50 +0000
 Subject: [PATCH] app, tests/shell: the window's script moves the pointer;
@@ -15,6 +15,11 @@ press outside stands beside it.
 shell.window.edit: the bore's grip pressed, dragged and let go in the application's window, the engine running: the size
 reaches the simulator while it is held and stays when the pointer goes on without it, and the engine still runs. It is the
 default run's eighteenth window test: build.yml counts them. shell.window.ref, nightly, also drags a knob.
+It fails without the press's own frame, and without how far the moves went.
+
+Known gap: a display at scale 2 is held by no test; engine-edit.txt was run there by hand, 7 of 7 checks.
+
+[soak]
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L

@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 23:39 UTC)
+## State (23 Dec, 00:30 UTC)
 
-**All of it but the four last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the window test, the goldens' words and the listening case's lower bound is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -25,14 +25,15 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | **ON THE BRANCH**, `b1eee948` |
 | `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
 | `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
-| `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Refiled on VER-G's three breaks, sha256 `332da555882e93f8435fbf1cf7a34d89d46803f7e7e79e6bffb7f0f9835b7b55`. Red without the glide, green with it |
-| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on M3's and VER-G's reads, sha256 `f42f89e0b2272cc3a284b2cf2413608814734d6b3b4ba18269c2caeee037f0a5`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
-| `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | Filed, sha256 `5e7873730a1d5b26b188ee44f37f83143fe865bed78ec7dfa566a6cee43de2ef`; the default tier 986 of 986 (Linux). Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
-| `ie3-golden-words.patch` (tests only; **after `ie3-held-edge`**) | The kit's goldens say their words too: one header for both | Filed, sha256 `12eb6c43767c5b77e84a1ce0c2daf4246eecf7be89d3dc0b7a79310273939b36`. All 240 goldens stand. **Outside my paths:** `tests/ui/Tests.cpp` (lent), `tests/ui/GoldenWords.h` (new) |
+| `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | **ON THE BRANCH**, `82eed94c` (00:29, on the lead's word). VER-G: GO |
+| `ie3-listen-bound.patch` (tests only; **with N1's `n1-pipes-smooth`**) | The case's bound for a tick brought down to VALVES', and 6.3 s listened to | Filed, sha256 `93393c53993dc8c890fb41c94ca0bb0653022c31a07f12bf0bcf864321f6521f`. Four of ten red without N1's patch, green with it |
+| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on M3's and VER-G's reads, sha256 `ff69e13c57f707b4d5601558f1301ebcb4ab5a5a7edd6d71396a63c0086a8fe0`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
+| `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | **ON THE BRANCH**, `da63d7b7` (23:48 on 22 Dec, on the lead's word). The default tier 986 of 986 (Linux); CI's macOS and Windows are to say. Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
+| `ie3-golden-words.patch` (tests only; **after `ie3-held-edge`**) | The kit's goldens say their words too: one header for both | Filed, sha256 `c5ecced3a020d53d87bb5eb4df1606106aeb9a6e69e5444a0931d9ac9bbd988e`. All 240 goldens stand. **Outside my paths:** `tests/ui/Tests.cpp` (lent), `tests/ui/GoldenWords.h` (new) |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**What is left:** `ie3-held-edge`, first; `ie3-listen-case` after N1's glide; the window test.
+**What is left:** `ie3-window-edit` with the count (VER-G's and VER-F's GO; the lead's word, `[soak]`); `ie3-golden-words` (VER-G reads it); `ie3-listen-bound` with N1's patch.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -88,6 +89,7 @@ Both ears; each sound must differ from the engine left alone, or the hand was no
 | Allowed | 3.5 | a tenth of the idle's loudest sample, 0.0039 | 1.7 |
 
 **The bound of a tick is to come down:** what the bold figures are is what N1's glide leaves. Broken five ways, each red: nothing sent; 0.3 in the right ear; a 2 ms bump of 0.03 (4.6 and 6.5 times); one sample of 0.0035; no glide. One sample of 0.0015 on `first.json` still passes.
+With N1's next patch, `n1-pipes-smooth`, the largest tick is 1.36 times the idle's own on `first.json` and 1.15 on the roadster: `ie3-listen-bound` then allows 3 times, or a fiftieth of the loudest sample, and one sample of 0.0005 fails.
 
 ## In the application: the compression dragged for ten seconds, the engine idling
 
@@ -296,7 +298,7 @@ It holds the way from the hand to the engine, not the old stall: so short a drag
 - **Why.** The drag ended at 96 mm, and 25 m/s at 96 mm is 7812.5 rpm exactly. `sizeOf` made a volume of the stated bore and stroke and came back through `std::cbrt`, whose last bit is each C library's own: glibc's stroke is 0.09599999999999999.
 - **The mend.** A stated size that the simulator does not hold to another is itself. With that alone, Linux draws macOS's and Windows' frame to the hash (`d0642f0c327d23f8`).
 - **The case** ends at 97 mm, 7732 rpm. `engine.edit.held.stroke` is made again for that; no other golden moves.
-- **The words.** `golden()` prints the frame's words with their places when the text's hash differs, and writes `<name>.words.txt` beside the picture on every run. The golden files are not a byte larger.
+- **The words.** `golden()` prints the frame's words with their places when the text's hash differs, and writes `<name>.words.txt` beside the picture on every run. The golden files are not a byte larger. With `ie3-golden-words` both suites do, and each word's line has its right edge, size, weight and its glyphs' own fingerprint, so whatever moves the hash moves a line.
 
 **How the rest was looked for.** All 349 cases of `tee-view-tests` run four more times, each against a stand-in for another C library, loaded before the real one: every result of `cbrt`, `sin`, `exp`, `pow` and the like one last bit up; one down; every number printed a trillionth larger; smaller. What changes stands on an edge. **ENGINE's eleven pilot goldens: none, any of the four ways.** Outside the pilot (all pass on all three of CI's machines today, by that run):
 

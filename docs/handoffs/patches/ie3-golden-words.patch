@@ -1,35 +1,41 @@
-From aeb120d6a8cb306f30240470dd07e8bc63bb5f23 Mon Sep 17 00:00:00 2001
+From 1280ba8a6e3359af67f5a0fa20ba91f7b95113ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:08 +0000
 Subject: [PATCH] tests/ui: every golden that differs says its words, the kit's
  as the views'
 
 tee-ui-tests has its own golden(), which still printed two hashes when a text differed. What ie3-held-edge gave the views'
-is now one header, GoldenWords.h, for both: the frame's words with their places, printed when the text's hash differs and
-written beside the picture on every run. A glyph that is read as no word is listed by its place, and text runs are counted
-(the twelve goldens that have any), so that nothing in the hash is left out without a word. No golden moves.
+is now one header, GoldenWords.h, for both: the frame's words, printed when the text's hash differs and written beside the
+picture on every run. Each word's line has its place, its right edge, its size and weight, and the fingerprint of its glyphs
+alone (VER-G's find: a changed weight or spacing failed a golden and moved no line). A glyph read as no word, and the text
+runs of the eleven goldens that have any, have a line with theirs, so whatever moves the hash moves a line. No golden moves.
+
+Broken twice in kGuiControlLabel: its weight (nine goldens differ, each with changed lines) and its spacing (fourteen differ,
+thirteen with changed lines; the other, kinds.switches, differs in its geometry alone, its text's hash the same).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- tests/ui/GoldenWords.h  | 56 +++++++++++++++++++++++++++++++++++++++++
+ tests/ui/GoldenWords.h  | 71 +++++++++++++++++++++++++++++++++++++++++
  tests/ui/Tests.cpp      |  4 ++-
- tests/ui/views/Main.cpp | 28 +++------------------
- 3 files changed, 62 insertions(+), 26 deletions(-)
+ tests/ui/views/Main.cpp | 28 ++--------------
+ 3 files changed, 77 insertions(+), 26 deletions(-)
  create mode 100644 tests/ui/GoldenWords.h
 
 diff --git a/tests/ui/GoldenWords.h b/tests/ui/GoldenWords.h
 new file mode 100644
-index 00000000..02e360b2
+index 00000000..652254ad
 --- /dev/null
 +++ b/tests/ui/GoldenWords.h
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,71 @@
 +// tests/ui/GoldenWords.h: what a frame says, for a golden that differs (tee-view-tests and tee-ui-tests). A golden holds a
 +// hash of its text and no word of it, so a difference alone does not tell which figure changed (IE-3, 22 Dec: one digit on
 +// CI's macOS and Windows).
 +#pragma once
 +
 +#include "TextInk.h"
++
++#include <funkgui/canvas/Fingerprint.h>
 +
 +#include <filesystem>
 +#include <fstream>
@@ -38,32 +44,45 @@ index 00000000..02e360b2
 +
 +namespace tee::test
 +{
-+    // One word a line: its place in thousandths of a px (x and its baseline), and its text. Then each glyph that TextInk.h reads
-+    // as none (all but clear, clipped away, another face's) by its quad and its cell of the atlas, and how many text runs there are.
++    // One word a line: x, its baseline and its right edge in px, its size and weight, FunkGui's own fingerprint of its glyphs alone,
++    // and its text. Then each glyph that TextInk.h reads as none (all but clear, clipped away, another face's), and the text runs (the
++    // chat's face) as one line. Every primitive of the text's hash is in some line's fingerprint: what moves the hash moves a line.
 +    inline std::string goldenWords(const funkgui::PrimList& frame)
 +    {
 +        std::string out;
-+        char line[160];
++        char line[200];
++        const auto print = [](const funkgui::PrimList& some) { return static_cast<unsigned long long>(funkgui::fingerprint(some).text) & 0xffffffffull; };
 +        std::set<std::size_t> read;
 +        for (const InkWord& w : inkWords(frame))
 +        {
-+            std::snprintf(line, sizeof line, "%9.3f %9.3f  ", static_cast<double>(w.x0), static_cast<double>(w.baseline));
-+            out += line + w.text + "\n";
++            funkgui::PrimList own;
 +            for (const Ink& g : w.ink)
++            {
 +                read.insert(g.at);
++                own.prims.push_back(frame.prims[g.at]);
++            }
++            std::snprintf(line, sizeof line, "%9.3f %9.3f %9.3f  %6.2f %6.3f  %08llx  ", static_cast<double>(w.x0), static_cast<double>(w.baseline),
++                          static_cast<double>(w.x1), static_cast<double>(w.size), static_cast<double>(own.prims.front().d1[0]), print(own));
++            out += line + w.text + "\n";
 +        }
 +        for (std::size_t i = 0; i < frame.prims.size(); ++i)
 +        {
 +            const funkgui::Prim& p = frame.prims[i];
 +            if (primKind(p) != static_cast<int>(funkgui::PrimKind::text) || read.count(i) != 0)
 +                continue;
-+            std::snprintf(line, sizeof line, "%9.3f %9.3f  (a glyph not read, to %.3f %.3f, atlas %.5f %.5f)\n", static_cast<double>(p.x0),
-+                          static_cast<double>(p.y0), static_cast<double>(p.x1), static_cast<double>(p.y1), static_cast<double>(p.d0[0]),
-+                          static_cast<double>(p.d0[1]));
++            funkgui::PrimList own;
++            own.prims.push_back(p);
++            std::snprintf(line, sizeof line, "%9.3f %9.3f %9.3f  (a glyph not read)  %08llx\n", static_cast<double>(p.x0), static_cast<double>(p.y1),
++                          static_cast<double>(p.x1), print(own));
 +            out += line;
 +        }
 +        if (!frame.textRuns.empty())
-+            out += "(and " + std::to_string(frame.textRuns.size()) + " text runs, not read)\n";
++        {
++            funkgui::PrimList own = frame;
++            own.prims.clear();
++            std::snprintf(line, sizeof line, "%zu text runs, their letters not read  %08llx\n", frame.textRuns.size(), print(own));
++            out += line;
++        }
 +        return out;
 +    }
 +
@@ -77,7 +96,7 @@ index 00000000..02e360b2
 +            const std::size_t at = of.find("\ntext ");
 +            return at == std::string::npos ? std::string() : of.substr(at + 1, of.find('\n', at + 1) - at - 1);
 +        };
-+        return hash(golden) == hash(now) ? std::string() : "\n--- its words now, x and baseline before each (also " + file.string() + ")\n" + words;
++        return hash(golden) == hash(now) ? std::string() : "\n--- its words now, each after its x, baseline, right edge, size, weight and glyphs' hash (also " + file.string() + ")\n" + words;
 +    }
 +}
 diff --git a/tests/ui/Tests.cpp b/tests/ui/Tests.cpp
