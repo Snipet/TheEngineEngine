@@ -95,8 +95,9 @@ Held: three of six. Not held: the backward wave not faded, the shelves standing 
 `tel.exhaust.walls` (new, read only; `docs/models/exhaust.md`) each time it moves: 11 from the start, 13 at 4.517 s,
 15 at 5.998 s. Read every 80 samples, so a pipe off and another on inside one read would not show. Still 1.42 at 3.097 s.
 
-**Measured on the tip (af386965):** [wall] 4 of 4; the exhaust's default set 58 of 59, red X-051 alone (the stack
-predates `a5f688d9`: I had predicted all green and forgot it, a miss); lint ok. **Census, its number written before the
+**Measured:** on the tip (af386965), [wall] 4 of 4 and lint; the exhaust's default set 58 of 59 on the same
+simulator before the tests' last edits (comments and the 0.021), red X-051 alone (the stack
+predates `a5f688d9`: I had predicted all green and forgot it, a miss). **Census, its number written before the
 run (19:58Z): 0 of 306 move in the hash's 3 s** (TEE_SIMHASH_PARTS=1, through TEE_CORE_SIM against 08b8b33f's sim): a
 lower bound; the rise acts only on a wall on again inside a fade, which no drive met by itself (VER-G's 94 drives).
 VER-G confirms this patch alone.
