@@ -243,12 +243,13 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 ## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running
 
-`ie1-page-held.patch` (`260031d`, over `66127fcb`), sha256 `7d48a6dd5f5fdd64f1bc286be6235b47c8f3735686fdbd36fcce0e9ddee25890`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
+`ie1-page-held.patch` (`fe0511e`, over `4734a564`), sha256 `3b94c791f8b5dd9b6e9d24c7a817ee58a7df6dd54ad819436eb96d9b070e53c2`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
 
 - **On the baked simulator `f7ad62d5`, in the application** (the drag below, 45 px in 0.75 s): the loudest sample 0.058 (0.643 before the glide, 0.035 with no hand); 788 to 886 rpm.
 - **What is left is one tick, always at 4.554 s, 0.55 s after the drag begins, however far it goes:** one sample's corner 1.3 times the idle's own at 5 px, 2.6 at 10, 7 at 15, 16 at 25, 23 at 45; 4 for 45 px four times slower. N1 has the script and the meter.
 - **`build.page.held.listen`** (some 6 s, in `ui.build`): 7 px, VALVES' meters and bounds; tick 2.15 of 3 allowed. **Not 10 px, as first meant:** in the test's own engine, which idles faster, 10 px reads 3.9.
-- **`build.page.held.far.pictures`**, 10, 25 and 45 px: 3.9, 11.7, 15.7 times; by hand only, in no tier until N1's cure makes it green.
+- **`TEE_HELD_FAR=1`** makes that case drag 10, 25 and 45 px: 3.9, 11.7, 15.7 times; by hand only, until N1's cure. (No case of its own name: M3's `ui.build.entries` holds, rightly, that every case is in an entry.)
+- **N1's `n1-pipes-smooth` cures it** (N1's own run of my script and meter: 45 px 1.2 times, 15 px 1.2, slow 1.2).
 - Breaks, each caught: the page not held; a write not sent; one sample of 0.0035 at each write.
 
 ## The held page on the cured simulator: before the glide, for the record (measured 22 Dec, 23:08 UTC)

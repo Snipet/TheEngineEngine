@@ -1,4 +1,4 @@
-From 260031d2633722411772b29afe8e7663d1841de0 Mon Sep 17 00:00:00 2001
+From fe0511eae947ae34167d59fa22e1b65db7f4b788 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 10:34:47 +0000
 Subject: [PATCH] ui/app: the inspector's page is not made again while a
@@ -20,23 +20,23 @@ is the simulator's, its cure is on the way, and the figures stand at the head of
 the tests.
 
 Tests: build.page.held; build.page.held.listen, a drag of 7 px heard sample by
-sample; build.page.held.far.pictures, 10, 25 and 45 px, in no tier until that
-cure is in.
+sample. With TEE_HELD_FAR=1, by hand until that cure is in, it drags 10, 25 and
+45 px.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/PageHeldTests.cpp | 226 +++++++++++++++++++++++++++++++
+ tests/ui/build/PageHeldTests.cpp | 230 +++++++++++++++++++++++++++++++
  ui/app/AppFrame.cpp              |   7 +-
- 2 files changed, 231 insertions(+), 2 deletions(-)
+ 2 files changed, 235 insertions(+), 2 deletions(-)
  create mode 100644 tests/ui/build/PageHeldTests.cpp
 
 diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
 new file mode 100644
-index 00000000..b8a168ce
+index 00000000..8220a480
 --- /dev/null
 +++ b/tests/ui/build/PageHeldTests.cpp
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,230 @@
 +// tests/ui/build/PageHeldTests.cpp: the inspector's page is not made again under a drag of one of its rows (IE-1; fault
 +// 2 of docs/handoffs/v-drag-defects.md). ENGINE's page is made again when the bore, the stroke or the displacement moves
 +// (Workspace::inspectorKey), and the row's own drag is no gesture of the frame's controller: a drag of Bore stopped
@@ -46,19 +46,20 @@ index 00000000..b8a168ce
 +//   build.page.held          the drag follows the hand to its end; one step of undo
 +//   build.page.held.listen   Bore dragged 7 px by its row, the roadster idling: it runs on, and nothing is heard that the same
 +//                            engine left alone has not, by VALVES' meters and bounds (ValvesListenTests.cpp)
-+//   build.page.held.far.pictures   10, 25 and 45 px, IN NO TIER: they TICK today. Half a second after the drag begins the
-+//                            simulator still sets something in one step: one sample's corner, growing with the size the bore has
-+//                            got. Times the idle's own, the bound being 3 (f7ad62d5, 23 Dec):
++//                            With TEE_HELD_FAR=1 it drags 10, 25 and 45 px, which no entry of ours does: they TICK today. Half a
++//                            second after the drag begins the simulator still sets something in one step: one sample's corner,
++//                            growing with the size the bore has got. Times the idle's own, the bound being 3 (f7ad62d5, 23 Dec):
 +//                                7 px   10 px   25 px   45 px
 +//                                2.2    3.9     11.7    15.7    here
 +//                                -      2.6     16      23      in the application (0.0030, 0.0190, 0.0270)
-+//                            The loudest sample stays under twice the idle's. N1's cure is awaited (n1-pipes-smooth). When it is in
-+//                            and these pass, make the last line of this file a BUILD_TEST.
-+//                            By hand: tee-ui-build-tests build.page.held.far.pictures
++//                            The loudest sample stays under twice the idle's. N1's n1-pipes-smooth cures it (N1's own run of the
++//                            45 px drag: 1.2). When it is in, drag these always.
++//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.page.held.listen
 +#include "build/EngineRig.h"
 +
 +#include <algorithm>
 +#include <cmath>
++#include <cstdlib>
 +#include <utility>
 +#include <vector>
 +
@@ -257,11 +258,14 @@ index 00000000..b8a168ce
 +    }
 +
 +    // Fails under: the page not held (the drag ends at 3 px); a write not sent; a sample added at each write.
-+    BUILD_TEST(pageHeldListenTest, "build.page.held.listen") { listen(rig, { 7 }); return 0; }
-+
-+    // In no tier: CMake reads BUILD_TEST lines alone, and `all` and `--reverse` leave a name ending ".pictures" out.
-+    int pageHeldFarTest(Rig& rig) { listen(rig, { 10, 25, 45 }); return 0; }
-+    const Add farther("build.page.held.far.pictures", pageHeldFarTest);
++    BUILD_TEST(pageHeldListenTest, "build.page.held.listen")
++    {
++        if (std::getenv("TEE_HELD_FAR") != nullptr)
++            listen(rig, { 10, 25, 45 });
++        else
++            listen(rig, { 7 });
++        return 0;
++    }
 +}
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
 index 154de1b8..f014e69c 100644
