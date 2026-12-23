@@ -26,7 +26,7 @@ THE CHANGE (the least: the schedule still runs every night when there is somethi
   - If the API cannot be read, the platforms step fails and the run is red at once (bash -e): a night is then lost
     loudly, never run on a guess.
 
-TRIED HERE (the step's own lines, against the live branch at 13:2x): it skipped, "a long run is running or waiting on the
+TRIED HERE (the step's own lines, against the live branch at about 13:17): it skipped, "a long run is running or waiting on the
 branch: a5f688d9... in_progress", matrix=[], sha= the tip. The decision on five fixed cases: no long runs at all: run;
 the tip's long run red: skip; the tip's only one cancelled: run; an older commit's done: run; a pushed one pending:
 skip. NOT TRIED: a scheduled run on GitHub itself (the `if` on a job with an empty matrix, and the skip's summary): its
