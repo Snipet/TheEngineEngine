@@ -392,6 +392,53 @@ turbine inlet pressures prior to when it is commanded".
     by 0.3 s.
   - If the lead wants the table, it is a bake stage (with C), and its measure is the same rows.
 
+  **The held census with (a) and (b) in** (17:38 UTC; C's held meter, 20 to 26 s, dT 0; "after" = kFace 0.17 plus push0
+  low-passed over 0.3 s, on today's tree; the shipped column is today's tree):
+
+  | build | rpm | swing shipped kPa | swing after | boost shipped kPa | boost after |
+  |---|---|---|---|---|---|
+| boxer-four-turbo-unequal | 3280 | 5.1 | 0.8 | 100 | 100 |
+| boxer-four-turbo-unequal | 6900 | 1.7 | 0.7 | 100 | 100 |
+| diesel-20-common-rail | 1980 | 4.2 | 4.2 | 140 | 140 |
+| diesel-20-common-rail | 3940 | 10.9 | 10.9 | 167 | 167 |
+| flat-plane-v8-39-twin-turbo | 2787 | 21.4 | 20.9 | 118 | 118 |
+| flat-plane-v8-39-twin-turbo | 7900 | 6.7 | 0.7 | 123 | 99 |
+| inline-five-turbo-rally | 2900 | 1.6 | 1.9 | 130 | 130 |
+| inline-five-turbo-rally | 6900 | 0.8 | 0.8 | 24 | 24 |
+| kei-660-triple-turbo | 3233 | 3.5 | 1.4 | 54 | 39 |
+| kei-660-triple-turbo | 7700 | 0.6 | 0.4 | 20 | 18 |
+| pickup-diesel-67-inline-six | 1710 | 3.9 | 3.9 | 178 | 178 |
+| pickup-diesel-67-inline-six | 2774 | 2.3 | 2.3 | 200 | 200 |
+| rotary-twin-13 | 4127 | 15.3 | 0.8 | 67 | 70 |
+| rotary-twin-13 | 7700 | 3.9 | 3.7 | 47 | 39 |
+| straight-six-twin-turbo-30 | 2140 | 7.2 | 6.3 | 100 | 100 |
+| straight-six-twin-turbo-30 | 6900 | 0.3 | 0.3 | 100 | 100 |
+| three-cylinder-10-turbo | 6200 | 2.2 | 0.8 | 100 | 100 |
+| tractor-15-inline-six | 1095 | 5.6 | 5.6 | 237 | 237 |
+| tractor-15-inline-six | 1714 | 2.8 | 2.8 | 249 | 249 |
+| turbo-four-20-gdi | 6700 | 24.8 | 0.6 | 77 | 73 |
+| twin-turbo-hot-vee-v8-40 | 2833 | 1.1 | 0.6 | 120 | 120 |
+| twin-turbo-hot-vee-v8-40 | 6700 | 3.0 | 3.0 | 72 | 72 |
+| v6-35-twin-turbo-pickup | 3507 | 5.6 | 3.5 | 100 | 100 |
+| v6-35-twin-turbo-pickup | 5900 | 0.4 | 0.4 | 15 | 15 |
+
+  - **The hunts are gone:**
+    - turbo four 6700: 24.8 → 0.6;
+    - rotary 4127: 15.3 → 0.8;
+    - boxer 3280: 5.1 → 0.8;
+    - flat-plane 7900: 6.7 → 0.7;
+    - three-cylinder 6200: 2.2 → 0.8;
+    - V6 pickup 3507: 5.6 → 3.5.
+  - **Unchanged:**
+    - the two surge points (flat-plane 2787: 21.4 → 20.9; straight-six 2140: 7.2 → 6.3; §2b);
+    - the three VGT diesels, whose loop this does not touch (the 2.0 CR's 3940 at 10.9 is next, its loop opened).
+  - **Held boost lost, kFace's, regressions until traced:**
+    - flat-plane 7900: 123 → 99 kPa (its push share is only 0.26, so it is not explained by the kei's arithmetic:
+      the twin's second gate is not in the telemetry read);
+    - kei 3233: 54 → 39;
+    - rotary 7700: 47 → 39.
+  - The turbo four's 77 → 73 sits on its taper's 76, as before.
+
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
