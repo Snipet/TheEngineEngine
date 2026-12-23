@@ -205,6 +205,8 @@ module ExhaustTel
     int nodes [[ui::label("Junctions")]] [[ui::help("Its junctions of three or more pipes (some 51 ns each)")]];
     int pairs [[ui::label("Joints")]] [[ui::help("Its joints of two pipes in series (some 17 ns each)")]];
     int openEnds [[ui::label("Open ends")]] [[ui::help("Its radiating ends (some 46 ns each); the fixed part some 330 ns")]];
+    float tailD [[ui::label("Tail bore")]] [[ui::quantity("length")]]
+        [[ui::help("The bore of the tail's open end now: the older exhaust's first tail, or the builder's first open end's pipe (a size moved in place glides it)")]];
 };
 
 module EcuTel

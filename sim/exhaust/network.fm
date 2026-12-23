@@ -558,6 +558,17 @@ module XNet
     }
 
     // The open end: the lows come back inverted, the highs go out; the jet leaving loses its momentum
+    // The bore of the first open end's pipe, m (0: none): tel.exhaust.tailD under the builder
+    float openD()
+    {
+        for (int j = 0; j < nj; ++j)
+        {
+            if (jKind[j] == XJ_OPEN)
+                return d[bD[j * XN_BR]].diam;
+        }
+        return 0.0f;
+    }
+
     void solveOpen(int j)
     {
         const int k = j * XN_BR;

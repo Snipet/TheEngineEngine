@@ -1804,6 +1804,7 @@ module Exhaust
         }
         t->portPressure = outside() + pPortMean;
         t->portHeat = qPort;
+        t->tailD = model != 0 ? b.net.openD() : tail[0].diam;
         if (tcN > 0)
         {
             const float tb = tcWT / fmaxf(tcW, 1.0e-9f);
