@@ -1,50 +1,57 @@
-k-schedule-trees.patch: the nightly long run skips when the tip's eight counted trees are those of the newest commit
-that has had its long run, not only when the tip IS that commit (K, 23 Dec; on the lead's word of 22:31). FOR READING.
-It lands in a .github push on the lead's word, after T2's macOS job; it changes no counted tree. A schedule runs main's
-copy of build.yml, so it acts once main carries it.
+k-schedule-trees.patch: the nightly long run skips when the tip's TEN trees are those of the newest commit that has had
+its long run, not only when the tip IS that commit (K, 23 Dec; on the lead's word of 22:31, the list ruled at 22:35).
+FOR READING. It lands in a .github push on the lead's word, after T2's macOS job; it changes no counted tree. A schedule
+runs main's copy of build.yml, so it acts once main carries it.
 
 WHY. Documents are pushed here every few minutes, and each moves the tip the schedule reads. Keyed on the sha alone
 (k-schedule-yields, 425f9849), a tip one documents push above a long run's commit has no long run of its own, so the
 night ran a second long run on trees already covered: the usual case, not an edge (the lead).
 
 THE CHANGE (.github/workflows/build.yml, the platforms step's schedule case only):
-  - counted <sha>: the commit's eight counted trees (sim, content, host, tools, app, shell, scripts, assistant) by the
+  - counted <sha>: the commit's TEN trees (sim, content, host, tools, app, shell, scripts, assistant, tests, ui) by the
     API (repos/.../commits/<sha> -> its tree -> git/trees/<tree>), a line each "path tree-sha"; a tree missing, or a
     read that fails, fails the step (red at once, as an unreadable list does since 425f9849).
   - had: the newest linux-x64-soak job of the branch's last 30 runs that completed and was not cancelled (green or red:
     a red one counts as had; nobody runs a red one again).
   - The night SKIPS, green, saying why, when a soak job is queued/pending/waiting/in progress (as now), or when the
-    tip's counted trees equal had's, line for line ("the tip <sha> has the counted trees of <had>, which has its long
-    run already"). Otherwise it RUNS on the tip named at its start, as now.
-  - What it means: a night with only documents, .github/, ui/ or tests/ commits since the last long run SKIPS. Those
-    commits' nightly ui. entries are then played by the lead's run on any tip going to main (docs/testing.md, the
-    checkpoint), not by the schedule. If the lead wants the schedule to play them too, the key takes tests/ and ui/
-    into the compared trees: one word in the loop's list.
+    tip's ten trees equal had's, line for line ("the tip <sha> has the trees of <had>, which has its long run already
+    (only docs/, **.md or .github/ between)"). Otherwise it RUNS on the tip named at its start, as now.
+  - WHY TEN AND NOT THE CHECKPOINT'S EIGHT (the lead, 22:35; said in the step's comment): the eight are the rule for
+    when main may move without a new long run, because the lead plays the nightly ui. entries on that tip by hand. The
+    night is the only place the nightly-labelled cases run on GitHub's machine at all; a change under tests/ or ui/ can
+    change a nightly case of the simulator as well as of the interface; and the night's runner is otherwise idle. So
+    the night skips only when nothing but docs/, **.md and .github/ lies between the tip and the last long run.
 
-REHEARSED BY HAND (the step's own lines, bash -eo pipefail, against the live API, 22:33-22:34 UTC, no push):
-  1. the tip as it is (7102f169, documents above T2 = b3323aa5; newest finished long run f9bf13ad):
-     SKIP, "the tip 7102f169 has the counted trees of f9bf13ad, which has its long run already"; matrix=[].
-  2. a tip not covered (the tip read as 7c39e599, before P's bake: content differs): RUN on 7c39e599.
+REHEARSED BY HAND (the step's own lines, bash -eo pipefail, against the live API, 22:37 UTC, no push):
+  1. a tip covered in all ten (read as f9bf13ad itself): SKIP, "the tip f9bf13ad has the trees of f9bf13ad, which has
+     its long run already (only docs/, **.md or .github/ between)"; matrix=[].
+  2. a tip not covered in the eight (read as 7c39e599, before P's bake): RUN on 7c39e599.
   3. a long run in progress (one soak job read as in_progress): SKIP, "a long run is running or waiting on the
      branch: ... in_progress null".
-  4. a counted tree that cannot be read (had read as an unknown sha): exit 1, "::error::<sha> has no sim tree".
+  4. a tree that cannot be read (had read as an unknown sha): exit 1, "::error::<sha> has no sim tree".
+  5. THE TIP AS IT IS (63bd56b4: its eight counted trees equal f9bf13ad's, its tests/ and ui/ differ, by git rev-parse):
+     RUN on 63bd56b4. So once main carries this, a night after a ui/ or tests/ round plays that round's nightly entries.
   NOT TRIED: a scheduled run on GitHub itself; its first night is its proof.
 
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 7281f37f..cb15e269 100644
+index 7281f37f..4497761e 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
-@@ -195,12 +195,34 @@ jobs:
+@@ -195,12 +195,36 @@ jobs:
                    --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
                  soaks+="$jobs"$'\n'
                done
-+              # the eight counted trees of a commit, a line each ("sim <tree sha>"), read from the API: a tree
-+              # missing or a read that fails fails the step
++              # the trees a night compares, a line each ("sim <tree sha>"), read from the API: a tree missing or a
++              # read that fails fails the step. TEN, not the checkpoint's eight: the eight are the rule for when main
++              # may move without a new long run (the lead plays the nightly ui. entries on that tip by hand); the
++              # night is the only place the nightly-labelled cases run on GitHub's machine, and a change under tests/
++              # or ui/ can change a nightly case of the simulator or of the interface. So the night skips only when
++              # nothing but docs/, **.md and .github/ lies between the tip and the last long run (the lead, 23 Dec).
 +              counted() {
 +                local root got t line
 +                root=$(gh api "repos/$REPO/commits/$1" --jq .commit.tree.sha)
 +                got=$(gh api "repos/$REPO/git/trees/$root" --jq '.tree[] | select(.type == "tree") | "\(.path) \(.sha)"')
-+                for t in sim content host tools app shell scripts assistant; do
++                for t in sim content host tools app shell scripts assistant tests ui; do
 +                  line=$(grep -E "^$t " <<< "$got" || true)
 +                  [ -n "$line" ] || { echo "::error::$1 has no $t tree" >&2; return 1; }
 +                  echo "$line"
@@ -62,11 +69,9 @@ index 7281f37f..cb15e269 100644
 +              elif [ -n "$had" ]; then
 +                tip_trees=$(counted "$sha")
 +                had_trees=$(counted "$had")
-+                # the tip's counted trees are the last long run's: only documents, .github/, ui/ or tests/ lie
-+                # between (each push is read on its own fast jobs; the nightly ui. entries on a tip going to main
-+                # are the lead's, docs/testing.md)
++                # the tip's ten trees are the last long run's: only documents, **.md or .github/ lie between
 +                if [ "$tip_trees" = "$had_trees" ]; then
-+                  why="the tip ${sha:0:8} has the counted trees of ${had:0:8}, which has its long run already"
++                  why="the tip ${sha:0:8} has the trees of ${had:0:8}, which has its long run already (only docs/, **.md or .github/ between)"
 +                fi
                fi
                if [ -n "$why" ]; then
