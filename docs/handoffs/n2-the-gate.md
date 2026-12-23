@@ -1765,6 +1765,45 @@ gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotar
   - By the quasi-steady reckoning above, 105 to 117 kPa puts the pickup's loss at some 7 to 13 dB: Tiikoja's
     plateau.
 
+- **The floor's area measured against the sourced band** (23:37 UTC; task 41; one run each).
+  - Set-up: the shipped simulator; tee-render's idle-warm scenario; the last 3 s averaged. The spec's vaneMin is swept;
+    the model's floor is 0.65 of it.
+  - The predictions, written before the run (from the quasi-steady law, flow as area times the root of the drop):
+    - the pickup reaches 105 to 117 kPa abs near vaneMin 0.6 to 0.7;
+    - the 2.0 CR near 0.45;
+    - the tractor near 0.65.
+
+  | build, vaneMin (floor) | rpm | housing kPa abs | intake manifold | housing over intake | vanes | boost kPa | idle rms dBFS |
+  |---|---|---|---|---|---|---|---|
+  | pickup 0.30 (0.195), shipped | 749 | 138.1 | 110.3 | 27.8 | 0.195 | 9.0 | −52.3 |
+  | pickup 0.45 | 749 | 116.4 | 105.1 | **11.3** | 0.293 | 3.8 | −48.3 |
+  | pickup 0.60 | 749 | 110.0 | 103.3 | **6.7** | 0.390 | 2.0 | −43.2 |
+  | pickup 0.75 | 749 | 107.3 | 102.5 | 4.8 | 0.488 | 1.2 | −40.4 |
+  | 2.0 CR 0.30, shipped | 799 | 119.7 | 105.1 | 14.6 | 0.195 | 3.8 | −43.1 |
+  | 2.0 CR 0.45 | 799 | 109.9 | 103.1 | **6.8** | 0.293 | 1.8 | −41.2 |
+  | 2.0 CR 0.60 | 798 | 106.6 | 102.3 | 4.3 | 0.390 | 1.0 | −39.8 |
+  | tractor 0.30, shipped | 699 | 164.7 | 121.0 | 43.7 | 0.240 | 19.7 | −43.6 |
+  | tractor 0.60 | 699 | 120.2 | 107.4 | **12.8** | 0.390 | 6.1 | −43.5 |
+  | tractor 0.75 | 699 | 113.3 | 104.9 | **8.4** | 0.488 | 3.7 | −39.5 |
+
+  - **Measured: each build reaches the sourced band** (the pickup class's 6 to 14 kPa over the intake, Ford's tables;
+    for the 2.0 and the tractor, the lead's allowed resting on that class plus Vos's 8 kPa):
+    - the pickup at vaneMin 0.45 to 0.60;
+    - the 2.0 CR at 0.45 (shipped's 0.30 stands at 14.6, the band's edge);
+    - the tractor at 0.60 to 0.75.
+  - The predictions held for the 2.0 CR and the tractor. The pickup reached the band from 0.45, lower than predicted.
+  - **The shipped pickup stands at 138.1 kPa, not the 174.7 above** (read on an earlier tree, before G's network and
+    the boost's later changes). Its excess over the band is 14 kPa, not 49. The figures above are to be read again on
+    today's tree.
+  - **The idle is louder as the floor opens, measured:** the pickup by 4 dB at 0.45 and 9 dB at 0.60; the 2.0 CR by
+    2 to 3 dB. The tractor's level does not rise steadily: −43.6, then −47.8 at 0.45, then −43.5 and −39.5.
+    - Suspected: more of the exhaust's pulse passes a more open turbine to the tail.
+    - This is the clatter's question (n2-boost-cut.md §7) from the other side: it is for the owner's ear and X's
+      meter, not a number to choose by.
+  - **Not measured:** the spool from idle (t90) with the floor opened; the bake's low points; N3's low-speed surge on
+    the 2.0 CR (the window's list, item 6), which a more open floor may move either way.
+  - Nothing is proposed until those are read. It is a content value (vaneMin, each build's) for P and the boost window.
+
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
