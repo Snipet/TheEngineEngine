@@ -1,0 +1,129 @@
+k-schedule-yields.patch: the nightly long run names its commit when it begins, and yields to a long run that is running,
+waiting or done on that commit (K, 23 Dec; on the lead's word of 13:15). FOR READING. Applies ON TOP OF
+k-asan-job.patch (both add an output to the platforms job): land k-asan-job first, then this, after main has moved.
+A schedule runs MAIN's copy of build.yml, so this changes nothing until main carries it.
+
+WHAT HAPPENED (23 Dec). The 03:23 cron's run was created by GitHub only at 10:27:16. build.yml:191 gives a scheduled run
+the BRANCH's soak group and :207 checks out the BRANCH by name. So it waited in the group behind b458b753's pushed [soak]
+run, got its runner at 12:31:10 when that ended, and checked out the branch's tip of 12:31:12-15 (c82971f4 or 2fad4ebf,
+below the batch). a5f688d9's [soak] run, pushed at 12:56, then waited behind it. The lead cancelled the scheduled run at
+13:14:34, on the owner's word ("Cancel nightly run"), and a5f688d9's long run took its runner at 13:14:55.
+
+WHAT THE SCHEDULE IS FOR, TODAY: a long run of the integration branch's tip every night at 03:23 UTC, on Linux, whether
+or not a [soak] was pushed (the header of build.yml: "each night").
+
+THE CHANGE (the least: the schedule still runs every night when there is something to run; nothing else changes):
+  - The platforms job, on a schedule, NAMES THE COMMIT when the run begins: the branch's tip by the API
+    (repos/.../commits/claude/awesome-gates-ntdb58), output `sha`; the build job checks out that sha, not the branch
+    by name, so the run soaks the commit it was started for, whenever its runner comes.
+  - It SKIPS THE NIGHT, green, with a line in the run's summary saying why, when either:
+      a linux-x64-soak job of the branch's last 30 runs is queued, in progress, pending, waiting or requested (a pushed
+      [soak] run is under way or waiting: the schedule yields to it); or
+      the named commit already has a linux-x64-soak job completed, green or red, not cancelled (it has its long run;
+      nobody re-runs one).
+    A skipped night builds nothing: the platforms job outputs matrix=[] and the build job's `if` is false.
+  - The platforms job gets `contents: read` and `actions: read` (it had none) to read those; GH_TOKEN is the run's own.
+  - If the API cannot be read, the platforms step fails and the run is red at once (bash -e): a night is then lost
+    loudly, never run on a guess.
+
+TRIED HERE (the step's own lines, against the live branch at 13:2x): it skipped, "a long run is running or waiting on the
+branch: a5f688d9... in_progress", matrix=[], sha= the tip. The decision on five fixed cases: no long runs at all: run;
+the tip's long run red: skip; the tip's only one cancelled: run; an older commit's done: run; a pushed one pending:
+skip. NOT TRIED: a scheduled run on GitHub itself (the `if` on a job with an empty matrix, and the skip's summary): its
+first night is its proof, read the next morning as the nightly read is.
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 32b2acf3..e33870f4 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -45,7 +45,8 @@
+ #                   content agent's baked push, the candidate for main, carries the line
+ #   by hand         tier: fast (the default), soak, or both, on the platforms named
+ #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
+-#                   build job checks out claude/awesome-gates-ntdb58 for it)
++#                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
++#                   and skipped when that commit has had its long run or one is running or waiting on the branch
+ # The soak summary names the commit it ran on.
+ #
+ # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
+@@ -111,9 +112,14 @@ jobs:
+   platforms:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 5
++    # (a scheduled run reads the branch's tip and its runs: below)
++    permissions:
++      contents: read
++      actions: read
+     outputs:
+       matrix: ${{ steps.platforms.outputs.matrix }}
+       asan: ${{ steps.platforms.outputs.asan }}
++      sha: ${{ steps.platforms.outputs.sha }}
+     steps:
+       # jobs: the build's at once; tests: the tests' (the Mac has 3 cores)
+       - id: platforms
+@@ -127,6 +133,8 @@ jobs:
+           MESSAGES: ${{ toJSON(github.event.commits.*.message) }}
+           MESSAGE: ${{ github.event.head_commit.message }}
+           REF: ${{ github.ref }}
++          GH_TOKEN: ${{ github.token }}
++          REPO: ${{ github.repository }}
+           ALL: >-
+             [
+               {"platform": "macos-arm64", "os": "macos-latest", "jobs": 3, "tests": 3},
+@@ -166,7 +174,35 @@ jobs:
+                 soak) fast=false; soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;
+                 both) soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;
+               esac ;;
+-            schedule) fast=false; soak='["linux-x64"]' ;;
++            # The nightly long run of the integration branch: on the commit that is its tip NOW (named here and
++            # checked out by that name, not whatever the tip is when a runner comes), and only when that commit has
++            # no long run yet and none is running or waiting on the branch. GitHub may start a schedule hours late
++            # (23 Dec: created 10:27 for 03:23): it then waited behind a pushed [soak] run, took the soak group ahead
++            # of the next pushed one, and soaked the tip of that second (the lead cancelled it, on the owner's word).
++            schedule)
++              fast=false; soak='["linux-x64"]'
++              branch=claude/awesome-gates-ntdb58
++              sha=$(gh api "repos/$REPO/commits/$branch" --jq .sha)
++              echo "sha=$sha" >> "$GITHUB_OUTPUT"
++              # every linux-x64-soak job of the branch's last 30 runs: its commit and its status
++              soaks=$(for r in $(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[].id'); do
++                        gh api "repos/$REPO/actions/runs/$r/jobs" \
++                          --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"'
++                      done)
++              why=
++              waiting=' (queued|in_progress|pending|waiting|requested) '
++              if grep -qE "$waiting" <<< "$soaks"; then
++                why="a long run is running or waiting on the branch: $(grep -E "$waiting" <<< "$soaks" | head -1)"
++              elif grep -E "^$sha completed " <<< "$soaks" | grep -qv ' cancelled$'; then
++                why="the tip ${sha:0:8} has its long run already"
++              fi
++              if [ -n "$why" ]; then
++                echo "the nightly long run skipped: $why"
++                { echo "### The nightly long run: skipped"; echo; echo "$why"; } >> "$GITHUB_STEP_SUMMARY"
++                echo "matrix=[]" >> "$GITHUB_OUTPUT"
++                exit 0
++              fi
++              echo "the nightly long run: ${sha:0:8}, the tip of $branch" ;;
+           esac
+           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
+             '(if $fast then map(. + {tier: "fast"}) else [] end)
+@@ -180,6 +216,7 @@ jobs:
+   build:
+     name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
+     needs: platforms
++    if: needs.platforms.outputs.matrix != '[]'
+     runs-on: ${{ matrix.os }}
+     # the fast tier fits 90 minutes with room; the soak tier ([nightly], ctest --preset nightly) ran past 90 on
+     # 2026-11-24 and was stopped in its Test step with nothing reported, so it got 240; it gets 300 since the six
+@@ -206,8 +243,9 @@ jobs:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           persist-credentials: false
+-          # the nightly soak runs main's copy of this file on the integration branch's tip
+-          ref: ${{ github.event_name == 'schedule' && 'claude/awesome-gates-ntdb58' || '' }}
++          # the nightly soak runs main's copy of this file on the integration branch's tip, as the platforms job
++          # named it when the run began
++          ref: ${{ github.event_name == 'schedule' && needs.platforms.outputs.sha || '' }}
+ 
+       # the platform rules a Linux build cannot see (M_PI's kin is the configure's: cmake/TeeChecks.cmake), in a
+       # second, before the macOS and Windows jobs would find them
