@@ -260,3 +260,36 @@ blanket change to the steepening. Before it is proposed:
 - the bake check.
 
 It is a window after the fourth. **Not measured:** what 0.2 does to the other builds' boost and torque.
+
+## 7. (b) The pickup diesel's tour cut, 5.54 and 5.67 (measured 16:2x to 16:4x UTC)
+
+Corpus route, pickup-diesel-67-inline-six, tour, as built. A local probe case (n2 corpus trace) prints each cut window
+with the mix's largest one-sample step in it.
+
+- **The event:** the key-off's fuel cut at the tour's end, at idle (10.96 to 10.99 s, 84 rad/s). Not an overrun cut.
+- **The step is small:** 0.0028 to 0.0041 of full scale, against 0.53 to 0.72 on the mild six. The idle before it is
+  very quiet: rms 0.016 and peak 0.04 over the 0.25 s before. The excess is a ratio to the step's neighbouring firing
+  periods, so a quiet idle makes a small step read large.
+
+| changed (scratch sim or dial) | the key-off window, copies −0.03 / +0.03 K |
+|---|---|
+| as built | 5.67 / 5.54 |
+| the tailpipe signal silenced | 8.52 (+0.03): not the tail |
+| the machine's voice silenced (turbo = 0) | 5.27 / 5.27: not the turbo's sounds |
+| `sound.intake` 0 | 5.58 / 5.49: not the intake |
+| `sound.mechanical` 0 | 5.13 / 5.15; the step halves (0.0014) |
+| steepening off | 3.12 (−0.03) |
+| vanes fixed (`boost.vanes` 0) | 2.97 / 2.75; 2.91 and 2.96 on two more copies |
+| **the combustion's source silenced** (listen.mix's ex.comb) | **gone**: worst cut windows 1.30 to 1.75 |
+| boost.model 0 | no window over 1.5 (1.37 to 1.46, §4) |
+
+**Read (measured):**
+- The 5.6 is the **diesel's combustion clatter** (ex.comb: sim/sound/extras.fm's modes, triggered at engine.fm:1460-1466)
+  at the key-off. Its last clicks stand alone as the fuel stops.
+- They stand out with boost because the boosted idle's exhaust is 22 dB quieter (the shut vanes, diesel-idle.md §7):
+  with the vanes fixed, the same clicks read 2.75 to 2.97.
+- So the figure is not a corner of the boost model. It is a real source's last click over an idle the vanes make too
+  quiet.
+- **The mend that touches it is the idle vane floor** (mine, diesel-idle.md §7, candidate (a)), which raises the
+  idle's own level. Whether the clatter's click is too sharp at its onset is the sound owner's to read; it is not
+  traced here.
