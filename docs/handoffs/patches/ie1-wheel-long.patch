@@ -1,0 +1,108 @@
+From e44c76d3a361198dce7bd58daf0842ad616a7d51 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:57:29 +0000
+Subject: [PATCH] tests/ui/build: a roll of the wheel longer than its rest is
+ tried
+
+The case of ie1-wheel-rest rolled eight notches in a quarter of a second, so no
+test held that every notch that scrolls begins the half second again (VER-E's
+break: 36 rolls of 199 wrote to a value they passed; the code as it is, none of
+198). Here 24 notches in some seven seconds, the hand trembling. Beside it: four
+tenths after a scroll a notch over a value still scrolls, a notch up at the list's
+top counts as a scroll, and after the rest it writes.
+
+Tests: build.page.stands.longroll.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/PageStandsTests.cpp | 73 ++++++++++++++++++++++++++++++
+ 1 file changed, 73 insertions(+)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index d2c544bb..bf8b7ba2 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -621,6 +621,79 @@ namespace
+         return 0;
+     }
+ 
++    // A long roll, a notch each three tenths of a second for seven seconds, the hand trembling: every notch that scrolls begins the half second
++    // again, and nothing it passes is written. Four tenths after a scroll a notch over a value scrolls on; at the list's top, where a
++    // notch up moves nothing, it counts as a scroll too. After the rest it writes. Fails under: the half second counted from the roll's
++    // beginning (VER-E: 36 rolls of 199 wrote); a rest of less than 0.4 s; a notch at the top not counted.
++    BUILD_TEST(pageStandsLongRoll, "build.page.stands.longroll")
++    {
++        open(rig);
++        const auto wheel = [&](float x, float y, float dy) {
++            funkgui::PointerEvent e;
++            e.x = x;
++            e.y = y;
++            rig.watch->pointerMove(e);
++            funkgui::WheelEvent w;
++            w.x = x;
++            w.y = y;
++            w.dy = dy;
++            rig.watch->wheel(w);
++        };
++        const auto wait = [&](int tenths) {
++            for (int i = 0; i < tenths; ++i)
++                rig.watch->tick(0.1f);
++        };
++        const auto valueAt = [&](funkgui::Point p) {
++            for (const auto& r : rowsOf(rig).rows())
++                if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.contains(p) && rig.doc->info(r.field).kind != tee::ui::FieldKind::toggle)
++                    return r.field;
++            return -1;
++        };
++        const funkgui::Rect view = rowsOf(rig).viewRect(), v = stand(rig, rig.doc->find("engine.bore"), 0.4f);
++        CHECK(!v.isEmpty());
++        int rolls = 0, over = 0;
++        for (int k = 0; k < 20; ++k)
++        {
++            wheel(view.x + 4.0f, view.centreY(), 100.0f);   // to the top
++            rest(rig);
++            const float x = v.centreX(), y = view.y + 30.0f + (view.h - 40.0f) * static_cast<float>(k) / 20.0f;
++            if (valueAt({ x, y }) >= 0)
++                continue;
++            ++rolls;
++            const std::vector<double> was = values(rig);
++            for (int n = 0; n < 24; ++n)
++            {
++                over += valueAt({ x, y }) >= 0 ? 1 : 0;
++                wheel(x + static_cast<float>(n % 2), y, -0.34f);
++                wait(3);
++            }
++            CHECK_MSG(changed(rig, was).empty(), "a long roll from " + std::to_string(static_cast<int>(y)) + " px changed " + changed(rig, was));
++        }
++        CHECK_MSG(rolls > 3 && over > 20, std::to_string(rolls) + " rolls, over values " + std::to_string(over) + " times: nothing is tried here");
++        // Beside Bore's value, then on it: at once, and at the top of the list.
++        const int bore = rig.doc->find("engine.bore"), layout = rig.doc->find("engine.layout");
++        for (const bool top : { false, true })
++        {
++            const int field = top ? layout : bore;
++            wheel(view.x + 4.0f, view.centreY(), 100.0f);
++            rest(rig);
++            funkgui::Rect row, at = top ? funkgui::Rect{} : stand(rig, field, 0.4f);
++            CHECK(rowsOf(rig).fieldRect(field, row, at));
++            const std::vector<double> was = values(rig);
++            wheel(view.x + 4.0f, at.centreY(), top ? 1.0f : 0.01f);
++            wait(4);
++            CHECK(rowsOf(rig).fieldRect(field, row, at) && (!top || rowsOf(rig).scroll() == 0.0f));
++            wheel(at.centreX(), at.centreY(), top ? 1.0f : -0.01f);
++            CHECK_MSG(changed(rig, was).empty(), std::string(top ? "at the top" : "in the list") + ", 0.4 s after a scroll: a notch changed " + changed(rig, was));
++            rest(rig);
++            CHECK(rowsOf(rig).fieldRect(field, row, at));
++            wheel(at.centreX(), at.centreY(), 1.0f);
++            CHECK_MSG(changed(rig, was) == rig.doc->info(field).path, std::string(top ? "at the top" : "in the list") + ", after the rest: a notch changed " + changed(rig, was));
++            rest(rig);
++        }
++        return 0;
++    }
++
+     // The frame lays itself out again by itself (a bake begins, the limiter's bar comes, the window is another size): the list is the same
+     // one, and its wheel does not wait. And a list left and come back to has its keyboard's row still (VER-E's two missing cases).
+     // Fails under: listWaits without its `listSeen_`; its stand with no focus.
+-- 
+2.43.0
+

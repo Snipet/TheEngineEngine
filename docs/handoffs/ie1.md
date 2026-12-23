@@ -273,6 +273,10 @@ REFILED 11:59 UTC: sha256 `dd4404e1643b4f0fdc1f71d2f5d703084f2975d3f3d87974e0603
 - **Looked over for the Windows build's find** (a range-for over a member of a temporary): none in these two patches.
 - **Run:** `ui.*` and `docs.*` 478 of 478, lint 0, with `ie1-page-keys` over 07ed2611. The two together over 07ed2611, Linux, ended 23 Dec by 12:25 UTC: the whole tier 1006 of 1006; the application's tree, no warning; window 17 of 17; nightly 16 of 16.
 
+## A roll longer than its rest: `ie1-wheel-long.patch`, filed 23 Dec, 13:02 UTC, after `ie1-page-same`
+
+sha256 `4e88402d944e033dc647ec0ea8184de1f78692266cc0ea887f88e057be0bc839`. One case, `build.page.stands.longroll`, on VER-E's figures. Five breaks of VER-E's, each caught: the half second counted from the roll's beginning; a rest of 0.1 s, of 0.3 s; the rest twice as fast; a notch up at the list's top not counted. `ui.*` 477 of 477, lint 0.
+
 ## VER-E's two missing cases: `ie1-page-same.patch`, filed 23 Dec, 12:38 UTC, after `ie1-held-listen`
 
 sha256 `d2efa0856cc7e2428b89c14ce0c94913534ac65fa536743bc5fd8b7473822fc5`. One case, `build.page.stands.same`: the frame laid out again by itself leaves the wheel its value (without `listSeen_`'s return the wheel is dead on Bore, Stroke and Cylinders); a page left and come back to keeps the keyboard's row. Both breaks caught. `ui.*` 477 of 477, lint 0.
