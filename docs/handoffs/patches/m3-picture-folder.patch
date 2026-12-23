@@ -1,0 +1,544 @@
+From 5a98c358b24c87da1c6774b6f33a912a63a07fe6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:12:32 +0000
+Subject: [PATCH] tests/ui: a case's picture makes its own folder, and is a
+ failure when it is not there
+
+On a tree with no out/ui, ui.build.reverse failed ten checks of VALVES' stages:
+the case wrote its pictures into a folder another entry had always made. The
+chat's, the limiter's, the governor's and the fuel's lost theirs there and said
+ok. TEE_PICTURE (Picture.h) makes the folder, writes, and fails the case when no
+picture is there; every case of tests/ui that writes a host's picture uses it,
+which ui.frames.checked holds.
+
+The reverse run writes in out/ui-reverse, removed at its start: it runs as on a
+clean tree wherever it runs.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/ui/BuildTests.cpp              | 16 +++++++++++++-
+ tests/ui/CMakeLists.txt              |  2 ++
+ tests/ui/FramesChecked.cmake         | 18 +++++++++++++++-
+ tests/ui/HandleTests.inc             |  1 -
+ tests/ui/InspectTests.inc            |  4 +---
+ tests/ui/Picture.h                   | 31 ++++++++++++++++++++++++++++
+ tests/ui/Png.h                       | 13 ++++++++++++
+ tests/ui/Tests.cpp                   | 21 ++++++++++++++++++-
+ tests/ui/WidgetTests.inc             |  4 ++--
+ tests/ui/build/BakeWatch.cpp         |  6 ++----
+ tests/ui/build/BuildKit.h            |  6 +++++-
+ tests/ui/build/CamDialTests.cpp      |  7 ++-----
+ tests/ui/build/ChatPlaceTests.cpp    |  2 +-
+ tests/ui/build/DynoLimiterTests.cpp  |  8 ++-----
+ tests/ui/build/DynoUnsteadyTests.cpp |  7 ++-----
+ tests/ui/build/InspectTests.cpp      |  7 ++-----
+ tests/ui/build/PageHeldTests.cpp     |  2 +-
+ tests/ui/build/RowsTests.cpp         | 13 ++++--------
+ tests/ui/build/TuneFuelTests.cpp     |  4 +---
+ tests/ui/build/ValvesStagesTests.cpp |  3 +--
+ 20 files changed, 124 insertions(+), 51 deletions(-)
+ create mode 100644 tests/ui/Picture.h
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 5a80122..72c4451 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -61,7 +61,7 @@ namespace
+                 {
+                     rig.host->tick(2);
+                     TEE_DRAW(*rig.host);
+-                    rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/build.frame.tune.png").c_str(), 1);
++                    TEE_PICTURE(*rig.host, (tee::test::build::outDir() / "build.frame.tune.png").string());
+                 }
+             }
+             for (int p = 0; p < f.inspectorPageCount(); ++p)
+@@ -501,6 +501,11 @@ namespace tee::test::build
+         ++fails();
+         std::printf("  FAIL %s:%d: %s\n", std::filesystem::path(file).filename().string().c_str(), line, what.c_str());
+     }
++    std::filesystem::path& outDir()
++    {
++        static std::filesystem::path dir = TEE_UI_OUT_DIR;
++        return dir;
++    }
+     std::vector<std::pair<std::string, Test>>& tests()
+     {
+         static std::vector<std::pair<std::string, Test>> all;
+@@ -572,6 +577,15 @@ int main(int argc, char** argv)
+                 std::printf("%s\n", t.first.c_str());
+         return 0;
+     }
++    // The reverse run writes in a folder of its own, removed first: it starts as on a clean tree wherever it runs, so a
++    // case that leans on a folder another made fails there (Picture.h).
++    if (reverse)
++    {
++        outDir() = std::string(TEE_UI_OUT_DIR) + "-reverse";
++        std::error_code ec;
++        if (!folder)
++            std::filesystem::remove_all(outDir(), ec);
++    }
+     Rig rig;
+     // CTest runs the entries side by side: each has a builds folder of its own (build.files writes and removes a file in
+     // its, which another process's garage would see come and go)
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 5f41a76..301b215 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -57,6 +57,8 @@ set(TEE_UI_TESTS
+   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
++  # Picture.h: a picture makes its folder
++  picture.folder
+   # FG4: keys
+   pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1 keys.f1.pinned keys.repeat.field inspect.repeat pointer.key.net ref.strip.net pointer.key.owner ref.strip.owner key.net.walltime)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+diff --git a/tests/ui/FramesChecked.cmake b/tests/ui/FramesChecked.cmake
+index def9eea..1928117 100644
+--- a/tests/ui/FramesChecked.cmake
++++ b/tests/ui/FramesChecked.cmake
+@@ -27,4 +27,20 @@ endforeach()
+ if(_bad)
+   message(FATAL_ERROR "a frame drawn without TEE_DRAW (tests/ui/Frames.h: it requires PrimList::rejected == 0):\n${_bad}")
+ endif()
+-message(STATUS "frames checked: ${_n} test sources, every host's draw() through TEE_DRAW")
++# And a host's picture is written by TEE_PICTURE (tests/ui/Picture.h), which makes its folder and fails the case when there
++# is no picture: any other `.writePng(` or `->writePng(` in tests/ui is one that may lean on another case's folder.
++foreach(_f IN LISTS _sources)
++  if(NOT _f MATCHES "^${ROOT}/tests/ui/" OR _f STREQUAL "${ROOT}/tests/ui/Picture.h")
++    continue()
++  endif()
++  file(STRINGS "${_f}" _hits REGEX "(\\.|->)writePng *\\(")
++  foreach(_h IN LISTS _hits)
++    file(RELATIVE_PATH _rel "${ROOT}" "${_f}")
++    string(STRIP "${_h}" _h)
++    string(APPEND _bad "  ${_rel}: ${_h}\n")
++  endforeach()
++endforeach()
++if(_bad)
++  message(FATAL_ERROR "a host's picture written without TEE_PICTURE (tests/ui/Picture.h: it makes the folder):\n${_bad}")
++endif()
++message(STATUS "frames checked: ${_n} test sources, every host's draw() through TEE_DRAW, its picture through TEE_PICTURE")
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index af09eee..dbe9558 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -1072,7 +1072,6 @@
+         HandleRig keys;
+         PRESS_KEYS(keys.host, "tab,tab");
+         shot(keys);
+-        std::filesystem::create_directories(kOutDir);
+         CHECK(tee::test::writePng(sheet, (kOutDir / "handles.png").string()));
+         return 0;
+     }
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 0ad198d..7785394 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1068,10 +1068,8 @@
+     void kitPicture(funkgui::HeadlessHost& host, const std::string& name)
+     {
+         const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
+-        std::error_code ec;
+-        std::filesystem::create_directories(dir, ec);
+         TEE_DRAW(host);
+-        host.writePng((dir / (name + ".png")).string().c_str(), 1);
++        TEE_PICTURE(host, (dir / (name + ".png")).string());
+     }
+ 
+     // A RESULT: a label and a value, read-only, in the value's neutral ink and the label's, never the accent a note
+diff --git a/tests/ui/Picture.h b/tests/ui/Picture.h
+new file mode 100644
+index 0000000..7cd04f5
+--- /dev/null
++++ b/tests/ui/Picture.h
+@@ -0,0 +1,31 @@
++// tests/ui/Picture.h: how a case writes a picture. TEE_PICTURE(what, path) makes the folder the picture goes to, writes it,
++// and fails the case when it is not there after: `what` is a funkgui::Image or a funkgui::HeadlessHost, whose last frame is
++// drawn at 1 (TEE_DRAW it first: Frames.h). A case never leans on another having made out/ui: ctest starts the entries in
++// any order, and ui.build.reverse, first on a clean tree, failed ten checks of a case for a folder nobody had made (23 Dec);
++// three more lost their pictures there and said ok. ui.frames.checked holds that no case writes a host's picture otherwise.
++#pragma once
++
++#include "Frames.h"
++#include "Png.h"
++
++#include <filesystem>
++#include <string>
++
++namespace tee::test
++{
++    inline bool pictureAt(const funkgui::Image& image, const std::string& path) { return writePng(image, path); }
++    inline bool pictureAt(const funkgui::HeadlessHost& host, const std::string& path)
++    {
++        makeFolderOf(path);
++        return host.writePng(path.c_str(), 1);
++    }
++
++    template <class What>
++    void picture(const What& what, const std::string& path, const char* file, int line)
++    {
++        if (!pictureAt(what, path))
++            frameFailed(file, line, "no picture written: " + path);
++    }
++}
++
++#define TEE_PICTURE(what, path) ::tee::test::picture((what), (path), __FILE__, __LINE__)
+diff --git a/tests/ui/Png.h b/tests/ui/Png.h
+index 7fab79b..efc589d 100644
+--- a/tests/ui/Png.h
++++ b/tests/ui/Png.h
+@@ -8,7 +8,9 @@
+ 
+ #include <cstdint>
+ #include <cstdio>
++#include <filesystem>
+ #include <string>
++#include <system_error>
+ #include <vector>
+ 
+ namespace tee::test
+@@ -34,6 +36,16 @@ namespace tee::test
+         return ~crc;
+     }
+ 
++    // The folder a file is about to be written in, made if it is not there (nothing said: the write then says).
++    inline void makeFolderOf(const std::string& path)
++    {
++        const std::filesystem::path folder = std::filesystem::path(path).parent_path();
++        std::error_code ec;
++        if (!folder.empty())
++            std::filesystem::create_directories(folder, ec);
++    }
++
++    // The picture as a file, its folder made. False: not written.
+     inline bool writePng(const funkgui::Image& img, const std::string& path)
+     {
+         if (img.w <= 0 || img.h <= 0 || img.rgba.size() != static_cast<std::size_t>(img.w) * static_cast<std::size_t>(img.h) * 4)
+@@ -88,6 +100,7 @@ namespace tee::test
+         chunk("IHDR", head);
+         chunk("IDAT", z);
+         chunk("IEND", {});
++        makeFolderOf(path);
+         std::FILE* f = std::fopen(path.c_str(), "wb");
+         if (f == nullptr)
+             return false;
+diff --git a/tests/ui/Tests.cpp b/tests/ui/Tests.cpp
+index f82b4cd..d843595 100644
+--- a/tests/ui/Tests.cpp
++++ b/tests/ui/Tests.cpp
+@@ -17,7 +17,7 @@
+ #include "HostKeys.h"
+ #include "MockPlayer.h"
+ #include "MockSpec.h"
+-#include "Png.h"
++#include "Picture.h"
+ 
+ #include "app/AskDialog.h"
+ #include "kit/gui/DisplayItem.h"
+@@ -1011,6 +1011,25 @@ namespace
+             c.rrect(10.0f, 10.0f, 180.0f * value, 20.0f, 3.0f, th.accent);     // the fill: NaN wide when value is
+         }
+     };
++    // Picture.h: a picture goes into a folder nobody has made, by either way of writing one.
++    TEST(testPictureFolder, "picture.folder")
++    {
++        const std::filesystem::path top = kOutDir / "picture.folder";
++        std::error_code ec;
++        std::filesystem::remove_all(top, ec);
++        CHECK(!std::filesystem::exists(top));
++        NanBar bar;
++        funkgui::HeadlessHost host(bar, 0, 1.0f);
++        const funkgui::PrimList& frame = TEE_DRAW(host);
++        TEE_PICTURE(host, (top / "host" / "a.png").string());
++        TEE_PICTURE(funkgui::rasterise(frame, funkgui::FontService::get().atlas(), 1), (top / "image" / "b" / "c.png").string());
++        CHECK(std::filesystem::file_size(top / "host" / "a.png", ec) > 100);
++        CHECK(std::filesystem::file_size(top / "image" / "b" / "c.png", ec) > 100);
++        // and a folder that cannot be made (a file is in its place) is said, not passed over
++        CHECK(!tee::test::pictureAt(host, (top / "host" / "a.png" / "d.png").string()));
++        return 0;
++    }
++
+     TEST(testFrameRejected, "frame.rejected")
+     {
+         NanBar bar;
+diff --git a/tests/ui/WidgetTests.inc b/tests/ui/WidgetTests.inc
+index 8005b2b..f27e8d7 100644
+--- a/tests/ui/WidgetTests.inc
++++ b/tests/ui/WidgetTests.inc
+@@ -573,8 +573,8 @@
+             Gallery g(page);
+             golden(names[page], g.rig.host);
+             Gallery one(page, 1.0f);                     // and at a pixel density of 1, a picture to look at
+-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(one.rig.host), funkgui::FontService::get().atlas(), 1),
+-                                (kOutDir / (std::string(names[page]) + ".dpi1.png")).string());
++            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(one.rig.host), funkgui::FontService::get().atlas(), 1),
++                        (kOutDir / (std::string(names[page]) + ".dpi1.png")).string());
+         }
+         return 0;
+     }
+diff --git a/tests/ui/build/BakeWatch.cpp b/tests/ui/build/BakeWatch.cpp
+index 589d0e7..c9ce29d 100644
+--- a/tests/ui/build/BakeWatch.cpp
++++ b/tests/ui/build/BakeWatch.cpp
+@@ -35,7 +35,7 @@ namespace
+         };
+         loadFirst();
+         // A cache folder of the test's own, empty at the start: the second load below finds its bake there.
+-        const std::filesystem::path cache = std::filesystem::path(TEE_UI_OUT_DIR) / "bake-cache";
++        const std::filesystem::path cache = tee::test::build::outDir() / "bake-cache";
+         std::filesystem::remove_all(cache);
+         std::filesystem::create_directories(cache);
+         tee::CalibrationBakeOptions options;
+@@ -106,10 +106,8 @@ namespace
+                                 dyno.refined() ? 1 : 0);
+                     if (newStage && shots < 12)
+                     {
+-                        const std::string path = std::string(TEE_UI_OUT_DIR) + "/bake.watch." + std::to_string(shots++) + ".png";
+                         TEE_DRAW(host);
+-                        if (!host.writePng(path.c_str(), 1))
+-                            std::printf("  (no picture %s)\n", path.c_str());
++                        TEE_PICTURE(host, (tee::test::build::outDir() / ("bake.watch." + std::to_string(shots++) + ".png")).string());
+                     }
+                     lastStage = stageOf(s);
+                     lastPeak = pk;
+diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
+index 617fe8f..97dd93a 100644
+--- a/tests/ui/build/BuildKit.h
++++ b/tests/ui/build/BuildKit.h
+@@ -12,6 +12,7 @@
+ #include "Frames.h"
+ #include "GestureWatch.h"
+ #include "HostKeys.h"
++#include "Picture.h"
+ 
+ #include "app/AppFrame.h"
+ #include "kit/bind/Binding.h"
+@@ -35,6 +36,9 @@ namespace tee::test::build
+     int& fails();
+     void failAt(const char* file, int line, const std::string& what);
+ 
++    // Where the cases' files go: out/ui; for the reverse run a folder of its own, empty at its start (BuildTests.cpp's main).
++    std::filesystem::path& outDir();
++
+     struct NoTelemetry final : tee::TelemetrySource
+     {
+         int findValue(std::string_view) const override { return -1; }
+@@ -49,7 +53,7 @@ namespace tee::test::build
+         std::unique_ptr<tee::ui::BuildDoc> doc;
+         tee::ui::Units units;
+         NoTelemetry telemetry;
+-        std::filesystem::path user = std::filesystem::path(TEE_UI_OUT_DIR) / "builds";
++        std::filesystem::path user = outDir() / "builds";
+         std::unique_ptr<tee::ui::AppFrame> frame;
+         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
+         std::unique_ptr<tee::test::GestureWatch> watch;
+diff --git a/tests/ui/build/CamDialTests.cpp b/tests/ui/build/CamDialTests.cpp
+index e0b2e92..0b2562b 100644
+--- a/tests/ui/build/CamDialTests.cpp
++++ b/tests/ui/build/CamDialTests.cpp
+@@ -8,7 +8,6 @@
+ // nothing reads spec.valve there). Made-up states over the real Spec (the demo's document has no valve.cam). Pictures: out/ui/valves/camdial.*.png.
+ #include "build/BuildKit.h"
+ 
+-#include "Png.h"
+ #include "views/engine/EngineWorkspace.h"
+ 
+ #include <funkgui/canvas/SoftRaster.h>
+@@ -42,12 +41,10 @@ namespace
+                 all += f.inspectorGui(i);
+             return all;
+         };
+-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "valves";
+-        std::error_code ec;
+-        std::filesystem::create_directories(dir, ec);
++        const std::filesystem::path dir = tee::test::build::outDir() / "valves";
+         const auto shot = [&](const char* name) {
+             const std::string path = (dir / name).string();
+-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), path);
++            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), path);
+             std::printf("  %s\n", path.c_str());
+         };
+ 
+diff --git a/tests/ui/build/ChatPlaceTests.cpp b/tests/ui/build/ChatPlaceTests.cpp
+index 2c8e3c2..e055a23 100644
+--- a/tests/ui/build/ChatPlaceTests.cpp
++++ b/tests/ui/build/ChatPlaceTests.cpp
+@@ -50,7 +50,7 @@ namespace
+     {
+         rig.host->tick(30);
+         TEE_DRAW(*rig.host);
+-        rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/" + name + ".png").c_str(), 1);
++        TEE_PICTURE(*rig.host, (tee::test::build::outDir() / (std::string(name) + ".png")).string());
+     }
+ #endif
+ 
+diff --git a/tests/ui/build/DynoLimiterTests.cpp b/tests/ui/build/DynoLimiterTests.cpp
+index 9a447ab..3e8b196 100644
+--- a/tests/ui/build/DynoLimiterTests.cpp
++++ b/tests/ui/build/DynoLimiterTests.cpp
+@@ -124,10 +124,8 @@ namespace
+             if (raw.speed[i] > cut - 600.0 * tee::ui::chart::kRpm)
+                 std::printf("  %5.0f rpm  %6.1f N m  %s\n", raw.speed[i] / tee::ui::chart::kRpm, raw.torque[i],
+                             t->limitedAt(i) ? "limited (the runner's mark)" : "");
+-        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.limiter.png";
+         TEE_DRAW(host);
+-        if (!host.writePng(shot.c_str(), 1))
+-            std::printf("  (no picture %s)\n", shot.c_str());
++        TEE_PICTURE(host, (tee::test::build::outDir() / "build.dyno.limiter.png").string());
+         return 0;
+     }
+ 
+@@ -197,10 +195,8 @@ namespace
+         CHECK_MSG(firstMarked > 1500.0 * tee::ui::chart::kRpm, std::to_string(firstMarked / tee::ui::chart::kRpm));
+         CHECK(!t->limitedAt(0));
+         CHECK(t->peakTorque().speed < firstMarked && t->peakPower().speed < firstMarked);
+-        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.governor.png";
+         TEE_DRAW(host);
+-        if (!host.writePng(shot.c_str(), 1))
+-            std::printf("  (no picture %s)\n", shot.c_str());
++        TEE_PICTURE(host, (tee::test::build::outDir() / "build.dyno.governor.png").string());
+         return 0;
+     }
+ }
+diff --git a/tests/ui/build/DynoUnsteadyTests.cpp b/tests/ui/build/DynoUnsteadyTests.cpp
+index 65056ac..092b981 100644
+--- a/tests/ui/build/DynoUnsteadyTests.cpp
++++ b/tests/ui/build/DynoUnsteadyTests.cpp
+@@ -64,7 +64,6 @@ namespace
+     }
+ }
+ 
+-#include "Png.h"
+ #include "views/dyno/Dyno.h"
+ 
+ #include <funkgui/canvas/SoftRaster.h>
+@@ -114,12 +113,10 @@ namespace
+             if (t.fields[f] == "boost.pressure")
+                 boost = static_cast<int>(f);
+         CHECK_MSG(boost >= 0, "the predicted curve carries no boost.pressure");
+-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "dyno";
+-        std::error_code ec;
+-        std::filesystem::create_directories(dir, ec);
++        const std::filesystem::path dir = tee::test::build::outDir() / "dyno";
+         const auto shot = [&](const char* name) {
+             const std::string path = (dir / name).string();
+-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 2), path);
++            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 2), path);
+             std::printf("  %s\n", path.c_str());
+         };
+         shot("first.unsteady.png");
+diff --git a/tests/ui/build/InspectTests.cpp b/tests/ui/build/InspectTests.cpp
+index 4d6b3a1..de8c4e8 100644
+--- a/tests/ui/build/InspectTests.cpp
++++ b/tests/ui/build/InspectTests.cpp
+@@ -8,7 +8,6 @@
+ // The owner picked Rows (and the card next); Dials, design 2, is dropped from the kit and from these pictures.
+ #include "build/BuildKit.h"
+ 
+-#include "Png.h"
+ #include "kit/inspect/FieldInspector.h"
+ #include "kit/inspect/Outline.h"
+ #include "kit/widgets/Board.h"
+@@ -232,11 +231,9 @@ namespace
+         }
+         void picture(const std::string& name)
+         {
+-            const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
+-            std::error_code ec;
+-            std::filesystem::create_directories(dir, ec);
++            const std::filesystem::path dir = tee::test::build::outDir() / "inspect";
+             const std::string path = (dir / (name + ".png")).string();
+-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*host), funkgui::FontService::get().atlas(), 1), path);
++            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*host), funkgui::FontService::get().atlas(), 1), path);
+             std::printf("  %s\n", path.c_str());
+         }
+     };
+diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
+index 5560051..476f33b 100644
+--- a/tests/ui/build/PageHeldTests.cpp
++++ b/tests/ui/build/PageHeldTests.cpp
+@@ -148,7 +148,7 @@ namespace
+         funkgui::PointerEvent at;
+ 
+         RowPage(tee::Build& spare, tee::ui::BuildDoc& doc)
+-            : frame(doc, units, telemetry, tee::ui::buildServices(spare, TEE_UI_BUILDS_DIR, std::filesystem::path(TEE_UI_OUT_DIR) / "builds", {})),
++            : frame(doc, units, telemetry, tee::ui::buildServices(spare, TEE_UI_BUILDS_DIR, tee::test::build::outDir() / "builds", {})),
+               watch(frame, doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); }), host(watch, 0, 2.0f)
+         {
+             host.tick(10);
+diff --git a/tests/ui/build/RowsTests.cpp b/tests/ui/build/RowsTests.cpp
+index 5883e27..ef51511 100644
+--- a/tests/ui/build/RowsTests.cpp
++++ b/tests/ui/build/RowsTests.cpp
+@@ -10,7 +10,6 @@
+ //                         rasteriser on Linux)
+ #include "build/BuildKit.h"
+ 
+-#include "Png.h"
+ #include "kit/inspect/FieldInspector.h"
+ #include "kit/inspect/Outline.h"
+ #include "kit/inspect/PartCard.h"
+@@ -46,11 +45,9 @@ namespace
+ 
+     void picture(Rig& rig, const std::string& name)
+     {
+-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "rows";
+-        std::error_code ec;
+-        std::filesystem::create_directories(dir, ec);
++        const std::filesystem::path dir = tee::test::build::outDir() / "rows";
+         const std::string path = (dir / (name + ".png")).string();
+-        tee::test::writePng(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1), path);
++        TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1), path);
+         std::printf("  %s\n", path.c_str());
+     }
+ 
+@@ -444,11 +441,9 @@ namespace
+                     host.click(cell.centreX(), cell.centreY());
+                     PRESS_KEYS(host, "3,return");
+                     host.tick(5);
+-                    const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "rows";
+-                    std::error_code ec;
+-                    std::filesystem::create_directories(dir, ec);
++                    const std::filesystem::path dir = tee::test::build::outDir() / "rows";
+                     const std::string path = (dir / "rows.table.refused.png").string();
+-                    tee::test::writePng(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 1), path);
++                    TEE_PICTURE(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 1), path);
+                     std::printf("  %s\n", path.c_str());
+                 }
+             }
+diff --git a/tests/ui/build/TuneFuelTests.cpp b/tests/ui/build/TuneFuelTests.cpp
+index 1912959..06d327d 100644
+--- a/tests/ui/build/TuneFuelTests.cpp
++++ b/tests/ui/build/TuneFuelTests.cpp
+@@ -52,10 +52,8 @@ namespace
+         CHECK(tee::ui::tuneShownMap(ws) == 7);                      // the knock-limit table shown, where it lands
+         t = tee::ui::tuneFuelText(ws);
+         CHECK_MSG(t.rfind("Premium (93) | AKI 93   RON 98   MON 88 | Premium (91) to Premium (93): the knock-limit table re-bakes", 0) == 0, t);
+-        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.tune.fuel.png";
+         TEE_DRAW(host);
+-        if (!host.writePng(shot.c_str(), 1))
+-            std::printf("  (no picture %s)\n", shot.c_str());
++        TEE_PICTURE(host, (tee::test::build::outDir() / "build.tune.fuel.png").string());
+         // Undone: Premium again, under the same key.
+         CHECK(static_cast<bool>(services.undo));
+         if (services.undo)
+diff --git a/tests/ui/build/ValvesStagesTests.cpp b/tests/ui/build/ValvesStagesTests.cpp
+index 4969a83..e074c0b 100644
+--- a/tests/ui/build/ValvesStagesTests.cpp
++++ b/tests/ui/build/ValvesStagesTests.cpp
+@@ -134,9 +134,8 @@ namespace
+             host.tick(10);
+             const std::string d = dpi == 1.0f ? ".dpi1" : "";
+             const auto shot = [&](const std::string& name) {
+-                const std::string path = std::string(TEE_UI_OUT_DIR) + "/" + name + d + ".png";
+                 TEE_DRAW(host);   // (the picture is the last frame drawn)
+-                CHECK_MSG(host.writePng(path.c_str(), 1), path);
++                TEE_PICTURE(host, (tee::test::build::outDir() / (name + d + ".png")).string());
+             };
+ 
+             // ENGINE: the full lift the section scales to is B's, the taller; the Scope's share peaks at A's lift
+-- 
+2.43.0
+
