@@ -3093,7 +3093,7 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**23 Dec, 15:28 UTC (the lead, by `date -u`). `main` MOVED: 56280731 TO 2e729b92, A FAST-FORWARD, AT 15:27:22.**
+**23 Dec, 15:29 UTC (the lead, by `date -u`). `main` MOVED: 56280731 TO 2e729b92, A FAST-FORWARD, AT 15:27:22.**
 
 - **ON WHAT.** The long run of a5f688d9 (run 51337678497, `linux-x64-soak`): 249 of 249, no red, 13:14:55 to 15:25:31
   (K from the log; the lead from GitHub: success). X-051's nightly case passed (415.87 s, G's mend). 2e729b92's own
