@@ -50,6 +50,9 @@ namespace tee::ui
         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
         OutlineEntry field(int f);
         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
+        OutlineEntry array(const FieldDoc& doc, const std::string& path);   // an array's elements as one table; none there: no table
+        OutlineEntry result(const std::string& label, const std::string& value);   // 48 characters each; a label may be ""
+        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 240
         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
         // Words in lines of at most 46 characters, broken at spaces.
         std::vector<std::string> lines(const std::string& text);

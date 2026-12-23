@@ -19,6 +19,7 @@
 
 #include "app/Look.h"
 #include "app/Workspace.h"
+#include "views/engine/PageText.h"
 #include "kit/widgets/Basic.h"
 
 #include <array>
@@ -41,6 +42,7 @@ namespace tee::ui
         // The listener's fields in the stage's order: the mode and the camera, the place, the Free listener's position,
         // the room, the levels; the reference's view first with the reference's model, else last, named for it.
         std::string inspectorPage() const override;
+        Outline inspectorOutline() const override;
         bool moving() const override;
         std::uint64_t drawKey() const override;
 
@@ -89,6 +91,7 @@ namespace tee::ui
         void step(float dt) override;
 
     private:
+        static pages::Page listenPage(const FieldDoc& doc);
         double field(const char* path, double fallback) const;
         std::string choice(const char* path) const;
         bool has(const char* path) const { return ctx_.doc.find(path) >= 0; }

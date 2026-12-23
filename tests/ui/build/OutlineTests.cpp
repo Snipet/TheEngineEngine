@@ -184,8 +184,8 @@ namespace
         return 0;
     }
 
-    // The workspaces whose own page is still read back from its text.
-    bool textOnly(const std::string& id) { return id == "engine" || id == "valves" || id == "listen"; }
+    // The workspace whose own page is still read back from its text.
+    bool textOnly(const std::string& id) { return id == "engine"; }
 
     // Every page of its own that the build has now, for all that can be selected.
     void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
@@ -295,7 +295,7 @@ namespace
         return 0;
     }
 
-    // Fails under: a text handed on longer than the reader keeps it, cut inside a UTF-8 letter, or with its double quote;
+    // Fails under: a text handed on longer than the reader keeps it (an action's help at a label's length), cut inside a UTF-8 letter, or with its double quote;
     // a field shown twice; a heading with nothing under it; an absent line of a field that is shown, or said twice.
     BUILD_TEST(outlineCornersTest, "build.outline.corners")
     {
@@ -359,6 +359,38 @@ namespace
         const std::string lengths = parts(outline::page(by), readBack(doc, measured + "}\n"));
         CHECK_MSG(lengths.empty(), lengths);
         CHECK(outline::note("a \"b\"\r\nc").text == "a 'b'''c");
+        // results and actions the same: a label and a value of 48, a help of 240; a result of no value, an action of no id or
+        // no label are none
+        std::string pressed = "column {\n section \"PRESSED\" {\n";
+        Outline buttons{ outline::heading("PRESSED") };
+        const auto press = [&](const std::string& id, const std::string& label, bool lit, const std::string& help) {
+            pressed += " result \"" + label + "\" \"" + id + "\" ;\n action \"" + id + "\" \"" + label + "\"" + (lit ? " lit=1" : "") + " help=\"" + help + "\" ;\n";
+            buttons.push_back(outline::result(label, id));
+            buttons.push_back(outline::action(id, label, lit, help));
+        };
+        for (const std::size_t max : { std::size_t{ 48 }, std::size_t{ 240 } })
+            for (const std::string& t : { std::string(max, 'x'), std::string(max, 'x') + "y", std::string(max - 2, 'x') + two, std::string(max - 1, 'x') + two })
+                press("id", t, max == 48, t);
+        press("", "no id", false, "help");
+        press("id", "", true, "");
+        press("id", "Plain", true, "");
+        const std::string elements = parts(outline::page(buttons), readBack(doc, pressed + "}\n}\n"));
+        CHECK_MSG(elements.empty(), elements);
+        // a field a table has shown: not again after it, not absent; before it, both (VER-E's three)
+        const int cell = doc.find("b.cells[0]"), map = doc.find("a.map");
+        const std::pair<std::string, Outline> tabled[] = {
+            { "array b.cells\nknob b.cells[0]\nabsent \"b.cells[1]\" \"away\"\n",
+              { outline::array(doc, "b.cells"), outline::field(cell), outline::absent(doc, "b.cells[1]", "away") } },
+            { "map a.map\nabsent \"a.map\" \"away\"\n", { outline::table(doc, map), outline::absent(doc, "a.map", "away") } },
+            { "knob b.cells[0]\narray b.cells\n", { outline::field(cell), outline::array(doc, "b.cells") } },
+        };
+        for (const auto& [gui, entries] : tabled)
+        {
+            const Outline built = outline::page(entries);
+            const std::string differ = parts(built, readBack(doc, gui));
+            CHECK_MSG(differ.empty(), gui + differ);
+            CHECK_MSG(built.size() == (gui.starts_with("knob") ? 2u : 1u), gui + std::to_string(built.size()) + " entries");
+        }
         // a page's lines by hand: the two forms side by side
         const std::string longWords(200, 'w');
         const std::string text = "column {\n label \"" + longWords + "\" ;\n absent \"b.number\" \"" + longWords + "\" ;\n absent \"b.number\" \"again\" ;\n"

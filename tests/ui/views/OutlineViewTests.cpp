@@ -20,8 +20,8 @@ namespace
         for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
         {
             const std::string id = e.id;
-            if (id == "engine" || id == "valves" || id == "listen")
-                continue;                    // (their pages are still read back from their text)
+            if (id == "engine")
+                continue;                    // (its page is still read back from its text)
             StageRig rig(e.make, 1100, 700, 1.0f);
             tee::test::OwnPages own(rig.demo.doc);
             std::set<std::string> paths;

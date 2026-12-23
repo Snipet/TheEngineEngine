@@ -146,6 +146,22 @@ namespace tee::ui
                 return dot == std::string::npos ? path : path.substr(dot + 1);
             }
 
+            // An entry with what its kind must have: the reader leaves out one without.
+            bool says(const OutlineEntry& e)
+            {
+                switch (e.kind)
+                {
+                    case Kind::heading:
+                    case Kind::note: return !e.text.empty();
+                    case Kind::result: return !e.value.empty();
+                    case Kind::action:
+                    case Kind::absent: return !e.text.empty() && !e.value.empty();
+                    case Kind::table: return !e.fields.empty();
+                    case Kind::field: return e.field >= 0;
+                }
+                return false;
+            }
+
             OutlineEntry entry(Kind kind, std::string text)
             {
                 OutlineEntry e;
@@ -171,6 +187,35 @@ namespace tee::ui
             OutlineEntry e = entry(Kind::table, read(info.label.empty() ? info.path : info.label, kMaxGuiText));
             e.fields = { f };
             e.widget = info.kind == FieldKind::map ? "map" : "curve";
+            return e;
+        }
+
+        OutlineEntry array(const FieldDoc& doc, const std::string& path)
+        {
+            OutlineEntry e = entry(Kind::table, {});
+            e.fields = arrayElements(doc, path);
+            e.widget = "array";
+            if (!e.fields.empty())
+            {
+                const FieldInfo& f = doc.info(e.fields.front());
+                e.text = read(!f.arrayLabel.empty() ? f.arrayLabel : f.label.empty() ? f.path : f.label, kMaxGuiText);
+            }
+            return e;
+        }
+
+        OutlineEntry result(const std::string& label, const std::string& value)
+        {
+            OutlineEntry e = entry(Kind::result, read(label, kMaxGuiText));
+            e.value = read(value, kMaxGuiText);
+            return e;
+        }
+
+        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help)
+        {
+            OutlineEntry e = entry(Kind::action, read(label, kMaxGuiText));
+            e.value = id;
+            e.help = read(help, kMaxGuiHelp);
+            e.lit = lit;
             return e;
         }
 
@@ -217,10 +262,9 @@ namespace tee::ui
                     {
                         if (!arrays.insert(f.array).second)
                             continue;
-                        OutlineEntry e = entry(Kind::table, read(f.arrayLabel.empty() ? nameOfPath(f.array) : f.arrayLabel, kMaxGuiText));
-                        e.fields = arrayElements(doc, f.array);
-                        e.widget = "array";
-                        tables.push_back(std::move(e));
+                        tables.push_back(array(doc, f.array));
+                        if (f.arrayLabel.empty())
+                            tables.back().text = nameOfPath(f.array);
                     }
                     else if (f.table())
                     {
@@ -242,13 +286,11 @@ namespace tee::ui
             std::set<int> seen;
             for (OutlineEntry& e : entries)
             {
-                const bool says = !e.text.empty();   // (a heading, a note and a reason of no words are none)
+                if (!says(e))
+                    continue;
                 if (e.kind == Kind::absent)
-                {
-                    if (says)
-                        away.push_back(std::move(e));
-                }
-                else if (e.kind == Kind::field ? seen.insert(e.field).second : says || (e.kind != Kind::heading && e.kind != Kind::note))
+                    away.push_back(std::move(e));
+                else if (e.kind != Kind::field || seen.insert(e.field).second)
                 {
                     seen.insert(e.fields.begin(), e.fields.end());
                     shown.push_back(std::move(e));

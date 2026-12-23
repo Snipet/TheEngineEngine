@@ -1,9 +1,11 @@
-// ui/views/engine/PageText.h: an inspector page (a `.gui` text, docs/gui-language.md) made of titled sections of
-// fields, in the order given, naming only the fields the build has. A section none of whose fields is there is left
-// out; a page with nothing says so. The ENGINE and VALVES workspaces arrange their pages with it where order matters.
+// ui/views/engine/PageText.h: an inspector page made of titled sections of fields, in the order given, naming only the
+// fields the build has. A section none of whose fields is there is left out; a page with nothing says so. The ENGINE,
+// VALVES and LISTEN workspaces arrange their pages with it where order matters. One description (Page), given as the
+// Outline the inspector shows (outline()) and as a `.gui` text (page(), docs/gui-language.md; the tests').
 #pragma once
 
 #include "kit/bind/Fields.h"
+#include "kit/inspect/Outline.h"
 
 #include <algorithm>
 #include <string>
@@ -21,13 +23,104 @@ namespace tee::ui::pages
         }
         std::string title;                // "CYLINDER", in capitals
         std::vector<std::string> paths;   // fields, in order
-        std::vector<std::string> labels;  // a short label for each (the section's title says the rest); "" : the field's
+        std::vector<std::string> labels;  // a short label for each (the section's title says the rest), the text's alone (the
+                                          // Rows show a field's own); "" : the field's
         std::vector<std::string> warnings;   // amber lines in words under the section's fields (the build's oddities)
-        std::vector<std::string> before;     // .gui elements before its fields (result, action: J2's, 29 Nov)
-        std::vector<std::string> after;      // and after them
+        Outline before;                      // entries before its fields (results, actions, words: J2's, 29 Nov)
+        Outline after;                       // and after them
         std::vector<std::string> tables;     // arrays shown as one row of cells each (`array <path>`), after the fields
     };
 
+    // A page; one of no sections is none (the frame's generated pages).
+    struct Page
+    {
+        std::vector<Section> sections;
+        std::string note;                    // words at its top
+        Outline absent;                      // the fields it leaves out, each with its reason (outline::absent)
+        std::vector<std::string> amber;      // amber lines above everything (the build's oddities)
+    };
+
+    // Words as results of no label, a line each (the neutral ink: never the accent a note takes).
+    inline Outline words(const std::string& text)
+    {
+        Outline out;
+        const std::vector<std::string> lines = outline::lines(text);
+        for (const std::string& line : lines)
+            out.push_back(outline::result("", line));
+        return out;
+    }
+    inline void add(Outline& to, const Outline& more) { to.insert(to.end(), more.begin(), more.end()); }
+
+    // A section with the fields and tables the document has, none that a section before it has shown; false: nothing of it.
+    struct Shown
+    {
+        std::vector<std::pair<int, std::string>> fields;   // each with its short label
+        std::vector<int> tables;                           // maps and curves
+        std::vector<std::string> arrays;
+    };
+    inline bool shownOf(const FieldDoc& doc, const Section& s, std::vector<int>& seen, Shown& out)
+    {
+        out = {};
+        for (std::size_t k = 0; k < s.paths.size(); ++k)
+        {
+            const int f = doc.find(s.paths[k]);
+            if (f < 0 || doc.info(f).hidden || std::find(seen.begin(), seen.end(), f) != seen.end())
+                continue;
+            seen.push_back(f);
+            if (doc.info(f).table())
+                out.tables.push_back(f);
+            else
+                out.fields.emplace_back(f, k < s.labels.size() ? s.labels[k] : std::string());
+        }
+        for (const std::string& a : s.tables)
+            if (doc.find(a + "[0]") >= 0)
+                out.arrays.push_back(a);
+        return !(out.fields.empty() && out.tables.empty() && out.arrays.empty() && s.before.empty() && s.after.empty());
+    }
+
+    inline constexpr const char* kNothing = "NOTHING TO SET HERE IN THIS BUILD YET";
+
+    // The page as the inspector shows it; empty for none.
+    inline Outline outline(const FieldDoc& doc, const Page& of)
+    {
+        if (of.sections.empty())
+            return {};
+        Outline out;
+        const auto notes = [&out](const std::string& text) {
+            const std::vector<std::string> lines = outline::lines(text);
+            for (const std::string& line : lines)
+                out.push_back(outline::note(line));
+        };
+        for (const std::string& a : of.amber)
+            notes(a);
+        notes(of.note);
+        bool any = false;
+        std::vector<int> seen;   // a field named twice (a fallback that is also listed) is shown once
+        Shown shown;
+        for (const Section& s : of.sections)
+        {
+            if (!shownOf(doc, s, seen, shown))
+                continue;
+            any = true;
+            out.push_back(outline::heading(s.title));
+            add(out, s.before);
+            for (const auto& [f, label] : shown.fields)
+                out.push_back(outline::field(f));
+            for (const int f : shown.tables)
+                out.push_back(outline::table(doc, f));
+            for (const std::string& a : shown.arrays)
+                out.push_back(outline::array(doc, a));
+            add(out, s.after);
+            for (const std::string& w : s.warnings)
+                notes(w);
+        }
+        if (!any)
+            out.push_back(outline::note(kNothing));
+        add(out, of.absent);
+        return outline::page(std::move(out));
+    }
+
+    // ---- the page as a .gui text ------------------------------------------------------------------------------------
     inline std::string quoted(const std::string& s)
     {
         std::string q;
@@ -36,107 +129,73 @@ namespace tee::ui::pages
         return "\"" + q + "\"";
     }
 
-    // Text in lines of at most 46 characters (a label's most is 48), broken at spaces.
-    inline std::vector<std::string> lines(const std::string& text)
+    // An entry that stands beside the fields, as its element (docs/ui-kit.md, 29 Nov).
+    inline std::string element(const OutlineEntry& e)
     {
-        std::vector<std::string> out;
-        for (std::size_t at = 0; at < text.size();)
+        switch (e.kind)
         {
-            std::size_t end = std::min(text.size(), at + 46);
-            if (end < text.size())
-                if (const std::size_t sp = text.rfind(' ', end); sp != std::string::npos && sp > at)
-                    end = sp;
-            out.push_back(text.substr(at, end - at));
-            at = end + (end < text.size() && text[end] == ' ' ? 1 : 0);
+            case OutlineEntry::Kind::result: return " result " + quoted(e.text) + " " + quoted(e.value) + " ;";
+            case OutlineEntry::Kind::action:
+                return " action " + quoted(e.value) + " " + quoted(e.text) + (e.lit ? " lit=1" : "") + " help=" + quoted(e.help) + " ;";
+            case OutlineEntry::Kind::absent: return " absent " + quoted(e.value) + " " + quoted(e.text) + " ;";
+            default: return {};
         }
-        return out;
     }
 
-    // J2's elements (docs/ui-kit.md, 29 Nov): a read-only result (label and value, each at most 48 characters; "" label:
-    // the value alone), an action (an id the workspace answers, its label, lit when in force, its help), a field left
-    // out with its reason (a search answers it).
-    inline std::string result(const std::string& label, const std::string& value)
+    // "" for none.
+    inline std::string page(const FieldDoc& doc, const Page& of)
     {
-        return " result " + quoted(label.substr(0, 48)) + " " + quoted(value.substr(0, 48)) + " ;";
-    }
-    // Words as results of no label, a line each (the neutral ink: never the accent a note takes).
-    inline std::string words(const std::string& text)
-    {
-        std::string out;
-        for (const std::string& line : lines(text))
-            out += result("", line);
-        return out;
-    }
-    inline std::string action(const std::string& id, const std::string& label, bool lit, const std::string& help)
-    {
-        return " action " + quoted(id) + " " + quoted(label.substr(0, 48)) + (lit ? " lit=1" : "") + " help="
-               + quoted(help.substr(0, 240)) + " ;";
-    }
-    inline std::string absent(const std::string& path, const std::string& reason)
-    {
-        return " absent " + quoted(path) + " " + quoted(reason.substr(0, 160)) + " ;";
-    }
-
-    inline std::string page(const FieldDoc& doc, const std::vector<Section>& sections, const std::string& note = {},
-                            const std::vector<std::string>& absentLines = {})
-    {
+        if (of.sections.empty())
+            return {};
         std::string out = "column gap=12 pad=4 {";
+        const auto labels = [&out](const std::string& text, const char* look) {
+            const std::vector<std::string> lines = outline::lines(text);
+            for (const std::string& line : lines)
+                out += " label " + quoted(line) + look;
+        };
+        for (const std::string& a : of.amber)
+            labels(a, " size=small color=yellow ;");
+        labels(of.note, " size=small ;");
         bool any = false;
-        std::vector<int> seen;   // a field named twice (a fallback that is also listed) is shown once
-        // the note in lines of at most 46 characters (a label's most is 48), broken at spaces
-        for (std::size_t at = 0; at < note.size();)
+        std::vector<int> seen;
+        Shown shown;
+        for (const Section& s : of.sections)
         {
-            std::size_t end = std::min(note.size(), at + 46);
-            if (end < note.size())
-                if (const std::size_t sp = note.rfind(' ', end); sp != std::string::npos && sp > at)
-                    end = sp;
-            out += " label " + quoted(note.substr(at, end - at)) + " size=small ;";
-            at = end + (end < note.size() && note[end] == ' ' ? 1 : 0);
-        }
-        for (const Section& s : sections)
-        {
-            std::string row, tables;
-            for (std::size_t k = 0; k < s.paths.size(); ++k)
-            {
-                const int f = doc.find(s.paths[k]);
-                if (f < 0 || doc.info(f).hidden || std::find(seen.begin(), seen.end(), f) != seen.end())
-                    continue;
-                seen.push_back(f);
-                const FieldInfo& i = doc.info(f);
-                const std::string lab = k < s.labels.size() && !s.labels[k].empty() ? " label=" + quoted(s.labels[k]) : "";
-                switch (i.kind)
-                {
-                    case FieldKind::number:
-                    case FieldKind::integer: row += " knob " + i.path + lab + " ;"; break;
-                    case FieldKind::choice: row += " menu " + i.path + lab + " ;"; break;
-                    case FieldKind::toggle: row += " switch " + i.path + " \"OFF\" \"ON\"" + lab + " ;"; break;
-                    case FieldKind::curve: tables += " curve " + i.path + " label=" + quoted(i.label) + " ;"; break;
-                    case FieldKind::map: tables += " map " + i.path + " label=" + quoted(i.label) + " ;"; break;
-                }
-            }
-            for (const std::string& a : s.tables)
-                if (doc.find(a + "[0]") >= 0)
-                    tables += " array " + a + " ;";
-            if (row.empty() && tables.empty() && s.before.empty() && s.after.empty())
+            if (!shownOf(doc, s, seen, shown))
                 continue;
             any = true;
             out += " section " + quoted(s.title) + " layout=column gap=10 {";
-            for (const std::string& b : s.before)
-                out += b;
-            if (!row.empty())
-                out += " row wrap gap=12 {" + row + " } ;";
-            out += tables;
-            for (const std::string& a : s.after)
-                out += a;
+            for (const OutlineEntry& b : s.before)
+                out += element(b);
+            if (!shown.fields.empty())
+                out += " row wrap gap=12 {";
+            for (const auto& [f, label] : shown.fields)
+            {
+                const FieldInfo& i = doc.info(f);
+                const std::string lab = label.empty() ? std::string() : " label=" + quoted(label);
+                if (i.kind == FieldKind::choice)
+                    out += " menu " + i.path + lab + " ;";
+                else if (i.kind == FieldKind::toggle)
+                    out += " switch " + i.path + " \"OFF\" \"ON\"" + lab + " ;";
+                else
+                    out += " knob " + i.path + lab + " ;";
+            }
+            if (!shown.fields.empty())
+                out += " } ;";
+            for (const int f : shown.tables)
+                out += (doc.info(f).kind == FieldKind::map ? " map " : " curve ") + doc.info(f).path + " label=" + quoted(doc.info(f).label) + " ;";
+            for (const std::string& a : shown.arrays)
+                out += " array " + a + " ;";
+            for (const OutlineEntry& a : s.after)
+                out += element(a);
             for (const std::string& w : s.warnings)
-                for (const std::string& line : lines(w))
-                    out += " label " + quoted(line) + " size=small color=yellow ;";
+                labels(w, " size=small color=yellow ;");
             out += " } ;";
         }
         if (!any)
-            out += " label \"NOTHING TO SET HERE IN THIS BUILD YET\" size=small ;";
-        for (const std::string& a : absentLines)
-            out += a;
+            out += " label " + quoted(kNothing) + " size=small ;";
+        for (const OutlineEntry& a : of.absent)
+            out += element(a);
         return out + " }";
     }
 }

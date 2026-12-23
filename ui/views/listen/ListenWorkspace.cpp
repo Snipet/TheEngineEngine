@@ -218,9 +218,13 @@ namespace tee::ui
         return s;
     }
 
-    std::string ListenWorkspace::inspectorPage() const
+    std::string ListenWorkspace::inspectorPage() const { return pages::page(ctx_.doc, listenPage(ctx_.doc)); }
+    Outline ListenWorkspace::inspectorOutline() const { return pages::outline(ctx_.doc, listenPage(ctx_.doc)); }
+
+    pages::Page ListenWorkspace::listenPage(const FieldDoc& doc)
     {
-        const bool reference = std::lround(field("sound.model", 0.0)) == 0;
+        const int model = doc.find("sound.model");
+        const bool reference = model < 0 || std::lround(doc.get(model)) == 0;
         std::vector<pages::Section> secs;
         if (reference)
             secs.push_back({ "HEARD FROM", { "sound.model", "sound.view", "sound.distance" }, { "MODE", "REFERENCE VIEW", "DISTANCE" } });
@@ -244,9 +248,9 @@ namespace tee::ui
                              { "CAMERA", "PLACE", "GROUND", "ENGINE AT", "WINDOWS", "ACROSS", "ALONG", "HEIGHT", "FACING" } });
         // And any field of the section this page does not name (one added since), under its own label.
         pages::Section rest{ "MORE", {}, {} };
-        for (int f = 0; f < ctx_.doc.count(); ++f)
+        for (int f = 0; f < doc.count(); ++f)
         {
-            const FieldInfo& fi = ctx_.doc.info(f);
+            const FieldInfo& fi = doc.info(f);
             if (fi.hidden || fi.section() != "sound")
                 continue;
             bool named = false;
@@ -257,7 +261,7 @@ namespace tee::ui
         }
         if (!rest.paths.empty())
             secs.push_back(rest);
-        return pages::page(ctx_.doc, secs);
+        return { secs, {}, {}, {} };
     }
 
     // ---- the plan's mapping -----------------------------------------------------------------------------------------

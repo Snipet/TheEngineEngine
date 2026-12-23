@@ -206,12 +206,14 @@ namespace tee::ui
         // The inspector for what is selected: a cam (both its stages and its phaser), the timing (both cams and the
         // model), the head (the bench's), the phasers and stages, the springs and deactivation. Nothing selected: the
         // generated pages of `valve`.
-        std::string inspectorPage() const override
+        std::string inspectorPage() const override { return pages::page(ctx_.doc, selectedPage()); }
+        Outline inspectorOutline() const override { return pages::outline(ctx_.doc, selectedPage()); }
+        pages::Page selectedPage() const
         {
             const std::string& s = ctx_.selection.path();
             const std::vector<VF> unread = unreadByFree(ctx_.doc);   // (no row for what the simulator reads nothing from)
             // the sections, each field's label short (its section names the valve): the order a cam card reads in
-            std::vector<std::string> gone;
+            Outline gone;
             const auto sec = [&](const char* title, std::initializer_list<VF> l, std::vector<std::string> labels) {
                 pages::Section s;
                 s.title = title;
@@ -220,7 +222,7 @@ namespace tee::ui
                 {
                     std::string q = en::fieldPath(ctx_.doc, path(x));
                     if (!q.empty() && std::find(unread.begin(), unread.end(), x) != unread.end())
-                        gone.push_back(pages::absent(q, whyUnread(x)));   // (the search answers for it)
+                        gone.push_back(outline::absent(ctx_.doc, q, whyUnread(x)));   // (the search answers for it)
                     else if (!q.empty())
                     {
                         s.paths.push_back(std::move(q));
@@ -243,7 +245,7 @@ namespace tee::ui
                                                                  VF::inDurSeat, VF::inDur1mm, VF::inCentre, VF::inFat }, own)
                                           : sec("FREE EXHAUST", { VF::exKind, VF::freeExOpen, VF::freeExClose, VF::freeFlank, VF::exLift,
                                                                   VF::exDurSeat, VF::exDur1mm, VF::exCentre, VF::exFat }, own);
-                s.after.push_back(pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
+                pages::add(s.after, pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
                                                "stage, are kept in the build and do nothing. Its flanks are in crank degrees, not a time."));
                 return s;
             };
@@ -262,7 +264,7 @@ namespace tee::ui
                                               { "INTAKE RANGE", "EXHAUST RANGE", "SPEED" });
             pages::Section stages = sec("TWO STAGES", { VF::stages, VF::stageSpeed, VF::stageHyst }, { "TWO STAGES", "CHANGE AT", "HYSTERESIS" });
             if (valves::fieldValue(ctx_.doc, VF::inKind) >= 0.5 && valves::fieldValue(ctx_.doc, VF::exKind) >= 0.5 && !gone.empty())
-                stages.after.push_back(pages::words(whyUnread(VF::stages)));
+                pages::add(stages.after, pages::words(whyUnread(VF::stages)));
             const pages::Section lift = sec("LIFT CONTROL", { VF::liftControl, VF::liftMin, VF::liftThrottle },
                                             { "CONTINUOUS", "LEAST LIFT", "LOAD BY LIFT" });
             const pages::Section deac = sec("DEACTIVATION", { VF::deacMask, VF::deacLow, VF::deacHigh, VF::deacLoad },
@@ -291,29 +293,29 @@ namespace tee::ui
                                            "DISC OPENS", "DISC OPEN FOR", "PORT OPEN FOR", "CARB AREA" } };
                 const pages::Section scav{ "SCAVENGING", { "engine.tsMixing", "engine.tsShortCircuit" }, { "MIXING", "SHORT-CIRCUITED" } };
                 if (s == "valve.ports")
-                    return pages::page(ctx_.doc, { ports, valve });
+                    return { { ports, valve }, {}, {}, {} };
                 if (s == "valve.powervalve")
-                    return pages::page(ctx_.doc, { valve, ports });
+                    return { { valve, ports }, {}, {}, {} };
                 if (s == "valve.crankcase")
-                    return pages::page(ctx_.doc, { cc });
+                    return { { cc }, {}, {}, {} };
                 if (s == "valve.scavenging")
-                    return pages::page(ctx_.doc, { scav });
-                return pages::page(ctx_.doc, { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES");
+                    return { { scav }, {}, {}, {} };
+                return { { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES", {}, {} };
             }
             const Train t = train();
             const std::string labNote = t.labOff ? "THE LAB IS OFF: THESE TAKE EFFECT WITH THE LAB MODEL" : "";
             if (s == "valve.intake")
-                return pages::page(ctx_.doc, stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote, gone);
+                return { stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote, gone, {} };
             if (s == "valve.exhaust")
-                return pages::page(ctx_.doc, stageB(t) ? std::vector{ exB, exA, timing } : std::vector{ exA, exB, timing }, labNote, gone);
+                return { stageB(t) ? std::vector{ exB, exA, timing } : std::vector{ exA, exB, timing }, labNote, gone, {} };
             if (s == "valve.timing")
-                return pages::page(ctx_.doc, { model, inA, exA }, labNote, gone);
+                return { { model, inA, exA }, labNote, gone, {} };
             if (s == "valve.head")
-                return pages::page(ctx_.doc, { head }, "THE BENCH IS FROM THESE AND THE BORE");
+                return { { head }, "THE BENCH IS FROM THESE AND THE BORE", {}, {} };
             if (s == "valve.phasers")
-                return pages::page(ctx_.doc, { timing, stages, lift }, labNote, gone);
+                return { { timing, stages, lift }, labNote, gone, {} };
             if (s == "valve.springs")
-                return pages::page(ctx_.doc, { springs, deac }, labNote);
+                return { { springs, deac }, labNote, {}, {} };
             return {};
         }
 

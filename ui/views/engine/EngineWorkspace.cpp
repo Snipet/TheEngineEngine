@@ -268,7 +268,7 @@ namespace tee::ui
             const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
                 std::string add;
                 for (const std::string& w : lines)
-                    for (const std::string& line : pages::lines(w))
+                    for (const std::string& line : outline::lines(w))
                         add += " label " + pages::quoted(line) + " size=small color=yellow ;";
                 const std::size_t open = gui.find('{');
                 return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);

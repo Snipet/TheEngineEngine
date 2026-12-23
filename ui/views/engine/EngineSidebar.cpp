@@ -547,57 +547,62 @@ namespace tee::ui::engine
     {
         // The figures of the size as results: the displacement in litres and cc (cubic inches too when the person's
         // volume unit is ci), a cylinder's or a chamber's, the bore and stroke when they are worked out.
-        std::string sizeResults(const EngineSize& z, const Units& units)
+        Outline sizeResults(const EngineSize& z, const Units& units)
         {
-            std::string out;
+            Outline out;
             if (!z.known())
-                return pages::result("Displacement", "-");
+                return { outline::result("Displacement", "-") };
             const bool ci = std::string(units.unit(Quantity::volume).name) == "ci";
             if (z.kind == SizeKind::rotary)
             {
                 char v[64];
                 std::snprintf(v, sizeof v, "%.2f L (%d x %.0f cc)", z.total * 1000.0, z.count, z.swept * 1.0e6);
-                out += pages::result("Displacement", v);
-                out += pages::result("Counted as a four-stroke", litresText(z.fourStroke, ci));
+                out.push_back(outline::result("Displacement", v));
+                out.push_back(outline::result("Counted as a four-stroke", litresText(z.fourStroke, ci)));
                 return out;
             }
             if (z.byBoreStroke)
-                out += pages::result("Displacement", litresText(z.total, ci));   // worked out: the headline
+                out.push_back(outline::result("Displacement", litresText(z.total, ci)));   // worked out: the headline
             else
             {
                 // Displacement is the dial above: no second row of that name (the lead, 29 Nov). Only what the dial does
                 // not say: what it runs as when the hold moved it, else the other unit.
                 if (std::isfinite(z.dial) && std::fabs(z.dial - z.total) > 0.5e-6)
-                    out += pages::result("Runs as", litresText(z.total, ci));
+                    out.push_back(outline::result("Runs as", litresText(z.total, ci)));
                 else if (ci)
-                    out += pages::result("In litres", litresText(z.total, false));
+                    out.push_back(outline::result("In litres", litresText(z.total, false)));
                 else
                 {
                     char c[48];
                     std::snprintf(c, sizeof c, "%.0f cc", z.total * 1.0e6);
-                    out += pages::result("In cc", c);
+                    out.push_back(outline::result("In cc", c));
                 }
             }
             char each[48];
             std::snprintf(each, sizeof each, "%.0f cc", z.swept * 1.0e6);
-            out += pages::result(z.count == 1 ? "The cylinder" : "A cylinder", each);
+            out.push_back(outline::result(z.count == 1 ? "The cylinder" : "A cylinder", each));
             if (!z.byBoreStroke && std::isfinite(z.bore))
             {
                 char bs[48];
                 std::snprintf(bs, sizeof bs, "%.1f x %.1f mm", z.bore * 1000.0, z.stroke * 1000.0);
-                out += pages::result("Bore x stroke", bs);
+                out.push_back(outline::result("Bore x stroke", bs));
             }
             return out;
         }
 
         // The redline the engine runs to, and in words where it comes from (docs/handoffs/u2-rev-limits.md): one figure,
         // the one TUNE and CAR quote too
-        std::string redlineResult(const FieldDoc& doc, const Units& units)
+        Outline redlineResult(const FieldDoc& doc, const Units& units)
         {
             const RevLimit r = revLimitOf(doc);
             if (!r.known())
                 return {};   // the document cannot say (a stand-in without the custom switch): no row
             const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
+            const auto with = [&](const char* label, const std::string& words) {
+                Outline out{ outline::result(label, rpm(r.rpm)) };
+                pages::add(out, pages::words(words));
+                return out;
+            };
             std::string trim;
             if (std::fabs(r.trim) >= 0.5)
             {
@@ -641,11 +646,10 @@ namespace tee::ui::engine
                 const double droop = get(doc, "ecu.droop");
                 std::snprintf(d, sizeof d, "%.1f", 100.0 * std::max(std::isfinite(droop) ? droop : 0.0, 0.005));
                 const std::string by = r.capFromRated ? "its Rated speed + " + std::string(d) + " % droop" : "its High idle";
-                return pages::result("Governed to", rpm(r.rpm))
-                       + pages::words("The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
-                                      + rpm(r.uncapped) + ", is never reached: " + from);
+                return with("Governed to", "The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
+                                               + rpm(r.uncapped) + ", is never reached: " + from);
             }
-            return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
+            return with("Redline", from);
         }
 
         const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
@@ -683,16 +687,16 @@ namespace tee::ui::engine
                     t = t.substr(0, t.rfind(' ', 237)) + "...";
                 return t;
             };
-            e.before.push_back(pages::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
+            e.before.push_back(outline::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
                                              help(s.custom ? presetWords(doc, Said::does)
                                                            : "One of the " + listed + "tested layouts, sized by its displacement.")));
-            e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
+            e.before.push_back(outline::action("toCustom", "MY OWN ENGINE", s.custom,
                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
                                                            : customWords(doc, Said::does))));
             // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
-            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
+            pages::add(e.before, pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
-                e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
+                pages::add(e.before, pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
             secs.push_back(e);
             secs.push_back({ s.custom ? "BASED ON" : "LAYOUT", only({ "engine.layout" }), { s.custom ? "Based on" : "Layout" } });
             if (s.custom)
@@ -706,7 +710,7 @@ namespace tee::ui::engine
                 else if (!s.two)
                     c.tables = { "engine.bank", "engine.pin", "engine.fireRev", "engine.place" };
                 if (s.two)
-                    c.before.push_back(pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
+                    pages::add(c.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
                                                     "they fire."));
                 secs.push_back(c);
             }
@@ -719,17 +723,17 @@ namespace tee::ui::engine
             z.title = "SIZE";
             z.paths = only({ "engine.displacement", "engine.boreStroke", "engine.bore", "engine.stroke" });
             if (s.custom && !s.rotary && s.size.byBoreStroke)
-                z.before.push_back(pages::words("The displacement is worked out from the bore, stroke and cylinders."));
+                pages::add(z.before, pages::words("The displacement is worked out from the bore, stroke and cylinders."));
             else if (s.custom && !s.rotary)
-                z.before.push_back(pages::words("Bore and stroke are 0 in this build: the dials size each cylinder."));
+                pages::add(z.before, pages::words("Bore and stroke are 0 in this build: the dials size each cylinder."));
             if (s.two && !s.size.byBoreStroke)
                 z.warnings.push_back("A TWO-STROKE NEEDS ITS BORE AND STROKE SET");
-            z.after.push_back(sizeResults(s.size, units));
+            pages::add(z.after, sizeResults(s.size, units));
             if (s.size.kind == SizeKind::customBore)
-                z.after.push_back(pages::action("sizeByDisplacement", "SIZE BY DISPLACEMENT INSTEAD", false,
+                z.after.push_back(outline::action("sizeByDisplacement", "SIZE BY DISPLACEMENT INSTEAD", false,
                                                 "The same engine, sized by its displacement and bore over stroke."));
             else if (s.size.kind == SizeKind::customDials)
-                z.after.push_back(pages::action("sizeByBoreStroke", "SET BORE AND STROKE INSTEAD", false,
+                z.after.push_back(outline::action("sizeByBoreStroke", "SET BORE AND STROKE INSTEAD", false,
                                                 "The same engine, sized by its bore and stroke."));
             secs.push_back(z);
             secs.push_back({ "CYLINDER", only({ "engine.compression", "engine.rodLength" }) });
@@ -744,7 +748,7 @@ namespace tee::ui::engine
                 c.paths = only({ at("engine.bank", cylinder), at("engine.pin", cylinder), at("engine.fireRev", cylinder),
                                  at("engine.place", cylinder) });
             if (c.paths.empty())
-                c.before.push_back(pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
+                pages::add(c.before, pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
                                                             "MY OWN ENGINE to place them one by one."
                                                 : s.rotary ? "A rotary's rotors: each one's pin and place are on the whole page."
                                                            : "A two-stroke's cylinders stand in a row: its Cylinders and Firing "
@@ -759,8 +763,7 @@ namespace tee::ui::engine
                 running.push_back(p);
             {
                 pages::Section r{ "RUNNING", running };
-                if (std::string line = redlineResult(doc, units); !line.empty())
-                    r.after.push_back(std::move(line));
+                pages::add(r.after, redlineResult(doc, units));
                 secs.push_back(r);
             }
             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
@@ -771,7 +774,7 @@ namespace tee::ui::engine
                                                              "engine.frictionValvetrain", "engine.alternator",
                                                              "engine.airCon" }) };
                 if (!s.custom && !f.paths.empty())
-                    f.before.push_back(pages::words("Read because the burn is the physical one (fuel model 1)."));
+                    pages::add(f.before, pages::words("Read because the burn is the physical one (fuel model 1)."));
                 secs.push_back(f);
             }
             secs.push_back({ "ROTARY PORTS", only({ "engine.portExOpen", "engine.portExDur", "engine.portInOpen",
@@ -812,16 +815,16 @@ namespace tee::ui::engine
 
         // what is not read, each field once with its reason: the declaration the frame's every-field check collects
         // (AppFrame::fieldsNotRead) and what a search answers
-        std::vector<std::string> absent;
+        Outline absent;
         if (all)
             for (int i = 0; i < doc.count(); ++i)
             {
                 const FieldInfo& info = doc.info(i);
                 if (info.hidden || info.path.rfind("engine.", 0) != 0 || isLive(info.path))
                     continue;
-                absent.push_back(pages::absent(info.path, hiddenReason(doc, info.path)));
+                absent.push_back(outline::absent(doc, info.path, hiddenReason(doc, info.path)));
             }
-        return pages::page(doc, secs, {}, absent);
+        return pages::page(doc, { secs, {}, absent, {} });
     }
 
     std::uint64_t sidebarKey(const FieldDoc& doc)
