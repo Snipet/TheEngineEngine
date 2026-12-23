@@ -7,7 +7,7 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The mends (24 Dec): four patches
+## The mends (23 Dec, 23:50 UTC): four patches
 
 On the lead's order of 22:55. Base 37ec7d1 each, alone; all four and `fp-settled-v2` apply together, in this order or the reverse. Every case fails on the old code. None is for the fourth simulator
 window: they go in a round of their own after it.
