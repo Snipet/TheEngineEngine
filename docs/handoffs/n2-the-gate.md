@@ -763,6 +763,40 @@ Both readings were run in one binary pass, on tee-dyno, --steps at the point, he
 - **The claim stands as measured.** Settled, each of the four points reads the same on both trees within 1.1 %. Only
   the five's reason was wrong: duty, not a shut gate.
 
+### 2e, part 4. The base, read: (a) does not keep it on four builds (VER's M1; 21:11 UTC)
+
+The base is the boost held at full pedal with the duty at 0: the build's target set to 0, so the loop's tg is 0 and
+u is 0. It is read at the rule's point, settled (the settles pressed), on tee-dyno, held 20 s and measured 5 s. A 4 s
+hold measured over 1 s reads the same within 0.33 kPa.
+
+| build (rule's point) | shipped base kPa | (a) base kPa | difference | VER's break (spring shipped, on (a)'s sim) | spring measured to keep it |
+|---|---|---|---|---|---|
+| boxer (6900) | 69.3 | 69.2 | −0.1 | 70: 53.8 (−15.4) | 90.7 (as (a)) |
+| flat-plane (7900) | 80.4 | **69.5** | **−10.9** | 70: 63.1 | **94.4** (a: 79.0): 80.3 |
+| five (2900) | 77.2 | 77.2 | 0.0 | | 88.9 |
+| kei (7700) | 19.4 | 19.2 | −0.2 | | 19.4 |
+| rotary (4127) | 44.3 | 44.1 | −0.2 | | 62.9 |
+| straight-six (6900) | 77.3 | **68.1** | **−9.2** | | **93.4** (a: 80.6): 77.1 |
+| three-cylinder (6200) | 61.8 | 61.8 | 0.0 | | 77.2 |
+| turbo four (6700) | 67.7 | **58.7** | **−9.0** | 60: 50.9 | **83.4** (a: 70.9): 67.7 |
+| hot vee (2833) | 61.7 | **57.4** | **−4.3** | | **70.1** (a: 64.1): 62.6 |
+| V6 (3507) | 61.3 | 61.3 | 0.0 | | 71.2 |
+
+- **Measured: (a)'s "each build keeps the base boost it had" is false on four of ten.** The census of §2e did not see
+  it, because the ECU's duty holds each target.
+  - On those four the base moves about 0.72 kPa per kPa of spring (VER's breaks and the corrected springs).
+  - The rule assumed 1:1, less 0.14 of the housing.
+  - The housing read matches the rule's table: the turbo four's turbine inlet is 78 kPa over ambient.
+- **Suspected, not traced:** on these four the push on the poppet does not go as kFace times the mean of the turbine
+  inlet's pressure. Two candidates: the node the gate reads, or the pulses through the 3 ms filter. Named open.
+- **The springs above are measured, not ruled.** With them all ten keep the base within 1 kPa.
+  - Each was found from VER's breaks' slope, and each was read once.
+  - The highest target over the base (the "at most double" check) is unchanged by construction, because the base
+    is the shipped one.
+- **Owed:** (a) refiled with these four springs (in every file that carries them) and the base case (±2 kPa against
+  the shipped base stated in it, failing on VER's three breaks). The head's figures are then measured again: the
+  tip-in pins, the flat-plane's 7900 held, the census and the tier.
+
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
 **What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from
