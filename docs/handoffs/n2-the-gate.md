@@ -694,8 +694,8 @@ The other eight builds: no point moved by more than 5 %.
 - **So "the stiffer springs spool earlier" and "the rotary's top loses about 6 %" were mine, read off the predictor
   and passed on as (a)'s: wrong.** Held, kFace 0.17 with each build's base kept is the correction the 18:00 ruling
   meant, at full load.
-  - The low-end points sit with their gates shut (the turbo four's 1733 at 0.000 on both), where neither the spring
-    nor the push acts.
+  - ~~The low-end points sit with their gates shut (the turbo four's 1733 at 0.000 on both), where neither the spring
+    nor the push acts.~~ Struck for the five (part 3): its gate regulates on the ECU's duty. The turbo four's stands.
   - The second reading the lead asked about (the base kept where the shipped gate first cracks) is not run: the
     first moves nothing a held point can see.
 - What does move, measured and already in the head: the tip-ins (settles within 0.03 s of shipped on nine of ten;
@@ -727,6 +727,41 @@ at 7700, 65.0 N m):
   2. the top target lowered to twice the base (midrange −11 to 15 %, top as shipped);
   3. 47 kW, which no map or spring reaches: it needs the turbine resized, a matching question (task 20's), or an
      ECU torque limit the model lacks.
+
+### 2e, part 3. The held points reconciled with VER's (21:01 UTC; the lead's 20:52)
+
+VER reviewed (a) (f910f6c3) on these trees: a3537868; sim c896df8c, tests 55763a5f, content 2646b9ac. VER's verdict:
+GO, with 2 MEDIUM and 3 LOW.
+
+**Our two held readings differ in level, not in "the same on both trees". Measured: the settles are the difference.**
+Both readings were run in one binary pass, on tee-dyno, --steps at the point, held 20 s and then measured 5 s:
+
+| build, rpm | tree | settles pressed (the exhaust's, the intake's, the boost's) | not pressed, 25 s | not pressed, 65 s | not pressed, 185 s |
+|---|---|---|---|---|---|
+| five 2900 | shipped | 436.8 N m; 130.0 kPa; gate 0.029 | 255.3; 37.6; 0.000 | | |
+| five 2900 | (a) | 437.0; 130.0; 0.029 | 255.3; 37.6; 0.000 | 301.4; 58.5; 0.000 | **436.9; 130.0; 0.028** |
+| turbo four 1733 | shipped | 273.0; 41.8; 0.000 | 244.3; 27.4; 0.000 | | |
+| turbo four 1733 | (a) | 273.0; 41.8; 0.000 | 244.3; 27.4; 0.000 | 254.6; 32.3; 0.000 | **269.3; 40.0; 0.000** |
+
+- **VER's figures are the not-pressed run at 25 s** (theirs: 246.3 N m at 37.0 kPa, and 232.1 at 25.5). Mine are the
+  pressed run (my meter, 20 to 26 s: 425.8 at 130.0, and 272.4 at 41.4).
+- **One settled point, not two.** Held without the settles, the five climbs to the pressed level by 185 s (130.0 kPa,
+  436.9 N m). The turbo four is at 40.0 of 41.8 kPa by then and still rising.
+  - At 25 s the walls are still cold. That agrees with C's 19:48 reading: unsettled at wide open, 1.28 atm, and 1.40
+    fifty seconds later.
+  - The figures I gave the owner ("the engine held") are the settled point. VER's is a fair reading of the first
+    25 s from a warm start.
+- **The gate at each of the four points (settled):**
+
+  | build, rpm | gate state | what holds the boost |
+  |---|---|---|
+  | five 2900 | **regulating** (0.029 open, on its 130 kPa target) | **the ECU's duty closing the loop.** So my "neither spring nor push acts" is wrong for the five: struck. |
+  | turbo four 1733 | **shut** (0.000, at 41.8 of a 120 kPa target, still spooling) | neither the spring nor the push. That line stands for it alone. |
+  | rotary 7253 | the first gate 0.005, the second **regulating** (0.73 open); no ECU target | the springs. Shipped → (a): 254.1 → 256.5 N m (+0.9 %); 48.2 → 49.5 kPa |
+  | rotary 7700 | the first gate 0.003, the second **regulating** (0.76 to 0.78) | the springs. Shipped → (a): 245.5 → 247.1 N m (+0.7 %); 46.7 → 47.8 kPa |
+
+- **The claim stands as measured.** Settled, each of the four points reads the same on both trees within 1.1 %. Only
+  the five's reason was wrong: duty, not a shut gate.
 
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
