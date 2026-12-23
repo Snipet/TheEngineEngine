@@ -42,7 +42,8 @@
 | `insp1-own-cases.patch`, tests alone | `b9e2b120…` | **GO**, with step 5 (section 20) |
 | `insp1-four-pages-case.patch`, `insp1-sections-case.patch`, `insp1-engine-case.patch`, tests alone | `9ab0fc3b…`, `d7078703…`, `2795c853…` | **GO**, with steps 3, 4 and 5 (section 20) |
 | `insp1-rows-cases.patch` (6a), `insp1-no-text.patch` (6), `insp1-five-rows.patch` (7), `insp1-one-closer.patch` (8a), in this order | `184988ca…`, `759472ea…`, `e74e9d0c…`, `9f3a6821…` | **GO** (section 21) |
-| `ie1-settings-lines.patch`, `m3-picture-folder.patch` | `4f8c1d1d…`, `4ee73427…` | **GO** each (section 22) |
+| `ie1-settings-lines.patch` | `4f8c1d1d…` | GO withdrawn: the patch's own fault, which I had called LOW (section 22) |
+| `m3-picture-folder.patch` | `4ee73427…` | **GO** (section 22) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -754,9 +755,10 @@ Four, none reported as a result: the closers first measured on the old tree, the
 
 ## 22. The settings' two lines, the picture's own folder, and the round of six together (verdicts 23:30 UTC, 23 Dec)
 
-**`ie1-settings-lines` `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`: GO.** Two lines out of `AppFrame.cpp`, and cases. READ: no fault.
+**`ie1-settings-lines` `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`: GO at 23:30, WITHDRAWN at 23:32; it is refiled.** Two lines out of `AppFrame.cpp`, and cases.
 Four breaks of mine, all caught: the list's rest left standing; the page's; the stepper kept; the list's row kept. Alone under `asan`: 484 of 484, no report.
-LOW, READ: what is left of a scroll's half second stands still while the settings are open, so a notch in the first half second after they close still scrolls.
+**MEDIUM, READ (the finding I had filed as LOW):** the list under the settings is not ticked while they are open, so what is left of its scroll's half second stands still, and a notch in the first half second after they close scrolls the list.
+`k.list->swipeRest = 1.0f`, one of the two lines the patch takes out, was what prevented it. **What I passed and should not have:** I read the effect and did not follow it to that line, so I called an older oddity what the patch itself brings; its message says the half second runs out by itself, and for the list it does not. IE-1 said it is not meant; the lead keeps that line, with a case.
 
 **`m3-picture-folder` `4ee734272d80c0770074dd076ea9271e080050a71d65303bdb198688b038151e`: GO.** Tests only. READ: no fault. In a tree with no `out/`: `ui.build.reverse` green (22 pictures), then 509 of 509 `ui.` entries,
 the picture cases among them (without `build.listen`, `build.reverse` and the pilot), 544 pictures. Alone under `asan`: 485 of 485, no report.
@@ -764,7 +766,7 @@ Four breaks, three caught: the folder not made; the host's not made; the picture
 
 ### All six together
 
-`de310117` = `9f329c6a` with 6a, 6, 7, 8a, `m3-picture-folder`, `ie1-settings-lines`, in this order; one commit from the first line to the last, nothing uncommitted:
+`de310117` = `9f329c6a` with 6a, 6, 7, 8a, `m3-picture-folder`, `ie1-settings-lines`, in this order (the last in the form since withdrawn); one commit from the first line to the last, nothing uncommitted:
 
 | | |
 |---|---|
