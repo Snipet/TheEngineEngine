@@ -1199,10 +1199,16 @@ namespace tee::ui
         if (RowsPage* rows = inspectorRows(); rows != nullptr && now.second >= 0)
         {
             FieldInspector::Stand s = rows->rows().stand();   // as it stands, but for the wheel
-            s.pointer = pointer_;
-            s.under = -1;
+            comesAgain(s);
             rows->standAs(s, false);
         }
+    }
+
+    void AppFrame::comesAgain(FieldInspector::Stand& list) const
+    {
+        list.pointer = pointer_;
+        list.under = -1;
+        list.swipeRest = 1.0f;               // (what is not shown is not ticked: its half second stood still meanwhile)
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
@@ -1506,9 +1512,7 @@ namespace tee::ui
             if (k.list)
             {
                 // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
-                k.list->pointer = pointer_;
-                k.list->under = -1;
-                k.list->swipeRest = 1.0f;       // (the list under the settings is not ticked: its half second would stand still while they are open)
+                comesAgain(*k.list);
                 k.list->typed = -1;
                 k.list->searching = false;
             }

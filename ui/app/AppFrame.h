@@ -342,6 +342,9 @@ namespace tee::ui
         int inspectorMade_ = 0;
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
         void listWaits();                // the list shown is another: its wheel writes nothing until the pointer moves
+        // A list that comes from under something, the settings, the chat, another page: its wheel has rested, and no row is the wheel's until
+        // the pointer moves.
+        void comesAgain(FieldInspector::Stand& list) const;
         // The page and its list as they stand, for one made again in their place. The settings take the page's place: `beforeSettings_`
         // is what it was, given back as they close (the keyboard's row among it). Another workspace or part closes them by itself.
         struct Kept
