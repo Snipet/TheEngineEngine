@@ -1,4 +1,4 @@
-From 03a7b2a04087304f31294d29c5c5044cbe07b38b Mon Sep 17 00:00:00 2001
+From c327921681ef1239fc36f6fcf8b070c95ddf360b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 00:56:44 +0000
 Subject: [PATCH] tests/ui/build: VALVES' listening case hears one bump at the
@@ -17,14 +17,16 @@ by itself, less the same engine's left alone, as IE-3 does it, over two times:
 Later the two engines have parted: one bump of 0.006 a third of a second on
 still passes, one of 0.02 fails all twelve.
 
+And the hand must be heard in both ears: one was asked before.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/build/ValvesListenTests.cpp | 38 ++++++++++++++++++++++++++--
- 1 file changed, 36 insertions(+), 2 deletions(-)
+ tests/ui/build/ValvesListenTests.cpp | 40 +++++++++++++++++++++++++---
+ 1 file changed, 37 insertions(+), 3 deletions(-)
 
 diff --git a/tests/ui/build/ValvesListenTests.cpp b/tests/ui/build/ValvesListenTests.cpp
-index 5524ab7..d19be90 100644
+index 5524ab7..fbce85d 100644
 --- a/tests/ui/build/ValvesListenTests.cpp
 +++ b/tests/ui/build/ValvesListenTests.cpp
 @@ -44,6 +44,8 @@ namespace
@@ -79,6 +81,15 @@ index 5524ab7..d19be90 100644
      BUILD_TEST(valvesListenTest, "build.valvesnightly.listen")
      {
          std::string error;
+@@ -176,7 +196,7 @@ namespace
+                 if (hand.handle < 0)
+                     alone = h;
+                 else
+-                    CHECK_MSG(h.sound[0] != alone.sound[0], what + ": the engine did not hear the hand");
++                    CHECK_MSG(h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
+                 const double peak = h.peak(), idle = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
+                 const auto [tick, tickAt] = h.corner(1);
+                 const auto [thump, thumpAt] = h.corner(48);
 @@ -188,6 +208,20 @@ namespace
                  // is barely heard, if at all). A thump: 1.7 times the idle's own, over a millisecond (a bump 2 ms long of a third of its loudest reads 1.9).
                  CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
