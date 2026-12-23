@@ -1,0 +1,113 @@
+From a01fd2b21186a21a3f00f5ce0c75771a3d519d04 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 09:00:51 +0000
+Subject: [PATCH] Geometry in place: a remake keeps the crank's speed (the
+ moving masses' inertia held as the in-place path holds it)
+
+mechanicsSetup, which a remake runs, made the moving masses again and left their inertia at its mean with the bench's
+load off it; the crank is stepped by its energy, so it kept the root of their ratio of its speed in one sample: 0.633 to
+0.638 at idle on first, the roadster, the big block and the V10, and some 0.55 at the lowest in the second after (S1, 23
+Dec, s1-seat-duration.md section 10.1). The in-place path had the lines that set the load and take the inertia at the
+crank's angle; one function now serves both. After: 0.988 to 0.999 one block on, 0.92 to 0.96 at the lowest.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          | 20 ++++++++++---
+ tests/sim/core/GeometryInPlaceTest.cpp | 39 ++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 4 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index c8fabacd..76d0fae3 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -914,16 +914,23 @@ module Engine
+         fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
+         wall.size(bore, cyl[0].vd, lay.n);
+         dyno.j = customUse != 0 ? mm.jMean : jFly;
+-        // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
+-        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
+-        // root each time this runs)
++        crankInertiaHeld();
++        massUsed = massSig;
++    }
++
++    // After the moving masses are made again (mm.setup leaves their inertia at its mean, the bench's load not on it):
++    // the bench's load on the turning inertia, as the crank's step has it every 16 samples, and the inertia at this angle
++    // taken at once. The crank is stepped by its energy, (1/2) J w^2, so the J it was last given must be the one it now
++    // has; else its speed drops by their ratio's root each time the masses are made: 0.633 to 0.638 of it at every remake
++    // on first, the roadster, the big block and the V10 (S1, 23 Dec; the in-place path had these lines, the remake not)
++    void crankInertiaHeld()
++    {
+         if (customUse != 0)
+         {
+             mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
+             const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
+             mm.torque(sinf(th), cosf(th), crank.omega);
+         }
+-        massUsed = massSig;
+     }
+ 
+     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
+@@ -1366,6 +1373,11 @@ module Engine
+             wall.setupRotary(cyl[0].vd);
+         dyno.setup(customUse != 0 ? mm.jMean : jFly);
+         dynoOn = 0;
++        // (a running crank's: its energy is stepped from 2 rad/s (MovingMasses::advance). At rest, as at a fresh start,
++        // the plain step takes the inertia afresh each sample and the 16 samples' step puts the load on it, as before:
++        // made at configure too, two two-strokes' starts moved, 2 of the 306)
++        if (crank.omega >= 2.0f)
++            crankInertiaHeld();
+         tqAbs = 0.0f;
+         tqFric = 0.0f;
+         oilK = fminf(expf(0.15f * logf(heat.viscK)), 3.0f);
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index c3976379..89c0bb98 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -965,3 +965,42 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
+     CHECK(least >= d0);
+     CHECK(b.field("lay.pipeD") == d0);
+ }
++
++// A remake keeps the crank's speed (S1, 23 Dec, s1-seat-duration.md section 10.1: mechanicsSetup made the moving masses
++// again and left their inertia at its mean, the bench's load off it, so the crank, stepped by its energy, kept 0.633 to
++// 0.638 of its speed in one sample, and the idle fell to some 0.55 of itself in the second after). A layout written at
++// idle, against the speed the block before: one block after, at least 0.98 of it; at its lowest in the second after, at
++// least 0.85 (bounds stated before the run)
++TEST_CASE("geometry in place: a remake keeps the crank's speed", "[core][geometry]")
++{
++    for (const char* build : {"first", kRoadster, "archetypes/big-block-74-pushrod-v8", "archetypes/v10-52"})
++    {
++        Bench b(build);
++        b.start(1.5);
++        b.play(1.0);
++        const int pin = b.player().specIndex("engine.pin");
++        REQUIRE(pin >= 0);
++        const double made0 = b.field("nMade");
++        b.player().setSpec(std::size_t(pin), 181.0, 1);
++        double before = 0.0, after = -1.0, lowest = 1.0e9;
++        for (int k = 0; k < int(1.0 * 48000.0 / 256.0); ++k)
++        {
++            const double w = b.tel("engine.speed");
++            b.play(256.0 / 48000.0);
++            if (after < 0.0 && b.field("nMade") > made0)
++            {
++                before = w;
++                after = b.tel("engine.speed");
++            }
++            else if (after >= 0.0)
++                lowest = std::fmin(lowest, b.tel("engine.speed"));
++        }
++        std::printf("%s, a layout written at idle: the crank %.1f rpm before the remake, %.1f after (%.3f), at the lowest in "
++                    "the second after %.1f (%.3f)\n",
++                    build, before * 9.5492966, after * 9.5492966, after / before, lowest * 9.5492966, lowest / before);
++        INFO(build);
++        REQUIRE(after >= 0.0);
++        CHECK(after >= 0.98 * before);
++        CHECK(lowest >= 0.85 * before);
++    }
++}
+-- 
+2.43.0
+

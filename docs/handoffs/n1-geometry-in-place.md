@@ -960,6 +960,52 @@ sha256 `257acbd7187ad3de1fb447d00f31742197faa07f9f7c3999e33325b229069add`. One c
   `machOwed` is gone, since nothing the sizes set at rest (the redline, the design and peak speeds) moves with a bore or
   a stroke: without it all 22 cases passed, against my prediction that a landing case would fail.
 
+## (20) `n1-remake-speed.patch`: a remake keeps the crank's speed (S1's section 10.1; the fourth window, after S1's three)
+
+sha256 `396dedbe6b38e46f5daa9a5c8e217e52979503b8dc1631ca560508ffa3390fb2`. With `git am` on the tip (`efadf1b1`; sim and
+tests as `d6cbdc21`) after `g-valvesolve-default-0`, `n1-shape-returned`, `n1-pipes-smooth-v2`, `n1-pipes-smooth-v2-2s`
+and S1's three in S1's order (`s1-listen-notanumber`, `s1-guard-carriers`, `s1-reset-paths`): sim `0814f751`, tests
+`8967f6a5`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
+
+- **The fault (S1, measured):** `mechanicsSetup()`, which a remake runs, makes the moving masses again (`mm.setup`)
+  and leaves their inertia at its mean with the bench's load off it. The crank is stepped by its energy, so it keeps
+  the root of the two inertias' ratio of its speed in one sample. The in-place path (`massesInPlace`) had the lines
+  that set the load and take the inertia at the crank's angle; the remake had not.
+- **The mend:** those lines in one function, `crankInertiaHeld()`, called by both paths. In `mechanicsSetup` only for a
+  running crank (`crank.omega >= 2`, where `MovingMasses::advance` steps the energy; under it the plain step takes the
+  inertia afresh each sample). Called at configure as well, it moved two two-strokes' starts
+  (`combo/findings/x025-two-stroke-rotary-silent`, `engines/two-stroke-utility`: 2 of 306, against my prediction of 0);
+  guarded, none.
+- **Its case** (bounds stated before the run): a layout written at idle on `first`, the roadster, the big block and the
+  V10; one block after the remake the crank at least 0.98 of its speed the block before, and at least 0.85 at its lowest
+  in the second after.
+
+| Build | Without the mend: one block after, lowest | With it |
+|---|---|---|
+| `first` | 0.633, 0.544 | 0.988, 0.941 |
+| the roadster | 0.634, 0.537 | 0.999, 0.929 |
+| the big block | 0.638, 0.545 | 0.988, 0.924 |
+| the V10 | 0.638, 0.575 | 0.994, 0.956 |
+
+- **Run, one binary:** on the 2 s stack without S1's three, the whole default tier 994 of 996 (the base's two reds) and
+  the census `[.simhash]` with its parts 0 of 306 (the head's sim and this one, the same binary); geometry 23 of 23, on
+  that stack and on the one with S1's three under it.
+- **The order with S1's three:** they touch other lines (`s1-reset-paths` one call in configure:
+  `listen.resetPaths(ecu.state)`), and S1's `recover()` needs nothing from this: it puts the engine back at rest from
+  its kept copy, the crank's speed 0. So this sits last.
+- **The loud firing after a remake (VER-S's question), one run, S1's three under both:** the output's peak in the 0.4 s
+  after the remake over the idle's peak (my meter, not VER-S's corner):
+
+| Build | S1's three | and this |
+|---|---|---|
+| `first` | 1.85 | 1.61 |
+| the roadster | 3.44 | 3.04 |
+| the big block | 3.48 | 2.55 |
+| the V10 | 3.64 | 3.32 |
+
+  It lowers it by some 10 to 27 % and does not end it. Not touched here, S1's (2) and (3): the intake runners set to the
+  outside's pressure at a remake, and the cylinders given cold, clean air.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
