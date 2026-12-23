@@ -963,11 +963,11 @@ sha256 `257acbd7187ad3de1fb447d00f31742197faa07f9f7c3999e33325b229069add`. One c
 ## (20) `n1-remake-speed.patch`: a remake keeps the crank's speed (S1's section 10.1; the fourth window, after S1's three)
 
 **REFILED 23 Dec, second time, tests only** (VER-S's 11:27 finding on the dyno case; the sim is unchanged): sha256
-`1cf97da22eb43ba3e15c18cc331f3f93dd644e0270d18170bb6a3bac6eba99ff`. It replaces `1ca970df…` (the refile after the
-integrator's finding (4) and VER-S's NO on the first filing, `396dedbe`). With `git am` on the tip (`bea411b9`; its sim
+`72e4fb01fe7bdb92af6a39df12ef8694ede73da2fff625a484001d19c6a00157`. It replaces `1ca970df…` (the refile after the
+integrator's finding (4) and VER-S's NO on the first filing, `396dedbe`). With `git am` on the tip (`2912b014`; its sim
 `5a71fa80`) after `n1-pipes-smooth-v2`, `n1-pipes-smooth-v2-2s` and S1's three in S1's order (`s1-listen-notanumber`,
-`s1-guard-carriers`, `s1-reset-paths`): sim `f3fde9d4`, tests `b740b33e` (on S1's three alone, without the tip's own test
-commits since `40220d34`: tests `d5187c6e`). Files: `sim/engine.fm`
+`s1-guard-carriers`, `s1-reset-paths`): sim `f3fde9d4`, tests `978aa88b`. (Third refile, tests only, 23 Dec afternoon: the idle case's two bounds restated from
+their distribution, the lead's ruling of 14:04; `1cf97da2…` before it.) Files: `sim/engine.fm`
 and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 - **The fault (S1, measured):** `mechanicsSetup()`, which a remake runs, makes the moving masses again (`mm.setup`)
@@ -989,13 +989,20 @@ and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 | Case (blocks of 512) | Without the mend | With it | Bound |
 |---|---|---|---|
-| idle, a layout: the block after (`first`, roadster, big block, V10) | 0.633 to 0.638 | 0.988 to 0.999 | at least 0.98 |
-| idle, at the lowest in the second after | 0.537 to 0.575 | 0.924 to 0.956 | at least 0.85 |
+| idle, a layout: the block after (`first`, roadster, big block, V10) | 0.633 to 0.638 | 0.9846 to 1.0058 over ten starts | at least 0.95 (was 0.98) |
+| idle, at the lowest in the second after | 0.537 to 0.575 | 0.876 to 0.977 over ten starts | at least 0.75 (was 0.85) |
 | the dyno, 3000 rpm, pedal 0.5, the builds' bench load; roadster and `first`; a layout and `valve.model`: `mm.j0` the same to the bit for 0.1 s (9 blocks) | apart in 1 | apart in 0 | 0 |
 | the dyno, 5000 rpm floored, the roadster: `mm.j0` | apart in 1 | apart in 0 | 0 |
 | the same, the remake's block, ten starts | 0.993 to 1.002 | 0.9845 to 1.0059 | 0.97 to 1.03 |
 | the same, the next block, ten starts | 1.216 to 1.223 | 1.013 to 1.0225 | 0.90 to 1.10 (new; stated from these) |
 
+- **The idle's two bounds restated from their distribution (the lead's ruling of 14:04; VER-S's 60 points):** the
+  first bounds had no room (VER-S: the block after 0.9836 on the big block, against 0.98). Ten starts (1.5 to 2.4 s) on
+  each build, mended: the block after, the builds' means 0.9943 to 0.9982, sd at most 0.0077; the lowest in the second
+  after, the lowest build's (the big block) mean 0.9285, sd 0.0259 (VER-S: lowest 0.873). 0.95 is 5.8 sd under the
+  lowest build's mean, 0.75 is 6.9 (0.85 was 3.0); the fault reads 0.633 to 0.638 and 0.537 to 0.575, still failing
+  both. The idle case passes on `f3fde9d4` and fails on the sim before the mend; geometry 26 of 26 on `3d2ee69c` and 25
+  of 26 on `f3fde9d4` (the dyno's entry, `n1-dyno-inertia`'s own); the tier 997 of 999 (the base's two reds).
 - **No speed bound at 3000 rpm, on either build (VER-S's 11:27 and 12:16; the lead's 11:27):** there the fault shows only
   in `mm.j0`. The filed version's remake block read 0.992 to 0.997 on the roadster and 1.019 to 1.020 on `first`, so it
   passed any speed bound. The remade block's own spread on VER-S's machine, in blocks of 512 at 60 points: `first` 0.949
@@ -1046,9 +1053,9 @@ and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 ## (21) `n1-dyno-inertia.patch`: DRAFT, not filed for any window (VER-S's mend; the lead's ruling of 23 Dec 10:39)
 
-sha256 `b7b79c68658ec05bc17e7672975a92aa5ef08847cb06260913969a4f9fc68d25` (regenerated on the refiled (20); the
+sha256 `a9659b91c1f817c996290ff38037b02d22a1548979465db00b36002e52a66f3b` (regenerated on the refiled (20); the
 change itself the same as `e56de370…`'s). On top of `n1-remake-speed` ((20)): sim `f3fde9d4` to `3d2ee69c`, tests
-`e0b47f28` on the tip (`b4ee8229` on S1's three alone). **Its census, one binary, both sides passed:** 1 of 306 moved, as
+`02fb9694` on the tip. **Its census, one binary, both sides passed:** 1 of 306 moved, as
 VER-S and I predicted: `combo/findings/x025-two-stroke-rotary-silent`, its hash `5f88a387fc404c8e` at 107.35 rad/s to
 `51027cacf6773948` at 164.05 rad/s (a two-stroke rotary's silent finding: wants a look at what it holds before this
 goes in). **P's check five (P, 12:04; head `f3fde9d4` against `3d2ee69c`, one binary):** the bake MOVES. Gates "31 archetypes
