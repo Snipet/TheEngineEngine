@@ -46,7 +46,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
-| the same as `af9aa5ba…` | every break of mine caught; **waiting for its refile** with two wider limits (section 37) |
+| the same as `f24e7efe…` | **GO** (section 38) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -681,3 +681,13 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **One oddity:** on the V8, at the start held 5600 longer, three different pipes' rows all reach 0.88 of the 20 ms limit, within a thousandth, two of them by a sixtieth of their way. At the start as filed those drags are under 0.01 of it. I take it for one event of the engine's own that any small
   change tips (JUDGEMENT; IE-X's own run has the same 0.22). It is the limit most likely to need another look.
 - **Not run:** Windows and macOS; `ui.build.exhauststill`'s grid is still 36 px.
+
+## 38. `iex-exhaust-listen.patch` as `f24e7efe…`: GO
+
+- **Against `af9aa5ba…`:** the thump's limit 1.7, the first 20 ms' 0.33, and one new check: for the first 96 samples after the first write the two engines sound the same to the last bit. Nothing else.
+- **Twelve starts, 720 listenings: none fails.** The nearest to a limit: a tick 0.94 of it, a thump 0.79, the first 20 ms 0.67, the loudest sample 0.60. The soonest that any row is heard is **190 samples** after the write, twice the check's 96.
+- **Ten breaks, listenings that fail of 60:** nothing sent 60; the first pipe of each row alone 48 (the other 12 have one value); a shift of the sound from the write's first sample of 0.01, 60, and of 0.0005, 60; the same of 0.01 from 300 samples later, 58; a 2 ms bump of 0.01 at
+  the first write 60; one ear silent 60; one sample of 0.0035 in the left ear at each write 57; a 2 ms bump half a second after the last write, 0.01: 19, 0.02: 50. Each turns the case red.
+- LOW, a comment: "more than 4 ms at every moment tried" is 3.96 ms at one of mine.
+- **On what it stands:** the case on `0cd1f40e`'s simulator, on Linux; the whole default tier of section 36 had its second filing, whose default case is the same. The new check needs two runs that are alike to the last bit until the write. Both come from one program,
+  so I expect it to hold on Windows and macOS (JUDGEMENT); nobody has run it there. **It should be run once more on the simulator of the third window before it lands.**
