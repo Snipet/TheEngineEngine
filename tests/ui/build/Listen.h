@@ -193,6 +193,9 @@ namespace tee::test::listen
         double peak = 2.0, speed = 0.15;
         // Another size is another idle for good, and it may be the louder or the rougher one. With this the engine is played once more
         // for each hand, stated from the start where the hand leaves it, and what is held is held to the greater of the two idles.
+        // That idle is held too, or a fault of the size itself would raise its own bound: its tick to twice the old one's (or
+        // `tickOfPeak`), its loudest sample to `peak` times, its thump to 2.5 times (a longer exhaust duration on
+        // twin-turbo-hot-vee-v8-40 idles at 1.99 with nothing wrong; one bump of 0.05, 2 ms long, reads 9.7).
         bool there = false;
     };
 
@@ -351,9 +354,17 @@ namespace tee::test::listen
                 if (bounds.there)
                 {
                     const Heard there = play(rig, *player, stage, turn, nullptr, h.left);
+                    const auto [tickThere, tickThereAt] = there.corner(1);
+                    const double thumpThere = there.corner(48).first;
+                    std::printf("  %s: stated so from the start, its idle: peak %.4f, tick %.6f (%.2f of the old idle's), thump %.5f (%.2f), %.0f to %.0f rpm\n", what.c_str(), there.peak(), tickThere,
+                                tickThere / tickAlone, thumpThere, thumpThere / thumpAlone, there.least, there.most);
+                    CHECK_MSG(tickThere < std::max(2.0 * tickAlone, bounds.tickOfPeak * idleAlone), what + ": the engine stated so from the start ticks by itself, " + std::to_string(tickThere) + " at "
+                                  + std::to_string(tickThereAt) + " s, for " + std::to_string(tickAlone) + " of the old idle's: no measure for the hand");
+                    CHECK_MSG(thumpThere < 2.5 * thumpAlone && there.peak() < bounds.peak * idleAlone, what + ": the engine stated so from the start thumps by itself, " + std::to_string(thumpThere) + " for "
+                                  + std::to_string(thumpAlone) + " of the old idle's, its loudest sample " + std::to_string(there.peak()) + " for " + std::to_string(idleAlone) + ": no measure for the hand");
                     idle = std::max(idle, there.peak());
-                    tickIdle = std::max(tickIdle, there.corner(1).first);
-                    thumpIdle = std::max(thumpIdle, there.corner(48).first);
+                    tickIdle = std::max(tickIdle, tickThere);
+                    thumpIdle = std::max(thumpIdle, thumpThere);
                     least = std::min(least, there.least);
                     fastest = std::max(fastest, there.most);
                 }
