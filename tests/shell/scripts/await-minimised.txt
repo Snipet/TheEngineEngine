@@ -1,8 +1,9 @@
 # An await begun while the window ticks, then the window minimised with nothing detached (FG2's note, 21 Dec): no
 # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
 # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
-0.00  set nosuch 1                      # before it, four lines this window cannot do: failed by their numbers
-0.00  pointer move 1 1
+0.00  set nosuch 1                      # before it, five lines this window cannot do: failed by their numbers
+0.00  wheel 1 1 1
+0.00  pointer down 9000 9000             # (outside it: a move there is a drag's and does, a press is not)
 0.00  quality economy                   # (the tone: no simulator, and no document)
 0.00  open content/builds/v8.json
 0.00  await rpm > 100000 within 1

@@ -1,0 +1,130 @@
+# INSP-1: the inspector builds its page directly (23 Dec 2026)
+
+**State: a plan, no code written. It waits for the lead's word.** The task is
+[fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui` text
+at run time only to read it back. What a person sees and can do does not change.
+
+Base: `bca3e6a5` with IE-1's `ie1-page-keys` (e9d02157) and `ie1-wheel-rest` (dd4404e1) applied on top. Line numbers below are of
+that tree. Every figure is MEASURED (Linux container, 4 cores, dev preset), READ (in the code) or JUDGEMENT.
+
+## Three rulings I need
+
+1. **Five rows are missing from ENGINE's page on a two-stroke today, because of the text.** MEASURED: the page names 69 fields and a
+   `.gui` panel takes 64 (`kMaxControls`), so `engine.wallHeat` and the four of the silencer (`engine.tsSilencer`, `...Len`, `...Diam`,
+   `...Pack`) have no row, and a search does not find them there. It is so on the five shipped two-stroke engines and on no other of 306
+   builds. An outline built directly has no such limit, so the rows would appear.
+   *I recommend:* this package keeps them out exactly as today (one named line of code, with a case), and a last patch of its own takes
+   that line out if you say yes.
+2. **The tests read the text.** READ: 11 test files call `inspectorPage()` as a string or write one of their own, and the
+   frame's cases use `inspector()`, the panel hidden under the rows. "Every existing test passes unchanged" and "the text is deleted" cannot
+   both hold. *I recommend:* the text functions stay, called by tests only, from the same description of the page as the outline; the
+   application stops calling them. Moving the tests and deleting the text is a later patch, yours to order.
+3. **A page shown as a panel keeps its text:** a map or a curve alone, and a page that is only a note. The proposal says so of the
+   table page ("stays a `FieldPage` for now"). So "no text at run time" means: none for a page shown as rows.
+
+## What writes the text today, and who reads it (READ)
+
+| Writer | Where | What it adds |
+|---|---|---|
+| `pageGui()` | `ui/kit/bind/Binding.cpp`; called from `AppFrame::makeInspector` for a section's pages, a selection's pages, each table's page, and a table found inside a workspace's own page | headings, controls, tables |
+| `withNotes()` | `ui/app/AppFrame.cpp`, top of the file | a section's notes, in lines of 46 characters |
+| the `absent` lines | the `generated` lambda in `makeInspector` | fields this build does not read, with the reason |
+| EXHAUST, CAR, AIR | their `inspectorPage()`; pick fields, call `pageGui()` | a title |
+| TUNE | `TuneWorkspace.cpp:297` | its own text: a switch and a map |
+| LISTEN, VALVES | through `pages::page()`, `ui/views/engine/PageText.h` | sections, notes, warnings, words, absent lines |
+| ENGINE | `sidebarPage()`, `EngineSidebar.cpp:655`, and amber lines put in by `EngineWorkspace.cpp` | the above, results and actions |
+
+**Who reads it back:** a `FieldPage` is made from the text for every page (`AppFrame.cpp:930`), and `outlineOf(page, doc)` reads its
+parse for `RowsPage::over`, `heldAlone`, `openTable` and `fieldsNotRead()`. `fieldsShown()` reads the hidden panel's parameters. The
+frame's constructor also searches each workspace's text for the word `auto`; no workspace writes it.
+
+## What `outlineOf(doc, fields)` lacks
+
+| Difference from the page today | Which pages |
+|---|---|
+| A title given by the caller; a heading per group only (it also makes one when the section changes) | EXHAUST, CAR, AIR |
+| Tables after a group's other fields (it leaves them in place) | generated, AIR |
+| Notes, `absent` lines (last, once each, never for a field that is shown) | generated |
+| Results, actions, words, amber lines | ENGINE, VALVES |
+| Sections in the page's own order; a field named twice shown once; an empty section left out | LISTEN, VALVES, ENGINE |
+| The reader's cuts: a heading at 24 characters, a label 48, a reason 160, a help 240; a double quote read as a single one | all |
+| A missing array title's stand-in | generated |
+
+The split at 60 is `splitPages()`, which works on fields and stays as it is. `outlineOf(doc, fields)` also orders the search's answers, so I
+do not change it: the page's builder is a new function beside it.
+
+## The steps: each its own patch, in this order
+
+| # | Patch | What | Its own test |
+|---|---|---|---|
+| 1 | `insp1-page-outline` | The builder for generated pages, in `ui/kit/inspect/Outline.*`. Nothing calls it yet | New `build.page.outline`: for every shipped build, the direct outline equals the one read back from today's text, entry for entry; the full list of selections as a nightly |
+| 2 | `insp1-generated` | The frame makes its generated pages' rows from it. The hidden panel is still made | The same case, now over the frame's pages |
+| 3 | `insp1-four-pages` | `Workspace::inspectorOutline()`; EXHAUST, CAR, AIR and TUNE give one | The case covers their selections |
+| 4 | `insp1-sections` | `PageText.h`'s sections give an outline as well as text: LISTEN, VALVES | The same, with the valve models, free valves and a two-stroke |
+| 5 | `insp1-engine` | ENGINE's results and actions become entries, not strings; the limit of 64 kept by name | The same, listed, own, rotary and two-stroke; the five rows held out |
+| 6 | `insp1-no-text` | The hidden panel is no longer made; `inspector()` makes it when a test asks. The text stops here | A workspace that counts calls of its `inspectorPage()`: 0 while its rows are shown, remade, searched and wheeled |
+| 7 | `insp1-five-rows` | Only on your yes to ruling 1 | The five have rows and the search finds them |
+
+Until step 6 both routes run side by side, so each step can be taken back alone. Steps 1 to 5 change what makes the page and nothing
+a person could see.
+
+## What stands guard
+
+- **Every step:** the comparison above; all of `ui.*`; the whole dev tier; lint. A break of each new case, seen to fail.
+- **Goldens, none remade:** the whole-frame ones (`frame.<workspace>`, `<workspace>.frame.*`, `frame.help.dial`, and the rest that draw
+  the inspector).
+- **2:** `frame.workspaces`, `frame.select`, `frame.inspector.omitreason`, `.notread`, `build.frame`, `build.rows`, `build.rows.table`,
+  `build.tune.rows.page`.
+- **3, 4:** `exhaust.inspector`, `car.select`, `tune.inspector`, `valves.inspector`, `build.valves.camdial`; AIR's and LISTEN's cases.
+- **5:** `build.engine.*`, `engine.inspector`, `engine.refused`, `frame.inspector.action`, `.press`.
+- **6, the wheel, the keys and a gesture:** IE-1's nine `build.page.stands.*`, `build.page.held*`, `build.burst.table`,
+  `build.table.left`, `build.row.remade`, `frame.idle`, `frame.f6`, `frame.keys.*`, `frame.undo.*`; the application's window tests.
+- **Nightly, on purpose:** `build.rows.pictures`, `build.rows.focus.pictures`, `build.inspect.pictures`, `ui.build.reverse`.
+
+## What is deleted, and when
+
+- **Step 6:** `withNotes()`, the `absent` text and the `auto` search in the frame.
+- **Later, on your word (ruling 2):** the seven `inspectorPage()`s, `sidebarPage()`, `pages::page()`, the made-on-demand `inspector()`.
+- **Not deleted:** `pageGui()` and `outlineOf(page, doc)`, while the table page and the tests use them.
+
+## What could go wrong
+
+- **A page differs in a corner no build shows.** The comparison cannot see it, so I take the cuts and the quotes from the reader's
+  code and give each a case made for it.
+- **A row, a fold or a page is not found again after a remake.** They are found by field, heading text and page title, so those stay
+  the same to the letter.
+- **Step 6 is the risky one.** `showInspectorPage()` closes the rows' gestures only inside "if there is a hidden panel"
+  (`AppFrame.cpp:1267`): dropping the panel without mending that would leave a gesture open. The frame's draw key also mixes the
+  hidden panel's items, so a needed redraw could be lost. Both get a case.
+- **A test's workspace that gives only text** (`frame.inspector.action`'s) must still work: with no outline, the frame takes the text
+  route as now.
+- **A returned temporary looped over** (this morning's Windows lesson): every returned page is kept in a name; I look for the shape
+  before each filing.
+
+## What IE-1 relies on (its answer, 12:04 UTC, READ by it)
+
+- The old rows live until `makeInspector()`: their place, focus and keys are taken before it. The bursts are closed first, which keeps a
+  roll of the wheel one step of undo.
+- `inspectorMade_` moves whenever the `RowsPage`s are other ones, and `arrange()` follows with the rows placed.
+- Titles, field indexes, action ids and heading texts as they are; a field on one row of a page only.
+- `inspectorPageCount()`, `inspectorTitle(p)`, and `inspectorRows() == nullptr` for a table's page, stay.
+- Its cases do not need the hidden panel. Besides the places named above, `setKeyReleases()`, `keysLost()`, `openChat()` and
+  `inspectorValueRect()` use it: step 6 goes through each.
+- It files nothing more in `makeInspector()` or `RowsPage.*` today. **My check for its part at every step:** the group `build.page.` and
+  `ui.inspect.wheel`.
+
+## What I do not touch
+
+`FieldInspector.*`; how a page stands again, waits for the pointer or is held under a gesture (IE-1's); the handles and the wheel's
+rule (IE-2's); the table page; the look; `ui/kit/gui`; any screen's conversion; FunkGui, `host/`, `app/`, `shell/`, `sim/`. The page
+gains nothing new: the owner means to move away from it.
+
+## Measured for this plan
+
+A scratch case (not in the repository) walked the frame's pages: 306 builds with nothing selected, and 972 selections on each of five
+of them (both `v8.json`, `first`, `diesel-v8-truck`, `bike-small-single`): 78,580 pages, 57,108 shown as rows and 21,472 as panels. The
+reader had something to say of 5: the kart, the mx125, the road twin, the triple and the utility two-strokes. No field's path passes the reader's 31 characters and no group's name its 24. **Not covered:**
+selections on a rotary, a two-stroke or an own engine; the demo's document; macOS; Windows.
+
+**The base is green:** `ui.*` without the nightly entries, 477 entries: 476 passed in one run; `ui.pilot.smoke` had no program to run, since
+I had not built `tee-pilot`, and passed once it was built. Not run on this base: the rest of the dev tier, the application, the window tests.

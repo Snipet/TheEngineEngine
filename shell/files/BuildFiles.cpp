@@ -680,17 +680,9 @@ namespace tee::files
 
     namespace
     {
-        bool readJson(const fs::path& file, nlohmann::json& j, std::string& error)
+        bool jsonOf(const std::string& text, const fs::path& file, nlohmann::json& j, std::string& error)
         {
-            std::ifstream in(file, std::ios::binary);
-            if (!in)
-            {
-                error = "cannot read " + utf8(file);
-                return false;
-            }
-            std::stringstream text;
-            text << in.rdbuf();
-            j = nlohmann::json::parse(text.str(), nullptr, false);
+            j = nlohmann::json::parse(text, nullptr, false);
             if (!j.is_object() || j.value("format", std::string()) != "tee-build")
             {
                 error = utf8(file) + " is not a build";
@@ -699,16 +691,50 @@ namespace tee::files
             return true;
         }
 
+        bool readJson(const fs::path& file, nlohmann::json& j, std::string& error)
+        {
+            std::string text;
+            if (!readText(file, text))
+            {
+                error = "cannot read " + utf8(file);
+                return false;
+            }
+            return jsonOf(text, file, j, error);
+        }
+
         std::string sectionOf(const Fields& fields, const FieldInfo& f)
         {
             return f.section >= 0 ? fields.sections()[static_cast<std::size_t>(f.section)].name : std::string();
         }
     }
 
+    bool readText(const fs::path& file, std::string& text)
+    {
+        text.clear();
+        std::ifstream in(file, std::ios::binary);
+        if (!in)
+            return false;
+        char part[16384];
+        while (in.read(part, sizeof part) || in.gcount() > 0)
+            text.append(part, static_cast<std::size_t>(in.gcount()));
+        return !in.bad();       // (opened, and a part of it held by another program: Windows fails the read)
+    }
+
     bool readContents(const fs::path& file, const Fields& fields, FileContents& out, std::string& error)
     {
+        std::string text;
+        if (!readText(file, text))
+        {
+            error = "cannot read " + utf8(file);
+            return false;
+        }
+        return contentsOf(text, file, fields, out, error);
+    }
+
+    bool contentsOf(const std::string& text, const fs::path& file, const Fields& fields, FileContents& out, std::string& error)
+    {
         nlohmann::json j;
-        if (!readJson(file, j, error))
+        if (!jsonOf(text, file, j, error))
             return false;
         out = {};
         out.name = j.value("name", std::string());

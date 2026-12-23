@@ -1,0 +1,220 @@
+From f1e043e5345f5bb8255af050aedb8731c2df63c3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:04:01 +0000
+Subject: [PATCH] host: a read of the telemetry or the scope that fails leaves
+ the caller's frame as it was
+
+SimHost::telemetry and scope read straight into the caller's frame; when the audio thread's writes spoiled all eight
+tries they said false over bytes already written, and the interface showed them for a frame (state 289, speed 0). They
+read into the frame's own spare bytes now, swapped in once whole. VER-G's find.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ host/include/tee/Telemetry.h |  6 ++-
+ host/src/SimHost.cpp         |  8 ++-
+ shell/player/SimAdapter.cpp  |  1 +
+ tests/host/SimHostTest.cpp   | 97 ++++++++++++++++++++++++++++++++++++
+ 4 files changed, 109 insertions(+), 3 deletions(-)
+
+diff --git a/host/include/tee/Telemetry.h b/host/include/tee/Telemetry.h
+index ff3a357..b2971ed 100644
+--- a/host/include/tee/Telemetry.h
++++ b/host/include/tee/Telemetry.h
+@@ -54,7 +54,7 @@ namespace tee
+         }
+ 
+         // A reader: false when no whole frame could be read in `tries` (the writer was busy each time), or nothing
+-        // has been written yet. `destination` takes size() bytes.
++        // has been written yet; `destination` (it takes size() bytes) then holds parts of several, and is not to be used.
+         bool read(void* destination, int tries = 8) const noexcept
+         {
+             unsigned char* out = static_cast<unsigned char*>(destination);
+@@ -129,6 +129,9 @@ namespace tee
+         std::vector<unsigned char> tel;   // the tel block's bytes, as the simulator left them
+         std::size_t telOffset = 0;        // the tel block's place in the main module
+         std::uint32_t generation = 0;     // the Fields these bytes are laid out by
++        // SimHost::telemetry's: read into, and swapped with `tel` once the read is whole, so a read that fails changes
++        // nothing above. Each reader's own, with its frame; taken at its first read and kept.
++        std::vector<unsigned char> spare;
+ 
+         // A field (by its FieldInfo or a ref of the same generation) as a double; 0 when it is not in the tel block.
+         double get(const FieldInfo& field, std::size_t index = 0) const noexcept;
+@@ -142,6 +145,7 @@ namespace tee
+         std::vector<unsigned char> bytes; // the scope block's bytes
+         std::size_t scopeOffset = 0;
+         std::uint32_t generation = 0;
++        std::vector<unsigned char> spare; // SimHost::scope's, as TelemetryFrame's
+ 
+         double get(const FieldInfo& field, std::size_t index = 0) const noexcept;
+     };
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index e7dfa9e..b248082 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -485,7 +485,9 @@ namespace tee
+     {
+         if (!sim_)
+             return false;
+-        std::vector<unsigned char>& raw = out.tel;
++        // Not into out.tel: a read the audio thread's writes spoil every time has written over its destination all the
++        // same, and the caller, told false, goes on with the frame it had.
++        std::vector<unsigned char>& raw = out.spare;
+         raw.resize(telemetryBuffer_.size());
+         if (!telemetryBuffer_.read(raw.data()))
+             return false;
+@@ -496,6 +498,7 @@ namespace tee
+         size = std::min<std::uint32_t>(size, static_cast<std::uint32_t>(telemetryRoom_));
+         std::memmove(raw.data(), raw.data() + sizeof(HostStats) + 8, size);
+         raw.resize(size);
++        out.tel.swap(raw);
+         out.generation = generation;
+         out.telOffset = generation == sim_->fields().generation() ? sim_->fields().tel().offset : 0;
+         out.host.commandsRefused = refused_.load(std::memory_order_relaxed);
+@@ -507,7 +510,7 @@ namespace tee
+         if (!sim_)
+             return false;
+         scopeAskedAt_.store(samplesNow_.load(std::memory_order_relaxed), std::memory_order_relaxed);
+-        std::vector<unsigned char>& raw = out.bytes;
++        std::vector<unsigned char>& raw = out.spare;       // (as telemetry's)
+         raw.resize(scopeBuffer_.size());
+         if (!scopeBuffer_.read(raw.data()))
+             return false;
+@@ -518,6 +521,7 @@ namespace tee
+         size = std::min<std::uint32_t>(size, static_cast<std::uint32_t>(scopeRoom_));
+         std::memmove(raw.data(), raw.data() + 16, size);
+         raw.resize(size);
++        out.bytes.swap(raw);
+         out.generation = generation;
+         out.scopeOffset = generation == sim_->fields().generation() ? sim_->fields().scope().offset : 0;
+         return true;
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index 95c0474..181214a 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -417,6 +417,7 @@ namespace tee::player
+             have_ = false;
+             return;
+         }
++        // (a read that fails leaves the frame as it was: the last whole block's values are shown a frame longer)
+         have_ = host_->telemetry(*frame_) || have_;
+     }
+ 
+diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
+index b295276..56a3dda 100644
+--- a/tests/host/SimHostTest.cpp
++++ b/tests/host/SimHostTest.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <atomic>
+ #include <chrono>
+ #include <cmath>
+ #include <cstring>
+@@ -345,6 +346,102 @@ TEST_CASE("each frame of 60 a second finds a new copy of the scope, whatever the
+     }
+ }
+ 
++TEST_CASE("a read of a host that has played nothing fails, and leaves the reader's frame as it was", "[simhost]")
++{
++    const auto sim = standinSim();
++    std::string errors;
++    SimHost played, silent;
++    REQUIRE(played.attach(sim, offline(), errors));
++    REQUIRE(silent.attach(sim, offline(), errors));
++    played.setControls(running());
++    ScopeFrame s;
++    static_cast<void>(played.scope(s));
++    Blocks b(512);
++    b.play(played, 100);
++    TelemetryFrame t;
++    REQUIRE(played.telemetry(t));
++    REQUIRE(played.scope(s));
++    REQUIRE(t.host.block > 0);
++    REQUIRE(tel(played, t, "tel.engine.speed") > 0.0);
++
++    const TelemetryFrame had = t;
++    CHECK_FALSE(silent.telemetry(t));
++    CHECK(t.tel == had.tel);
++    CHECK(std::memcmp(&t.host, &had.host, sizeof t.host) == 0);
++    CHECK(t.generation == had.generation);
++    CHECK(t.telOffset == had.telOffset);
++    const ScopeFrame scopeHad = s;
++    CHECK_FALSE(silent.scope(s));
++    CHECK(s.bytes == scopeHad.bytes);
++    CHECK(s.block == scopeHad.block);
++    CHECK(s.generation == scopeHad.generation);
++    CHECK(s.scopeOffset == scopeHad.scopeOffset);
++}
++
++// The audio thread plays blocks of a few samples without a pause, so it is nearly always writing: many reads find it so at
++// every try and fail. What the reader had must be there still (VER-G's find, 23 Dec: the needles at nought for one frame).
++TEST_CASE("a read of the telemetry or the scope that fails leaves the reader's frame as it was", "[simhost][threads]")
++{
++    SimHost host;
++    std::string errors;
++    REQUIRE(host.attach(standinSim(), offline(48000.0, 64), errors));
++    host.setControls(running());
++    Blocks warm(64);
++    ScopeFrame s;
++    static_cast<void>(host.scope(s));
++    warm.play(host, 800);
++    TelemetryFrame t;
++    REQUIRE(host.telemetry(t));
++    REQUIRE(host.scope(s));
++
++    std::atomic<bool> stop{false};
++    std::thread audio([&] {
++        std::vector<float> l(1), r(1);
++        while (!stop.load(std::memory_order_relaxed))
++            host.process(l.data(), r.data(), 1);
++    });
++    int failed = 0, changed = 0, scopeChanged = 0, backwards = 0, scopeFailed = 0;
++    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
++    TelemetryFrame had = t;
++    ScopeFrame scopeHad = s;
++    for (long i = 0; (failed < 200 || scopeFailed < 10) && std::chrono::steady_clock::now() < until; ++i)
++    {
++        if (host.telemetry(t))
++        {
++            backwards += t.host.block < had.host.block ? 1 : 0;
++            had = t;
++        }
++        else
++        {
++            ++failed;
++            changed += t.tel != had.tel || t.host.block != had.host.block || t.generation != had.generation
++                       || t.telOffset != had.telOffset ? 1 : 0;
++        }
++        if (i % 4 == 0)
++        {
++            if (host.scope(s))
++                scopeHad = s;
++            else
++            {
++                ++scopeFailed;
++                scopeChanged += s.bytes != scopeHad.bytes || s.block != scopeHad.block ? 1 : 0;
++            }
++        }
++    }
++    stop.store(true);
++    audio.join();
++    INFO("reads that failed: telemetry " << failed << ", scope " << scopeFailed);
++    // (whether a read ever loses every try is the machine's: where none did, this has shown nothing and says so; the case
++    // above judges on every machine)
++    if (failed == 0)
++        WARN("the telemetry's failed reads: not judged on this machine (none in 20 s)");
++    if (scopeFailed == 0)
++        WARN("the scope's failed reads: not judged on this machine (none in 20 s)");
++    CHECK(changed == 0);
++    CHECK(scopeChanged == 0);
++    CHECK(backwards == 0);
++}
++
+ // [timing]: a wall-clock budget, so it runs alone (tests/host/CMakeLists.txt: host.timing, RUN_SERIAL)
+ TEST_CASE("nothing on the audio thread allocates, and the host's own work in a block is small", "[simhost][realtime][timing]")
+ {
+-- 
+2.43.0
+

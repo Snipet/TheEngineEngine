@@ -388,15 +388,18 @@ macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microsecon
 - Hashes: 0 of 306 move. No build warning; lint ok.
 
 **The case that is red.** `a remake on the engine dyno keeps the crank's speed` fails here on the unbroken tree, the same in every run (`GeometryInPlaceTest.cpp:1065`): `first`
-at 3000 rpm gives 1.0304 and 1.0441 against 1.03; N1 has it green on the same sim. `first` swings by itself on the hold. At 40 points of it, the speed over one block of 256:
+at 3000 rpm gives 1.0304 and 1.0441 against 1.03; N1 has it green on the same sim. *(Corrected 12:16: I first put this down to `first`'s own swing alone, measured in blocks of 256.
+The test bench always plays blocks of 512, whatever the case asks.)* At 60 points of the hold, blocks of 512, the speed over the block before:
 
-| | With a remake | The same block, no remake | Outside 0.97 to 1.03 with no remake |
-|---|---|---|---|
-| `first` | 0.971 to 1.018 | 0.960 to 1.040 | 15 of 40 |
-| The roadster | 0.977 to 1.007 | 0.987 to 1.014 | 0 of 40 |
+| | The remake's block | The same block, no remake |
+|---|---|---|
+| `first`, 3000 rpm | 0.949 to 1.034, 30 of 60 outside 0.97 to 1.03 | 0.938 to 1.016, 2 of 60 outside |
+| The roadster, 3000 rpm | 0.971 to 1.016 | 0.995 to 1.006 |
+| The roadster, 5000 rpm | 0.983 to 1.008 | 0.995 to 1.004 |
 
-So on `first` the bound measures the swing. That N1's machine meets it at another point is my judgement, not shown. The cure: on `first` keep only the check that `mm.j0` is the
-same to the bit, which is what catches the fault.
+A remake on the dyno disturbs the speed by up to about 5 %, and did before this patch with the same spread (`first` 0.611 to 0.660 without it). JUDGEMENT: the absorber made again with
+no torque, and the firings the engine loses. The cure asked of N1: at 3000 rpm keep only the check that `mm.j0` is the same to the bit, on both engines; it is what catches the fault. The
+speed bound stays at 5000 rpm, where the fault reads 1.223.
 
 **Breaks**, over the two new cases; the two reds above are not counted:
 

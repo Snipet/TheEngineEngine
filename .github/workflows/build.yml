@@ -641,7 +641,8 @@ jobs:
           esac
           echo "---- the window: five seconds, the simulator started and revved in the frame, the last frame read back from the GPU"
           limited "${run[@]}" "$app" --script tests/shell/scripts/window.txt --frames 60 \
-              --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" || rc=$?
+              --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" \
+              --frame-rows "$out/window-frames-$TEE_PLATFORM.tsv" || rc=$?
           # A resize sweep (FG2 step d, --resize-sweep: 52 sizes, each drawn and written) with FunkGui's resize trace,
           # macOS and Windows: the trace and four of the frames kept (the first one px step, the first large one, the
           # far end, the last on the way back; all 52 are about 166 MB). These runners' Metal is a virtual machine's
@@ -704,8 +705,8 @@ jobs:
         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
         continue-on-error: true
         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
-        # than the seventeen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
-        # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, await.minimised, open, detached,
+        # than the eighteen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+        # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached,
         # detached.scaled, probe.none, probe.virtual)
         run: |
           log="$RUNNER_TEMP/ctest-window.log"
@@ -715,7 +716,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 17 ] || { echo "::error::the window's tests: $ran ran, not 17 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
+          [ "$ran" -eq 18 ] || { echo "::error::the window's tests: $ran ran, not 18 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
           exit $rc
 
       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit

@@ -294,10 +294,11 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME shell.window.gpu
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
               --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-gpu.png"
+              --frame-rows "${_out}/window-gpu-frames.tsv"
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.ref
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --ref-panel
-              --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
+              --script "${_scripts}/window-knob.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.plain
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --panel plain
@@ -454,8 +455,12 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # usable area, TEE_RESIZE_NO_GROW=1 for a system that will not let the window grow. .edge: the probe grows the window,
     # and the sweep is of the width only, past the display's edge. .notrun: it does not, and the run says NOT RUN without
     # failing (and without a steps line).
+    # .edge runs with the window manager held (tests/shell/hold-wm.sh), so that every size is answered late, 0.3 s at a
+    # time: the probe and each step must wait for the answer. Before, a size that held still for three turns was taken for
+    # the answer, and a slow manager's window "would not grow" (CI's Linux, 23 Dec).
     add_test(NAME shell.window.resize.edge
-      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30 --size 1100x700
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" "${CMAKE_CURRENT_SOURCE_DIR}/hold-wm.sh" 0.3
+              $<TARGET_FILE:TheEngineEngine> --frames 30 --size 1100x700
               --resize-sweep "${_out}/resize-edge" --resize-quick
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.resize.notrun
@@ -464,7 +469,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.resize.edge PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613"
-      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+      PASS_REGULAR_EXPRESSION "hold-wm: the window manager held 0\\.3 s.*resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     set_tests_properties(shell.window.resize.notrun PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613;TEE_RESIZE_NO_GROW=1"
@@ -482,6 +487,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+    # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
+    # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
+    # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
+    add_test(NAME shell.window.edit
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --first-build "${PROJECT_SOURCE_DIR}/content/builds/first.json" --workspace engine --pilot engine
+              --size 1600x1000 --frames 10 --script "${_scripts}/engine-edit.txt"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.edit PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edit-no-settings"
+      PASS_REGULAR_EXPRESSION "script: 16 of 16 lines run, 7 of 7 checks\nchecks: 7, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED")
     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
@@ -491,7 +508,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: wheel does nothing in the window\nFAILED: script line 6: pointer down is outside the window\nFAILED: script line 7: no simulator [^\n]+\nFAILED: script line 8: no document to open [^\n]+\n.*FAILED: script line 9 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 7 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
@@ -551,8 +568,16 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (the reference's panel and the plain Panel in a window: the soak tier's; the frame's is the default run's)
     set_tests_properties(shell.window.ref shell.window.plain PROPERTIES LABELS "shell;window;nightly")
     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
-    set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
+    set_tests_properties(shell.window.ref shell.window.plain PROPERTIES
       PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
+    # and the frame recorder over that run (--frame-rows: app/FrameTimes.h): frames that moved, bgfx's stamps found their
+    # frames (a renderer's time that is not 0), the page kept and the rows written. Its numbers are judged by nothing here:
+    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's).
+    # No part of a frame is less than nothing.
+    set_tests_properties(shell.window.gpu PROPERTIES
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/window-gpu-settings"
+      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}"
+      FAIL_REGULAR_EXPRESSION "(submission|renderer|present) +[^\n]*-[0-9]")
     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
     # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with

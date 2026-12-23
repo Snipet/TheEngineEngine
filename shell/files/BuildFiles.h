@@ -208,6 +208,11 @@ namespace tee::files
         std::string name, notes;
     };
     bool readContents(const fs::path& file, const Fields& fields, FileContents& out, std::string& error);
+    // The same of a build's text already read (`file`: its name, for the words). False: the text is no build.
+    bool contentsOf(const std::string& text, const fs::path& file, const Fields& fields, FileContents& out, std::string& error);
+    // A file's whole text. False: it could not be opened or read just now (another program may hold it), which says nothing of
+    // what it is.
+    bool readText(const fs::path& file, std::string& text);
 
     // The fields `contents` names, from `file` into `build` (one undo step), and no other: a part that names a few
     // fields of its sections (a camshaft) changes those, where Build::loadFile with the part would put the rest of

@@ -22,13 +22,15 @@
 // the car, the tune) is saved and loaded alone: loading one touches only its sections.
 //
 // Undo and redo are by gesture: the changes made between beginGesture and endGesture (a knob's drag, a file loaded)
-// are one step. Outside a gesture each change is a step of its own.
+// are one step. Outside a gesture each change is a step of its own. A gesture that ends where it began is no change: no
+// step, the redo stack as it was, and the source of a field it moved and put back still there.
 //
 // Threads: the UI thread's (or one thread's): no lock inside.
 #pragma once
 
 #include "tee/Fields.h"
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -56,6 +58,43 @@ namespace tee
     bool inPart(std::string_view section, BuildPart part) noexcept;
     // Whether a field is saved and loaded: not a hidden one (working state), save a hidden fingerprint (unit "hash").
     bool inFile(const FieldInfo& f) noexcept;
+
+    class Build;
+
+    // A gesture held by its owner's lifetime (the lead's ruling, 22 Dec, on IE-1's find: a row remade under the wheel's
+    // burst left its gesture open for good, and with undo refused in a gesture, Undo was dead for the session). Made by
+    // Build::gesture(), which begins it; ended once, by end() or by the scope's end, whichever comes first: a row that
+    // holds one cannot leave its gesture open by being destroyed. Move-only; a moved-from scope ends nothing.
+    // It ends only its own gesture (IE-1, 22 Dec: an owner whose gesture was closed over its head, by closeAllGestures,
+    // must not end another's begun since): each level has its own number, and a scope whose level is no longer open ends
+    // nothing. A scope ends its own level alone: an outer scope gone before an inner one leaves the gesture open, the
+    // inner's, and the one step ends with the last of them (so `x = b.gesture();` over an open x leaves one level open:
+    // the new one is begun inside the old before the old is ended). A bare endGesture ends the innermost bare level, never
+    // a scope's while a bare one is open (H2, 22 Dec: AppFrame's bare gesture round a call in which an item begins a scope
+    // and keeps it).
+    // The Build must outlive the scope (IE-2, 22 Dec): a scope held by an item that outlives its document, or ended
+    // through an object already gone, is the holder's fault, as any dangling reference.
+    // The bare beginGesture/endGesture stay for the callers that pair them themselves.
+    class GestureScope
+    {
+    public:
+        GestureScope() noexcept = default;
+        GestureScope(GestureScope&& other) noexcept : build_(other.build_), level_(other.level_) { other.build_ = nullptr; }
+        GestureScope& operator=(GestureScope&& other) noexcept;
+        GestureScope(const GestureScope&) = delete;
+        GestureScope& operator=(const GestureScope&) = delete;
+        ~GestureScope() { end(); }
+        // Ends the gesture now (once). Never throws: should endGesture fail for memory (its step's room), the gesture is
+        // taken back whole (abandonGesture) and closed, so no level is left open behind a scope that is gone.
+        void end() noexcept;
+        bool active() const noexcept { return build_ != nullptr; }
+
+    private:
+        friend class ::tee::Build;
+        GestureScope(Build& build, std::uint64_t level) noexcept : build_(&build), level_(level) {}
+        Build* build_ = nullptr;
+        std::uint64_t level_ = 0;   // the number of the level it began (Build::gestureLevels_)
+    };
 
     class Build
     {
@@ -115,6 +154,17 @@ namespace tee
         std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
         // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
         bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
+        // How many levels are open: 0 at rest. For tests: a scripted interaction that leaves it above 0 has leaked one.
+        int gestureDepth() const noexcept { return gestureDepth_; }
+        // beginGesture's twin: the gesture begun now, ended by the scope (GestureScope, above).
+        [[nodiscard]] GestureScope gesture();
+        // Ends every open level, as that many endGesture calls (one step, if the gesture changed something), and says
+        // how many it closed: 0 at rest. For the frame's known safe moments (a document switched, a file loaded, the
+        // window losing the focus with no button down): anything but 0 there is a begin whose end never came, a bug to
+        // name (the caller logs it). Never called by Build itself: a gesture held for minutes is a real one, and a begin
+        // while one is open is a nested gesture, not a leak. Should the outermost end fail for memory, the gesture is
+        // taken back whole and closed, as GestureScope's end does, and counted: no level is left open.
+        int closeAllGestures();
         // Take a gesture back as if it had never begun: a batch that failed part-way (the assistant's set_fields, a load
         // that threw). Every value and source it changed is put back (and sent), NO step is made or kept, nothing goes
         // on the redo stack, and the redo stack is put back as it was before the gesture began (its first change had
@@ -186,6 +236,8 @@ namespace tee
         // The Spec fields whose values differ, in declaration order (the two builds must be of one program).
         static std::vector<Difference> diff(const Build& a, const Build& b);
         // A hash of the Spec's values (not the name or the notes): the dyno's cache's key.
+        // Worked out once after each change and kept: the interface asks for it many times a frame (its documents' revision
+        // is this), and it prints every value of the Spec. Any thread may ask a Build nobody is changing.
         std::uint64_t hash() const;
 
         // ---- the simulator --------------------------------------------------------------------------------------
@@ -208,6 +260,7 @@ namespace tee
             std::vector<double> before, after;
             std::string sourcePath;                          // "" when no source moved
             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
+            bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
         };
 
         void defaults();
@@ -219,14 +272,35 @@ namespace tee
         // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
         // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
         void revert(const std::vector<Change>& step);
+        // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
+        void dropUnchanged();
+        // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
+        void beginLevel(std::uint64_t number);
+        void endLevel();
         void dropRedo();
         void restoreRedo();
         void forgetEnded();
         void send(int field);
         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
 
+        // hash()'s answer for values_ as they stand; 0: to be worked out. Every line that writes values_ forgets it.
+        class KeptHash
+        {
+        public:
+            KeptHash() = default;
+            KeptHash(const KeptHash& o) noexcept : hash_(o.get()) {}
+            KeptHash& operator=(const KeptHash& o) noexcept { keep(o.get()); return *this; }
+            std::uint64_t get() const noexcept { return hash_.load(std::memory_order_relaxed); }
+            void keep(std::uint64_t h) const noexcept { hash_.store(h, std::memory_order_relaxed); }
+            void forget() noexcept { keep(0); }
+
+        private:
+            mutable std::atomic<std::uint64_t> hash_{0};   // (two threads that both work it out store the same)
+        };
+
         const Fields* fields_;
         std::vector<std::vector<double>> values_;   // a Spec field's, by its index in Fields::all(); empty otherwise
+        KeptHash keptHash_;
         std::map<std::string, std::string> unknown_;
         std::map<std::string, std::string> sources_;   // a field's path without "spec." -> its entry's JSON, as written
         std::vector<std::vector<Change>> undo_, redo_;
@@ -234,6 +308,9 @@ namespace tee
         std::uint64_t nextStep_ = 1;
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;
+        std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
+        std::uint64_t nextLevel_ = 1;
+        friend class ::tee::GestureScope;
         // abandonGesture's: the redo stack the open (or just-ended) gesture dropped, and the step that gesture made
         std::vector<std::vector<Change>> heldRedo_;
         std::vector<std::uint64_t> heldRedoIds_;

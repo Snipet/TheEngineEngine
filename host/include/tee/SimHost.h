@@ -6,7 +6,7 @@
 //                          once a drain; a full ring refuses the write (set() false), and the caller tries again;
 //   the driver's controls  a seqlock: the newest frame wins;
 //   telemetry              after each block, the `tel` block's bytes and the host's numbers through a seqlock;
-//   the scope              copied, at most about 60 times a second, only while someone asks (ctl.scopeOn says so).
+//   the scope              copied, at most about 120 times a second, only while someone asks (ctl.scopeOn says so).
 //
 // Safety, on the audio thread: flush-to-zero; an output guard (a sample that is not finite or is beyond the limit,
 // full scale by default: the block is not played, it fades out from the last sample played, and the instance is made
@@ -274,7 +274,7 @@ namespace tee
         HostStats stats_;
         double peakWindow_ = 0.0;             // seconds into the load peak's window
         double windowPeak_ = 0.0;
-        std::int64_t lastScopeSample_ = -1000000;
+        double scopeDue_ = 0.0;               // the sample at which the scope's next copy is due
         std::uint32_t sectionsTouched_ = 0;   // bits, during a drain
 
         // handovers

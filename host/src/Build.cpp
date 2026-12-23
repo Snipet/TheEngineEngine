@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace tee
@@ -251,6 +252,7 @@ namespace tee
 
     void Build::defaults()
     {
+        keptHash_.forget();
         values_.assign(fields_->all().size(), {});
         for (std::size_t i = 0; i < fields_->all().size(); ++i)
         {
@@ -371,6 +373,7 @@ namespace tee
         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
         if (now != v)
         {
+            keptHash_.forget();
             now = std::move(v);
             send(field);
         }
@@ -452,7 +455,7 @@ namespace tee
         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
         // abandonGesture, takes it back and sends again.
-        Change c{field, now, after, {}, std::nullopt, std::nullopt};
+        Change c{field, now, after, {}, std::nullopt, std::nullopt, false};
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
         std::string path = sourcePathOf(f);
@@ -461,6 +464,7 @@ namespace tee
         {
             c.sourcePath = std::move(path);
             c.sourceBefore = at->second;
+            c.sourceByEdit = true;
         }
         Change* merge = nullptr;       // this gesture's change of the same field, which this one joins
         Change* sourceHad = nullptr;   // or of the same source, wherever it was first recorded
@@ -492,6 +496,7 @@ namespace tee
         }
 
         // nothing below throws but the send
+        keptHash_.forget();
         now = std::move(after);
         dropRedo();
         if (at != sources_.end())
@@ -512,6 +517,7 @@ namespace tee
                     merge->sourcePath = std::move(c.sourcePath);
                     merge->sourceBefore = std::move(c.sourceBefore);
                     merge->sourceAfter = std::nullopt;
+                    merge->sourceByEdit = true;
                 }
             }
             else
@@ -528,15 +534,37 @@ namespace tee
 
     void Build::beginGesture()
     {
+        beginLevel(0);
+    }
+
+    // A bare end ends the innermost bare level (H2, 22 Dec: a bare gesture ended before a scope begun inside it must not
+    // take the scope's number, or the scope's end then finds nothing and the gesture stays open for good); the innermost
+    // of any kind only when no bare one is open.
+    void Build::endGesture()
+    {
+        if (gestureDepth_ == 0)
+            return;
+        const auto bare = std::find(gestureLevels_.rbegin(), gestureLevels_.rend(), std::uint64_t{0});
+        if (bare != gestureLevels_.rend())
+            std::rotate(std::prev(bare.base()), bare.base(), gestureLevels_.end());   // (its 0 last: the one endLevel takes)
+        endLevel();
+    }
+
+    void Build::beginLevel(std::uint64_t number)
+    {
+        gestureLevels_.push_back(number);   // (first: the one thing that can throw, before anything moves)
         if (gestureDepth_ == 0)
             forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
         ++gestureDepth_;
     }
 
-    void Build::endGesture()
+    // The innermost level's end (the last number in gestureLevels_): the one step when it was the last level.
+    void Build::endLevel()
     {
         if (gestureDepth_ == 0)
             return;
+        if (gestureDepth_ == 1)
+            dropUnchanged();
         // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
         // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
         if (gestureDepth_ == 1 && !gesture_.empty())
@@ -544,7 +572,9 @@ namespace tee
             undo_.reserve(undo_.size() + 1);
             undoIds_.reserve(undoIds_.size() + 1);
         }
-        if (--gestureDepth_ > 0)
+        --gestureDepth_;
+        gestureLevels_.pop_back();
+        if (gestureDepth_ > 0)
             return;
         if (!gesture_.empty())
         {
@@ -554,7 +584,98 @@ namespace tee
             gesture_.clear();   // (the held redo stays held: abandonGesture may still take this step back)
         }
         else
-            forgetEnded();
+        {
+            // nothing in it, or nothing that ended changed: no step, and the redo it had dropped is the owner's again
+            restoreRedo();
+            endedStep_ = 0;
+        }
+    }
+
+    // A change whose value ended where it began is none (as change() makes none of a write of the same value): a drag out
+    // and back. The source its first move removed is put back, unless a tool or a file has spoken for it since. The one
+    // thing here that can throw is that putting back: it comes first and may be done again, so a throw leaves the gesture
+    // open with all it holds, for abandonGesture or another endGesture.
+    void Build::dropUnchanged()
+    {
+        for (Change& c : gesture_)
+            if (c.field >= 0 && c.before == c.after && c.sourceByEdit)
+            {
+                putSource(c.sourcePath, c.sourceBefore);
+                c.sourcePath.clear();
+                c.sourceBefore.reset();
+                c.sourceByEdit = false;
+            }
+        std::erase_if(gesture_, [](const Change& c) {
+            return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
+        });
+    }
+
+    GestureScope Build::gesture()
+    {
+        const std::uint64_t number = nextLevel_++;
+        beginLevel(number);
+        return GestureScope(*this, number);
+    }
+
+    int Build::closeAllGestures()
+    {
+        int closed = 0;
+        while (gestureDepth_ > 0)
+        {
+            try
+            {
+                endGesture();
+            }
+            catch (...)
+            {
+                // (as GestureScope::end: the outermost level's end failed for memory, the gesture still open with all
+                // it holds; taken back whole and closed, so no level is left open behind the count)
+                abandonGesture();
+                endGesture();
+            }
+            ++closed;
+        }
+        return closed;
+    }
+
+    GestureScope& GestureScope::operator=(GestureScope&& other) noexcept
+    {
+        if (this != &other)
+        {
+            end();
+            build_ = other.build_;
+            level_ = other.level_;
+            other.build_ = nullptr;
+        }
+        return *this;
+    }
+
+    void GestureScope::end() noexcept
+    {
+        Build* const build = build_;
+        build_ = nullptr;
+        if (build == nullptr)
+            return;
+        // its own level alone; nothing when its level was closed over its head. Levels opened inside it and still open
+        // keep the gesture open: the step ends when the last level does, whichever order they end in.
+        auto& levels = build->gestureLevels_;
+        const auto at = std::find(levels.begin(), levels.end(), level_);
+        if (at == levels.end())
+            return;
+        std::rotate(at, at + 1, levels.end());   // (its number last: the one endLevel takes away)
+        try
+        {
+            build->endLevel();
+        }
+        catch (...)
+        {
+            // (the step's room, or a source put back (dropUnchanged), failed: the gesture is still open, with all it
+            // holds; taken back whole, it is empty, and its end then allocates nothing. Should the take-back's own
+            // put-back fail too, memory gone for good, the throw leaves this noexcept end and ends the application:
+            // accepted (H2, 22 Dec), as with any allocation the frame cannot do without)
+            build->abandonGesture();
+            build->endLevel();   // (its own: still last)
+        }
     }
 
     bool Build::abandonGesture()
@@ -586,6 +707,7 @@ namespace tee
         {
             if (it->field >= 0)
             {
+                keptHash_.forget();
                 values_[static_cast<std::size_t>(it->field)] = it->before;
                 send(it->field);
             }
@@ -658,6 +780,7 @@ namespace tee
         {
             if (c.field >= 0)
             {
+                keptHash_.forget();
                 values_[static_cast<std::size_t>(c.field)] = c.after;
                 send(c.field);
             }
@@ -738,13 +861,14 @@ namespace tee
                 if (had.sourcePath == path)
                 {
                     had.sourceAfter = std::move(after);
+                    had.sourceByEdit = false;
                     return;
                 }
-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after)});
+            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false});
         }
         else
         {
-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after)}});
+            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false}});
             undoIds_.push_back(nextStep_++);
         }
     }
@@ -1188,6 +1312,9 @@ namespace tee
         // the sources as the file states them (after the values, whose changes removed their fields' entries: these
         // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
         {
+            for (Change& c : gesture_)   // (the file speaks for each now, also by leaving one out)
+                if (!c.sourcePath.empty() && inPart(split(c.sourcePath).front(), part))
+                    c.sourceByEdit = false;
             std::vector<std::string> paths;
             for (const auto& [path, text] : sources_)
                 if (inPart(split(path).front(), part))
@@ -1301,6 +1428,8 @@ namespace tee
 
     std::uint64_t Build::hash() const
     {
+        if (const std::uint64_t kept = keptHash_.get(); kept != 0)
+            return kept;
         std::string text;
         char buffer[40];
         for (std::size_t i = 0; i < values_.size(); ++i)
@@ -1315,7 +1444,9 @@ namespace tee
             }
             text += '\n';
         }
-        return fnv1a(text);
+        const std::uint64_t h = fnv1a(text);
+        keptHash_.keep(h);              // (a hash of 0 would be worked out each time: right, only slower)
+        return h;
     }
 
     // ---- presets ----------------------------------------------------------------------------------------------------

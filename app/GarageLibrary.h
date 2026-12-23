@@ -31,6 +31,7 @@
 
 #include "files/BuildFiles.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -99,8 +100,13 @@ namespace tee::app
         };
         void setCurrent(Current current);
 
-        // Read the folders again now.
+        // Read the folders again now, every file.
         void rescan();
+        // A file's text (files::readText; a test's stands in, for a file another program holds).
+        std::function<bool(const std::filesystem::path&, std::string&)> readText = files::readText;
+        // How many times the files were read (a test's reading): once, and again when a folder changed, not every few
+        // seconds.
+        std::uint64_t reads() const noexcept { return reads_; }
         // Why there are no curves ("" : none, or they are coming).
         const std::string& curveError() const noexcept { return curveError_; }
         // Whether a curve is being made.
@@ -115,6 +121,31 @@ namespace tee::app
             std::uint64_t hash = 0;         // the whole build's (curves' key); 0 for a part
             std::vector<ui::garage::FieldValue> values;
         };
+        // The folders as they stand: each build file's name, size and time, none of them opened. What another program
+        // wrote is found by looking at this every few seconds (tick, on the interface's thread, whatever workspace is
+        // shown): the files themselves are read only when it differs from the last (reading them all, some 120 ms and
+        // more, every three seconds was a hitch every three seconds).
+        struct Listed
+        {
+            std::filesystem::path path;
+            bool user = false;
+            std::uintmax_t size = 0;
+            std::filesystem::file_time_type written{};
+            bool operator==(const Listed&) const = default;
+        };
+        struct Listing
+        {
+            std::vector<Listed> files;
+            std::string fields;             // what the program makes of a file (fieldsText): another's reads it otherwise
+            bool operator==(const Listing&) const = default;
+        };
+        Listing list();
+        // One file read into an entry. held: it would not open just now (a virus scan, a sync client, the program writing
+        // it): kept in unread_ and tried again at each look, since its name, size and time need not move when it is let go.
+        enum class Reading { build, none, held };
+        Reading readFile(const Listed& listed, Entry& e);
+        void read(Listing listing);
+        void rescanIfChanged();
         const Entry* find(const std::string& id) const;
         void summarise();
         void askNextCurve();
@@ -123,6 +154,11 @@ namespace tee::app
         std::shared_ptr<Sim> sim_;
         std::function<std::shared_ptr<Sim>()> simLater_;
         std::filesystem::path shipped_, user_;
+        Listing listed_;                // as entries_ was read
+        std::uint32_t fieldsSeen_ = 0;  // the Fields' generation fieldsText_ is of (0: none yet)
+        std::string fieldsText_;
+        std::vector<Listed> unread_;    // those of listed_ that would not open
+        std::uint64_t reads_ = 0;
         std::vector<Entry> entries_;
         std::vector<ui::garage::BuildSummary> builds_;
         std::uint64_t revision_ = 1;
@@ -130,6 +166,7 @@ namespace tee::app
         std::uint64_t docHash_ = 0;
         std::filesystem::path docFile_;
         bool docDirty_ = false;
+        std::string docName_, docNotes_;
         // the curves: for the program `sim_` (all dropped when it changes)
         void takeProgram();
         std::unique_ptr<PredictService> predict_;

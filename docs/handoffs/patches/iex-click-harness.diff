@@ -1,9 +1,9 @@
 diff --git a/tests/ui/build/ClickHarness.cpp b/tests/ui/build/ClickHarness.cpp
 new file mode 100644
-index 0000000..3ae2e68
+index 0000000..cc3382e
 --- /dev/null
 +++ b/tests/ui/build/ClickHarness.cpp
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,558 @@
 +// tests/ui/build/ClickHarness.cpp: IE-X's harness for the exhaust's clicks (docs/handoffs/iex.md, "The pipes' sizes, listened to").
 +// NOT FOR LANDING: applied by whoever measures a mend, and run by hand.
 +//
@@ -38,6 +38,7 @@ index 0000000..3ae2e68
 +#include <algorithm>
 +#include <cmath>
 +#include <cstdlib>
++#include <fstream>
 +#include <string>
 +#include <vector>
 +
@@ -122,6 +123,8 @@ index 0000000..3ae2e68
 +                corners.push_back(corner.of(buf[0], buf[1], kB));
 +                if (t >= from && t < to)
 +                    std::printf("T|%s|%.4f|%.6f|last %.4f\n", name.c_str(), t, corners.back(), static_cast<double>(buf[0][kB - 1]));
++                if (std::getenv("RPM") != nullptr && f % 375 == 0)
++                    std::printf("RPM|%s|%.1f s|%.0f\n", name.c_str(), t, player->telemetry(static_cast<std::size_t>(player->telemetryIndex("engine.speed"))) * 9.5493);
 +                const double v = player->telemetry(exhaust), w = player->telemetry(intake);
 +                if (f > 75 && from < 0.0 && v != was)
 +                    switches.push_back({ f, v - was, false });
@@ -139,6 +142,182 @@ index 0000000..3ae2e68
 +            std::printf("RAN|%s|%zu switches\n", name.c_str(), switches.size());
 +            std::fflush(stdout);
 +        }
++        return 0;
++    }
++
++    // Every shipped file as it is, nothing edited, on the engine dyno: idle to 3 s; 2000 rpm at a quarter throttle to 8 s; 3000 rpm at
++    // it to 12 s; 2000 rpm at full throttle to 16 s; 2000 rpm at a quarter again to 20 s; idle to 23 s. Every switch of a wall and turn of an order
++    // (iex-click-counter-order.diff): its corner in the 27 ms after it, the 30 ms on either side, the loudest sample within a quarter second.
++    BUILD_TEST(clickLoad, "build.zload")
++    {
++        constexpr int kB = 80;                       // 600 a second
++        std::string error;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        const auto part = static_cast<std::size_t>(env("PART", 0)), parts = static_cast<std::size_t>(env("PARTS", 1));
++        const char* only = std::getenv("ONEFILE");
++        const auto tel = [&](const char* n) { return static_cast<std::size_t>(player->telemetryIndex(n)); };
++        const std::size_t iWall = tel("engine.latched"), iOrder = tel("engine.hysteresis"), iSpeed = tel("engine.speed"), iState = tel("engine.state");
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        for (std::size_t n = part; n < files.size(); n += parts)
++        {
++            const std::string name = std::filesystem::relative(files[n], TEE_UI_BUILDS_DIR).string();
++            if (only != nullptr && name.find(only) == std::string::npos)
++                continue;
++            std::string warnings;
++            std::vector<std::string> notes;
++            tee::Build b(rig.sim->fields());
++            tee::EngineBuild build;
++            if (!b.loadFile(files[n], tee::BuildPart::Whole, notes, error) || !tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false))
++            {
++                std::printf("SKIP|%s\n", name.c_str());
++                continue;
++            }
++            player->reset();
++            tee::applyBuild(*player, build);
++            struct Event { int g, on, off, after, first; };
++            std::vector<Event> events;
++            std::vector<double> corners, louds, speeds;
++            Corner corner;
++            float buf[2][kB];
++            int wallWas = 0, orderWas = 0, stopped = 0;
++            for (int g = 0; g < 23 * 600; ++g)
++            {
++                const double t = g / 600.0;
++                auto& u = player->controls();
++                const bool load = t >= 3.0 && t < 20.0;
++                u.ignition = t < env("CRANK", 0.5) ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++                u.mode = load ? 2 : 0;
++                u.throttle = !load ? 0.0f : t >= 12.0 && t < 16.0 ? 1.0f : 0.25f;
++                u.dynoSpeed = (t >= 8.0 && t < 12.0 ? 3000.0f : 2000.0f) / 9.5493f;
++                player->process(buf[0], buf[1], kB);
++                corners.push_back(corner.of(buf[0], buf[1], kB));
++                double l = 0.0;
++                for (int i = 0; i < kB; ++i)
++                    l = std::max({ l, std::fabs(static_cast<double>(buf[0][i])), std::fabs(static_cast<double>(buf[1][i])) });
++                louds.push_back(l);
++                speeds.push_back(player->telemetry(iSpeed) * 9.5493);
++                stopped += t > 2.0 && player->telemetry(iState) != 2.0 ? 1 : 0;
++                const int wall = static_cast<int>(player->telemetry(iWall)), order = static_cast<int>(player->telemetry(iOrder));
++                if (g > 60 && (wall != wallWas || order != orderWas))
++                    events.push_back({ g, (wall - wallWas) % 1000, (wall - wallWas) / 1000, (order - orderWas) % 1000, (order - orderWas) / 1000 });
++                wallWas = wall;
++                orderWas = order;
++            }
++            const auto most = [](const std::vector<double>& x, int a, int z) { double m = 0.0; for (int g = std::max(a, 0); g < std::min<int>(z, static_cast<int>(x.size())); ++g) m = std::max(m, x[static_cast<std::size_t>(g)]); return m; };
++            for (const Event& e : events)
++            {
++                const double here = most(corners, e.g - 1, e.g + 16), sides = std::max(most(corners, e.g - 19, e.g - 1), most(corners, e.g + 16, e.g + 34));
++                std::printf("LOAD|%s|%.3f|%.6f|%.6f|%.2f|%.4f|%d|%d|%d|%d|%.0f\n", name.c_str(), e.g / 600.0, here, sides, here / std::max(sides, 1e-9), most(louds, e.g - 150, e.g + 150), e.on, e.off, e.after, e.first, speeds[static_cast<std::size_t>(e.g)]);
++            }
++            std::printf("RAN|%s|%zu|stopped %d|rpm at 7, 11, 15, 19 s: %.0f %.0f %.0f %.0f\n", name.c_str(), events.size(), stopped, speeds[4200], speeds[6600], speeds[9000], speeds[11400]);
++            std::fflush(stdout);
++        }
++        return 0;
++    }
++
++    // One build held at one speed for a minute, nobody touching it: BUILD=its file, SPEED=2000 rpm, THROTTLE=0.25, SECONDS=60, LATER=0 samples of
++    // starter more. Every switch and turn, as build.zload has them, and the sharpest
++    // corner of the whole. MAKE=folder: writes the builds instead (build.zrows' sizes on two engines, with and without a packed resonator).
++    BUILD_TEST(clickSteady, "build.zsteady")
++    {
++        constexpr int kB = 80;
++        std::string error, warnings;
++        std::vector<std::string> notes;
++        if (const char* folder = std::getenv("MAKE"))
++        {
++            for (const char* file : { "first.json", "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/twin-cam-roadster-18.json" })
++                for (const bool bottle : { false, true })
++                {
++                    tee::Build b(rig.sim->fields());
++                    CHECK_MSG(b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, notes, error), error);
++                    tee::ui::BuildDoc doc(b);
++                    const auto all = [&](const char* f, int n, double v) {
++                        for (int k = 0; k < n; ++k)
++                        {
++                            const int i = doc.find(n > 1 ? std::string(f) + "[" + std::to_string(k) + "]" : std::string(f));
++                            CHECK_MSG(i >= 0, f);
++                            doc.set(i, v);
++                        }
++                    };
++                    all("exhaust.primD", 16, 0.038); all("exhaust.primLen", 16, 0.60); all("exhaust.mainD", 2, 0.050); all("exhaust.mainLen", 2, 1.6);
++                    all("exhaust.tailD", 2, 0.045); all("exhaust.tailLen", 2, 0.40); all("intake.runnerBore", 1, 0.040); all("intake.runnerLength", 1, 0.45);
++                    if (bottle)
++                    {
++                        all("exhaust.resonator", 2, 3.0);
++                        all("exhaust.resLen", 2, 0.40);
++                    }
++                    const std::string to = std::string(folder) + "/iex-steady-" + std::filesystem::path(file).stem().string() + (bottle ? "-bottle" : "") + ".json";
++                    std::ofstream(to) << b.save();
++                    std::printf("MADE|%s\n", to.c_str());
++                }
++            return 0;
++        }
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr || std::getenv("BUILD") == nullptr)
++            return 1;
++        tee::Build b(rig.sim->fields());
++        tee::EngineBuild build;
++        CHECK_MSG(b.loadFile(std::getenv("BUILD"), tee::BuildPart::Whole, notes, error) && tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false), error);
++        player->reset();
++        tee::applyBuild(*player, build);
++        const auto tel = [&](const char* n) { return static_cast<std::size_t>(player->telemetryIndex(n)); };
++        const std::size_t iWall = tel("engine.latched"), iOrder = tel("engine.hysteresis"), iSpeed = tel("engine.speed");
++        float buf[2][kB];
++        player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < static_cast<int>(env("LATER", 0)); i += kB)
++            player->process(buf[0], buf[1], kB);
++        Corner corner;
++        std::vector<double> corners, louds;
++        struct Event { int g, wall, order; };
++        std::vector<Event> events;
++        int wallWas = 0, orderWas = 0;
++        double slow = 1e9, fast = 0.0;
++        const int end = static_cast<int>((2.0 + env("SECONDS", 60)) * 600.0);
++        for (int g = 0; g < end; ++g)
++        {
++            auto& u = player->controls();
++            u.ignition = g < static_cast<int>(env("CRANK", 0.5) * 600.0) ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++            u.mode = g >= 1200 ? 2 : 0;
++            u.throttle = g >= 1200 ? static_cast<float>(env("THROTTLE", 0.25)) : 0.0f;
++            u.dynoSpeed = static_cast<float>(env("SPEED", 2000) / 9.5493);
++            player->process(buf[0], buf[1], kB);
++            corners.push_back(corner.of(buf[0], buf[1], kB));
++            double l = 0.0;
++            for (int i = 0; i < kB; ++i)
++                l = std::max({ l, std::fabs(static_cast<double>(buf[0][i])), std::fabs(static_cast<double>(buf[1][i])) });
++            louds.push_back(l);
++            const int wall = static_cast<int>(player->telemetry(iWall)), order = static_cast<int>(player->telemetry(iOrder));
++            if (g > 60 && (wall != wallWas || order != orderWas))
++                events.push_back({ g, wall - wallWas, order - orderWas });
++            wallWas = wall;
++            orderWas = order;
++            if (g > 2400)
++            {
++                slow = std::min(slow, player->telemetry(iSpeed) * 9.5493);
++                fast = std::max(fast, player->telemetry(iSpeed) * 9.5493);
++            }
++        }
++        const auto most = [](const std::vector<double>& x, int a, int z) { double m = 0.0; for (int g = std::max(a, 0); g < std::min<int>(z, static_cast<int>(x.size())); ++g) m = std::max(m, x[static_cast<std::size_t>(g)]); return m; };
++        const std::string what = std::filesystem::path(std::getenv("BUILD")).stem().string() + "|" + std::to_string(static_cast<int>(env("SPEED", 2000))) + "|" + std::to_string(env("THROTTLE", 0.25)).substr(0, 4);
++        int clicks = 0, late = 0;
++        for (const Event& e : events)
++        {
++            const double here = most(corners, e.g - 1, e.g + 16), sides = std::max(most(corners, e.g - 19, e.g - 1), most(corners, e.g + 16, e.g + 34)), loud = most(louds, e.g - 150, e.g + 150);
++            const bool click = here >= 3.0 * sides && here >= 0.03 * loud;
++            clicks += click ? 1 : 0;
++            late += click && e.g >= 1200 + 3000 ? 1 : 0;
++            if (click)
++                std::printf("CLICK|%s|%.3f s|%.5f|x%.1f|%.3f of loudest|walls on %d off %d|order after %d first %d\n", what.c_str(), e.g / 600.0, here, here / std::max(sides, 1e-9), here / loud, e.wall % 1000, e.wall / 1000, e.order % 1000, e.order / 1000);
++        }
++        std::printf("STEADY|%s|%zu switches and turns|%d clicks|%d of them after 5 s at the speed|%.0f to %.0f rpm\n", what.c_str(), events.size(), clicks, late, slow, fast);
 +        return 0;
 +    }
 +
@@ -169,32 +348,50 @@ index 0000000..3ae2e68
 +        player.reset();
 +        tee::applyBuild(player, build);
 +        const int spec = player.specIndex(p.field);
++        player.controls().throttle = 0.0f;
++        player.controls().mode = 0;
++        const int speed = player.telemetryIndex("engine.speed");
++        double slow = 1e9, fast = 0.0;
 +        Corner corner;
 +        float buf[2][kFrame];
 +        double most = 0.0;
 +        loudest = 0.0;
++        struct Event { int f, on, off, after, first; };
++        std::vector<Event> events;
++        std::vector<double> corners;
++        int wallWas = 0, orderWas = 0;
++        player.controls().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < static_cast<int>(env("LATER", 0)); i += 80)   // (another moment of the cycle)
++            player.process(buf[0], buf[1], 80);
 +        for (int f = 0; f < 540; ++f)      // 0.5 s of crank, idling from there; written from 4 s; heard to 9 s
 +        {
 +            player.controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++            // PULL=3000: full throttle from 2 s on, on the engine dyno, which holds it at so many rpm: the sizes moved under load.
++            // THROTTLE=0.25 of it. REV=1: full throttle with nothing to hold it, so against its limiter
++            player.controls().throttle = env("PULL", 0) + env("REV", 0) > 0 && f >= 120 ? static_cast<float>(env("THROTTLE", 1.0)) : 0.0f;
++            player.controls().mode = env("PULL", 0) > 0 && f >= 120 ? 2 : 0;
++            player.controls().dynoSpeed = static_cast<float>(env("PULL", 0) / 9.5493);
 +            if (f > 240 && f <= 240 + writes)
 +                for (int k = 0; k < p.count; ++k)
 +                    player.setSpec(static_cast<std::size_t>(spec), p.from + (p.to - p.from) * (f - 240) / writes, static_cast<std::size_t>(k));
 +            player.process(buf[0], buf[1], kFrame);
 +            const double c = corner.of(buf[0], buf[1], kFrame);
 +            // SW=1: the frames in which a pipe's filters are switched or their order turned (iex-click-counter-order.diff), and the loud ones
-+            if (std::getenv("SW") != nullptr && f >= 239 && writes > 0)
++            if (std::getenv("SW") != nullptr && f >= 239)
 +            {
-+                static int wallWas = 0, orderWas = 0;
 +                const auto read = [&](const char* n) { return static_cast<int>(player.telemetry(static_cast<std::size_t>(player.telemetryIndex(n)))); };
 +                const int wall = read("engine.latched"), order = read("engine.hysteresis");
-+                if (f > 239 && (wall != wallWas || order != orderWas || c > 0.004))
-+                    std::printf("SW|%s|%s|frame %d, %.3f s|corner %.6f|walls on %d off %d|order: after %d first %d\n", file.c_str(), writes == 1 ? "typed" : "dragged", f, f / 60.0, c, (wall - wallWas) % 1000, (wall - wallWas) / 1000,
-+                                (order - orderWas) % 1000, (order - orderWas) / 1000);
++                if (f > 239 && (wall != wallWas || order != orderWas))
++                    events.push_back({ f, (wall - wallWas) % 1000, (wall - wallWas) / 1000, (order - orderWas) % 1000, (order - orderWas) / 1000 });
 +                wallWas = wall;
 +                orderWas = order;
 +            }
++            corners.push_back(c);
 +            if (f < 240)
 +                continue;
++            const double rpm = player.telemetry(static_cast<std::size_t>(speed)) * 9.5493;
++            slow = std::min(slow, rpm);
++            fast = std::max(fast, rpm);
 +            for (int i = 0; i < kFrame; ++i)
 +                loudest = std::max({ loudest, std::fabs(static_cast<double>(buf[0][i])), std::fabs(static_cast<double>(buf[1][i])) });
 +            if (c > most)
@@ -203,6 +400,14 @@ index 0000000..3ae2e68
 +                when = f / 60.0;
 +            }
 +        }
++        // (each event's three frames against the ten on either side)
++        for (const Event& e : events)
++        {
++            const auto in = [&](int a, int z) { double m = 0.0; for (int g = std::max(a, 0); g < std::min<int>(z, static_cast<int>(corners.size())); ++g) m = std::max(m, corners[static_cast<std::size_t>(g)]); return m; };
++            const double here = in(e.f, e.f + 3), sides = std::max(in(e.f - 10, e.f), in(e.f + 3, e.f + 13));
++            std::printf("SW|%s|%s|%s|%.3f s|corner %.6f|sides %.6f|x%.2f|walls on %d off %d|order: after %d first %d\n", file.c_str(), p.field, writes == 0 ? "alone" : writes == 1 ? "typed" : "dragged", e.f / 60.0, here, sides, here / sides, e.on, e.off, e.after, e.first);
++        }
++        std::printf("RPM|%s|%s|%d writes|%.0f to %.0f\n", file.c_str(), p.field, writes, slow, fast);
 +        return most;
 +    }
 +
@@ -228,7 +433,7 @@ index 0000000..3ae2e68
 +                for (const int writes : { 60, 1 })
 +                {
 +                    const double c = idle(rig, *player, file, p, writes, x, at);
-+                    std::printf("ROW|%s|%s|%s|corner %.6f|alone %.6f|x%.2f|at %.2f s|%s\n", file, p.field, writes == 1 ? "typed" : "dragged", c, alone, c / alone, at, c >= limit ? "TICK" : "");
++                    std::printf("ROW|%s|%s|%s|corner %.6f|alone %.6f|x%.2f|at %.2f s|%s|loudest %.4f of %.4f\n", file, p.field, writes == 1 ? "typed" : "dragged", c, alone, c / alone, at, c >= limit ? "TICK" : "", x, loud);
 +                    std::fflush(stdout);
 +                }
 +            }

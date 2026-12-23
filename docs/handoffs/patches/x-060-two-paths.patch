@@ -1,4 +1,4 @@
-From 9c643dea52a2b0b1ee4847f35b732179b5d137b0 Mon Sep 17 00:00:00 2001
+From fa3300d39bf68d5e3710821e96be30c6961c3dd3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 07:31:41 +0000
 Subject: [PATCH] tests/host: X-060 on two paths, two measured bounds: as it
@@ -12,17 +12,22 @@ valveSolve stated 1, failing at 34 or more as before (21, 25, 22, 17, 21, 17 ove
 A stated hidden field reaches predictCurve's engine (Predict.cpp:145-154 writes build.values()),
 not the dyno's route (save and load keep no hidden field, Build.cpp:195-200).
 
+Each case also reads tel.exhaust.valveHeld back from predictCurve's own engine at the 8700 rpm
+point (VER's medium, 23 Dec): as it ships the hold acts in 0 of 153 draws, on the pair in all
+153, so the pair's case fails if the stated field stops reaching its engine (stated 0 it reads
+28 of 153, under 33, and now fails on the hold's count: EngineTest.cpp:797).
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
- tests/host/EngineTest.cpp | 102 ++++++++++++++++++++++++--------------
- 1 file changed, 65 insertions(+), 37 deletions(-)
+ tests/host/EngineTest.cpp | 115 ++++++++++++++++++++++++++------------
+ 1 file changed, 78 insertions(+), 37 deletions(-)
 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 56c76994..6ae21dd4 100644
+index f7e840a6..2fe3a660 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -712,48 +712,76 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
+@@ -712,48 +712,89 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
      }
  }
  
@@ -58,8 +63,10 @@ index 56c76994..6ae21dd4 100644
 -    REQUIRE(sim != nullptr);
 -    int over = 0, settled = 0;
 -    for (int k = 0; k < 153; ++k)
-+    // the V8's 8700 rpm point over the settle floor, counted over the 153 nudges; solve < 0: the build's own
-+    int x060Count(double solve)
++    // the V8's 8700 rpm point over the settle floor, counted over the 153 nudges; solve < 0: the build's own. held: the
++    // draws whose 8700 rpm point the converged solve's hold acted in (tel.exhaust.valveHeld above 0: 0 under the passes),
++    // read from predictCurve's own engine, so that the pair's case knows it runs the pair (VER, 23 Dec)
++    int x060Count(double solve, int& held)
      {
 -        Build build(sim->fields());
 -        std::vector<std::string> warnings;
@@ -77,6 +84,7 @@ index 56c76994..6ae21dd4 100644
 -        CHECK(p.valid);
 -        CHECK_FALSE(p.limited);
 -        if (p.settled && !p.knockLimited && !p.boostHunting)
++        held = 0;
 +        std::string error;
 +        const auto sim = compiled(simDir(), {}, error);
 +        REQUIRE(sim != nullptr);
@@ -94,12 +102,15 @@ index 56c76994..6ae21dd4 100644
 +            REQUIRE(build.set("env.temperature", build.get("env.temperature") - 0.16 + 0.32 * k / 152.0));
 +            PredictOptions options;   // as the case above: the default from and to, two points (and the top, if clear)
 +            options.points = options.coarse = 2;
++            options.fields = {"exhaust.valveHeld"};
 +            PredictCurve curve;
 +            REQUIRE(predictCurve(sim, build, options, curve, error));
 +            REQUIRE(curve.points.size() >= 2);
 +            REQUIRE(curve.points.size() <= 3);
 +            const PredictPoint& p = curve.points[1];   // the grid's top, the redline less 300 rpm
-+            CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe);
++            REQUIRE(p.fields.size() == 1);
++            held += p.fields[0] > 0.0 ? 1 : 0;
++            CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe, p.fields[0]);
 +            CHECK(p.valid);
 +            CHECK_FALSE(p.limited);
 +            if (p.settled && !p.knockLimited && !p.boostHunting)
@@ -108,8 +119,9 @@ index 56c76994..6ae21dd4 100644
 +                over += p.torqueSe < 0.005 * p.torque ? 0 : 1;
 +            }
          }
-+        std::printf("X-060 the V8's 8700 rpm point (%s): over the settle floor in %d of 153 nudges (%d settled)\n",
-+                    solve < 0.0 ? "as it ships" : "valveSolve stated", over, settled);
++        std::printf("X-060 the V8's 8700 rpm point (%s): over the settle floor in %d of 153 nudges (%d settled; the "
++                    "converged solve's hold acted in %d)\n",
++                    solve < 0.0 ? "as it ships" : "valveSolve stated", over, settled, held);
 +        CHECK(settled == 153);
 +        return over;
      }
@@ -123,7 +135,9 @@ index 56c76994..6ae21dd4 100644
 +{
 +    if (!haveSim())
 +        SKIP("no simulator");
-+    CHECK(x060Count(-1.0) <= 36);
++    int held = 0;
++    CHECK(x060Count(-1.0, held) <= 36);
++    CHECK(held == 0);   // the passes: the converged solve's hold never acts
 +}
 +
 +TEST_CASE("X-060 on item 17's pair (valveSolve stated 1): the V8's 8700 rpm point over the settle floor in at most 33 of "
@@ -132,7 +146,11 @@ index 56c76994..6ae21dd4 100644
 +{
 +    if (!haveSim())
 +        SKIP("no simulator");
-+    CHECK(x060Count(1.0) <= 33);
++    int held = 0;
++    CHECK(x060Count(1.0, held) <= 33);
++    // the pair is running: its hold acted at the 8700 rpm point in every draw (a stated field that stopped reaching the
++    // engine, a renamed field or a route through save and load, would read 0 here and fail, not count the passes)
++    CHECK(held == 153);
  }
  
  TEST_CASE("a predicted point is the stepped dyno's settled torque within 3 %: the economy four at 5439 rpm",

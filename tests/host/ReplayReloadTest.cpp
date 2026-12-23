@@ -109,7 +109,9 @@ TEST_CASE("a reload carries a running engine's speed across and crossfades", "[r
     INFO(error);
     REQUIRE(second != nullptr);
     REQUIRE(host.reload(second, error));   // nobody plays meanwhile: the host takes the snapshot itself
+    const std::uint64_t hashOfFirst = build.hash();
     build.rebind(host.fields());
+    CHECK(build.hash() != hashOfFirst);                              // (kept till then: another program has other values)
     host.process(l.data(), r.data(), 512);
     host.service();
     REQUIRE(host.telemetry(t));

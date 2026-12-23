@@ -4,6 +4,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
+
 using namespace tee;
 using namespace tee::test;
 
@@ -436,6 +438,118 @@ TEST_CASE("undo and redo are refused while a gesture is open, and go on after it
     }
 }
 
+// A gesture that goes out and comes back (VER-E's find, 22 Dec: this document made a step that did nothing and dropped the
+// redo, where the interface's own made neither): no change, as a write of the same value is none.
+TEST_CASE("a gesture that ends where it began is no step, keeps the redo and the field's source", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet", "published"}));
+    b.set("engine.redline", 700);
+    b.set("engine.redline", 720);
+    REQUIRE(b.undo());                    // a redo to keep: the 720
+    const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
+    const double idle = b.get("engine.idle"), friction = b.get("engine.friction");
+    const std::string saved = b.save();   // the source with it
+    const auto unchanged = [&] {
+        CHECK_FALSE(b.gestureOpen());
+        CHECK(b.save() == saved);
+        CHECK(b.undoStep() == onTop);
+        CHECK(b.redoStep() == toRedo);
+    };
+    Build::FieldSource s;
+
+    SECTION("out and back: nothing changed, and nothing to abandon")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        CHECK_FALSE(b.source("engine.idle", s));
+        b.set("engine.idle", idle);
+        b.endGesture();
+        unchanged();
+        CHECK_FALSE(b.abandonGesture());
+        unchanged();
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.redline") == 720);
+    }
+    SECTION("nested: judged at the outermost end")
+    {
+        b.beginGesture();
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.endGesture();
+        CHECK(b.get("engine.idle") == idle + 10);
+        b.set("engine.idle", idle);
+        b.endGesture();
+        unchanged();
+    }
+    SECTION("two fields, one of them back: a step of the other alone")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.set("engine.friction", friction + 0.1);
+        b.set("engine.idle", idle);
+        b.endGesture();
+        CHECK(b.undoStep() != onTop);
+        CHECK_FALSE(b.canRedo());
+        REQUIRE(b.source("engine.idle", s));
+        CHECK(s.confidence == "published");
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("a tool's source written in it stays, and is a step")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.set("engine.idle", idle);
+        REQUIRE(b.setSource("engine.idle", Build::FieldSource{"a fit", "fitted"}));
+        b.endGesture();
+        REQUIRE(b.source("engine.idle", s));
+        CHECK(s.confidence == "fitted");
+        CHECK(b.undoStep() != onTop);
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("a file loaded in it that has no source for the field: none, and a step")
+    {
+        std::vector<std::string> warnings;
+        std::string error;
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "part": "engine", "spec": {"engine": {"redline": 700}}})",
+                       BuildPart::Engine, warnings, error));
+        b.endGesture();
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.source("engine.idle", s));
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+    }
+    SECTION("an allocation that fails at its end leaves it open, whole, and abandonGesture takes it back")
+    {
+        if (!tee::test::AllocationCounter::available())
+            SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+        b.beginGesture();
+        b.set("spec.engine.idle", idle + 10);
+        b.set("spec.engine.idle", idle);
+        bool threw = false;
+        tee::test::AllocationCounter::failThisThreadAfter(1);
+        try
+        {
+            b.endGesture();
+        }
+        catch (const std::bad_alloc&)
+        {
+            threw = true;
+        }
+        tee::test::AllocationCounter::failThisThreadAfter(0);
+        REQUIRE(threw);                   // (the source's putting back)
+        CHECK(b.gestureOpen());
+        REQUIRE(b.abandonGesture());
+        b.endGesture();
+        unchanged();
+    }
+}
+
 // Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
 // it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
 // Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
@@ -654,6 +768,187 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
     }
 }
 
+// A gesture held by its owner's lifetime (the lead's ruling, 22 Dec, on IE-1's find: a row remade under the wheel's
+// burst left its gesture open for good): GestureScope ends it once, by end() or by its own end; gestureDepth() counts
+// the open levels; closeAllGestures() ends them all and says how many.
+TEST_CASE("a gesture's scope ends it when its owner goes, mid-drag; the depth is counted; closeAllGestures says how many",
+          "[build][undo]")
+{
+    const auto sim = standinSim();
+    const auto fresh = [&] { return Build(sim->fields()); };
+    SECTION("a row destroyed in the middle of its drag: the gesture ends, one step, taken back whole")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        auto row = std::make_unique<GestureScope>(b.gesture());   // (a row that owns its drag)
+        CHECK(b.gestureDepth() == 1);
+        CHECK(row->active());
+        b.set("engine.idle", idle + 5);
+        b.set("engine.idle", idle + 9);
+        row.reset();                       // the frame remakes the page under the wheel's burst
+        CHECK(b.gestureDepth() == 0);
+        CHECK_FALSE(b.gestureOpen());
+        CHECK(b.get("engine.idle") == idle + 9);
+        REQUIRE(b.undo());                 // undo works: one step, the whole drag
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.canUndo());
+    }
+    SECTION("ended once: end() then the scope's end do nothing more; a moved-from scope ends nothing")
+    {
+        Build b = fresh();
+        b.beginGesture();                  // an outer gesture of a bare caller's, around the scope's
+        {
+            GestureScope a = b.gesture();
+            CHECK(b.gestureDepth() == 2);
+            GestureScope c = std::move(a);
+            CHECK_FALSE(a.active());
+            CHECK(c.active());
+            CHECK(b.gestureDepth() == 2);
+            c.end();
+            CHECK(b.gestureDepth() == 1);
+            c.end();
+            CHECK(b.gestureDepth() == 1);   // (not the outer's: ended once)
+        }
+        CHECK(b.gestureDepth() == 1);       // a and c gone: still the outer's alone
+        b.endGesture();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("a scope assigned over an open one ends the old first")
+    {
+        Build b = fresh();
+        GestureScope x = b.gesture();
+        x = b.gesture();
+        CHECK(b.gestureDepth() == 1);
+        x.end();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("a scope whose gesture was closed over its head ends nothing later, not the next one's (IE-1)")
+    {
+        Build b = fresh();
+        GestureScope old = b.gesture();
+        CHECK(b.closeAllGestures() == 1);
+        GestureScope next = b.gesture();
+        old.end();
+        CHECK(b.gestureDepth() == 1);   // the next one's still open
+        next.end();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("outer ended first: the gesture stays open, the inner's; the inner's end ends it, one step")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        GestureScope outer = b.gesture();
+        b.set("engine.idle", idle + 50.0);
+        GestureScope inner = b.gesture();
+        b.set("engine.idle", idle + 100.0);
+        outer.end();
+        CHECK(b.gestureDepth() == 1);
+        CHECK_FALSE(b.undo());          // (still in a gesture: undo refused)
+        inner.end();
+        CHECK(b.gestureDepth() == 0);
+        inner.end();                    // (once only)
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);   // one step, both moves
+    }
+    SECTION("a bare gesture ended before a scope begun inside it: the bare end takes its own level, not the scope's (H2)")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        b.beginGesture();
+        GestureScope kept = b.gesture();
+        b.set("engine.idle", idle + 50.0);
+        b.endGesture();
+        CHECK(b.gestureDepth() == 1);   // the scope's, still open
+        kept.end();
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);
+    }
+    SECTION("a bare gesture left open inside a scope that goes: the bare one's level stays, its end ends it")
+    {
+        Build b = fresh();
+        {
+            GestureScope g = b.gesture();
+            b.beginGesture();
+        }
+        CHECK(b.gestureDepth() == 1);
+        b.endGesture();
+        CHECK(b.gestureDepth() == 0);
+    }
+    SECTION("closeAllGestures: every level ended, one step, how many said; at rest, 0")
+    {
+        Build b = fresh();
+        const double idle = b.get("engine.idle");
+        CHECK(b.closeAllGestures() == 0);
+        b.beginGesture();
+        b.beginGesture();
+        b.set("engine.idle", idle + 5);
+        b.beginGesture();                  // three begins, no end: a leak
+        CHECK(b.gestureDepth() == 3);
+        CHECK(b.closeAllGestures() == 3);
+        CHECK(b.gestureDepth() == 0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == idle);
+        CHECK_FALSE(b.canUndo());
+    }
+}
+
+TEST_CASE("a gesture's scope that cannot make its step for memory takes the gesture back whole and closes it",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());   // a new build: the step's room is an allocation
+    const double idle = b.get("engine.idle");
+    const std::string saved = b.save();
+    {
+        GestureScope g = b.gesture();
+        b.set("spec.engine.idle", idle + 10);
+        tee::test::AllocationCounter::failThisThreadAfter(1);
+        g.end();                           // never throws
+        tee::test::AllocationCounter::failThisThreadAfter(0);
+    }
+    CHECK(b.gestureDepth() == 0);          // no level left open behind it
+    CHECK(b.get("engine.idle") == idle);   // taken back whole
+    CHECK(b.save() == saved);
+    CHECK_FALSE(b.canUndo());
+}
+
+TEST_CASE("closeAllGestures that cannot make the step for memory takes the gesture back whole, closes every level, counts "
+          "them",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());   // a new build: the step's room is an allocation
+    const double idle = b.get("engine.idle");
+    const std::string saved = b.save();
+    b.beginGesture();
+    b.beginGesture();
+    b.set("spec.engine.idle", idle + 10);
+    int closed = -1;
+    bool threw = false;
+    tee::test::AllocationCounter::failThisThreadAfter(1);
+    try
+    {
+        closed = b.closeAllGestures();
+    }
+    catch (const std::bad_alloc&)
+    {
+        threw = true;
+    }
+    tee::test::AllocationCounter::failThisThreadAfter(0);
+    CHECK_FALSE(threw);
+    CHECK(closed == 2);
+    CHECK(b.gestureDepth() == 0);
+    CHECK(b.get("engine.idle") == idle);   // taken back whole
+    CHECK(b.save() == saved);
+    CHECK_FALSE(b.canUndo());
+}
+
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
 {
     const auto sim = standinSim();
@@ -668,6 +963,75 @@ TEST_CASE("the diff names what differs; the hash moves with any value and not wi
     CHECK(d[0].path == "spec.engine.idle");
     CHECK(d[1].path == "spec.sound.harmonics");
     CHECK(a.hash() != b.hash());
+}
+
+TEST_CASE("the kept hash is the values' after every way they are written", "[build][hash]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    // asked before and after each write; `fresh`, a document that never kept one, reads the same values from the file
+    std::uint64_t before = b.hash();
+    const auto check = [&](const char* where, bool moves = true) {
+        INFO(where);
+        Build fresh(sim->fields());
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(fresh.load(b.save(), BuildPart::Whole, warnings, error));
+        REQUIRE(Build::diff(b, fresh).empty());
+        CHECK(b.hash() == fresh.hash());
+        CHECK((b.hash() != before) == moves);
+        before = b.hash();
+    };
+    b.set("engine.idle", 90);
+    check("a value");
+    b.set("engine.idle", 90);
+    check("the same value again", false);
+    b.setCurve("engine.torqueShape", {0, 300}, {0.6, 1.0});
+    check("a curve");
+    b.setMap("ecu.spark", {100, 400}, {0, 1}, {{0, 0.02}, {0.03, 0.05}});
+    check("a map");
+    REQUIRE(b.undo());
+    check("an undo");
+    REQUIRE(b.redo());
+    check("a redo");
+    REQUIRE(b.setValuesOutside(b.fieldOf("engine.idle"), {95}));
+    check("a write outside the journal");
+    b.beginGesture();
+    b.set("engine.idle", 100);
+    check("a write in a gesture");
+    REQUIRE(b.abandonGesture());
+    check("the gesture abandoned");
+    b.endGesture();
+    const Build copy = b;
+    CHECK(copy.hash() == b.hash());
+    b.set("engine.idle", 101);
+    CHECK(copy.hash() != b.hash());
+    check("a write after a copy was taken");
+    b = copy;
+    check("the copy put back");
+    b.rebind(sim->fields());
+    check("bound again: every value kept", false);
+    b.reset(BuildPart::Whole);
+    check("reset");
+}
+
+TEST_CASE("the hash is worked out once a change, however often it is asked", "[build][hash]")
+{
+    if (!AllocationCounter::available())
+        SKIP("allocations are not counted in this build");
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    b.set("engine.idle", 90);
+    const std::uint64_t h = b.hash();
+    AllocationCounter::countThisThread(true);
+    const long before = AllocationCounter::count();
+    bool same = true;
+    for (int i = 0; i < 1000; ++i)
+        same = same && b.hash() == h;
+    const long after = AllocationCounter::count();
+    AllocationCounter::countThisThread(false);
+    CHECK(same);
+    CHECK(after == before);        // (working it out makes a text of every value)
 }
 
 TEST_CASE("an attached build sends each change, and an undo, to the simulator", "[build][simhost]")
