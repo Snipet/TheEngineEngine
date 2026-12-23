@@ -1,0 +1,74 @@
+reference | turbo-v8-dual | pull   | excess over its copies (dT 0, -0.07, -0.03, +0.03, +0.07 K): 3.05 2.89 2.46 2.56 2.79; the whole-run bound max(2 x lowest, highest copy), 4.93; per event, the same of each copy's worst: cut 3.53, lift 2.47, limiter 3.25, shift 1-2 3.24, shift 2-3 2.58, start 4.01, the rest 3.88,
+reference | turbo-v8-dual | pull | the whole-run bound max(2 x lowest, highest copy), 4.93
+window | +0.00 | start | 1.84 | 3.986 | under | 4.01 | event |  | -
+window | +0.00 | shift 1-2 | 1.92 | 6.657 | under | 3.24 | event |  | -
+window | +0.00 | shift 2-3 | 2.73 | 8.647 | over | 2.58 | event | click | -
+window | +0.00 | limiter | 2.13 | 6.862 | under | 3.25 | event |  | -
+window | +0.00 | cut | 1.23 | 8.861 | under | 3.53 | event |  | -
+window | +0.00 | cut | 1.79 | 12.227 | under | 3.53 | event |  | -
+window | +0.00 | lift | 1.56 | 10.569 | under | 2.47 | event |  | -
+window | +0.00 | the rest | 2.71 | 4.179 | under | 3.88 | event |  | -
+window | +0.01 | start | 2.94 | 3.836 | under | 4.01 | event |  | -
+window | +0.01 | shift 1-2 | 2.42 | 6.657 | under | 3.24 | event |  | -
+window | +0.01 | shift 2-3 | 1.73 | 8.651 | under | 2.58 | event |  | -
+window | +0.01 | limiter | 1.87 | 6.909 | under | 3.25 | event |  | -
+window | +0.01 | limiter | 1.63 | 8.878 | under | 3.25 | event |  | -
+window | +0.01 | cut | 1.49 | 11.699 | under | 3.53 | event |  | -
+window | +0.01 | lift | 1.17 | 10.564 | under | 2.47 | event |  | -
+window | +0.01 | the rest | 3.51 | 4.097 | under | 3.88 | event |  | -
+window | -0.01 | start | 2.52 | 3.839 | under | 4.01 | event |  | -
+window | -0.01 | shift 1-2 | 1.80 | 6.650 | under | 3.24 | event |  | -
+window | -0.01 | shift 2-3 | 2.41 | 8.680 | under | 2.58 | event |  | -
+window | -0.01 | limiter | 1.82 | 6.922 | under | 3.25 | event |  | -
+window | -0.01 | limiter | 1.78 | 8.917 | under | 3.25 | event |  | -
+window | -0.01 | cut | 1.72 | 12.358 | under | 3.53 | event |  | -
+window | -0.01 | lift | 1.37 | 10.564 | under | 2.47 | event |  | -
+window | -0.01 | the rest | 1.74 | 4.418 | under | 3.88 | event |  | -
+window | +0.03 | start | 2.95 | 3.956 | under | 4.01 | event |  | -
+window | +0.03 | shift 1-2 | 1.90 | 6.650 | under | 3.24 | event |  | -
+window | +0.03 | shift 2-3 | 1.80 | 8.336 | under | 2.58 | event |  | -
+window | +0.03 | limiter | 2.27 | 6.936 | under | 3.25 | event |  | -
+window | +0.03 | cut | 1.11 | 8.855 | under | 3.53 | event |  | -
+window | +0.03 | cut | 1.68 | 11.410 | under | 3.53 | event |  | -
+window | +0.03 | lift | 1.10 | 10.562 | under | 2.47 | event |  | -
+window | +0.03 | the rest | 1.88 | 5.464 | under | 3.88 | event |  | -
+window | -0.03 | start | 2.59 | 3.838 | under | 4.01 | event |  | -
+window | -0.03 | shift 1-2 | 1.94 | 6.342 | under | 3.24 | event |  | -
+window | -0.03 | shift 2-3 | 2.26 | 8.578 | under | 2.58 | event |  | -
+window | -0.03 | limiter | 1.46 | 6.862 | under | 3.25 | event |  | -
+window | -0.03 | cut | 1.17 | 8.857 | under | 3.53 | event |  | -
+window | -0.03 | cut | 1.64 | 11.623 | under | 3.53 | event |  | -
+window | -0.03 | lift | 1.69 | 10.569 | under | 2.47 | event |  | -
+window | -0.03 | the rest | 3.18 | 4.154 | under | 3.88 | event |  | -
+window | +0.05 | start | 2.16 | 3.838 | under | 4.01 | event |  | -
+window | +0.05 | shift 1-2 | 1.59 | 6.733 | under | 3.24 | event |  | -
+window | +0.05 | shift 2-3 | 2.45 | 8.265 | under | 2.58 | event |  | -
+window | +0.05 | limiter | 2.09 | 6.910 | under | 3.25 | event |  | -
+window | +0.05 | cut | 1.17 | 8.854 | under | 3.53 | event |  | -
+window | +0.05 | cut | 1.70 | 10.951 | under | 3.53 | event |  | -
+window | +0.05 | lift | 1.68 | 10.600 | under | 2.47 | event |  | -
+window | +0.05 | the rest | 2.57 | 4.099 | under | 3.88 | event |  | -
+window | -0.05 | start | 2.03 | 3.926 | under | 4.01 | event |  | -
+window | -0.05 | shift 1-2 | 2.43 | 6.650 | under | 3.24 | event |  | -
+window | -0.05 | shift 2-3 | 1.98 | 8.397 | under | 2.58 | event |  | -
+window | -0.05 | limiter | 2.21 | 6.936 | under | 3.25 | event |  | -
+window | -0.05 | limiter | 1.28 | 8.892 | under | 3.25 | event |  | -
+window | -0.05 | cut | 1.69 | 11.878 | under | 3.53 | event |  | -
+window | -0.05 | lift | 1.77 | 10.569 | under | 2.47 | event |  | -
+window | -0.05 | the rest | 2.91 | 4.179 | under | 3.88 | event |  | -
+window | +0.07 | start | 2.56 | 3.984 | under | 4.01 | event |  | -
+window | +0.07 | shift 1-2 | 2.28 | 6.636 | under | 3.24 | event |  | -
+window | +0.07 | shift 2-3 | 1.76 | 8.647 | under | 2.58 | event |  | -
+window | +0.07 | limiter | 2.00 | 6.907 | under | 3.25 | event |  | -
+window | +0.07 | cut | 1.56 | 8.862 | under | 3.53 | event |  | -
+window | +0.07 | cut | 1.74 | 12.421 | under | 3.53 | event |  | -
+window | +0.07 | lift | 1.83 | 10.559 | under | 2.47 | event |  | -
+window | +0.07 | the rest | 3.18 | 4.126 | under | 3.88 | event |  | -
+window | -0.07 | start | 2.63 | 3.715 | under | 4.01 | event |  | -
+window | -0.07 | shift 1-2 | 2.07 | 6.654 | under | 3.24 | event |  | -
+window | -0.07 | shift 2-3 | 1.77 | 8.654 | under | 2.58 | event |  | -
+window | -0.07 | limiter | 2.15 | 6.896 | under | 3.25 | event |  | -
+window | -0.07 | limiter | 1.79 | 8.918 | under | 3.25 | event |  | -
+window | -0.07 | cut | 1.74 | 11.391 | under | 3.53 | event |  | -
+window | -0.07 | lift | 1.24 | 10.563 | under | 2.47 | event |  | -
+window | -0.07 | the rest | 2.60 | 4.124 | under | 3.88 | event |  | -
