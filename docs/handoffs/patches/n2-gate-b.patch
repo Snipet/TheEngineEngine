@@ -1,0 +1,275 @@
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8b..f9b02c6f 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -185,6 +185,7 @@ module BoostMachine
+     float cmdVanes;     // the ECU's vanes (below 0: the loop's)
+     float duty;
+     float integ;
++    float pushSeen;     // the feed-forward's poppet push, Pa: the housing's, followed over 0.3 s
+     int vanesHeld;      // 1: last step a variable nozzle stood more open than the loop asked (its stop, or the back-pressure limit)
+     float overBoost;
+     float assistCmd;
+@@ -373,6 +374,7 @@ module BoostMachine
+         mBov = 0.0f;
+         duty = 0.0f;
+         integ = 0.0f;
++        pushSeen = 0.0f;
+         vanesHeld = 0;
+         seqOpen = 0.0f;
+         seqWant = 0.0f;
+@@ -1337,7 +1339,16 @@ module BoostMachine
+                 // stands at 0.3 to 0.45 at its target: a -0.2 authority left it at 82.7 kPa against 60). The integral of
+                 // the plain PI gathered through the whole spool and held the gate shut past the target: first.json's
+                 // tip-in at 3500 rpm peaked at 187 kPa against 120 and rang for 5 s; now 133 kPa, 0.6 s over +5 %)
+-                const float push0 = kFace * (house[0].p - pOut);
++                // (the feed-forward's push is the housing's followed over 0.3 s, the lead's ruling, 23 Dec: read at every
++                // step it was a second loop, housing to feed-forward to duty to gate, and the gate swung its whole travel
++                // at about 1.2 Hz held at full load (the turbo four at 6700 rpm 24.8 kPa, the rotary at 4127 15.3); the
++                // plant itself at a held duty is quiet and settles in 0.15 s. A maker's feed-forward is a function of
++                // the operating point and the target by tables (Ford, US 8,572,961 B2), with no sensor in the housing;
++                // its push at a boost not yet reached cannot be reckoned here, so this follows the push and converges
++                // on that table's entry at a hold. 0.3 s: the hunt returns between 0.02 and 0.01 s, and at 1.5 s
++                // every build reached its target on a tip-in 0.3 to 0.9 s later than at 0.3 (n2-the-gate.md section 2))
++                pushSeen += (kFace * (house[0].p - pOut) - pushSeen) * fminf(d16 / 0.3f, 1.0f);
++                const float push0 = pushSeen;
+                 const float ff = fminf(fmaxf(1.0f - (gateSpring - push0) / fmaxf(tg, 1000.0f), 0.0f), 0.95f);
+                 if (e < 0.1f)
+                     integ = fminf(fmaxf(integ + 1.0f * e * d16, -0.6f), 0.2f);
+diff --git a/tests/sim/calibration/boost/HuntTest.cpp b/tests/sim/calibration/boost/HuntTest.cpp
+new file mode 100644
+index 00000000..f93cf367
+--- /dev/null
++++ b/tests/sim/calibration/boost/HuntTest.cpp
+@@ -0,0 +1,231 @@
++// tests/sim/calibration/boost/HuntTest.cpp: card N2's: a wastegate's loop held at full load does not hunt, and a
++// tip-in comes on boost no later for it (n2-the-gate.md section 2). The feed-forward's poppet push read at every step
++// was a second loop (housing to feed-forward to duty to gate): the gate swung its whole travel at about 1.2 Hz, the
++// turbo four at 6700 rpm 24.5 to 24.9 kPa of cycle-mean swing, the rotary at 4127 15.1 to 15.4. Followed over 0.3 s,
++// 1.1 to 1.4 and 1.7 to 2.1 (three copies each). Nightly: some 90 CPU-s.
++#include "Bench.h"
++
++#include "tee/Timeline.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cstdio>
++#include <filesystem>
++
++namespace
++{
++    std::shared_ptr<tee::Sim> sim()
++    {
++        std::string errors;
++        auto s = tee::calib::compileSim(errors);
++        INFO(errors);
++        REQUIRE(s != nullptr);
++        return s;
++    }
++
++    tee::LoadOptions load(const std::shared_ptr<tee::Sim>& s)
++    {
++        tee::LoadOptions o;
++        o.sim = s->options();
++        o.sampleRate = 48000.0;
++        o.maxBlock = 32;
++        o.worker = false;
++        return o;
++    }
++
++    void control(tee::Timeline& t, double time, const char* name, double value)
++    {
++        t.events.push_back({time, tee::TimelineEvent::Kind::Control, name, value, {}, 0.0});
++    }
++
++    // The heat settles of the dyno's own runs (C's held meter): the exhaust's, the intake's and the boost's
++    // heatSettle raised at 3 and 5 s, so 20 s of engine is warm through
++    void settle(tee::Timeline& t, const tee::Build& build)
++    {
++        for (const double s : {3.0, 5.0})
++            for (const char* section : {"exhaust", "intake", "boost"})
++            {
++                const std::string field = std::string(section) + ".heatSettle";
++                if (build.fieldOf(field) >= 0)
++                    t.events.push_back({s, tee::TimelineEvent::Kind::Spec, field, build.get(field) + (s > 4.0 ? 2.0 : 1.0), {}, 0.0});
++            }
++    }
++
++    // C's held meter: the engine dyno at `rpm`, full throttle from 1 s; boost.pressure's mean over each two
++    // revolutions from 20 to 26 s; the swing of those means (Pa). `dT` nudges the air's temperature (a copy).
++    double heldSwing(const std::shared_ptr<tee::Sim>& s, const char* file, double rpm, double dT)
++    {
++        std::string error;
++        tee::SimHost host;
++        REQUIRE(host.attach(s, load(s), error));
++        tee::Build build(host.fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / file, tee::BuildPart::Whole, warnings, error));
++        REQUIRE(build.set("env.temperature", build.get("env.temperature") + dT));
++        build.attach(&host);
++        tee::Timeline t;
++        t.rate = 48000.0;
++        t.block = 32;
++        t.seconds = 26.0;
++        const double w = rpm * 3.14159265358979 / 30.0;
++        control(t, 0.0, "mode", 2);
++        control(t, 0.0, "dynoSpeed", w);
++        control(t, 0.0, "dynoRate", 0.0);
++        control(t, 0.0, "ignition", 1);
++        control(t, 0.25, "ignition", 2);
++        control(t, 1.0, "ignition", 1);
++        control(t, 1.0, "throttle", 1.0);
++        settle(t, build);
++        t.sort();
++        tee::RunOptions o;
++        o.telemetry = {"boost.pressure"};
++        tee::RunResult run;
++        REQUIRE(tee::runTimeline(host, build, t, o, run, error));
++        INFO(error);
++        const int c = run.column("boost.pressure");
++        REQUIRE(c >= 0);
++        const double perCycle = 48000.0 * 2.0 * 2.0 * 3.14159265358979 / w;
++        double lo = 1e30, hi = -1e30, sum = 0.0, nextEnd = 0.0, samples = 0.0;
++        long n = 0;
++        for (std::size_t r = 0; r < run.rowCount(); ++r)
++        {
++            samples += 32.0;
++            if (run.rowTime[r] < 20.0)
++            {
++                nextEnd = samples + perCycle;
++                sum = 0.0;
++                n = 0;
++                continue;
++            }
++            sum += run.at(r, static_cast<std::size_t>(c));
++            ++n;
++            if (samples >= nextEnd)
++            {
++                const double mean = sum / static_cast<double>(n);
++                lo = std::min(lo, mean);
++                hi = std::max(hi, mean);
++                sum = 0.0;
++                n = 0;
++                nextEnd += perCycle;
++            }
++        }
++        return hi - lo;
++    }
++
++    // A tip-in at half the redline on the engine dyno: pedal 0.15 to 1 at 8 s. Seconds from the step to 95 % of the
++    // target (the ECU's where it gives one, the spec's otherwise), or -1 if not within 6 s; the most over the target
++    // (Pa) in that time.
++    void tipIn(const std::shared_ptr<tee::Sim>& s, const char* file, double& reach, double& over)
++    {
++        std::string error;
++        tee::SimHost host;
++        REQUIRE(host.attach(s, load(s), error));
++        tee::Build build(host.fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / file, tee::BuildPart::Whole, warnings, error));
++        build.attach(&host);
++        const double red = build.get("engine.redlineSpeed");
++        const double spec = build.get("boost.target");
++        tee::Timeline t;
++        t.rate = 48000.0;
++        t.block = 32;
++        t.seconds = 14.0;
++        control(t, 0.0, "mode", 2);
++        control(t, 0.0, "dynoSpeed", 0.5 * red);
++        control(t, 0.0, "dynoRate", 0.0);
++        control(t, 0.0, "ignition", 1);
++        control(t, 0.25, "ignition", 2);
++        control(t, 1.0, "ignition", 1);
++        control(t, 1.0, "throttle", 0.15);
++        control(t, 8.0, "throttle", 1.0);
++        settle(t, build);
++        t.sort();
++        tee::RunOptions o;
++        o.telemetry = {"boost.pressure", "ecu.boostTarget"};
++        tee::RunResult run;
++        REQUIRE(tee::runTimeline(host, build, t, o, run, error));
++        INFO(error);
++        const int c = run.column("boost.pressure"), ct = run.column("ecu.boostTarget");
++        REQUIRE(c >= 0);
++        reach = -1.0;
++        over = -1e30;
++        for (std::size_t r = 0; r < run.rowCount(); ++r)
++        {
++            if (run.rowTime[r] < 8.0)
++                continue;
++            const double p = run.at(r, static_cast<std::size_t>(c));
++            const double e = ct >= 0 ? run.at(r, static_cast<std::size_t>(ct)) : 0.0;
++            const double tg = e > 1000.0 ? e : spec;
++            if (reach < 0.0 && p >= 0.95 * tg)
++                reach = run.rowTime[r] - 8.0;
++            over = std::max(over, p - tg);
++        }
++    }
++} // namespace
++
++TEST_CASE("calibration boost: a wastegate's loop held at full load does not hunt (the feed-forward's push followed)",
++          "[calibration][boost][nightly]")
++{
++    // Three copies a point (the air 0 and +-0.04 K), the median judged: shipped before, 24.5 to 24.9 and 15.1 to 15.4 kPa;
++    // after, 1.1 to 1.4 and 1.7 to 2.1. The bound, 5 kPa, lies between with a factor of two or more each side.
++    const auto s = sim();
++    struct Point
++    {
++        const char* build;
++        double rpm;
++    };
++    const Point points[] = {
++        {"content/builds/archetypes/turbo-four-20-gdi.json", 6700.0},
++        {"content/builds/archetypes/rotary-twin-13.json", 4127.0},
++    };
++    for (const Point& p : points)
++    {
++        double swings[3];
++        int k = 0;
++        for (const double dT : {0.0, 0.04, -0.04})
++            swings[k++] = heldSwing(s, p.build, p.rpm, dT);
++        std::sort(swings, swings + 3);
++        std::printf("%s held at %.0f rpm: cycle-mean boost swing %.2f, %.2f, %.2f kPa\n", p.build, p.rpm,
++                    swings[0] / 1000.0, swings[1] / 1000.0, swings[2] / 1000.0);
++        CAPTURE(p.build, p.rpm, swings[0], swings[1], swings[2]);
++        CHECK(swings[1] < 5000.0);
++    }
++}
++
++TEST_CASE("calibration boost: a tip-in comes on boost no later for the loop's slow feed-forward",
++          "[calibration][boost][nightly]")
++{
++    // The cost a slow feed-forward could bring, measured before it was filed: at 1.5 s every build here reached its
++    // target 0.3 to 0.9 s later than shipped (the rotary 2.3 s). At 0.3 s the reach is the shipped one to 0.01 s on all
++    // ten (shipped, 23 Dec: below); the bound is 0.15 s over it. The overshoot fell on all ten (by 0.6 to 3.9 kPa) and
++    // is printed, not judged: its margins are a few kPa.
++    const auto s = sim();
++    struct Case
++    {
++        const char* build;
++        double reach;   // s, shipped
++    };
++    const Case cases[] = {
++        {"content/builds/archetypes/boxer-four-turbo-unequal.json", 1.51},
++        {"content/builds/archetypes/flat-plane-v8-39-twin-turbo.json", 0.98},
++        {"content/builds/archetypes/inline-five-turbo-rally.json", 0.99},
++        {"content/builds/archetypes/kei-660-triple-turbo.json", 0.45},
++        {"content/builds/archetypes/rotary-twin-13.json", 0.35},
++        {"content/builds/archetypes/straight-six-twin-turbo-30.json", 0.95},
++        {"content/builds/archetypes/three-cylinder-10-turbo.json", 1.00},
++        {"content/builds/archetypes/turbo-four-20-gdi.json", 0.65},
++        {"content/builds/archetypes/twin-turbo-hot-vee-v8-40.json", 0.96},
++        {"content/builds/archetypes/v6-35-twin-turbo-pickup.json", 1.14},
++    };
++    for (const Case& c : cases)
++    {
++        double reach = 0.0, over = 0.0;
++        tipIn(s, c.build, reach, over);
++        std::printf("%s tip-in at half its redline: %.2f s to 95 %% of the target (shipped %.2f), %.1f kPa most over\n",
++                    c.build, reach, c.reach, over / 1000.0);
++        CAPTURE(c.build, reach, over);
++        CHECK(reach >= 0.0);
++        CHECK(reach <= c.reach + 0.15);
++    }
++}
