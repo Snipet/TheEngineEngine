@@ -322,9 +322,68 @@ turbine inlet pressures prior to when it is commanded".
     and baked values, so it is for the lead's ruling. Those are the builds where the push at target is a large share
     of the spring: the kei and the rotary measured; the others not yet listed. The listing is the next measure.
 
+  **The springs against the push at 0.17, listed** (17:25 UTC; kFace 0.17 alone; C's held meter's points, full load,
+  20 to 26 s means). The push is 0.17 × (the housing's smoothed pressure − ambient). Its share of the spring is
+  sorted high to low; a share near 1 opens the gate whatever the duty.
+
+  | build | rpm | boost kPa | spec target | housing kPa abs | spring kPa | push kPa | push / spring | gate |
+  |---|---|---|---|---|---|---|---|---|
+  | kei-660-triple-turbo | 7700 | 17 | 65 | 165 | 10 | 10.8 | 1.08 | 0.64 |
+  | kei-660-triple-turbo | 3233 | 39 | 65 | 143 | 10 | 7.0 | 0.70 | 0.02 |
+  | rotary-twin-13 | 7700 | 42 | 70 | 294 | 50 | 32.8 | 0.66 | 0.00 |
+  | three-cylinder-10-turbo | 6200 | 100 | 100 | 281 | 60 | 30.6 | 0.51 | 0.38 |
+  | boxer-four-turbo-unequal | 6900 | 100 | 100 | 293 | 70 | 32.7 | 0.47 | 0.34 |
+  | rotary-twin-13 | 4127 | 68 | 70 | 224 | 50 | 20.9 | 0.42 | 0.15 |
+  | v6-35-twin-turbo-pickup | 3507 | 100 | 100 | 219 | 60 | 20.0 | 0.33 | 0.21 |
+  | straight-six-twin-turbo-30 | 6900 | 100 | 100 | 231 | 70 | 22.0 | 0.31 | 0.00 |
+  | flat-plane-v8-39-twin-turbo | 7900 | 97 | 130 | 208 | 70 | 18.1 | 0.26 | 0.00 |
+  | turbo-four-20-gdi | 6700 | 80 | 120 | 189 | 60 | 14.9 | 0.25 | 0.68 |
+  | boxer-four-turbo-unequal | 3280 | 100 | 100 | 204 | 70 | 17.4 | 0.25 | 0.04 |
+  | inline-five-turbo-rally | 2900 | 130 | 130 | 207 | 80 | 18.0 | 0.22 | 0.02 |
+  | twin-turbo-hot-vee-v8-40 | 6700 | 72 | 120 | 174 | 60 | 12.3 | 0.20 | 0.00 |
+  | twin-turbo-hot-vee-v8-40 | 2833 | 120 | 120 | 150 | 60 | 8.2 | 0.14 | 0.17 |
+  | inline-five-turbo-rally | 6900 | 24 | 130 | 163 | 80 | 10.4 | 0.13 | 0.00 |
+  | v6-35-twin-turbo-pickup | 5900 | 15 | 100 | 142 | 60 | 6.9 | 0.12 | 0.00 |
+  | straight-six-twin-turbo-30 | 2140 | 100 | 100 | 142 | 70 | 6.9 | 0.10 | 0.02 |
+  | flat-plane-v8-39-twin-turbo | 2787 | 118 | 130 | 143 | 70 | 7.1 | 0.10 | 0.02 |
+
+  - Over half the spring: the kei at 7700 (1.08: its gate 0.64 open on the push alone), the kei at 3233 (0.70), the
+    rotary at 7700 (0.66), the three-cylinder at 6200 (0.51).
+  - Near half: the boxer at 6900 (0.47) and the rotary at 4127 (0.42). The rest are at 0.33 or under.
+  - The spec target column is the spec's. An ECU's taper lowers it at the top (the turbo four's 80 at 6700 is its
+    taper's).
+
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
+
+## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
+
+Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
+(boost.flags 1) is read every row; the compressor's flow is boost.flow[0], the first turbo's.
+
+| build | rpm | boost kPa | target | gate | surge flag, share of rows | flow kg/s, min to max | swing kPa | read |
+|---|---|---|---|---|---|---|---|---|
+| straight-six-twin-turbo-30 | 2140 | 100.0 | 100 | 0.05 | 0.72 | −0.018 to 0.140 | 7.2 | deep surge: the flow reverses, at its target |
+| flat-plane-v8-39-twin-turbo | 2787 | 117.6 | 130 | 0.03 | 0.50 | −0.042 to 0.271 | 21.4 | deep surge: the flow reverses, under its target |
+| rotary-twin-13 | 7700 | 47.2 | 70 | 0.00 | 0.61 | 0.196 to 0.198 | 3.9 | the flag without a cycle: steady, left of the line |
+| twin-turbo-hot-vee-v8-40 | 2833 | 120.0 | 120 | 0.17 | 0.003 | 0.079 to 0.120 | 1.1 | grazing |
+| the 14 other wastegated points | | | | | 0.000 | | | none |
+
+- **Two shipped low-speed points cycle in deep surge:**
+  - the flat-plane at 2787 rpm (14 Hz, the gate shut; §2's trace);
+  - the straight-six twin at 2140 rpm, which holds its 100 kPa target while it does.
+
+  Both ask a pair at a low speed for a ratio its compressors cannot hold right of their surge line. The mend is the
+  build's: its target at those speeds (a taper, which an ECU map gives) or its match. That is content, and a baked
+  value, not the gate.
+- **The rotary at 7700 reads the flag with no cycle.** Its point stands steady left of the line with the gate shut,
+  47 of 70 kPa. That is a mismatch at the top (task (17): its pair is weak at 6000 to 7200), and it reads only the
+  first turbo's compressor.
+- **The three "low top points" are not surge's cousins.** The rally five at 6900 (24 kPa of 130) and the V6 pickup at
+  5900 (15 of 100) stand with their gates shut, steady flow and no flag. So do the hot vee at 6700 (72 of 120) and
+  the kei at 7700 (20 of 65, its gate 0.61 open). Their shortfall is at the other end: suspected the turbine's or the
+  compressor's capacity at the top. The choke flag (2) was not read. Not traced.
 
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
