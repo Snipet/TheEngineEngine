@@ -425,6 +425,22 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **Put right:** the cold sweep's pull "with the speed held from 1500 rpm" was none: `holdSpeed` is a driver on the same throttle, and at full throttle the engine ran up to its limiter (the roadster 6,900 rpm). The clicks it found come in the first second, before that.
 
 
+**G's wall switch as refiled, the seed and the 2 ms fade: CURED** (`g-wall-switch.patch` `e8a9d9a4…`, over the fourth window's stack as filed that day: N1's 2 s pipes and `g-solve-open` `1fd397ae…`; `sim/` `9f3b4980`; 14:53 to 16:28, 23 Dec). `exhaust.wallSeed` 1, beside 0, which takes both away.
+
+| | Off (0) | On (1) |
+|---|---|---|
+| The bore +12 % on the 62 engine files, four moments: a wall's switch over 0.03 of the loudest and twice its surroundings | 21 of 430, all the three-cylinder's | **none of 428** |
+| The three-cylinder, twelve moments, the worst at a switch over the idle's loudest: archetype, dragged; held and given back | 0.35; 10.2 | **0.009; 0.011** |
+| its engine part | 0.21; 2.0 | **0.008; 0.009** |
+| Cold starts, 306 files: switches over 3 times their surroundings | 3 | 1, the common-rail diesel's knock |
+| The tail's length, dragged / typed: roadster; `first.json`; V8 | 76* / 73*; 696* / 438*; 901* / 122* | **1.0 / 1.0; 2.4 / 2.6; 3.7 / 4.2** |
+| Every shipped file under load, 288 running of 306, 334 switches and turns | not run on this stack | **no click** |
+| A minute at a steady speed, three builds with other pipes, no resonator, 36 runs | not run on this stack (32 clicks on `3c625e09`) | **none** |
+
+- **Not its business, and as before:** the packed resonator's length, 44 to 100 times, the same to every figure with it on and off; and with a resonator fitted, 63 clicks in 36 steady minutes, each within 50 ms of an order's turn. Both are the third cause, `g-filter-order`'s.
+- **36 files move** on a cold start, as many as with the seed alone. What they sound like was not judged here but for their clicks.
+
+
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`. Over the fourth window's stack with `g-wall-switch` (`sim/` `9f3b4980`): `iex-click-counter-stack.diff`, walls and orders counted, and `iex-click-control-order-held.diff` (`patch -p1`), the order held.
 - **The case as it is now** (`iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit`; what follows this line is of the older form): on `Listen.h`, three moments of each engine, 78 listenings, some 9 minutes. Read at 13 moments of the cycle on `sim/` `5a71fa80`, 780 listenings, none over; the most of a tick's bound 0.66, of a thump's 0.75, of the first write's 0.62 and 0.65. Broken, of 78: one sample of 0.0035 in one ear 76; a half sine 0.01 high, 2 ms, at the first write 78; a jump of 0.0005 78; nothing sent 78; a row's first pipe only 60; the glide taken away 33. A press that writes: `exhauststill` red, on EXHAUST with its pilot and on AIR. The whole default tier on it, over 7aa2c50: **1006 of 1006**.
 - **Refiled for VER-F's and the lead's change:** a grid between mine read the V8's runners' bore, typed, at 0.92 of the thump's bound, 5440 samples on. My own run of the runners' rows at every 80 samples, 75 starts an engine, has the same 0.92 and nothing else over 0.80. That moment is played now (81 listenings, some 10 minutes), the row is filed by name with its figure, and the bound stays 1.7. With `TEE_LISTEN_ROOM=0.9`, which a simulator window asks, the moments of the case are green.
