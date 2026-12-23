@@ -30,7 +30,7 @@ code) or JUDGEMENT.
 | 6a | `insp1-rows-cases.patch` | `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` | 1041 of 1041, 1340 s | with 6 | with 6 |
 | 6 | `insp1-no-text.patch` | `759472eaa58a5a4fcdb3a3a13a940c506609df987b5835af6c1d615e5c35a5b4` (was 18bcf0e6, 78e22f08; see below) | 1043 of 1043, 1799 s | 26 of 26 `ui` | below |
 | 7 | `insp1-five-rows.patch` | `e74e9d0c4b8b8edefa45ec85a3e2059fe1e1718a5f423edf002c829adcabfeaf` (was 6b66f88f, 836380c8; see below) | 1043 of 1043, 1022 s | none | below |
-| 8a | `insp1-one-closer.patch` | `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066` | 1044 of 1044, 1014 s | running | below |
+| 8a | `insp1-one-closer.patch` | `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066` | 1044 of 1044, 1014 s | 26 of 26 `ui`; window 18 of 18 | below |
 
 ### 1, `insp1-page-outline`
 
