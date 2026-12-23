@@ -48,6 +48,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
 | `iex-listen-tail-bore.patch` (`98c6cbbe…`) | **GO**, in one push with `g-solve-open` and never before it (section 41) |
+| `g-solve-open.patch` (`384095ae…`), the older exhaust's case only | **GO** (sections 43 and 44) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -737,3 +738,33 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 
 - The cause, READ: the case guards the converged solve and does not state it, and the default is the passes since this window. No other entry of the 109 fails for that. The rally five's 2354 is what that build does under the default that ships: a figure for G, whatever the case comes to state.
 - **Not run here:** the 138 combinations (X's), the 11 `ui.build` ones, Windows, macOS; what landed after `72d04bea`.
+
+## 43. `g-solve-open.patch` as refiled (`fd920df4…`): the older exhaust's case, GO WITH one check
+
+- **What I read:** the new case, and that the mend's code is the filing before's. Not a review of the mend. On `7c2da4b4`: applies clean, `sim/` `9e3a0d34`, no warning, lint ok (711 sources); `[radiate]` 2 of 2. No tier run.
+- **The gap of section 41 is closed.** Breaks, the dragged corner over the engine's own, bound 6 (2.28 as filed):
+
+| Break | Dragged | |
+|---|---|---|
+| The older exhaust's half taken away | 23.99 | fails, `RadiateTest.cpp:145` (the commit and G's page say `:143`) |
+| Its area never remembered; the half kept for side 1 only | 23.99 | fails |
+| The loss left out of its flow read again | 882 | fails |
+| The builder's half taken away | - | the first case fails, `:121`, 26.92 |
+| **Nothing written: the hand's `setSpec` gone** | 1.00 | **NO TEST FAILS** |
+| **The tail's bore never glides (`engine.fm`, `pipesGlide`)** | 2.54 | **NO TEST FAILS** |
+
+- **MEDIUM:** so the case is green when the tail it is about does not move. It checks that the engine has the older exhaust, not that the bore arrived. The cure is small: read `engine.bore` back at the end, and ask that the dragged sound differs from the one left alone.
+  The first catches a hand that sends nothing; a tail that stands still needs its own bore read, if anything says it.
+- **Twenty-four starts,** 320 samples apart, a whole cycle and more: dragged 1.40 to 2.70, typed 2.44 to 5.73. The bound has room for the dragged one at all of them.
+- **The typed row, printed and not judged:** its line says so in those words, and gives the figure: it does not mislead whoever reads it (JUDGEMENT). ctest shows it only when the case fails or is asked to talk. The case's title says more than it holds, "is not heard as a tick": only the drag is judged, and 6 times is twice
+  what the listening cases call a tick. LOW.
+- **What is left of the typed row is not the tail's:** with the tail's bore held still it reads 4.89, for 5.31. That agrees with G's reading, the pipe before it.
+- **`iex-listen-tail-bore`'s head (`98c6cbbe…`) does not say what is left.** It takes the tail's bore out of the known ticks and adds no word. The V8's typed row is over three times its old idle at every start by G's meter, and passes for the case's other limit, 0.03 of the loudest sample. It wants a line
+  with G's figures (`first` 2.91, 22 of 75 starts at 3 or over; the V8 4.61, every start). IE-X is refiling it on `Listen.h` as it is; the GO of section 41 is for the file it names, and the refile is to be read again.
+
+## 44. `g-solve-open.patch` refiled again (`384095ae…`): the older exhaust's case, GO
+
+- **What changed:** the case alone; `sim/` is `9e3a0d34` as before. The bore is read back, the dragged sound's energy must be over 1 % from the engine left alone, and the title says what is held. No warning, lint ok (711 sources), `[radiate]` 2 of 2. No tier run; the mend itself is not reviewed by me.
+- **Breaks:** nothing written fails at `RadiateTest.cpp:161`; the older half taken away at `:165` (23.99 for 6); the bore written in the last block, too late to be heard, at `:163`.
+- **NO TEST FAILS, LOW, and its page says so:** the tail's bore held still in `engine.fm`. **It can be caught with no new field:** the drag moves the energy by 21.2 to 21.7 % at 24 starts, and by 11.0 to 11.6 % at 12 starts with the tail still. A floor of 16 % in place of 1 % lies between.
+- A break of mine that did not compile ran the old program and passed; I made it again before counting it.

@@ -1,0 +1,206 @@
+k-asan-job.patch: the interface's tests under AddressSanitizer, a Linux job of its own (K, 23 Dec; on the lead's word
+of 11:32). FOR READING. It lands after main has moved, not in the [soak] push, and only on a tree clean under it.
+
+What it adds
+  CMakePresets.json  an "asan" configure, build and test preset beside "tsan": RelWithDebInfo with
+                     -fsanitize=address -fno-omit-frame-pointer, no application; the build preset builds the four
+                     executables the ui.* entries run (tee-ui-tests, tee-view-tests, tee-pilot, tee-ui-build-tests);
+                     the test preset runs the entries named ^ui\. less the nightly label: 477 at a1a9c649.
+                     ASAN_OPTIONS=detect_leaks=0:alloc_dealloc_mismatch=0:abort_on_error=0:halt_on_error=1.
+  build.yml          the platforms job says asan=true when the fast tier's linux-x64 job is built; the asan job
+                     (named linux-x64-asan) runs then, in parallel with the fast three, on ubuntu-24.04, 45 min limit.
+                     Its own compiler cache (asan-ccache-linux-x64-...); the sources cache restored, not saved.
+                     Every action pinned by commit as the others are.
+                     Concurrency group asan-<ref>-linux-x64, cancel-in-progress only on pull requests: like the fast
+                     jobs, one runs per branch and a newer push replaces the one still waiting.
+
+Measured here (a 4-core container, clang 18.1.3, libstdc++ 13; no compiler cache)
+  dffd9dde (IE-X's loop in): 476 of 477; ui.exhaust.scale.layouts fails, "AddressSanitizer: stack-use-after-scope ...
+           READ of size 8", ExhaustScaleTests.cpp:307. Nothing else. Build 437 s, tests 179 s.
+  a1a9c649 (the mend in), the presets themselves, a cold tree: 477 of 477, no ASan report. Configure 26 s, build
+           298 s, tests 133 s: 457 s in all. On a runner add checkout and the bootstrap (about 30 s in the fast job),
+           and expect less with its cache warm. About 8 to 11 min of runner time a push; no wall time added.
+  Why alloc_dealloc_mismatch=0: FMinus's prebuilt LLVM frees with free() what llvm::allocate_buffer took with an
+  aligned operator new, in a static initialiser (llvm::cl::Option::addArgument, Attributor.cpp): tee-host-tests
+  aborts before main with the check on. tee-ui-build-tests links that LLVM too (nm) and passed with the check on;
+  the option is set for the whole run so that no executable trips on it later. Every other check is on.
+  The host (10) and shell (92) labels passed too under ASan with that one check off (90 s, 264 s); they are not in
+  this job.
+
+When it is red: A GATE, like the fast three (the proposal). The tree is clean under it today, its one known false
+report (LLVM's) is switched off by name, and the fault it exists for is one the Linux and macOS jobs pass green over
+(88031f2a: ui.exhaust.scale.layouts passed on Linux with the use after free in it). A sanitizer job that may be red
+without consequence is soon not read. If a false report appears, it is switched off by name in the preset, with
+its reason, the same day.
+
+Not yet: leaks (detect_leaks=1), UBSan, and the other ~430 fast entries (sim, engine, ...) under ASan: each a later
+step, measured first as this one was.
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 91414937..61c7a358 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -113,6 +113,7 @@ jobs:
+     timeout-minutes: 5
+     outputs:
+       matrix: ${{ steps.platforms.outputs.matrix }}
++      asan: ${{ steps.platforms.outputs.asan }}
+     steps:
+       # jobs: the build's at once; tests: the tests' (the Mac has 3 cores)
+       - id: platforms
+@@ -173,6 +174,8 @@ jobs:
+           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
+           echo "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"
+           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
++          # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
++          echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
+ 
+   build:
+     name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
+@@ -925,3 +928,98 @@ jobs:
+             build-app/Testing/Temporary/LastTest*.log
+           retention-days: 3
+           if-no-files-found: ignore
++
++  # The interface's tests (ui.*, 477 entries, the nightly ones out) built and run under AddressSanitizer on Linux:
++  # a job of its own, in parallel with the fast three, so that it adds runner minutes and no wall time. It is here
++  # for the class of fault that only Windows' library marks at compile time (-Wdangling-gsl): a loop over a member
++  # of a returned value reached through a call (f().side[i].chain), which C++20 does not keep alive. On 23 Dec the
++  # fast jobs on Linux and macOS were green over such a loop in tests/ui/views/ExhaustScaleTests.cpp, reading freed
++  # memory; ASan fails it at once ("stack-use-after-scope"). Measured in a 4-core container from a cold tree: the
++  # build 437 s, the tests 179 s, the heaviest ui.build.engine 76 s (about 1.6 times the plain job's).
++  #   ASAN_OPTIONS (the asan test preset): detect_leaks=0, as a first step (no leak is judged yet); and
++  #   alloc_dealloc_mismatch=0, because FMinus's prebuilt LLVM, which tee-ui-build-tests links, frees with free()
++  #   what llvm::allocate_buffer took with an aligned operator new, before main (tee-host-tests aborts there with
++  #   the check on). Every other check is on.
++  #   Its own compiler cache (asan-ccache-...), since nothing the plain build compiled is reused under -fsanitize.
++  #   Its concurrency group is the fast jobs' kind, with its own name: a newer push replaces it while it waits.
++  #   A gate like the fast three: a red asan job makes the push red.
++  asan:
++    name: linux-x64-asan
++    needs: platforms
++    if: needs.platforms.outputs.asan == 'true'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    permissions:
++      contents: read
++    concurrency:
++      group: asan-${{ github.ref }}-linux-x64
++      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
++    defaults:
++      run:
++        shell: bash
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++
++      - name: The caches' folders
++        run: |
++          deps="$RUNNER_TEMP/tee-deps"
++          mkdir -p "$deps/src" "$deps/install" "$deps/tools" "$RUNNER_TEMP/ccache"
++          {
++            echo "TEE_DEPS_DIR=$deps"
++            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
++            echo "CCACHE_MAXSIZE=500M"
++          } >> "$GITHUB_ENV"
++
++      - name: Restore the dependencies' sources
++        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
++        with:
++          path: ${{ env.TEE_DEPS_DIR }}/src
++          key: sources-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}
++
++      - name: Restore the compiler's cache
++        id: cache
++        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
++        with:
++          path: ${{ env.CCACHE_DIR }}
++          key: asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-${{ github.sha }}
++          restore-keys: |
++            asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-
++            asan-ccache-linux-x64-
++
++      - name: Bootstrap (scripts/bootstrap-cloud.sh)
++        run: scripts/bootstrap-cloud.sh
++
++      - name: Configure
++        run: |
++          echo "CCACHE_COMPILERCHECK=string:$(clang --version | cksum | cut -d' ' -f1)" >> "$GITHUB_ENV"
++          cmake --preset asan -DTEE_DEPS_DIR="$TEE_DEPS_DIR" \
++              -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
++
++      - name: Build
++        run: |
++          ccache -z
++          cmake --build --preset asan
++          ccache -s
++
++      - name: Save the compiler's cache
++        if: >-
++          success() && steps.cache.outputs.cache-hit != 'true' &&
++          (github.event_name != 'pull_request' || steps.cache.outputs.cache-matched-key == '')
++        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
++        with:
++          path: ${{ env.CCACHE_DIR }}
++          key: ${{ steps.cache.outputs.cache-primary-key }}
++
++      - name: Test (ui.*, under AddressSanitizer)
++        run: ctest --preset asan
++
++      - name: Keep the test log
++        if: failure()
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: tests-linux-x64-asan
++          path: build-asan/Testing/Temporary/LastTest*.log
++          retention-days: 7
++          if-no-files-found: ignore
+diff --git a/CMakePresets.json b/CMakePresets.json
+index c5e30f6b..8c450b32 100644
+--- a/CMakePresets.json
++++ b/CMakePresets.json
+@@ -32,12 +32,27 @@
+         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread",
+         "TEE_BUILD_APP": "OFF"
+       }
++    },
++    {
++      "name": "asan",
++      "displayName": "asan: RelWithDebInfo under AddressSanitizer; the interface's tests (ui.*)",
++      "inherits": [ "base" ],
++      "cacheVariables": {
++        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
++        "CMAKE_C_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
++        "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
++        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
++        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address",
++        "TEE_BUILD_APP": "OFF"
++      }
+     }
+   ],
+   "buildPresets": [
+     { "name": "dev",     "configurePreset": "dev",     "jobs": 3 },
+     { "name": "release", "configurePreset": "release", "jobs": 3 },
+-    { "name": "tsan",    "configurePreset": "tsan",    "jobs": 3, "targets": [ "tee-host-tests" ] }
++    { "name": "tsan",    "configurePreset": "tsan",    "jobs": 3, "targets": [ "tee-host-tests" ] },
++    { "name": "asan",    "configurePreset": "asan",    "jobs": 4,
++      "targets": [ "tee-ui-tests", "tee-view-tests", "tee-pilot", "tee-ui-build-tests" ] }
+   ],
+   "testPresets": [
+     {
+@@ -62,6 +77,14 @@
+       "environment": { "TSAN_OPTIONS": "halt_on_error=1 second_deadlock_stack=1" },
+       "execution": { "jobs": 2, "timeout": 1800 }
+     },
++    {
++      "name": "asan",
++      "configurePreset": "asan",
++      "output": { "outputOnFailure": true },
++      "filter": { "include": { "name": "^ui\\." }, "exclude": { "label": "^nightly$" } },
++      "environment": { "ASAN_OPTIONS": "detect_leaks=0:alloc_dealloc_mismatch=0:abort_on_error=0:halt_on_error=1" },
++      "execution": { "jobs": 4, "timeout": 900, "noTestsAction": "error" }
++    },
+     {
+       "name": "nightly",
+       "displayName": "release: only the long soaks, labelled nightly (the dev and release runs leave them out)",

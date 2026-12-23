@@ -126,6 +126,12 @@ Base `44ba83c5`. sha256:
   commands, pilot, window first, open, drop, gpu, workspaces, headless), `tee-shell-tests` 66 cases, `tee-shell-frame-tests` 7,
   lint. Breaks: never tried again, not remembered, cards made again at each look, put out of its place. The case stands a
   held file in by a function, not by a real lock: a real one on Windows has not been tried.
+- `fp-frame-clock.patch` 324e3ae33cecef5c90ded97814849cfb7e09b36cd7f0803d0d7ac39a6d94fc7a: OVER `fp-frame-times`, and to land with it.
+  VER-G's finding (23 Dec 11:56): bgfx's stamps are on the wall clock on macOS and Linux (`bx/src/timer.cpp`,
+  `gettimeofday`), and were set against the steady clock once. The two are now read together at every turn, a stamp is taken
+  only by a frame it falls in, and frames left with no split are counted on the page. Run with it: window gpu, first, open,
+  detached, the tick hook's guard, `shell.app.entries`, `tee-shell-tests` 68 cases, lint. Breaks: stamps past the frame's end
+  or before its drawing taken, the count, and VER-G's two LOW (the empty turns' count, the percentiles).
 
 Run on the four together (Linux, Release, app on; the four applied give the tested tree, 3e829f51):
 - `ctest -R '^(shell|host|ui)\.'` without nightly: 521 of 521.
@@ -143,6 +149,7 @@ C read both host patches (23 Dec 11:06, read, not run): GO for `fp-hash-kept`; G
 VER-G (23 Dec 11:49): GO for `fp-garage-looks` with `fp-garage-held` (its run with a file that really could not be read passes:
 back one look later) and for `fp-hash-kept`. OWED AFTER THE PUSH, LOW: three breaks pass the garage's cases: `f.size` never
 read, `out.fields` never set, `docNotes_` not compared. A line in a case for each.
+GO too for `fp-scope-pace` (11:56: 105 and 79 of 479 stale frames to 0 there), and for `fp-frame-times` WITH the mend above.
 
 To read closely: whether `values_` has a writer that does not forget the hash; and whether anything counted on GARAGE being
 read again every three seconds. A file rewritten with the same size and the same time is not seen.

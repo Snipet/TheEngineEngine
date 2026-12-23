@@ -538,6 +538,17 @@ One line each: does it bear on GARAGE, and what the pilot does.
 
 ## 10. Questions only the owner can answer
 
+> **QUESTION 1 DECIDED, 23 Dec 2026.** The lead asked, after laying out the three options and recommending (c): "Go with
+> `.gui` for the simulator's panels only, starting with the parameter page change?" The owner: **"yes"** (about 11:56
+> UTC, in the lead's session). So:
+> - **Option (c).** `.gui` stays as the format of the simulator's own panels only. The application's screens are built
+>   on FunkGui's `ui` layer, screen by screen. Not (b): `.gui` does not become the application's screen format.
+> - **`INSP-1` starts now** (section 9, item 2): the inspector builds its `Outline` directly and stops writing `.gui`
+>   text at run time.
+> - **What the yes does NOT start,** as the lead told the owner when asking: any screen's conversion. That still waits
+>   for the owner's look at the GARAGE pilot and for questions 2 to 5 below, which remain open. The drawn stages keep
+>   their present code.
+
 1. **`.gui`**: does it stay as the simulator's panels' format only (c), become the application's screen format (b),
    or stay as it is (a)? And may the inspector stop writing `.gui` text at run time (`INSP-1`), which every option but
    (b) allows?

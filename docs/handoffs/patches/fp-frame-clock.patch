@@ -1,0 +1,265 @@
+From 87dba29ebb686e5091074b2490aab817a77dfa40 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:00:46 +0000
+Subject: [PATCH] app: the frame recorder reads bx's clock against its own at
+ every turn, and splits no frame by stamps outside it
+
+bx's clock is the wall's on macOS and Linux; set against the steady clock once, before the loop, a clock the system set
+while it recorded made the present's time negative and late frames its fault. Frames left with no split are counted and
+said on the page. Cases too for the percentiles and the count of empty turns. VER-G's findings.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/FrameTimes.cpp             | 19 ++++-----
+ app/FrameTimes.h               |  5 ++-
+ app/Main.cpp                   | 12 +++---
+ tests/shell/CMakeLists.txt     |  6 ++-
+ tests/shell/FrameTimesTest.cpp | 70 +++++++++++++++++++++++++++++++---
+ 5 files changed, 87 insertions(+), 25 deletions(-)
+
+diff --git a/app/FrameTimes.cpp b/app/FrameTimes.cpp
+index 5ef2dc2..9948d97 100644
+--- a/app/FrameTimes.cpp
++++ b/app/FrameTimes.cpp
+@@ -111,21 +111,17 @@ namespace tee::app
+ 
+     void FrameTimes::rendered(std::int64_t begin, std::int64_t end) noexcept
+     {
++        // (the stamps are to the microsecond and the clocks are read one after the other: a few of play)
++        constexpr std::int64_t kPlay = 5000;
+         if (end < begin)
+             return;
+-        if (open_ && now_.drawn != 0 && begin >= now_.drawn)
+-        {
+-            now_.render = begin;
+-            now_.rendered = end;
+-            return;
+-        }
+         for (std::size_t back = 1; back <= 4 && back <= count_; ++back)
+         {
+             Row& r = rows_[(head_ + rows_.size() - back) % rows_.size()];
+-            if (r.drawn != 0 && begin >= r.drawn && end <= r.end)
++            if (r.drawn != 0 && begin >= r.drawn - kPlay && end <= r.end + kPlay)
+             {
+-                r.render = begin;
+-                r.rendered = end;
++                r.render = std::clamp(begin, r.drawn, r.end);
++                r.rendered = std::clamp(end, r.render, r.end);
+                 return;
+             }
+         }
+@@ -195,6 +191,8 @@ namespace tee::app
+             parts(i, p);
+             for (int k = 0; k < kParts; ++k)
+                 part[k].push_back(p[k]);
++            // (the newest row's stamps would have come with the next turn)
++            s.unsplit += row(i).render == 0 && i + 1 < count_ ? 1 : 0;
+             ++s.blocks[std::min<std::uint32_t>(row(i).callbacks, 7)];
+             callbacks += row(i).callbacks;
+             audio += row(i).audioFrames;
+@@ -326,6 +324,9 @@ namespace tee::app
+             line(out, "  %-16s %7.2f / %7.2f / %7.2f   %zu", partName(k), s.partMedian[k], s.partP99[k], s.partLongest[k],
+                  s.lateBy[k]);
+         line(out, "  late: %zu (%.1f %%), over one and a half times the usual", s.late, share(s.late, s.intervals));
++        if (s.unsplit != 0)
++            line(out, "  %zu frames have no split of their end (the system's clock was set, or bgfx gave no times): their renderer "
++                      "and present are counted under submission", s.unsplit);
+         out += "audio callbacks from one frame to the next:";
+         for (int k = 0; k < 8; ++k)
+             if (s.blocks[k] != 0)
+diff --git a/app/FrameTimes.h b/app/FrameTimes.h
+index c34f757..ee58cba 100644
+--- a/app/FrameTimes.h
++++ b/app/FrameTimes.h
+@@ -66,8 +66,8 @@ namespace tee::app
+         void drawBegins(std::int64_t ns) noexcept;
+         void drawEnds(std::int64_t ns) noexcept;
+         void askedFullRate(bool on) noexcept;
+-        // bgfx's stamps of the submission it finished last, on this clock. Whichever row they fall in gets them (they
+-        // are the turn's before when read at a turn's end).
++        // bgfx's stamps of the submission it finished last, on this clock: told after turnEnds. The row they fall in gets them
++        // (the turn's before, as bgfx gives them); stamps that fall in none are let go, and that frame has no split.
+         void rendered(std::int64_t begin, std::int64_t end) noexcept;
+         // `submitted`: the window's count of frames drawn moved. `callbacks`, `audioFrames`: the device's counts so far.
+         void turnEnds(std::int64_t ns, bool submitted, std::uint64_t callbacks, std::uint64_t audioFrames) noexcept;
+@@ -96,6 +96,7 @@ namespace tee::app
+             std::size_t stood[8] = {};
+             double uneven = 0.0;                // the share that stood another number of refreshes than the commonest
+             std::size_t blocks[8] = {};         // the audio callbacks between two frames: how many had 0, 1, ... 7 or more
++            std::size_t unsplit = 0;            // those whose frame has no stamps of bgfx's: all of its end is kSubmit's
+             double blocksMean = 0.0;            // ... on average
+             double blockFrames = 0.0;           // the sample frames of one callback, their mean
+         };
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 62cd12e..96d6d31 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -1222,9 +1222,6 @@ namespace
+         // A turn of the App's loop, and the end of that turn's frames seen (the once-a-moment rule: tickHook)
+         // (with --frame-times, its times read around it: nothing FunkGui gives says when bgfx::frame() begins, so the
+         // submission and the present are split by bgfx's own stamps, on bx's clock)
+-        const std::int64_t bxAhead = times == nullptr ? 0
+-            : static_cast<std::int64_t>(static_cast<double>(bx::getHPCounter()) * 1e9
+-                                        / static_cast<double>(bx::getHPFrequency())) - app::steadyNs();
+         std::uint32_t drawnSeen = 0;
+         bool factsWanted = times != nullptr;    // read outside any frame: once drawn, and when the display changes
+         int displaysSeen = 0;
+@@ -1271,16 +1268,19 @@ namespace
+                 const std::int64_t end = app::steadyNs();
+                 const bool open = window != nullptr && window->isOpen();
+                 const std::uint32_t drawn = open ? window->diagnostics().frames : drawnSeen;
++                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
+                 if (drawn != drawnSeen)
+                     if (const bgfx::Stats* s = bgfx::getStats(); s != nullptr && s->cpuTimerFreq > 0)
+                     {
++                        // How long ago each stamp was, on bx's clock, taken from now on ours. The two are read together at
++                        // each turn: bx's is the wall clock on macOS and Linux (gettimeofday), which the system may set.
++                        const std::int64_t bxNow = bx::getHPCounter(), ours = app::steadyNs();
+                         const auto ns = [&](std::int64_t t) {
+-                            return static_cast<std::int64_t>(static_cast<double>(t) * 1e9 / static_cast<double>(s->cpuTimerFreq))
+-                                   - bxAhead;
++                            return ours - static_cast<std::int64_t>(static_cast<double>(bxNow - t) * 1e9
++                                                                    / static_cast<double>(s->cpuTimerFreq));
+                         };
+                         times->rendered(ns(s->cpuTimeBegin), ns(s->cpuTimeEnd));
+                     }
+-                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
+                 if (open && drawn != 0 && factsWanted)
+                 {
+                     factsWanted = false;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 31b2afc..adcf0dd 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -556,10 +556,12 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
+     # and the frame recorder over that run (--frame-rows: app/FrameTimes.h): frames that moved, bgfx's stamps found their
+     # frames (a renderer's time that is not 0), the page kept and the rows written. Its numbers are judged by nothing here:
+-    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's)
++    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's).
++    # No part of a frame is less than nothing.
+     set_tests_properties(shell.window.gpu PROPERTIES
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/window-gpu-settings"
+-      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}")
++      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}"
++      FAIL_REGULAR_EXPRESSION "(submission|renderer|present) +[^\n]*-[0-9]")
+     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
+     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
+     # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with
+diff --git a/tests/shell/FrameTimesTest.cpp b/tests/shell/FrameTimesTest.cpp
+index 28ae79c..179ac09 100644
+--- a/tests/shell/FrameTimesTest.cpp
++++ b/tests/shell/FrameTimesTest.cpp
+@@ -26,6 +26,7 @@ namespace
+         FrameTimes times;
+         double now = 1000.0;            // ms
+         std::uint64_t callbacks = 0, audio = 0;
++        double clockSet = 0.0;          // ms: the renderer's clock off from the loop's
+ 
+         explicit Loop(double hz, std::size_t capacity = 8192) : times(capacity)
+         {
+@@ -53,15 +54,16 @@ namespace
+                 times.drawEnds(ns(now += p.draw));
+             }
+             times.askedFullRate(p.full);
++            const double begin = now + p.submit;
+             if (p.drawn)
+-            {
+-                const double begin = now += p.submit;
+-                times.rendered(ns(begin), ns(now += p.render));
+-            }
++                now = begin + p.render;
++            const double done = now;
+             now += p.present;
+             callbacks += static_cast<std::uint64_t>(p.blocks);
+             audio += static_cast<std::uint64_t>(p.blocks) * 480;
+             times.turnEnds(ns(now), p.drawn, callbacks, audio);
++            if (p.drawn)
++                times.rendered(ns(begin + clockSet), ns(done + clockSet));
+         }
+     };
+ 
+@@ -192,6 +194,8 @@ TEST_CASE("frame times: an idle window's pace, a frame not drawn and a tick outs
+     // and a turn of events alone is counted in the next row
+     loop.frame(idle);
+     CHECK(loop.times.row(51).emptyTurns == 1);
++    loop.frame(idle);
++    CHECK(loop.times.row(52).emptyTurns == 0);
+ }
+ 
+ TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they fall in", "[shell][frametimes]")
+@@ -209,14 +213,68 @@ TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they
+     };
+     turn(100);
+     t.turnEnds(120, true, 0, 0);
+-    turn(200);
++    turn(200'000);
++    t.turnEnds(200'020, true, 0, 0);
+     t.rendered(108, 112);           // the turn's before
+-    t.turnEnds(220, true, 0, 0);
+     CHECK(t.row(0).render == 108);
+     CHECK(t.row(0).rendered == 112);
+     CHECK(t.row(1).render == 0);
+ }
+ 
++// bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
++// they came, a clock set forward made present negative and late frames its fault)
++TEST_CASE("frame times: a renderer's clock that was set splits no frame, and the page says how many", "[shell][frametimes]")
++{
++    for (const double off : { 1000.0, -1000.0, 14.0, -2.0 })
++    {
++        CAPTURE(off);
++        Loop loop(60.0);
++        for (int i = 0; i < 300; ++i)
++        {
++            Loop::Parts p;
++            p.present = 1000.0 / 60.0 - (p.work + p.tick + p.draw + p.submit + p.render);
++            loop.clockSet = i >= 100 && i < 110 ? off : 0.0;
++            loop.frame(p);
++        }
++        const FrameTimes::Sums s = loop.times.sums();
++        CHECK(s.unsplit == 10);
++        CHECK(s.partMedian[FrameTimes::kPresent] == Catch::Approx(12.867).margin(0.01));
++        for (std::size_t i = 0; i < loop.times.size(); ++i)
++        {
++            const FrameTimes::Row& r = loop.times.row(i);
++            if (r.render != 0)
++                REQUIRE((r.render >= r.drawn && r.rendered >= r.render && r.end >= r.rendered));
++        }
++        CHECK(says(loop.times.summary(), "10 frames have no split"));
++    }
++    Loop loop(60.0);
++    for (int i = 0; i < 300; ++i)
++        loop.frame({});
++    CHECK(loop.times.sums().unsplit == 0);
++    CHECK_FALSE(says(loop.times.summary(), "no split"));
++}
++
++TEST_CASE("frame times: the shares are the value that share is at or under", "[shell][frametimes]")
++{
++    // a hundred intervals of 11, 12, ... 110 ms, in a mixed order
++    Loop loop(0.0);
++    loop.frame({});
++    for (int i = 0; i < 100; ++i)
++    {
++        Loop::Parts p;
++        p.present = 0.0;
++        p.wait = 11.0 + (i * 37) % 100 - (p.work + p.tick + p.draw + p.submit + p.render);
++        loop.frame(p);
++    }
++    const FrameTimes::Sums s = loop.times.sums();
++    REQUIRE(s.intervals == 100);
++    CHECK(s.p1 == Catch::Approx(11.0).margin(0.001));
++    CHECK(s.median == Catch::Approx(60.0).margin(0.001));
++    CHECK(s.p95 == Catch::Approx(105.0).margin(0.001));
++    CHECK(s.p99 == Catch::Approx(109.0).margin(0.001));
++    CHECK(s.longest == Catch::Approx(110.0).margin(0.001));
++}
++
+ TEST_CASE("frame times: the newest rows are kept, and written one a line", "[shell][frametimes]")
+ {
+     Loop loop(60.0, 100);
+-- 
+2.43.0
+

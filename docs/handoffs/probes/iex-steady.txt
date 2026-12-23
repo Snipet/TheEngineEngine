@@ -1,0 +1,335 @@
+seed 1|CLICK|iex-steady-first-bottle|1500|0.25|29.863 s|0.03913|x69.0|0.589 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|1500|0.25|29.865 s|0.03913|x69.0|0.589 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|1500|1.00|15.628 s|0.04502|x39.6|0.567 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|1500|1.00|15.630 s|0.04502|x39.6|0.567 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2000|0.15|29.287 s|0.02563|x38.7|0.548 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|2000|0.15|29.290 s|0.02563|x38.7|0.548 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2000|0.25|11.663 s|0.04152|x46.0|0.810 of loudest|walls on 1 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2000|1.00|4.680 s|0.07830|x54.3|0.770 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|2000|1.00|4.682 s|0.07830|x54.3|0.770 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2500|0.15|14.558 s|0.03842|x50.9|0.899 of loudest|walls on 1 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2500|0.25|4.930 s|0.05882|x53.8|0.930 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|2500|0.25|4.932 s|0.05882|x53.8|0.930 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|2500|1.00|3.625 s|0.12693|x62.4|0.701 of loudest|walls on 1 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|3000|0.15|6.053 s|0.08077|x86.2|0.593 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|3000|0.15|6.057 s|0.08077|x86.2|0.593 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|3000|0.25|3.790 s|0.10224|x48.7|0.898 of loudest|walls on 1 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-first-bottle|3000|1.00|3.527 s|0.11935|x44.2|0.701 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-first-bottle|3000|1.00|3.530 s|0.11935|x44.2|0.701 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|51.585 s|0.06153|x17.4|0.565 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|51.588 s|0.06153|x17.4|0.565 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|30.097 s|0.07289|x17.9|0.882 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|30.100 s|0.07289|x17.9|0.882 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|27.338 s|0.07938|x12.5|0.499 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|27.343 s|0.07938|x12.5|0.499 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|28.278 s|0.08242|x18.8|1.060 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|28.282 s|0.08242|x18.8|1.060 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|12.800 s|0.10561|x16.3|0.556 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|12.803 s|0.10561|x16.3|0.556 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|9.105 s|0.08933|x16.6|0.719 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|9.108 s|0.08933|x16.6|0.719 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|13.173 s|0.11657|x17.0|0.566 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|13.177 s|0.11657|x17.0|0.566 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|4.640 s|0.14582|x15.5|0.694 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|4.643 s|0.14582|x15.5|0.694 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|4.078 s|0.15075|x14.2|0.668 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|4.083 s|0.15075|x14.2|0.668 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|9.133 s|0.11701|x24.4|0.714 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|9.135 s|0.11701|x24.4|0.714 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|3.982 s|0.15202|x15.2|1.070 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|3.983 s|0.15202|x15.2|1.070 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|3.627 s|0.15628|x12.0|0.791 of loudest|walls on 1 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|3.630 s|0.15628|x12.0|0.791 of loudest|walls on 0 off 0|order after 1 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|37.485 s|0.05355|x60.0|0.440 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|37.487 s|0.05355|x60.0|0.440 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|14.535 s|0.07566|x55.6|0.462 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|14.537 s|0.07566|x55.6|0.462 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|40.853 s|0.05621|x44.6|0.382 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|40.857 s|0.05621|x44.6|0.382 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|11.307 s|0.04905|x51.6|0.528 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|11.310 s|0.04905|x51.6|0.528 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4.492 s|0.09427|x64.7|0.487 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4.495 s|0.09427|x64.7|0.487 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|29.682 s|0.06214|x65.2|0.478 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|29.683 s|0.06214|x65.2|0.478 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4.968 s|0.08949|x70.0|0.571 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4.970 s|0.08949|x70.0|0.571 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|3.642 s|0.11146|x29.8|0.536 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|3.647 s|0.11146|x29.8|0.536 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|22.330 s|0.04499|x63.1|0.569 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|22.335 s|0.04499|x51.5|0.569 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.25|4.228 s|0.09257|x57.8|0.406 of loudest|walls on 4 off 0|order after 2 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|3.453 s|0.15087|x31.5|0.594 of loudest|walls on 4 off 0|order after 0 first 0
+seed 1|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|3.455 s|0.15087|x31.5|0.594 of loudest|walls on 0 off 0|order after 2 first 0
+seed 1|STEADY|iex-steady-first-bottle|1500|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1401 to 1625 rpm
+seed 1|STEADY|iex-steady-first-bottle|1500|0.25|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1422 to 1556 rpm
+seed 1|STEADY|iex-steady-first-bottle|1500|1.00|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1394 to 1582 rpm
+seed 1|STEADY|iex-steady-first-bottle|2000|0.15|4 switches and turns|2 clicks|2 of them after 5 s at the speed|1908 to 2082 rpm
+seed 1|STEADY|iex-steady-first-bottle|2000|0.25|4 switches and turns|1 clicks|1 of them after 5 s at the speed|1951 to 2032 rpm
+seed 1|STEADY|iex-steady-first-bottle|2000|1.00|5 switches and turns|2 clicks|0 of them after 5 s at the speed|1905 to 2065 rpm
+seed 1|STEADY|iex-steady-first-bottle|2500|0.15|4 switches and turns|1 clicks|1 of them after 5 s at the speed|2424 to 2574 rpm
+seed 1|STEADY|iex-steady-first-bottle|2500|0.25|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2470 to 2518 rpm
+seed 1|STEADY|iex-steady-first-bottle|2500|1.00|4 switches and turns|1 clicks|0 of them after 5 s at the speed|2386 to 2585 rpm
+seed 1|STEADY|iex-steady-first-bottle|3000|0.15|4 switches and turns|2 clicks|0 of them after 5 s at the speed|2932 to 3040 rpm
+seed 1|STEADY|iex-steady-first-bottle|3000|0.25|4 switches and turns|1 clicks|0 of them after 5 s at the speed|2891 to 3068 rpm
+seed 1|STEADY|iex-steady-first-bottle|3000|1.00|4 switches and turns|2 clicks|0 of them after 5 s at the speed|2754 to 3133 rpm
+seed 1|STEADY|iex-steady-first|1500|0.15|2 switches and turns|0 clicks|0 of them after 5 s at the speed|1400 to 1606 rpm
+seed 1|STEADY|iex-steady-first|1500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1422 to 1556 rpm
+seed 1|STEADY|iex-steady-first|1500|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1396 to 1580 rpm
+seed 1|STEADY|iex-steady-first|2000|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1909 to 2082 rpm
+seed 1|STEADY|iex-steady-first|2000|0.25|2 switches and turns|0 clicks|0 of them after 5 s at the speed|1951 to 2033 rpm
+seed 1|STEADY|iex-steady-first|2000|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1911 to 2069 rpm
+seed 1|STEADY|iex-steady-first|2500|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2434 to 2557 rpm
+seed 1|STEADY|iex-steady-first|2500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2469 to 2517 rpm
+seed 1|STEADY|iex-steady-first|2500|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2386 to 2586 rpm
+seed 1|STEADY|iex-steady-first|3000|0.15|2 switches and turns|0 clicks|0 of them after 5 s at the speed|2931 to 3041 rpm
+seed 1|STEADY|iex-steady-first|3000|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2894 to 3065 rpm
+seed 1|STEADY|iex-steady-first|3000|1.00|2 switches and turns|0 clicks|0 of them after 5 s at the speed|2717 to 3165 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|4 switches and turns|2 clicks|2 of them after 5 s at the speed|1431 to 1552 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1413 to 1563 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|4 switches and turns|2 clicks|2 of them after 5 s at the speed|1410 to 1566 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1960 to 2029 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1941 to 2039 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|5 switches and turns|2 clicks|2 of them after 5 s at the speed|1939 to 2044 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|5 switches and turns|2 clicks|2 of them after 5 s at the speed|2472 to 2516 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2456 to 2528 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2450 to 2533 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|5 switches and turns|2 clicks|2 of them after 5 s at the speed|2994 to 3008 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2976 to 3013 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2975 to 3018 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|1500|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1430 to 1552 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|1500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1414 to 1564 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|1500|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1410 to 1566 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2000|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1961 to 2029 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2000|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1941 to 2039 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2000|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1937 to 2044 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2500|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2472 to 2517 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2456 to 2529 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|2500|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2449 to 2532 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|3000|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2994 to 3008 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|3000|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2975 to 3015 rpm
+seed 1|STEADY|iex-steady-twin-cam-roadster-18|3000|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2974 to 3018 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.15|0 switches and turns|0 clicks|0 of them after 5 s at the speed|1477 to 1519 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|3 switches and turns|2 clicks|2 of them after 5 s at the speed|1386 to 1559 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|3 switches and turns|2 clicks|2 of them after 5 s at the speed|1350 to 1567 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|3 switches and turns|2 clicks|2 of them after 5 s at the speed|1984 to 2014 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|3 switches and turns|2 clicks|2 of them after 5 s at the speed|1974 to 2023 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4 switches and turns|2 clicks|0 of them after 5 s at the speed|1967 to 2026 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|3 switches and turns|2 clicks|2 of them after 5 s at the speed|2428 to 2532 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4 switches and turns|2 clicks|0 of them after 5 s at the speed|2481 to 2517 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|6 switches and turns|2 clicks|0 of them after 5 s at the speed|2444 to 2552 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|3 switches and turns|2 clicks|2 of them after 5 s at the speed|2993 to 3005 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2983 to 3016 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|6 switches and turns|2 clicks|0 of them after 5 s at the speed|2967 to 3036 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.15|1 switches and turns|0 clicks|0 of them after 5 s at the speed|1478 to 1519 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.25|2 switches and turns|0 clicks|0 of them after 5 s at the speed|1469 to 1527 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|1.00|2 switches and turns|0 clicks|0 of them after 5 s at the speed|1355 to 1562 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.15|2 switches and turns|0 clicks|0 of them after 5 s at the speed|1984 to 2014 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1974 to 2024 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1968 to 2028 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.15|2 switches and turns|0 clicks|0 of them after 5 s at the speed|2426 to 2531 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2481 to 2518 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|1.00|5 switches and turns|0 clicks|0 of them after 5 s at the speed|2442 to 2553 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.15|2 switches and turns|0 clicks|0 of them after 5 s at the speed|2992 to 3005 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2983 to 3016 rpm
+seed 1|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|1.00|5 switches and turns|0 clicks|0 of them after 5 s at the speed|2965 to 3032 rpm
+seed 0|CLICK|iex-steady-first-bottle|1500|0.15|44.962 s|0.14102|x183.8|2.330 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|0.25|12.345 s|0.06779|x88.1|1.212 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|0.25|29.835 s|0.02673|x31.0|0.489 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|0.25|29.838 s|0.02673|x31.0|0.489 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|1.00|15.475 s|0.05219|x66.0|1.013 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|1.00|15.477 s|0.05219|x66.0|1.013 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|1500|1.00|5.118 s|0.03541|x35.7|0.701 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.15|29.512 s|0.02448|x32.0|0.553 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.15|29.513 s|0.02448|x32.0|0.553 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.15|9.907 s|0.00888|x12.5|0.200 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.25|11.662 s|0.04261|x51.1|0.831 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.25|11.663 s|0.04261|x51.1|0.831 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|0.25|4.132 s|0.09170|x94.6|2.016 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|1.00|3.495 s|0.01940|x12.9|0.469 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|1.00|4.680 s|0.07829|x53.6|0.769 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2000|1.00|4.682 s|0.07829|x53.6|0.769 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.15|14.567 s|0.03706|x43.1|0.785 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.15|14.570 s|0.03706|x43.1|0.785 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.15|3.795 s|0.02626|x25.9|0.499 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.25|3.348 s|0.05792|x49.8|1.428 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.25|4.928 s|0.05940|x54.3|0.914 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|0.25|4.932 s|0.05940|x54.3|0.914 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|1.00|3.085 s|0.04486|x23.5|0.908 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|2500|1.00|3.625 s|0.12680|x63.9|0.700 of loudest|walls on 1 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|0.15|3.732 s|0.01840|x15.6|0.519 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|0.15|6.053 s|0.08076|x86.4|0.592 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|0.15|6.057 s|0.08076|x86.4|0.592 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|0.25|3.132 s|0.03375|x18.5|0.818 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|0.25|3.790 s|0.10614|x48.7|0.888 of loudest|walls on 1 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|1.00|3.507 s|0.11774|x48.4|0.796 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first-bottle|3000|1.00|3.508 s|0.11774|x48.4|0.796 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-first|1500|0.15|27.587 s|0.01172|x9.2|0.203 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|1500|0.25|4.582 s|0.09080|x30.1|0.947 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|1500|1.00|3.842 s|0.11675|x45.2|2.164 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2000|0.15|3.765 s|0.08031|x30.7|1.503 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2000|0.25|3.265 s|0.06098|x18.2|0.741 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2000|1.00|3.150 s|0.02810|x9.5|0.562 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2500|0.15|3.313 s|0.07077|x29.8|1.388 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2500|0.25|3.045 s|0.02658|x7.5|0.489 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|2500|1.00|2.902 s|0.04953|x10.2|0.869 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|3000|0.15|3.283 s|0.02180|x6.4|0.545 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|3000|0.25|2.938 s|0.01423|x4.0|0.226 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-first|3000|1.00|2.823 s|0.04023|x11.7|0.741 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|27.205 s|0.17186|x37.0|1.761 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|51.782 s|0.06234|x18.0|0.473 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|51.785 s|0.06234|x18.0|0.473 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|11.337 s|0.15258|x30.6|1.781 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|30.520 s|0.07867|x19.3|0.639 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|30.522 s|0.07867|x19.3|0.639 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|27.577 s|0.06774|x13.0|0.705 of loudest|walls on 1 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|9.055 s|0.14914|x28.5|1.692 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|10.668 s|0.06839|x15.8|1.009 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|28.608 s|0.08373|x18.9|1.007 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|28.612 s|0.08373|x18.9|1.007 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|12.755 s|0.09931|x16.9|1.073 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|12.757 s|0.09931|x16.9|1.073 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|4.233 s|0.07693|x12.2|0.937 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|3.837 s|0.08514|x11.3|0.850 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|8.957 s|0.09632|x15.0|0.898 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|8.958 s|0.09632|x15.0|0.898 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|13.187 s|0.11506|x16.6|0.704 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|13.188 s|0.11506|x16.6|0.704 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|4.365 s|0.08032|x12.1|1.212 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|3.448 s|0.05802|x6.2|0.692 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|4.640 s|0.14582|x15.5|0.695 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|4.643 s|0.14582|x15.5|0.695 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|3.260 s|0.10682|x11.1|1.153 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|4.073 s|0.16143|x16.4|0.770 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|4.078 s|0.16143|x15.2|0.770 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|3.960 s|0.02117|x4.3|0.330 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|9.132 s|0.11702|x24.4|0.714 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|9.135 s|0.11702|x24.4|0.714 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|3.237 s|0.10792|x11.4|1.278 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|3.982 s|0.15202|x15.2|1.073 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|3.983 s|0.15202|x15.2|1.073 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|3.063 s|0.07892|x6.8|0.787 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|3.627 s|0.15628|x12.0|0.791 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|3.630 s|0.15628|x12.0|0.791 of loudest|walls on 0 off 0|order after 1 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|1500|0.15|13.855 s|0.13234|x9.9|1.545 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|1500|0.25|4.425 s|0.17709|x12.0|1.277 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|1500|1.00|4.120 s|0.05347|x4.3|0.547 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|2000|0.25|3.477 s|0.09548|x4.9|0.981 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|2000|1.00|3.312 s|0.12670|x7.3|1.046 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|2500|1.00|2.997 s|0.09644|x3.9|0.728 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|3000|0.15|3.367 s|0.06117|x4.3|0.902 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-cam-roadster-18|3000|0.25|2.992 s|0.08710|x4.6|0.948 of loudest|walls on 1 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|33.760 s|0.19424|x162.6|1.908 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|37.332 s|0.04649|x64.1|0.446 of loudest|walls on 4 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|11.118 s|0.24408|x192.2|1.616 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|14.098 s|0.04338|x46.1|0.476 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|14.100 s|0.04338|x46.1|0.476 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|36.243 s|0.15870|x178.8|1.226 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|40.927 s|0.05342|x56.0|0.515 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|40.932 s|0.05342|x56.0|0.515 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|11.307 s|0.04902|x52.4|0.530 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|11.310 s|0.04902|x52.4|0.530 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|9.298 s|0.23734|x154.1|1.217 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4.153 s|0.04183|x26.4|0.500 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4.492 s|0.09429|x64.7|0.487 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4.495 s|0.09429|x64.7|0.487 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|26.695 s|0.01937|x21.2|0.307 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|29.642 s|0.06073|x66.7|0.491 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|29.647 s|0.06073|x66.7|0.491 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4.620 s|0.04314|x34.6|0.631 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4.968 s|0.08951|x70.6|0.571 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4.970 s|0.08951|x70.6|0.571 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|3.443 s|0.17997|x62.4|0.866 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|3.642 s|0.11141|x29.8|0.536 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|3.647 s|0.11141|x29.8|0.536 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|20.632 s|0.16217|x177.3|1.068 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|22.330 s|0.04296|x59.9|0.500 of loudest|walls on 4 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.25|3.960 s|0.05366|x38.7|0.794 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.25|4.228 s|0.09257|x57.5|0.406 of loudest|walls on 4 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|3.267 s|0.15383|x39.9|0.607 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|3.453 s|0.15076|x31.2|0.595 of loudest|walls on 4 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|3.455 s|0.15076|x31.2|0.595 of loudest|walls on 0 off 0|order after 2 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.15|49.117 s|0.10597|x54.8|1.113 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.25|18.147 s|0.12355|x49.5|1.065 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|1500|1.00|4.782 s|0.15745|x61.8|1.025 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.15|21.418 s|0.20282|x99.3|1.176 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.25|4.500 s|0.13740|x44.5|1.018 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2000|1.00|3.563 s|0.29756|x90.2|1.524 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.15|13.563 s|0.01947|x8.3|0.297 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.25|3.753 s|0.01405|x3.6|0.162 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|2500|1.00|3.198 s|0.05087|x11.5|0.496 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.15|8.147 s|0.08425|x35.9|1.258 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.25|3.502 s|0.01696|x5.2|0.237 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|CLICK|iex-steady-twin-turbo-hot-vee-v8-40|3000|1.00|3.082 s|0.06444|x15.0|0.829 of loudest|walls on 2 off 0|order after 0 first 0
+seed 0|STEADY|iex-steady-first-bottle|1500|0.15|7 switches and turns|1 clicks|1 of them after 5 s at the speed|1401 to 1625 rpm
+seed 0|STEADY|iex-steady-first-bottle|1500|0.25|5 switches and turns|3 clicks|3 of them after 5 s at the speed|1422 to 1557 rpm
+seed 0|STEADY|iex-steady-first-bottle|1500|1.00|5 switches and turns|3 clicks|2 of them after 5 s at the speed|1394 to 1581 rpm
+seed 0|STEADY|iex-steady-first-bottle|2000|0.15|5 switches and turns|3 clicks|3 of them after 5 s at the speed|1908 to 2080 rpm
+seed 0|STEADY|iex-steady-first-bottle|2000|0.25|5 switches and turns|3 clicks|2 of them after 5 s at the speed|1951 to 2032 rpm
+seed 0|STEADY|iex-steady-first-bottle|2000|1.00|5 switches and turns|3 clicks|0 of them after 5 s at the speed|1905 to 2064 rpm
+seed 0|STEADY|iex-steady-first-bottle|2500|0.15|5 switches and turns|3 clicks|2 of them after 5 s at the speed|2424 to 2576 rpm
+seed 0|STEADY|iex-steady-first-bottle|2500|0.25|5 switches and turns|3 clicks|0 of them after 5 s at the speed|2470 to 2518 rpm
+seed 0|STEADY|iex-steady-first-bottle|2500|1.00|4 switches and turns|2 clicks|0 of them after 5 s at the speed|2384 to 2585 rpm
+seed 0|STEADY|iex-steady-first-bottle|3000|0.15|4 switches and turns|3 clicks|0 of them after 5 s at the speed|2931 to 3040 rpm
+seed 0|STEADY|iex-steady-first-bottle|3000|0.25|4 switches and turns|2 clicks|0 of them after 5 s at the speed|2890 to 3067 rpm
+seed 0|STEADY|iex-steady-first-bottle|3000|1.00|5 switches and turns|2 clicks|0 of them after 5 s at the speed|2756 to 3154 rpm
+seed 0|STEADY|iex-steady-first|1500|0.15|3 switches and turns|1 clicks|1 of them after 5 s at the speed|1400 to 1606 rpm
+seed 0|STEADY|iex-steady-first|1500|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1421 to 1557 rpm
+seed 0|STEADY|iex-steady-first|1500|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1396 to 1582 rpm
+seed 0|STEADY|iex-steady-first|2000|0.15|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1905 to 2081 rpm
+seed 0|STEADY|iex-steady-first|2000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1951 to 2034 rpm
+seed 0|STEADY|iex-steady-first|2000|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1911 to 2068 rpm
+seed 0|STEADY|iex-steady-first|2500|0.15|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2433 to 2574 rpm
+seed 0|STEADY|iex-steady-first|2500|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2469 to 2517 rpm
+seed 0|STEADY|iex-steady-first|2500|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2386 to 2586 rpm
+seed 0|STEADY|iex-steady-first|3000|0.15|2 switches and turns|1 clicks|0 of them after 5 s at the speed|2930 to 3043 rpm
+seed 0|STEADY|iex-steady-first|3000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2895 to 3066 rpm
+seed 0|STEADY|iex-steady-first|3000|1.00|2 switches and turns|1 clicks|0 of them after 5 s at the speed|2758 to 3138 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|0.15|5 switches and turns|3 clicks|3 of them after 5 s at the speed|1431 to 1552 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|0.25|5 switches and turns|3 clicks|3 of them after 5 s at the speed|1413 to 1563 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|1500|1.00|4 switches and turns|2 clicks|2 of them after 5 s at the speed|1410 to 1566 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|0.15|5 switches and turns|3 clicks|3 of them after 5 s at the speed|1960 to 2029 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|0.25|5 switches and turns|3 clicks|2 of them after 5 s at the speed|1941 to 2040 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2000|1.00|5 switches and turns|3 clicks|2 of them after 5 s at the speed|1938 to 2044 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|0.15|5 switches and turns|3 clicks|2 of them after 5 s at the speed|2472 to 2516 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|0.25|5 switches and turns|3 clicks|0 of them after 5 s at the speed|2456 to 2528 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|2500|1.00|5 switches and turns|3 clicks|0 of them after 5 s at the speed|2449 to 2534 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|0.15|5 switches and turns|3 clicks|2 of them after 5 s at the speed|2994 to 3008 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|0.25|5 switches and turns|3 clicks|0 of them after 5 s at the speed|2976 to 3013 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18-bottle|3000|1.00|5 switches and turns|3 clicks|0 of them after 5 s at the speed|2974 to 3018 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|1500|0.15|3 switches and turns|1 clicks|1 of them after 5 s at the speed|1430 to 1552 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|1500|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1414 to 1564 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|1500|1.00|2 switches and turns|1 clicks|0 of them after 5 s at the speed|1410 to 1567 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2000|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|1961 to 2030 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1942 to 2039 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2000|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1938 to 2045 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2500|0.15|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2472 to 2517 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2500|0.25|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2456 to 2529 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|2500|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2449 to 2532 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|3000|0.15|2 switches and turns|1 clicks|0 of them after 5 s at the speed|2994 to 3008 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|3000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2975 to 3015 rpm
+seed 0|STEADY|iex-steady-twin-cam-roadster-18|3000|1.00|3 switches and turns|0 clicks|0 of them after 5 s at the speed|2973 to 3018 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.15|0 switches and turns|0 clicks|0 of them after 5 s at the speed|1477 to 1519 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|0.25|2 switches and turns|2 clicks|2 of them after 5 s at the speed|1386 to 1559 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|1500|1.00|3 switches and turns|3 clicks|3 of them after 5 s at the speed|1350 to 1563 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.15|3 switches and turns|3 clicks|3 of them after 5 s at the speed|1984 to 2014 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|0.25|3 switches and turns|3 clicks|3 of them after 5 s at the speed|1974 to 2023 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2000|1.00|4 switches and turns|3 clicks|0 of them after 5 s at the speed|1968 to 2027 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.15|3 switches and turns|3 clicks|3 of them after 5 s at the speed|2452 to 2522 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|0.25|4 switches and turns|3 clicks|0 of them after 5 s at the speed|2481 to 2517 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|2500|1.00|6 switches and turns|3 clicks|0 of them after 5 s at the speed|2444 to 2557 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.15|2 switches and turns|2 clicks|2 of them after 5 s at the speed|2993 to 3005 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|0.25|3 switches and turns|2 clicks|0 of them after 5 s at the speed|2983 to 3016 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40-bottle|3000|1.00|6 switches and turns|3 clicks|0 of them after 5 s at the speed|2966 to 3035 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.15|1 switches and turns|1 clicks|1 of them after 5 s at the speed|1478 to 1518 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|0.25|2 switches and turns|1 clicks|1 of them after 5 s at the speed|1469 to 1527 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|1500|1.00|2 switches and turns|1 clicks|0 of them after 5 s at the speed|1349 to 1567 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.15|2 switches and turns|1 clicks|1 of them after 5 s at the speed|1984 to 2014 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1974 to 2023 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2000|1.00|3 switches and turns|1 clicks|0 of them after 5 s at the speed|1969 to 2028 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.15|2 switches and turns|1 clicks|1 of them after 5 s at the speed|2452 to 2521 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2481 to 2518 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|2500|1.00|5 switches and turns|1 clicks|0 of them after 5 s at the speed|2435 to 2555 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.15|2 switches and turns|1 clicks|1 of them after 5 s at the speed|2993 to 3005 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|0.25|3 switches and turns|1 clicks|0 of them after 5 s at the speed|2983 to 3015 rpm
+seed 0|STEADY|iex-steady-twin-turbo-hot-vee-v8-40|3000|1.00|5 switches and turns|1 clicks|0 of them after 5 s at the speed|2965 to 3032 rpm
