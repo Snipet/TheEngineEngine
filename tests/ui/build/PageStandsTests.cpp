@@ -296,6 +296,83 @@ namespace
         return 0;
     }
 
+    // The page the person is on is gone when the pages are made again (an undo from the keys, the units), and another comes up under a
+    // still pointer: its wheel writes nothing until the pointer moves (VER-E's find: `voices.level`, `fuel.grade`). At each of the new
+    // page's values in sight. Fails under: remakeInspectorKeepingPage, or the units' remake, without listWaits; listWaits without either of its two.
+    BUILD_TEST(pageStandsOther, "build.page.stands.other")
+    {
+        struct Way { const char *workspace, *field, *page; };
+        for (const auto& way : { Way{ "engine", "engine.custom", "BANK" }, Way{ "tune", "ecu.model", "KNOCK LIMIT" }, Way{ "engine", nullptr, nullptr } })
+        {
+            open(rig);
+            tee::ui::AppFrame& f = *rig.frame;
+            f.show(f.find(way.workspace));
+            const std::string what = way.page != nullptr ? way.page : "the units";
+            std::vector<funkgui::Rect> at;   // the values of the page that comes, as they stand
+            bool inches = false;
+            const auto away = [&](bool first) {
+                if (way.page != nullptr)
+                {
+                    const int field = rig.doc->find(way.field);
+                    CHECK(field >= 0);
+                    rig.doc->beginGesture();
+                    rig.doc->set(field, 1.0);
+                    rig.doc->endGesture();
+                    rig.host->tick(3);
+                    int p = 0;
+                    while (p < f.inspectorPageCount() && f.inspectorTitle(p) != way.page)
+                        ++p;
+                    CHECK_MSG(p < f.inspectorPageCount(), "no page " + what);
+                    f.showInspectorPage(p);
+                    rig.host->tick(3);
+                }
+                if (!first)
+                    rig.host->moveTo(at.back().centreX(), at.back().centreY());
+                if (way.page != nullptr)
+                    PRESS_KEYS(*rig.host, "cmd+z");
+                else
+                    rig.units.choose(tee::ui::Quantity::length, (inches = !inches) ? "in" : "mm");
+                rig.host->tick(3);
+                CHECK_MSG(f.inspectorRows() != nullptr && (way.page == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != way.page), what + " is there still");
+            };
+            away(true);
+            for (const auto& r : rowsOf(rig).rows())
+                if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
+                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 6)
+                    at.push_back(value);
+            CHECK_MSG(at.size() > 3, what + ": no values to try");
+            // and a row that is no field's: the first notch scrolls a value under the pointer, the next must not write to it
+            for (const auto& r : rowsOf(rig).rows())
+                if (const float y = rowsOf(rig).contentRect().y + r.rect.centreY() - rowsOf(rig).scroll(); r.field < 0 && y > rowsOf(rig).viewRect().y + 60.0f)
+                {
+                    at.push_back({ at.front().x, y, at.front().w, 0.0f });
+                    break;
+                }
+            int wrote = 0;
+            while (!at.empty())
+            {
+                away(false);
+                std::vector<double> was = values(rig);
+                for (int n = 0; n < 4; ++n)
+                {
+                    rig.host->wheel(at.back().centreX(), at.back().centreY(), -1.0f);
+                    rig.host->tick(4);
+                }
+                CHECK_MSG(changed(rig, was).empty(), what + " gone, a notch changed " + changed(rig, was));
+                // The pointer moves: it writes again.
+                rig.host->moveTo(at.back().centreX() + 2.0f, at.back().centreY());
+                rig.host->wheel(at.back().centreX() + 2.0f, at.back().centreY(), -1.0f);
+                rig.host->tick(33);
+                wrote += changed(rig, was).empty() ? 0 : 1;
+                while (!changed(rig, was).empty() && rig.build->undo())
+                    ;
+                at.pop_back();
+            }
+            CHECK_MSG(wrote > 0, what + ": after a move " + std::to_string(wrote) + " wrote");
+        }
+        return 0;
+    }
+
     // A second drag at the same place drags the same row; and a step from the keys, a rest, a step: the same row, its focus kept.
     // Fails under: remakeInspectorKeepingPage without standAs; without the focus and the keys given back.
     BUILD_TEST(pageStandsHand, "build.page.stands.hand")

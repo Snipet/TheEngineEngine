@@ -1143,12 +1143,24 @@ namespace tee::ui
             to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
         page_ = to;
         arrange();
-        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
+        RowsPage* rows = inspectorRows();
+        if (rows == nullptr || !stood || inspectorTitle(page_) != title)
+            listWaits();
+        else
         {
             rows->standAs(*stood, focused);
             if (keys)
                 panes_->giveKeys(rows);
         }
+    }
+
+    void AppFrame::listWaits()
+    {
+        FieldInspector::Stand s;
+        s.pointer = pointer_;
+        s.waits = true;
+        if (RowsPage* rows = inspectorRows())
+            rows->standAs(s, false);
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
@@ -2115,6 +2127,7 @@ namespace tee::ui
             unitsSeen_ = units_.revision();
             makeInspector();
             arrange();
+            listWaits();
         }
         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
         // pages again, on the page the person was on.
@@ -2236,6 +2249,7 @@ namespace tee::ui
         closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
         // A press on the stage (not on the card itself) may open or close the card on the picture.
         const funkgui::Point p{ e.x, e.y };
+        pointer_ = p;
         const std::string before = selection_.path();
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
@@ -2255,6 +2269,7 @@ namespace tee::ui
     void AppFrame::pointerDrag(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         Board::pointerDrag(e);
     }
 
@@ -2262,18 +2277,21 @@ namespace tee::ui
     {
         dirty_ = true;
         pointerHeld_ = false;
+        pointer_ = { e.x, e.y };
         Board::pointerUp(e);
     }
 
     void AppFrame::pointerMove(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         Board::pointerMove(e);
     }
 
     bool AppFrame::wheel(const funkgui::WheelEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         // The settings page while it scrolls: by the inspector's own rule (FieldInspector::wheel), a stepper's value box
         // takes the wheel (its unit) and the page does not move; anywhere else the page scrolls, as every list does
         // (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small deltas as mended on 26 Nov).
