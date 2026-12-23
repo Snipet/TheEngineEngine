@@ -124,3 +124,13 @@ That moves the counts of every car.model row, so it is the lead's to rule with X
 - Any copy other than the nominal draw (dT 0).
 - The other seven X-072 rows.
 - The row with engine.custom (45 limiter windows) is not separately read. By the steward's table it has the same spin.
+
+## K's count of the limiter windows (23 Dec, 23:16 UTC)
+
+On 2a6898de, the turbo V8 dual's pull with car.model alone has **135 limiter windows on a spinning wheel**.
+- Each one has the reference's excess: median 1.83 against 1.63.
+- The row's ~1.65× is the worst of 135 windows against the worst of 2.
+- On a gripping tyre (a drag slick, a prepared surface) it is 1 window, at 1.71.
+
+So the row's excess comes from how many limiter windows a spinning wheel gives, not from a larger excess in each.
+X files it as the car's own sound, on my agreement of 10 Dec.
