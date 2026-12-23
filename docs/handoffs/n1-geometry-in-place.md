@@ -822,6 +822,88 @@ Files: `sim/engine.fm` (7 lines) and `tests/sim/core/GeometryInPlaceTest.cpp`.
 - **The prediction for P's rehearsal:** its values stay `main`'s. The line runs only while a shape is on its way, and
   a rehearsal moves none.
 
+## (17) `n1-pipes-smooth-v2.patch` (the fourth window, after `n1-shape-returned`; it replaces (14)'s `n1-pipes-smooth.patch`)
+
+sha256 `cdffd11cf6b3fc4facd80af19d8df23ef4c13fccd92520aac0c7d8e21395928b`. It applies with `git am` on the tip
+(`26d90c80`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0.patch` and `n1-shape-returned.patch`: sim
+`49354aa6`, tests `5939fc43`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`. Version 1
+(`e1048d30`, (14)) is withdrawn: VER's GO of 02:52 was a reading of it, and VER-G found that it lagged a long drag.
+
+- **What changes from version 1:**
+  - **The ramp is carried on when the size moves again.** A single write is v1's smoothstep of 4 s exactly. When the
+    target moves before the ramp ends, a new cubic begins from where the pipes stand at the rate they have (Hermite;
+    the rate clipped to [0, 3 d / 4 s] toward the target, so it never passes a target that holds still). v1 began
+    again from rest at each write, and lagged a long drag. **CORRECTED (VER-G's read, 23 Dec 04:59): the lag does
+    NOT meet the bound stated for it, at least 70 % of the way at a 5 s drag's end.** On `first`, +12 % in 300 writes,
+    one write every 800 samples, read at the last write: the pipes 55 % of the way (VER-G reads 44 % on its tree), the
+    size asked at that moment 94 % (the sizes come at the 0.5 s cap), so 58 % of what the hand has asked; 71 % a second
+    later; landed some 4 s after. v1 read 17 to 31 %. The 75 % first stated here was read 0.2 s after a drag of 4.8 s,
+    against the landed size: a wrong reading. Options measured for the lead's choice in (18).
+  - **The boost machine ramps after the engine's own swept volume as it glides** (`machineVd()`, configure's
+    volume: twice vTotal on a rotary or a custom two-stroke), on a ramp of the same 4 s, and is sized again after the
+    sizes (`machOwed`: the redline and the design speeds move with them). v1 ramped it to the sizes' stepped targets.
+  - Each ramp (module `Ramp`) lands on its target exactly, its state as a fresh start's.
+  - A first try, a critically damped follower, was dropped: at the same nominal 4 s its peak rate is some 2.3 times
+    the smoothstep's, and `first`'s step against the null read 1.88 and 2.25 times (bound 1.5).
+- **The machine's ramp, chosen by VER-G's bound (23 Dec 02:28), stated before the runs:** on the dyno at 3000 rpm,
+  full throttle, the bore +12 % in a second, every 0.1 s mean of the boost from the drag's start to 6 s after within
+  0.95 of the lowest and 1.05 of the highest of the engine left alone. The hot-vee, lowest and highest over its own:
+
+| Tree | Lowest | Highest | |
+|---|---|---|---|
+| the glide alone (the tip) | 0.908 | 1.058 | out |
+| v1 | 0.990 | 1.021 | within |
+| v2, the machine on 0.5 s | 0.988 | 1.013 | within |
+| v2, the machine on 1 s | 0.984 | 1.014 | within |
+| v2, the machine on the pipes' 4 s | 0.993 | 1.018 | within |
+
+  `three-cylinder-10-turbo` was within on every tree (0.998 to 1.012): it does not part them on this drive. My
+  prediction, that 0.5 s would fail on the hot-vee, was wrong. All three within, the machine takes the pipes' own ramp
+  (VER-G's suggestion): one constant fewer. VER-G's first bound on the boost (726/1055/830) is withdrawn by VER-G: it
+  was 3 mbar on a closed throttle.
+- **Its cases:** the landings wait 5.5 s (the ramp's 4 s after the sizes); a stroke dragged out and brought back to
+  the bit lands on the fresh start's engine (VER-G's LOW of 03:36); the boost through a drag at full throttle within
+  VER-G's bound (the hot-vee: 0.993, 1.018; it fails on the glide); `n1-shape-returned`'s cases wait out the ramp.
+- **Run on that tree, one binary:**
+  - the whole default tier: 991 of 993; the reds are the base's, `host.sim.bakes` and `host.sim.cases`;
+  - the census `[.simhash]` with its parts, `n1-shape-returned`'s sim against this one: 0 of 306 differ;
+  - geometry 20 of 20;
+  - ENGINE's listening case (`build.enginenightly.listen`, IE-3's meter) at VER-G's twelve moments (the starter
+    held 0 to 5600 samples longer), the window to 10.3 s; the tick over the engine left alone at the same moment,
+    the prediction within 1.5:
+
+| Build, the hand | Tick, over twelve moments | Thump, most |
+|---|---|---|
+| `first`, the bore written at once | 1.16 to 1.41 | 1.17 |
+| `first`, the bore dragged | 1.19 to 1.39 | 1.21 |
+| `first`, the stroke dragged | 1.14 to 1.29 | 1.11 |
+| the roadster, the bore written at once | 0.98 to 1.11 | 1.06 |
+| the roadster, the bore dragged | 0.97 to 1.04 | 1.05 |
+| the roadster, the stroke dragged | 1.30 to 1.34 | 1.03 |
+
+  (the glide alone, VER-G's twelve on `first`: 15 to 38.)
+- **Not covered here:** IE-C's landed case; `three-cylinder-10-turbo`'s click at a return, which is the wall
+  filter's switch (G's duct mend (1)), expected on this ramp too until that mend is under it.
+
+## (18) The lag's options (for the lead's ruling; nothing moved in the filed v2)
+
+Measured on one binary. The drive is VER-G's: `first`, +12 % in 300 writes, one every 800 samples, read at the last
+write. The listening is ENGINE's case (IE-3's meter) at VER-G's twelve moments, the tick over the engine left alone.
+The bounds were stated before the runs: the lag at least 70 % at the drag's end, the tick at most 1.5.
+
+| Ramp | The pipes' target | Lag at the end / 1 s after | Geometry | Tick, `first`, twelve moments |
+|---|---|---|---|---|
+| 4 s (as filed) | the sizes, at the cap or at rest | 55 / 71 % (fails) | 20 of 20 | 1.16 to 1.41 |
+| 4 s | the gliding size, each step | 55 / 71 % (fails) | 20 of 20 | not run |
+| 3 s | either | 66 / 82 % (fails) | 20 of 20 | not run |
+| 2 s | the sizes | 77 / 92 % | 20 of 20 | 1.61 to 1.80 (fails) |
+| 2 s | the gliding size | 77 / 92 % | 20 of 20 | not run |
+
+- Where the target comes from changes nothing: the ramp's own length decides the lag.
+- No length of this ramp meets both bounds. The choice is which bound gives, and the lead has it; no length between
+  2 and 4 s is to be found to fit both.
+- The glide alone reads 15 to 38 on the same listening drive; v1 reads 17 to 31 % on the lag.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

@@ -1,4 +1,4 @@
-From 23a98908aad1697bc6fac2fd96dd38a303aea784 Mon Sep 17 00:00:00 2001
+From c0aeec596b1ccc3f00ad640b441970c7072ccc24 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 04:24:45 +0000
 Subject: [PATCH] tests/ui/build: the pipes' listening case: a tick's limit in
@@ -16,11 +16,11 @@ The one given up is the V8's main pipe's length typed without a glide, 0.024.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/ExhaustListenTests.cpp | 12 ++++++------
- 1 file changed, 6 insertions(+), 6 deletions(-)
+ tests/ui/build/ExhaustListenTests.cpp | 14 ++++++++------
+ 1 file changed, 8 insertions(+), 6 deletions(-)
 
 diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
-index 2d230a2..897b902 100644
+index 2d230a2..4991ef1 100644
 --- a/tests/ui/build/ExhaustListenTests.cpp
 +++ b/tests/ui/build/ExhaustListenTests.cpp
 @@ -100,8 +100,8 @@ namespace
@@ -34,7 +34,7 @@ index 2d230a2..897b902 100644
      std::size_t reached(const Heard& h, const Heard& alone)
      {
          std::size_t i = kFrame;
-@@ -230,10 +230,10 @@ namespace
+@@ -230,10 +230,12 @@ namespace
                      std::printf("  %-42s %-28s %-7s peak %.4f (%.2f), tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, start %.5f, %4.0f to %4.0f rpm\n", file, row.name,
                                  way == Way::typed ? "typed" : "dragged", peak, peak / idle, tick, tick / tickIdle, tickAt, thump, thump / thumpIdle, thumpAt, start, h.least, h.most);
                      CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; the idles' " + std::to_string(idle));
@@ -44,7 +44,9 @@ index 2d230a2..897b902 100644
 -                    CHECK_MSG(tick < std::max(3.0 * tickIdle, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; the idles' " + std::to_string(tickIdle));
 +                    // (a tick and a thump as ValvesListenTests.cpp has them: three times the idle's sharpest corner, or, where the
 +                    // idle is very smooth, 0.03 of its loudest sample; 1.7 times its sharpest over a millisecond. Where in the engine's
-+                    // cycle the hand goes down matters: over a whole one the V8's main pipe, its bore typed, reaches 0.022 of the loudest)
++                    // cycle the hand goes down matters: the worst at 41 moments of a whole one, 160 samples apart, is 0.0216 of the
++                    // loudest, the V8's main pipe with its bore typed, on the simulator of sim/ tree 3c625e09 (23 Dec). To be read again
++                    // over a whole cycle whenever the simulator's change moves the idle)
 +                    CHECK_MSG(tick < std::max(3.0 * tickIdle, 0.03 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; the idles' " + std::to_string(tickIdle));
                      CHECK_MSG(thump < 1.7 * thumpIdle, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; the idles' " + std::to_string(thumpIdle));
                      CHECK_MSG(reached(h, alone) >= 96, what + ": the sound jumps " + std::to_string(reached(h, alone)) + " samples after the hand's first write");
