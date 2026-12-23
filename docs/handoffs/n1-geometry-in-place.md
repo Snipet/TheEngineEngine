@@ -1283,6 +1283,24 @@ After the carry these are the whole of what a person hears at a remake.
    (the valve section's model row), and a drag that crosses it writes it once. Proposal, NOT MEASURED: a moved cam takes
    effect for each cylinder at its own next intake opening, so no cylinder is caught between an old closing and a new
    one. The lead asks this measured first, as the commoner edit.
+   **The cause, found:** a cylinder's events are crossings (`Cylinder::stepAreas`, `passed(before, a, ivc)`), and its
+   burn's heat is charged at its intake's closing. A closing moved from 610 to 595 degrees while the cylinder stood at 598
+   is never crossed: that cycle has no heat (`qTot` 0 at the spark) and misfires, with its charge in it (588 mg, the most
+   of the four).
+   **The proposal, MEASURED, and it is worse** (a scratch sim: a kept cylinder's new events held until it stands shut
+   under both its old and its new events, after the later intake closing and before the earlier exhaust opening; ten
+   starts, `valve.model` switched): the roadster's lost block 0.737 to 1.022 becomes 0.929 to 0.986 (the misfire gone),
+   but `first`'s 0.997 to 1.076 becomes 0.848 to 0.970, and the loud firing grows: the roadster 1.08 to 1.85 to 2.13 to
+   2.50, the big block 1.58 to 2.03 to 2.55 to 3.79, the V10 1.45 to 2.24 to 3.72 to 4.41. My reading, not measured: the
+   valvetrain's model switches its lift law for every cylinder at once (`vt.model`), so old events held against the new
+   lift law make an engine that is neither. So the cam cannot move by its events alone; it would need the lift law
+   per cylinder too, which the valvetrain does not have. Not proposed further.
+   **Its own settled level (a control):** 3 s after the switch, the 0.4 s peak over the one before: the roadster 0.99 to
+   1.11, the big block 0.76 to 0.79, the V10 0.81 to 0.86. So the new model is no louder settled: the switch's 1.5 to 2.2
+   on the big block and the V10 is a transient, a fault, and open.
+   **What would end the misfire alone** (not measured): at the remake, a kept cylinder whose intake closing moved back past
+   where it stands is given the closing it would have crossed (its charge's heat taken then), as `stepAreas` does at a
+   crossing.
 2. **A layout write that moves a cylinder's firing angle** (a crank pin's, a firing order's) makes that cylinder new and
    cold, as today: the roadster's lost block with the pin written 0.67 to 1.04, the V10's loud firing 2.64 to 2.97. A person
    meets it by writing a crank pin or the firing in the layout's rows; a drag writes many in a second. Proposal, not
