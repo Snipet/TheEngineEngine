@@ -112,6 +112,23 @@ turbine inlet pressures prior to when it is commanded".
   4. `kFace` from the geometry with the feed-forward made consistent with it;
   5. the held census.
 
+- **The first run of the loop's design, written before it ran** (16:4x UTC). Two variants of the wastegate loop
+  (machine.fm:1342-1346), each with `kFace` 0.17:
+  - **(i) no integral:** u = ff + 0.15 e, to isolate the integral;
+  - **(ii) a continuous window:** the integral's weight w = 1 − smoothstep((e − 0.05) / 0.10), from 1 at e ≤ 0.05 to 0
+    at e ≥ 0.15. The integral grows at w × e and bleeds at (1 − w) over 0.3 s. Today's step at e = 0.1 is gone; the
+    bounds are as today.
+
+  **Predictions** (C's held meter, 20 to 26 s, three copies; the shipped and kFace-0.17 rows above for comparison):
+
+  | point | (i) no integral | (ii) continuous window |
+  |---|---|---|
+  | turbo four, 6700 rpm (37.4 kPa at 0.17) | under 3 kPa; boost under its target by the P's steady error | under 8 kPa: the switch removed, the integral's slow gain left |
+  | rotary, 4127 rpm (21.9) | under 4 kPa | under 8 kPa |
+  | flat-plane twin-turbo V8, 2787 rpm (20.8) | unchanged, 19 to 23 kPa (it rings with the loop open) | unchanged |
+  | 2.0 CR, 3940 rpm (10.6; VGT, another loop) | unchanged | unchanged |
+  | the mild six's tour cut (X's meter; 2.66 to 3.48 as shipped, 1.50 to 1.71 at kFace 0.2) | 1.4 to 2.0 | 1.4 to 2.0 |
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
