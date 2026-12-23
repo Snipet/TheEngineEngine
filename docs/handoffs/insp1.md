@@ -1,8 +1,9 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 17:25 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
-(`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 and `insp1-own-cases` are filed; that one lands
-in one push with 5. Step 6, the cases that go before it, and step 7 are written and running.
+**State, 23 Dec, 17:59 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+(`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 have VER-E's GO and the lead's build.
+**The order of landing (the lead, 17:50):** 3 alone; 4 with `insp1-sections-case`; 5 with `insp1-own-cases` and `insp1-engine-case`. Step 6, the
+cases that go before it, and step 7 are written and running.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -17,11 +18,13 @@ code) or JUDGEMENT.
 |---|---|---|---|---|---|
 | 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
 | 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
-| 2b | `insp1-tables-case.patch` | `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503` | running | none | two, below |
+| 2b | `insp1-tables-case.patch` | `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503` | 1035 of 1035, 2859 s (with 2) | none | two, below |
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
+| 4b | `insp1-sections-case.patch` | `e823e6f96ea1d7ab79abbef981ca82799c8adce70398ef36c04eab84c358308a` | running | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | to run | none | two, below |
+| 5d | `insp1-engine-case.patch` | `fadf71e8dd999e6cadcbfc24cdbe1edce364898dfd2c7e4a68cb7efb86c1e494` | running | none | four, below |
 
 ### 1, `insp1-page-outline`
 
@@ -94,6 +97,24 @@ without its amber lines; room for 63; room for all.
 agrees. Two breaks failed nothing: ENGINE's page of one's own engine keeping one of its four arrays, and every cylinder chosen showing the first
 one's fields. `build.outline.holds` says by path what the pages hold: those four arrays, three of the cylinders, and one page each of VALVES,
 EXHAUST, CAR, AIR and LISTEN. Both breaks fail it. Its head lists the pages it does not state. (Filed again 17:19 for that list alone; 69ee9e3a before.) The dump of old and new pages (24,943, the same) says the code is right; it guards nothing later.
+
+### 4b, `insp1-sections-case`; 5d, `insp1-engine-case` (tests only, the lead's ruling of 17:50)
+
+**The lead's break:** VALVES' two cams exchanged on its timing page failed nothing, for the reason above. So the pages made from a shared
+description are said by path, whole: their sections in order, fields, notes, results, actions, absent lines (`PagesSaid.h`, a line a section).
+
+- `build.outline.valves`: every page, 29 states: the lab, two stages with either running, free valves, the Reference model, a rotary, a
+  two-stroke. **Broken, all caught:** the lead's; the running stage not first; a two-stroke's sections exchanged; the rotary's note lost.
+- `build.outline.listen`: LISTEN's page under both models. **Broken, caught:** ROOM moved first.
+- `build.outline.engine`: every page for the list's engine (and with the physical burn), one's own sized either way, a two-stroke and both rotaries;
+  and on the whole page each of ENGINE's fields shown or said absent, once. **Broken, all caught:** a section moved; the wrong button lit; an absent
+  line lost; an action lost.
+
+Written out in the test, no golden file: a page is one short line a section, and a change to it is then read in the same patch that makes it.
+**Not said by path anywhere:** the parts of EXHAUST but the muffler, of CAR but the aero (and a motorcycle's), of AIR but the nitrous and the
+outside air; TUNE's maps.
+
+**The time of `ui.build.outline`:** 46 s with steps 1 to 7 and all its cases (the rule: 90), its longest case 23 s (30); beside one light run.
 
 ## Pages that will still go through text after step 6
 
