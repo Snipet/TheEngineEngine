@@ -16,7 +16,7 @@ The measures behind it:
 calls 0.03 "judgement". It holds a half-size turbine's gate shut against 3 bar in a free rev, and that is the owner's
 click (n2-boost-cut.md §6).
 
-**The law, sourced.** GM, US 9,835,094 B2, eqs. 72 to 76 (read in full): the gate's balance takes the drop across the
+**The law, sourced.** Deere & Company (not GM: corrected, §2e part 5), US 9,835,094 B2, eqs. 72 to 76 (read in full): the gate's balance takes the drop across the
 valve times the seat's area, scaled by the levers, against the actuator's pressure times the diaphragm's area. As an
 equivalent boost:
 
@@ -29,7 +29,7 @@ turbine inlet pressures prior to when it is commanded".
 
 | dimension | value | read in |
 |---|---|---|
-| internal gate seat, small | 20 mm | Edling Huvén, KTH MSc MMK 2010:81, pp. 21-22 (a Scania gate, assumed; 1:1 lever "so the force is the same on both sides") |
+| internal gate seat, small | 20 mm | Edling Huvén, KTH MSc MMK 2010:81, p. 22 (a Scania gate: "the wastegate opening has a diameter of 20mm"; its lever "designed so that the force on one side of the lever is the same as the other side"; §2e part 5) |
 | internal gate port, EFR | 31 and 36 mm (heads 36 and 42) | BorgWarner EFR Technical Training Guide, pp. 25-26 |
 | internal actuator, aftermarket | 57 and 76 mm outer diameter | Turbosmart vIWG sheet ("Actuator/Valve ratio: Turbo dependant") |
 | lever | 1:1 | Edling Huvén, as above |
@@ -796,6 +796,32 @@ hold measured over 1 s reads the same within 0.33 kPa.
 - **Owed:** (a) refiled with these four springs (in every file that carries them) and the base case (±2 kPa against
   the shipped base stated in it, failing on VER's three breaks). The head's figures are then measured again: the
   tip-in pins, the flat-plane's 7900 held, the census and the tier.
+
+### 2e, part 5. The sources, found again: addresses, pages and lines (the lead's 20:52; 21:21 UTC)
+
+A reader fetched each source again at the address given, by pdftotext. The patent's equations and the EFR figure were
+read from the rendered page. The scratchpad's dl4 of §1 is gone, so these addresses replace it. Verbatim lines are in
+quotes; everything else is a summary.
+
+| source | address | page printed (PDF) | the line as it stands | what changes on this page |
+|---|---|---|---|---|
+| **US 9,835,094 B2, Deere & Company** (inventors Lahti, Ridenour, Maney, Pipho), **not GM** | patents.google.com/patent/US9835094B2/en; scan: image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9835094 | cols. 26 to 27 (27 to 28) | eq. 72 "F_wg_dp=(P_em−P_trb_inter)·A_wg"; eq. 73 "F_wg_act_des = u_wg_des·d_wg_act_max·k_wg_act_spring − (r_wg_valve/r_wg_act)·F_wg_dp − F_wg_preload"; eq. 76 "F_wg_act=(P_wg_act−P_baro)·A_wg_act"; "the delta pressure across the wastegate valve 615 tends to push it open" | "GM" struck throughout: §1, the comment in machine.fm. All of eqs. 72 to 76 are read on the scan. The patent's words are "wastegate area" and "wastegate actuator area"; "seat" and "diaphragm" are mine. Its drop is the exhaust manifold's less the turbine's interstage, not less the outside. |
+| BorgWarner, *EFR Turbocharger Technical Training Guide* (©2010) | borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf | 25 (26), 26 (27), 30 (31) | p. 25 "a 31mm port (36mm valve head) would be sufficient for the smaller turbine housing, and a 36mm port (42mm valve head) would be used for the larger housings"; p. 30 "the wastegate valve will blow open when exposed to turbine inlet pressures prior to when it is commanded to open by the actuator" | dated 2010, not 2013 |
+| BorgWarner / Full-Race, *Guidance for Adjusting the EFR Wastegate System* (March 2013, one sheet; its table is the guide's Fig. 21, p. 30) | full-race.com/media/article/WG_setpoint_3-27-2013.pdf | 1 | "the rod strokes in this direction by up to 17mm. (0.67")"; "By the time 1.4 bar (~20.6psi) is applied, the rod will be fully extended"; the table's row at zero preload: 8.8 psi to crack, 20.6 to full stroke, shaded under "Note 1: Avoid too little preload" | the 4.8 kPa a mm is the zero-preload row's, which the sheet advises against. Kept as a stiffness (preload moves the crack, not the rate), with that said. |
+| Liang and Holmbom, *Boost Control with Turbo Speed Sensor and Electric Wastegate*, LiTH-ISY-EX--16/4597--SE (Linköping with Volvo Cars, 2016) | liu.diva-portal.org/smash/get/diva2:937113/FULLTEXT01.pdf | 85 (99), Fig. 5.37; 88 (102) | p. 85 "a peak at around 150 Hz is detected that is not explained by the frequency of the exhaust valves"; p. 88 "For the vacuum actuator a peak at around 150 Hz grows bigger with increasing engine speed" | found; stands. Calling it the actuator's own frequency is the reader's reading, as §2c part 5 says. |
+| Edling Huvén, *Electric Motor Control*, MSc MMK 2010:81 MDA 382 (KTH with Scania) | diva-portal.org/smash/get/diva2:459842/FULLTEXT01.pdf | 22 (26) | "the wastegate opening has a diameter of 20mm"; "The lever is designed so that the force on one side of the lever is the same as the other side." | p. 22 only, not 21 to 22. "1:1" and my quote "so the force is the same on both sides" are **not** its words: corrected to the line above. "Seat" is mine; it says "opening". |
+| Turbosmart, VIWG internal wastegate sheet | content.speedwaymotors.com/DigitalAssets/assets/charts/37506041155_TECH_2023_1.pdf | 1 | "Actuator diameter 57mm 76mm"; "Actuator/Valve ratio Turbo dependant" | "actuator diameter", not "outer diameter". |
+| Turbosmart, IWG75 installation instructions (2015, modified 2020) | images.carid.com/turbosmart/items/pdf/ts-0622-1072-installation-instructions.pdf | 2 | body: "The springs chosen should be rated to the lowest boost level desired."; note 1: "As a rough guide it is possible to double the base pressure when accompanying a Turbosmart IWG75 with a Turbosmart boost controller if the system is adequately sized." | the double is note 1, not note 2; the spring line is in the body |
+
+- **Nothing is struck for not being found.** All the dimensions behind 0.17 are found again, but read by one reader:
+  20 mm (Huvén), 31 to 36 mm ports (EFR), 57 and 76 mm actuators (Turbosmart). The bracket (20/76)² = 0.069 to
+  (36/57)² = 0.40 stands.
+- **The 0.17 is a sourced form (Deere's eqs. 72 to 76) with dimensions read by one hand.** Its 25 mm seat against a
+  60 mm effective diaphragm is judged within that bracket, not read.
+- The modelling's own departures:
+  - the drop is taken against the outside, not the turbine's interstage;
+  - Deere's lever ratio is 1, by Huvén's line;
+  - a first-order lag of 1 / (2π f) standing for a second-order resonance is a modelling choice.
 
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
