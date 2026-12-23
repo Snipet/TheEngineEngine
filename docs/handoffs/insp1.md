@@ -1,9 +1,10 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 18:54 UTC: STEPS 1, 2 AND 3 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
-(`f1c2a2d6`); 2 and its tables' case since 17:25 (`cc28ec4a`, `5fe35cf5`); 3 and its case since 18:54 (`b80c5ae6`, `3840ec75`).
-**Next, each a push of its own on the lead's word:** 4 with `insp1-sections-case`; 5 with `insp1-own-cases` and `insp1-engine-case`. All have VER-E's GO.
-Step 6, the cases that go before it, and step 7 are written; their ASan runs are clean, their whole tiers owed.
+**State, 23 Dec, 19:34 UTC: STEPS 1 TO 5 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+(`f1c2a2d6`); 2 and its case since 17:25 (`cc28ec4a`, `5fe35cf5`); 3 and its case since 18:54 (`b80c5ae6`, `3840ec75`); 4 and its case since 19:26
+(`bddc3f3a`, `73929084`); 5 and its two cases right after it (`785cd4eb`, `07f178f3`, `b3323aa5`). Every page's rows are now built directly; the
+hidden panel and its text are still made, until step 6. That tip is the lead's candidate for `main`: nothing of mine under `ui/` goes above it
+before the lead's word. Step 6, the cases that go before it, and step 7 are written, and their last runs are going.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -22,10 +23,10 @@ code) or JUDGEMENT.
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
 | 3b | `insp1-four-pages-case.patch` | `9ab0fc3bcfcc20c3e6c8b5473ce5280e8389274cc51cfd781d20eeb25e3d6c9e` | 1036 of 1036, 1603 s (with 3) | none | five, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
-| 4b | `insp1-sections-case.patch` | `d70787030c47d8390c92e179ee6d7ff52713fb2c4508b83f4c3e9ce7f95870a4` | running | none | five, below |
+| 4b | `insp1-sections-case.patch` | `d70787030c47d8390c92e179ee6d7ff52713fb2c4508b83f4c3e9ce7f95870a4` | 1036 of 1036, 917 s (with 4) | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
-| 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | to run | none | two, below |
-| 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | running | none | four, below |
+| 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | with 5d | none | two, below |
+| 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | 1036 of 1036, 921 s (with 5 and 5c) | none | four, below |
 
 ### 1, `insp1-page-outline`
 
