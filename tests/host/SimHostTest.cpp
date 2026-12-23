@@ -316,6 +316,35 @@ TEST_CASE("the scope is copied only while asked for, and ctl.scopeOn says so", "
     CHECK(again.block < 200);   // copies stopped about half a second after the last ask
 }
 
+TEST_CASE("each frame of 60 a second finds a new copy of the scope, whatever the audio's block", "[simhost][scope]")
+{
+    for (const int block : { 128, 256, 441, 480, 512, 768 })
+    {
+        CAPTURE(block);
+        SimHost host;
+        std::string errors;
+        REQUIRE(host.attach(standinSim(), offline(), errors));
+        host.setControls(running());
+        Blocks b(block);
+        ScopeFrame s;
+        static_cast<void>(host.scope(s));       // asked: copied from the next block on
+        b.play(host, 20);
+        REQUIRE(host.scope(s));
+        // two seconds of frames, each after the blocks that ended by its time
+        std::uint64_t seen = s.block;
+        int stale = 0, played = 0;
+        for (int frame = 1; frame <= 120; ++frame)
+        {
+            for (; (played + 1) * block <= frame * 800; ++played)       // 48000 / 60
+                b.play(host);
+            REQUIRE(host.scope(s));
+            stale += s.block == seen ? 1 : 0;
+            seen = s.block;
+        }
+        CHECK(stale == 0);
+    }
+}
+
 // [timing]: a wall-clock budget, so it runs alone (tests/host/CMakeLists.txt: host.timing, RUN_SERIAL)
 TEST_CASE("nothing on the audio thread allocates, and the host's own work in a block is small", "[simhost][realtime][timing]")
 {
