@@ -290,7 +290,20 @@ measured tonight.
   the source, and the divided feed makes it weaker still.
 - Its match (the turbines' size against its displacement) is the larger question for this build, beyond the scroll.
 
-**Owed** (the lead's (3)): the hot vee's and the flat-plane's two-state check under (A), from below and from above.
+**The two V8s' two-state check at 2500 rpm** (the held probe, a fresh engine; from below, and from 4500 rpm stepped
+down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boost kPa, torque N m:
+
+| | from below | from above |
+|---|---|---|
+| hot vee, shipped | 109.0, 644.8 | 109.0, 644.3 |
+| hot vee, (A) | 42.5, 487.1 | 48.2, 508.2 |
+| flat-plane, shipped | 72.4, 559.6 | 74.6, 562.7 |
+| flat-plane, (A) | 39.9, 512.1 | 44.8, 531.4 |
+
+- **No second state like the turbo four's,** measured. Under (A) the two approaches settle 5 to 6 kPa apart (4 to
+  5 % of torque), each steady within 0.1 kPa over 10 s.
+- Suspected: that gap is a slow carried heat, not a state; the turbo four's carried level decayed by 300 s. It would
+  be read at 300 s before it is called either.
 
 ## 4. What waits on this
 
