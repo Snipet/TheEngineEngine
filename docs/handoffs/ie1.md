@@ -268,7 +268,9 @@ sha256 `60fc4e9081ca85e9040056f794f4bee8db2abefe9b48ee0a24c29970a43988c3`. The l
 - **The bound as I read it:** 0 values changed by a roll that began BESIDE the values; one that began ON a value may change that value alone, at every notch. So not 0 over all twenty places: some lie on a value.
 - **Cases:** `build.page.stands.roll`, eight notches from twenty places. `inspect.wheel` held the opposite for a notch straight after a trackpad's scroll; changed on IE-2's word. The other cases of `build.page.stands` rest after a scroll now, in steps of a tenth of a second: half their time.
 - **Breaks:** the 25 of all three patches done again on the changed cases, each caught (one only after `.rows` was mended: the first row come back).
-- **Not covered:** the settings' page, whose steppers take the wheel by a rule of the frame's own; other lists.
+- **OPEN, not held by this patch: the wheel on the settings' page** (by reading `AppFrame::wheel` and `Stepper::wheel`, not run). Where that page is taller than its room, a notch over a unit's stepper steps the unit, whatever brought the stepper under the pointer; anywhere else it scrolls the page. So a roll begun as a scroll steps a unit that passes under it, the hand still or not. It changes how figures are shown, never the build. Where the page fits, nothing scrolls. Other lists were not looked at.
+- **The bound is the lead's own meaning** (11:41): beside the values none; on a value, that one alone.
+- **Looked over for the Windows build's find** (a range-for over a member of a temporary): none in these two patches.
 - **Run:** `ui.*` and `docs.*` 478 of 478, lint 0, with `ie1-page-keys` over 07ed2611. The whole tier, the application, window and nightly on the two: running.
 
 ## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E
