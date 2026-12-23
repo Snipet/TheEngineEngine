@@ -1,0 +1,5 @@
+--- a/sim/exhaust/slots.fm	2026-12-23 14:33:00.308039573 +0000
++++ b/sim/exhaust/slots.fm	2026-12-23 14:33:00.308270250 +0000
+@@ -1604 +1604 @@
+-                net.d[i].filtFirst = net.dUse[i] != 0 && passFix != 0 ? filterFirst(&net.d[i]) : 0;
++                net.d[i].filtFirst = net.dUse[i] != 0 && 0 != 0 ? 1 : 0;   // HARNESS: the order held, the reference's throughout

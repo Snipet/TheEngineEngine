@@ -181,7 +181,8 @@ false over bytes already written, and the interface showed them for one frame.
 ## CI, read 23 Dec 13:26 UTC
 
 - **Windows, bea411b9 (all six):** passed, 1015 tests. **macOS, e19e17c3 (the first four):** passed. **Linux, a5f688d9 (holds
-  all six):** build, tests and window tests passed. The recorder's two on macOS: not compiled yet (a5f688d9, waiting).
+  all six):** build, tests and window tests passed. **macOS, 2e729b92 (holds
+  all six; read 14:29):** passed, 1024 tests.
 - **The recorder's first page from Windows** (Direct3D 11 on a virtual machine: it proves the recorder runs there, and nothing
   of smoothness): the display read as 64.00 Hz, bgfx's stamps found, SDL's timer hint not set, so 1 ms.
 - **It showed a fault of mine:** "3 frames have no split", laid to the clock. The rows say why: each drawn frame followed by
@@ -192,6 +193,22 @@ false over bytes already written, and the interface showed them for one frame.
 - VER-G (13:38): GO for `fp-frame-lookback`. Its LOW, mended in `fp-frame-last.patch` 630bea5044bca47d978527a65e7f6babebdcbb6188e6170ba24af45ebbe1eac0, over
   it, to land with it: the last drawn frame of a recording that ends on frames that drew nothing was counted as having lost its
   split. Cases for how far back stamps are looked for too. Run: the recorder's 12 cases, `tee-shell-tests`, window gpu, lint.
+
+## The loop's wait can run late: a caution for the 60 Hz test
+
+From the rows of CI's two pages (both VIRTUAL machines, dummy or virtual audio; one run each). For each full-rate frame that
+had to wait, how long after FunkGui's 12.8 ms it began:
+
+| | frames | median | 95 % under | late by over 3.87 ms |
+|---|---|---|---|---|
+| macOS (Metal, 60 Hz) | 532 | 5.42 ms | 10.56 ms | 62 % |
+| Windows (Direct3D 11, 64 Hz) | 418 | 0.00 ms | 0.33 ms | 3 % |
+
+MEASURED there; what it means for a real Mac is not known. At 60 Hz the pace is even only if frames are ready before 16.67 ms,
+so a wait that ends 3.87 ms late misses the refresh and the queue never fills. On that macOS machine the present took 0.03 ms (nothing held
+back) and the page said PACE, 15 % uneven, AT 60 HZ. The wait is SDL's: on macOS it is
+`nextEventMatchingMask:untilDate:` (`SDL_cocoaevents.m`, READ). **So on a Mac, a stutter that stays at 60 Hz does not clear the
+loop's clock.** The page tells the two apart: "waiting, events" well over 12.8 ms less the work, a present near 0, and PACE.
 
 ## Owed, all LOW: a line in a case for each
 
@@ -209,6 +226,8 @@ false over bytes already written, and the interface showed them for one frame.
 3. **Run:** the app with `--frame-times`, a minute of what stutters, close the window, send `frame-times.txt`. Once at the
    usual rate and once at 60 Hz, on each machine.
 4. **What the answers would mean:**
+   - Still there at 60 Hz on a Mac, and the page says PACE with a present near 0: the loop's wait runs late (above). It is
+     D-11's clock all the same, by another road.
    - Gone at 60 Hz, and the page says PACE at the higher rate: the 60 Hz theory holds. D-11 goes to FunkGui's owner with the
      two pages under it.
    - Hitches at any rate, and LATE FRAMES for the interface's tick or draw, or the app's work: something in this repository.
