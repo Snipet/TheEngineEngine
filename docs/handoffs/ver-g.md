@@ -29,7 +29,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
 | `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
-| `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
+| `g-wall-switch.patch` `e8a9d9a4` (`41fe1bba` was not yet the whole cure) | **GO**, on `n1-pipes-smooth-v2`, its 2 s and `g-solve-open` (section 22) |
 | `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
 | `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
@@ -540,6 +540,14 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 **A fainter one stays: the filter going OFF, when the bore is made wider.** Up to 0.46, some forty times the engine's own tick once N1's ramp has quieted the rest. With the filter kept from going off again the same drags fall from 0.352 to 0.055 and from 0.266 to 0.038. IE-X finds the same, 0.40 against 0.03. It wants the short fade G had written. (I first called it the glide's: wrong.)
 
 **Five breaks over its 73 cases:** the pipe's own seed out, and the shelves emptied, fail its case. Three pass: the lanes never seeded, the backward wave not seeded, seeded at every step. A bound of 0.2 for the tick, where it is 1.0, would see more (JUDGEMENT).
+
+**`g-wall-switch` `e8a9d9a4`, refiled with a fade of 2 ms at going off: GO.** MEASURED on G's stack (`bb196ea1`, N1's two, `g-solve-open` `1fd397ae`; sim `9f3b4980` here, G's `3f594a4d` was with the `g-solve-open` before it):
+
+- The three-cylinder, bore +12 %, the three drives at 75 starts of a whole cycle and two warmths, 450 in all: the tick at most 0.014 of the idle's loudest, 1.3 times the idle's own; the loudest sample 1.13 times. With no fade, ten starts: up to 0.31.
+- `first`, the roadster and the hot-vee, 12 % either way, and the three-cylinder at -12, -5, 3 and 6 %, 136 starts: at most 1.8 times the idle's own tick.
+- ENGINE's and VALVES' listening cases on the branch's tip with the same stack, 15 moments of a cycle, room 0.9: green, the nearest 0.77 and 0.81.
+- Ten breaks over its two default cases. Four fail: the shelves emptied, no seed, seeded at every sizing, the fade the wrong way round. Six pass: the backward wave not seeded, or not faded; a fade of 0.1 ms; the shelves standing still in the fade; seeded again inside the fade; the fade not ended by a wall coming on. The first four read 0.011 to 0.035 against a bound of 0.2: a bound of 0.05 is still three times what the mend reads (JUDGEMENT). LOW.
+- **LOW, a hole no case meets:** a wall that comes on again INSIDE the 2 ms goes from the half-faded wave to its shelves whole in one sample. Made to happen on purpose it is a click of 0.23. By itself it did not happen once: 94 bore drives of 47 builds, 8 % either way, two starts each, and ten starts of the three-cylinder's drag, with a shout put on that line. The mend, if wanted: slide back up from where the fade stood.
 
 ## 23. The frame stutter: FP's five
 
