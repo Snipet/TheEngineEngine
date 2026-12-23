@@ -1,0 +1,78 @@
+From d8bc8b68756bc0a7fc266705f81f69812dba4265 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:28:16 +0000
+Subject: [PATCH] app: the frame recorder finds a drawn frame's stamps past any
+ number that drew nothing
+
+It looked back four rows, and the stamps come with the next drawn frame: with four or more frames ticked and not drawn
+between them the first lost its split, and the page laid that to the system's clock (CI's Windows page: 3 of 155).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/FrameTimes.cpp             |  4 +++-
+ tests/shell/FrameTimesTest.cpp | 31 +++++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+
+diff --git a/app/FrameTimes.cpp b/app/FrameTimes.cpp
+index 9948d97..348ab3b 100644
+--- a/app/FrameTimes.cpp
++++ b/app/FrameTimes.cpp
+@@ -115,9 +115,11 @@ namespace tee::app
+         constexpr std::int64_t kPlay = 5000;
+         if (end < begin)
+             return;
+-        for (std::size_t back = 1; back <= 4 && back <= count_; ++back)
++        // (the last four given to the GPU, however many frames were ticked and drew nothing between them)
++        for (std::size_t back = 1, given = 0; given < 4 && back <= count_; ++back)
+         {
+             Row& r = rows_[(head_ + rows_.size() - back) % rows_.size()];
++            given += r.submitted ? 1 : 0;
+             if (r.drawn != 0 && begin >= r.drawn - kPlay && end <= r.end + kPlay)
+             {
+                 r.render = std::clamp(begin, r.drawn, r.end);
+diff --git a/tests/shell/FrameTimesTest.cpp b/tests/shell/FrameTimesTest.cpp
+index 179ac09..f1fe076 100644
+--- a/tests/shell/FrameTimesTest.cpp
++++ b/tests/shell/FrameTimesTest.cpp
+@@ -221,6 +221,37 @@ TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they
+     CHECK(t.row(1).render == 0);
+ }
+ 
++// CI's Windows page, 23 Dec: "3 frames have no split", each with four or more frames ticked and not drawn before the next one
++TEST_CASE("frame times: a drawn frame's stamps find it past any number that drew nothing", "[shell][frametimes]")
++{
++    FrameTimes t(1024);
++    std::int64_t now = 1'000'000;
++    const auto turn = [&](bool draws) {
++        t.turnBegins(now);
++        t.frameBegins(now + 10'000);
++        t.tickBegins(now + 20'000, 0.016f);
++        t.workEnds(now + 30'000);
++        t.tickEnds(now + 40'000);
++        if (draws)
++        {
++            t.drawBegins(now + 50'000);
++            t.drawEnds(now + 60'000);
++        }
++        t.askedFullRate(true);
++        t.turnEnds(now + 100'000, draws, 0, 0);
++        now += 1'000'000;
++    };
++    turn(true);
++    const std::int64_t first = now - 1'000'000;
++    for (int i = 0; i < 390; ++i)
++        turn(false);
++    turn(true);
++    t.rendered(first + 70'000, first + 80'000);
++    CHECK(t.row(0).render == first + 70'000);
++    CHECK(t.row(0).rendered == first + 80'000);
++    CHECK(t.row(391).render == 0);
++}
++
+ // bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
+ // they came, a clock set forward made present negative and late frames its fault)
+ TEST_CASE("frame times: a renderer's clock that was set splits no frame, and the page says how many", "[shell][frametimes]")
+-- 
+2.43.0
+

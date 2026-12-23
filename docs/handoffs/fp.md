@@ -178,6 +178,23 @@ false over bytes already written, and the interface showed them for one frame.
 - **Run (Linux):** `tee-host-tests` less `[sim]`, `[timing]`, nightly; 27 entries of host, shell, window and `ui.build`; under
   ThreadSanitizer both cases, and `[simhost]` as first filed, no report; lint. Not macOS, not Windows, not the whole tier.
 
+## CI, read 23 Dec 13:26 UTC
+
+- **Windows, bea411b9 (all six):** passed, 1015 tests. **macOS, e19e17c3 (the first four):** passed. **Linux, a5f688d9 (holds
+  all six):** build, tests and window tests passed. The recorder's two on macOS: not compiled yet (a5f688d9, waiting).
+- **The recorder's first page from Windows** (Direct3D 11 on a virtual machine: it proves the recorder runs there, and nothing
+  of smoothness): the display read as 64.00 Hz, bgfx's stamps found, SDL's timer hint not set, so 1 ms.
+- **It showed a fault of mine:** "3 frames have no split", laid to the clock. The rows say why: each drawn frame followed by
+  four or more that drew nothing lost its split, 4 of 4, and none of the 155 others. Mend: `fp-frame-lookback.patch`
+  6531265f2cb2282e7cb27d32f6f99283844d32b31a2286217c3dd8d54f571b25, for the next application batch, with a case that fails without it. Until then that
+  line of a page may mean only this.
+
+## Owed, all LOW: a line in a case for each
+
+- `fp-telemetry-whole-v2` (C: GO; VER-G: GO): `SimAdapter::refresh` keeping `have_` after a failed read (an adapter whose read
+  fails after a good one, its `value()` the same); one spare shared by all readers.
+- `fp-garage-looks`: the size, the program's fields, the document's notes. `fp-scope-pace`: three breaks of its pace that pass.
+
 ## How to take this up again
 
 1. **First, whether the application batch has landed.** The owner's build must hold the first three patches, or the test
