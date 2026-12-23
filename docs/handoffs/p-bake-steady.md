@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 18:04 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 18:36 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -320,6 +320,45 @@ engine's side.
   cells: K2's coin. K4 shows it more because the retard there now reads 0.3 to 0.4 deg, on K1's ramp, instead of a clean
   0. The load-held steps cure that kind (§3c: the rotary's 3871 and 4829 rpm went to 0 cells).
 - The proof is still red with it alone (3.19 deg, 10 deg, 2.59 N·m against 1, 5 and 1.92), and its head says so.
+
+### 3e. C1's second form, and which pedal a held step stands at (the lead's 17:43 (b) and (c); measured 18:07 to 18:36)
+
+**C1's second form.** Where a speed's cells within 1 % of its best span 20 deg or more, there is no preference beyond
+the noise: the bake takes the formula's own phase (the auto schedule's, read at the bake's end) instead of the
+search's choice. Scratch only. The band is 1 % because the running engine differs from the bake's lone cell by about
+that at 2772 rpm (§3b). Through the chain, with K1 + K3 + K4, seven copies; cells more than 1 deg apart, the widest:
+
+| build, cam | K1 + K3 + K4 | + C1 (tie to the formula, 0.5 %) | + C1's second form |
+|---|---|---|---|
+| turbo four | 8, 14 deg | 6, 10 | 6, 12.5 |
+| three-cylinder | 10, 10 | 10, 10 | 10, 10 |
+
+- **Where the top is wide it holds.** The turbo four at 2772 rpm takes the formula's 37.5 to 38.1 deg on 6 of 7 copies.
+  The seventh's band fell just short of 20 deg, so it searched and chose 50.
+- **Where the top is 10 to 15 deg wide it does not apply,** and the search still hops between neighbouring grid
+  steps: the turbo four at 2571 rpm (55 or 60), the three-cylinder at 2486 to 4714 rpm (30 to 50).
+- The offline test (§3, C1) found the band's torque-weighted centre steady on the three-cylinder's rows (1.3 deg).
+  So the next form is both: the centre where the band is narrow, the formula where it is wide. Not built.
+- The span test is itself a threshold: the seventh copy at 2772 rpm is on it.
+- **The listening figure, again, at 2772 rpm.** The formula's 37.7 deg (copy 0) against a copy that kept the search's
+  49.4: 0.50 dB of band rms, against a floor (the air nudged 0.01 K) of 0.57. That is under the floor: small, and not
+  to be told from the noise. In the running engine the formula's phase makes 350.8 N·m against 344.8, and against
+  today's shipped 344.0 (49.5 deg). Here the reference is also the better phase.
+
+**Which pedal a held step stands at, where several pedals give one load (the lead's (b)).**
+- The turbo four at 1000 rpm reads 1.00 to 1.03 atm from pedal 0.25 to 1. Its retard there is about 1 deg at full
+  pedal and 12 at pedal 0.15 (0.98 atm), so its cells would be about 3 and 14 deg.
+- The table is read by speed and load alone, so one cell serves both. My scratch stood at the largest pedal (the
+  full-pedal side, 3.1 deg).
+- **The cost of standing at the worst instead (measured):** first.json's 1000 rpm column from 0.77 atm up set to 14 deg
+  against 3.1. At 1000 rpm full pedal, the median of five air nudges reads 162.3 N·m against 166.5: 2.5 % of torque.
+  In return, a low pedal at that load gets from the table the retard it needs, not from knock control's single knocks.
+- **Proposed: the worst of them,** as the lead says (the table must be right for every pedal it serves), at 2.5 % at
+  the turbo four's 1000 rpm full load.
+  - The held step servoes twice at each load: down from full pedal (the largest setting) and up from closed (the
+    smallest). Where the two differ by more than the tolerance, it measures both and the cell takes the larger.
+  - That is about 2 points a load where the column is many-valued, 1 elsewhere.
+  - N2 to pass it as the engine's side. C builds it.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
