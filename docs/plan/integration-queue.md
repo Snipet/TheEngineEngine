@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 18:43 UTC (the lead, by `date -u`). `main` MOVED: 2e729b92 TO 028a81d9, A FAST-FORWARD, AT 18:42:34.**
+
+- **ON WHAT (each read by the lead from GitHub and the repository before the push).** T = 028a81d9's run
+  51379723143: Linux success 17:23:26 (1034 of 1034), Windows 17:22:48 (1024 of 1024), ASan 16:23:51 (482 of 482),
+  macOS 17:57:53 on attempt 2 (1033 of 1033; the one restart of 17:24:25, the job having been cancelled unacquired
+  with no step run; the other three carried over, none run again). L = f9bf13ad's long run 51369579179: success,
+  15:31:10 to 18:33:11 (a slow class). The eight counted trees of L and T equal by `rev-parse`; between them one
+  file under `.github`, `CMakePresets.json`, four under `tests/`, two under `ui/`, documents. The 26
+  nightly-labelled `ui.` entries on T itself: 26 of 26 (the lead, 16:48). T under the `asan` preset in the lead's
+  own tree: 482 of 482, no report.
+- **WHAT `main` 18:43 HOLDS OVER 2e729b92.** FP's three (`fp-telemetry-whole-v2`: a failed read of the telemetry or
+  the scope leaves the caller's frame as it was; `fp-frame-lookback`; `fp-frame-last`); INSP-1's step 1
+  (`insp1-page-outline`); K's `linux-x64-asan` job and the schedule that yields; IE-1's settings pair, its cases
+  and its mend to a test; IE-C's `iec-listen-filed`.
+- **ABOVE `main` ON THE BRANCH:** INSP-1's step 2 with its tables' case (cc28ec4a, 5fe35cf5: Linux 1035 of 1035,
+  ASan 483 of 483). Its counted trees are L's, so the tip that holds it goes to `main` on its own four jobs and
+  the lead's 26, with no long run.
+- **WORDS GIVEN SINCE:** IE-X: `iex-listen-moved` fee4233f (VER-F: GO; the lead: `ui.build.exhaustnightly`
+  passes, 483 of 483 under the sanitizer; the lead's own break did not bite and VER-F's six stand).
+- **WAITING FOR THE LEAD'S BUILD, each a push with its case:** INSP-1's step 3 with `insp1-four-pages-case`
+  9ab0fc3b; step 4 with `insp1-sections-case` d7078703; step 5 with `insp1-own-cases` b9e2b120 and
+  `insp1-engine-case` 2795c853 (VER-E: GO on all seven, ASan no report; the lead's build of the three steps: 511
+  of 511, 484 of 484 under the sanitizer; the break of step 4 that failed nothing is what `insp1-sections-case`
+  now holds).
+- **A FAULT OF THE LEAD'S OWN MAKING THAT SHOWED A REAL ONE:** with `out/ui` deleted, `ui.build.reverse` is red at
+  `ValvesStagesTests.cpp:139` (pictures written into a folder nothing makes); with the folder, green. M3 has it.
+
 **23 Dec, 17:25 UTC (the lead, by `date -u`). T = 028a81d9 HAS THREE OF ITS FOUR JOBS GREEN, AND ITS macOS JOB
 WAS STARTED AGAIN ONCE BY THE STANDING EXCEPTION, RECORDED HERE.**
 

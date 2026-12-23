@@ -58,6 +58,21 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**23 Dec 18:43 UTC: `main` HAS THE GAUGES' WHOLE READS, THE SETTINGS PAGE'S WHEEL AND THE MEMORY CHECK** (028a81d9,
+fast-forwarded from 2e729b92 at 18:42; its own four jobs green, the ASan job among them, and a long run of the batch
+green on f9bf13ad under it with the same eight trees). Over 2e729b92 it holds: a failed read of the telemetry or the
+scope no longer shows a frame of wrong gauges (about one a minute or two before); the frame recorder's two mends;
+the settings page closes on the page it opened from and its wheel keeps the list's rule; the first step of the
+parameter page built directly; the listening cases' filed rows; on every push a Linux job under AddressSanitizer
+(about 5 minutes warm, 17 cold), which found a use-after-free in a test within its first hour. K18:43N ON `main` AND
+NOT YET MENDED: the exhaust's clicks (the tail's bore, the wall switch: in the fourth simulator window; the filters'
+order behind it); the wastegate that exhaust pressure cannot push open (`kFace` 0.03: the click at an overrun cut on
+an undersized turbo) and the boost's hunt at held points (the feed-forward: N2's `n2-gate-b`, filed); two shipped
+points in compressor surge (the straight-six twin turbo at 2140 rpm, the flat-plane at 2787); the three VGT diesels'
+idles 7 to 18 dB under the reference boost in the mix (the vanes' floor too small an area: a judgement on one class
+sourced); a remake's loud first firing and lost block; the baked tables one draw of several; the ENGINE page lacks
+five rows on the two-strokes.
+
 **23 Dec 15:29 UTC: `main` HAS THE THIRD SIMULATOR UPDATE, THE PARAMETER PAGE'S FIXES AND THE STUTTER'S THREE MENDS**
 (2e729b92, fast-forwarded from 56280731 at 15:27; its own three platforms green, a Windows job having built it, and
 a long run of 249 of 249 on a5f688d9 under it with the same eight trees). Over 56280731 it holds: the third
