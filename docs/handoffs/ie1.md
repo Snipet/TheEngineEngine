@@ -271,7 +271,18 @@ REFILED 11:59 UTC: sha256 `dd4404e1643b4f0fdc1f71d2f5d703084f2975d3f3d87974e0603
 - **OPEN, not held by this patch: the wheel on the settings' page** (by reading `AppFrame::wheel` and `Stepper::wheel`, not run). Where that page is taller than its room, a notch over a unit's stepper steps the unit, whatever brought the stepper under the pointer; anywhere else it scrolls the page. So a roll begun as a scroll steps a unit that passes under it, the hand still or not. It changes how figures are shown, never the build. Where the page fits, nothing scrolls. Other lists were not looked at.
 - **The bound is the lead's own meaning** (11:41): beside the values none; on a value, that one alone.
 - **Looked over for the Windows build's find** (a range-for over a member of a temporary): none in these two patches.
-- **Run:** `ui.*` and `docs.*` 478 of 478, lint 0, with `ie1-page-keys` over 07ed2611. The whole tier, the application, window and nightly on the two: running.
+- **Run:** `ui.*` and `docs.*` 478 of 478, lint 0, with `ie1-page-keys` over 07ed2611. The two together over 07ed2611, Linux, ended 23 Dec by 12:25 UTC: the whole tier 1006 of 1006; the application's tree, no warning; window 17 of 17; nightly 16 of 16.
+
+## The held page's drag on the one listener: `ie1-held-listen.patch`, filed 23 Dec, 12:32 UTC, for VER-E, after the two above
+
+sha256 `9b54bf6ab01e0a2aaa10b6df08e0cf5d6d5d615a63e740ba34da62ceeed81ae3`. Tests alone (`PageHeldTests.cpp`): `build.listen.held` plays on IE-C's `Listen.h`.
+
+- **Moments:** 0, 3920, 5200 samples later. Of 75 over a cycle, on the simulator of 23 Dec: tick 1.26 to 2.68 (at 3920; bound 3, so 0.89 of it), thump 1.08 at the most (1.7), the first write 0.01 and 0.00 in 10 ms (0.3, 0.1), 0.51 and 0.66 in 50 ms (1.0, 1.25), heard after 199 samples at the soonest (96). So "the case plays the worst, 2.50", above, was of twelve moments and is put right.
+- **By day** (the lead, 12:10): the nightly entries run in a long run alone, which a change under `ui/` never starts. 16 s of play, some 9 more than before; `ui.build.listen` 44 s here beside the others, for a limit of 900 (K).
+- **The long drags**, by hand: tick 4.53, 11.3, 15.2 at 10, 25, 45 px, thump 2.12 at 45: red until `n1-pipes-smooth`.
+- **Breaks, each caught:** the page not held; the drag shorter; the last write not sent; one sample of 0.01 in one ear at a write.
+- **Run:** `ui.*` 477 of 477 over the two, lint 0. Nothing but this one test file moves.
+
 
 ## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E
 
