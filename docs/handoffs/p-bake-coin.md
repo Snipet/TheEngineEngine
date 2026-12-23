@@ -35,18 +35,25 @@ again where a phaser is fitted. None kept the formula. Every table gave seven di
 
 Cells, in copy order 0, +1e-6, −1e-6, +3e-6, −3e-6, +1e-5, −1e-5 (copy 0 is the shipped table):
 
+A correction, 15:45: the first version of this list named the cells as (load, speed) by mistake. The tables are
+stored as `z[speed][load]`. The counts and spreads are unchanged; the positions below are corrected.
+
 - **turbo four, knock limit:**
-  - (load 0.2, 269 rad/s): 12.36, 2.16, 2.24, 2.56, 2.45, 5.27, 2.49. The shipped value stands alone.
-  - load 0.49, the top three speeds: 2.61 on the shipped copy, 0.00 on all six others.
-- **turbo four, intake cam:**
-  - (load 0.75, 328 to 352 rad/s): 50, 60, 45, 60, 60, 50, 55.
-  - The −1e-6 copy alone moves whole rows: load 3 at 15 instead of 6; load 0.95 at 40 instead of 29.7.
-- **three-cylinder, knock limit:** row 0.709 is 0 or about 2.7, by copy (0, 2.70, 0, 2.67, 0, 0, 0 in its low speeds).
-- **three-cylinder, intake cam:** (load 0.75, 572 to 649 rad/s): 40, 45, 50, 50, 45, 50, 40.
+  - (1000 rpm, load 0.78): 12.36, 2.16, 2.24, 2.56, 2.45, 5.27, 2.49. The shipped value stands alone.
+  - 1786 rpm, loads 1.65, 1.94 and 2.23: 2.61 on the shipped copy, 0.00 on all six others. These are the cells the
+    1796 rpm held step runs on (section 3).
+- **turbo four, intake cam** (the same in both loads 0.95 and 3.00):
+  - 2772 rpm: 50, 60, 45, 60, 60, 50, 55.
+  - The −1e-6 copy alone moves the high speeds: 4929 rpm at 20 instead of about 8.4; 5714 and 6500 rpm at 15
+    instead of 6; 3357 rpm at 40 instead of about 29.7.
+- **three-cylinder, knock limit:** 2486 rpm, every load, is 0 or about 2.7 by copy: 0, 2.70, 0, 2.67, 0, 0, 0 at the
+  low loads.
+- **three-cylinder, intake cam:** 3229 rpm: 40, 45, 50, 50, 45, 50, 40.
 - **rotary, knock limit:**
-  - row 1.08 low speeds: 4.61, 3.22, then 0 on the five others;
-  - row 1.08 top speeds: 0, 0, then 4.72, 5.22, 4.54, 5.46, 7.14;
-  - (0.419, 706 to 806 rad/s): 9.08, 13.18, 9.20, 9.32, 11.14, 9.15, 13.09.
+  - 4829 rpm, loads 0.2 to 1.30: 4.61, 3.22, then 0 on the five others;
+  - 4829 rpm, loads 1.51 and 1.73: 0, 0, then 4.72, 5.22, 4.54, 5.46, 7.14;
+  - 1957 rpm, loads 1.51 and 1.73: 9.08, 13.18, 9.20, 9.32, 11.14, 9.15, 13.09;
+  - 3871 rpm, every load to 1.51: 2.99 on the shipped copy, 0 on the six others.
 
 ## 3. The pinned holds on each copy's tables
 
@@ -75,7 +82,7 @@ of five air nudges (0, ±0.01, ±0.03 K), as check five reads it.
    a hair's difference. The 0 and about 2.6 cells above are exactly that.
 2. **The pedal steps prune on the same cliff** (Bake.cpp:1142-1143). Only the speeds still knocking (retard ≥ 0.5)
    are measured at the next step down. One flip changes which lower cells are measured at all, so a whole row comes
-   or goes: the rotary's row 1.08, the turbo four's load 0.49.
+   or goes: the rotary's 3871 and 4829 rpm, the three-cylinder's 2486 rpm.
 3. **The load axis is the most load measured** (Bake.cpp:1149-1156): `most` is the maximum over every valid cell.
    Every sample's last digit moves the top of the axis, and with it every row's load. So vk.py's "values moved" is
    true on every re-bake: its "inf" is the axis.
