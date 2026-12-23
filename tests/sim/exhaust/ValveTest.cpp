@@ -363,6 +363,7 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
     std::vector<std::string> warnings;
     REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "flat-plane-v8-45.json",
                            BuildPart::Whole, warnings, error));
+    REQUIRE(build.set("spec.exhaust.valveSolve", 1.0));   // (the converged solve stated: the default is the passes, 23 Dec)
     PredictOptions options;
     options.points = options.coarse = 2;
     options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut", "exhaust.valveHeld",
@@ -404,6 +405,7 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at 
 {
     EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
     EngineBuild b = tee::test::engineBuild(*p, "archetypes/rotary-twin-13");
+    b.values["exhaust.valveSolve"] = {1.0};   // (the converged solve stated: the default is the passes, 23 Dec)
     p->reset();
     applyBuild(*p, b);
     p->reset(48000.0, true);
