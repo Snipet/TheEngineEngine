@@ -764,6 +764,19 @@ with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tes
   - the shape's own 80 ms glide (a page first: what a 0.2, 0.5 and 1 s ramp does to the step, and to the delay a
     person hears between the hand and the engine).
 
+## (15) `pgLast` named (`n1-landing-pglast`, pushed as 4875bcd7, tests only)
+
+- **The red:** CI's long run on ba279ff6 (an AMD EPYC 7763) failed the nightly masses landing on
+  `exh.b.net.d[55].pgLast`, a last digit apart (0.990068 both to six). This machine and the lead's read it equal.
+- **Why it is named, by the code:** `XBuild::filterFirst` (`slots.fm`) makes `pgLast = passGain(p)` in the same step
+  as `pgIn[k] = in[k]`, and keeps both while every input stays within 1e-4 of `pgIn`. It is a cache of the same kind
+  as `pgIn`, already named, and it is apart wherever `pgIn` is. It is not a state the landing carries.
+- **Why only that machine: a READING, not tested.** This machine is an Intel Xeon with AVX-512 and FMA; the EPYC has
+  AVX2 and FMA but not AVX-512. The JIT compiles for its host, so `passGain`'s sums may vectorize at another width and
+  round in another order.
+- **What is not yet known:** the nightly geometry cases have only ever run on CI's kind of runner in a long run, so the
+  next long run tells whether any other field of the whole-instance diff splits there.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
