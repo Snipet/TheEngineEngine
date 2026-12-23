@@ -1,4 +1,4 @@
-From c327921681ef1239fc36f6fcf8b070c95ddf360b Mon Sep 17 00:00:00 2001
+From eca78aea73171ec2d66d833474167a4283c0c729 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 00:56:44 +0000
 Subject: [PATCH] tests/ui/build: VALVES' listening case hears one bump at the
@@ -8,11 +8,14 @@ One bump of 2 ms at a single write hid under the idle's own beat: 0.006 at the
 first write failed none of the twelve drags (IE-X's find on EXHAUST's case,
 IE-3's on ENGINE's; tried here). What the first write sets going is now held
 by itself, less the same engine's left alone, as IE-3 does it, over two times:
-- 20 ms: the write itself. Nothing of a valve is in the sound yet, for a
-  cylinder takes its new table when its valves are shut, so the bound is
-  tight: one bump of 0.001 fails all twelve;
+- 10 ms: the write itself. Nothing of a valve is in the sound yet, so the bound
+  is tight: one bump of 0.001 fails all twelve;
 - 50 ms: the first cylinders to have the new table sound in it. One bump of
-  0.006 there fails all twelve, one of 0.003 eleven.
+  0.01 a thirtieth of a second on fails all twelve.
+
+The bounds hold wherever in the engine's cycle the hand goes down, which the
+reviewer asked and the first ones did not: measured at 57 moments over a cycle
+and a half, the whole case green at 17 of them, the bumps at four.
 
 Later the two engines have parted: one bump of 0.006 a third of a second on
 still passes, one of 0.02 fails all twelve.
@@ -22,11 +25,11 @@ And the hand must be heard in both ears: one was asked before.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/build/ValvesListenTests.cpp | 40 +++++++++++++++++++++++++---
- 1 file changed, 37 insertions(+), 3 deletions(-)
+ tests/ui/build/ValvesListenTests.cpp | 41 ++++++++++++++++++++++++++--
+ 1 file changed, 38 insertions(+), 3 deletions(-)
 
 diff --git a/tests/ui/build/ValvesListenTests.cpp b/tests/ui/build/ValvesListenTests.cpp
-index 5524ab7..fbce85d 100644
+index 5524ab7..5012799 100644
 --- a/tests/ui/build/ValvesListenTests.cpp
 +++ b/tests/ui/build/ValvesListenTests.cpp
 @@ -44,6 +44,8 @@ namespace
@@ -74,7 +77,7 @@ index 5524ab7..fbce85d 100644
      // Fails under: a hand the engine does not hear; the sound's stores emptied when a valve's size changes; a bump of 2 ms or a
 -    // single sample added at each write; a bore written beside the drag before the pipes' glide (N1's n1-pipes-glide). Not under
 -    // a cylinder taking a valve's new table while the valve is open: at idle, some 1000 rpm, that makes no tick.
-+    // single sample added at each write; one bump of 2 ms, 0.001 at the first write or 0.006 where the first new table sounds; a
++    // single sample added at each write; one bump of 2 ms, 0.001 at the first write or 0.01 where the first new table sounds; a
 +    // bore written beside the drag before the pipes' glide (N1's n1-pipes-glide). Not under one bump of 0.006 a third of a second
 +    // on, where the two engines have parted (one of 0.02 fails), nor a cylinder taking a valve's new table while the valve is
 +    // open: at idle, some 1000 rpm, that makes no tick.
@@ -90,15 +93,16 @@ index 5524ab7..fbce85d 100644
                  const double peak = h.peak(), idle = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
                  const auto [tick, tickAt] = h.corner(1);
                  const auto [thump, thumpAt] = h.corner(48);
-@@ -188,6 +208,20 @@ namespace
+@@ -188,6 +208,21 @@ namespace
                  // is barely heard, if at all). A thump: 1.7 times the idle's own, over a millisecond (a bump 2 ms long of a third of its loudest reads 1.9).
                  CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
                  CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
 +                if (hand.handle >= 0)
 +                {
-+                    // The write itself: nothing of a valve is in the sound for 20 ms (a cylinder takes its new table when its valves
-+                    // are shut). By 50 ms the first of them have it, and it reads 0.72 and 0.34 of the idle's own at the most.
-+                    const struct { std::size_t ms; double tick, thump; } windows[] = { { 20, 0.3, 0.1 }, { 50, 1.0, 0.4 } };
++                    // The write itself: nothing of a valve is in the sound for 10 ms, wherever in the engine's cycle the hand goes down.
++                    // By 50 ms the first cylinders have its new table (each takes it when its valves are shut), and the drags read up to
++                    // 1.11 and 0.77 of the idle's own, by where in the cycle: measured at 57 moments over a cycle and a half.
++                    const struct { std::size_t ms; double tick, thump; } windows[] = { { 10, 0.3, 0.1 }, { 50, 1.5, 1.0 } };
 +                    for (const auto& w : windows)
 +                    {
 +                        const Heard begun = h.begun(alone, w.ms);
