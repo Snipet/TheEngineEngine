@@ -417,6 +417,7 @@ namespace tee::player
             have_ = false;
             return;
         }
+        // (a read that fails leaves the frame as it was: the last whole block's values are shown a frame longer)
         have_ = host_->telemetry(*frame_) || have_;
     }
 
