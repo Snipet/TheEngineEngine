@@ -261,7 +261,7 @@ sha256 `e9d0215700081d0500b41619d6fb9ed18bde6f86299b81c2896cf431e2975b5e`, over 
 
 ## A roll that began as a scroll goes on scrolling: `ie1-wheel-rest.patch`, filed 23 Dec, 11:41 UTC, for VER-E and IE-2, after `ie1-page-keys`
 
-sha256 `60fc4e9081ca85e9040056f794f4bee8db2abefe9b48ee0a24c29970a43988c3`. The lead's ruling of 11:01, on IE-2's measure: a notched wheel rolled down the values, the hand trembling by a pixel, changed 35 values from 20 places.
+REFILED 11:59 UTC: sha256 `dd4404e1643b4f0fdc1f71d2f5d703084f2975d3f3d87974e060306f4d0b7bf9` (before it 60fc4e90, not to be used: IE-2 found that a list all in sight, the part's card for one, went dead under it: each ignored notch began the half second again. Such a list does not scroll, so there a notch over a value writes at once; held in `inspect.wheel`). The lead's ruling of 11:01, on IE-2's measure: a notched wheel rolled down the values, the hand trembling by a pixel, changed 35 values from 20 places.
 
 - **What it does:** a wheel's notches keep the rule a trackpad's swipe had: what began by scrolling the list goes on scrolling it until it has rested half a second.
 - **What it costs, meant and no fault:** one who scrolls to a value and wants to wheel it waits half a second first. `docs/manual/controls.md` says so (outside my paths, on the lead's word for "the manual's line").
