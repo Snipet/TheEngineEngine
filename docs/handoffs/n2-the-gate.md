@@ -129,6 +129,69 @@ turbine inlet pressures prior to when it is commanded".
   | 2.0 CR, 3940 rpm (10.6; VGT, another loop) | unchanged | unchanged |
   | the mild six's tour cut (X's meter; 2.66 to 3.48 as shipped, 1.50 to 1.71 at kFace 0.2) | 1.4 to 2.0 | 1.4 to 2.0 |
 
+- **The first run, measured** (16:5x UTC; C's held meter, 20 to 26 s; kFace 0.17 in each row; the copies differ by
+  dT 0 and ±0.04 K and agree within 1.5 kPa).
+
+  **The predictions failed for the integral: it is not the cause.**
+
+  | point | as at 0.17 | (i) no integral | (ii) continuous window |
+  |---|---|---|---|
+  | turbo four 6700 | 37.4 | **57.7** (mean 111 kPa) | 37.8 (mean 80) |
+  | rotary 4127 | 21.9 | 18.5 | 21.7 |
+  | flat-plane 2787 | 20.8 | 20.7 | 20.8 |
+  | 2.0 CR 3940 | 10.6 | 10.7 | 10.7 |
+
+  **The plant, by a held duty step.** The duty was held at U0 and stepped by 0.05 (the loop out; turbo four 6700,
+  rotary 4127):
+  - At a held duty the plant is quiet: swings 3.8 to 5.9 kPa (turbo four) and 2.7 to 4.8 (rotary).
+  - Its gain is 52 to 90 kPa per unit duty (turbo four; U0 0.1 to 0.4) and 36 to 75 (rotary).
+  - It settles in some 0.15 s, with no dead time a 10 ms row resolves.
+  - So the loop's own gain at the target, 0.15 / tg x 70 kPa, is about 0.13. That cannot ring a first-order plant.
+
+  **The cause, measured: the feed-forward's push term.** `ff = 1 - (gateSpring - push0) / tg` reads the housing's
+  pressure at every control step. With the gate on its stops, that is a second, fast loop: housing pressure → push0 →
+  ff → duty → gate. The physical push on the poppet opens the gate as the housing pressure rises; the ff's copy of
+  it shuts the gate by signal / tg as much. In the traces the gate swings its whole travel (0.25 to 1.0) at about
+  1.2 Hz, while the duty's own term moves it 0.01.
+
+  | variant (kFace 0.17) | turbo four 6700 | rotary 4127 | flat-plane 2787 | kei 7700 |
+  |---|---|---|---|---|
+  | ff without push0 | 0.6 (boost 61) | 0.6 (49) | **0.5** (109) | 0.4 (15) |
+  | push0 low-passed 0.3 s, integral (ii) | **0.6** (73) | **0.7** (70) | 20.8 (119) | 0.5 (18) |
+  | push0 low-passed 1.0 s | 0.6 (73) | 0.9 (70) | 20.9 (118) | 0.4 (18) |
+  | push0 low-passed 3.0 s | 0.6 (73) | 0.8 (70) | 20.6 (119) | 0.4 (18) |
+
+  - The turbo four's target at 6700 rpm is some 76 kPa by its taper: 1.2 bar to 4500 rpm, 0.7 by 7000.
+  - The low-passed push holds 73 kPa with a swing of 0.6; the same loop with the fast push held a mean of 80 with
+    a swing of 37.
+  - Without push0, the ff opens the gate too far. The steady error is then left to the integral, whose window stays
+    shut (the error is over 0.15).
+
+  **The flat-plane is not the loop: it is the compressor's deep surge.** It was measured with push0 low-passed, so
+  the gate sits shut (0.01 to 0.05):
+  - the compressor's flow goes −0.04 to +0.26 kg/s at 14 Hz (period 0.07 s);
+  - the surge flag (boost.flags 1) is set in half of each cycle;
+  - the ratio swings 1.97 to 2.36.
+
+  With the gate at 0.12 (ff without push0: boost 109 kPa) the flow holds 0.098 kg/s, with no flag and no swing. So
+  at 2787 rpm its pair cannot hold more than about 115 kPa of its 130 target left of surge. This is a matching
+  question (the matching rule's rated point; task (20), the surge-line cap of (b)), not the gate's.
+
+  **The mild six's tour cut**, X's meter, over five copies: 1.43 to 1.81, with both kFace 0.17 and kFace 0.17 plus
+  push0 low-passed 1.0 s. That is inside the 1.4 to 2.0 predicted. The free rev's gate is shut, so the loop law does
+  not reach it.
+
+  **What the mend becomes, for the lead's ruling:**
+  - (a) kFace 0.17 (§1);
+  - (b) the ff's push0 low-passed. The time constant is the open question; a source is wanted. Measured, 0.3 to
+    3 s all serve, and the gate's own 40 ms actuator lag sets a floor some ten times under them;
+  - (c) the integral's window made continuous, (ii). Measured, it changes nothing at these points, but the switch
+    remains a discontinuity in the law;
+  - the gains stand: the measured loop gain is low, and the hunt was never theirs.
+
+  To measure next: the held census on all builds; the spools (first.json's tip-in, the 133 kPa peak); and the
+  2.0 CR's VGT loop with its loop opened.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
