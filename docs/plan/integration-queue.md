@@ -3093,6 +3093,65 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 02:51 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW IS CLEARED AND WAITS FOR THE OWNER'S
+WORD IN THE INTEGRATOR'S SESSION (asked at 02:10:58; no answer yet). THE HOLD ON CODE STANDS until P's bake is in.
+The branch's code tip is 77f6068e, GREEN ON THREE PLATFORMS (Linux 994, macOS 993, Windows 984). IF THE OWNER DOES NOT
+ANSWER TONIGHT NOTHING IS LOST: the integrator re-checks the tip and pushes when the word comes; P's bake follows.**
+
+- **THE THIRD WINDOW, as cleared.** `g-valvesolve-default-0` ff04e7a1 (four files, six lines: `sim/spec/exhaust.fm:159`
+  default 1 to 0 with its help; two lines of `tests/sim/exhaust/ValveTest.cpp` stating 1; both parameters pages). On
+  the tip: sim 3c625e09. THE INTEGRATOR: whole tier 986 of 988, the two reds expected until the bake (`host.sim.bakes`,
+  the key; `host.sim.cases` at `EngineTest.cpp:636-637`, the stale bake), 17 window tests. VER: GO WITH ONE LOW: 40 of
+  40 validation files byte-identical to the tip with the pair's five commits reverted, 306 of 306 `[.simhash]`, the
+  supercharged V8's free rev sample for sample; the LOW (X's `x-060-rate` not stating 1: it now counts the passes, 27
+  of 153) ACCEPTED on X's word that it judges what ships. THE LEAD: the patch built on the tip: the same two reds
+  and no other in 41 docs, exhaust, host-sim and core entries; break (G's two stated lines out) fails
+  `exhaust.harness`; with the one line on the tip `combo.switch 5 alone`, `…with each switch after it` and the corpus
+  pass, 9 of 9, the turbo six's row at 1.46 of 2.31 as on 112c1e17; `ui.build.enginenightly`, `.valvesnightly`,
+  `.tunenightly` pass on it. VER-G: both landed listening cases green at twelve moments WITH THE SOLVE OFF (ENGINE's
+  tick 0.210 of 0.3, thump 1.37 of 1.7; VALVES' thump 1.38 of 1.7). P's REHEARSAL on G's file: "keys moved 44 same
+  0; values moved 0 same 44" AGAINST `main`'s 56280731 content/builds: every table `main`'s, cell for cell; proofs 32
+  of 32; local bake 34e45ce9 (content/builds 370b0683), its tier running. X's early warning (138 nightly combination
+  entries on the default-0 tree): 48 ended, 0 failed, at 01:29; to end 03:00–03:30. THE PRICE, told to the owner: 50
+  spikes over 0.6 at the supercharged V8's limiter where the pair had none (peak 0.700 against 0.573; crest 5.99
+  against 4.82; loudness unchanged); the economy four and the 3.5 V6 the same way; power figures `main`'s.
+  f7ad62d5's long run ended red at 01:36 by THE SAME TEN combination entries and no other.
+- **NOTE FOR WHOEVER READS A CHECK BETWEEN THE INTEGRATOR'S PUSH AND THE BAKE:** `ui.build` takes some 150 s there and
+  not 35: `ui.build.bake.stale` bakes a table live (117 s) because the shipped tables' keys are stale; with the bake it
+  reads the table. Measured by the lead; not a fault of any patch.
+- **IN DURING THE HOLD, on the lead's word:** 3a2cfb1d (the steward: the soak job's limit 240 to 300 min) and 77f6068e
+  (`ie3-listen-moments`: the landed ENGINE listening case was red at 9 of 12 moments of the idle's beat with nothing
+  wrong; now three moments, the tick's bound 0.3 from seventeen; VER-G's GO at 36). RULE: a listening case is tried at
+  twelve moments of the idle's beat before its GO, beside nothing sent, one bump at one write, one ear, and a step on
+  the first write's own sample.
+- **A FAULT ON THE BRANCH, NOT ON `main`, RULED OUT OF THE THIRD WINDOW AND FIRST IN THE FOURTH (VER-G, 01:45).** A bore
+  or stroke dragged for more than half a second with the engine running and returned to the bit WHILE STILL MOVING
+  (Escape, or by hand): `shapeUsed` is set only on landing, so nothing is owed and the pipes, tail and turbo stay
+  sized for the shape passed through. At full throttle from idle afterwards (VER-G's table): the three-cylinder
+  turbo after +40 %: boost -46 %, torque -12 %, idle to 4000 rpm 33 % longer; `first` after +40 %: boost -16 %,
+  torque +8 %. Held still a second before Escape: right. No stall, nothing loud; any size written puts it right.
+  (VER-G's first "672 against 734" was pascals on a closed throttle and is withdrawn.) The mend measured by VER-G:
+  `else shapeUsed = -1.0e30f;` at the end of `sizesInPlace`. N1 files `n1-shape-returned` with its case, apart from
+  the smooth pipes. THE OWNER IS TOLD that `main` would carry it between this checkpoint and the next.
+- **WAITING BEHIND THE BAKE, built together by the lead on the tip + the third window's line: 0 warnings, lint 0 (703),
+  473 of 473 `ui.`, `docs.` and entries, both nightly listening entries green:** `ie1-page-scroll` a7c2668b then
+  `ie1-page-held` 342f0d6a (VER-E GO; the lead's break, `standAs` taken out of `AppFrame.cpp:1148`, fails
+  `ui.build.page`); `ie3-golden-words` c5ecced3 (VER-G GO); `m3-ui-entries-3` ebe1371e (VER-F GO);
+  `iec-listen-first-write` 9ecab982 and `ie3-listen-first-write` 638c2160 (VER-G GO each). Also with GOs:
+  `iex-exhaust-listen` f24e7efe (VER-F; to be run once on the third window's simulator: its tick stands at 0.94 of
+  its limit) over IE-X's pilot five (1003 of 1003 with them). TO COME: `ie1-page-gone` (VER-E's hole: the page a
+  person is on gone when the pages are made again, another under the still pointer, a notch writing to it: 175 of
+  600 places on 15 pages). TOMORROW'S APPLICATION BATCH, `[soak]`: `ie3-window-edit` ff69e13c with
+  `ie3-window-count.diff`, and `m3-resize-settle` 1d40e57b (`shell.window.resize.edge` failed ONCE IN 63 Linux runs,
+  on 3a2cfb1d: the probe's `settle()` took three still turns for the answer; proven with the window manager held).
+  RULED for tonight: if the baked tip's Linux job is red by that one test alone, the next tests-only tip is the draw.
+- **THE FOURTH WINDOW, in this order:** `n1-shape-returned`; G's two duct mends (the wall-filter switch: the two parts'
+  cold-start clicks 22.97 and 8.69 times to 0.77 and 0.90, 47 of 306 files move, named; `solveOpen`'s `z` gated on the
+  end pipe's area: 306 of 306 at rest); `n1-pipes-smooth` when its followers are redone (VER-G: under load its ramp
+  holds boost within 123 kPa where the landed glide kicks to 136); S1's three (`s1-listen-notanumber` 7eb10097,
+  `s1-guard-carriers` 13b3de83, `s1-reset-paths` 100df788; VER-S). THE PAIR RETURNS by its own window after X's page
+  (rows judged over several draws, the test written down before any run) and G's account of the dual's running mean.
+
 **23 Dec, 00:56 UTC (the lead, by `date -u`). `main` = 56280731 AND DOES NOT MOVE TONIGHT ON EITHER WINDOW: THE LONG RUN
 ON THE FIRST WINDOW'S BAKED TIP (ba279ff6) ENDED RED, 228 of 239. THE SECOND WINDOW IS IN (502e2d08, f7ad62d5). A THIRD,
 SMALL WINDOW IS CALLED (00:51): ONE FILE, `g-valvesolve-default-0`: item 17's converged exhaust-valve solve OFF BY
