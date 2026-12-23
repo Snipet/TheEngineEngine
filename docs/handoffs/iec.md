@@ -35,6 +35,19 @@ The whole case is green at 17 moments of 17. Bumps in one ear, at four moments, 
 
 **THE LEAD'S ORDER (07:28):** `iec-listen-first-write`, `ie3-listen-first-write`, `iec-listen-header`, with the tests-only patches behind the third window's bake; `ie3-listen-bound` is refiled on the header; then EXHAUST's case and the held page's move onto it.
 **`iec-listen-header-2.patch`** (after the header; `Listen.h` alone): what those two need. `Stage::open` (a page the case opens itself), `Hand::write` (a row's value written by the case), `Stage::prepare` (sizes stated before the key), an array's element by its number, and the engine read back for every field the hand moved. ENGINE's and VALVES' cases print the same, line for line; the read-back fails with one pipe of a row sent. Both ways tried: [the trial](probes/iec-listen-trial.cpp.txt), some 25 lines, is the example to begin from. No warning, lint ok. Refiled 08:09 on IE-3's reading: a moment that is no multiple of 80 samples is refused, in a case and in `TEE_LISTEN_EVERY`. The tier above is without this second patch.
+
+**On the third window's simulator (measured, ended 09:00, 23 Dec):** the tip, `g-valvesolve-default-0` and `n1-shape-returned` (sim tree `5a71fa80`), `main`'s `content/builds` of `56280731`, and the four listening patches. 75 moments over a cycle, 1,650 drags, **none red**. The most of its bound:
+
+| | VALVES (900 sounds) | ENGINE (750) |
+|---|---|---|
+| The loudest sample | 0.64 | 0.59 |
+| Tick | 0.40 | 0.71 |
+| Thump | 0.82 | 0.65 |
+| The first write, 10 ms: tick, thump | 0.07, 0.02 | 0.11, 0.01 |
+| The first write, 50 ms: tick, thump | 0.71, 0.45 | 0.61, 0.66 |
+| Heard after, at the soonest (held at 96 samples) | 193 | 191 |
+
+No warning; both cases green at their own moments as well. `host.sim.bakes` is red there, by the tables' key alone, until the bake.
 **No drag in VALVES ticks** (VER-G's measure, 21:22, on [my scripts](probes/iec-drags/README.md)): the sharpest corner of the sound is 0.99 to 1.43 times the second before the hand, where a bore dragged the same way is 953; of 2,704 trials of the 44 continuous fields on four engines five passed 1.5, at most 2.3. One switch ticks at idle, low: the model from LAB to the cam dial, 7 ms after the press, at the end of the engine's fade.
 
 **THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).
