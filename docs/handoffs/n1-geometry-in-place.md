@@ -1113,6 +1113,14 @@ this goes in a window, the bake goes with it, and its message carries that hold.
 
 ## (23) The remake's transient: what a running engine loses at a remake (a page before code; the lead's ruling of 13:49)
 
+> **VOID (23 Dec, 16:2x): the figures of (23) and (24) below.** Their probes ran today's simulator against OLDER BUILDS:
+> the probe binary's tree (builds `53b1c02e`) is not the tip's (builds `1c0dab3f`), and `TEE_CORE_SIM` swaps the
+> simulator in, not `content/builds`. Every spread of the carry and its controls there is of a pairing that ships nowhere.
+> They are re-measured on the carry tree's own binary (simulator `f3fde9d4` the head, `1444e941` the carry; builds
+> `1c0dab3f`); the new figures replace them when filed. From now each probe's figures are quoted with the simulator's and
+> the builds' hashes (the lead's rule of 16:23).
+
+
 One fault with three faces: the crank's speed after a remake, the loud first firing (S1's section 10, VER-S's corner) and
 the lost block of torque on the dyno ((22)). Starting from S1's section 10 and its scratch undoings
 (`probes/s1-remake-undone.diff.txt`, with S1's thanks). All measured on `n1-remake-speed`'s sim (`f3fde9d4`, S1's three
@@ -1215,6 +1223,14 @@ builds' cylinders are kept whole (their gas was: 1061 K just after).
 3. The big block's and the V10's residue: found first, or named as open in the window.
 
 ## (24) The carry over ten starts: (23) corrected (23 Dec, afternoon; a page, the code a local draft)
+
+> **VOID (23 Dec, 16:2x): the figures of (23) and (24) below.** Their probes ran today's simulator against OLDER BUILDS:
+> the probe binary's tree (builds `53b1c02e`) is not the tip's (builds `1c0dab3f`), and `TEE_CORE_SIM` swaps the
+> simulator in, not `content/builds`. Every spread of the carry and its controls there is of a pairing that ships nowhere.
+> They are re-measured on the carry tree's own binary (simulator `f3fde9d4` the head, `1444e941` the carry; builds
+> `1c0dab3f`); the new figures replace them when filed. From now each probe's figures are quoted with the simulator's and
+> the builds' hashes (the lead's rule of 16:23).
+
 
 **(23)'s cure figures were one start each. Over ten starts (1.5 to 2.4 s) they did not hold**, and the faces left were
 the edits I had used, not lost stores. So the carry is measured here under a **pure remake**: `car.model` switched, which
