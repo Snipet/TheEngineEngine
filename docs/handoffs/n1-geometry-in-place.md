@@ -822,6 +822,65 @@ Files: `sim/engine.fm` (7 lines) and `tests/sim/core/GeometryInPlaceTest.cpp`.
 - **The prediction for P's rehearsal:** its values stay `main`'s. The line runs only while a shape is on its way, and
   a rehearsal moves none.
 
+## (17) `n1-pipes-smooth-v2.patch` (the fourth window, after `n1-shape-returned`; it replaces (14)'s `n1-pipes-smooth.patch`)
+
+sha256 `cdffd11cf6b3fc4facd80af19d8df23ef4c13fccd92520aac0c7d8e21395928b`. It applies with `git am` on the tip
+(`26d90c80`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0.patch` and `n1-shape-returned.patch`: sim
+`49354aa6`, tests `5939fc43`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`. Version 1
+(`e1048d30`, (14)) is withdrawn: VER's GO of 02:52 was a reading of it, and VER-G found that it lagged a long drag.
+
+- **What changes from version 1:**
+  - **The ramp is carried on when the size moves again.** A single write is v1's smoothstep of 4 s exactly. When the
+    target moves before the ramp ends, a new cubic begins from where the pipes stand at the rate they have (Hermite;
+    the rate clipped to [0, 3 d / 4 s] toward the target, so it never passes a target that holds still). v1 began
+    again from rest at each write: at the end of `first`'s 5 s drag (+12 %, 300 writes) the pipes were 31 % of the
+    way (VER-G read 17 %); now 75 %; the glide alone 100 %.
+  - **The boost machine ramps after the engine's own swept volume as it glides** (`machineVd()`, configure's
+    volume: twice vTotal on a rotary or a custom two-stroke), on a ramp of the same 4 s, and is sized again after the
+    sizes (`machOwed`: the redline and the design speeds move with them). v1 ramped it to the sizes' stepped targets.
+  - Each ramp (module `Ramp`) lands on its target exactly, its state as a fresh start's.
+  - A first try, a critically damped follower, was dropped: at the same nominal 4 s its peak rate is some 2.3 times
+    the smoothstep's, and `first`'s step against the null read 1.88 and 2.25 times (bound 1.5).
+- **The machine's ramp, chosen by VER-G's bound (23 Dec 02:28), stated before the runs:** on the dyno at 3000 rpm,
+  full throttle, the bore +12 % in a second, every 0.1 s mean of the boost from the drag's start to 6 s after within
+  0.95 of the lowest and 1.05 of the highest of the engine left alone. The hot-vee, lowest and highest over its own:
+
+| Tree | Lowest | Highest | |
+|---|---|---|---|
+| the glide alone (the tip) | 0.908 | 1.058 | out |
+| v1 | 0.990 | 1.021 | within |
+| v2, the machine on 0.5 s | 0.988 | 1.013 | within |
+| v2, the machine on 1 s | 0.984 | 1.014 | within |
+| v2, the machine on the pipes' 4 s | 0.993 | 1.018 | within |
+
+  `three-cylinder-10-turbo` was within on every tree (0.998 to 1.012): it does not part them on this drive. My
+  prediction, that 0.5 s would fail on the hot-vee, was wrong. All three within, the machine takes the pipes' own ramp
+  (VER-G's suggestion): one constant fewer. VER-G's first bound on the boost (726/1055/830) is withdrawn by VER-G: it
+  was 3 mbar on a closed throttle.
+- **Its cases:** the landings wait 5.5 s (the ramp's 4 s after the sizes); a stroke dragged out and brought back to
+  the bit lands on the fresh start's engine (VER-G's LOW of 03:36); the boost through a drag at full throttle within
+  VER-G's bound (the hot-vee: 0.993, 1.018; it fails on the glide); `n1-shape-returned`'s cases wait out the ramp.
+- **Run on that tree, one binary:**
+  - the whole default tier: 991 of 993; the reds are the base's, `host.sim.bakes` and `host.sim.cases`;
+  - the census `[.simhash]` with its parts, `n1-shape-returned`'s sim against this one: 0 of 306 differ;
+  - geometry 20 of 20;
+  - ENGINE's listening case (`build.enginenightly.listen`, IE-3's meter) at VER-G's twelve moments (the starter
+    held 0 to 5600 samples longer), the window to 10.3 s; the tick over the engine left alone at the same moment,
+    the prediction within 1.5:
+
+| Build, the hand | Tick, over twelve moments | Thump, most |
+|---|---|---|
+| `first`, the bore written at once | 1.16 to 1.41 | 1.17 |
+| `first`, the bore dragged | 1.19 to 1.39 | 1.21 |
+| `first`, the stroke dragged | 1.14 to 1.29 | 1.11 |
+| the roadster, the bore written at once | 0.98 to 1.11 | 1.06 |
+| the roadster, the bore dragged | 0.97 to 1.04 | 1.05 |
+| the roadster, the stroke dragged | 1.30 to 1.34 | 1.03 |
+
+  (the glide alone, VER-G's twelve on `first`: 15 to 38.)
+- **Not covered here:** IE-C's landed case; `three-cylinder-10-turbo`'s click at a return, which is the wall
+  filter's switch (G's duct mend (1)), expected on this ramp too until that mend is under it.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
