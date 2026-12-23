@@ -2,15 +2,11 @@
 // cases of build.outline.* hold a page's outline and its text to each other; both are made from one description, so what it
 // loses they lose together (VER-E's find, on insp1-engine).
 //
-// NOT SAID HERE, so look here first for the next gap (what is not said is held to its text alone):
-//   ENGINE     its whole page but the cylinders' section; engine.layout's and engine.bore's; a rotary's, a two-stroke's
-//   VALVES     valve.intake, .exhaust, .timing, .phasers, .springs; a two-stroke's ports, power valve, crankcase, scavenging
-//   EXHAUST    every part but the muffler; a two-stroke's pipe
-//   CAR        every part but the aero; a motorcycle's
-//   AIR        every part but the nitrous
-//   LISTEN     under the reference's model
-//   TUNE       a map's page (pressed in build.outline.own and build.outline.tables)
-// And of every page: its results, actions, notes and absent lines.
+// Since then every page that a workspace has of its own is said whole: EnginePagesTests.cpp, SectionPagesTests.cpp (VALVES,
+// LISTEN), PartPagesTests.cpp (EXHAUST, CAR, AIR, TUNE).
+// NOT SAID BY PATH, so look here first for the next gap: ENGINE's amber lines (a layout refused, a size out of the usual:
+// engine.refused and engine.warnings read them in the text), the words of a result or of an absent field's reason, and the
+// frame's generated pages (build.outline.generated).
 #include "build/BuildKit.h"
 
 #include "kit/inspect/Outline.h"
