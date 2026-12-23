@@ -746,21 +746,61 @@ springs; kFace 0.17 plus (b)):
 | shipped | 0.35 s | 56.6 | 0.45 |
 
 - **The filter takes part of it (0.85 → 0.58 s at 10 ms), not all.**
-- **Traced, the rest is the start, not the spool.** At the tip-in's start (8.00 s, pedal 0.15 since 1 s, half the
-  redline) the two trees stand in different states:
-  - shipped: 72 kPa before the throttle, the shaft at 12,000 rad/s, its gate hunting 0.03 to 0.31 at some 3 Hz;
-  - patched: 3 kPa, the shaft at 2,800 rad/s, the gate shut.
-
-  The shipped 0.35 s is a reach from an already spooled shaft; the patched 0.58 s is a spool from rest. They are
-  not the same measure.
-- **Suspected, not traced:** the rotary at that part pedal has two states (spooled: the throttle passing more air at
-  a higher pressure ahead of it, so more exhaust, so the shaft holds; or unspooled). Which one a run lands in
-  depends on its history, which fits this build's known hysteresis (task 17's). The patched gate's push at 0.17
-  (a stronger opening at a given housing) is the likely tipper.
-
-  To measure: hold pedal 0.15 entered from full load and from rest, on both trees. If the shipped state also falls
-  to rest when entered from rest, the 0.35 s reach is an artefact of the probe's start and not a cost of (a).
+- ~~Traced, the rest is the start, not the spool.~~ **Retracted (19:07 UTC), my probe's error:**
+  - the "shipped" trace row I read as the tip-in's start (72 kPa, the shaft at 12,000 rad/s) was the PULL's row at
+    8.00 s. I had set `N2_ONLY_PULL=` empty, and `getenv` counts an empty variable as set, so only the pull ran.
+  - Read again in one binary, both trees start the tip-in at about 3 kPa:
+    - entered from rest: shipped 0.35 s, patched (10 ms filter) 0.58;
+    - entered from full load (full throttle 1 to 5 s, then pedal 0.15): shipped 0.32, patched 0.34.
+  - So from rest a cost of some 0.23 s stands, and it is untraced.
+  - In the same run the shipped rotary's 0.35 s is a crossing it does not hold: it ends the tip-in's 6 s at 56.5 of
+    70 kPa, where the patched one ends at 68. Its "reach" is an overshoot that falls away, a weakness of the probe's
+    measure for this build.
+- Comparisons across runs are void where the host binary was rebuilt over merges in between: the shipped shift's
+  56.6 earlier against 68.3 in this run is that. From here, every comparison is within one run.
 - (a) is not filed over this half second until that is read.
+
+### 2c, part 5. The poppet's constant: sources and the arithmetic (19:07 UTC; a reader's search, my arithmetic)
+
+**Sourced:**
+- **Liang and Holmbom, "Boost Control with Turbo Speed Sensor and Electric Wastegate"** (MSc, Linköping with Volvo
+  Cars, 2016), Fig. 5.37, p. 85: "a peak at around 150 Hz is detected that is not explained by the frequency of the
+  exhaust valves"; p. 88: "For the vacuum actuator a peak at around 150 Hz grows bigger with increasing engine speed".
+  The authors do not call it the actuator's natural frequency; that reading is the reader's.
+- **GM, US 11,598,253 B1** (2023): a mechanism's "predetermined resonant frequency ... such as 55-60 Hertz". The fetch
+  tool cut the middle of that sentence, and whether it is the bare mechanism's or with the patent's resonator is
+  unclear.
+- **MHI, US 10,234,038 B2** (2019): the valve body's natural frequency "preferably equal to or less than 33
+  [Hz]/√2=23 [Hz]": a design target.
+- **BorgWarner EFR internal-wastegate guidance** (2013): the rod strokes "by up to 17mm"; the standard canister
+  cracks at 8.8 psi and strokes fully at 20.6. That is a stiffness of about 4.8 kPa per mm over the diaphragm.
+
+**The arithmetic, a mass on a spring** (no source gives the moving mass or the diaphragm's area: both judgement):
+- With a 2000 mm² diaphragm (a spring maker's worked example, NorenSpring, as the reader summarised it: no verbatim
+  quote), k ≈ 2000 mm² × 4.8 kPa/mm ≈ 9.6 N/mm.
+- With 0.2 kg moving (poppet, rod, plate; the lead's rough figure, judgement), f = √(k/m) / 2π ≈ 35 Hz, τ = 1 / (2π f)
+  ≈ 4.6 ms. The lead's own rough reckoning, 13 kN/m with 0.2 kg: 41 Hz, 3.9 ms.
+- The sourced frequencies give τ = 1 / (2π f): 150 Hz 1.1 ms; 55 to 60 Hz 2.7 to 2.9 ms; 23 Hz 6.9 ms.
+- **The bracket: 1.1 to 6.9 ms; the two with a mechanism behind them, 2.8 ms (GM) and 4.6 ms (EFR's stiffness,
+  judged mass).**
+
+**The measure across it** (held, the ruled springs, kFace 0.17 plus (b)):
+
+| force filter | 1 ms | 2 ms | 3 ms | 5 ms |
+|---|---|---|---|---|
+| flat-plane 7900 boost kPa (shipped 123.1) | 111.6 | 123.1 | 123.1 | 123.1 |
+| rotary 4127 swing | 0.6 | 0.7 | 0.6 | 0.8 |
+| rotary 7700 swing (shipped 3.9) | 3.9 | 2.9 | 4.0 | 3.9 |
+| boxer 3280 swing (shipped 5.1 to 6.3) | 4.9 | 4.8 | 4.0 | 4.7 |
+| V6 3507 swing (shipped 4.8 to 5.6) | 4.0 | 3.9 | 3.7 | 4.2 |
+| turbo four 6700 swing | 0.6 | 0.5 | 0.5 | 0.6 |
+| rotary tip-in from rest (shipped 0.35 s, in the same run) | 0.76 | 0.73 | 0.73 | 0.73 |
+
+- 2 ms and over serve on every held point; 1 ms (the 150 Hz reading) gives back only part of the flat-plane's boost.
+- The two readings with a mechanism (2.8 and 4.6 ms) both serve. **Proposed: 3 ms**, GM's 55 to 60 Hz, the one
+  measured resonance of a mechanism. It sits inside the bracket and inside what serves, so it is a reading and not a
+  choice.
+- The rotary's tip-in from rest (0.73 s against 0.35) does not follow the constant over 1 to 5 ms; it is untraced.
 
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
