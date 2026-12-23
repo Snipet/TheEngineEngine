@@ -250,6 +250,36 @@ TEST_CASE("frame times: a drawn frame's stamps find it past any number that drew
     CHECK(t.row(0).render == first + 70'000);
     CHECK(t.row(0).rendered == first + 80'000);
     CHECK(t.row(391).render == 0);
+
+    // the last drawn frame has no stamps yet, whatever was ticked after it: no frame's split is missing
+    turn(true);
+    t.rendered(now - 2'000'000 + 70'000, now - 2'000'000 + 80'000);
+    REQUIRE(t.row(391).render != 0);
+    CHECK(t.sums().unsplit == 0);
+    for (int i = 0; i < 5; ++i)
+        turn(false);
+    CHECK(t.sums().unsplit == 0);
+    // and one that is missing is counted all the same
+    turn(true);
+    turn(true);
+    CHECK(t.sums().unsplit == 1);
+}
+
+// The stamps may be of a frame drawn up to four ago, and of none older
+TEST_CASE("frame times: the stamps are looked for in the last four drawn frames", "[shell][frametimes]")
+{
+    for (int ago = 1; ago <= 6; ++ago)
+    {
+        CAPTURE(ago);
+        Loop loop(60.0);
+        loop.clockSet = 1.0e6;          // no stamps of their own
+        for (int i = 0; i < 10; ++i)
+            loop.frame({});
+        const std::size_t at = 10 - static_cast<std::size_t>(ago);
+        const FrameTimes::Row r = loop.times.row(at);
+        loop.times.rendered(r.drawn + 1000, r.drawn + 2000);
+        CHECK((loop.times.row(at).render != 0) == (ago <= 4));
+    }
 }
 
 // bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
