@@ -255,6 +255,43 @@ turbAR 0.45, gateDiameter 0.0223). It is NOT for landing. For (B) alone, drop it
 **The six:** its source's kind is two mono-scroll turbos, so its content's mend is one scroll with a re-match. Not
 measured tonight.
 
+## 3c. The re-matched turbo four's low end and sound; the hot vee against its source (23:19 UTC; the lead's 23:16)
+
+**Under 2000 rpm, from below** (tee-dyno held steps upward, as part 3; one scroll, A/R 0.45, gate 22.3 mm):
+
+| rpm | shipped: torque N m, boost kPa | re-matched | torque change |
+|---|---|---|---|
+| 1200 | 190.6, 9.6 | 182.2, 7.4 | −4 % |
+| 1400 | 212.0, 15.2 | 200.0, 11.3 | −6 % |
+| 1600 | 239.0, 25.2 | 220.1, 17.6 | −8 % |
+| **1800** | **385.2, 120.0** | **246.4, 29.0** | **−36 %** |
+| 2000 | 390.0, 120.0 | 387.6, 120.0 | −1 % |
+
+- **Where a person feels it come on boost:** shipped between 1600 and 1800 rpm, the re-match between 1800 and 2000.
+  Below that the re-match is 4 to 8 % under. At 1800 it is a third under, because shipped is already on boost.
+
+**Sound** (tee-render's mix; the high band 2 to 8 kHz over the low band 20 to 500 Hz, summed spectra):
+
+| | shipped | re-matched |
+|---|---|---|
+| idle-warm (from 3 s) | −36.7 dBFS, high/low 0.067 | −35.1 dBFS (+1.6 dB), high/low 0.102 |
+| combo/pull (4.5 to 10.5 s) | −31.4 dBFS, high/low 8.9 | −29.2 dBFS (+2.2 dB), high/low 15.5 |
+
+- **What differs in kind,** measured only as above, not listened to: the re-match is louder and brighter. The high
+  band against the low is up half again at idle and three quarters in the pull. This is a turbine fed by all four
+  pulses in one housing, where shipped had a starved half that soaked pulses below the outside air.
+- Suspected, not traced: whether the brightness is the pulses' path through the turbine or the exhaust's new back
+  pressure.
+
+**The hot vee against its source** (part 2's sources): the AMG M177 of its class makes its peak torque from about
+2500 rpm (850 N m in the E63's form; the content's own note: "700 to 850 N m from 2000 to 4500").
+- Shipped's 687 N m at 2500 is already UNDER the source's class, and (A)'s 524 to 617 is further under.
+- So the honest statement for the owner is NOT "it was a quarter too strong there". Shipped was too weak at 2500 by
+  the source, and the divided feed makes it weaker still.
+- Its match (the turbines' size against its displacement) is the larger question for this build, beyond the scroll.
+
+**Owed** (the lead's (3)): the hot vee's and the flat-plane's two-state check under (A), from below and from above.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
