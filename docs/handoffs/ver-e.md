@@ -40,6 +40,7 @@
 | `insp1-tables-case.patch`, tests alone | `d1bb14a6…` | **GO**, with step 2 (section 19) |
 | `insp1-four-pages.patch`, `insp1-sections.patch`, `insp1-engine.patch` (steps 3 to 5), in this order | `408f3e37…`, `068b27c0…`, `dcd9e6a2…` | **GO** (section 20) |
 | `insp1-own-cases.patch`, tests alone | `b9e2b120…` | **GO**, with step 5 (section 20) |
+| `insp1-sections-case.patch`, `insp1-engine-case.patch`, tests alone | `e823e6f9…`, `fadf71e8…` | **GO**, with steps 4 and 5 (section 20) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -685,7 +686,16 @@ By the comparison, 6: the warnings lost; the page's note lost; an action never l
 **Not caught, 6, the code right in all.** (`ui.build.page`, `ui.build.listen` and `ui.build.dyno` were not run on them.)
 
 - **MEDIUM, two, both closed by `insp1-own-cases`, by my own run:** a chosen cylinder's page showing the first cylinder's fields, whichever was chosen (a person would write to the wrong one); ENGINE's page of one's own engine with one of its four tables.
-- **LOW, two, open:** AIR's title for a part whose fields have no group; "the lab is off" lost from VALVES' springs.
+- **LOW, two:** AIR's title for a part whose fields have no group (open); "the lab is off" lost from VALVES' springs (closed by `insp1-sections-case`, below).
 - Hidden fields let in, by `shownOf()` and by EXHAUST: no page I tried names one.
 
 **For step 6:** a test's text is made from the outline from there on, and the comparison holds nothing by itself. What holds the pages then is `build.outline.holds`, the older cases, and a dump against the tree before.
+
+### The pages said by path (verdict 18:13 UTC)
+
+The lead's break, VALVES' two cams exchanged on the timing page, failed nothing: neither had I found it. **GO for the two cases it led to, tests alone:** `insp1-sections-case` `e823e6f96ea1d7ab79abbef981ca82799c8adce70398ef36c04eab84c358308a`, `insp1-engine-case` `fadf71e8dd999e6cadcbfc24cdbe1edce364898dfd2c7e4a68cb7efb86c1e494`.
+
+- **READ, every expected line against the workspaces' source and not against the output:** VALVES' 29 pages, LISTEN's two, ENGINE's for each kind of engine. All follow from the code.
+- **Run, on `2f37935d` with steps 3 to 5 and `insp1-own-cases`:** no warning, lint ok (724), the eleven `build.outline` cases, the asan preset 484 of 484, no report. The default tier not again by me.
+- **Broken by me: 14, all caught:** the lead's; the running stage not first; the free valve's flanks; the head's warning; the power valve's page in the ports' order; the lab's note on the springs; LISTEN's reference never, and its view lost; ENGINE's buttons lit the wrong way; the size's button lost; the friction's words; a field neither shown nor absent; one table of four; always the first cylinder.
+- **Not held, READ:** what the words, the results and the reasons say; the other parts of CAR, AIR and EXHAUST.
