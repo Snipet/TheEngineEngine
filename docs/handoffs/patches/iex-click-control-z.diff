@@ -1,0 +1,39 @@
+diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
+index d196bdf..7531283 100644
+--- a/sim/exhaust/ends.fm
++++ b/sim/exhaust/ends.fm
+@@ -46,6 +46,7 @@ module XEnd
+     float jetN;
+     int tag;            // XTAG_*
+     int duct;           // the duct it ends, at its far end (XNet's index)
++    float zs;
+     float sig;          // this sample's radiation (m^3/s^2 and the jet's share)
+     float q;            // this sample's flow out, m^3/s
+     float qSum;         // the flow out summed since the host last read it (m^3/s samples): for the conservation test
+@@ -59,6 +60,7 @@ module XEnd
+         s = 0.0f;
+         radPrev = 0.0f;
+         sig = 0.0f;
++        zs = 0.0f;
+         q = 0.0f;
+         qSum = 0.0f;
+         lev = 0.0f;
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 6e85aa3..901a3d8 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -565,9 +565,12 @@ module XNet
+         const Duct* p = &d[bD[k]];
+         const float a = p->far;
+         const float dq = a - e->r.tick(a);
+-        const float q = dq / p->z - lossHoldK(e->s, p->z, e->s >= 0.0f ? e->kOut : e->kIn);
++        if (e->zs <= 0.0f)
++            e->zs = p->z;
++        e->zs += 0.04f * (p->z - e->zs);
++        const float q = dq / e->zs - lossHoldK(e->s, e->zs, e->s >= 0.0f ? e->kOut : e->kIn);
+         e->s += p->qsA * (dq - e->s);
+-        const float b = a - p->z * q;
++        const float b = a - e->zs * q;
+         float rad = (q - e->radPrev) * rate;
+         e->radPrev = q;
+         e->q = q;

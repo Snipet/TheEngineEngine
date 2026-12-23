@@ -352,6 +352,7 @@ Ruled out on the way: `slots.fm`'s `filtFirst`; the open end's filter.
 
 One start each, throttle shut. Their archetypes have the same exhaust and are quiet by the moment's luck. Two jolts were looked at and taken out: the 2.0 common-rail diesel's own knock, and the modelled pop (`Pop::fire`) in `parts/cams/kei-660-triple-turbo`. **As it happened:** my first count said none; it had read the builder's pipes alone, and most files use the older exhaust.
 
+- **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file, and `build.zrows`, nine rows dragged and typed; how the start is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
 - **The case,** `ui.build.exhaustnightly.listen`, 180 s: eleven quiet sizes on three engines, dragged and typed (the tail's bore dragged only). The three that tick are named in its head and come in with their mend.
 - **Broken:** the exhaust's own glide taken away: 21 failures over the three engines. A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
 
