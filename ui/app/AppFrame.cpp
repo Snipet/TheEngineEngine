@@ -1291,33 +1291,14 @@ namespace tee::ui
         }
     }
 
-    void AppFrame::letGo()
-    {
-        if (page_ < 0 || page_ >= inspectorPageCount())
-            return;
-        const Page& page = pages_[static_cast<std::size_t>(page_)];
-        if (page.panel)
-        {
-            page.panel->pointerExit();
-            page.panel->closeGestures();
-        }
-        if (page.rows)
-        {
-            page.rows->pointerExit();
-            page.rows->closeGestures();
-        }
-    }
-
     void AppFrame::showInspectorPage(int p)
     {
         if (p < 0 || p >= inspectorPageCount())
             return;
         if (p != page_)
             closeInspectorBursts();
-        if (p != page_)
-            letGo();
         page_ = p;
-        arrange();
+        arrange();                // (the page left lets go: Panes::set())
     }
 
     std::string AppFrame::desktopLine() const
@@ -1465,8 +1446,7 @@ namespace tee::ui
         if (on)
             card_->close();
         // Closed while its line had the keyboard (B, 30 Nov): the hidden line holds no key (keysToText(), AppFrame::key:
-        // what is not shown does not hold the keys).
-        letGo();
+        // what is not shown does not hold the keys). The page lets go as it stops being a pane (Panes::set()).
         setPanes();
         arrange();
         bump();

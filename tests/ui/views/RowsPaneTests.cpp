@@ -69,9 +69,7 @@ namespace
 
     // A burst of the wheel or a drag on a row's value, and the rows go from under it: nothing is left open, what was done is
     // one step, and undo takes it back.
-    // Three things close them, and any one is enough: closeInspectorBursts() (a burst), the page let go of by
-    // showInspectorPage() and openChat(), and Panes::set() for a pane that leaves.
-    // Fails under: a page turned with none of the three.
+    // Fails under: Panes::set() not letting go of a pane that leaves (a drag; a burst has closeInspectorBursts() too).
     VIEW_TEST(testRowsLeft, "frame.rows.left")
     {
         struct Way
@@ -124,6 +122,58 @@ namespace
                 rig.demo.doc.undo();
                 CHECK_MSG(rig.level() == was, at + ": undo does not take it back");
             }
+        return 0;
+    }
+
+    // A burst of the wheel on the part's card, which is over the stage and no pane, as the inspector's page is turned and as
+    // the chat opens over it: closed at once, one step to undo.
+    // Fails under: showInspectorPage() or openChat() without closeInspectorBursts(), whose card it is here.
+    VIEW_TEST(testCardLeft, "frame.rows.card")
+    {
+        for (const bool chat : { false, true })
+        {
+            RowsRig rig;
+            AppFrame& f = *rig.frame;
+            f.mountChat(std::make_unique<tee::ui::Button>(f.nextId(), "Chat"));
+            const auto wheelled = [&] {
+                funkgui::Rect row, value;
+                for (const int field : fieldsOf(f.partCardItem().outline()))
+                    if (f.partCardItem().fieldRect(field, row, value) && !value.isEmpty())
+                    {
+                        rig.host->move(value.centreX(), value.centreY());
+                        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
+                        if (rig.demo.doc.gestureOpen())
+                            return true;
+                    }
+                return false;
+            };
+            // presses over the stages until one opens a card, beside an inspector of two pages or more
+            bool open = false;
+            for (int w = 0; w < f.workspaceCount() && !open; ++w)
+            {
+                f.show(w);
+                rig.host->tick(5);
+                const funkgui::Rect st = f.stageRect();
+                for (float y = st.y + 40.0f; y < st.bottom() - 20.0f && !open; y += 40.0f)
+                    for (float x = st.x + 40.0f; x < st.right() - 20.0f && !open; x += 40.0f)
+                    {
+                        rig.host->click(x, y);
+                        rig.host->tick(5);
+                        open = f.partCard().isOpen() && (chat || f.inspectorPageCount() > 1) && wheelled();
+                    }
+            }
+            const std::string at = chat ? "the chat opened" : "the page turned";
+            CHECK_MSG(open, at + ": no card with a value to wheel");
+            if (!open)
+                continue;
+            const int steps = rig.demo.doc.steps();
+            if (chat)
+                f.openChat(true);
+            else
+                f.showInspectorPage(f.inspectorPageIndex() == 0 ? 1 : 0);
+            CHECK(f.partCard().isOpen() == !chat);
+            CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == steps + 1, at + ": the card's burst is still open");
+        }
         return 0;
     }
 
@@ -249,8 +299,8 @@ namespace
     // A table's burst from the controller (MapEdit::edit) as the window loses the keyboard: closed at once, one step to
     // undo, and with the pointer holding the stage too, where closeBursts() leaves all as it is. A table's page left with
     // a burst open closed it as it was left: nothing is held on a page not shown.
-    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with nothing let
-    // go (showInspectorPage() without closeInspectorBursts() and letGo(), and Panes::set() without its closeGestures()).
+    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with neither
+    // closeInspectorBursts() nor Panes::set() to close its burst.
     VIEW_TEST(testTableKeysLost, "frame.rows.tablekeys")
     {
         enum class How { lost, lostHeld, left };

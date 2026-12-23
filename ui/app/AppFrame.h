@@ -333,7 +333,6 @@ namespace tee::ui
         };
         std::string textOf(const Page& page) const;          // its .gui text, written now
         void makePanel(const Page& page) const;
-        void letGo();                                        // the shown page's pointer and gestures, before it goes from sight
         funkgui::Panel* inspectorPane() const;               // the shown page's rows, else its FieldPage
         void openTable(const RowsPage::Table& t);            // a table's row in Rows: its own page
         Item* tableItem() const;                             // the shown table page's table (nullptr: none)
