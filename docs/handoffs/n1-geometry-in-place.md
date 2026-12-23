@@ -885,6 +885,25 @@ sha256 `cdffd11cf6b3fc4facd80af19d8df23ef4c13fccd92520aac0c7d8e21395928b`. It ap
 - **Not covered here:** IE-C's landed case; `three-cylinder-10-turbo`'s click at a return, which is the wall
   filter's switch (G's duct mend (1)), expected on this ramp too until that mend is under it.
 
+## (18) The lag's options (for the lead's ruling; nothing moved in the filed v2)
+
+Measured on one binary. The drive is VER-G's: `first`, +12 % in 300 writes, one every 800 samples, read at the last
+write. The listening is ENGINE's case (IE-3's meter) at VER-G's twelve moments, the tick over the engine left alone.
+The bounds were stated before the runs: the lag at least 70 % at the drag's end, the tick at most 1.5.
+
+| Ramp | The pipes' target | Lag at the end / 1 s after | Geometry | Tick, `first`, twelve moments |
+|---|---|---|---|---|
+| 4 s (as filed) | the sizes, at the cap or at rest | 55 / 71 % (fails) | 20 of 20 | 1.16 to 1.41 |
+| 4 s | the gliding size, each step | 55 / 71 % (fails) | 20 of 20 | not run |
+| 3 s | either | 66 / 82 % (fails) | 20 of 20 | not run |
+| 2 s | the sizes | 77 / 92 % | 20 of 20 | 1.61 to 1.80 (fails) |
+| 2 s | the gliding size | 77 / 92 % | 20 of 20 | not run |
+
+- Where the target comes from changes nothing: the ramp's own length decides the lag.
+- No length of this ramp meets both bounds. The choice is which bound gives, and the lead has it; no length between
+  2 and 4 s is to be found to fit both.
+- The glide alone reads 15 to 38 on the same listening drive; v1 reads 17 to 31 % on the lag.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
