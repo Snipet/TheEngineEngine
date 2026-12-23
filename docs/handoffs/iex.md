@@ -354,7 +354,21 @@ Ruled out on the way: `slots.fm`'s `filtFirst`; the open end's filter.
 
 One start each, throttle shut. Their archetypes have the same exhaust and are quiet by the moment's luck. Two jolts were looked at and taken out: the 2.0 common-rail diesel's own knock, and the modelled pop (`Pop::fire`) in `parts/cams/kei-660-triple-turbo`. **As it happened:** my first count said none; it had read the builder's pipes alone, and most files use the older exhaust.
 
-- **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file, and `build.zrows`, nine rows dragged and typed; how the start is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
+**The same switch on an edit of the bore** (asked by the lead, 23 Dec; `sim/` `3c625e09`, the third window's). The engine idling, 0.5 s on the starter, the first write at 4.0 s, the bore +12 %, each switch held against the engine left alone and the filters always on.
+
+| | Archetypes | Engine parts |
+|---|---|---|
+| Files | 31, two rotaries without a bore | 31, two of them rotaries |
+| A pipe's filters switch | 7 | 8 |
+| **The switch clicks** | **1: `three-cylinder-10-turbo`** | **1: the same engine** |
+| dragged out over 3 s and left | 12 moments of 12, 0.42 to 10.6 times the idle's loudest; always on 0.02 | 9 of 12, 0.08 to 0.20 |
+| held 1.5 s and given back | 12 of 12, 0.13 to 6.3; always on 0.06 | 12 of 12, 0.20 to 1.3; always on 0.04 |
+
+- **VER-G's drive,** out over a second and back at once, with `n1-shape-returned`'s line: the same two files and no other, 6.7 and 2.1 (VER-G's count over every file; the control mine). Its other five rows are the same with the filters always on: the bore's own jump. Given back one frame later that drive does not click at all.
+- **A floor, not a total:** +12 %, the bore, at idle. With a second on the starter and the first write at 5.0 s the same drag of the same engine reached 0.28.
+- **Another jump, no switch:** some half a second after a held bore is given back, up to 0.62 of the loudest on `small-block-57-carb`: the sizes landing, by the reading; not tested.
+
+- **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
 - **The case,** `ui.build.exhaustnightly.listen`, some 5 minutes: ten quiet sizes on three engines, dragged and typed, 60 listenings. The three rows that tick are named in its head and come in with their mend. `ui.build.exhauststill` takes under 0.1 s.
 - **Refiled after VER-F's NO GO, which was right:** the first form passed with nothing sent to the engine, and with a bump of 2 ms louder than the idle at every write. Now every pipe of a row is read back out of the engine; each ear must differ; the corner is taken over a millisecond too; the reference is the louder idle of the old size and the new;
   and what the first write sets going, against the engine left alone, must begin smoothly. That last one is what sees a single bump: a meter over the whole sound saw it in 2 of the 30 typed rows.

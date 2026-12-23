@@ -1,5 +1,5 @@
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 7d152b3..b185d3a 100644
+index 7d152b3..7956931 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -2522,7 +2522,28 @@ module Engine
@@ -27,7 +27,7 @@ index 7d152b3..b185d3a 100644
 +            for (int i = 0; i < 12; ++i)
 +                ni += intk.run[i].wFlips;
 +            tel.engine.latched = (float)nf;
-+            tel.engine.hysteresis = (float)ni;
++            tel.engine.hysteresis = (float)ni + 1000.0f * (float)nMade;
 +        }
          intk.telemetry(&tel.intake);
          if (cycleUse != 0)
