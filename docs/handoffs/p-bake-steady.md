@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 16:05 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 17:42 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -81,26 +81,62 @@ the three-cylinder and the rotary.
 
 ## 3. (b) The method for each, its cost, and (c) how steady it is (measured where said)
 
-### K1: remove the threshold (measured: it works where K1 is the cause)
+### K1: remove the threshold (needed, not enough alone: §3a)
 
 - **Scratch:**
   - the cell a smooth function of the mean retard: `r + 2.0 · smoothstep(r / 1.0)`, 0 at 0;
   - the corrections' residual added the same way;
   - the steps pruned only where the retard is under 0.05.
 - **Cost:** about 10 % more time on the turbo four's first stage (67 s against 60 s, the same 44 points).
-- **Steadiness, the first stage on the seven copies, base against scratch:**
+- **Steadiness:** see §3a, each mend measured by itself.
+- **A correction, 16:19 (`date -u`):** this page's first version said K1 alone cured the three-cylinder (3 → 0 cells).
+  That run stacked K1 with a median merge for K2 and a rounded axis for K3. K1 alone gives the three-cylinder 9
+  cells more than 1 deg apart (§3a). The cure there is K1 with K4, the longer read.
 
-| build | cells more than 1 deg apart | widest |
-|---|---|---|
-| three-cylinder-10-turbo | 3 → 0 | 1.39 → 0.75 deg |
-| turbo four | 17 → 18 | 3.19 → 2.76 |
-| rotary | 21 → 33 | 7.14 → 4.52 |
+### 3a. Each mend by itself (the lead's 14:21 and 15:59: measured before they are stacked)
 
-- On the three-cylinder, K1 is the only cause, and it is cured.
-- On the turbo four and the rotary the cells left are K2. One part of the scratch backfired: rounding the axis top to
-  0.1 atm turned the turbo four's drift into a 0.1 step on one copy. It is dropped below.
-- Still to do in the same change: lower the predictor's window threshold for the bake's points (Predict.h:106,
-  knockLimit 0.5) so a marginal point is read over two windows. Not measured.
+The knock limit's first stage on the seven copies, one binary. Each mend is behind its own switch; with none set, the
+binary reproduces today's bake bit for bit (checked on the turbo four's copy 0). Cells more than 1 deg apart, the widest:
+
+| mend | turbo four | three-cylinder | rotary | the first stage's engine time (turbo four) |
+|---|---|---|---|---|
+| none (today) | 17, 3.19 deg | 3, 1.39 | 21, 7.14 | 324 s |
+| K1 alone (smooth cell) | 14, 2.99 | 9, 1.39 | 14, 6.67 | 324 s (44 to 46 points against 44) |
+| K2 alone (near loads merged by the largest limit, the column non-decreasing) | 15, 2.93 | 3, 1.26 | 32, 7.14 | 324 s |
+| K3 alone (the axis top from the boost target) | 12, 3.19 | 3, 1.39 | 21, 7.14 | 324 s |
+| K1 + K2 + K3 | 9, 2.91 | 9, 1.26 | 32, 7.14 | 324 s |
+| **K1 + K3 + K4** (every point with any retard read over two windows of 2 s, 16 s at most) | **3, 2.26** | **0, 0.69** | **28, 4.87** | 506 s (1.6 x) |
+
+- **K4 is the cure the lead named first:** "a decision over several cycles". Under the window threshold
+  (Predict.h:106, 0.5 deg) a point's retard is read from a short sample, the noisiest where the cell decides. Read
+  over windows, the turbo four's 1786 rpm row reads 4.7, 5.2, 4.7 and 4.9 deg at full pedal on four copies, and its
+  cells agree to under 0.5 deg.
+- **K1 alone is needed but not enough.** It removes the step, but a cell on the ramp still carries the short read's
+  noise, amplified (the ramp rises 2 deg over 1 deg of retard).
+- **K1's pruning hides no cell today's bake measures.** On all 21 runs it measured as many points as today's or more
+  (turbo four 44 to 46 against 44; three-cylinder 52 to 53 against 50; rotary 31 to 32 against 28 to 31).
+- **K1's half-raised cells (N2's count):** cells measured with 0 < retard < 0.5, by copy:
+  - turbo four 0, 2, 1, 0, 0, 1, 0;
+  - three-cylinder 1, 2, 3, 3, 3, 3, 3;
+  - rotary 2, 3, 2, 0, 1, 1, 2.
+  The torque given up there is not yet measured; it comes with the chain (§3b).
+- **K2 as proposed (the largest limit, non-decreasing) is wrong, and is withdrawn.** It makes the rotary worse (32
+  cells), and a shipped build does have a column that needs less retard at more load (the lead's question 1).
+  Over the 31 builds, with each cell the median of its seven copies, the columns that drop by more than 1 deg going up
+  in load, on all seven copies:
+  - straight-six-twin-turbo-30, 1000 rpm, 0.97 → 1.23 atm: 27.1 → 7.8 deg;
+  - v12-65, 1000 rpm, 0.88 → 1.00 atm: 35.1 → 11.0 deg.
+  The reason is in the spark formula (sim/combustion/combustion.fm, the dilution's advance `25·min(dx, 0.3)`). At low
+  speed a low pedal reaches nearly full manifold pressure with a dilute charge. Its spark is lit earlier, and it
+  knocks more at the same load. A non-decreasing column would put 27 to 35 deg of retard on those engines at full
+  load and 1000 rpm, against the 8 to 11 they need. So the load does not say the knock there. K2 stays unsolved in
+  the cell: it needs the steps held at a load (below) or a table axis that carries the dilution.
+- **K3 is cosmetic but free.** It stops the axis moving and takes the turbo four from 17 to 12. It keeps "values
+  moved" false on an unchanged engine. For an unboosted engine the top is 1.0; a supercharger keeps the sample.
+- **(E1), N2's count of differing cells at boost-hunting points:** not counted. The knock bake's printout does not
+  carry the flag, so it needs the bake instrumented. With K4, every point with any retard is read over windows
+  whatever the flag says, so the flag no longer switches the knock cell's estimator. The cam's torque cells are
+  where (E1) still applies.
 
 ### K2: no local rule holds it (measured); two cures
 
@@ -154,22 +190,93 @@ Rules tried on each speed's row of torque by advance, seven copies: speeds more 
 - Not built or measured as a bake. The 20 deg band test is itself a threshold, but on either side of it the choice is
   near the band's centre.
 
+### 3b. The whole chain with the mends (spark, cam, spark again), and the cam (measured 16:58 to 17:42)
+
+The turbo four and the three-cylinder, seven copies each, through the bake as cams.py runs it. First with the knock
+mends that worked (K1 + K3 + K4), then with C1 as well. C1 as built: at the bake's end, where the map's phase and the
+formula's (the auto schedule's) are compared at full load, a tie goes to the formula. The map is kept only where it
+beats the formula by more than 0.5 %, the measured noise (0.17 to 0.23 %) with room. Today it is kept unless it loses
+more than 2 %. Cells more than 1 deg apart, the widest:
+
+| build, table | today | K1 + K3 + K4 | K1 + K3 + K4 + C1 |
+|---|---|---|---|
+| turbo four, knock limit | 4, 10.20 deg | 4, 3.19 | 4, 3.19 |
+| turbo four, intake cam | 14, 15 | 8, 14 | 6, 10 |
+| three-cylinder, knock limit | 8, 2.88 | 4, 1.80 | 3, 1.91 |
+| three-cylinder, intake cam | 12, 10 | 10, 10 | 10, 10 |
+
+- **C2 needs no mend of its own, and the measure shows it.** With the knock mends in, the turbo four's cam is the same
+  on all seven copies from 4143 to 6500 rpm. Today the −1e-6 copy put 20 and 15 deg there instead of 8 and 6.
+- **C1 as built adds little.** What still moves is the search's own choice on the flat top: the turbo four at 2571 and
+  2772 rpm, 50 to 60 deg; the three-cylinder at 2486 to 4714 rpm, 30 to 50 deg. The end-of-bake tie rule does not
+  reach it. The offline test (§3, C1) found the weighted centre of the band steady on the three-cylinder and no rule
+  in the row steady on the turbo four. So the next form of C1 is (ii): no search where the band is wide. Not built.
+- **What is left in the turbo four's knock limit:**
+  - 1000 rpm, load 0.77: 2.1 or about 5, by copy. That is K2, the collapsed loads.
+  - 1786 rpm, loads 1.62 to 2.18: 1.34 to 3.01. That is a smooth cell's noise.
+  - The rotary is K2 throughout (§3a).
+- **The 1796 rpm hold (EngineTest.cpp:1016) on the mended tables** (first.json, each copy's tables, the median of five
+  air nudges):
+  - shipped 385.63; the seven copies with K1 + K3 + K4: 387.44, 385.37, 385.98, 384.91, 384.85, 385.21, 385.50;
+  - a spread of 2.59, against 5.84 today. Every copy now sits near the pin, 384.2, instead of 4 to 6 N·m above it.
+  - The same readings with C1 (the cam at 1786 rpm is 60 deg on every copy).
+  - Part of the 2.59 is the reading's own: one copy's five air nudges span about 3 N·m.
+
+**The sound (the lead's question 2): the listening figure for the worst cam cells that move.** first.json held on the
+dyno at full load, 4 to 8 s. The shipped tables against the −1e-6 copy's, and against the shipped tables with only the
+air nudged by 0.01 K, the floor of what differs anyway. Third-octave bands, 50 Hz to 10 kHz:
+
+| held at | tables | intake phase | torque | level | bands against the shipped: rms (largest) |
+|---|---|---|---|---|---|
+| 2772 rpm (C1: the flat top) | −1e-6 copy's | 45.1 against 49.5 deg | 348.0 against 344.0 N·m | +0.04 dB | 0.64 dB (1.87 at 63 Hz) |
+| 2772 rpm | shipped, air +0.01 K | 49.5 | 344.3 | 0.00 | 0.45 (2.01 at 63 Hz) |
+| 4929 rpm (C2: from the knock table) | −1e-6 copy's | 20.0 against 8.4 deg | 324.4 against 334.8 N·m | −0.39 dB | 1.04 (3.28 at 79 Hz) |
+| 4929 rpm | shipped, air +0.01 K | 8.4 | 335.5 | +0.03 | 0.59 (2.63 at 50 Hz) |
+
+- **C1's flat-top move** is at the floor in the ear (0.64 against 0.45 dB) and costs about 1 % of torque in the running
+  engine. That is more than the bake's 0.5 %: the bake reads each cell alone, the engine runs the whole map.
+- **C2's move** is twice the floor in the bands, 0.4 dB quieter and 3.1 % less torque. It is the one a person would
+  hear, and the knock mends remove it.
+- **The band for C1's tie rule:** 0.5 %, from the measured floor 0.17 to 0.23 % with room. A rule that only reads the
+  bake's own cells would need at least 1 %, because the running engine differs from the cell by that much at 2772 rpm.
+
+**(The lead's question 3) Is the median over copies still needed after the mends?** For what is left, partly.
+- The turbo four's 1786 rpm row (1.34 to 3.01) is noise on a smooth cell now. A median of 3 copies would narrow it,
+  roughly by the square root of 3, to about 1 deg. Not measured.
+- It would not cure K2: the 1000 rpm cell and the rotary are an order, not noise.
+- Cost: K4 already costs 1.6 times the engine time. A median of 3 on top makes about 5 times today's bake: about 6 h a
+  pass of the 31 at 4 jobs.
+- So it is not proposed. K2's load-held steps come first.
+
+**The proof (the lead's (iv)), with its minutes:** a nightly case baking first.json on five rod-nudged copies with K4
+costs about 30 core-minutes, about 8 min at 4 jobs, plus about 2 min for the hold. Bounds, stated before any run:
+every knock cell's spread under 1 deg, every cam cell's under one grid step (5 deg), and the 1796 rpm hold's spread
+under a quarter of its bound (1.92 N·m).
+- On today's tip it is red: 10.20 deg, 15 deg, 5.84 N·m.
+- With K1 + K3 + K4 + C1 it is still red: 3.19 deg, 10 deg, 2.59 N·m. The mends measured here do not reach its bounds.
+- So the proof cannot go green until K2 (load-held steps) and C1's second form are in.
+- For the record: the whole set's spread (217 chains, about 75 min today, about 2 h with K4) is a bake's own check,
+  not a nightly.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
-Both need the steady bake built: K1 and C1 in the bake, K2 by load-held steps. That is host and sim code, the lead's to
-place. The one bake that follows moves every table of every build once, and the owner is told before it goes in
-(ruling 4d). When it exists:
+Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
+steps. That is host and sim code, the lead's to place, and C reads it as the host's owner. The one bake that follows
+moves every table of every build once, and the owner is told before it goes in (ruling 4d). When it exists:
 - the seven copies again through it, for (c) on the whole bake;
 - what moves against what ships: cells, the largest, torque at the pinned holds and the power figures;
 - the holds pinned on baked values re-made by name. N2's list (p-bake-coin.md §7): EngineTest.cpp:1016 (1796 rpm),
   :891 (1503 rpm, stands today), :742-756 (X-060), :2139 (the economy four's "apart").
 
-What can be said now: the 1796 rpm hold sits on a K1 cell. Once K1 is smooth, its reading is set by that cell's
-retard, 0.0 to 0.6 deg across copies, which gives a cell of 0 to 1.9 deg. That is near the six copies' about 390 N·m,
-not the shipped 385.6. Not measured.
+What can be said now, measured on the turbo four: with K1 + K3 + K4 the 1796 rpm hold reads 384.85 to 387.44,
+around its pin of 384.2. The pin was set near today's shipped draw, which happens to sit where the mended bake lands.
 
 ## 5. What is asked
 
-- The lead, with N2: whether K1 (smooth cell; scratch exists) and C1 (weighted centre and keep-the-formula) go ahead
-  as a patch for a window, and who builds the load-held steps for K2, which is the dyno's.
+- **The lead, with N2 and C:**
+  - K1 + K3 + K4 (scratch, kept at /tmp/claude-0/sp/nzm/scratch-v3.diff with the switches) as the knock bake's patch:
+    it removes the coin where the cause is the threshold or the short read, and costs 1.6 times the engine time;
+  - who builds K2's load-held steps (the dyno's);
+  - whether C1's second form (no search where the band is wide; keep the formula's phase) is wanted, and measured
+    next.
 - Until then, by ruling 1, no value-moving bake enters a window. The fourth window's bake must show "values moved 0".
