@@ -1,0 +1,117 @@
+From 4e8b14c818e1848245ad974886f706408e70db79 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 16:07:56 +0000
+Subject: [PATCH] ui/app: two lines of the settings' wheel that nothing needed
+ are gone
+
+As the settings came or went, the rest of the page's scroll and of the list's was
+set to "rested". No case held either (the lead's break). Without them a scroll
+less than half a second old is still a scroll after the settings have opened or
+closed: a notch in what is left of that half second scrolls, and writes nothing;
+the half second runs out by itself, and then a value or a unit gone to takes the
+wheel. That is what holds the close now, with the pointer's place and the row it
+went to, which build.page.stands.keys holds.
+
+Tests: more in build.page.stands.settings and frame.settings.over.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/PageStandsTests.cpp    | 24 ++++++++++++++++++++++++
+ tests/ui/views/SettingsWheelTests.cpp | 21 +++++++++++++++++++++
+ ui/app/AppFrame.cpp                   |  4 ----
+ 3 files changed, 45 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index c868af6e..4457b36b 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -787,6 +787,30 @@ namespace
+         rig.host->tick(3);
+         CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
+         rowsOf(rig).setFilter("");
++        // The settings opened straight after a scroll of the list, and closed: what is left of the scroll's half second runs out by itself.
++        // Within it a notch over a value gone to writes to no other row; after it, to that one. (Apart: a notch within it begins it again.)
++        // Fails under: a rest that does not run on in the list given back.
++        for (const bool straight : { true, false })
++        {
++            open(rig);
++            const int bore = rig.doc->find("engine.bore");
++            CHECK(!stand(rig, bore, 0.5f).isEmpty());
++            const funkgui::Rect view = rowsOf(rig).viewRect();
++            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
++            rig.frame->showUnits(true);
++            rest(rig);
++            rig.frame->showUnits(false);
++            rig.host->tick(1);
++            if (!straight)
++                rest(rig);
++            funkgui::Rect row, v;
++            CHECK(rowsOf(rig).fieldRect(bore, row, v));
++            const std::vector<double> before = values(rig);
++            rig.host->moveTo(v.centreX(), v.centreY());
++            notch(rig, v, 1.0f);
++            const std::string wrote = changed(rig, before);
++            CHECK_MSG(wrote == "engine.bore" || (straight && wrote.empty()), std::string("the settings closed on a scroll, and ") + (straight ? "straight after" : "after the rest") + " a notch changed " + wrote);
++        }
+         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
+         open(rig);
+         const std::vector<double> was = values(rig);
+diff --git a/tests/ui/views/SettingsWheelTests.cpp b/tests/ui/views/SettingsWheelTests.cpp
+index c98e234a..a2638e52 100644
+--- a/tests/ui/views/SettingsWheelTests.cpp
++++ b/tests/ui/views/SettingsWheelTests.cpp
+@@ -273,6 +273,27 @@ namespace
+         CHECK_MSG(differ(was, rig.units()) == 1, "a stepper pressed did not take the wheel");
+         rig.rest();
+ 
++        // Closed straight after a scroll of theirs and opened again: what is left of its half second runs out by itself, and then a stepper
++        // gone to takes the wheel; within it, no other's unit changes.
++        rig.move(room.x + 4.0f, y);
++        rig.wheel(room.x + 4.0f, y, -0.01f);
++        f.showUnits(false);
++        rig.host->tick(1);
++        f.showUnits(true);
++        rig.host->tick(1);
++        was = rig.units();
++        rig.move(x, y);
++        rig.wheel(x, y, -0.01f);
++        CHECK_MSG(differ(was, rig.units()) <= 1, "the settings opened again on a scroll, and a notch changed " + std::to_string(differ(was, rig.units())) + " units");
++        f.showUnits(true);   // (at the top)
++        rig.host->tick(1);
++        rig.rest();
++        was = rig.units();
++        rig.move(x, y + 2.0f);
++        rig.wheel(x, y + 2.0f, 1.0f);
++        CHECK_MSG(differ(was, rig.units()) == 1, "the settings opened again on a scroll, and half a second later a stepper did not take the wheel");
++        rig.rest();
++
+         // A question over them.
+         rig.move(x, y + 1.0f);
+         was = rig.units();
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index df237bad..429cc92a 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1186,10 +1186,7 @@ namespace tee::ui
+     {
+         // The settings come, or go: no stepper is the wheel's until the pointer moves.
+         if (const bool settings = unitsPage_ && !chatOpen_; std::exchange(settingsSeen_, settings) != settings)
+-        {
+             settingsUnder_ = nullptr;
+-            settingsRest_ = 1.0f;
+-        }
+         // (the settings and the chat cover the list: it comes again when they close)
+         const std::pair<int, int> now{ inspectorMade_, unitsPage_ || chatOpen_ ? -1 : page_ };
+         if (std::exchange(listSeen_, now) == now)
+@@ -1521,7 +1518,6 @@ namespace tee::ui
+                 // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
+                 k.list->pointer = pointer_;
+                 k.list->under = -1;
+-                k.list->swipeRest = 1.0f;
+                 k.list->typed = -1;
+                 k.list->searching = false;
+             }
+-- 
+2.43.0
+
