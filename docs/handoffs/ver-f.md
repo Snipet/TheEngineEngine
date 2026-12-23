@@ -46,7 +46,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
-| the same as `f24e7efe…` | GO on the simulator it was read on (section 38), **not on the next one until its tick's limit has more room** (section 39) |
+| the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -701,3 +701,10 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **The figure:** the limit in force there is 0.02 of the idle's loudest sample; the row reaches 0.0216. 0.03 would leave it at 0.72 of the limit, and a single sample of 0.0035 is still over it more than three times on that engine (by arithmetic: not run).
   What must be read again at a new number: the exhaust's own glide taken away, which stood at 21 of 60.
 - **As filed the case is green and does not waver:** it starts at 0 only, where the row reads 0.70.
+
+## 40. `iex-listen-limit.patch` (`d653b00f…`), over the case: GO for the two together
+
+- One number, the tick's second limit 0.03 for 0.02, and comments. They name the worst figure, the 41 moments and the simulator (`3c625e09`), and ask for a new reading when the idle moves. Read and run as `5c5a8a9d…`; the refile differs in a comment alone, builds without a warning, lint ok (707 sources).
+- **On the third window's simulator, of 60 listenings:** clean 0 fail, at the start as filed and at 3440, 3600, 3680 and 3840, where the row went over. Its worst, 0.0216, is now 0.72 of the limit. The whole cycle was not run again: the change only loosens, and those three were all that failed of 2460.
+- **Breaks:** one sample of 0.0035 in the left ear 58; the exhaust's own glide taken away 19 (20 at the old number, by IE-X); a shift of 0.01 from 300 samples after the write 58; a 2 ms bump of 0.02 half a second after the last write 57. IE-X's two counts are mine.
+- **Not run:** Windows, macOS, a whole tier with these two (section 36's had the case's second filing); the simulator with its bake.
