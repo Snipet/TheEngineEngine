@@ -1298,9 +1298,10 @@ namespace tee::ui
         const int i = rowAt(p);
         if (fieldAt(p) != under_)
             under_ = -1;                     // (another row came: nothing is the wheel's until the pointer moves, not the first come back)
-        // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
-        const bool swipe = e.smooth && swipeRest_ < 0.5f;
-        if (i >= 0 && editing_ < 0 && !swipe && rows_[static_cast<std::size_t>(i)].field == under_)
+        // A roll of the wheel, or a swipe, that began by scrolling the rows goes on scrolling them until it has rested, whatever
+        // slides under it and however the hand trembles.
+        const bool scrolling = swipeRest_ < 0.5f;
+        if (i >= 0 && editing_ < 0 && !scrolling && rows_[static_cast<std::size_t>(i)].field == under_)
         {
             const Row& r = rows_[static_cast<std::size_t>(i)];
             const bool on = r.kind == Row::Kind::field
@@ -1320,7 +1321,7 @@ namespace tee::ui
                 return true;
             }
         }
-        if (e.smooth)
+        if (contentH_ > contentRect().h)     // (a list that is all in sight does not move: nothing can come under the pointer)
             swipeRest_ = 0.0f;
         const float before = scroll_;
         scrollTo(scroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kWheelRowH));   // as every list scrolls (Scroll.h)

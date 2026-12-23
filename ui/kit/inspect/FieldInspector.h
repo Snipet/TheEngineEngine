@@ -97,8 +97,10 @@ namespace tee::ui
         // pointer (else the nearest that is still there) at the height it had. A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO
         // TO: the wheel writes to the row the pointer moved to or pressed, and to no other that comes under it (the row gone, a
         // search typed, a fold, the focus brought into view): there it scrolls, until the pointer moves. So one who types in the
-        // search and then means to wheel moves the pointer first, a pixel is enough. A swipe that was scrolling goes on scrolling. What was being typed, into a value or
-        // the search, is typed on where its row is still there; else it is dropped, and writes nothing.
+        // search and then means to wheel moves the pointer first, a pixel is enough. A roll or a swipe that began as a scroll goes
+        // on scrolling until it has rested half a second. A list shown where the pointer already lies must be told so (`pointer`,
+        // with `under` -1), else its first notch writes. What was being typed, into a value or the search, is typed on where its
+        // row is still there; else it is dropped, and writes nothing.
         struct Stand
         {
             funkgui::text::LineEdit filter;                 // the search, its caret too
@@ -109,7 +111,7 @@ namespace tee::ui
             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
             int under = -1;                                 // the field it went to there: the wheel's; -1: none
             std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
-            float swipeRest = 1.0f;                         // s since a swipe scrolled it
+            float swipeRest = 1.0f;                         // s since the wheel or a swipe scrolled it
             bool searching = false;                         // the keyboard is in the search
             int typed = -1;                                 // the field being typed, -1: none
             ValueEdit edit;                                 // its text
@@ -304,7 +306,7 @@ namespace tee::ui
         int wheelField_ = -1;
         float wheelRest_ = 0.0f;
         WheelSteps wheel_;
-        float swipeRest_ = 1.0f;             // s since a smooth wheel scrolled the rows: its swipe goes on scrolling them
+        float swipeRest_ = 1.0f;             // s since the wheel or a swipe scrolled the rows: it goes on scrolling them until 0.5
         std::uint64_t docSeen_ = 0;
         // the refusal the rows were laid out for (a refused row grows to hold its sentence)
         int refusalLaidField_ = -1;
