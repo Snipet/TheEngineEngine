@@ -914,16 +914,24 @@ module Engine
         fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
         wall.size(bore, cyl[0].vd, lay.n);
         dyno.j = customUse != 0 ? mm.jMean : jFly;
-        // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
-        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
-        // root each time this runs)
+        crankInertiaHeld(dynoOn);   // (running: readControls has set dynoOn for this block)
+        massUsed = massSig;
+    }
+
+    // After the moving masses are made again (mm.setup leaves their inertia at its mean, the bench's load not on it):
+    // the bench's load on the turning inertia, as the crank's step has it every 16 samples, and the inertia at this angle
+    // taken at once. The crank is stepped by its energy, (1/2) J w^2, so the J it was last given must be the one it now
+    // has; else its speed drops by their ratio's root each time the masses are made: 0.633 to 0.638 of it at every remake
+    // on first, the roadster, the big block and the V10 (S1, 23 Dec; the in-place path had these lines, the remake not).
+    // `dyno`: the engine dyno holds the crank (its absorber, not the bench's load), as the next step will have it
+    void crankInertiaHeld(int dyno)
+    {
         if (customUse != 0)
         {
-            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
+            mm.j0 = jFly * (dyno != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
             const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
             mm.torque(sinf(th), cosf(th), crank.omega);
         }
-        massUsed = massSig;
     }
 
     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
@@ -1365,7 +1373,16 @@ module Engine
         if (lay.rotary != 0)
             wall.setupRotary(cyl[0].vd);
         dyno.setup(customUse != 0 ? mm.jMean : jFly);
-        dynoOn = 0;
+        // (the dyno's state as readControls gives it, not 0: a remake on the engine dyno, running, set it 0 for the rest
+        // of its block, so the 16 samples' step put the bench's load on j0 and the next block's took it off, the speed
+        // moving by their ratio's root each way, the roadster at a load of 0.5 from 1955 to 2678 rpm in a block: the
+        // integrator, 23 Dec. Not running, as at a fresh start, it is 0 as before)
+        dynoOn = dynoNow();
+        // (a running crank's: its energy is stepped from 2 rad/s (MovingMasses::advance). At rest, as at a fresh start,
+        // the plain step takes the inertia afresh each sample and the 16 samples' step puts the load on it, as before:
+        // made at configure too, two two-strokes' starts moved, 2 of the 306)
+        if (crank.omega >= 2.0f)
+            crankInertiaHeld(dynoOn);
         tqAbs = 0.0f;
         tqFric = 0.0f;
         oilK = fminf(expf(0.15f * logf(heat.viscK)), 3.0f);
@@ -2587,7 +2604,13 @@ module Engine
         }
         s->keys = ghost;
         // the engine dyno: on the bench (a mode of its own), its absorber holds or sweeps the crank
-        dynoOn = ctl.mode == MODE_DYNO_ENGINE && ecu.state == 2 ? 1 : 0;
+        dynoOn = dynoNow();
+    }
+
+    // Whether the engine dyno holds the crank: its own mode, with the engine running
+    int dynoNow()
+    {
+        return ctl.mode == MODE_DYNO_ENGINE && ecu.state == 2 ? 1 : 0;
     }
 
     // The ignition as the reference's start key: start, held while the engine is not running, is the key down (it

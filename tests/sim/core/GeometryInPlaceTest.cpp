@@ -965,3 +965,182 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
     CHECK(least >= d0);
     CHECK(b.field("lay.pipeD") == d0);
 }
+
+// A remake keeps the crank's speed (S1, 23 Dec, s1-seat-duration.md section 10.1: mechanicsSetup made the moving masses
+// again and left their inertia at its mean, the bench's load off it, so the crank, stepped by its energy, kept 0.633 to
+// 0.638 of its speed in one sample, and the idle fell to 0.537 to 0.575 of itself in the second after). A layout
+// written at idle, against the speed the block before (blocks of 512, the bench's only call): the block after, at
+// least 0.95 of it; at its lowest in the second after, at least 0.75. Restated from the distribution (the lead, 23 Dec:
+// the first bounds, 0.98 and 0.85, had no room: VER-S read 0.9836 on the big block). Ten starts (1.5 to 2.4 s) on each
+// build, mended: the block after 0.9846 to 1.0058, its means by build 0.9943 to 0.9982, sd at most 0.0077 (VER-S, 60
+// points: lowest 0.9836); the lowest in the second after 0.876 to 0.977, the lowest build's (the big block) mean 0.9285,
+// sd 0.0259 (VER-S: lowest 0.873). 0.95 is 5.8 sd under the lowest build's mean, 0.75 is 6.9; the fault reads 0.633 to
+// 0.638 and 0.537 to 0.575
+TEST_CASE("geometry in place: a remake keeps the crank's speed", "[core][geometry]")
+{
+    for (const char* build : {"first", kRoadster, "archetypes/big-block-74-pushrod-v8", "archetypes/v10-52"})
+    {
+        Bench b(build);
+        b.start(1.5);
+        b.play(1.0);
+        const int pin = b.player().specIndex("engine.pin");
+        REQUIRE(pin >= 0);
+        const double made0 = b.field("nMade");
+        b.player().setSpec(std::size_t(pin), 181.0, 1);
+        double before = 0.0, after = -1.0, lowest = 1.0e9;
+        const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+        for (int k = 0; k < int(1.0 / block + 0.5); ++k)
+        {
+            const double w = b.tel("engine.speed");
+            b.play(block);
+            if (after < 0.0 && b.field("nMade") > made0)
+            {
+                before = w;
+                after = b.tel("engine.speed");
+            }
+            else if (after >= 0.0)
+                lowest = std::fmin(lowest, b.tel("engine.speed"));
+        }
+        std::printf("%s, a layout written at idle: the crank %.1f rpm before the remake, %.1f after (%.3f), at the lowest in "
+                    "the second after %.1f (%.3f)\n",
+                    build, before * 9.5492966, after * 9.5492966, after / before, lowest * 9.5492966, lowest / before);
+        INFO(build);
+        REQUIRE(after >= 0.0);
+        CHECK(after >= 0.95 * before);
+        CHECK(lowest >= 0.75 * before);
+    }
+}
+
+// On the engine dyno the same (the integrator's and VER-S's finding, 23 Dec): a remake set the dyno's state 0 for the
+// rest of its block, so the 16 samples' step put the bench's load on the turning inertia and the next block's took it
+// off; the crank, stepped by its energy, moved by their ratio's root in the block after the remake's (the roadster at
+// 5000 rpm floored and its bench load of 0.3: 1.216 to 1.223 over ten starts). Read in blocks of 512, the bench's only
+// call (VER-S: these were labelled 256 before, which the bench rounds to 512). Checks: the turning inertia (mm.j0) the
+// same to the bit in every block of the 0.1 s after the remake (stated before the run; the filed version apart in one);
+// at 5000 rpm the speed too, in the remake's block within 0.97 to 1.03 of the block before (stated before the run:
+// mended 0.9845 to 1.0059 over ten starts, VER-S 0.983 to 1.008 at 60 points), and in the next within 0.90 to 1.10
+// (stated from the ten starts, between the mend's 1.013 to 1.0225, where the absorber's rise begins, and the fault's
+// 1.216 to 1.223). (Some 40 ms after a remake on the dyno the crank rises 5 to 12 %, as it did before this mend: the
+// dyno's absorber is made again at a remake and catches the crank again; the absorber's own, not the inertia's)
+namespace
+{
+void remakeOnDyno(const char* build, double rpm, float pedal, bool model, bool speed)
+{
+    Bench b(build);
+    b.start(1.5);
+    b.ctl().mode = 2;
+    b.ctl().dynoSpeed = float(rpm * 3.14159265358979 / 30.0);
+    b.ctl().dynoRate = 0.0f;
+    b.ctl().throttle = pedal;
+    b.play(4.0);
+    const double j0 = b.field("mm.j0");
+    const double w0 = b.tel("engine.speed");
+    const double made0 = b.field("nMade");
+    std::string error;
+    if (model)
+        REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
+    else
+        b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+    const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+    const int window = int(0.1 / block + 0.5);
+    double before = w0, first = -1.0, next = -1.0;
+    int since = -1, apart = 0;
+    for (int k = 0; k < int(1.0 / block + 0.5) && since < window; ++k)
+    {
+        const double w = b.tel("engine.speed");
+        b.play(block);
+        if (since < 0 && b.field("nMade") > made0)
+        {
+            since = 0;
+            before = w;
+            first = b.tel("engine.speed") / before;
+        }
+        else if (since == 1)
+            next = b.tel("engine.speed") / before;
+        if (since >= 0)
+        {
+            apart += b.field("mm.j0") != j0 ? 1 : 0;
+            ++since;
+        }
+    }
+    std::printf("%s on the dyno at %.0f rpm, pedal %.1f, %s: the crank %.4f of the block before in the remake's block, "
+                "%.4f in the next; mm.j0 apart in %d of the %d blocks after\n",
+                build, w0 * 9.5492966, pedal, model ? "valve.model switched" : "a layout written", first, next, apart, since);
+    INFO(build << (model ? ", valve.model" : ", a layout"));
+    REQUIRE(first >= 0.0);
+    CHECK(since == window);
+    CHECK(apart == 0);
+    if (!speed)
+        return;
+    CHECK(first >= 0.97);
+    CHECK(first <= 1.03);
+    CHECK(next >= 0.90);
+    CHECK(next <= 1.10);
+}
+}
+
+TEST_CASE("geometry in place: a remake on the engine dyno keeps the crank's speed", "[core][geometry]")
+{
+    // (at 3000 rpm the inertia alone: a speed bound there catches nothing (the filed version's remake block read 0.992 to
+    // 0.997 on the roadster, 1.019 to 1.020 on first), while the remade block's own spread came within 0.001 of 0.97 on
+    // VER-S's machine (the roadster 0.971 to 1.016) and first's past it (0.949 to 1.034, with no remake 2 of 60 points
+    // outside): VER-S, 23 Dec, blocks of 512)
+    remakeOnDyno(kRoadster, 3000.0, 0.5f, false, false);
+    remakeOnDyno(kRoadster, 3000.0, 0.5f, true, false);
+    remakeOnDyno("first", 3000.0, 0.5f, false, false);
+    remakeOnDyno("first", 3000.0, 0.5f, true, false);
+    // (at 5000 rpm floored the speed too, where it decides: 1.22 against the mend's 1.02 in the next block)
+    remakeOnDyno(kRoadster, 5000.0, 1.0f, false, true);
+}
+
+// The engine switched off on the engine dyno, and remade as it coasts: the dyno holds a running engine only (`dynoNow`'s
+// `ecu.state == 2`, in the remake and in readControls), so the dyno lets go at the key and the crank runs down with the
+// bench's load on its inertia, the remake keeping that. The roadster and first at 3000 rpm, valve.model switched 0.05 s
+// after the key (a remake) or a layout written (in place); blocks of 512. Bounds stated before the run, over the 0.5 s
+// after the write: every block at most 1.01 of the write's speed, at 0.5 s below 0.95 of it, mm.j0 the same to the bit.
+// Measured: as filed at most 0.987 to 0.9995, at 0.5 s 0.65 to 0.69, mm.j0 apart in none; the check out of both calls,
+// the dyno holding the dead crank, 1.052 to 1.081 and still 1.04 to 1.08 at 0.5 s; out of readControls alone 1.24 to 1.28
+// and mm.j0 apart in one block; out of the remake's alone 1.09 to 1.19 and apart in one (VER-S's sixth break)
+TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off and remade as it coasts", "[core][geometry]")
+{
+    for (const char* build : {kRoadster, "first"})
+        for (bool model : {true, false})
+        {
+            Bench b(build);
+            b.start(1.5);
+            b.ctl().mode = 2;
+            b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
+            b.ctl().dynoRate = 0.0f;
+            b.ctl().throttle = 0.5f;
+            b.play(4.0);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+            b.play(0.05);
+            const double j0 = b.field("mm.j0");
+            const double w0 = b.tel("engine.speed");
+            const double made0 = b.field("nMade");
+            std::string error;
+            if (model)
+                REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
+            else
+                b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+            double highest = 0.0;
+            int apart = 0;
+            const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+            for (int k = 0; k < int(0.5 / block + 0.5); ++k)
+            {
+                b.play(block);
+                highest = std::max(highest, b.tel("engine.speed") / w0);
+                apart += b.field("mm.j0") != j0 ? 1 : 0;
+            }
+            const double last = b.tel("engine.speed") / w0;
+            std::printf("%s switched off on the dyno, %s: the crank at most %.4f of the write's speed, %.4f at 0.5 s; mm.j0 "
+                        "apart in %d blocks\n",
+                        build, model ? "valve.model switched" : "a layout written", highest, last, apart);
+            INFO(build << (model ? ", valve.model" : ", a layout"));
+            REQUIRE(b.field("nMade") > made0);
+            CHECK(b.tel("engine.state") != 2.0);
+            CHECK(highest <= 1.01);
+            CHECK(last < 0.95);
+            CHECK(apart == 0);
+        }
+}
