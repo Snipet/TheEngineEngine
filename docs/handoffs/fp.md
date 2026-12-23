@@ -120,6 +120,12 @@ Base `44ba83c5`. sha256:
 - `fp-scope-pace.patch` 15732411d137b26baebdfee0b807981cae1e6e8df973c25008948b3b92ff80c7
 - `fp-garage-looks.patch` 7d907703ed7a829bf6c79d4d3c682aaefa3cddde8af2601c76db76fe60ff3abb
 - `fp-frame-times.patch` 552d0efe99873d04cb63269573eb62df4fceb65991a7d66ae92693108ff3001a
+- `fp-garage-held.patch` 00b3ff5b36889c685327bbf20dff4374029220afa530d6b7a7c589f6000f27a4: OVER `fp-garage-looks`, and to land with it.
+  VER-G's finding (23 Dec 11:16): a file held by another program as GARAGE read it was missing from then on. It is now tried
+  again at each look, it alone, and each file is read once instead of twice. Run with it: 22 shell entries (garage, undo, bake,
+  commands, pilot, window first, open, drop, gpu, workspaces, headless), `tee-shell-tests` 66 cases, `tee-shell-frame-tests` 7,
+  lint. Breaks: never tried again, not remembered, cards made again at each look, put out of its place. The case stands a
+  held file in by a function, not by a real lock: a real one on Windows has not been tried.
 
 Run on the four together (Linux, Release, app on; the four applied give the tested tree, 3e829f51):
 - `ctest -R '^(shell|host|ui)\.'` without nightly: 521 of 521.

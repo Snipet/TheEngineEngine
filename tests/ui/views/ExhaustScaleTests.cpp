@@ -304,7 +304,8 @@ namespace
         tee::ui::MemoryDoc doc{ fields() };
         setAll(doc, { { "engine.layout", 7 }, { "boost.kind", 0 } });
         const auto tube = [&] {
-            for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[0].chain)
+            const ex::ExhaustSizes s = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);   // (named: a loop does not keep it through side's [])
+            for (const ex::ChainPipe& q : s.side[0].chain)
                 if (q.slot == 6)
                     return q.length.v;
             return 0.0;
@@ -328,7 +329,8 @@ namespace
         for (const Given& g : { Given{ "exhaust.postLen", 1, 0, 0.4 }, { "exhaust.linkLen", 4, 0, 0.4 }, { "exhaust.resLen[1]", 4, 1, 0.4 } })
         {
             const auto now = [&] {
-                for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[static_cast<std::size_t>(g.side)].chain)
+                const ex::ExhaustSizes s = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);
+                for (const ex::ChainPipe& q : s.side[static_cast<std::size_t>(g.side)].chain)
                     if (q.slot == g.slot)
                         return q.length;
                 return ex::Size{};

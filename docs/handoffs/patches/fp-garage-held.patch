@@ -1,0 +1,346 @@
+From a8bbe224e2533fa1bea6ff6a37b1103b47bcf725 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 11:22:48 +0000
+Subject: [PATCH] app: a build file that would not open when GARAGE read it is
+ tried again at the next look
+
+Since the files are read only when a folder changed, one held by another program at that moment (a virus scan, a sync
+client) was left out for good: its name, size and time do not move when it is let go. Those files alone are tried
+again. Each file is now read once for its contents and its values, not twice. VER-G's finding.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/GarageLibrary.cpp                   | 86 ++++++++++++++++++-------
+ app/GarageLibrary.h                     |  7 ++
+ shell/files/BuildFiles.cpp              | 48 ++++++++++----
+ shell/files/BuildFiles.h                |  5 ++
+ tests/shell/frame/GarageLibraryTest.cpp | 69 ++++++++++++++++++++
+ 5 files changed, 180 insertions(+), 35 deletions(-)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index 9273a3e..128206c 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -138,6 +138,62 @@ namespace tee::app
+         sinceScan_ = 0.0;
+         if (Listing now = list(); now != listed_)
+             read(std::move(now));
++        else if (!unread_.empty())
++        {
++            // the files that would not open when they were read, tried again, and no other
++            std::vector<Listed> still;
++            bool came = false;
++            for (const Listed& listed : unread_)
++            {
++                Entry e;
++                const Reading got = readFile(listed, e);
++                if (got == Reading::held)
++                    still.push_back(listed);
++                else if (got == Reading::build)
++                {
++                    // in the listing's order: the shipped ones first, each folder's by path
++                    const auto at = std::upper_bound(entries_.begin(), entries_.end(), e, [](const Entry& a, const Entry& b) {
++                        return a.user != b.user ? !a.user : a.file < b.file;
++                    });
++                    entries_.insert(at, std::move(e));
++                    came = true;
++                }
++            }
++            unread_ = std::move(still);
++            if (came)
++                summarise();
++        }
++    }
++
++    GarageLibrary::Reading GarageLibrary::readFile(const Listed& listed, Entry& e)
++    {
++        const fs::path& f = listed.path;
++        std::string name;
++        if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
++        {
++            files::notTextOnce(f.parent_path());
++            return Reading::none;
++        }
++        // (read once for both below: a file held between two readings would be a card with no values)
++        std::string text, error;
++        if (!readText(f, text))
++            return Reading::held;
++        const Fields& fields = document_.build().fields();
++        if (!files::contentsOf(text, f, fields, e.contents, error))
++            return Reading::none;
++        e.file = f;
++        e.user = listed.user;
++        // its values, read once a scan (a summary made again on every edit of the document reuses them)
++        tee::Build scratch(fields);
++        std::vector<std::string> warnings;
++        if (scratch.load(text, BuildPart::Whole, warnings, error))
++        {
++            for (const int i : e.contents.fields)
++                e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
++            if (e.contents.part == BuildPart::Whole)
++                e.hash = scratch.hash();
++        }
++        return Reading::build;
+     }
+ 
+     void GarageLibrary::read(Listing listing)
+@@ -145,34 +201,16 @@ namespace tee::app
+         sinceScan_ = 0.0;
+         ++reads_;
+         listed_ = std::move(listing);       // (listed before the files are read: one written meanwhile is read again)
++        unread_.clear();
+         std::vector<Entry> found;
+-        const Fields& fields = document_.build().fields();
+         for (const Listed& listed : listed_.files)
+         {
+-            const fs::path& f = listed.path;
+-            std::string name;
+-            if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
+-            {
+-                files::notTextOnce(f.parent_path());
+-                continue;
+-            }
+             Entry e;
+-            std::string error;
+-            if (!files::readContents(f, fields, e.contents, error))
+-                continue;
+-            e.file = f;
+-            e.user = listed.user;
+-            // its values, read once a scan (a summary made again on every edit of the document reuses them)
+-            tee::Build scratch(fields);
+-            std::vector<std::string> warnings;
+-            if (scratch.loadFile(f, BuildPart::Whole, warnings, error))
+-            {
+-                for (const int i : e.contents.fields)
+-                    e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
+-                if (e.contents.part == BuildPart::Whole)
+-                    e.hash = scratch.hash();
+-            }
+-            found.push_back(std::move(e));
++            const Reading got = readFile(listed, e);
++            if (got == Reading::build)
++                found.push_back(std::move(e));
++            else if (got == Reading::held)
++                unread_.push_back(listed);
+         }
+         entries_ = std::move(found);
+         summarise();
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index 9615187..27075af 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -102,6 +102,8 @@ namespace tee::app
+ 
+         // Read the folders again now, every file.
+         void rescan();
++        // A file's text (files::readText; a test's stands in, for a file another program holds).
++        std::function<bool(const std::filesystem::path&, std::string&)> readText = files::readText;
+         // How many times the files were read (a test's reading): once, and again when a folder changed, not every few
+         // seconds.
+         std::uint64_t reads() const noexcept { return reads_; }
+@@ -138,6 +140,10 @@ namespace tee::app
+             bool operator==(const Listing&) const = default;
+         };
+         Listing list();
++        // One file read into an entry. held: it would not open just now (a virus scan, a sync client, the program writing
++        // it): kept in unread_ and tried again at each look, since its name, size and time need not move when it is let go.
++        enum class Reading { build, none, held };
++        Reading readFile(const Listed& listed, Entry& e);
+         void read(Listing listing);
+         void rescanIfChanged();
+         const Entry* find(const std::string& id) const;
+@@ -151,6 +157,7 @@ namespace tee::app
+         Listing listed_;                // as entries_ was read
+         std::uint32_t fieldsSeen_ = 0;  // the Fields' generation fieldsText_ is of (0: none yet)
+         std::string fieldsText_;
++        std::vector<Listed> unread_;    // those of listed_ that would not open
+         std::uint64_t reads_ = 0;
+         std::vector<Entry> entries_;
+         std::vector<ui::garage::BuildSummary> builds_;
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index 0d9972a..10a809e 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -680,17 +680,9 @@ namespace tee::files
+ 
+     namespace
+     {
+-        bool readJson(const fs::path& file, nlohmann::json& j, std::string& error)
++        bool jsonOf(const std::string& text, const fs::path& file, nlohmann::json& j, std::string& error)
+         {
+-            std::ifstream in(file, std::ios::binary);
+-            if (!in)
+-            {
+-                error = "cannot read " + utf8(file);
+-                return false;
+-            }
+-            std::stringstream text;
+-            text << in.rdbuf();
+-            j = nlohmann::json::parse(text.str(), nullptr, false);
++            j = nlohmann::json::parse(text, nullptr, false);
+             if (!j.is_object() || j.value("format", std::string()) != "tee-build")
+             {
+                 error = utf8(file) + " is not a build";
+@@ -699,16 +691,50 @@ namespace tee::files
+             return true;
+         }
+ 
++        bool readJson(const fs::path& file, nlohmann::json& j, std::string& error)
++        {
++            std::string text;
++            if (!readText(file, text))
++            {
++                error = "cannot read " + utf8(file);
++                return false;
++            }
++            return jsonOf(text, file, j, error);
++        }
++
+         std::string sectionOf(const Fields& fields, const FieldInfo& f)
+         {
+             return f.section >= 0 ? fields.sections()[static_cast<std::size_t>(f.section)].name : std::string();
+         }
+     }
+ 
++    bool readText(const fs::path& file, std::string& text)
++    {
++        text.clear();
++        std::ifstream in(file, std::ios::binary);
++        if (!in)
++            return false;
++        char part[16384];
++        while (in.read(part, sizeof part) || in.gcount() > 0)
++            text.append(part, static_cast<std::size_t>(in.gcount()));
++        return !in.bad();       // (opened, and a part of it held by another program: Windows fails the read)
++    }
++
+     bool readContents(const fs::path& file, const Fields& fields, FileContents& out, std::string& error)
++    {
++        std::string text;
++        if (!readText(file, text))
++        {
++            error = "cannot read " + utf8(file);
++            return false;
++        }
++        return contentsOf(text, file, fields, out, error);
++    }
++
++    bool contentsOf(const std::string& text, const fs::path& file, const Fields& fields, FileContents& out, std::string& error)
+     {
+         nlohmann::json j;
+-        if (!readJson(file, j, error))
++        if (!jsonOf(text, file, j, error))
+             return false;
+         out = {};
+         out.name = j.value("name", std::string());
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index 3c814f4..2fdca35 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -208,6 +208,11 @@ namespace tee::files
+         std::string name, notes;
+     };
+     bool readContents(const fs::path& file, const Fields& fields, FileContents& out, std::string& error);
++    // The same of a build's text already read (`file`: its name, for the words). False: the text is no build.
++    bool contentsOf(const std::string& text, const fs::path& file, const Fields& fields, FileContents& out, std::string& error);
++    // A file's whole text. False: it could not be opened or read just now (another program may hold it), which says nothing of
++    // what it is.
++    bool readText(const fs::path& file, std::string& text);
+ 
+     // The fields `contents` names, from `file` into `build` (one undo step), and no other: a part that names a few
+     // fields of its sections (a camshaft) changes those, where Build::loadFile with the part would put the rest of
+diff --git a/tests/shell/frame/GarageLibraryTest.cpp b/tests/shell/frame/GarageLibraryTest.cpp
+index 4a4706c..507e912 100644
+--- a/tests/shell/frame/GarageLibraryTest.cpp
++++ b/tests/shell/frame/GarageLibraryTest.cpp
+@@ -18,10 +18,12 @@
+ 
+ #include <algorithm>
+ #include <filesystem>
++#include <fstream>
+ #include <chrono>
+ #include <memory>
+ #include <thread>
+ #include <string>
++#include <vector>
+ 
+ using namespace tee;
+ namespace fs = std::filesystem;
+@@ -237,6 +239,73 @@ TEST_CASE("shell: the garage's library reads its files again only when a folder
+     CHECK(lib.reads() == reads + 4);
+ }
+ 
++// A file another program holds as it is read (a virus scan, a sync client) opens a moment later with its name, size and time
++// as they were: it is tried again, alone (VER-G's finding, 23 Dec).
++TEST_CASE("shell: a build file that would not open is in GARAGE one look after it does", "[shell][files][garage]")
++{
++    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-held";
++    std::error_code ec;
++    fs::remove_all(user, ec);
++    REQUIRE(fs::create_directories(user));
++    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
++    player::SimAdapter::Options o;
++    o.directory = fs::path(TEE_SOURCE_SIM_DIR);
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    // (three of the user's own, so that the one held has a place between)
++    for (const char* name : { "a.json", "held.json", "z.json" })
++        fs::copy_file(shipped / "v8.json", user / name);
++    {
++        std::ofstream broken(user / "broken.json");
++        broken << "no build";
++    }
++    app::GarageLibrary lib(doc, std::shared_ptr<Sim>(), shipped, user);
++    const auto ids = [&lib] {
++        std::vector<std::string> out;
++        for (const auto& b : lib.builds())
++            out.push_back(b.id);
++        return out;
++    };
++    const auto seconds = [&lib](int s) {
++        for (int i = 0; i < 10 * s; ++i)
++            lib.tick(0.1f);
++    };
++    const std::vector<std::string> all = ids();
++    REQUIRE(byFile(lib, user / "held.json") != nullptr);
++
++    bool held = true;
++    std::vector<std::string> asked;
++    lib.readText = [&](const fs::path& f, std::string& text) {
++        asked.push_back(f.filename().string());
++        return !(held && f.filename() == "held.json") && files::readText(f, text);
++    };
++    // its time moves (a card already shown), and it is held as it is read
++    fs::last_write_time(user / "held.json", fs::last_write_time(user / "held.json") + std::chrono::seconds(2));
++    seconds(4);
++    CHECK(byFile(lib, user / "held.json") == nullptr);
++    const std::uint64_t reads = lib.reads(), revision = lib.revision();
++    asked.clear();
++    seconds(7);         // two looks or three: that file alone asked for, not the broken one, and no card made again
++    CHECK(asked.size() >= 2);
++    CHECK(std::all_of(asked.begin(), asked.end(), [](const std::string& f) { return f == "held.json"; }));
++    CHECK(lib.revision() == revision);
++    held = false;
++    seconds(4);
++    REQUIRE(byFile(lib, user / "held.json") != nullptr);
++    CHECK_FALSE(byFile(lib, user / "held.json")->values.empty());
++    CHECK(ids() == all);                    // in its own place
++    CHECK(lib.reads() == reads);            // the others not read again
++    asked.clear();
++    seconds(7);
++    CHECK(asked.empty());
++    // and what the library reads by says of a file it cannot open that it could not
++    std::string text;
++    CHECK_FALSE(files::readText(user / "not-there.json", text));
++}
++
+ // The test suite's fixtures under content/builds (kFixtureFolders: combo/, the combination archetypes and the fuzzer's
+ // findings, builds that diverge) are not the application's: GARAGE never lists one, and lists every shipped build it
+ // listed before (the same count as the whole tree less the fixtures' own).
+-- 
+2.43.0
+
