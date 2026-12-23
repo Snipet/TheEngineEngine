@@ -166,6 +166,8 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 
 `ie1-listen-bike` `54178efa` and `ie1-over-cases-2` `4c720f8b` (`a085df1a..935196e9`, on the lead's word). The tree pushed, over M3's: built with no warning, `ui.*` 461 of 461, lint ok; no golden moves.
 
+**On the baked simulator (`f7ad62d5`): the check's six parts 6 of 6, 0 places,** 892 s.
+
 **`ie1-text-over` lands last, after the simulator window's hold, on the lead's word** (refiled `bd85303`, over `935196e9`: its head says what it cannot prove, T14's moving point; no other change). With every package's mends in: **306 builds, 47,171 frames, 0 places**, 672 s, six parts of 316 to 355 s. **Whole dev tier with it 965 of 965**, 909 s, window tests 17 of 17 (`2c5bb16`,
 the tip of 21:50 with these patches; its nightly part was stopped for the push). **Again on the tree as filed (`bd85303`, over the pushed tip): whole dev tier 986 of 986**, 1023 s; every nightly
 case of the interface with `shell.app.cases.nightly` and the `shell.workspace` ones **37 of 37**, the check's six parts among them. The pushed tip `935196e9` itself: the application's tree built with no warning, window tests **17 of 17**.
@@ -239,7 +241,17 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
-## The held page on the cured simulator: NOT TO LAND before the second window's glide (measured 22 Dec, 23:08 UTC)
+## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running
+
+`ie1-page-held.patch` (`260031d`, over `66127fcb`), sha256 `7d48a6dd5f5fdd64f1bc286be6235b47c8f3735686fdbd36fcce0e9ddee25890`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
+
+- **On the baked simulator `f7ad62d5`, in the application** (the drag below, 45 px in 0.75 s): the loudest sample 0.058 (0.643 before the glide, 0.035 with no hand); 788 to 886 rpm.
+- **What is left is one tick, always at 4.554 s, 0.55 s after the drag begins, however far it goes:** one sample's corner 1.3 times the idle's own at 5 px, 2.6 at 10, 7 at 15, 16 at 25, 23 at 45; 4 for 45 px four times slower. N1 has the script and the meter.
+- **`build.page.held.listen`** (some 6 s, in `ui.build`): 7 px, VALVES' meters and bounds; tick 2.15 of 3 allowed. **Not 10 px, as first meant:** in the test's own engine, which idles faster, 10 px reads 3.9.
+- **`build.page.held.far.pictures`**, 10, 25 and 45 px: 3.9, 11.7, 15.7 times; by hand only, in no tier until N1's cure makes it green.
+- Breaks, each caught: the page not held; a write not sent; one sample of 0.0035 at each write.
+
+## The held page on the cured simulator: before the glide, for the record (measured 22 Dec, 23:08 UTC)
 
 The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as filed (`d1fb516` locally); `build.page.held` passes. **In the application** (`tee-headless`, Linux, `twin-cam-roadster-18` idling, 1600x1000, V's script: the Bore row dragged 45 px in 0.75 s from 4.0 s; a run with no hand beside it):
 
@@ -259,7 +271,7 @@ The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as 
 
 | `patches/` | What | Test | sha256 |
 |---|---|---|---|
-| `ie1-page-held.patch` (over the twelve; filed 22 Dec, 15:11 UTC) | The inspector's page is not made again while a gesture is open | `build.page.held`; its break fails it | `49fd3bc6df446f35fbd0cd6a3a3f02460c4eca9641d1cb76a631ee940ef9f039` |
+| `ie1-page-held.patch` (over the twelve; filed 22 Dec, 15:11 UTC) | The inspector's page is not made again while a gesture is open | `build.page.held`; its break fails it | `refiled, see above` |
 
 **Whole dev tier 780 of 780**, 1047 s (Linux; `628d4d6`, exactly as filed). The count is the twelve's because `build.page.held` runs inside `ui.build`. **Not run on it:** the application's
 tree, the window tests, the nightly cases. Until the stall (fault 1 of [v-drag-defects.md](v-drag-defects.md)) is cured, this fault hides that one on the bore and the stroke.
