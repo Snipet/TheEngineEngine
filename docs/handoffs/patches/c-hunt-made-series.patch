@@ -1,0 +1,652 @@
+From 9dc62eddaaf6fc9bc19e5a994b93c8c8ee652624 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:59:56 +0000
+Subject: [PATCH] predict: the boost watcher by itself, its cases on made
+ series and a made hunt; the real build's points a census
+
+The lead's ruling (23 Dec, 18:29, 18:57): a case that stands on what the simulator does wrong is red the day the fault
+is mended. The predictor-hunting case had the turbo four's 6700 rpm top point as its fixture (19.4 kPa, the gate's
+second loop) and 2100 rpm's 2.0 kPa beside it; n2-gate-b mends the first (the point settles) and leaves the second at
+1.63, near the flag's band. Lands over n2-gate-b, in "the gate"; VER's checks move here (VER, 18:58).
+
+- tee::BoostWatch (Predict.h): the point loop's boost watcher pulled out, as it was: steady within 1 % of the boost
+  (200 Pa at least) of the cycle before's; hunting when still moving after boostHuntSeconds; the swing over the last
+  cycles; the windows' sums in the same order. Predicted curves to the bit as before (tee-dyno --predict on the turbo
+  four, the rotary, the three-cylinder and the economy four with n2-gate-b's simulator: 65 points identical).
+- spanSeconds (0, off: the predictor's today): a boost that both rose and fell by more than the band over the span
+  hunts too. The seam for c-predict-hunt, which says the span; nothing sets it yet.
+- The stand-in's made boost (tests/host/fixtures/standin, BoostSpec, off by default): half an atmosphere at full
+  throttle, swinging by `swing` at `period` from `after` seconds past each change of speed, the drive with it by
+  `torqueShare`. Its snapshot appended; the schema case counts four sections; BuildTest's fields from a newer app
+  move from "boost" (the stand-in's now) to "charger", five unknown as before.
+- PredictTest, made series fed to the watcher: a 10 kPa swing at 0.8 s said hunting from 1.5 s, its swing read 20 kPa;
+  at the band 5 kPa hunts and 4 kPa does not; 200 Pa never; a slow 3 kPa at 6 s not seen cycle to cycle nor over a
+  1 s span, seen over 4 s (300 Pa not over 4 s).
+- PredictTest, the made hunt through the point loop: a grid point settles in 6 cycles before the swing begins; the top
+  point waits out the hunt's window at every phase, and where the rule sees the swing (from 0.4 s) says it with the
+  boost's 10 kPa and the torque's 10 % of the drive read back. At a start of 0.5 or 0.6 s the rule misses it (it takes
+  the first cycle after the window, near the swing's top): the nine copies' coin, said in the comment, c-predict-hunt's.
+- EngineTest: the real build's 2100 rpm point and top point a census that prints; each judged only for carrying its
+  size as it is said (flagged: least and most about the mean; not: unset). This supersedes c-hunting-copies
+  (5f54d97b), whose hunting branch judged a swing over 5 kPa: on the same fault.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Predict.h            |  39 ++++++++
+ host/src/Predict.cpp                  |  85 ++++++++++++----
+ tests/host/BuildTest.cpp              |   3 +-
+ tests/host/EngineTest.cpp             |  79 ++++++++++-----
+ tests/host/PredictTest.cpp            | 134 ++++++++++++++++++++++++++
+ tests/host/SchemaTest.cpp             |   2 +-
+ tests/host/fixtures/standin.snapshot  |   6 ++
+ tests/host/fixtures/standin/engine.fm |  19 +++-
+ tests/host/fixtures/standin/spec.fm   |  16 +++
+ 9 files changed, 336 insertions(+), 47 deletions(-)
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index 576e6790..434e38b0 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -32,7 +32,9 @@
+ #include "tee/PeakPlace.h"
+ #include "tee/Sim.h"
+ 
++#include <algorithm>
+ #include <atomic>
++#include <cmath>
+ #include <condition_variable>
+ #include <cstdint>
+ #include <functional>
+@@ -151,6 +153,43 @@ namespace tee
+         std::vector<double> history;  // each cycle's mean torque there, in order (the first after a change of speed)
+     };
+ 
++    // The predictor's boost watcher (Predict.cpp: a point's loop), by itself so a made series can be fed to it (the
++    // lead's ruling, 23 Dec: a case that stands on what the simulator does wrong is red the day it is mended). It is fed
++    // each counted cycle's boost (Pa over the air) with the seconds the point has been held so far.
++    struct BoostWatch
++    {
++        double huntSeconds = 1.5;     // PredictOptions::boostHuntSeconds: a boost still moving after so long hunts
++        // A slow cycle (0: not watched for, the predictor's own today): over the last spanSeconds, a boost that both rose
++        // and fell by more than the steady band hunts too, though each cycle moved less than the band (a cycle of some
++        // seconds; it is seen once the span is half its period or more). The seam for c-predict-hunt (a boosted point
++        // not settled until its boost was watched over a span that sees such a cycle), which says the span.
++        double spanSeconds = 0.0;
++        bool hunting = false;         // said once, and kept for the point
++
++        // the band within which a boost is steady against the cycle before's: 1 % of it, 200 Pa at least
++        static double band(double boost) noexcept { return 0.01 * std::max(std::fabs(boost), 20000.0); }
++        // the boost the point began with (before its first counted cycle)
++        void start(double boost) noexcept { last_ = boost; }
++        // a counted cycle's boost at `held` seconds: true when steady (within the band of the cycle before's)
++        bool cycle(double boost, double held);
++        // a counted cycle's boost kept for the swing and the windows, not watched (the first after a change)
++        void record(double boost, double held);
++        // the swing over the last n kept cycles (most less least); 0 with none
++        double spread(std::size_t n) const;
++        // the sum over the n kept cycles that end `back` cycles before the last, summed from the latest back
++        double sum(std::size_t n, std::size_t back = 0) const;
++        std::size_t size() const noexcept { return boosts_.size(); }
++        void clear() noexcept
++        {
++            boosts_.clear();
++            times_.clear();
++        }
++
++    private:
++        double last_ = 0.0;
++        std::vector<double> boosts_, times_;
++    };
++
+     struct PredictCurve
+     {
+         std::uint64_t key = 0;        // the build's hash with the options'
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index feb8af3a..2e16a74c 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -373,9 +373,10 @@ namespace tee
+                 int most = options_.holdSeconds > 0.0 ? 1 << 30
+                                                       : std::max({options_.maxCycles, knockMost, holdMost}) + settling;
+                 std::vector<double> retards;   // the counted cycles' retards
+-                std::vector<double> boosts;    // and boosts
++                BoostWatch watch;              // and boosts
++                watch.huntSeconds = options_.boostHuntSeconds;
+                 double lastRetard = knockRetard();
+-                double lastBoost = boostNow();
++                watch.start(boostNow());
+                 std::vector<double> counted;   // the counted cycles' torques
+                 std::vector<char> limitedCycles;   // and whether the limiter acted in each
+                 bool resettled = false;
+@@ -437,16 +438,15 @@ namespace tee
+                         // a turbo's boost after a tip-in or a change of speed overshoots, the gate pulls it back over
+                         // some 0.5 s and it settles over some 2 (N2's measures): steady within 1 % a cycle
+                         const double boost = boostNow();
+-                        const bool boostSteady =
+-                            !hasBoost_ || std::fabs(boost - lastBoost) <= 0.01 * std::max(std::fabs(boost), 20000.0);
+-                        lastBoost = boost;
++                        const bool boostSteady = !hasBoost_ || watch.cycle(boost, held);
++                        if (!hasBoost_)
++                            watch.record(boost, held);
+                         // the torque itself has stopped moving: the last two cycles agree, and the mean of the last three
+                         // agrees with the three before (no trend: near a runner's resonance the intake's standing wave builds or
+                         // decays over many cycles, and two cycles of a slow slide can agree by chance)
+                         counted.push_back(t);
+                         limitedCycles.push_back(limiting_ ? 1 : 0);
+                         retards.push_back(retard);
+-                        boosts.push_back(boost);
+                         if (hasRetard_ && retard >= options_.knockLimit && !p.knockLimited)
+                         {
+                             p.knockLimited = true;   // from now on the mean over whole windows (Predict.h)
+@@ -455,7 +455,7 @@ namespace tee
+                         }
+                         // a boost still moving after a second and a half here hunts (its gate's loop a limit cycle, as
+                         // knock control's retard is): the mean over whole windows too
+-                        if (hasBoost_ && !boostSteady && held >= options_.boostHuntSeconds && !p.boostHunting)
++                        if (watch.hunting && !p.boostHunting)
+                         {
+                             p.boostHunting = true;
+                             if (options_.holdSeconds <= 0.0)
+@@ -482,9 +482,7 @@ namespace tee
+                                 p.torqueMin = *std::min_element(counted.end() - static_cast<long>(2 * w), counted.end());
+                                 p.torqueMax = *std::max_element(counted.end() - static_cast<long>(2 * w), counted.end());
+                                 if (hasBoost_)
+-                                    p.boostSpread =
+-                                        *std::max_element(boosts.end() - static_cast<long>(2 * w), boosts.end())
+-                                        - *std::min_element(boosts.end() - static_cast<long>(2 * w), boosts.end());
++                                    p.boostSpread = watch.spread(2 * w);
+                                 double r = 0.0;
+                                 for (std::size_t i = m - 2 * w; i < m; ++i)
+                                     r += retards[i];
+@@ -494,12 +492,7 @@ namespace tee
+                                 if (hasBoost_)
+                                 {
+                                     // the boost's windows agree too (a hunting boost's mean, not each cycle's)
+-                                    double bl = 0.0, bb = 0.0;
+-                                    for (std::size_t i = 0; i < w; ++i)
+-                                    {
+-                                        bl += boosts[m - 1 - i];
+-                                        bb += boosts[m - 1 - w - i];
+-                                    }
++                                    const double bl = watch.sum(w), bb = watch.sum(w, w);
+                                     agree = agree && std::fabs(bl - bb) / static_cast<double>(w)
+                                                          <= 0.01 * std::max(std::fabs(bl / static_cast<double>(w)), 20000.0);
+                                 }
+@@ -513,7 +506,7 @@ namespace tee
+                                         counted.clear();
+                                         limitedCycles.clear();
+                                         retards.clear();
+-                                        boosts.clear();
++                                        watch.clear();
+                                         continue;
+                                     }
+                                     p.settled = true;
+@@ -554,7 +547,7 @@ namespace tee
+                             counted.clear();
+                             limitedCycles.clear();
+                             retards.clear();
+-                            boosts.clear();
++                            watch.clear();
+                             continue;
+                         }
+                         if (steady)
+@@ -570,7 +563,7 @@ namespace tee
+                         counted.push_back(t);
+                         limitedCycles.push_back(limiting_ ? 1 : 0);
+                         retards.push_back(knockRetard());
+-                        boosts.push_back(boostNow());
++                        watch.record(boostNow(), held);
+                     }
+                     previous = t;
+                 }
+@@ -1353,6 +1346,60 @@ namespace tee
+             revision_.fetch_add(1);
+         }
+     }
++    bool BoostWatch::cycle(double boost, double held)
++    {
++        const bool steady = std::fabs(boost - last_) <= band(boost);
++        last_ = boost;
++        record(boost, held);
++        if (!hunting && held >= huntSeconds)
++        {
++            if (!steady)
++                hunting = true;
++            else if (spanSeconds > 0.0)
++            {
++                // over the span: the most it rose from a least before, and the most it fell from a most before
++                std::size_t from = times_.size();
++                while (from > 0 && times_[from - 1] >= held - spanSeconds)
++                    --from;
++                double least = boosts_[from], most = boosts_[from], rose = 0.0, fell = 0.0, all = 0.0;
++                for (std::size_t i = from; i < boosts_.size(); ++i)
++                {
++                    least = std::min(least, boosts_[i]);
++                    most = std::max(most, boosts_[i]);
++                    rose = std::max(rose, boosts_[i] - least);
++                    fell = std::max(fell, most - boosts_[i]);
++                    all += boosts_[i];
++                }
++                const double b = band(all / static_cast<double>(boosts_.size() - from));
++                hunting = rose > b && fell > b;
++            }
++        }
++        return steady;
++    }
++
++    void BoostWatch::record(double boost, double held)
++    {
++        boosts_.push_back(boost);
++        times_.push_back(held);
++    }
++
++    double BoostWatch::spread(std::size_t n) const
++    {
++        if (boosts_.empty())
++            return 0.0;
++        const auto from = boosts_.end() - static_cast<long>(std::min(n, boosts_.size()));
++        return *std::max_element(from, boosts_.end()) - *std::min_element(from, boosts_.end());
++    }
++
++    double BoostWatch::sum(std::size_t n, std::size_t back) const
++    {
++        double total = 0.0;
++        const std::size_t m = boosts_.size();
++        for (std::size_t i = 0; i < n && back + i < m; ++i)
++            total += boosts_[m - 1 - back - i];
++        return total;
++    }
++
+     PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share, int bridge)
+     {
+         std::vector<double> speeds, values;
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 6d7fc334..0af2c3c4 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -71,6 +71,7 @@ TEST_CASE("values are clamped to their ranges, with one warning for a file's", "
+     CHECK(b.get("engine.redline") == 680);   // a field the file lacks takes its default
+ }
+ 
++// (a section the stand-in has not: "charger"; its "boost" is the predictor's made boost now, PredictTest.cpp)
+ TEST_CASE("a field the program does not know survives a load and a save, with one warning", "[build][json]")
+ {
+     const auto sim = standinSim();
+@@ -79,7 +80,7 @@ TEST_CASE("a field the program does not know survives a load and a save, with on
+     std::string error;
+     const char* newer = R"({"format": "tee-build", "version": 1, "name": "from a newer app",
+         "spec": {"engine": {"idle": 90, "variableLift": {"stages": 2, "switchAt": 550}},
+-                 "boost": {"kind": "Twin", "turbo": [{"size": 0.5}, {"size": 0.6}]}}})";
++                 "charger": {"kind": "Twin", "turbo": [{"size": 0.5}, {"size": 0.6}]}}})";
+     REQUIRE(b.load(newer, BuildPart::Whole, warnings, error));
+     REQUIRE(warnings.size() == 1);
+     CHECK(warnings[0].find("5 fields") != std::string::npos);
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..b348fa13 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -585,15 +585,14 @@ namespace
+     }
+ } // namespace
+ 
+-// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
+-// 2100 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
+-// swings. One point, explicit (no top point). Restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1): there
+-// the swing was 0.2 kPa, on the predictor's own threshold (1 % of the boost, 200 Pa), and item 17's converged exhaust
+-// flow, which shrinks a real slow boost swing by about a fifth, moved it under. At 2100 the swing is 2.0 kPa here (2.5 on
+-// the default grid), ten times the old point's, and the point settled (its own threshold, 1 % of its higher boost, is not
+-// measured here); the case takes some 28 s either way.
+-TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
+-          "swing",
++// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size), on the real
++// build: the turbo four at 2100 rpm and its top point. Each carries its size as it is said: flagged, its counted
++// cycles' least and most torque about its mean and its boost's swing; not, none. Whether either hunts is the
++// simulator's and is printed, not judged (the lead's ruling, 23 Dec: the flag and its size read right are judged on
++// made series, PredictTest.cpp, and the top point's wait on the stand-in's made hunt). History: restated from 1000 rpm
++// (22 Dec, G's item17-pair page, section 7.1); 2100 swung 2.0 kPa then, 1.63 with n2-gate-b. Some 28 s.
++TEST_CASE("a predicted point carries its size as it is said: flagged hunting, its cycles' least and most torque about "
++          "its mean and its boost's swing; not, none (the turbo four at 2100 rpm and its top point)",
+           "[engine][sim][predict]")
+ {
+     if (!haveSim())
+@@ -612,18 +611,34 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+     REQUIRE(curve.points.size() == 1);
+     const PredictPoint& p = curve.points[0];
+     CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
+-    REQUIRE(p.boostHunting);   // 22 Dec: 2100 rpm hunting, 384.9 to 397.5 N m about 390.3, 2.0 kPa
+-    CHECK(p.torqueMin <= p.torque);
+-    CHECK(p.torqueMax >= p.torque);
+-    CHECK(p.torqueMax > p.torqueMin);
+-    // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
+-    CHECK(p.torqueMin > 0.75 * p.torque);
+-    CHECK(p.torqueMax < 1.25 * p.torque);
+-    CHECK(p.boostSpread > 0.0);
+-
+-    // the curve's top point (the redline less 100 rpm) waits out the hunt's window before it may settle (VER, 17 Dec: it
+-    // settled in 29 cycles, 0.5 s, and held longer it was the curve's worst hunter): on the turbo four it is kept and
+-    // said hunting, its size beside its mean (tee-dyno --predict: 6700 rpm 277.9 N m, 257.3 to 301.0, 19.4 kPa)
++    // whether it hunts is the simulator's (22 Dec 2.0 kPa, with n2-gate-b 1.63: near the flag's band), not judged here
++    // (the lead's ruling, 23 Dec: the flag and its size are judged on made series, PredictTest.cpp); what is judged is
++    // that a point carries its size as it is said: flagged, the cycles' least and most about its own mean; not, unset
++    CAPTURE(p.boostHunting);
++    if (p.boostHunting)
++    {
++        CHECK(p.torqueMin <= p.torque);
++        CHECK(p.torqueMax >= p.torque);
++        CHECK(p.torqueMax > p.torqueMin);
++        // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
++        CHECK(p.torqueMin > 0.75 * p.torque);
++        CHECK(p.torqueMax < 1.25 * p.torque);
++    }
++    else
++    {
++        CHECK(p.torqueMin == 0.0);
++        CHECK(p.torqueMax == 0.0);
++        CHECK(p.boostSpread == 0.0);
++    }
++    std::printf("census: the turbo four at 2100 rpm %s, %.1f N m (%.1f to %.1f), boost swing %.2f kPa\n",
++                p.boostHunting ? "said hunting" : "settled", p.torque, p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
++
++    // the curve's top point (the redline less 100 rpm) is kept, and said as it was measured: a hunting point carries its
++    // size beside its mean, a settled one none (VER, 17 Dec: it settled in 29 cycles, 0.5 s, and held longer it was the
++    // curve's worst hunter). Whether it hunts is the simulator's, and not judged here (the lead's ruling, 23 Dec): this
++    // block stood on the turbo four's 6700 rpm hunting, 19.4 kPa, the gate's second loop that n2-gate-b mends (1.1 to
++    // 2.0 kPa held, over nine copies, near the flag's band). The watcher's own reading is judged on made series
++    // (PredictTest.cpp); here, the census printed, and that the flag and its size agree.
+     {
+         PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
+                             // settled early (with two points it starts its share and settles late either way)
+@@ -631,10 +646,26 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+         REQUIRE(predictCurve(sim, build, t, tc, error));
+         REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
+         const PredictPoint& top = tc.points.back();
+-        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.torque, top.torqueMin, top.torqueMax, top.boostSpread);
++        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.boostHunting, top.torque, top.torqueMin, top.torqueMax,
++                top.boostSpread);
++        CHECK(std::fabs(top.speed * 30.0 / 3.14159265358979 - 6700.0) < 1.0);
+         CHECK_FALSE(top.limited);
+-        CHECK(top.boostHunting);
+-        CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it some 20
++        if (top.boostHunting)
++        {
++            CHECK(top.torqueMin < top.torque);
++            CHECK(top.torqueMax > top.torque);
++            CHECK(top.boostSpread > 0.0);
++        }
++        else
++        {
++            CHECK(top.settled);
++            CHECK(top.boostSpread == 0.0);   // a settled point carries no size (Predict.h)
++            CHECK(top.torqueMin == 0.0);
++            CHECK(top.torqueMax == 0.0);
++        }
++        std::printf("census: the turbo four's top point %.0f rpm %s, %.1f N m (%.1f to %.1f), boost swing %.1f kPa\n",
++                    top.speed * 30.0 / 3.14159265358979, top.boostHunting ? "said hunting" : "settled", top.torque,
++                    top.torqueMin, top.torqueMax, top.boostSpread / 1000.0);
+     }
+ 
+     // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 0d023dfd..da679868 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -184,6 +184,140 @@ TEST_CASE("peakPlace: one rough point does not split a top; a hump past the brid
+     }
+ }
+ 
++// The boost watcher fed a made series (the lead's ruling, 23 Dec: the predictor's hunting case stood on the turbo
++// four's 6700 rpm, a fault of the simulator's gate that n2-gate-b mends; a case on the watcher stands on what it is
++// given). A series is a boost of 70 kPa over the air swinging by `amplitude` at `period` seconds, one value a cycle at
++// 6000 rpm (0.02 s), fed for `seconds`; it says when the watcher first said hunting (-1: never).
++namespace
++{
++    double huntedAt(BoostWatch& watch, double amplitude, double period, double seconds)
++    {
++        const double dt = 0.02, pi = 3.14159265358979;
++        watch.start(70000.0);
++        double at = -1.0;
++        for (int k = 1; k * dt <= seconds + 1e-9; ++k)
++        {
++            const double held = k * dt;
++            watch.cycle(70000.0 + amplitude * std::sin(2.0 * pi * held / period), held);
++            if (watch.hunting && at < 0.0)
++                at = held;
++        }
++        return at;
++    }
++}
++
++TEST_CASE("the boost watcher on made series: a swing over the band is said hunting with its size read right, one under "
++          "it is not, a slow one only when the span is half its period or more",
++          "[predict]")
++{
++    // the band: 1 % of the boost, some 700 Pa here; a sine's most change in a cycle: 2 amplitude sin(pi 0.02 / period)
++    SECTION("a swing of 10 kPa at 0.8 s (1.6 kPa a cycle at most): hunting from 1.5 s, its swing read 20 kPa")
++    {
++        BoostWatch watch;
++        const double at = huntedAt(watch, 10000.0, 0.8, 4.0);
++        CHECK(at >= watch.huntSeconds);   // never before the hunt's window
++        CHECK(at < watch.huntSeconds + 0.1);
++        CHECK(watch.spread(100) > 0.99 * 20000.0);   // the last 2 s: two periods and a half, both peaks in them
++        CHECK(watch.spread(100) <= 20000.0);
++        CHECK(watch.size() == 200);
++    }
++    SECTION("at the band: 5 kPa at 0.8 s (785 Pa a cycle at most) hunts, 4 kPa (628 Pa) does not")
++    {
++        BoostWatch over, under;
++        CHECK(huntedAt(over, 5000.0, 0.8, 10.0) > 0.0);
++        CHECK(huntedAt(under, 4000.0, 0.8, 10.0) < 0.0);
++        CHECK(under.spread(100) > 0.99 * 8000.0);   // its swing is read all the same: it is the flag that waits
++    }
++    SECTION("a swing of 200 Pa at 0.8 s (31 Pa a cycle): never hunting")
++    {
++        BoostWatch watch;
++        CHECK(huntedAt(watch, 200.0, 0.8, 10.0) < 0.0);
++        CHECK(watch.spread(100) < 401.0);
++    }
++    SECTION("a slow swing of 3 kPa at 6 s (63 Pa a cycle): not seen cycle to cycle, nor over a 1 s span, seen over 4 s")
++    {
++        BoostWatch none, short1, long4, small4;
++        short1.spanSeconds = 1.0;   // over a peak the boost rises and falls some 400 Pa in 1 s: under the band
++        long4.spanSeconds = 4.0;    // and some 4.5 kPa in 4 s
++        small4.spanSeconds = 4.0;
++        CHECK(huntedAt(none, 3000.0, 6.0, 12.0) < 0.0);
++        CHECK(huntedAt(short1, 3000.0, 6.0, 12.0) < 0.0);
++        const double at = huntedAt(long4, 3000.0, 6.0, 12.0);
++        CHECK(at > 2.0);   // the first peak at 1.5 s, the fall of 700 Pa after it 0.66 s later
++        CHECK(at < 2.3);
++        CHECK(huntedAt(small4, 300.0, 6.0, 12.0) < 0.0);   // 600 Pa each way at most: under the band
++    }
++}
++
++// The point loop fed a made hunt (VER's half of the predictor-hunting case, 17 Dec: the curve's top point settled in 29
++// cycles, 0.5 s, and held longer it was the curve's worst hunter): the stand-in's made boost (tests/host/fixtures/
++// standin/spec.fm, BoostSpec) swings by 5 kPa at 0.8 s, and its drive by 5 %, from `after` seconds past each change of
++// speed. A grid point settles before then (6 cycles) and is not said hunting; the curve's top point waits out the hunt's
++// window (PredictOptions::boostHuntSeconds, 1.5 s). Whether it is then said hunting is the phase's at the end of the
++// window today: the rule takes the first cycle after it, and a cycle near the swing's top barely moves (said so at an
++// `after` of 0.3, 0.4 and 0.7 s, not at 0.5 and 0.6: the nine copies' coin, C, 23 Dec). c-predict-hunt's span is the
++// cure, and with it "said hunting at every phase"; here, the waiting at every phase, and at one the rule sees, the flag
++// with the swing it was made with read back.
++namespace
++{
++    PredictCurve madeHunt(const std::shared_ptr<Sim>& sim, double after)
++    {
++        Build build(sim->fields());
++        build.set("engine.redline", 700);
++        build.set("boost.kind", 1);
++        build.set("boost.swing", 5000);
++        build.set("boost.period", 0.8);
++        build.set("boost.after", after);
++        build.set("boost.torqueShare", 0.05);
++        PredictOptions options;
++        options.threads = 1;
++        options.points = options.coarse = 2;
++        options.minHoldSeconds = 0.0;
++        options.sampleRate = 48000.0;
++        PredictCurve curve;
++        std::string error;
++        REQUIRE(predictCurve(sim, build, options, curve, error));
++        REQUIRE(curve.points.size() == 3);   // two grid points and the top point
++        for (const PredictPoint& p : curve.points)
++            std::printf("made hunt after %.1f s: %.1f rad/s, %d cycles, %s, %.2f N m (%.2f to %.2f), boost swing %.0f Pa\n",
++                        after, p.speed, p.cycles, p.boostHunting ? "said hunting" : "not hunting", p.torque, p.torqueMin,
++                        p.torqueMax, p.boostSpread);
++        return curve;
++    }
++}
++
++TEST_CASE("a hunt that starts after a point could settle: the top point waits for it, and where the rule sees it says "
++          "it with its torque's and its boost's swing read back; a grid point has settled before it",
++          "[predict]")
++{
++    const auto sim = standinSim();
++    const PredictOptions defaults;
++    for (const double after : {0.4, 0.5})
++    {
++        CAPTURE(after);
++        const PredictCurve curve = madeHunt(sim, after);
++        const PredictPoint& grid = curve.points[1];   // the grid's last: no wait
++        const PredictPoint& top = curve.points[2];
++        CHECK(grid.settled);
++        CHECK_FALSE(grid.boostHunting);
++        CHECK(grid.cycles == 6);
++        // the top point held the hunt's window at least (its cycles at its speed), and so long after the swing began
++        CHECK(top.cycles * 4.0 * 3.14159265358979 / top.speed >= defaults.boostHuntSeconds);
++        if (after == 0.4)
++        {
++            // at this phase the rule sees it: said hunting, with the swing as made: the boost 2 x 5 kPa, the torque
++            // 2 x 5 % of the drive (the brake's torque and the stand-in's friction, 0.08 N m s and 5 N m)
++            REQUIRE(top.boostHunting);
++            CHECK(top.boostSpread > 0.98 * 10000.0);
++            CHECK(top.boostSpread <= 10000.0);
++            const double drive = top.torque + 0.08 * top.speed + 5.0;
++            CHECK(std::fabs((top.torqueMax - top.torqueMin) - 0.1 * drive) < 0.02 * 0.1 * drive);
++            CHECK(top.torqueMin < top.torque);
++            CHECK(top.torqueMax > top.torque);
++        }
++    }
++}
++
+ TEST_CASE("predicted points are the stand-in's torque law, between its idle and its redline", "[predict]")
+ {
+     const auto sim = standinSim();
+diff --git a/tests/host/SchemaTest.cpp b/tests/host/SchemaTest.cpp
+index 8df43acf..f901adeb 100644
+--- a/tests/host/SchemaTest.cpp
++++ b/tests/host/SchemaTest.cpp
+@@ -45,7 +45,7 @@ TEST_CASE("the schema reads every attribute of the contract into FieldInfo", "[s
+     const auto sim = standinSim();
+     const Fields& f = sim->fields();
+ 
+-    REQUIRE(f.sections().size() == 3);
++    REQUIRE(f.sections().size() == 4);   // engine, ecu, sound, boost (the made boost: PredictTest)
+     CHECK(f.sections()[0].path == "spec.engine");
+     CHECK(f.sectionOf("ecu") == 1);
+ 
+diff --git a/tests/host/fixtures/standin.snapshot b/tests/host/fixtures/standin.snapshot
+index 4659d383..7b315911 100644
+--- a/tests/host/fixtures/standin.snapshot
++++ b/tests/host/fixtures/standin.snapshot
+@@ -62,3 +62,9 @@ tel.probe.calls	int	integer
+ scope.filled	int	integer
+ scope.pressure	float[720]	array
+ scope.volume	float[720]	array
++spec.boost.rev	int	rev
++spec.boost.kind	int	choice
++spec.boost.swing	float	number
++spec.boost.period	float	number
++spec.boost.after	float	number
++spec.boost.torqueShare	float	number
+diff --git a/tests/host/fixtures/standin/engine.fm b/tests/host/fixtures/standin/engine.fm
+index 2d83c8ab..c97d6afb 100644
+--- a/tests/host/fixtures/standin/engine.fm
++++ b/tests/host/fixtures/standin/engine.fm
+@@ -36,6 +36,9 @@ module Engine
+     float fuel;           // the throttle the combustion sees, 0 to 1
+     float brakeTorque;
+     float heard;          // the load the sound follows: the fuel glided, so that a cut is no click
++    float heldTime;       // seconds since the dyno's speed last changed (the made boost's clock)
++    float lastDyno;
++    float swingNow;       // the made boost's swing, -1 to 1 (0 off or before its time)
+ 
+     void init(float hostRate)
+     {
+@@ -59,6 +62,9 @@ module Engine
+         fuel = 0;
+         brakeTorque = 0;
+         heard = 0;
++        heldTime = 0;
++        lastDyno = -1;
++        swingNow = 0;
+     }
+ 
+     void end()
+@@ -112,6 +118,11 @@ module Engine
+         }
+         else
+             dynoOn = 0;
++        if (ctl.dynoSpeed != lastDyno)
++        {
++            lastDyno = ctl.dynoSpeed;
++            heldTime = 0;
++        }
+     }
+ 
+     float combustion()
+@@ -132,7 +143,11 @@ module Engine
+             }
+             --countdown;
+ 
+-            const float drive = combustion();
++            heldTime += dt;
++            swingNow = spec.boost.kind > 0 && spec.boost.swing > 0 && heldTime >= spec.boost.after
++                           ? sinf(6.28318531f * (heldTime - spec.boost.after) / fmaxf(spec.boost.period, 0.05f))
++                           : 0;
++            const float drive = combustion() * (1 + spec.boost.torqueShare * swingNow);
+             const float friction = spec.engine.friction * speed + (speed > 0 ? 5 : 0);
+             const float starter = state == 1 ? 60 : 0;
+             brakeTorque = drive - friction;
+@@ -192,7 +207,7 @@ module Engine
+         tel.car.gear = ctl.lever;
+         tel.car.brake = ctl.brake;
+         tel.car.clutch = ctl.clutch;
+-        tel.boost.pressure = 0;
++        tel.boost.pressure = spec.boost.kind > 0 ? 50000 * fuel + spec.boost.swing * swingNow : 0;
+ 
+         const int n0 = spec.engine.torqueShape.n;
+         float lo = spec.engine.torqueShape.y[0];
+diff --git a/tests/host/fixtures/standin/spec.fm b/tests/host/fixtures/standin/spec.fm
+index 80b2048f..ec80e829 100644
+--- a/tests/host/fixtures/standin/spec.fm
++++ b/tests/host/fixtures/standin/spec.fm
+@@ -40,9 +40,25 @@ module SoundSpec
+     int tap [[fminus::range(0, 3)]] [[fminus::default(0)]] [[ui::label("Tap")]] [[ui::unit("index")]] [[ui::hidden]];
+ };
+ 
++// A made boost for the predictor's tests (C, 23 Dec: its hunt watched by the point loop, on no simulator's fault): off
++// (kind 0) the stand-in is as it was. On, the boost is half an atmosphere at full throttle and, from `after` seconds
++// past the dyno's last change of speed, swings by `swing` at `period`; the drive swings with it by `torqueShare`.
++module BoostSpec
++{
++    int rev;
++    int kind [[fminus::range(0, 3)]] [[fminus::default(0)]] [[ui::label("Boost")]]
++        [[ui::choices("None", "Turbo", "Twin", "Quad")]];
++    float swing [[fminus::range(0, 100000)]] [[fminus::default(0)]] [[ui::label("Swing")]] [[ui::quantity("pressure")]];
++    float period [[fminus::range(0.05, 20)]] [[fminus::default(0.8)]] [[ui::label("Period")]] [[ui::unit("s")]];
++    float after [[fminus::range(0, 60)]] [[fminus::default(0)]] [[ui::label("Swing after")]] [[ui::unit("s")]];
++    float torqueShare [[fminus::range(0, 0.5)]] [[fminus::default(0.05)]] [[ui::label("Torque's share")]]
++        [[ui::quantity("fraction")]];
++};
++
+ module Spec
+ {
+     EngineSpec engine;
+     EcuSpec ecu;
+     SoundSpec sound;
++    BoostSpec boost;
+ };
+-- 
+2.43.0
+
