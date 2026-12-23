@@ -257,7 +257,21 @@ sha256 `e9d0215700081d0500b41619d6fb9ed18bde6f86299b81c2896cf431e2975b5e`, over 
 - **What it costs, meant and no fault:** one who types in the search, folds a section or turns a page by the keys, and then means to wheel the value now under the pointer, moves the pointer first; a pixel is enough.
 - **For a caller of `FieldInspector`:** `Stand`'s `waits` is gone; `under` is the field the pointer went to, -1 for a list that has just come. (IE-2: a line on the kit.)
 - **Cases:** `build.page.stands.keys`, `.rows`; in `.other` the VALVES page of a two-stroke, a list's page that goes. Breaks, each caught: the rule taken out of the wheel; the first row come back; a move; a press; the field given to the list made again; the list that comes; the page, the making and the chat left out; the pointer; the list's own state; the old page's given to another title.
-- **Run:** `ui.*` 468 of 468 and lint 0, over the three before the bake. On the landed tip: running.
+- **Run, over 29fd3251, Linux:** the whole tier 997 of 997; the application's tree, no warning; window 17 of 17; nightly 16 of 16; lint 0. IE-2, the kit's side: no fault found.
+
+## A roll that began as a scroll goes on scrolling: `ie1-wheel-rest.patch`, filed 23 Dec, 11:41 UTC, for VER-E and IE-2, after `ie1-page-keys`
+
+sha256 `60fc4e9081ca85e9040056f794f4bee8db2abefe9b48ee0a24c29970a43988c3`. The lead's ruling of 11:01, on IE-2's measure: a notched wheel rolled down the values, the hand trembling by a pixel, changed 35 values from 20 places.
+
+- **What it does:** a wheel's notches keep the rule a trackpad's swipe had: what began by scrolling the list goes on scrolling it until it has rested half a second.
+- **What it costs, meant and no fault:** one who scrolls to a value and wants to wheel it waits half a second first. `docs/manual/controls.md` says so (outside my paths, on the lead's word for "the manual's line").
+- **The bound as I read it:** 0 values changed by a roll that began BESIDE the values; one that began ON a value may change that value alone, at every notch. So not 0 over all twenty places: some lie on a value.
+- **Cases:** `build.page.stands.roll`, eight notches from twenty places. `inspect.wheel` held the opposite for a notch straight after a trackpad's scroll; changed on IE-2's word. The other cases of `build.page.stands` rest after a scroll now, in steps of a tenth of a second: half their time.
+- **Breaks:** the 25 of all three patches done again on the changed cases, each caught (one only after `.rows` was mended: the first row come back).
+- **OPEN, not held by this patch: the wheel on the settings' page** (by reading `AppFrame::wheel` and `Stepper::wheel`, not run). Where that page is taller than its room, a notch over a unit's stepper steps the unit, whatever brought the stepper under the pointer; anywhere else it scrolls the page. So a roll begun as a scroll steps a unit that passes under it, the hand still or not. It changes how figures are shown, never the build. Where the page fits, nothing scrolls. Other lists were not looked at.
+- **The bound is the lead's own meaning** (11:41): beside the values none; on a value, that one alone.
+- **Looked over for the Windows build's find** (a range-for over a member of a temporary): none in these two patches.
+- **Run:** `ui.*` and `docs.*` 478 of 478, lint 0, with `ie1-page-keys` over 07ed2611. The whole tier, the application, window and nightly on the two: running.
 
 ## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E
 
