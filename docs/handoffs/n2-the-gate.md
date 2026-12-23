@@ -521,6 +521,51 @@ the branch since cc934603).
     - That test is VER's (17 Dec). Its restatement is for the lead and VER to rule; the patch does not touch it.
 - **The bake's cost with (b), C's measure:** the held bake on the turbo four 54.5 s against 55.1 s wall.
 
+### 2d, part 2. VER's low and VER's pull, answered (19:16 UTC; the lead's two questions of 18:56; every comparison in one run)
+
+**(1) The constant's upper side. VER is right, and my 1.5 s cost was not (b)'s.** The ten's tip-ins (the probe's
+scenario, the same as the case's: half the redline, pedal 0.15 to 1 at 8 s), with (b) alone (kFace 0.03) at three
+constants:
+
+| build | shipped: reach s / over kPa | 0.3 s | 1.5 s | 3 s |
+|---|---|---|---|---|
+| boxer | 1.51 / 6.4 | 1.51 / 5.7 | 1.51 / 4.4 | 1.51 / 4.4 |
+| flat-plane | 0.98 / 22.9 | 0.98 / 19.6 | 0.98 / 15.8 | 0.98 / 14.6 |
+| five | 0.99 / 14.0 | 0.99 / 11.8 | 0.99 / 9.8 | 0.99 / 9.2 |
+| kei | 0.45 / 14.2 | 0.45 / 12.2 | 0.45 / 9.8 | 0.45 / 9.1 |
+| rotary | 0.35 / 9.5 | 0.35 / 6.2 | 0.35 / 5.0 | 0.35 / 4.5 |
+| straight-six | 0.95 / 14.3 | 0.95 / 12.5 | 0.95 / 9.3 | 0.95 / 9.9 |
+| three-cylinder | 1.00 / 10.2 | 1.00 / 9.0 | 1.00 / 7.3 | 1.00 / 6.7 |
+| turbo four | 0.65 / 21.9 | 0.65 / 18.4 | 0.65 / 15.3 | 0.65 / 14.5 |
+| hot vee | 0.96 / 25.0 | 0.96 / 21.1 | 0.96 / 17.0 | 0.96 / 15.8 |
+| V6 | 1.14 / 5.7 | 1.14 / 4.6 | 1.14 / 3.6 | 1.14 / 3.5 |
+
+- **The reach is the same to 0.01 s at every constant,** and the overshoot falls further the slower it is.
+- The cost I reported at 17:0x ("at 1.5 s every build 0.3 to 0.9 s later") was measured on scratch sims carrying
+  kFace 0.17 as well (simAfter, §2). With the poppet's push five times stronger, the slow feed-forward lags a large
+  term; at 0.03 it lags a small one.
+- **So for (b) alone nothing a case can see bounds the constant from above.** 0.3 s is the shortest that serves on
+  the held points: the hunt returns between 0.02 and 0.01 s. It is **not from the Ford patent**, which VER read
+  again: a static term, no housing sensor, the valve's force by the inlet-to-outlet difference estimated from boost
+  and ambient; the 0.3 s is the measured margin only.
+- The reach case guards nothing for (b), as VER says. It is kept for (a), where kFace 0.17 makes the constant cost
+  reach. Its measure there is owed in (a)'s census.
+
+**(2) VER's pull on the turbo four** (combo/pull.json; tee-render --build, scratch sims exposing the duty and the
+feed-forward's push; one run, both trees):
+- **Second gear runs into the rev limiter on both trees:** 6670 to 6800 rpm from some 7.2 s to the 2-3 shift at
+  8.5 s; ECU flags 1 or 2 on 18 to 19 of 170 rows; ten cut episodes each, about every 0.08 to 0.3 s.
+- **The boost swings with the cuts on both:** shipped 52 to 101 kPa, patched 55 to 95, against a target of 72 to
+  73, at some 2.2 Hz. VER's trough of 51.5 at +1.46 s after the 1-2 shift (some 7.96 s) lies inside them.
+- **Before the limiter, after the 1-2 shift** (6.5 s), the patched boost is 91 kPa at 6.7 s, 76 at 6.9 and 67 at 7.0
+  (target 74; 90 % is 66.6), then 74 to 88 until the cuts begin. It recovers in some 0.5 s, as shipped does.
+- **The gate's push:** patched 5.6 to 7.0 kPa through the gear, smooth; shipped 3.6 to 9.7, swinging with the
+  housing. The duty: patched 0.12 to 0.25, shipped 0.08 to 0.35. Neither duty stands at a stop. The target tapers
+  only on the map's speed axis (83 at 6100 rpm to 72 at 6800).
+- **So "never to 90 % before the next shift" is the limiter's,** on both trees, and not (b)'s. The probe's pull, a
+  dyno sweep, never sat on the limiter long, which is why the ten did not show it. Whether a 2nd gear held on the
+  limiter for 1.3 s is the scenario's intent is X's to say (Combo.cpp writes it).
+
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
 **What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from
