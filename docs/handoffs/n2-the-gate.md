@@ -454,6 +454,73 @@ turbine inlet pressures prior to when it is commanded".
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
 
+## 2d. Patch (b), filed: the feed-forward's push followed over 0.3 s (18:27 UTC)
+
+**The patch:** `docs/handoffs/patches/n2-gate-b.patch`, sha256
+6c001419f808d2c9a8c28c19bf3674c501f12828b0d0d24550957c59e477f846, on 8f081b86 (sim/boost/machine.fm unchanged on
+the branch since cc934603).
+- `sim/boost/machine.fm`: the feed-forward's `push0` is the housing's push followed over 0.3 s (`pushSeen`, reset
+  with the loop). Its reason, margin and source are in the comment.
+- `tests/sim/calibration/boost/HuntTest.cpp`, new, two `[nightly]` cases, 91 s together:
+  1. **The held swing,** C's held meter (20 to 26 s, cycle means), the turbo four at 6700 rpm and the rotary at
+     4127. Three copies (the air at 0 and ±0.04 K); the median under 5 kPa.
+  2. **A tip-in at half the redline** on the ten wastegated builds reaches 95 % of its target no later than shipped
+     plus 0.15 s. Its overshoot is printed, not judged: the margin is too thin to bound.
+
+**Its measures:**
+- **The held case's bound, over nine copies** (the air at 0, ±0.02, ±0.04, ±0.06, ±0.08 K):
+
+  | point | shipped, nine copies (kPa) | with (b) |
+  |---|---|---|
+  | turbo four 6700 | 24.11 to 25.07 | 1.06 to 2.01 |
+  | rotary 4127 | 14.97 to 15.73 | 1.66 to 2.83 |
+
+  The bound of 5 kPa stands 1.8 times over the largest patched copy and 3.0 times under the least shipped one. The
+  case is red on today's tree (medians 24.73 and 15.31) and green with the patch (1.25 and 2.05).
+- **The tip-in on the ten:** the reach equals shipped to 0.01 s on all ten. The overshoot falls on all ten, by 0.6
+  to 3.9 kPa (the turbo four 21.9 → 18.4, the hot vee 25.0 → 21.1). The shift's overshoot falls by 3 to 8 kPa.
+- **What (b) does not cure** (held meter, three copies), left to (a) with the springs and measured again there:
+  - flat-plane 7900: 6.7 kPa either way;
+  - boxer 3280: copies 0.9 to 6.3, as before;
+  - V6 pickup 3507: about 4.8.
+  - The three-cylinder 6200 falls only partly (2.1-2.4 → 1.2-1.6).
+- **The predictor's census** (tee-dyno --predict, the ten, patched against shipped; points flagged hunting by the
+  predictor's 1 % threshold):
+  - **flagged:** boxer 13 → 10, flat-plane 12 → 10, five 13 → 9, kei 5 → 7, rotary 12 → 13, straight-six
+    14 → 11, three-cylinder 14 → 7, turbo four 10 → 6, hot vee 16 → 13, V6 15 → 9;
+  - **every top point's hunt is gone or under 2 kPa** (turbo four 19.4 → 0, flat-plane 10.4 → 0, straight-six
+    9.3 → 1.5, three-cylinder 8.9 → 0);
+  - **points read worse in the predictor's single reading:** straight-six 3660 (4.8 → 13.6) and 3280; rotary 1893,
+    4573 and 6807; three-cylinder 2387; turbo four 1733; hot vee 1733 and 3567. Also the two surge points (straight-six
+    2140, hot vee 2833).
+  - **Read again on C's held meter, three copies each, shipped against patched:** they are the same within the
+    copies' spread:
+    - straight-six 3660: 4.7-5.4 against 3.9-4.8;
+    - rotary 6807: 1.6-3.8 against 3.7-3.8;
+    - rotary 1893: 1.1-1.2 both;
+    - three-cylinder 2387: 2.3-2.5 both;
+    - turbo four 1733: 3.0 both;
+    - hot vee 2833: 0.8-1.3 against 1.1-1.2.
+
+    Those points stand under their targets with the gate shut (the turbo four 1733 at 41 of 120 kPa), where the loop
+    does not act. The predictor's worse readings are its own windows on spooling points, not the patch.
+  - Predicted torque moved more than 3 % only at the turbo four 1733 (293.4 → 323.7 N m, a spooling point), the kei
+    3233 (82.8 → 85.6) and the hot vee 1733 (444.2 → 428.7).
+  - The rotary at 6807 holds the surge flag on 71 % of rows with a steady flow, as its 7700 does (§2b).
+- **The whole default tier** (`ctest --preset dev`, 1029 entries, the null test included): **1027 pass. Two red,
+  both the patch's own consequence:**
+  - **`host.sim.bakes`**: `knockLimitCurrent` fails at tests/host/EngineTest.cpp:1422 on the shipped V12. The knock
+    table's key hashes the simulator's source (host/src/Bake.cpp:934), so any sim change marks every shipped baked
+    table stale. It goes green with the bake in P's window, as the lead ruled.
+  - **`host.sim.cases`**: tests/host/EngineTest.cpp:636-637. That case's top-point block uses the turbo four's
+    6700 rpm as its hunting fixture ("kept and said hunting ... 19.4 kPa"). With (b) that point no longer hunts
+    (top.boostSpread 0.0). The case's 2100 rpm part still passes.
+    - No wastegated build's top point hunts over 2 kPa with (b) in (the census above), so the block wants a new
+      subject, or a lower bound on a flagged top (the hot vee's 2.0, the straight-six's 1.5, the V6's 1.2: near the
+      predictor's 1 % threshold, so coin-prone).
+    - That test is VER's (17 Dec). Its restatement is for the lead and VER to rule; the patch does not touch it.
+- **The bake's cost with (b), C's measure:** the held bake on the turbo four 54.5 s against 55.1 s wall.
+
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
 **What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from

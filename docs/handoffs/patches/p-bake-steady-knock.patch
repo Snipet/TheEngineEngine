@@ -1,0 +1,194 @@
+From 4c1234f58a5364a358d8027c21bea41eabe5413d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:28:58 +0000
+Subject: [PATCH] bake: the knock limit made steady: a smooth cell, every
+ retard read over windows, the axis's top from the build (K1, K4, K3)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+P's p-bake-steady.md (the lead's rulings, 23 Dec 14:14 to 17:43). WAITS IN THE WINDOW "the bake made steady", with
+K2's load-held steps (C's to build) and C1's second form, and the one bake of every build that a change of the bake's
+version needs. It does not land alone. The proof (first.json on five rod-nudged copies, bounds set before the run: every
+knock cell's spread under 1 deg, every cam cell's under 5 deg, the 1796 rpm hold's spread under 1.92 N m) is still red
+with this alone: 3.19 deg, 10 deg, 2.59 N m, against 10.20, 15 and 5.84 on today's tip.
+
+- K1: a cell is a smooth function of its mean retard: 0 at 0, the retard and the whole margin from 2 x knockLimit up,
+  a smoothstep between (today: retard + 2 from 0.5 deg, else 0). The corrections' residual is added the same way.
+- K4: every point with any retard (KnockBakeOptions::readFrom, 0.05 deg) is read over two windows of 2 s, held 16 s at
+  most. Under the predictor's 0.5 deg a marginal point's retard was a short sample's. The steps are pruned only under
+  readFrom, so every point today's bake measures is still measured (seen on 21 runs: as many points or more).
+- K3: the load axis's top is the build's highest boost step as absolute pressure (1 atm unboosted; a supercharger
+  keeps the sample), not the most load a sample read.
+- kKnockBakeVersion 6 -> 7: every shipped knock table reads stale until the window's bake. So host.sim.bakes is red
+  in 5 of its 19 cases, all at EngineTest.cpp:1423 (the V12 "as shipped: baked on this program"), by design. The
+  nightly case on the cell's rule is restated in the new rule and passes (75 assertions).
+
+Measured (seven copies, the knock limit's first stage; cells more than 1 deg apart, the widest):
+turbo four 17, 3.19 -> 3, 2.26; three-cylinder 3, 1.39 -> 0, 0.69; rotary 21, 7.14 -> 28, 4.87. The rotary's count
+rises at 5786 rpm (2 -> 8 cells): its two top boost steps read 1.54 and 1.55 atm, the lower target sometimes the more,
+and their order decides the cells. That is K2's coin, which the load-held steps cure (p-bake-steady.md §3c); K4 shows
+it more because the retard there now reads 0.3 to 0.4 deg (on K1's ramp) instead of 0. Cost: 1.6 x the engine time.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ host/include/tee/Bake.h   | 14 ++++++++++++--
+ host/src/Bake.cpp         | 36 +++++++++++++++++++++++++++++++-----
+ tests/host/EngineTest.cpp | 21 +++++++++++----------
+ 3 files changed, 54 insertions(+), 17 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index bcf72aaf..ada42a70 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -169,7 +169,14 @@ namespace tee
+         // A cell that still knocks after them is said (stillKnocking): TUNE shows it knock-limited there, not finished.
+         double correctAbove = 12.0;
+         int corrections = 2;
+-        double knockLimit = 0.5;      // degrees: a mean retard under it is no knock
++        double knockLimit = 0.5;      // degrees: a cell's margin is all given from 2 x this up (a smooth ramp under it)
++        // The decision over several cycles (P, p-bake-steady.md §3a, K4): a point whose retard reaches readFrom is read
++        // as a knock-limited one, the mean over its last two windows of windowSeconds each, held mostSeconds at most.
++        // Under the predictor's own threshold (PredictOptions::knockLimit, 0.5) a marginal point's retard was a short
++        // sample's, the noisiest where the cell decides. The steps are pruned only under readFrom.
++        double readFrom = 0.05;
++        double windowSeconds = 2.0;
++        double mostSeconds = 16.0;
+         PredictOptions predict;       // the points' (fields: engine.manifold is added)
+         // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
+         // known, at most so many before it says again (its later phases' are known as each begins). The service's
+@@ -221,7 +228,10 @@ namespace tee
+     //      0.2 atm, its idle at -2 deg of spark: N1's find); and spec.fuel.octane in the knock and cam keys (when not 0)
+     //   6  a point reached as an upward sweep reaches it where a part with hysteresis could latch (the two-stage cam's
+     //      band: tel.engine.latched let down, rises ramped; card N1's find)
+-    inline constexpr int kKnockBakeVersion = 6;
++    //   7  the bake made steady (P, p-bake-steady.md): a cell a smooth function of the mean retard (no step at
++    //      knockLimit), every point with any retard read over windows, the steps pruned only where the retard is
++    //      nearly 0, and the load axis's top from the build's boost (not the most load a sample read)
++    inline constexpr int kKnockBakeVersion = 7;
+ 
+     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
+     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index aa8e2076..dd410f3e 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -997,6 +997,9 @@ namespace tee
+             return false;
+         }
+         PredictOptions predict = options.predict;
++        predict.knockLimit = std::min(predict.knockLimit, options.readFrom);
++        predict.knockWindowSeconds = std::max(predict.knockWindowSeconds, options.windowSeconds);
++        predict.knockMostSeconds = std::max(predict.knockMostSeconds, options.mostSeconds);
+         predict.topPointRpm = 0.0;   // the grid is the bake's own (its cells' speeds; no top point)
+         predict.fields.insert(predict.fields.begin(), "engine.manifold");   // the load
+         predict.points = predict.coarse = std::min(options.speeds, 16);
+@@ -1082,6 +1085,18 @@ namespace tee
+                 options.onPlan(static_cast<int>(points));
+         };
+         plan(steps.size() * static_cast<std::size_t>(predict.points));
++        // A cell a smooth function of its mean retard (P, p-bake-steady.md §2, K1): 0 at 0, the retard plus the whole
++        // margin from 2 x knockLimit up, a smoothstep between. A step at knockLimit (0.49 gave 0, 0.51 gave 2.51) made a
++        // hair's difference in the retard a cell of 0 or 2.5 degrees from copy to copy of one build.
++        const double ramp = 2.0 * options.knockLimit;
++        const auto smooth01 = [](double u) {
++            u = std::clamp(u, 0.0, 1.0);
++            return u * u * (3.0 - 2.0 * u);
++        };
++        const auto cellOf = [&](double r) {
++            const double w = ramp > 0.0 ? smooth01(r / ramp) : (r > 0.0 ? 1.0 : 0.0);
++            return w > 0.0 ? r + options.margin * w : 0.0;
++        };
+         std::vector<double> active;   // the speeds still knocking at the step above
+         for (std::size_t k = 0; k < steps.size(); ++k)
+         {
+@@ -1136,11 +1151,11 @@ namespace tee
+                 cell.torque = p.torque;
+                 cell.knockLimited = p.knockLimited;
+                 cell.valid = p.valid && !p.limited;   // the limiter acted: no measure, as missing
+-                cell.limit = p.retardMean >= options.knockLimit ? p.retardMean + options.margin : 0.0;
++                cell.limit = cellOf(p.retardMean);
+                 cell.step = static_cast<int>(k);
+                 result.measured[speedIndex(p.speed)].push_back(cell);
+-                if (p.valid && p.retardMean >= options.knockLimit)
+-                    next.push_back(p.speed);   // still knocking: the next pedal down is run here
++                if (p.valid && p.retardMean >= options.readFrom)
++                    next.push_back(p.speed);   // any retard left: the next pedal down is run here
+             }
+             active = next;
+         }
+@@ -1151,6 +1166,18 @@ namespace tee
+             for (const KnockBakeCell& c : column)
+                 if (c.valid)
+                     most = std::max(most, c.load);
++        // the axis's top from the build, not from the most a sample read (P, p-bake-steady.md §2, K3: it moved on every
++        // bake, by up to 0.07 atm on a twin turbo, and every row's load with it): a turbo's highest boost step as
++        // absolute pressure; an unboosted engine 1 atm; a supercharger (no target: its boost is its pulley's) the sample
++        {
++            double topBoost = -1.0;
++            for (const Step& st : steps)
++                topBoost = std::max(topBoost, st.boost);
++            if (topBoost > 0.0)
++                most = 1.0 + topBoost / 101325.0;
++            else if (!(kind >= 1.0))
++                most = 1.0;
++        }
+         const int ny = std::clamp(options.loads, 2, 16);
+         for (int j = 0; j < ny; ++j)
+             result.loads.push_back(0.2 + (most - 0.2) * j / (ny - 1));
+@@ -1261,8 +1288,7 @@ namespace tee
+                         {
+                             ++c.corrections;
+                             c.residual = p.valid && !p.limited ? p.retardMean : 0.0;
+-                            if (c.residual >= options.knockLimit)
+-                                c.limit += c.residual;
++                            c.limit += c.residual * smooth01(ramp > 0.0 ? c.residual / ramp : 1.0);   // as the cell
+                         }
+             }
+             if (!any)
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..58192b06 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -1233,8 +1233,8 @@ namespace
+     };
+ } // namespace
+ 
+-TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2, none 0, lower "
+-          "pedals run only where it knocks",
++TEST_CASE("the knock limit baked on the turbo four: a point's cell a smooth function of its mean retard (none 0, its "
++          "retard and 2 from twice the knock limit up), lower pedals run only where some retard is left",
+           "[engine][sim][bake][nightly]")
+ {
+     if (!haveSim())
+@@ -1266,17 +1266,18 @@ TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its
+         REQUIRE_FALSE(r.measured[s].empty());
+         const KnockBakeCell& full = r.measured[s].front();
+         CHECK(full.pedal == 1.0);
+-        // the second pedal only where full throttle knocked
+-        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.knockLimit));
++        // the second pedal only where full throttle left some retard (KnockBakeOptions::readFrom)
++        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.readFrom));
+         someKnock = someKnock || full.retardMean >= options.knockLimit;
+-        // at the load full throttle gave, the table is its cell (by straight lines between the measured loads)
+-        double want = full.retardMean >= options.knockLimit ? full.retardMean + options.margin : 0.0;
++        // its cell: 0 at no retard, the retard and the whole margin from twice the knock limit up, a smoothstep between
++        // (P, p-bake-steady.md: no step at the knock limit, so a hair's difference in the retard is a hair's in the cell)
++        const double u = std::clamp(full.retardMean / (2.0 * options.knockLimit), 0.0, 1.0);
++        const double w = u * u * (3.0 - 2.0 * u);
++        const double want = w > 0.0 ? full.retardMean + options.margin * w : 0.0;
++        if (full.corrections == 0)
++            CHECK(full.limit == Catch::Approx(want).margin(1e-9));
+         for (std::size_t j = 0; j < r.loads.size(); ++j)
+-        {
+             CHECK(r.limit[s][j] >= 0.0);
+-            if (std::fabs(r.loads[j] - full.load) < 1e-9)
+-                CHECK(r.limit[s][j] == want);
+-        }
+     }
+     CHECK(someKnock);   // a turbo four on its archetype's boost knocks somewhere at full throttle
+ }
+-- 
+2.43.0
+

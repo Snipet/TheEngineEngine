@@ -1,6 +1,6 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 18:07 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+**State, 23 Dec, 18:19 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
 (`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 have VER-E's GO and the lead's build.
 **The order of landing (the lead, 17:58):** 3 with `insp1-four-pages-case`; 4 with `insp1-sections-case`; 5 with `insp1-own-cases` and `insp1-engine-case`. Step 6, the
 cases that go before it, and step 7 are written and running.
@@ -74,7 +74,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
@@ -118,6 +118,11 @@ Written out in the test, no golden file: a page is one short line a section, and
 **Not said by path:** ENGINE's amber lines (`engine.refused` and `engine.warnings` read them in the text), the words of a result or of an absent
 field's reason, and the frame's generated pages (`build.outline.generated`). 4b and 5d were filed again for 3b, which brings `PagesSaid.h` first
 (e823e6f9 and fadf71e8 before: void).
+
+**VER-E: GO on the three** (18:18; every expected line held against the source; its own breaks all caught). **Its LOW, older than this package:** seven names
+in the workspaces' lists are in no Spec: `intake.filter`, `intake.throttle`, `intake.plenum`, `intake.runner`, `boost.wastegateSpring`,
+`car.tractionControl`, `exhaust.cat`. All seven are fields of the demo's document (`ui/app/Demo.cpp`), which the views' tests run on, and a page skips
+a name its document lacks. So they show nothing in the application, and taking them out would change the demo's pages. Left as they are.
 
 **The time of `ui.build.outline`:** 46 s with steps 1 to 7 and all its cases (the rule: 90), its longest case 23 s (30); beside one light run.
 

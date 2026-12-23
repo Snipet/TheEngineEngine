@@ -300,6 +300,27 @@ speeds only). Cells more than 1 deg apart of 8, the widest:
     of 6 halvings. That should take it to about 4 times today's; not measured.
   - Or hold only where steps collide: the speeds whose step loads lie within 0.05 atm of each other. A plan for C.
 
+### 3d. Filed for reading: the knock bake's patch, K1 + K3 + K4 (the lead's 17:43, ruling (a))
+
+docs/handoffs/patches/p-bake-steady-knock.patch, sha256 12154a329aebbc60761bdab679ee8aa9275b88392cf0c8f0ecd580adea6230b3,
+on 045486e3 (host 5ee0c2b2, sim 5a71fa80). It waits in the window "the bake made steady" and does not land alone.
+C reads it as the host's owner, VER measures it a second time, and N2 passes K1's cell and K4's windows as the
+engine's side.
+- What it does: K1, K4 and K3 as measured in §3a, without the scratch's switches, and kKnockBakeVersion 6 → 7.
+- It reproduces the scratch measure bit for bit: the turbo four's copy 0 gives the same x, y and z as the scratch
+  K1 + K3 + K4 (the key differs, by the version).
+- Its tests:
+  - host.sim.bakes is red in 5 of 19 cases, all at EngineTest.cpp:1423, the V12 "as shipped: baked on this program".
+    That is by design: the version makes every shipped table stale until the window's bake.
+  - The nightly case on the cell's rule ("the knock limit baked on the turbo four") is restated in the new rule and
+    passes, 75 assertions.
+  - Lint ok.
+- The rotary reads worse with it, 28 cells against 21 (the lead's question). The rise is at 5786 rpm, 2 cells to 8.
+  There its two top boost steps read 1.54 and 1.55 atm, the lower target sometimes the more, so their order decides the
+  cells: K2's coin. K4 shows it more because the retard there now reads 0.3 to 0.4 deg, on K1's ramp, instead of a clean
+  0. The load-held steps cure that kind (§3c: the rotary's 3871 and 4829 rpm went to 0 cells).
+- The proof is still red with it alone (3.19 deg, 10 deg, 2.59 N·m against 1, 5 and 1.92), and its head says so.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
