@@ -269,7 +269,8 @@ sha256 `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`. Out o
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
-- `ie1-settings-lines`: filed, above.
+- `ie1-settings-lines`: filed, above; VER-E's GO and the lead's build, 23 Dec 23:30 UTC; it lands in the round over the fourth window.
+- **The clock that stands still (VER-E, LOW, READ):** the list under the settings is not ticked, so what was left of a scroll's half second is still left when they close, however long they were open, and a notch in it scrolls. NOT MEANT: an accident of where the clock is ticked; the settings page's own rest runs on while it is closed. It writes nothing wrong: one who closes the settings, moves to a value and wheels it, all within half a second, sees the list scroll by a notch. It came with the line taken out (`swipeRest = 1.0f`), which hid it. The mend, after that patch has landed: the wheel has rested by the time the settings close, said in one line, with the case that fails without it.
 - `build.listen.held` stands at 0.89 of its tick's bound, within the room of 0.9. It is NOT to be named in `Bounds::filed` while it does: `Listen.h` fails a named row that reads within the room. Name it only if a window brings it to 0.90 or over with nothing wrong in the interface.
 - Bore's long drags: played always once `n1-pipes-smooth` is in.
 
