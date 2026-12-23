@@ -3093,6 +3093,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 13:16 UTC (the lead, by `date -u`). THE BATCH'S LONG RUN STARTED AT 13:14:55 (run 51337678497,
+`linux-x64-soak` of a5f688d9; its 300-minute limit falls at 18:14:55; by the last run's pace it ends about 15:35).
+`main` = 56280731. The hold of the 12:58 entry stands: only `ui/`, `tests/` and documents above a5f688d9 until `main`
+has moved.**
+
+- **ONE RUN WAS CANCELLED, BY THE LEAD, ON THE OWNER'S WORD: AN EXCEPTION TO "nobody cancels a run", RECORDED.** The
+  schedule's nightly run 51309338476 (the 03:23 cron, which GitHub created at 10:27:16) had queued behind b458b753's
+  long run and took the branch's soak group at 12:31:10, checking out the branch as it stood that second (c82971f4
+  or 2fad4ebf: below `m3-resize-settle`, FP's six and `g-chatter-states-solve`, so certain to end red by X-051). The
+  batch's long run waited behind it and would have ended about 17:10. The lead put it to the owner, who asked for a
+  recommendation and then said: "Cancel nightly run" (about 13:14). Cancel requested 13:14:34; the job read cancelled
+  at 13:14:53; nothing else was touched. The rule stands for every other run and every other hand. K proposes a
+  change to `build.yml` (`:191`, `:207`) so that a scheduled run cannot take the group ahead of a `[soak]` push.
+- **ABOVE THE RUN, READY:** IE-1's chain of five (`ie1-page-keys`, `ie1-wheel-rest`, `ie1-held-listen`,
+  `ie1-page-same`, `ie1-wheel-long` 4e88402d): the lead's build on the tip: 482 of 482 `ui.`, `docs.` and entries,
+  lint 0, three breaks caught; one push on VER-E's verdict of the chain and IE-1's own green run.
+- **FOR THE NEXT APPLICATION BATCH:** `fp-telemetry-whole-v2` 113a8a85 (C: GO; VER-G breaks it).
+- **K's NOTE IS IN `docs/testing.md`:** a long run: keep the turn alive, or make the run resumable.
+
 **23 Dec, 12:58 UTC (the lead, by `date -u`). THE APPLICATION BATCH IS ON THE BRANCH AND THE SECOND LONG RUN IS ITS
 LAST COMMIT'S: a5f688d9 (`g-chatter-states-solve`, G, 12:56:31, `[soak]` alone on its last line). `main` = 56280731
 and moves to the tip that stands when that run is green AND the tip's three fast jobs are green, a WINDOWS job having
