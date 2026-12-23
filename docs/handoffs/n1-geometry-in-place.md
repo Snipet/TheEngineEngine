@@ -782,7 +782,8 @@ build tree's, on `b0141095`, whose other tests differ; the two files the patch c
 ## (16) `n1-shape-returned.patch` (VER-G's find of 23 Dec 01:45; the lead's ruling of 02:51: the third window's second commit if fully checked first, else first in the fourth)
 
 sha256 `ed969728915a42d00b52a3feafbc720894c6cee90e983b23c8a8d3b30cefa6be`. It applies with `git am` on the tip
-(`7dcd069b`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0.patch`: sim `5a71fa80`, tests `5d436b6a`.
+(`82655363`, the commit that filed it; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0.patch`: sim
+`5a71fa80`, tests `5d436b6a` (VER's read, 03:47: on G's own base `966c1896` the tests tree is `394018f7`).
 Files: `sim/engine.fm` (7 lines) and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 - **The fault:** `sizesInPlace(0)`, made at the 0.5 s cap for a shape still on its way, left `shapeUsed` as it was.
