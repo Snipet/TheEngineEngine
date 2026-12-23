@@ -3093,6 +3093,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 22:16 UTC (the lead, by `date -u`). T2's macOS: THE HOURLY START (attempt 5). THE DEFAULT ENGINE HAS TWO
+STATES AT 1733 rpm (TWO HANDS). THE CAM BAKE's FLAT ROWS ARE A BUG IN THE CAM BAKE. THE NEXT `ui/` ROUND IS BUILT.**
+
+- **T2 = b3323aa5, run 51418722013:** attempt 4's `macos-arm64` cancelled 21:27:11 with 0 steps (the fourth
+  unacquired on T2); no macOS job of this repository has had a runner since 18:52:45. RULED WITH K: one start an
+  hour, each recorded (`docs/testing.md` says so now). **Attempt 5 started by the lead at 22:14:59**, queued.
+- **THE TURBO FOUR AT 1733 rpm, FULL PEDAL, AT THE BUILD's 288.15 K, SHIPPED TABLES (C and VER, each by its own
+  hand):** from below 42 kPa, 273 N·m, about 5 degrees of knock retard; stepped down from a settled hold at 4500:
+  120.0 kPa on target, 383 N·m, for 900 s, surviving the thermal settles, the retard at 14.5 touching its 15.0
+  limit in every window. The knock count's rate does not separate the states (VER). At 300 K the upper level
+  decays after about 140 s (VER's earlier holds were all at 300 K, from a scenario line; the 5 % between VER and
+  C was that). The application runs a build at its own 288.15 unless the ambient dial is moved (VER, READ).
+  RULED: the predictor's curve is the settled level from below, a two-state point MARKED; the bake measures the
+  knock cell at a low boosted speed HOT FROM ABOVE wherever the hot arrival exceeds the settled end stop, held or
+  decaying, and flags a cell where the control is pinned. What a real ECU does there (a low-speed taper; boost
+  pulled when the retard saturates): N2, with sources, for the owner, with the surge tapers.
+- **`c-cam-both-lobes` (C, to be built now, for the steady bake's window):** `bakeIntakeCam` moved lobe A's
+  centreline alone; above a two-stage cam's stage speed lobe B runs, so those rows measured one lobe at 13
+  advances (6500 rpm: 284.8 to 284.6 N·m for 30.7 degrees). With both lobes the rows agree with P's held steps.
+  P's census by held steps (282 runs, settled by the shaft, a reverse-order sample the same to 0.00 %): of 114
+  cells 12 give up over 1 %, 5 over 2 %, 2 over 3 % (the straight-six twin turbo 4.42 % at 1817 rpm; the default
+  engine 3.16, 2.90, 2.24 % at 3356, 3135, 4144). Lower bounds. It is the reference for the mended cam bake.
+- **THE STEADY BAKE's COST IN A PERSON's TERMS (C):** the turbo four's whole bake on 4 cores: 176 s shipped, 350 s
+  on v5: twice, the old table kept meanwhile. The predictor's periodic press of the heat's settles cures its
+  spooling low points (382.5 to 272.6 N·m at 1733); the refined curve 13.7 to 32.5 s on the turbo four.
+- **`g-wall-switch` IS CLEARED OF MOVING A HELD ENGINE, as far as G's trees go (`g-wall-bake.md`):** the wall does
+  not toggle at the points; the diesel's 200 kPa step is two-valued on the bake's own drive (2.97 and 3.33 atm
+  at 2774 rpm, on both trees alike): a branch flip; the V6's 3014 is noise (a millionth of a rod: ±5 N·m). P
+  confirms on its own tree. It still waits for the steady bake: it is not bit-inert. The rehearsal's count of "8
+  builds" was by a rule that fails 1 % of points by chance: the count says nothing (P's correction).
+- **N3 STARTED (22:02, measure only, no patch):** the diesel's two-valued step, the V6's 3009, the flat-plane's
+  3203, the rotary's uneven pair, the straight-six's 2600. N2's surge census is still unconfirmed: VER does not
+  find the 21 kPa swing at 1973 rpm at 288.15 K either; N2's set-up note is first on its list.
+- **THE NEXT `ui/`-`tests/` ROUND, BUILT BY THE LEAD ON T2's TREES (no push):** 6a 184988ca, step 6 78e22f08, step
+  7 836380c8, `m3-picture-folder` 4ee73427, each with a break of the lead's caught; the sanitizer 489, 491, 491,
+  492 with no report; from a tree with NO `out/ui`: 520 of 520 with the 27 nightly-labelled. VER-E: 6a GO; step 6
+  GO WITH A CASE (a drag on a table's page made after the host); step 7 GO after it with one LOW. Owed by INSP-1
+  before any word: that case; step 7's seven rows; then `letGo()` out in a patch of its own (VER-E's measure).
+  `ie1-settings-lines` 4f8c1d1d is filed and building over the stack.
+
 **23 Dec, 21:38 UTC (the lead, by `date -u`). THE FOURTH WINDOW's CONTENTS ARE FIXED BY P's REHEARSAL: STACK (A),
 WITH ITS ORDINARY BAKE AND A KEYS-ONLY DIFF. THE KEPT TABLE IS SHELVED. `g-wall-switch` WAITS FOR THE STEADY BAKE.**
 
