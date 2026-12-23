@@ -81,6 +81,9 @@ module Exhaust
     float eSum;
     float mSum;
     float radPrev[2];
+    float radA[2];      // the tail's area at the last sample (0: none yet), that sample's wave and loss drive: read again at
+    float radDq[2];     // the new impedance when the area moves (as XNet::solveOpen)
+    float radS[2];
     Biquad endR[2];     // each tail's open end: the wave it sends back (Silva et al.'s reflection, for its hot gas)
     float outL;
     float outR;
@@ -368,6 +371,9 @@ module Exhaust
             ch2[i].clear();
             tail[i].clear();
             radPrev[i] = 0.0f;
+            radA[i] = 0.0f;
+            radDq[i] = 0.0f;
+            radS[i] = 0.0f;
             endR[i].clear();
         }
         for (int i = 0; i < MAX_PORTS; ++i)
@@ -1395,6 +1401,15 @@ module Exhaust
             const float a = tail[k].far;
             const float dq = a - endR[k].tick(a);
             const float q = dq / tail[k].z - lossHold(sEx[k], tail[k].z, sEx[k] >= 0.0f ? kExit[0] : kExit[1]);
+            // (a tail bore gliding: the last flow read again at the new impedance, as XNet::solveOpen; at rest untaken)
+            if (tail[k].area != radA[k])
+            {
+                if (radA[k] > 0.0f)
+                    radPrev[k] = radDq[k] / tail[k].z - lossHold(radS[k], tail[k].z, radS[k] >= 0.0f ? kExit[0] : kExit[1]);
+                radA[k] = tail[k].area;
+            }
+            radDq[k] = dq;
+            radS[k] = sEx[k];
             sEx[k] += tail[k].qsA * (dq - sEx[k]);
             const float b = a - tail[k].z * q;
             float rad = (q - radPrev[k]) * rate;

@@ -40,6 +40,9 @@ module XEnd
     float kOut;         // the exit's loss, out and back in (lossKap)
     float kIn;
     float radPrev;      // the last sample's flow out, m^3/s
+    float radA;         // the end pipe's area at the last sample (0: none yet), and that sample's wave and loss drive: when
+    float radDq;        // the area moves (a bore edited, gliding), the last flow is read again at the new impedance before
+    float radS;         // its change is radiated (XNet::solveOpen)
     float qJet;         // the flow out smoothed: the jet's speed
     OnePole tnHp;       // the jet's noise band
     OnePole tnLp;
@@ -58,6 +61,9 @@ module XEnd
         r.clear();
         s = 0.0f;
         radPrev = 0.0f;
+        radA = 0.0f;
+        radDq = 0.0f;
+        radS = 0.0f;
         sig = 0.0f;
         q = 0.0f;
         qSum = 0.0f;
