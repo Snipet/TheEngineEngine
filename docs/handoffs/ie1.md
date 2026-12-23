@@ -241,12 +241,14 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
-## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E; their whole tier is running
+## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E
 
 | In this order | What | sha256 |
 |---|---|---|
 | `ie1-page-scroll.patch` (`5fd9ce0c`) | The inspector's list stands as it did when its page is made again | `1854dedd77afcaac0867852ed2bda2db373134bba7c3d10e20cf332593e9a95d` |
 | `ie1-page-held.patch` (`c2f3c90b`) | The page is not made again while a gesture is open | `871210054700a09166f533f48e86962ead9bf5cb6fb28f2a01d29e357ad14985` |
+
+**Run on the two together (`c2f3c90b`, on 6f057b20), Linux, ended 23 Dec 01:50 UTC:** the whole tier 995 of 995; the application's tree built, no warning; window tests 17 of 17; nightly cases 16 of 16; lint 0. `ui.build.page` took 38 s beside the rest of the tier. Not run on 77f6068e, which landed since (a test alone); not on macOS or Windows, nor by hand in a window.
 
 **The fault (VER-E's find; on `main` too):** a notch on Bore, a second's rest, a notch, the pointer still: Cylinders goes 4 to 5. ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move; the new list began at its top. MEASURED on the branch without the cure, the roadster:
 the second notch missed its row in every view where the list did not stand at its top (68 of 72 views), and wrote to `engine.layout` in 12 and to `engine.cylinders` in 4. With CHANGED, a search or a fold on, these were forgotten as well. A step from the keys lost its row: the next did nothing.
