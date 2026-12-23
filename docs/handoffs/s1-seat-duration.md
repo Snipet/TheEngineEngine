@@ -741,4 +741,4 @@ block 17.8, V10 4.4, the same with the patch).
 
 **Not cured, and not new:** an engine stalled by an emptied plenum needs the key off before it starts again; today's simulator does the same.
 
-**Counts of the version filed now, 23 Dec 02:15 UTC:** nine cases pass. Sixteen lines broken: a case fails for thirteen. The three others are told or mended by another way too: the walls' heat put back (`configure()` makes it again), the shafts (a second carrier tells), the crankcase (so does the reed). **Running, no count yet: the 306 hashes and the full tier**, with the tick's patch on top. The version before it had 0 of 306 and the tier in section 11.
+**Counts of the version filed now, 23 Dec 02:59 UTC:** nine cases pass. Sixteen lines broken: a case fails for thirteen. The three others are told or mended by another way too: the walls' heat put back (`configure()` makes it again), the shafts (a second carrier tells), the crankcase (so does the reed). **The three patches together:** 306 builds hashed, 0 differ; full tier 992 of 993, the one red `host.sim.bakes`, the bake key; the listener's nightlies 7 of 7.
