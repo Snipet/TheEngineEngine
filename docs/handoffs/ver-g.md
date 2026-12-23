@@ -18,8 +18,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
 | `iec-listen-case.patch` `efa7cc0d` (tests only) | **GO** (section 16) |
 | `ie3-held-edge.patch` `5e787373` | **GO** (section 17); on the branch as `da63d7b7` |
-| `ie3-listen-case.patch` `332da555` (tests only) | Fails each of my breaks that `59c1f900` let through; its verdict waits for the whole run (section 16) |
-| `ie3-window-edit.patch` `f42f89e0` | Its verdict waits for the whole run and my breaks (section 17) |
+| `ie3-listen-case.patch` `332da555` (tests only) | **GO** (section 16); on the branch as `82eed94c` |
+| `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
 | `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
@@ -401,7 +401,9 @@ The probe: `probes/verg-ticks.cpp.txt`. Not tried: a loaded engine in a car, two
 
 **`ie3-listen-case` `59c1f900`: no GO;** its author had the three and refiled it. The thump is heard by the same meter over 1 ms, `|x[n] - 2 x[n-48] + x[n-96]|`: IE-C's three clean drags read at most 1.20 of the engine left alone, a bump of 0.01 reads 2.4 on `first` and 3.4 on the roadster.
 
-**Refiled as `332da555` (MEASURED, over the glide).** It passes as it stands. Eleven failures when nothing is sent, 21 with a sample of 0.01 on the right ear alone, 11 with the 2 ms thump of 0.01, 11 with one sample of 0.003, 19 with the glide taken out. One sample of 0.0015 passes, as its comment says. What the glide leaves reads 3.0 times the engine's own on the roadster and 19.6 on `first`. When `n1-pipes-smooth` is in, its bound should come down to the one VALVES' case has: the larger of 3 times the idle's corner and 0.02 of the idle's peak (JUDGEMENT, to be measured then).
+**Refiled as `332da555` (MEASURED, over the glide).** It passes as it stands. Eleven failures when nothing is sent, 21 with a sample of 0.01 on the right ear alone, 11 with the 2 ms thump of 0.01, 11 with one sample of 0.003, 19 with the glide taken out. One sample of 0.0015 passes, as its comment says. What the glide leaves reads 3.0 times the engine's own on the roadster and 19.6 on `first`. **GO:** on `f7ad62d5` with `ie3-held-edge` and `ie3-window-edit`, the whole tier 988 of 988, nightly 4 of 4 of those that touch it, no warning, lint ok.
+
+**Its bound, with `n1-pipes-smooth` `e1048d30` (MEASURED).** It passes with VALVES' bound, the larger of 3 times the idle's corner and 0.02 of its peak, and heard to 10.3 s: the largest tick of ten drives 1.36 times the idle's own on `first` and 1.15 on the roadster, the largest thump 1.21. With or after that patch, never before it. One write of the bore, the loudest 10 ms over the untouched idle's, 8 to 16 kHz: `first` +28.3 dB before, +4.0 with it; the roadster +2.5 with it.
 
 **What N1's glide `6bdb86c9` leaves on `first.json` (MEASURED; not a verdict).** One write of the bore at idle, in `tee-headless`: half a second later a faint tick, near -70 to -63 dBFS under an idle of -37 dBFS, where that idle has next to nothing. The loudest 10 ms against the loudest the untouched idle has:
 
@@ -417,7 +419,7 @@ None of the other sizes makes it: each line of `sizesInPlace` taken out alone le
 
 **`ie3-held-edge` `5e787373`: GO (MEASURED).** The whole tier 986 of 986, nightly 6 of 6 of those that touch it, no warning, lint ok. With the cube root moved by one step of a float, as another machine's library may give it, `ui.engine.edit.hold` goes red without the patch, one way of the two; with it all 215 cases pass both ways. Seven breaks of the code each fail a case. The mend alone moves one golden, `ui.engine.edit.held.stroke`, in its text only: 96.0 to 97.0 mm, 2.23 to 2.25 L, B/S 0.90 to 0.89, both pictures looked at. Not shown: macOS and Windows themselves, which are CI's to say.
 
-**`ie3-window-edit`.** The first form, `c74f80ed`, fails with the wrong button and with no pointer motion, and passed with the button never let go. The refiled one, `f42f89e0`, moves the pointer on after the release, says how far each move went, applies the display's scale and refuses a press outside the window (READ). The eighteen window tests pass on both forms (MEASURED). `ie3-window-count.diff` `422daf68` names those eighteen (READ).
+**`ie3-window-edit`.** The first form, `c74f80ed`, fails with the wrong button and with no pointer motion, and passed with the button never let go. The refiled one, `f42f89e0`, moves the pointer on after the release, says how far each move went, applies the display's scale and refuses a press outside the window (READ). The eighteen window tests pass on both forms (MEASURED). **GO** on the refiled one; seven breaks of it, six fail: the button never let go (the bore comes to 0.139), the wrong button, no motion, moves that do not say how far, a press without a frame of its own, a press outside not refused. LOW: with the display's scale taken out everything passes, as no window test sends a pointer on a scaled display; it touches scripts alone. The fourth and fifth are held by `shell.window.ref` alone, which is nightly. `ie3-window-count.diff` `422daf68` names those eighteen (READ).
 
 ## 18. Not shown
 
