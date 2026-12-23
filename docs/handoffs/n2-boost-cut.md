@@ -310,3 +310,40 @@ with the mix's largest one-sample step in it.
 - **The mend that touches it is the idle vane floor** (mine, diesel-idle.md §7, candidate (a)), which raises the
   idle's own level. Whether the clatter's click is too sharp at its onset is the sound owner's to read; it is not
   traced here.
+
+## 8. (c) The boosted starts, and the flat-plane twin-turbo V8's limiter (measured 16:4x to 17:0x UTC)
+
+Corpus route, pull, copies −0.03 and +0.03 K. Probe: scratchpad/cut/n2ctrace-probe.patch.
+
+**The starts: the hot-vee V8 and the V6 pickup, 3.0 to 4.2 on every copy.**
+- **The window is the same on every copy:** 3.0408 s (hot-vee) and 3.0431 s (V6). That is 40 ms after the pull's
+  paddle shift into first, whose own clutch pulls away (Combo.cpp:217-219). So it is scripted, not a coin.
+- **The step is tiny:** 0.0007 to 0.0009 of full scale. It reads large over a boosted idle with rms 0.018 to 0.020.
+  With `boost.model` 0 the idle's rms is 0.077 to 0.088, and that start's worst window is another moment, at 1.80 to
+  1.97.
+- **Elimination on the hot-vee:**
+  - the combustion, the turbo's voices, the mechanical dial, the intake dial, the walls, the starter and the crank
+    torque's input all leave it at 3.62 to 3.64;
+  - the tailpipe's signal silenced raises it to 39 (the masking goes);
+  - **the road source silenced (listen.mix's `rd`) removes it: 1.30.**
+- **Read (measured):** it is the **tyres' onset as the car pulls away**, a small step, standing alone because the
+  boosted idle is four times quieter than the same build's on the reference boost. Not a boost-model corner. Why the
+  boosted idle is that quiet on these petrol twin-turbos is not traced. The fixed-gate turbines muffle 0.5 to 5 dB
+  (diesel-idle.md §7), less than this; the comparison here is against boost model 0, not against no turbo at all.
+
+**The flat-plane twin-turbo V8's limiter: 3.07 to 3.18 against 2.0 to 2.3 unboosted.**
+
+| changed | the limiter's worst window by copy |
+|---|---|
+| as built | 3.16 at 6.307 s (step 0.17) |
+| boost.model 0 | 2.28 (step 0.15 to 0.20) |
+| the tailpipe's signal silenced | 1.78 to 1.80 |
+| steepening off | 2.78 to 3.05 |
+| the turbo's voices silenced | 3.21 |
+| the combustion source silenced | 3.16 |
+
+**Read:** it is in the tailpipe's signal, at the limiter's own fuel cuts. The steps are large (0.16 to 0.23 of full
+scale), but **it is not the steepening, the turbo's voices or the combustion source.** Not named yet: what makes a
+limiter's cut a sharper corner with the turbines in the exhaust. A rev limiter's cutting is a sound such an engine
+makes, so this may be its sound, a little sharper. Time-boxed, as the lead allows; it is the next trace if it is
+wanted.
