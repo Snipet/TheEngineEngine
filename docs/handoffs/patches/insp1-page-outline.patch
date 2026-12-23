@@ -1,0 +1,541 @@
+From 5acc4f8d6f6d04dd6dff124fda8cc68c10084d81 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:54:08 +0000
+Subject: [PATCH] ui/kit/inspect: a page's outline built directly, as its text
+ reads back
+
+The inspector writes a page as .gui text only to parse it and read the parse.
+outline::ofFields and outline::page build the same entries from the fields: a
+heading at each run of one group, its tables after its other fields, an array of
+many elements once; a field once, an empty heading left out, the absent fields
+last; and every text at the length the reader keeps, a double quote read as '.
+
+Nothing calls it yet: the frame's pages come next (docs/handoffs/insp1.md).
+outlineOf(doc, fields), which orders the search's answers, is as it was.
+
+Tests: build.outline.selections (every path of the Spec that selects something),
+.generated (the frame's generated pages of every shipped build, notes and absent
+lines among them), .corners (texts too long, a letter across the cut, quotes, no
+labels, a field twice). Each compares the two entry for entry. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/CMakeLists.txt         |   1 +
+ tests/ui/build/OutlineTests.cpp | 296 ++++++++++++++++++++++++++++++++
+ ui/kit/inspect/Outline.cpp      | 134 +++++++++++++++
+ ui/kit/inspect/Outline.h        |  30 +++-
+ 4 files changed, 458 insertions(+), 3 deletions(-)
+ create mode 100644 tests/ui/build/OutlineTests.cpp
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 5a12f6e..5f41a76 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -168,6 +168,7 @@ if(TARGET tee_ui_build)
+     "build.tune"
+     "build.tunenightly"
+     "build.overprint"
++    "build.outline"
+     "build.dyno"
+     "build.valves"
+     "build.listen"
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+new file mode 100644
+index 0000000..fd84494
+--- /dev/null
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -0,0 +1,296 @@
++// tests/ui/build/OutlineTests.cpp: a page built directly (outline::ofFields and page(), INSP-1) is, entry for entry, the
++// page the .gui text gives when it is read back (outlineOf a FieldPage), over the real Spec.
++//
++//   build.outline.selections   every path that selects something: each field's, each array's, each section's
++//   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
++//   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
++#include "build/BuildKit.h"
++
++#include "kit/inspect/Outline.h"
++
++#include <algorithm>
++#include <cstdio>
++#include <set>
++
++namespace
++{
++    using tee::test::build::Rig;
++    using tee::ui::FieldInfo;
++    using tee::ui::FieldKind;
++    using tee::ui::Outline;
++    using tee::ui::OutlineEntry;
++    namespace outline = tee::ui::outline;
++
++    std::string said(const OutlineEntry& e)
++    {
++        static const char* const kinds[] = { "heading", "field", "table", "note", "result", "action", "absent" };
++        std::string s = std::string(kinds[static_cast<int>(e.kind)]) + " '" + e.text + "' field " + std::to_string(e.field) + " of";
++        for (const int f : e.fields)
++            s += " " + std::to_string(f);
++        return s + " widget '" + e.widget + "' value '" + e.value + "' help '" + e.help + "'" + (e.lit ? " lit" : "");
++    }
++
++    // Where the two part, or "".
++    std::string parts(const Outline& direct, const Outline& read)
++    {
++        for (std::size_t i = 0; i < std::max(direct.size(), read.size()); ++i)
++        {
++            const std::string a = i < direct.size() ? said(direct[i]) : "nothing", b = i < read.size() ? said(read[i]) : "nothing";
++            if (a != b)
++                return "entry " + std::to_string(i) + ": built " + a + "; read " + b;
++        }
++        return {};
++    }
++
++    // The outline a page of text gives when it is read back, as the frame reads it.
++    Outline readBack(tee::ui::FieldDoc& doc, const std::string& gui, std::string* notes = nullptr)
++    {
++        static tee::test::build::NoTelemetry none;
++        const tee::ui::Units units;
++        tee::ui::GuiPanel::Options o;
++        o.width = 340;
++        o.height = 600;
++        const tee::ui::FieldPage page(doc, units, none, tee::ui::Sources{ { "page.gui", gui } }, o);
++        if (notes != nullptr)
++            *notes = page.notes();
++        return outlineOf(page, doc);
++    }
++
++    // Fails under: the tables left in their places among a group's fields; a heading made where the section changes and
++    // the group does not; an array's table made at each of its elements.
++    BUILD_TEST(outlineSelectionsTest, "build.outline.selections")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        std::set<std::string> paths;
++        for (int i = 0; i < doc.count(); ++i)
++        {
++            const std::string& p = doc.info(i).path;
++            for (std::size_t at = 0; at < p.size(); ++at)
++                if (p[at] == '.' || p[at] == '[')
++                    paths.insert(p.substr(0, at));
++            paths.insert(p);
++        }
++        int pages = 0, tables = 0, headings = 0;
++        for (const std::string& path : paths)
++        {
++            std::vector<int> fields;
++            for (int i = 0; i < doc.count(); ++i)
++            {
++                const FieldInfo& f = doc.info(i);
++                if (!f.hidden && f.path.starts_with(path)
++                    && (f.path.size() == path.size() || f.path[path.size()] == '.' || f.path[path.size()] == '['))
++                    fields.push_back(i);
++            }
++            const std::vector<std::vector<int>> split = tee::ui::splitPages(doc, fields, 60);
++            for (const std::vector<int>& page : split)
++                for (const char* title : { "", "Intercooler" })   // (a workspace's own page has a title: AIR's, CAR's, EXHAUST's)
++                {
++                    const Outline direct = outline::page(outline::ofFields(doc, page, title));
++                    const std::string why = parts(direct, readBack(doc, tee::ui::pageGui(doc, page, title)));
++                    CHECK_MSG(why.empty(), path + ", titled '" + title + "': " + why);
++                    ++pages;
++                    for (const OutlineEntry& e : direct)
++                    {
++                        tables += e.kind == OutlineEntry::Kind::table;
++                        headings += e.kind == OutlineEntry::Kind::heading;
++                    }
++                }
++        }
++        // the sections' fields in one list, as no page has them: a group may go on over a section's end
++        std::vector<int> every;
++        for (int i = doc.count(); i-- > 0;)
++            if (!doc.info(i).hidden)
++                every.push_back(i);
++        for (std::size_t at = 0; at < every.size(); at += 40)
++        {
++            const std::vector<int> some(every.begin() + static_cast<long>(at),
++                                        every.begin() + static_cast<long>(std::min(every.size(), at + 40)));
++            const std::string why = parts(outline::page(outline::ofFields(doc, some)), readBack(doc, tee::ui::pageGui(doc, some)));
++            CHECK_MSG(why.empty(), "forty fields backwards from " + std::to_string(at) + ": " + why);
++        }
++        CHECK(tables > 0 && headings > pages);
++        std::printf("  %zu paths, %d pages (each with a title and without), %d headings, %d tables: the same built and read\n",
++                    paths.size(), pages, headings, tables);
++        return 0;
++    }
++
++    // Fails under: the notes after the fields; an absent line kept in its place, or without its reason.
++    BUILD_TEST(outlineGeneratedTest, "build.outline.generated")
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        std::set<std::string> read;
++        int builds = 0, states = 0, pages = 0, notes = 0, absent = 0;
++        for (const std::filesystem::path& file : files)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
++                continue;                    // a part's file, not a whole build
++            ++builds;
++            f.select({});
++            for (int w = 0; w < f.workspaceCount(); ++w)
++            {
++                const tee::ui::Workspace& ws = f.workspace(w);
++                if (!ws.inspectorPage().empty())
++                    continue;                // a page of its own
++                const std::vector<std::string> sections = ws.sections();
++                // The fields are the Spec's, whatever the build: a page is its section, its notes and what it leaves out.
++                // One that another build has had is not read again.
++                std::string key = ws.id();
++                for (const std::string& section : sections)
++                {
++                    key += "\n" + section;
++                    for (const std::string& n : ws.sectionNotes(section))
++                        key += "\nnote " + n;
++                    for (const std::string& o : ws.sectionOmits(section))
++                        key += "\nabsent " + o + " " + ws.omitReason(section, o);
++                }
++                ++states;
++                if (!read.insert(key).second)
++                    continue;
++                f.show(f.find("garage"));    // (no page of the Spec: the one after it is made for this build)
++                f.show(w);
++                rig.host->tick(1);
++                for (const std::string& section : sections)
++                {
++                    const std::vector<std::string> omits = ws.sectionOmits(section);
++                    std::vector<int> scalars;
++                    Outline top;
++                    for (const std::string& n : ws.sectionNotes(section))
++                        for (const std::string& line : outline::lines(n))
++                            top.push_back(outline::note(line));
++                    for (const int i : tee::ui::sectionFields(*rig.doc, section))
++                    {
++                        const std::string& path = rig.doc->info(i).path;
++                        if (std::find(omits.begin(), omits.end(), path) == omits.end())
++                        {
++                            if (!rig.doc->info(i).table())
++                                scalars.push_back(i);
++                            continue;
++                        }
++                        const std::string why = ws.omitReason(section, path);
++                        top.push_back(outline::absent(*rig.doc, path, why.empty() ? std::string("Not read by this build.") : why));
++                    }
++                    if (scalars.empty())
++                        continue;
++                    const std::vector<std::vector<int>> split = tee::ui::splitPages(*rig.doc, scalars, 60);
++                    for (std::size_t k = 0; k < split.size(); ++k)
++                    {
++                        Outline entries = k == 0 ? top : Outline{};
++                        const Outline fields = outline::ofFields(*rig.doc, split[k]);
++                        entries.insert(entries.end(), fields.begin(), fields.end());
++                        const std::string title = tee::ui::upper(section) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string());
++                        const std::string at = file.filename().string() + ", " + ws.id() + " / " + title;
++                        int p = 0;
++                        while (p < f.inspectorPageCount() && f.inspectorTitle(p) != title)
++                            ++p;
++                        CHECK_MSG(p < f.inspectorPageCount(), at + ": no such page");
++                        f.showInspectorPage(p);
++                        if (f.inspector() == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != title)
++                            continue;
++                        const Outline direct = outline::page(std::move(entries));
++                        const std::string why = parts(direct, outlineOf(*f.inspector(), *rig.doc));
++                        CHECK_MSG(why.empty(), at + ": " + why);
++                        ++pages;
++                        for (const OutlineEntry& e : direct)
++                        {
++                            notes += e.kind == OutlineEntry::Kind::note;
++                            absent += e.kind == OutlineEntry::Kind::absent;
++                        }
++                    }
++                }
++            }
++        }
++        CHECK(builds > 0 && notes > 0 && absent > 0);
++        std::printf("  %d builds, a workspace's generated pages %d times, %zu of them different: %d pages, %d notes and %d absent"
++                    " lines, the same built and read\n", builds, states, read.size(), pages, notes, absent);
++        return 0;
++    }
++
++    // Fails under: a text handed on longer than the reader keeps it, cut inside a UTF-8 letter, or with its double quote;
++    // a field shown twice; a heading with nothing under it; an absent line of a field that is shown, or said twice.
++    BUILD_TEST(outlineCornersTest, "build.outline.corners")
++    {
++        (void)rig;
++        const auto field = [](const char* path, FieldKind kind, const char* group, const char* label) {
++            FieldInfo f;
++            f.path = path;
++            f.kind = kind;
++            f.group = group;
++            f.label = label;
++            f.choices = kind == FieldKind::choice ? std::vector<std::string>{ "One", "Two" } : std::vector<std::string>{};
++            return f;
++        };
++        std::vector<FieldInfo> made = {
++            field("a.number", FieldKind::number, "", "Number"),
++            field("a.map", FieldKind::map, "", ""),                                   // no label: its name
++            field("a.switch", FieldKind::toggle, "A group with a \"quoted\" name far too long", "Switch"),
++            field("a.curve", FieldKind::curve, "A group with a \"quoted\" name far too long",
++                  "A curve's label with a \"quote\" and past the forty-eight characters"),
++            field("a.choice", FieldKind::choice, "Vingt-trois octets lus \xC3\xA9t\xC3\xA9", "Choice"),   // the cut falls in a letter
++            field("b.number", FieldKind::number, "", "Number"),
++        };
++        for (int i = 0; i < 12; ++i)
++        {
++            FieldInfo e = field("", FieldKind::number, i < 6 ? "" : "Late", "Cell");
++            e.path = "b.cells[" + std::to_string(i) + "]";
++            e.array = "b.cells";
++            e.element = i;
++            e.extent = 12;
++            made.push_back(e);
++        }
++        tee::ui::MemoryDoc doc(made);
++        CHECK(tee::ui::arrayAsTable(doc.info(doc.find("b.cells[0]"))));
++        std::vector<int> all;
++        for (int i = 0; i < doc.count(); ++i)
++            all.push_back(i);
++        std::vector<int> twice = all;
++        twice.insert(twice.end(), all.begin(), all.begin() + 3);
++        for (const std::vector<int>& fields : { all, twice, std::vector<int>{}, std::vector<int>(all.rbegin(), all.rend()) })
++        {
++            const std::string why = parts(outline::page(outline::ofFields(doc, fields)), readBack(doc, tee::ui::pageGui(doc, fields)));
++            CHECK_MSG(why.empty(), std::to_string(fields.size()) + " fields: " + why);
++        }
++        // each length a text may have: at it, one over it, a letter of two bytes that ends at it and one across it; and
++        // what no text of a page may hold
++        std::string measured = "column {\n";
++        Outline by;
++        const std::string two = "\xC3\xA9";
++        for (const std::size_t max : { std::size_t{ 24 }, std::size_t{ 48 }, std::size_t{ 160 } })
++            for (const std::string& t : { std::string(max, 'x'), std::string(max, 'x') + "y", std::string(max, 'x') + "z",
++                                          std::string(max - 2, 'x') + two, std::string(max - 1, 'x') + two, std::string("back\\slash"),
++                                          std::string() })
++            {
++                const std::string path = "no.such" + std::to_string(by.size());
++                measured += " section \"" + t + "\" { knob a.number } ;\n label \"" + t + "\" ;\n absent \"" + path + "\" \"" + t + "\" ;\n";
++                by.push_back(outline::heading(t));
++                by.push_back(outline::field(0));
++                by.push_back(outline::note(t));
++                by.push_back(outline::absent(doc, path, t));
++            }
++        const std::string lengths = parts(outline::page(by), readBack(doc, measured + "}\n"));
++        CHECK_MSG(lengths.empty(), lengths);
++        CHECK(outline::note("a \"b\"\r\nc").text == "a 'b'''c");
++        // a page's lines by hand: the two forms side by side
++        const std::string longWords(200, 'w');
++        const std::string text = "column {\n label \"" + longWords + "\" ;\n absent \"b.number\" \"" + longWords + "\" ;\n absent \"b.number\" \"again\" ;\n"
++                               + " absent \"a.number\" \"shown below\" ;\n absent \"no.such\" \"not in the document\" ;\n section \"\" { knob a.number } ;\n"
++                               + " section \"EMPTY\" { } ;\n section \"A HEADING OF MORE THAN TWENTY-FOUR\" { switch a.switch \"OFF\" \"ON\" } ;\n"
++                               + " section \"LAST\" { } ;\n}\n";
++        const Outline direct = outline::page({ outline::note(longWords), outline::absent(doc, "b.number", longWords),
++                                               outline::absent(doc, "b.number", "again"), outline::absent(doc, "a.number", "shown below"),
++                                               outline::absent(doc, "no.such", "not in the document"), outline::heading(""),
++                                               outline::field(doc.find("a.number")), outline::heading("EMPTY"),
++                                               outline::heading("A HEADING OF MORE THAN TWENTY-FOUR"),
++                                               outline::field(doc.find("a.switch")), outline::heading("LAST") });
++        const std::string why = parts(direct, readBack(doc, text));
++        CHECK_MSG(why.empty(), why);
++        CHECK_MSG(direct.size() == 6, std::to_string(direct.size()) + " entries");   // the note, two fields, a heading, two absent
++        return 0;
++    }
++}
+diff --git a/ui/kit/inspect/Outline.cpp b/ui/kit/inspect/Outline.cpp
+index f5eb13c..eaa872b 100644
+--- a/ui/kit/inspect/Outline.cpp
++++ b/ui/kit/inspect/Outline.cpp
+@@ -1,6 +1,8 @@
+ // ui/kit/inspect/Outline.cpp: see Outline.h.
+ #include "kit/inspect/Outline.h"
+ 
++#include "kit/gui/GuiSpec.h"
++
+ #include <algorithm>
+ #include <set>
+ 
+@@ -122,4 +124,136 @@ namespace tee::ui
+         }
+         return out;
+     }
++
++    namespace outline
++    {
++        namespace
++        {
++            using Kind = OutlineEntry::Kind;
++
++            // A text as the .gui reader hands it on.
++            std::string read(std::string s, std::size_t max)
++            {
++                for (char& c : s)
++                    if (c == '"' || c == '\n' || c == '\r')
++                        c = '\'';
++                return cutText(s, max);
++            }
++
++            std::string nameOfPath(const std::string& path)
++            {
++                const std::size_t dot = path.rfind('.');
++                return dot == std::string::npos ? path : path.substr(dot + 1);
++            }
++
++            OutlineEntry entry(Kind kind, std::string text)
++            {
++                OutlineEntry e;
++                e.kind = kind;
++                e.text = std::move(text);
++                return e;
++            }
++        }
++
++        OutlineEntry heading(const std::string& title) { return entry(Kind::heading, read(title, kMaxSectionTitle)); }
++        OutlineEntry note(const std::string& line) { return entry(Kind::note, read(line, kMaxGuiText)); }
++
++        OutlineEntry field(int f)
++        {
++            OutlineEntry e;
++            e.field = f;
++            return e;
++        }
++
++        OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason)
++        {
++            OutlineEntry e = entry(Kind::absent, read(reason, kMaxGuiReason));
++            e.field = doc.find(path);
++            e.value = path;
++            return e;
++        }
++
++        std::vector<std::string> lines(const std::string& text)
++        {
++            std::vector<std::string> out;
++            for (std::size_t at = 0; at < text.size();)
++            {
++                std::size_t end = std::min(text.size(), at + 46);
++                if (end < text.size())
++                    if (const std::size_t sp = text.rfind(' ', end); sp != std::string::npos && sp > at)
++                        end = sp;
++                out.push_back(text.substr(at, end - at));
++                at = end + (end < text.size() && text[end] == ' ' ? 1 : 0);
++            }
++            return out;
++        }
++
++        Outline ofFields(const FieldDoc& doc, const std::vector<int>& fields, std::string_view title)
++        {
++            Outline out;
++            if (fields.empty())
++                return { note("NOTHING TO SET HERE YET") };
++            std::set<std::string> arrays;
++            for (std::size_t i = 0; i < fields.size();)
++            {
++                const std::string& group = doc.info(fields[i]).group;
++                out.push_back(heading(upper(!group.empty() ? std::string_view(group)
++                                            : !title.empty() ? title
++                                                             : std::string_view(doc.info(fields[i]).section()))));
++                Outline tables;
++                for (; i < fields.size() && doc.info(fields[i]).group == group; ++i)
++                {
++                    const FieldInfo& f = doc.info(fields[i]);
++                    if (arrayAsTable(f))
++                    {
++                        if (!arrays.insert(f.array).second)
++                            continue;
++                        OutlineEntry e = entry(Kind::table, read(f.arrayLabel.empty() ? nameOfPath(f.array) : f.arrayLabel, kMaxGuiText));
++                        e.fields = arrayElements(doc, f.array);
++                        e.widget = "array";
++                        tables.push_back(std::move(e));
++                    }
++                    else if (f.table())
++                    {
++                        OutlineEntry e = entry(Kind::table, read(f.label.empty() ? nameOfPath(f.path) : f.label, kMaxGuiText));
++                        e.fields = { fields[i] };
++                        e.widget = f.kind == FieldKind::map ? "map" : "curve";
++                        tables.push_back(std::move(e));
++                    }
++                    else
++                        out.push_back(field(fields[i]));
++                }
++                out.insert(out.end(), tables.begin(), tables.end());
++            }
++            return out;
++        }
++
++        Outline page(Outline entries)
++        {
++            Outline shown, away, out;
++            std::set<int> seen;
++            for (OutlineEntry& e : entries)
++            {
++                const bool says = !e.text.empty();   // (a heading, a note and a reason of no words are none)
++                if (e.kind == Kind::absent)
++                {
++                    if (says)
++                        away.push_back(std::move(e));
++                }
++                else if (e.kind == Kind::field ? seen.insert(e.field).second : says || (e.kind != Kind::heading && e.kind != Kind::note))
++                {
++                    seen.insert(e.fields.begin(), e.fields.end());
++                    shown.push_back(std::move(e));
++                }
++            }
++            for (std::size_t i = 0; i < shown.size(); ++i)
++                if (shown[i].kind != Kind::heading || (i + 1 < shown.size() && shown[i + 1].kind != Kind::heading))
++                    out.push_back(std::move(shown[i]));
++            std::set<std::string> said;
++            for (OutlineEntry& a : away)
++                if ((a.field < 0 || seen.count(a.field) == 0) && said.insert(a.value).second)
++                    out.push_back(std::move(a));
++            return out;
++        }
++    }
+ }
+diff --git a/ui/kit/inspect/Outline.h b/ui/kit/inspect/Outline.h
+index 74ff9a3..ce0503f 100644
+--- a/ui/kit/inspect/Outline.h
++++ b/ui/kit/inspect/Outline.h
+@@ -1,7 +1,8 @@
+ // ui/kit/inspect/Outline.h: what an inspector page holds, in order, whatever draws it (card J2's inspector designs,
+-// docs/ui-kit.md "Inspector designs"): its headings, its fields, its tables and its notes. Read from the page the frame
+-// already makes (a FieldPage over a workspace's .gui text, or over a generated page), so a workspace's own arrangement
+-// (its sections, their order, its warnings) is kept by every design without the workspace knowing about them.
++// docs/ui-kit.md "Inspector designs"): its headings, its fields, its tables and its notes. Read from a page of .gui text
++// (outlineOf a FieldPage), or built from the fields (INSP-1: outline::ofFields and what stands beside it, below), so a
++// workspace's own arrangement (its sections, their order, its warnings) is kept by every design without the workspace
++// knowing about them.
+ #pragma once
+ 
+ #include "kit/bind/Binding.h"
+@@ -38,4 +39,27 @@ namespace tee::ui
+     Outline outlineOf(const FieldDoc& doc, const std::vector<int>& fields);
+     // Every field an outline holds (a table's too), in order; an absent field is not held.
+     std::vector<int> fieldsOf(const Outline& outline);
++
++    // ---- a page built directly (INSP-1) ----------------------------------------------------------------------------
++    // The page's entries as a page of .gui text reads back: the same texts at the same lengths (a double quote or a new
++    // line reads as '), so a page built here is, entry for entry, the one the text gave (build.outline.*). A page is an
++    // Outline these are put into, in order, then page() of it.
++    namespace outline
++    {
++        OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
++        OutlineEntry note(const std::string& line);              // one line, 48 characters at most
++        OutlineEntry field(int f);
++        OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
++        // Words in lines of at most 46 characters, broken at spaces.
++        std::vector<std::string> lines(const std::string& text);
++
++        // The fields as a generated page has them (pageGui's page): a heading at each run of one ui::group (a run of none
++        // has `title`, else its first field's section), its numbers, menus and switches, then its tables; an array of
++        // many elements once, a table, at its first. No field: a note that there is nothing to set.
++        Outline ofFields(const FieldDoc& doc, const std::vector<int>& fields, std::string_view title = {});
++
++        // The page of these entries, one of no words left out: a field once (one a table has shown is not shown again after it), a heading with
++        // nothing under it left out, the absent fields last, each once and none the page shows.
++        Outline page(Outline entries);
++    }
+ }
+-- 
+2.43.0
+

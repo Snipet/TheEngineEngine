@@ -1143,10 +1143,7 @@ namespace tee::ui
             to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
         page_ = to;
         arrange();
-        RowsPage* rows = inspectorRows();
-        if (rows == nullptr || !stood || inspectorTitle(page_) != title)
-            listWaits();
-        else
+        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
         {
             rows->standAs(*stood, focused);
             if (keys)
@@ -1156,11 +1153,17 @@ namespace tee::ui
 
     void AppFrame::listWaits()
     {
-        FieldInspector::Stand s;
-        s.pointer = pointer_;
-        s.waits = true;
-        if (RowsPage* rows = inspectorRows())
+        // (the settings and the chat cover the list: it comes again when they close)
+        const std::pair<int, int> now{ inspectorMade_, unitsPage_ || chatOpen_ ? -1 : page_ };
+        if (std::exchange(listSeen_, now) == now)
+            return;
+        if (RowsPage* rows = inspectorRows(); rows != nullptr && now.second >= 0)
+        {
+            FieldInspector::Stand s = rows->rows().stand();   // as it stands, but for the wheel
+            s.pointer = pointer_;
+            s.under = -1;
             rows->standAs(s, false);
+        }
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
@@ -1738,6 +1741,7 @@ namespace tee::ui
             brake_->setPlace({}, false);
         rpm_->setPlace({ 188.0f, c.y + 12.0f, std::max(160.0f, rx - 188.0f - 8.0f), 54.0f }, true);
         setPanes();
+        listWaits();
         bump();
         dirty_ = true;
     }
@@ -2127,7 +2131,6 @@ namespace tee::ui
             unitsSeen_ = units_.revision();
             makeInspector();
             arrange();
-            listWaits();
         }
         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
         // pages again, on the page the person was on.

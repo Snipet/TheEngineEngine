@@ -1,26 +1,64 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State: a plan, no code written. It waits for the lead's word.** The task is
-[fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui` text
-at run time only to read it back. What a person sees and can do does not change.
+**State, 23 Dec, 13:35 UTC: the lead took the plan at 12:37 and gave the word for steps 1 to 6.** Step 1 is filed. Steps 2 to 6 are
+written and their whole-tier runs are going, one after another; each is filed when its run is read. No code is on the branch.
 
-Base: `bca3e6a5` with IE-1's `ie1-page-keys` (e9d02157) and `ie1-wheel-rest` (dd4404e1) applied on top. Line numbers below are of
-that tree. Every figure is MEASURED (Linux container, 4 cores, dev preset), READ (in the code) or JUDGEMENT.
+The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
+text at run time only to read it back. What a person sees and can do does not change.
 
-## Three rulings I need
+Base of every patch: `bca3e6a5` with IE-1's `ie1-page-keys` (e9d02157) and `ie1-wheel-rest` (dd4404e1) applied on top; neither is on the
+branch yet. The line numbers in the plan are of that tree. Every figure is MEASURED (Linux container, 4 cores, dev preset), READ (in the
+code) or JUDGEMENT.
+
+## Filed
+
+| # | `patches/` | sha256 | Whole dev tier | Nightly run | Breaks |
+|---|---|---|---|---|---|
+| 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | twelve, below |
+
+### 1, `insp1-page-outline`
+
+The builder for generated pages, `outline::ofFields` and `outline::page`, in `ui/kit/inspect/Outline.*`. Nothing calls it. Three cases in an
+entry of their own, `ui.build.outline`, compare it entry for entry, every member, with the page read back from today's text:
+
+- `build.outline.selections`: all 686 paths of the Spec that select something, with a title and without: 1,380 pages.
+- `build.outline.generated`: the generated pages of all 306 shipped builds, their notes and absent lines among them. The fields are the
+  Spec's whatever the build, so a page already met is not read again: 109 different of 2,749.
+- `build.outline.corners`: each length at its limit, one over it, and a two-byte letter across the cut; double quotes, a new line, a
+  backslash, no words, no labels, a field twice, two headings alike once cut.
+
+**What the two sides share, where a fault would not show:** `cutText`, `upper`, `arrayElements`, `arrayAsTable`, and the reader's limits.
+
+**Broken once each, all caught:** tables left in their places; a heading at each section; an array at each element; no cut; a cut inside a
+letter; a double quote kept; a field twice; an empty heading kept; an absent line of a shown field; absent lines in their places; entries of
+no words kept. **The first form of the case missed one:** the cut inside a letter, because my string put the letter elsewhere; mended.
+
+**Not run:** macOS, Windows, the application's tree.
+
+## Pages that will still go through text after step 6
+
+"No text at run time" means: none for a page shown as **rows**. These are shown as a panel and are still made from `.gui` text:
+
+- a table alone: each map and curve, and each array of 9 to 16 elements (BANK, CRANK PIN and the like), on its own page;
+- TUNE's chosen map where it has no formula switch;
+- a page that is only a note that there is nothing to set;
+- the page of a workspace that gives a text and no outline: none of ours, one of the tests'.
+
+## The three rulings (asked 12:31, given 12:37: all as recommended)
 
 1. **Five rows are missing from ENGINE's page on a two-stroke today, because of the text.** MEASURED: the page names 69 fields and a
    `.gui` panel takes 64 (`kMaxControls`), so `engine.wallHeat` and the four of the silencer (`engine.tsSilencer`, `...Len`, `...Diam`,
    `...Pack`) have no row, and a search does not find them there. It is so on the five shipped two-stroke engines and on no other of 306
    builds. An outline built directly has no such limit, so the rows would appear.
-   *I recommend:* this package keeps them out exactly as today (one named line of code, with a case), and a last patch of its own takes
-   that line out if you say yes.
+   **Ruled:** they stay out exactly as today through step 6 (one named line, with a case), and
+   step 7, `insp1-five-rows`, shows them. The five builds: `engines/two-stroke-kart`, `-mx125`, `-road-twin`, `-triple`, `-utility`.
 2. **The tests read the text.** READ: 11 test files call `inspectorPage()` as a string or write one of their own, and the
    frame's cases use `inspector()`, the panel hidden under the rows. "Every existing test passes unchanged" and "the text is deleted" cannot
-   both hold. *I recommend:* the text functions stay, called by tests only, from the same description of the page as the outline; the
-   application stops calling them. Moving the tests and deleting the text is a later patch, yours to order.
+   both hold. **Ruled:** the application stops calling the text functions; they stay for the tests, from the same description of
+   the page as the outline. Step 8, ordered: the tests move onto the outline and the text functions go, after step 6 has stood through one
+   long run.
 3. **A page shown as a panel keeps its text:** a map or a curve alone, and a page that is only a note. The proposal says so of the
-   table page ("stays a `FieldPage` for now"). So "no text at run time" means: none for a page shown as rows.
+   table page ("stays a `FieldPage` for now"). So "no text at run time" means: none for a page shown as rows. **Ruled:** yes.
 
 ## What writes the text today, and who reads it (READ)
 
@@ -63,7 +101,8 @@ do not change it: the page's builder is a new function beside it.
 | 4 | `insp1-sections` | `PageText.h`'s sections give an outline as well as text: LISTEN, VALVES | The same, with the valve models, free valves and a two-stroke |
 | 5 | `insp1-engine` | ENGINE's results and actions become entries, not strings; the limit of 64 kept by name | The same, listed, own, rotary and two-stroke; the five rows held out |
 | 6 | `insp1-no-text` | The hidden panel is no longer made; `inspector()` makes it when a test asks. The text stops here | A workspace that counts calls of its `inspectorPage()`: 0 while its rows are shown, remade, searched and wheeled |
-| 7 | `insp1-five-rows` | Only on your yes to ruling 1 | The five have rows and the search finds them |
+| 7 | `insp1-five-rows` | The five rows shown (ruling 1) | The five have rows and the search finds them |
+| 8 | not named yet | The tests on the outline, the text functions deleted (ruling 2); after step 6 has stood through a long run | |
 
 Until step 6 both routes run side by side, so each step can be taken back alone. Steps 1 to 5 change what makes the page and nothing
 a person could see.
