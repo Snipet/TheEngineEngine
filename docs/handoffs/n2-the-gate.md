@@ -881,6 +881,47 @@ measured (the predictor's curve; the transient probe; the shipped tree against (
   takes it to 58.8, further over; candidate 2 leaves the top where it is. Which reading of the build P meant is
   P's to say.
 
+### 2c, part 7. (a)'s held census, and the boxer's nine copies (19:24 UTC; one run, both trees)
+
+(a) = kFace 0.17, (b), the poppet's force through 3 ms before the clip, the springs by the 18:43 reading with the rotary's
+base at 4127 (62.9 kPa). C's held meter, 20 to 26 s, dT 0. The shipped tree carries no duty field (its column reads 0).
+
+  | build | rpm | swing shipped kPa | swing (a) | boost shipped | boost (a) | duty shipped | duty (a) |
+  |---|---|---|---|---|---|---|---|
+  | boxer-four-turbo-unequal | 3280 | 5.1 | 4.0 | 100.0 | 100.0 | 0.00 | 0.29 |
+  | boxer-four-turbo-unequal | 6900 | 1.7 | 0.7 | 100.0 | 100.0 | 0.00 | 0.38 |
+  | flat-plane-v8-39-twin-turbo | 2787 | 21.4 | 20.7 | 117.6 | 118.5 | 0.00 | 0.61 |
+  | flat-plane-v8-39-twin-turbo | 7900 | 6.7 | 6.7 | 123.1 | 123.1 | 0.00 | 0.95 |
+  | inline-five-turbo-rally | 2900 | 1.6 | 1.2 | 130.0 | 130.0 | 0.00 | 0.46 |
+  | inline-five-turbo-rally | 6900 | 0.8 | 0.8 | 24.1 | 24.1 | 0.00 | 0.52 |
+  | kei-660-triple-turbo | 3233 | 3.5 | 3.5 | 54.5 | 54.4 | 0.00 | 0.86 |
+  | kei-660-triple-turbo | 7700 | 0.6 | 0.5 | 20.1 | 20.1 | 0.00 | 0.00 |
+  | rotary-twin-13 | 4127 | 15.3 | 0.6 | 67.4 | 70.0 | 0.00 | 0.42 |
+  | rotary-twin-13 | 7700 | 3.9 | 3.8 | 47.2 | 48.3 | 0.00 | 0.64 |
+  | straight-six-twin-turbo-30 | 2140 | 7.2 | 5.7 | 100.0 | 99.9 | 0.00 | 0.44 |
+  | straight-six-twin-turbo-30 | 6900 | 0.3 | 0.2 | 100.0 | 100.0 | 0.00 | 0.77 |
+  | three-cylinder-10-turbo | 6200 | 2.2 | 0.8 | 100.0 | 100.0 | 0.00 | 0.47 |
+  | turbo-four-20-gdi | 6700 | 24.8 | 0.5 | 76.7 | 73.0 | 0.00 | 0.24 |
+  | twin-turbo-hot-vee-v8-40 | 2833 | 1.1 | 0.6 | 120.0 | 120.0 | 0.00 | 0.61 |
+  | twin-turbo-hot-vee-v8-40 | 6700 | 3.0 | 3.0 | 71.5 | 71.5 | 0.00 | 0.76 |
+  | v6-35-twin-turbo-pickup | 3507 | 5.6 | 3.7 | 100.0 | 100.0 | 0.00 | 0.45 |
+  | v6-35-twin-turbo-pickup | 5900 | 0.4 | 0.4 | 15.0 | 15.0 | 0.00 | 0.48 |
+
+- **Every held boost is within 1 kPa of shipped, except two that now sit on their targets:**
+  - the turbo four 6700: 76.7 → 73.0, against its taper's 72.6 there, which shipped overshot;
+  - the rotary 4127: 67.4 → 70.0, its target.
+- **Every swing is at or under shipped.**
+  - The hunts are gone: turbo four 24.8 → 0.5, rotary 4127 15.3 → 0.6, three-cylinder 2.2 → 0.8, boxer 6900
+    1.7 → 0.7.
+  - The rest are at shipped: the surge points (flat-plane 2787 20.7, straight-six 2140 5.7) and the capacity
+    points (flat-plane 7900 6.7, hot vee 6700 3.0, rotary 7700 3.8).
+- **The duty sits at 0.24 to 0.86 where the target is held,** clear of both stops. The exceptions:
+  - the flat-plane 7900, 0.95 at its top stop, which is the pair's capacity under 130 kPa;
+  - the kei 7700, 0.00 at its bottom, its base over its own 10.6 target (§2c part 6).
+- **The boxer at 3280, nine copies:** shipped 4.29 to 6.34 kPa; (a) 0.75 to 4.97 (two copies near 0.8, seven at 4.0 to
+  5.0). It is lower, not cured. The prediction of under 2 fails. Its swing is a slow point's, at 100 of 100 kPa,
+  and untraced.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
