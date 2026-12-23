@@ -75,6 +75,23 @@ On G's list (15:20):
 
   What remains, 2.15 to 2.26, sits inside the all-off reference's own range (2.02 to 2.54).
 
+**Which pipe** (15:3x UTC; steepening off by group, slots.fm: the headers :1104/:1108/:1118, the collectors' pipes
+:1163, the main pipe after the turbine :1206). The 9.77 s windows by copy (0, −0.07, −0.03, +0.03, +0.07 K); as is:
+2.66 / 3.48 / 3.44 / none / 2.94.
+
+| steepening off in | the 9.77 s windows |
+|---|---|
+| the headers | none / none / 3.02 / none / 1.76 |
+| the collectors' pipes | none / 2.03 / 3.32 / none / 3.36 |
+| the main pipe (after the turbine) | 3.11 / 2.35 / 2.83 / 2.12 / 3.12 |
+| all three | none / 2.26 / 2.15 / none / none |
+
+**Read:** the front is made in the pipes **before the turbine**, mostly the headers and in part the collectors' pipes.
+The main pipe after it does not carry it: with it off the step stays, and appears on a copy that had none. No single
+group removes it on every copy. Each change also moves the trajectory, so a figure by copy is one draw, not a law.
+G (15:26): Duct::write caps each sample's delay at `fmaxf(dPrevF - 0.5f, 2)`, so a front "as steep as the sampling
+allows without folding" is one sample wide. That is the design's limit, and the boosted pulse at the cut reaches it.
+
 ## 3. Read so far
 
 - **What it is.** The step is in the **tailpipe's radiated signal**, only with the boost model on, at the overrun cut's
