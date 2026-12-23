@@ -35,6 +35,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
 | `fp-frame-times.patch` `552d0efe` with `fp-frame-clock.patch` `324e3ae3` (a tool) | **GO**, the two together (section 23) |
 | `fp-telemetry-whole-v2.patch` `113a8a85` | **GO** (section 23) |
+| `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -570,6 +571,8 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 - The count, on `e19e17c3` with `m3-resize-settle`: each of the two tests 0 red of 20 quiet and 0 of 20 under load (six busy loops on 4 cores).
 
 **`fp-telemetry-whole-v2` `113a8a85`: GO.** It reads into spare bytes of the caller's own frame and swaps them in when whole, the scope's too. MEASURED on `bea411b9`: its two cases 10 times of 10, `[simhost]` 24 of 24, the shell's 87, window tests 18 of 18, lint ok. In the application, every 7th and 13th read made to fail: "the card is wanted" (before: "no card"). Of my seven breaks five fail a case. LOW: `SimAdapter::refresh` letting go of the last whole frame passes the shell's cases; so does one spare shared by all readers, which today's one reader does not meet.
+
+**`fp-frame-lookback` `6531265f`: GO.** The same 6,000 made-up drawn turns given to the recorder before and after, with 0 to 400 undrawn ones between: every frame has its split but the newest, whose stamps have not come (before: up to 211 without). On the page only the lines of submission, renderer and present change, and the count of frames with no split; all others are the same to the letter. (By reading, a late frame may be laid to another of those three parts: the split is what decides it.) Three undrawn turns were enough to lose a split, not four. LOW: if undrawn turns follow the last drawn one, that frame is still counted and still laid to the clock ("1 frames have no split"). LOW: the bound of four given frames made two, or taken away, passes the cases, as does counting drawn frames for given ones.
 
 ## 24. Not shown
 
