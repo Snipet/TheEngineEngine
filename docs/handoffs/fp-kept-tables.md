@@ -174,3 +174,14 @@ opens a kept build clean, both tables in use and no bake waited on; the same fil
 **Run (Linux, Release):** `host.sim.bakes`, `host.sim.cases`, `host.timing`, `shell.app` garage, undo, bake, commands and entries, the headless
 runs, `docs.parameters`: 20 of 20; `tee-host-tests` less the simulator's 95 cases; `tee-shell-tests` 70; lint. Not the whole tier, nightly,
 tsan, macOS or Windows.
+
+**Reviewed, 23 Dec.** C: GO, about 21:07 UTC. Its condition for landing: the whole default tier, alone, on this patch as it lands, over whichever
+bake patch goes first. VER-S: GO, 21:30 (`ver-s.md`: the tier 1036 of 1036 and asan clean, on its machine). It is not landed.
+
+**Taken for the tool's patch**, from the two reviews (none is written yet):
+
+1. A right record remembered under the other table's path makes neither table current, both ways round.
+2. A right record with `knockLimitAuto` or `camInAuto` at 1: not current. The gap is older than this patch.
+3. LOW: a newer record with the same key and `for` takes the older's place (a wrong `from`, then the right one: current).
+4. LOW, code: among the records with the table's key a save writes the one for the attached program, else the newest. Today it is the newest
+   always, so a build kept for Y that then reads a file kept for Z is current on Y in memory and, saved and opened again on Y, bakes. Its case with it.
