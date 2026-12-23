@@ -44,7 +44,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-script-says.patch` (`243fc09c…`), `m3-window-inert.patch` (`8957ee58…`) | **GO** |
 | `m3-ui-entries.patch` (`32461db6…`; refiled `072d10a9…` for one line more) | **GO** |
 | `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
-| `iex-exhaust-listen.patch` (`aa93c458…`) | **NO GO as filed**: it passes with nothing sent to the engine, and on a thump |
+| `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
+| `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
+| the same as `af9aa5ba…` | every break of mine caught; **waiting for its refile** with two wider limits (section 37) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -646,3 +648,36 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **What the meter would not hear:** at 1.7, my bump of 0.01 is heard at every write on `first.json` and at none on the other two, whose idles are rougher. "Only the first pipe sent" passes both checks.
 - LOW: the second limit lets a tick reach 13 times the idle's own on `first.json` and 10 on the V8. `exhauststill` presses each 36 px; a smaller handle can slip between (READ).
 - **The three rows that tick** are named in the file's head with their figures. Enough, I think: nobody can read green there as "EXHAUST is quiet" (JUDGEMENT).
+
+## 36. `m3-ui-entries-2.patch` (`613dab74…`) and `-3` (`ebe1371e…`): GO
+
+- **`-2`** over `iec-listen-case` and the split, on `0dd241d1`: **the whole default tier 994 of 994**, no warning, lint ok (698 sources); the reverse run and two nightly listening entries 3 of 3. CMake 3.31.10 configures it and writes the same two lists to the byte as 4.1.3.
+  A group misspelt, and a nightly group without its label, stop the configure. A group without its last dot and an `--except` that no case has: exit 2.
+- Two breaks passed `-2`, both LOW, and `-3` answers them: the reverse run's check read a copy of its arguments; nothing held that each entry has a folder of its own.
+- **`-3`** on `b177677f`, with the pilot's five of IE-X and `iex-exhaust-listen` as `4ad9f240…`: **the whole default tier 1003 of 1003**, no warning, lint ok (706 sources). A first run of it was cut off by my machine's restart after 51 tests, none failed; this is a new whole run.
+  The reverse run without the default groups fails `ui.build.entries.reverse`; every folder shared, or `tune.rows` in `ui.build`'s, fails `ui.build.entries`. A program that says one folder and uses another passes; contrived.
+
+## 37. `iex-exhaust-listen.patch` again, and a gap in ENGINE's case
+
+- **`4ad9f240…`** hears a hand that sends nothing, and the thump. **I gave it a GO before I had read all my own counts, and withdrew it minutes later:** one of them, an ear silent from the first write on, failed 20 listenings of 60.
+  The sound was kept from the first write's frame on, so a jump between the last sample before the write and the first after it was in no measure.
+- **HIGH, measured:** both ears shifted by 0.01 or 0.03 from that sample on: 0 of 60 fail; the same 0.01 from 300 samples later: 60.
+- **ENGINE's case on the branch had it too** (`82eed94c`), for the typed bore alone: 0 failures, and 10 of 10 hands from 300 samples later. With one frame more kept, today's engine passes, so **no click was hiding there**. IE-3's `ie3-listen-first-write` closes it; VER-G reads that.
+- **`af9aa5ba…`** keeps the frame before the write; nothing else differs. **Twelve starts of the engine** (VER-G's way: the starter held 0 to 5600 samples longer), 720 listenings: none fails.
+  The nearest, all on the V8, as a share of the limit: a thump 0.96, a tick 0.94, the first 20 ms 0.88, the loudest sample 0.60.
+- At one later moment IE-X found a quiet row over its thump limit (1.413 for 1.4), and is refiling with **1.7** for the thump and **0.33** for the first 20 ms. My breaks at those two limits, listenings that fail of 60:
+
+| Break | At 1.7 and 0.33 | As `4ad9f240…` |
+|---|---|---|
+| Nothing sent | 60 | 60 |
+| The first pipe of each row alone (12 have one value) | 48 | 48 |
+| A shift of 0.01 from the write's first sample; 0.005 | 58; 40 | **0**; not run |
+| One ear silent from the first write on | 60 | **20** |
+| A bump of 2 ms, 0.01, at the first write | 60 | 60 |
+| One sample of 0.0035 in the left ear, at each write | 57 | 57 |
+| A bump of 2 ms half a second after the last write: 0.01; 0.02 | 19; 50 | 28; 57 |
+
+- **What it will not hear well:** the late bump of 0.01, which is heard on `first.json` and on one row of the roadster, on none of the V8's. The case is red all the same.
+- **One oddity:** on the V8, at the start held 5600 longer, three different pipes' rows all reach 0.88 of the 20 ms limit, within a thousandth, two of them by a sixtieth of their way. At the start as filed those drags are under 0.01 of it. I take it for one event of the engine's own that any small
+  change tips (JUDGEMENT; IE-X's own run has the same 0.22). It is the limit most likely to need another look.
+- **Not run:** Windows and macOS; `ui.build.exhauststill`'s grid is still 36 px.
