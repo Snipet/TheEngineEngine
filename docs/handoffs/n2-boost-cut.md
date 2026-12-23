@@ -121,8 +121,25 @@ allows without folding" is one sample wide. That is the design's limit, and the 
 
 - The limiter on X's boost-alone reference: **4.62 is its bound**, copyBound = 2 × its lowest, 2.31. It is not a
   reading. The readings are 2.31 to 2.61.
-- The same meter on every shipped boosted build at its cuts: **not run yet**. It follows the cause, so that it
-  measures one thing.
+- **The combo harness's four boosted builds** (15:4x UTC, sim 5a71fa80, X's meter). Boost alone against every switch
+  off, tour, five copies each. Each figure is a copy's worst window, copies in the order +0.00, +0.03, +0.07, −0.03,
+  −0.07 K:
+
+  | build | cut, boost alone | cut, all off | limiter, boost alone | limiter, all off |
+  |---|---|---|---|---|
+  | turbo-six-mild | 2.66 1.76 2.94 3.44 3.48 | 1.83 1.68 1.63 1.36 1.59 | 2.43 2.61 2.31 2.50 2.48 | 2.40 2.77 2.54 2.58 2.43 |
+  | turbo-six | 2.01 1.97 1.56 1.78 1.56 | 1.54 1.58 1.57 1.90 1.65 | 2.01 1.94 1.89 2.32 1.90 | 2.20 2.24 2.09 2.04 2.15 |
+  | turbo-v8-dual | 1.83 1.95 2.11 1.56 2.13 | 1.56 1.46 1.75 1.70 1.91 | 2.42 2.20 2.16 1.94 2.35 | 3.02 2.94 2.41 2.87 2.64 |
+  | large-diesel | 1.75 1.38 1.49 1.48 1.68 | 1.58 1.74 1.37 1.49 1.50 | 1.96 1.37 1.71 1.69 1.68 | 1.22 1.78 1.91 1.50 1.51 |
+
+  **Read:**
+  - **The excess at the cut is turbo-six-mild's**, about +1.5 over its own all-off. The other three are within about
+    0.3 of theirs.
+  - **At the limiter the boost model adds nothing on any of the four**, and lowers it on the twin-turbo V8.
+  - turbo-six-mild is the small turbo (`size` 0.5, `level` 0.6). Its housing stands at 230 to 240 kPa at the cut, so
+    its headers carry the strongest pulses there. That is suspected as why it alone reaches the law's limit; not
+    measured against the others' housings.
+  - The 31 archetypes need X's corpus route (BOUNDPROOF="corpus <stem> tour"). Not run yet.
 
 ## 5. The mend
 
