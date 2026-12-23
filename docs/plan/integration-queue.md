@@ -3093,6 +3093,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 20:56 UTC (the lead, by `date -u`). T2's macOS JOB WAS CANCELLED UNACQUIRED A SECOND TIME AND STARTED
+AGAIN A SECOND TIME, RECORDED HERE. `main` STILL WAITS ON IT.**
+
+- **Run 51418722013 attempt 2:** `macos-arm64` queued 20:37:44, cancelled 20:52:45 with 0 steps (the ninth
+  unacquired of the day; K: every macOS job queued since about 19:30 went the same way: the hour's pattern).
+- **THE SECOND RESTART:** `rerun-failed-jobs` at 20:54:37, by the lead: attempt 3: `macos-arm64` queued, past its
+  group; ASan, Linux and Windows stand green from attempt 1 (19:40:46, 20:16:11, 20:35:59), none run again.
+- **If the third goes the same way:** started once more, then left until the pool serves a job. Nothing else is
+  held by it but the next `ui/` round, which is not ready before its reviewer and the lead's build.
+- **THE GATE, VER ON `n2-gate-a` f910f6c3: GO WITH 2 MEDIUM AND 3 LOW, all owed before a window:** a case for the
+  ten springs (one left as shipped passes everything); the head's words; the 40 ms edge; a bound on the tip-in's
+  overshoot to hold `kFace` on all ten; US 9,835,094 B2 is Deere's, not GM's (the page, the comment, and the lead
+  had it wrong). The 0.17 rests on one verified form and on dimensions no second hand has read yet.
+- **OPEN, AND TOLD TO THE OWNER AS OPEN:** N2's and VER's held points agree that (a) moves nothing at full load
+  and DISAGREE IN LEVEL (the five at 2900 rpm: 425.8 N·m at 130 kPa against 246.3 at 37; the turbo four at 1733:
+  272.4 at 41.4 against 232.1 at 25.5): unsettled or two states; they reconcile it. N2's surge census (deep
+  surge at held points on four builds, the default engine at 1973 rpm among them) is a first reading on the same
+  kind of point and does not go to the owner before that.
+
 **23 Dec, 20:38 UTC (the lead, by `date -u`). T2 = b3323aa5 HAS THREE OF ITS FOUR JOBS GREEN; ITS macOS JOB,
 CANCELLED UNACQUIRED WITH NO STEP RUN, WAS STARTED AGAIN BY THE STANDING EXCEPTION, RECORDED HERE.**
 
