@@ -21,7 +21,7 @@ code) or JUDGEMENT.
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
-| 5c | `insp1-own-cases.patch` | `69ee9e3a26575e1aaae4f44954bb5f581789a15c0f0564d06f4e11da4b3823ac` | to run | none | two, below |
+| 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | to run | none | two, below |
 
 ### 1, `insp1-page-outline`
 
@@ -93,7 +93,7 @@ without its amber lines; room for 63; room for all.
 **VER-E's find on 3 to 5:** a page's outline and its text are made from one description, so what that loses they lose together, and the comparison
 agrees. Two breaks failed nothing: ENGINE's page of one's own engine keeping one of its four arrays, and every cylinder chosen showing the first
 one's fields. `build.outline.holds` says by path what the pages hold: those four arrays, three of the cylinders, and one page each of VALVES,
-EXHAUST, CAR, AIR and LISTEN. Both breaks fail it. The dump of old and new pages (24,943, the same) says the code is right; it guards nothing later.
+EXHAUST, CAR, AIR and LISTEN. Both breaks fail it. Its head lists the pages it does not state. (Filed again 17:19 for that list alone; 69ee9e3a before.) The dump of old and new pages (24,943, the same) says the code is right; it guards nothing later.
 
 ## Pages that will still go through text after step 6
 

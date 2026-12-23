@@ -1,4 +1,4 @@
-From 6c7a6ca4d84c7e831a854a6505b077f1f761184d Mon Sep 17 00:00:00 2001
+From 77b42e2e26a1b11a83ce936e497ee07fee1150a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 17:12:38 +0000
 Subject: [PATCH] tests/ui: what the workspaces' own pages hold, said by path
@@ -13,19 +13,29 @@ arrays, three of its cylinders, and a page of VALVES, EXHAUST, CAR, AIR and LIST
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
 ---
- tests/ui/build/OwnPageTests.cpp | 96 +++++++++++++++++++++++++++++++++
- 1 file changed, 96 insertions(+)
+ tests/ui/build/OwnPageTests.cpp | 106 ++++++++++++++++++++++++++++++++
+ 1 file changed, 106 insertions(+)
  create mode 100644 tests/ui/build/OwnPageTests.cpp
 
 diff --git a/tests/ui/build/OwnPageTests.cpp b/tests/ui/build/OwnPageTests.cpp
 new file mode 100644
-index 0000000..be6d3b0
+index 0000000..0670884
 --- /dev/null
 +++ b/tests/ui/build/OwnPageTests.cpp
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,106 @@
 +// tests/ui/build/OwnPageTests.cpp: build.outline.holds: what the workspaces' own pages hold, said here by path. The other
 +// cases of build.outline.* hold a page's outline and its text to each other; both are made from one description, so what it
 +// loses they lose together (VER-E's find, on insp1-engine).
++//
++// NOT SAID HERE, so look here first for the next gap (what is not said is held to its text alone):
++//   ENGINE     its whole page but the cylinders' section; engine.layout's and engine.bore's; a rotary's, a two-stroke's
++//   VALVES     valve.intake, .exhaust, .timing, .phasers, .springs; a two-stroke's ports, power valve, crankcase, scavenging
++//   EXHAUST    every part but the muffler; a two-stroke's pipe
++//   CAR        every part but the aero; a motorcycle's
++//   AIR        every part but the nitrous
++//   LISTEN     under the reference's model
++//   TUNE       a map's page (pressed in build.outline.own and build.outline.tables)
++// And of every page: its results, actions, notes and absent lines.
 +#include "build/BuildKit.h"
 +
 +#include "kit/inspect/Outline.h"
