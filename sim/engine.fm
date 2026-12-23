@@ -876,6 +876,13 @@ module Engine
             if (laySig == layUsed)
                 geoUsed = geoSig;
         }
+        else
+        {
+            // (made short of the shape's target, at the 0.5 s cap: the sizes are still owed. Kept as they were, a shape
+            // brought back to the bit without a rest found nothing owed at the signature it began from, and the engine
+            // stayed at the sizes it passed through: first's pipes 0.054698 m for 0.052 13 s later (VER-G, 23 Dec 01:45))
+            shapeUsed = -1.0e30f;
+        }
     }
 
     // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
