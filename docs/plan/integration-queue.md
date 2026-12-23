@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 19:27 UTC (the lead, by `date -u`). THE NEXT TIP FOR `main` IS FIXED: T2 = b3323aa5 (INSP-1's
+`insp1-engine-case`, 19:26:35). `main` = 028a81d9 and moves to T2 when T2's OWN FOUR JOBS are green; it needs no
+long run: its eight counted trees are `main`'s, which are L's (f9bf13ad). NOBODY PUSHES CODE UNTIL T2's FOUR HAVE
+ENDED.**
+
+- **WHAT T2 HOLDS OVER `main`** (18 files under `ui/`, 12 under `tests/`, documents; no `[soak]`): INSP-1's step 2
+  `insp1-generated` with `insp1-tables-case` (cc28ec4a, 5fe35cf5); IE-X's `iex-listen-moved` (97a0d1ef: a new
+  nightly entry, `ui.build.exhaustnightly`); step 3 `insp1-four-pages` with `insp1-four-pages-case` (b80c5ae6,
+  3840ec75); step 4 `insp1-sections` with `insp1-sections-case` (bddc3f3a, 73929084); step 5 `insp1-engine` with
+  `insp1-own-cases` and `insp1-engine-case` (785cd4eb, 07f178f3, b3323aa5). Each equal to its filed patch by
+  patch-id; VER-E: GO on every one, ASan no report; VER-F: GO on IE-X's.
+- **THE LEAD's RUN IS T2's OWN.** Every top-level entry of T2 but `docs` is equal, tree for tree, to the stack the
+  lead built: every `ui.` and `docs.` entry 512 of 512, THE 27 NIGHTLY-LABELLED `ui.` ENTRIES AMONG THEM (19:05
+  to 19:25); under the `asan` preset in the lead's tree 484 of 484, no report. A break of each step, restored:
+  step 2 (a table's page from its first field: `TablePageTests.cpp:75`), step 3 (a field dropped from CAR's
+  tyres: `PartPagesTests.cpp:28`), step 4 (`exA` before `inA`: `SectionPagesTests.cpp:69`), step 5 (ENGINE's
+  absent lines out: `EnginePagesTests.cpp:58`). The lead's break of `iex-listen-moved` did not bite; VER-F's six do.
+- **THE RULE THAT GREW TODAY:** a step that makes a page directly lands in the same push as a case that states
+  that page by path (`PagesSaid.h`: one short line a section, in the test, no golden): the lead's break of step 4
+  failed nothing until `insp1-sections-case` existed.
+- **WAITING FOR THE NEXT ROUND (above T2, after its four have ended):** IE-1's `ie1-settings-lines`; M3's
+  `m3-picture-folder` 4ee73427 (pictures written into a folder nothing made: found by the lead deleting `out/ui`);
+  INSP-1's step 6 with its cases before it, then step 7 (the five rows on the two-strokes).
+- **SIMULATOR WORK FILED OR NEAR IT (none of it for today):** `g-filter-order` ff47b355 (VER: GO; IE-X: no click
+  left; at least 32 of 306 files move); `g-wall-switch` e8a9d9a4 with a follow-up commit running; `n2-gate-b`
+  6c001419 (VER: GO; the feed-forward's push followed over 0.3 s) with C's `c-hunt-made-series` to land beside
+  it; (a) of the gate being assembled (`kFace` 0.17, the springs by rule, the poppet's force through 3 ms before
+  the clip); `p-bake-steady-knock` 12154a32 with C's held steps on one scratch tree; N1's carry on its runs.
+
 **23 Dec, 18:43 UTC (the lead, by `date -u`). `main` MOVED: 2e729b92 TO 028a81d9, A FAST-FORWARD, AT 18:42:34.**
 
 - **ON WHAT (each read by the lead from GitHub and the repository before the push).** T = 028a81d9's run
