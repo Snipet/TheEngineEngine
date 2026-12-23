@@ -15,7 +15,7 @@ IE-X measured it at a cold start (three-cylinder 22×, kei 7.9×) and VER-G hear
 
 The mend: at an off→on switch, each shelf's state is put at its steady state on the next sample's wave,
 s = (1 − b0)·x. Each shelf passes the lows whole, so the first sample after the switch is the wave unchanged and
-the shelves take hold from there. Off switches are not touched; no measure below needs it.
+the shelves take hold from there. Off switches are not touched. IE-X's second measure shows they still click on an edit (below).
 
 The mend is a departure from the reference, like `portHeat` and `flowClose`. A hidden field,
 `spec.exhaust.wallSeed` (default 1, "Whole"; 0, "Reference"), goes through `XBuild::wallSeed` to each builder
@@ -35,9 +35,7 @@ tests: exhaust.engine-1 measured −0.03 to −1.6 dB against ≥ 60, and exhaus
 - **On switches.** Tip: 194 on switches, 3 over 3×: three-cylinder (part) 22.08×, the diesel-20's archetype
   8.86× and the kei (part) 7.87×. Mended: 193 on switches, one over 3×, the diesel-20's at 8.86×. It is unchanged
   and is the knock, not the wall.
-- **What an off switch does.** Tip: 80 off switches, none over 3×. Mended: 81 off switches, worst 1.51×
-  (diesel-marine-v12). An off switch leaves its shelves' states as they are and passes the wave whole from the next
-  sample, so there is nothing to step.
+- **What an off switch does: CORRECTED (08:51Z).** On the cold starts: tip 80 off switches, none over 3×; mended 81, worst 1.51× (diesel-marine-v12). But on an EDIT an off switch still clicks, and this patch doesn't touch it. IE-X's second measure (iex.md, de2ffccc, `iex-click-counter-2.diff`, the two directions apart) found the three-cylinder's bore +12 %, dragged and held, at 0.40 of the idle's loudest against 0.03 with the filters held on, and the packed resonator's length (the pipe beside it shortened past the half-dB line, slots.fm:1033) the same to every figure. I wrote earlier that an off switch "leaves its shelves' states as they are and passes the wave whole from the next sample, so there is nothing to step". That was wrong: dropping the shelves steps the output from the shelved wave to the bare one, by as much as the shelves were taking off. My cold starts hold few off switches on a pipe carrying sound, and VER-G's meter (the tick over the idle's own) read it smaller than IE-X's (the worst corner over the idle's loudest).
 - **Edit case** (`tests/sim/exhaust/WallSwitchTest.cpp`, [exhaust][engine][wall][part-2]). This is VER-G's drive:
   the three-cylinder's bore at 800-sample frames, the hand at frame 240.
   - +12 % over 60 frames, held 1.5 s and given back: tick 0.130, peak 1.05× the idle's.
