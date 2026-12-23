@@ -169,6 +169,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   application's programs carry `app/windows/utf8.manifest` (Windows 10 1903 and later), under which the narrow
   calls are UTF-8. `app/Main.cpp`'s resize run passes its path as UTF-8 text (B's `b-trial-drop-utf8.patch`).
 
+- **D-11 (`desktop::App`, the full-rate pace on a display above some 78 Hz; from FP, 23 Dec; FunkGui `517c1de`; READ IN THE
+  SOURCE, TO BE CONFIRMED BY THE OWNER'S TEST, no measure on a real display stands under it; whether 0.28.0's host did the
+  same was not read):** a frame at full rate starts at the first turn 12.8 ms or more after the last one started
+  (`include/funkgui/web/WebClock.h` lines 43 and 57; `src/desktop/HostWindow.cpp` line 892). The header reasons from frames that
+  begin on a vsync, as a browser's do; `HostWindow.cpp` line 884 takes the wait to have been inside `bgfx::frame()`. With
+  vsync on, that call waits only while the present queue is full (bgfx's `dxgi.cpp` line 571 and `renderer_mtl.cpp`), which it
+  is at 60 and 75 Hz and is not when frames come slower than the display takes them. **Expected if so:** at 120 Hz pictures
+  standing 8.3 and 16.7 ms by turns, about half each (a toy model, not a measure). **Workaround here:** none. **Asked of
+  FunkGui's owner:** nothing until a real display has been measured (`docs/handoffs/fp.md`).
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
@@ -317,6 +327,12 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   (`include/funkgui/media/Svg.h` line 64). Smallest case: the outline a part had before a drag, dashed behind the part as it is
   now, or a dyno curve "before" dashed under the new one. **Wanted:** a dash length and a gap for `polyline` (and so for
   `segment`). **Here:** nothing built; the plan would draw such ghosts as short segments of its own, or as dots.
+- **M-17 (`desktop::App`, small; from FP, 23 Dec; FunkGui `517c1de`; read in the source):** an application cannot time a
+  frame's parts. `Group::turn` (`src/desktop/HostWindow.cpp` lines 460 to 542) waits, handles events, submits and calls
+  `bgfx::frame()` inside one `App::pump()`, and `Window::Diagnostics` carries counts and a rate, no times. **Wanted:** in
+  `Diagnostics`, the last turn's wait, events, submission and `bgfx::frame()` in ms. **Here:** the recorder
+  (`app/FrameTimes.h`, filed as `fp-frame-times.patch`) reads times round `pump()`, in `beforeTick` and in the Panel's forwarder, and splits the end by
+  bgfx's own stamps (`bgfx::getStats`); the wait and the events stay one figure.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
