@@ -42,7 +42,7 @@
 | `insp1-own-cases.patch`, tests alone | `b9e2b120…` | **GO**, with step 5 (section 20) |
 | `insp1-four-pages-case.patch`, `insp1-sections-case.patch`, `insp1-engine-case.patch`, tests alone | `9ab0fc3b…`, `d7078703…`, `2795c853…` | **GO**, with steps 3, 4 and 5 (section 20) |
 | `insp1-rows-cases.patch` (6a), `insp1-no-text.patch` (6), `insp1-five-rows.patch` (7), `insp1-one-closer.patch` (8a), in this order | `184988ca…`, `759472ea…`, `e74e9d0c…`, `9f3a6821…` | **GO** (section 21) |
-| `ie1-settings-lines.patch` | `4f8c1d1d…` | GO withdrawn: the patch's own fault, which I had called LOW (section 22) |
+| `ie1-settings-lines.patch` | `531650ca…` | **GO** (section 22); void: `4f8c1d1d…`, its GO withdrawn: the patch's own fault, which I had called LOW |
 | `m3-picture-folder.patch` | `4ee73427…` | **GO** (section 22) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
@@ -778,3 +778,13 @@ Four breaks, three caught: the folder not made; the host's not made; the picture
 | `ui.` entries under `asan` | 493 of 493, no report |
 
 Not run: macOS, Windows, a real window; the nightly cases outside `ui.` and `shell.`.
+
+### `ie1-settings-lines` refiled (verdict 23:51 UTC, 23 Dec)
+
+**GO for `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`.** On the other five it is `e5f99f61`; no hunk moved. Against `4f8c1d1d`: `k.list->swipeRest = 1.0f` is back with its reason, and one case in `build.page.stands.settings` takes the place of the loop; nothing else.
+
+- **Run on `e5f99f61`:** the `ui.` entries under `asan` 493 of 493, no report, no warning; lint ok (728). The whole chain was not run again: the application's code differs from that of `de310117` by that one line, which `9f329c6a` has too.
+- **Broken by me, 4:** the line out, and `0.0f`: both caught by the new case (the list scrolls by 437 px, Bore is not written); the list's row kept: caught. `0.49f`: no test fails, and it is as good as rested a frame later.
+- **MEDIUM, older, not this patch's (MEASURED, the same on `9f329c6a`): the chat and a page turn do what the settings did.** A scroll of the list; the chat opened, or another page shown, for ten seconds; back; to Bore's value; a notch at once: the list scrolls by 437 px and Bore is not written. With no scroll before, or with nothing in between, Bore takes it.
+  Nothing is written wrongly. No test holds it. In scratch, `s.swipeRest = 1.0f` beside `s.under = -1` in `AppFrame::listWaits()` cures both, and 490 of 490 `ui.` entries stay green (without `build.reverse` and the pilot). Another workspace in between: not measured, the probe did not find the row again.
+- **Void:** the first run of these breaks (its filter named no such test) and two runs of the probe (it had not built, and the program before it ran).
