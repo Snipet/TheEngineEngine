@@ -4,7 +4,8 @@ Asked by the lead at 22:44 UTC. `fp-settled.md`'s fault was a mark taken when wo
 Read for the same mistake: `ui/app`, `app`, `shell`, and what they lean on (GARAGE and TUNE in `ui/views`, `host`'s bake, predictor and dyno services, the assistant's tools).
 Each row is READ unless marked. **MADE** means the sequence was run and seen to go wrong, on Linux, Release, 09fb971 with `fp-settled`. Nothing is mended here.
 
-**Result: eleven can cross, and all eleven were made.** Two can be met by a person working alone in the application as it is (1 and 2). None changes a sound, and none writes a wrong table.
+**Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
+Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
 ## Can cross
 
