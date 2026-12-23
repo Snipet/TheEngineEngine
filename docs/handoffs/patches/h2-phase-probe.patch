@@ -1,0 +1,81 @@
+diff --git a/tests/sim/calibration/na/H2PhaseProbe.cpp b/tests/sim/calibration/na/H2PhaseProbe.cpp
+new file mode 100644
+index 0000000..95e8baa
+--- /dev/null
++++ b/tests/sim/calibration/na/H2PhaseProbe.cpp
+@@ -0,0 +1,75 @@
++#include "tee/Build.h"
++#include "tee/EnginePlayer.h"
++#include "tee/Warm.h"
++#include <catch2/catch_test_macros.hpp>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <sstream>
++#include <vector>
++TEST_CASE("h2: phase at a held speed by pedal", "[.h2phase]")
++{
++    const std::string slug = std::getenv("PROBE_BUILD");
++    tee::EnginePlayer::Options o;
++    o.directory = std::getenv("PROBE_SIM");
++    o.sampleRate = 96000.0;
++    std::string er, w;
++    auto p = tee::EnginePlayer::create(o, er);
++    INFO(er);
++    REQUIRE(p);
++    tee::EngineBuild b;
++    REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes" / (slug + ".json"), b, er, w));
++    tee::applyBuild(*p, b);
++    auto get = [&](const std::string& s) { double v = 0; std::string e; return p->read(s, v, e) ? v : std::nan(""); };
++    auto play = [&](double s, auto each) {
++        float l, r;
++        const long n = long(s * 96000);
++        for (long i = 0; i < n; ++i)
++        {
++            if ((i & 63) == 0)
++                for (const tee::HeldValue& h : tee::warmEngine())
++                    p->instance().write(p->schema(), h.path, h.value, er);
++            p->process(&l, &r, 1);
++            each(i);
++        }
++    };
++    auto none = [](long) {};
++    auto& c = p->controls();
++    c.mode = 2;
++    c.dynoRate = 0;
++    c.dynoSpeed = float(std::atof(std::getenv("PROBE_RPM")) * M_PI / 30);
++    c.ignition = 2;
++    play(1.0, none);
++    c.ignition = 1;
++    const int n = int(get("lay.n"));
++    std::stringstream ss(std::getenv("PROBE_PEDAL"));
++    for (std::string t; std::getline(ss, t, ',');)
++    {
++        c.throttle = float(std::atof(t.c_str()));
++        play(3.0, none);
++        double lo[4] = {1e9, 1e9, 1e9, 1e9}, hi[4] = {-1e9, -1e9, -1e9, -1e9}, turned = 0, last = get("cyl[0].ang"), ld = 0, wv = 0, tq = 0;
++        long ivc = 0, up = 0, k = 0;
++        double ph = get("tel.valve.inPhase");
++        play(4.0, [&](long i) {
++            for (int q = 0; q < n; ++q)
++                ivc += get("cyl[" + std::to_string(q) + "].ivcNow") != 0.0;
++            const double a = get("cyl[0].ang");
++            turned += a < last - 360 ? a - last + 720 : a - last;
++            last = a;
++            if (i % 16)
++                return;
++            const double v[4] = {get("crank.omega") * 30 / M_PI, get("tel.ecu.load"), get("ecu.one.camIn"), get("vt.lab.phIn.phase")};
++            for (int q = 0; q < 4; ++q)
++                lo[q] = std::min(lo[q], v[q]), hi[q] = std::max(hi[q], v[q]);
++            ld += v[1], wv += v[0], tq += get("tel.engine.torque");
++            up += std::abs(v[3] - ph) > 1e-5;
++            ph = v[3];
++            ++k;
++        });
++        const double due = turned / 720 * n;
++        std::printf("%-9s %s ped %.2f rpm %.0f(%.0f) load %.3f(%.3f) asked %.2f..%.2f phase %.2f..%.2f moving %.0f%% closings %ld of %.1f T %.1f\n",
++                    std::filesystem::path(o.directory).filename().c_str(), slug.c_str(), c.throttle, wv / k, hi[0] - lo[0], ld / k, hi[1] - lo[1], lo[2], hi[2], lo[3], hi[3], 100.0 * up / k, ivc, due, tq / k);
++        std::fflush(stdout);
++    }
++}
