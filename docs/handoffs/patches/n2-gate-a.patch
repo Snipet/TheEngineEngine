@@ -1,0 +1,691 @@
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -185,6 +185,7 @@
+     float cmdVanes;     // the ECU's vanes (below 0: the loop's)
+     float duty;
+     float integ;
++    float pushGate[BOOST_TURBOS];   // the push each poppet answers, Pa: its housing's, through the mechanism's 3 ms
+     float pushSeen;     // the feed-forward's poppet push, Pa: the housing's, followed over 0.3 s
+     int vanesHeld;      // 1: last step a variable nozzle stood more open than the loop asked (its stop, or the back-pressure limit)
+     float overBoost;
+@@ -375,6 +376,8 @@
+         duty = 0.0f;
+         integ = 0.0f;
+         pushSeen = 0.0f;
++        for (int t = 0; t < BOOST_TURBOS; ++t)
++            pushGate[t] = 0.0f;
+         vanesHeld = 0;
+         seqOpen = 0.0f;
+         seqWant = 0.0f;
+@@ -646,7 +649,14 @@
+         // first judgement, made the gate, its 40 ms lag and the shaft's inertia ring on their own: the turbo four at
+         // 6700 rpm cycled every 0.34 s, the gate 0.04 to 0.99, boost 58 to 88 kPa, with no loop at all)
+         gateSpan = 30000.0f;
+-        kFace = 0.03f;
++        // (the exhaust's push on the poppet over the actuator's diaphragm: the poppet's face over the diaphragm's
++        // effective area, the lead's ruling, 23 Dec, from the geometry, not from a sound: 0.07 to 0.40 by the published
++        // forms (GM, US 9,835,094, eqs. 72 to 76: the valve's force is the face's area times the pressure across it)
++        // and sizes, some 0.17 for a 2 L engine's gate (n2-the-gate.md section 1). 0.03, the judgement it replaces, held
++        // an undersized turbine's housing at 4 bar with the gate shut in a free rev, the mild six's click on its
++        // overrun cut: nine copies 1.36 to 3.00 of X's meter, now 1.46 to 1.79. BorgWarner's EFR guide: a soft spring's
++        // gate "will blow open". The builds' springs were re-read with it, each keeping the base boost it had)
++        kFace = 0.17f;
+         target = s->target;
+         overBoost = s->overBoost > 0.0f ? s->overBoost : 1.4f * fmaxf(target, gateSpring);
+         // superchargers
+@@ -1379,7 +1389,18 @@
+                 continue;
+             // the gate: its spring against the boost's signal (bled by the duty) and the exhaust's push on its poppet
+             const int hh = 2 * t;
+-            const float push = kFace * (house[hh].p - pOut);
++            // (the poppet answers its housing through its own mass on its spring before its seat can open: the
++            // order of a real actuator's parts, inertia and then the stop, the lead's ruling, 23 Dec. Clipped first and
++            // lagged after, the gate rectified the housing's pulses: at the flat-plane's 7900 rpm the housing swings
++            // 264 to 422 kPa at some 260 Hz, the clipped balance read 0.03 to 0.13 at each peak and the 40 ms lag made
++            // it a steady 0.019 of lift, 123 kPa of boost down to 100. 3 ms: a mechanism's measured resonance, 55 to
++            // 60 Hz (GM, US 11,598,253 B1); the sources bracket 1.1 ms (a vacuum actuator's 150 Hz peak, Liang and
++            // Holmbom, Linkoping and Volvo, 2016) to 6.9 ms (MHI, US 10,234,038 B2: a valve body at 23 Hz or under),
++            // and BorgWarner's EFR canister, 4.8 kPa a millimetre of stroke, with a judged 2000 mm2 and 0.2 kg, gives
++            // 4.6. Measured, 2 ms and over serve on every held point, 1 ms gives back only part of the flat-plane's
++            // boost, and 40 ms brings the rotary's hunt back: a lag inside the gate's own loop. n2-the-gate.md 2c)
++            pushGate[t] += (kFace * (house[hh].p - pOut) - pushGate[t]) * (1.0f - expf(-d16 / 0.003f));
++            const float push = pushGate[t];
+             float s = signal * (1.0f - (turb[t].vgt != 0 ? 0.0f : duty)) + push;
+             if (layout == BOOST_SEQUENTIAL && t == 1)
+                 s = signal + push;
+diff --git a/tests/sim/calibration/boost/HuntTest.cpp b/tests/sim/calibration/boost/HuntTest.cpp
+--- a/tests/sim/calibration/boost/HuntTest.cpp
++++ b/tests/sim/calibration/boost/HuntTest.cpp
+@@ -54,7 +54,7 @@
+ 
+     // C's held meter: the engine dyno at `rpm`, full throttle from 1 s; boost.pressure's mean over each two
+     // revolutions from 20 to 26 s; the swing of those means (Pa). `dT` nudges the air's temperature (a copy).
+-    double heldSwing(const std::shared_ptr<tee::Sim>& s, const char* file, double rpm, double dT)
++    double heldSwing(const std::shared_ptr<tee::Sim>& s, const char* file, double rpm, double dT, double* meanBoost = nullptr)
+     {
+         std::string error;
+         tee::SimHost host;
+@@ -86,8 +86,8 @@
+         const int c = run.column("boost.pressure");
+         REQUIRE(c >= 0);
+         const double perCycle = 48000.0 * 2.0 * 2.0 * 3.14159265358979 / w;
+-        double lo = 1e30, hi = -1e30, sum = 0.0, nextEnd = 0.0, samples = 0.0;
+-        long n = 0;
++        double lo = 1e30, hi = -1e30, sum = 0.0, nextEnd = 0.0, samples = 0.0, all = 0.0;
++        long n = 0, nall = 0;
+         for (std::size_t r = 0; r < run.rowCount(); ++r)
+         {
+             samples += 32.0;
+@@ -100,6 +100,8 @@
+             }
+             sum += run.at(r, static_cast<std::size_t>(c));
+             ++n;
++            all += run.at(r, static_cast<std::size_t>(c));
++            ++nall;
+             if (samples >= nextEnd)
+             {
+                 const double mean = sum / static_cast<double>(n);
+@@ -110,13 +112,18 @@
+                 nextEnd += perCycle;
+             }
+         }
++        if (meanBoost != nullptr)
++            *meanBoost = all / static_cast<double>(std::max(nall, 1L));
+         return hi - lo;
+     }
+ 
+-    // A tip-in at half the redline on the engine dyno: pedal 0.15 to 1 at 8 s. Seconds from the step to 95 % of the
+-    // target (the ECU's where it gives one, the spec's otherwise), or -1 if not within 6 s; the most over the target
+-    // (Pa) in that time.
+-    void tipIn(const std::shared_ptr<tee::Sim>& s, const char* file, double& reach, double& over)
++    // A tip-in at half the redline on the engine dyno: pedal 0.15 to 1 at 8 s. `reach`: seconds from the step to the
++    // first crossing of 95 % of the target (the ECU's where it gives one, the spec's otherwise), -1 if none within 6 s;
++    // `settle`: seconds to the first time from which the boost stays at 90 % of the target or over to the end, -1 if it
++    // never does (a boost that crosses early and sags has a reach and no settle; the lead's ruling, 23 Dec); the most
++    // over the target (Pa); the boost at the end (Pa).
++    void tipIn(const std::shared_ptr<tee::Sim>& s, const char* file, double& reach, double& over, double& stays,
++               double& end, double dT = 0.0)
+     {
+         std::string error;
+         tee::SimHost host;
+@@ -124,6 +131,7 @@
+         tee::Build build(host.fields());
+         std::vector<std::string> warnings;
+         REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / file, tee::BuildPart::Whole, warnings, error));
++        REQUIRE(build.set("env.temperature", build.get("env.temperature") + dT));
+         build.attach(&host);
+         const double red = build.get("engine.redlineSpeed");
+         const double spec = build.get("boost.target");
+@@ -150,6 +158,9 @@
+         REQUIRE(c >= 0);
+         reach = -1.0;
+         over = -1e30;
++        stays = -1.0;
++        end = 0.0;
++        bool under = true;
+         for (std::size_t r = 0; r < run.rowCount(); ++r)
+         {
+             if (run.rowTime[r] < 8.0)
+@@ -160,7 +171,17 @@
+             if (reach < 0.0 && p >= 0.95 * tg)
+                 reach = run.rowTime[r] - 8.0;
+             over = std::max(over, p - tg);
++            if (p < 0.9 * tg)
++                under = true;
++            else if (under)
++            {
++                under = false;
++                stays = run.rowTime[r] - 8.0;
++            }
++            end = p;
+         }
++        if (under)
++            stays = -1.0;
+     }
+ } // namespace
+ 
+@@ -193,39 +214,66 @@
+     }
+ }
+ 
+-TEST_CASE("calibration boost: a tip-in comes on boost no later for the loop's slow feed-forward",
++TEST_CASE("calibration boost: a tip-in comes on boost and stays there, no later for the gate's slow parts",
+           "[calibration][boost][nightly]")
+ {
+-    // The cost a slow feed-forward could bring, measured before it was filed: at 1.5 s every build here reached its
+-    // target 0.3 to 0.9 s later than shipped (the rotary 2.3 s). At 0.3 s the reach is the shipped one to 0.01 s on all
+-    // ten (shipped, 23 Dec: below); the bound is 0.15 s over it. The overshoot fell on all ten (by 0.6 to 3.9 kPa) and
+-    // is printed, not judged: its margins are a few kPa.
++    // A slow feed-forward costs reach only where the poppet's push is large: with kFace at 0.03 the reach was the
++    // shipped one to 0.01 s at 0.3, 1.5 and 3 s; with 0.17, at 3 s every build here settled 0.4 to 4 s later (VER's
++    // break). Judged by `settle` (the boost from then on at 90 % of its target or over), not by the first crossing: the
++    // rotary's shipped tip-in crossed 95 % at 0.35 s and sagged to 56.5 of 70 kPa, where (a)'s crosses at 0.73 s and
++    // stays (the lead's ruling, 23 Dec). The pins are the patch's, the largest of nine copies (the air at 0, +-0.02 to
++    // +-0.08 K; each build's copies within 0.03 s), measured 23 Dec; the bound 0.15 s over each. The first crossing,
++    // the overshoot and the end are printed.
+     const auto s = sim();
+     struct Case
+     {
+         const char* build;
+-        double reach;   // s, shipped
++        double settle;   // s, the largest of nine copies with the patch
+     };
+     const Case cases[] = {
+         {"content/builds/archetypes/boxer-four-turbo-unequal.json", 1.51},
+-        {"content/builds/archetypes/flat-plane-v8-39-twin-turbo.json", 0.98},
+-        {"content/builds/archetypes/inline-five-turbo-rally.json", 0.99},
+-        {"content/builds/archetypes/kei-660-triple-turbo.json", 0.45},
+-        {"content/builds/archetypes/rotary-twin-13.json", 0.35},
++        {"content/builds/archetypes/flat-plane-v8-39-twin-turbo.json", 0.97},
++        {"content/builds/archetypes/inline-five-turbo-rally.json", 0.98},
++        {"content/builds/archetypes/kei-660-triple-turbo.json", 0.50},
++        {"content/builds/archetypes/rotary-twin-13.json", 0.86},
+         {"content/builds/archetypes/straight-six-twin-turbo-30.json", 0.95},
+-        {"content/builds/archetypes/three-cylinder-10-turbo.json", 1.00},
+-        {"content/builds/archetypes/turbo-four-20-gdi.json", 0.65},
+-        {"content/builds/archetypes/twin-turbo-hot-vee-v8-40.json", 0.96},
+-        {"content/builds/archetypes/v6-35-twin-turbo-pickup.json", 1.14},
++        {"content/builds/archetypes/three-cylinder-10-turbo.json", 1.03},
++        {"content/builds/archetypes/turbo-four-20-gdi.json", 0.66},
++        {"content/builds/archetypes/twin-turbo-hot-vee-v8-40.json", 0.97},
++        {"content/builds/archetypes/v6-35-twin-turbo-pickup.json", 1.13},
+     };
+     for (const Case& c : cases)
+     {
+-        double reach = 0.0, over = 0.0;
+-        tipIn(s, c.build, reach, over);
+-        std::printf("%s tip-in at half its redline: %.2f s to 95 %% of the target (shipped %.2f), %.1f kPa most over\n",
+-                    c.build, reach, c.reach, over / 1000.0);
+-        CAPTURE(c.build, reach, over);
+-        CHECK(reach >= 0.0);
+-        CHECK(reach <= c.reach + 0.15);
++        double reach = 0.0, over = 0.0, settle = 0.0, end = 0.0;
++        tipIn(s, c.build, reach, over, settle, end);
++        std::printf("%s tip-in at half its redline: settled at 90 %% of the target from %.2f s (pinned %.2f); first at "
++                    "95 %% %.2f s; %.1f kPa most over; %.1f kPa at the end\n",
++                    c.build, settle, c.settle, reach, over / 1000.0, end / 1000.0);
++        CAPTURE(c.build, reach, settle, over, end);
++        CHECK(settle >= 0.0);
++        CHECK(settle <= c.settle + 0.15);
++    }
++}
++
++TEST_CASE("calibration boost: a pulsed housing does not hold its gate open (the poppet's inertia before its stop)",
++          "[calibration][boost][nightly]")
++{
++    // The flat-plane at 7900 rpm: its housing swings 264 to 422 kPa at some 260 Hz. A poppet that clips before it lags
++    // rectified the peaks into a steady 0.019 of lift, its boost 123.1 kPa down to 100.5 (kFace 0.17, the ruled
++    // springs); through its mechanism's 3 ms, 123.0 to 123.2 over nine copies (the air at 0, +-0.02 to +-0.08 K), as
++    // shipped. Three copies here, the median over 115 kPa: some 8 kPa from either side.
++    const auto s = sim();
++    double boost[3];
++    int k = 0;
++    for (const double dT : {0.0, 0.04, -0.04})
++    {
++        double mean = 0.0;
++        heldSwing(s, "content/builds/archetypes/flat-plane-v8-39-twin-turbo.json", 7900.0, dT, &mean);
++        boost[k++] = mean;
+     }
++    std::sort(boost, boost + 3);
++    std::printf("flat-plane held at 7900 rpm: boost %.1f, %.1f, %.1f kPa\n", boost[0] / 1000.0, boost[1] / 1000.0,
++                boost[2] / 1000.0);
++    CAPTURE(boost[0], boost[1], boost[2]);
++    CHECK(boost[1] > 115000.0);
+ }
+diff --git a/content/builds/archetypes/boxer-four-turbo-unequal.json b/content/builds/archetypes/boxer-four-turbo-unequal.json
+index 1ba9f2c8..50d2b200 100644
+--- a/content/builds/archetypes/boxer-four-turbo-unequal.json
++++ b/content/builds/archetypes/boxer-four-turbo-unequal.json
+@@ -79,7 +79,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 90700.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.31,
+diff --git a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+index 68e7d5dc..f0776966 100644
+--- a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+@@ -98,7 +98,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 130000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 79000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/inline-five-turbo-rally.json b/content/builds/archetypes/inline-five-turbo-rally.json
+index f375cad5..c9ed88d2 100644
+--- a/content/builds/archetypes/inline-five-turbo-rally.json
++++ b/content/builds/archetypes/inline-five-turbo-rally.json
+@@ -82,7 +82,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 130000.0,
+-      "gateSpring": 80000.0,
++      "gateSpring": 88900.0,
+       "blowOffKind": "Recirculating",
+       "antiLag": true,
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/kei-660-triple-turbo.json b/content/builds/archetypes/kei-660-triple-turbo.json
+index bd13d844..5f5fa402 100644
+--- a/content/builds/archetypes/kei-660-triple-turbo.json
++++ b/content/builds/archetypes/kei-660-triple-turbo.json
+@@ -72,7 +72,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 65000.0,
+-      "gateSpring": 10000.0,
++      "gateSpring": 19400.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.078,
+diff --git a/content/builds/archetypes/rotary-twin-13.json b/content/builds/archetypes/rotary-twin-13.json
+index 7b8cedcd..72c604e0 100644
+--- a/content/builds/archetypes/rotary-twin-13.json
++++ b/content/builds/archetypes/rotary-twin-13.json
+@@ -59,7 +59,7 @@
+       "size": 1.0,
+       "layout": "Sequential",
+       "target": 70000.0,
+-      "gateSpring": 50000.0,
++      "gateSpring": 62900.0,
+       "blowOffKind": "Recirculating",
+       "seqRpm": 4500.0,
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/straight-six-twin-turbo-30.json b/content/builds/archetypes/straight-six-twin-turbo-30.json
+index aecfce45..0f7f708b 100644
+--- a/content/builds/archetypes/straight-six-twin-turbo-30.json
++++ b/content/builds/archetypes/straight-six-twin-turbo-30.json
+@@ -87,7 +87,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 80600.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/three-cylinder-10-turbo.json b/content/builds/archetypes/three-cylinder-10-turbo.json
+index 32a6f5cc..2b5da24a 100644
+--- a/content/builds/archetypes/three-cylinder-10-turbo.json
++++ b/content/builds/archetypes/three-cylinder-10-turbo.json
+@@ -74,7 +74,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 77200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.117,
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index 7452f70f..e0a0927f 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -89,7 +89,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 70900.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+index 29f81c94..afe102dd 100644
+--- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -96,7 +96,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 64100.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/archetypes/v6-35-twin-turbo-pickup.json b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+index f03fe547..7d95acca 100644
+--- a/content/builds/archetypes/v6-35-twin-turbo-pickup.json
++++ b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+@@ -88,7 +88,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 71200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.377,
+diff --git a/content/builds/first.json b/content/builds/first.json
+index 97dfab7b..9fd56f83 100644
+--- a/content/builds/first.json
++++ b/content/builds/first.json
+@@ -89,7 +89,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 70900.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/boxer-four-turbo-unequal.json b/content/builds/parts/engines/boxer-four-turbo-unequal.json
+index 8e4e1253..92f15912 100644
+--- a/content/builds/parts/engines/boxer-four-turbo-unequal.json
++++ b/content/builds/parts/engines/boxer-four-turbo-unequal.json
+@@ -80,7 +80,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 90700.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.31,
+diff --git a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+index 50e531d2..e9e38393 100644
+--- a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+@@ -99,7 +99,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 130000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 79000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/inline-five-turbo-rally.json b/content/builds/parts/engines/inline-five-turbo-rally.json
+index 27fd1e94..d5dd65bf 100644
+--- a/content/builds/parts/engines/inline-five-turbo-rally.json
++++ b/content/builds/parts/engines/inline-five-turbo-rally.json
+@@ -83,7 +83,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 130000.0,
+-      "gateSpring": 80000.0,
++      "gateSpring": 88900.0,
+       "blowOffKind": "Recirculating",
+       "antiLag": true,
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/kei-660-triple-turbo.json b/content/builds/parts/engines/kei-660-triple-turbo.json
+index 53cf4f40..771272dd 100644
+--- a/content/builds/parts/engines/kei-660-triple-turbo.json
++++ b/content/builds/parts/engines/kei-660-triple-turbo.json
+@@ -73,7 +73,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 65000.0,
+-      "gateSpring": 10000.0,
++      "gateSpring": 19400.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.078,
+diff --git a/content/builds/parts/engines/rotary-twin-13.json b/content/builds/parts/engines/rotary-twin-13.json
+index 08761be7..4b704462 100644
+--- a/content/builds/parts/engines/rotary-twin-13.json
++++ b/content/builds/parts/engines/rotary-twin-13.json
+@@ -60,7 +60,7 @@
+       "size": 1.0,
+       "layout": "Sequential",
+       "target": 70000.0,
+-      "gateSpring": 50000.0,
++      "gateSpring": 62900.0,
+       "blowOffKind": "Recirculating",
+       "seqRpm": 4500.0,
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/straight-six-twin-turbo-30.json b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+index 2867609c..542776d5 100644
+--- a/content/builds/parts/engines/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+@@ -88,7 +88,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 80600.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/three-cylinder-10-turbo.json b/content/builds/parts/engines/three-cylinder-10-turbo.json
+index 5ff049b0..b4a69904 100644
+--- a/content/builds/parts/engines/three-cylinder-10-turbo.json
++++ b/content/builds/parts/engines/three-cylinder-10-turbo.json
+@@ -75,7 +75,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 77200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.117,
+diff --git a/content/builds/parts/engines/turbo-four-20-gdi.json b/content/builds/parts/engines/turbo-four-20-gdi.json
+index be16aec2..185ac423 100644
+--- a/content/builds/parts/engines/turbo-four-20-gdi.json
++++ b/content/builds/parts/engines/turbo-four-20-gdi.json
+@@ -90,7 +90,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 70900.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+index 0f5f99be..ec1af486 100644
+--- a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+@@ -97,7 +97,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 64100.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+index e9d77fa5..bc01d5a0 100644
+--- a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
++++ b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+@@ -89,7 +89,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 71200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.377,
+diff --git a/content/builds/parts/turbos/boxer-four-turbo-unequal.json b/content/builds/parts/turbos/boxer-four-turbo-unequal.json
+index 55300388..8af57306 100644
+--- a/content/builds/parts/turbos/boxer-four-turbo-unequal.json
++++ b/content/builds/parts/turbos/boxer-four-turbo-unequal.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 90700.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.31,
+diff --git a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+index 6dc20845..427b4ac7 100644
+--- a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+@@ -12,7 +12,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 130000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 79000.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/inline-five-turbo-rally.json b/content/builds/parts/turbos/inline-five-turbo-rally.json
+index ac278f93..760340a5 100644
+--- a/content/builds/parts/turbos/inline-five-turbo-rally.json
++++ b/content/builds/parts/turbos/inline-five-turbo-rally.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 130000.0,
+-      "gateSpring": 80000.0,
++      "gateSpring": 88900.0,
+       "blowOffKind": "Recirculating",
+       "antiLag": true,
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/kei-660-triple-turbo.json b/content/builds/parts/turbos/kei-660-triple-turbo.json
+index db66d2cb..30df0afa 100644
+--- a/content/builds/parts/turbos/kei-660-triple-turbo.json
++++ b/content/builds/parts/turbos/kei-660-triple-turbo.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 65000.0,
+-      "gateSpring": 10000.0,
++      "gateSpring": 19400.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.078,
+diff --git a/content/builds/parts/turbos/rotary-twin-13.json b/content/builds/parts/turbos/rotary-twin-13.json
+index bc6c72bc..3edd5df1 100644
+--- a/content/builds/parts/turbos/rotary-twin-13.json
++++ b/content/builds/parts/turbos/rotary-twin-13.json
+@@ -12,7 +12,7 @@
+       "size": 1.0,
+       "layout": "Sequential",
+       "target": 70000.0,
+-      "gateSpring": 50000.0,
++      "gateSpring": 62900.0,
+       "blowOffKind": "Recirculating",
+       "seqRpm": 4500.0,
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/straight-six-twin-turbo-30.json b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+index 19d8102b..80278a9f 100644
+--- a/content/builds/parts/turbos/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+@@ -12,7 +12,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 70000.0,
++      "gateSpring": 80600.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/three-cylinder-10-turbo.json b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+index 37c03e61..9232fe32 100644
+--- a/content/builds/parts/turbos/three-cylinder-10-turbo.json
++++ b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 77200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.117,
+diff --git a/content/builds/parts/turbos/turbo-four-20-gdi.json b/content/builds/parts/turbos/turbo-four-20-gdi.json
+index f4de58e9..9a04c3cf 100644
+--- a/content/builds/parts/turbos/turbo-four-20-gdi.json
++++ b/content/builds/parts/turbos/turbo-four-20-gdi.json
+@@ -11,7 +11,7 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 70900.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+index e519c11e..5fc2cf5f 100644
+--- a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+@@ -12,7 +12,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 64100.0,
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
+diff --git a/content/builds/parts/turbos/v6-35-twin-turbo-pickup.json b/content/builds/parts/turbos/v6-35-twin-turbo-pickup.json
+index deb240cc..55f82fe4 100644
+--- a/content/builds/parts/turbos/v6-35-twin-turbo-pickup.json
++++ b/content/builds/parts/turbos/v6-35-twin-turbo-pickup.json
+@@ -12,7 +12,7 @@
+       "size": 1.0,
+       "layout": "Two, a bank each",
+       "target": 100000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 71200.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+       "icFlow": 0.377,
+diff --git a/tests/sim/boost/EngineTest.cpp b/tests/sim/boost/EngineTest.cpp
+index 0d755270..15ad24e9 100644
+--- a/tests/sim/boost/EngineTest.cpp
++++ b/tests/sim/boost/EngineTest.cpp
+@@ -174,10 +174,16 @@ TEST_CASE("boost engine: a 2 L turbo four spools, holds its spring, and its turb
+         }
+     }
+     CHECK(boostAt[1] >= 0.9 * boostAt[0]);
+-    // by 5500 rpm the spring's 70 kPa held at its actuator (the charge pipe) within 10 %
++    // by 5500 rpm the gate's balance held at its actuator: the charge pipe's signal plus the exhaust's push on the poppet
++    // (0.17 of the housing's pressure over the air outside, the poppet's face over the diaphragm's: n2-the-gate.md
++    // section 1) at the spring's 70 kPa plus the lift's share of the actuator's 30 kPa stroke, within 10 % (with the
++    // push at 0.03 the pipe alone read 70 within 10 %; at 0.17 it reads some 58, the balance some 79 against 77)
+     const double pipe = e.tel("boost.chargePipe");
+-    CHECK(pipe > 0.9 * 70000.0);
+-    CHECK(pipe < 1.1 * 70000.0);
++    const double pushed = pipe + 0.17 * (e.tel("boost.turbineIn[0]") - 101325.0);
++    const double held = 70000.0 + 30000.0 * e.tel("boost.gate[0]");
++    CAPTURE(pipe, pushed, held);
++    CHECK(pushed > 0.9 * held);
++    CHECK(pushed < 1.1 * held);
+ }
+ 
+ TEST_CASE("boost engine: a supercharger takes torque from the crank, the machine's, in the engine", "[boost][engine][part-1]")
+diff --git a/tests/sim/boost/LayoutTest.cpp b/tests/sim/boost/LayoutTest.cpp
+index 37f18b23..52eb72a7 100644
+--- a/tests/sim/boost/LayoutTest.cpp
++++ b/tests/sim/boost/LayoutTest.cpp
+@@ -63,7 +63,9 @@ TEST_CASE("boost: a compound pair's stages share the pressure ratio", "[boost][l
+ {
+     Rig rig;
+     build(rig, 4, 6000.0);
+-    rig.set("spec.gateSpring", 200000.0);
++    // (the gates held shut: with the exhaust's push on the poppets at 0.17, springs of 200 and 400 kPa let the high
++    // stage's open, its ratio 1.10 and 1.07; at 2000 kPa it stays shut)
++    rig.set("spec.gateSpring", 2000000.0);
+     rig.spec("rev", 0);
+     rig.run(4.0);
+     const double hp = rig.get("boost.comp[0].pr");
+diff --git a/tests/sim/boost/SurgeTest.cpp b/tests/sim/boost/SurgeTest.cpp
+index aba7a854..34fe0413 100644
+--- a/tests/sim/boost/SurgeTest.cpp
++++ b/tests/sim/boost/SurgeTest.cpp
+@@ -30,7 +30,8 @@ namespace
+         rig.set("spec.kind", 1);
+         rig.set("spec.model", 1);
+         rig.set("spec.blowOffKind", blowOff);
+-        rig.set("spec.gateSpring", 100000.0);
++        // (a spring that holds some 80 kPa and more with the exhaust's push on its poppet at 0.17: 100 kPa held 75.5)
++        rig.set("spec.gateSpring", 120000.0);
+         rig.spec("rev", 0);
+         rig.set("rpm", 5000);
+         rig.set("throttle", 1.0);

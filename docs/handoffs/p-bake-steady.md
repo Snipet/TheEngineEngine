@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 19:10 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 19:47 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -396,6 +396,87 @@ floor is copy 0 with the air nudged 0.01 K):
   second, which is tuned for the phase the other copies chose. If so, the tie band must be read with the knock table
   the map will ship with: the acceptance after the second spark stage, or the second stage folded into the cam's own
   read. That is the next measure, before any C1 form is filed.
+
+### 3g. The proof on the stacked tree, and the 6500 rpm cell traced (19:13 to 19:38)
+
+**The tree:** C's c-k2-stack-scratch.patch (sha256 e2e872ae…), C's K2 v4 with my K1 + K3 + K4 on it, on 2ff77d4c
+(sim 5a71fa80, host 65be4443). TEE_K2_HOLD=1. The proof is first.json on five rod-nudged copies, through the whole
+chain, against the bounds stated before any run. Wall time: about 15 min for four copies at once, 20 min for all five.
+
+| bound | result |
+|---|---|
+| knock cells' spread ≤ 1 deg | **red: 1.35**, 2 cells of 64 (1786 rpm load 1.62: 0.61 to 1.86; 2571 rpm load 1.33: 1.46 to 2.81) |
+| cam cells' spread ≤ 5 deg | **red: 32.8**, 10 cells of 40 |
+| the 1796 rpm hold's spread ≤ 1.92 N·m | **green: 0.89** (385.01 to 385.90; 5.84 today) |
+
+- **The knock limit is close:** what's left is K1's ramp with the retard's noise, cells under 3 deg.
+- **The cam has a new failure on the stack.** One copy's map reads 0.00 (parked) at 3131 to 4929 rpm where the others
+  read 32.7 to 8.2. It is not seen on the K1 + K3 + K4 tree alone. With C to trace.
+- **The rest of the cam is C1's flat top** (2772 rpm, 50 or 60), and no C1 form is in the stack.
+
+**The 6500 rpm cell (§3f) traced:**
+- **Not the knock table:** both copies' 6500 rpm knock columns are all 0.
+- **Not the formula:** its phase there is 6 deg (284 N·m). The 36.9 was the band's weighted centre.
+- **It is the cam bake's own cell.** Its row at 6500 rpm reads 283.4 N·m at 35 deg and 287.5 at 40. The dyno's held step
+  on the map (36.7 deg) reads 240.8, and the render agrees (240.6). The trapped mass falls 14 %, and the turbo shaft runs
+  12042 rad/s against 13356.
+- So at 6500 rpm the cam bake's point does not read what the engine settles to at that phase.
+- **My reading, unmeasured:** the point settles before the turbo spools down at the worse phase. If so, the cam's points
+  want K4's kind of settle: two windows that agree, the shaft included. That's the predictor's, for C and N2. Until it
+  is mended, no tie rule can be trusted at a boosted engine's high speeds. The C1 forms here are measured on cells
+  that may be wrong there.
+
+### 3h. The cam bake's flat tops are its own error from about 3300 rpm up; what ships (the lead's 19:11; 19:40 to 19:47)
+
+**The 6500 rpm row played on both knock tables** (the turbo four's −1e-6 copy; first.json; the dyno's held step at
+full pedal, the cam row set to each phase; the median of three air nudges):
+
+| cam | on the first spark stage's table | on the shipped table |
+|---|---|---|
+| 6 deg | 284.2 N·m | 283.1 |
+| 20 | 270.7 | 271.4 |
+| 36.7 | 239.7 | 240.6 |
+| 50 | 206.6 | 208.6 |
+
+- Knock control's retard is 0.00 to 0.02 deg throughout, so the knock table is not the cause. My reading at 19:11 is
+  wrong.
+- The engine is not flat there. It loses 27 % from 6 to 50 deg, where the cam bake's row read 280 to 288 N·m over
+  0 to 60.
+
+**The same test at other speeds** (held step against the cam bake's own row, N·m at 10 / 30 / 50 deg):
+
+| speed | held step | cam bake's row |
+|---|---|---|
+| 2772 rpm | 343.8 / 378.5 / 386.0 | 339.7 / 369.5 / 380.6 (agrees in shape) |
+| 3357 rpm | 359.7 / 348.5 / 333.4 (falls 7 %) | 349.2 / 349.0 / 349.1 (flat) |
+| 4929 rpm | 336.2 / 311.1 / 274.2 (falls 18 %) | 333.6 / 335.0 / 337.5 (flat) |
+
+- **So from about 3300 rpm up on the turbo four, the "flat top" is the cam bake mis-measuring.** The engine has a clear
+  best at the low end. The tie the C1 forms resolve does not exist there; the bake's cells are wrong.
+- **The likely mechanism is C's 19:28 finding:** the exhaust's slow heat, and the boost with it, unsettled in a point.
+  The cam bake sweeps each advance across the speeds, and each point reads the heat the one before it left.
+  Unmeasured for the cam bake; C's v5 settle is the cure in kind.
+- **The question of flat tops is asked again from the start,** after the cam bake's points are settled. Every C1 form
+  measured here stands on those cells and is set aside until then.
+
+**What ships today, cam cells, from the 31 × 7 data:**
+- Shipped cells that stand alone against their six copies by more than a grid step: 3. In the running engine
+  (held step, the shipped map against a copy's, the knock table as shipped):
+
+| build, speed | shipped | the copies' | torque the shipped gives up |
+|---|---|---|---|
+| boxer-four-turbo-unequal, 5886 rpm | 12.7 deg, 348.7 N·m | 20.0 deg, 351.0 | 0.66 % |
+| three-cylinder-10-turbo, 3229 rpm | 40.3, 177.0 | 44.6, 177.6 | 0.30 % |
+| turbo-four-20-gdi, 2772 rpm | 49.8, 385.6 | 59.3, 386.1 | 0.15 % |
+
+- **No odd draw in what ships is a 6500-rpm kind of fault;** the largest costs 0.66 %.
+- **But the bake's error is in every draw alike,** so a fault would not show as an odd draw. The shipped maps against
+  the formula's phase, held at every speed (turbo four, three-cylinder, boxer): the shipped map beats or matches the
+  formula everywhere, except the boxer at 5885 rpm (−1.6 %) and 5072 (−0.7 %).
+- Against a lower phase, the shipped turbo four at 3357 rpm (30 deg, 348.5 N·m) gives up about 3 % to 10 deg
+  (359.7). The formula sits at 30 there too. So both the shipped map and the formula give up about 3 % at that speed.
+- **Not yet known for every build:** the true best phase per speed. A census of held steps (7 phases × each cam
+  speed × 14 builds × 3 nudges, about 1.5 h) would give "what each shipped engine gives up, the largest first". Asked.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 

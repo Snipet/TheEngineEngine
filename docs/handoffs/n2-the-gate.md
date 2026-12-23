@@ -566,6 +566,108 @@ feed-forward's push; one run, both trees):
   dyno sweep, never sat on the limiter long, which is why the ten did not show it. Whether a 2nd gear held on the
   limiter for 1.3 s is the scenario's intent is X's to say (Combo.cpp writes it).
 
+## 2e. Patch (a), filed: kFace 0.17, the springs by a rule, the poppet through its mechanism (20:14 UTC)
+
+**The patch:** `docs/handoffs/patches/n2-gate-a.patch`, sha256
+f910f6c3ab49853826906603d629921f297a10c2228ec7ecf158745c6b6bfe25. It applies after `n2-gate-b.patch` on f54334db
+(checked: (b) then (a) on a clean tree gives exactly the tree measured below).
+
+**First, the owner's click.** The mild six's overrun cut on the tour, X's meter, nine copies (the air at 0 and ±0.02
+to ±0.08 K):
+
+| | nine copies | median |
+|---|---|---|
+| shipped | 1.36 to 3.00 | 2.66 |
+| (a), with (b) | 1.46 to 1.79 | 1.60 |
+
+**What it holds:**
+- `sim/boost/machine.fm`:
+  - kFace 0.03 → 0.17, from the geometry (§1), its sources in the comment;
+  - the exhaust's push in each gate's balance passed through 3 ms before the clip (`pushGate`), the four sources,
+    the bracket and the two measured edges in the comment (§2c parts 3 and 5).
+- Content: the ten wastegated builds' `gateSpring`, in `archetypes/`, `parts/engines/`, `parts/turbos/` and
+  `first.json` (31 files), by the 18:43 rule. New spring = shipped + 0.14 × (the build's own housing − ambient) at
+  its base point, read at full pedal at a speed of its highest target, never at a surge-flagged point; no clamp.
+
+  | build | base read at rpm (gate) | base kPa | highest target / base (2 at most) | spring kPa, shipped → (a) |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 6900 (0.38) | 69.8 | 1.43 | 70 → 90.7 |
+  | flat-plane-v8-39-twin-turbo | 7900 (0.06) | 61.8 | 2.10 **fails** | 70 → 79.0 |
+  | inline-five-turbo-rally | 2900 (0.01) | 77.1 | 1.69 | 80 → 88.9 |
+  | kei-660-triple-turbo | 7700 (0.61) | 20.1 | 3.23 **fails** | 10 → 19.4 |
+  | rotary-twin-13 | 4127 (0.16) | 44.6 | 1.57 | 50 → 62.9 |
+  | straight-six-twin-turbo-30 | 6900 (0.06) | 59.3 | 1.69 | 70 → 80.6 |
+  | three-cylinder-10-turbo | 6200 (0.41) | 62.3 | 1.61 | 60 → 77.2 |
+  | turbo-four-20-gdi (and first.json) | 6700 (0.68) | 68.4 | 1.75 | 60 → 70.9 |
+  | twin-turbo-hot-vee-v8-40 | 2833 (0.18) | 61.5 | 1.95 | 60 → 64.1 |
+  | v6-35-twin-turbo-pickup | 3507 (0.23) | 61.3 | 1.63 | 60 → 71.2 |
+
+  - The hot vee's base is read at 2833, whose surge flag grazes (0.3 % of rows): its 6700 is capacity-limited (gate
+    0.02, under its target), so the spring does not set the boost there.
+  - The flat-plane's base read at 7900 (where its gate barely moves, 0.06) gives a check of 2.10, over the sources'
+    "double". At 2787, which the rule excludes for its deep surge, it read 1.86.
+  - The kei's 3.2 is its content's old fault (§2c part 6), not this patch's: the owner's question below.
+- Tests:
+  - `tests/sim/calibration/boost/HuntTest.cpp` (over (b)'s): the tip-in case judged by `settles` (the first time
+    from which the boost stays at 90 % of its target or over), each build pinned at the largest of its nine copies
+    with (a) (copies within 0.03 s), bound 0.15 s over. A new case, the flat-plane held at 7900, median of three
+    copies over 115 kPa: nine copies read 123.0 to 123.2; without the poppet's 3 ms, 100.5.
+  - Breaks checked: the feed-forward at 3 s (VER's) fails the settle case on all ten (0.2 to 4.3 s late, the rotary
+    5.17 s); the poppet's filter taken out fails the flat-plane case (100.5).
+  - `tests/sim/boost/` (N2's rig cases, written with the push at 0.03):
+    - EngineTest.cpp:179 restated as the gate's balance: the pipe's signal plus 0.17 of the housing at the spring
+      plus the lift's share of the stroke, within 10 % (79 against 77). The pipe alone reads 58 against the 70 it
+      read.
+    - SurgeTest.cpp's chop starts from a 120 kPa spring, so its boost is over 80 kPa as before (at 100 it held 75.5).
+    - LayoutTest.cpp's compound holds its gates shut with a 2000 kPa spring: at 200 and 400 the high stage's gate
+      opened under the push (its ratio 1.10, 1.07).
+
+**Its measures:**
+- **The held census** (§2c part 7; one run): every held boost within 1 kPa of shipped but two that now sit on their
+  targets (the turbo four 76.7 → 73.0, its taper's 72.6; the rotary 4127 67.4 → 70.0). Every swing at or under
+  shipped. The duty 0.24 to 0.86 where the target is held.
+- **The predictor's census** (tee-dyno --predict, the ten, against shipped):
+
+  | build | points flagged hunting | top point's swing kPa | peak torque N m | points whose torque moved over 3 % |
+  |---|---|---|---|---|
+  | boxer | 13 → 8 | 5.5 → 0.0 | 405.3 → 405.6 | none |
+  | flat-plane | 12 → 7 | 10.4 → 2.3 | 754.9 → 755.9 | none |
+  | five | 13 → 6 | 7.1 → 0.0 | 434.1 → 436.1 | 2900 277 → 338, 6320 386 → 400 |
+  | kei | 5 → 5 | 0.0 → 0.0 | 95.0 → 95.7 | 3233 83 → 86 |
+  | rotary | 12 → 8 | 0.0 → 0.0 | 311.0 → 312.0 | **7253 252 → 236, 7700 231 → 218** |
+  | straight-six | 14 → 10 | 9.3 → 0.0 | 550.5 → 566.3 | 2520 544 → 566 |
+  | three-cylinder | 14 → 7 | 8.9 → 0.0 | 179.1 → 178.9 | none |
+  | turbo four | 10 → 6 | 19.4 → 0.0 | 391.5 → 391.9 | 1733 293 → 365 |
+  | hot vee | 16 → 8 | 8.2 → 0.0 | 731.5 → 738.7 | 1733 444 → 429, 2833 717 → 739 |
+  | V6 | 15 → 9 | 6.6 → 1.4 | 643.1 → 641.5 | none |
+
+  The stiffer springs spool their engines earlier (the five's 2900 +22 %, the turbo four's 1733 +25 %). The rotary
+  loses some 6 % at its top: untraced.
+- **The default tier** (`ctest --preset dev`, 1030 entries with the null test): 1025 pass.
+  - Two red are (b)'s own, as before: `host.sim.bakes` (the bake's key; green with P's bake), and `host.sim.cases`'s
+    top-point block (C's redesign).
+  - Three red were the rig cases above, restated in the patch and now green (rerun singly: `boost.rig.layout-turbo`,
+    `boost.rig.rest`, `boost.engine-2`).
+
+**What it does not cure or has not traced, by name:**
+- the boxer's 3280: nine copies 4.29 to 6.34 shipped, 0.75 to 4.97 with (a); lower, not cured;
+- the rotary's shift: it ends at 62.6 kPa against 68.3 shipped (−5.7); untraced;
+- the rotary's top: 7253 and 7700 rpm 6 % less torque; untraced;
+- the rotary's tip-in from rest: first crossing 0.73 s against 0.35, ending at 68.2 of 70 against shipped's 56.5
+  (later, and it stays);
+- the two surge points (the flat-plane 2787, the straight-six 2140, §2b) and the three top points short of capacity
+  (the five 6900, the V6 5900, the hot vee 6700), none of them the gate's;
+- the three VGT diesels: their gates are reliefs over the vanes, and their springs were not re-read; their held
+  points are unchanged (§2's census);
+- X's known entries on the mild six's pull (Known.h, the boost.model combinations) are X's nightly to read on (a).
+
+**For the owner, with the gate's window, a question of its own: the kei.** Its map asks at the top what its gate
+cannot give (§2c part 6). Candidates for P, as the content's keeper:
+1. the taper's floor raised (top +8 to 12 %, 52.4 → 58.8 kW);
+2. the top target lowered to twice its base (midrange −11 to 15 %);
+3. the map that makes the kei class's 64 PS (47 kW): its top-end target lowered until 7700 rpm makes 47 kW. Not
+   measured yet. At 65.0 N m at 7700 the build makes 52.4 kW; 47 kW wants some 58 N m there, about 10 % less.
+
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
 **What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from

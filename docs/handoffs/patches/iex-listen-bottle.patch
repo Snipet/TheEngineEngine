@@ -1,0 +1,126 @@
+From 451c1f62609871ff76ed62906f176f8e2d294a08 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:43:12 +0000
+Subject: [PATCH] tests/ui/build: a packed resonator's length listened to, for
+ the filter order's mend
+
+ui.build.exhaustnightly.bottle fits a packed resonator to the three engines of the listening case and moves its length, 0.40 to
+0.80 m, dragged and typed. As its packing deepens the order of that pipe's filtering turns, and turned in one sample: 44 to 100
+times the idle's sharpest corner. The mend carries the filters' states across the turn (g-filter-order); the row was the last one
+named in this file's head as known to tick, and lands in the same push as the mend.
+
+With the mend, at all 75 starts on three engines, 450 listenings, none is over, the nearest 0.60 of its bound. The case plays
+each engine's worst three moments, 12 listenings, a minute and a half. All 12 are red without the mend, up to 18 times the tick's
+bound, and with a bump 0.0025 high and 2 ms long after the first write. The making of a row's two hands is shared with the
+listening case, which reads as before: 107 listenings, none over at 0.9 of its bounds but the one filed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/ExhaustListenTests.cpp | 66 ++++++++++++++++++++-------
+ 1 file changed, 50 insertions(+), 16 deletions(-)
+
+diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
+index 88e4bc6..e763e73 100644
+--- a/tests/ui/build/ExhaustListenTests.cpp
++++ b/tests/ui/build/ExhaustListenTests.cpp
+@@ -5,13 +5,10 @@
+ //   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's, the muffler's and the tail's sizes and the
+ //                                    intake runners', each moved for a second as a row's slider moves it, then written at once
+ //                                    as a typed number is, the engine idling. The listener is Listen.h, every stage's
++//   ui.build.exhaustnightly.bottle   nightly: the length of a packed resonator, fitted for it on the same three engines
+ //   ui.build.exhauststill            the hand dragged over the whole of each stage changes no field. A stage that gets handles
+ //                                    fails it, and is due a case that listens to them
+ //
+-// KNOWN TO TICK AND NOT HELD HERE, each to be added with its mend (the sharpest corner over the idle's own, dragged and typed;
+-// docs/handoffs/iex.md has the tables, and the three causes):
+-//   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. The order of that pipe's filtering turns in one
+-//   sample as its packing deepens (filtFirst: slots.fm, filterFirst).
+ // THE TAIL'S BORE is held here by the bounds below, and is not silent: on the fourth window's stack (N1's 2 s pipes and
+ // g-solve-open), typed 45 to 60 mm, over the engine left alone at the old bore, 75 starts in steps of 80: first.json median 2.91,
+ // worst 3.11, 22 of 75 starts at 3 or over; the twin-turbo V8 median 4.61, worst 5.81, every start over 3; the roadster 1.39, none;
+@@ -68,6 +65,22 @@ namespace
+         }
+     }
+ 
++    // A row dragged over a second, and typed. `field` is first(r), and outlives the hands.
++    void hold(std::vector<listen::Hand>& hands, const Row& r, const std::string& field)
++    {
++        for (const int writes : { 60, 1 })
++        {
++            listen::Hand h;
++            h.name = std::string(r.name) + (writes == 1 ? ", typed" : ", dragged");
++            h.field = field.c_str();
++            h.least = 0.99 * (r.to - r.from);
++            h.frames = writes;
++            h.once = writes != 1 || !r.everywhere;
++            h.write = [&r, writes](tee::ui::BuildDoc& doc, int step) { state(doc, r, r.from + (r.to - r.from) * std::min(step + 1, writes) / writes); };
++            hands.push_back(h);
++        }
++    }
++
+     BUILD_TEST(exhaustListenTest, "build.exhaustnightly.listen")
+     {
+         // every size stated at the start, in every run alike: the hand moves one of them on
+@@ -81,18 +94,8 @@ namespace
+             fields.push_back(first(r));
+         std::vector<listen::Hand> hands;
+         for (std::size_t i = 0; i < std::size(kRows); ++i)
+-            for (const int writes : { 60, 1 })
+-            {
+-                const Row& r = kRows[i];
+-                listen::Hand h;
+-                h.name = std::string(r.name) + (writes == 1 ? ", typed" : ", dragged");
+-                h.field = fields[i].c_str();
+-                h.least = 0.99 * (r.to - r.from);
+-                h.frames = writes;
+-                h.once = writes != 1 || !r.everywhere;
+-                h.write = [&r, writes](tee::ui::BuildDoc& doc, int step) { state(doc, r, r.from + (r.to - r.from) * std::min(step + 1, writes) / writes); };
+-                hands.push_back(h);
+-            }
++            hold(hands, kRows[i], fields[i]);
++
+         // THE BOUNDS, read on the simulator of sim/ tree 5a71fa80 (23 Dec): every row at 39 moments of a cycle (13 of mine, 26 of the
+         // reviewer's between them), the runners' rows at all 75, 80 samples apart. A tick reaches 0.71 of its bound (the V8's main
+         // pipe, its bore typed), a thump 0.80. The tail's row since then states a bore of 45 mm at the start of every run, another V8:
+@@ -131,6 +134,37 @@ namespace
+         return 0;
+     }
+ 
++    // A packed resonator's length, 0.40 to 0.80 m. Its packing deepens with it, and at some length the order of that pipe's filtering
++    // turns (filtFirst: sim/exhaust/slots.fm, filterFirst): 44 to 100 times the idle's sharpest corner until the filters' states
++    // were carried across the turn (Duct::turnOrder). On sim/ tree 96d0993b, dragged and typed at all 75 starts on three engines, 450
++    // listenings, none is over: a tick at most 1.12 times the idle's own, a thump 0.60 of its bound, the first write's 1.12 and 0.18.
++    // The moments below are each engine's worst among them.
++    BUILD_TEST(exhaustBottleTest, "build.exhaustnightly.bottle")
++    {
++        static const Row length{ "a packed resonator's length out", "exhaust.resLen", 2, 0.40, 0.80, true }, fitted{ "", "exhaust.resonator", 2, 3.0, 3.0 };
++        listen::Stage packed;
++        packed.prepare = [](tee::ui::BuildDoc& doc) {
++            for (const Row& r : kRows)
++                state(doc, r, r.from);
++            state(doc, fitted, fitted.from);
++            state(doc, length, length.from);
++        };
++        const std::string field = first(length);
++        std::vector<listen::Hand> hands;
++        hold(hands, length, field);
++        listen::Bounds bounds{};
++        bounds.tick = 3.0;
++        bounds.tickOfPeak = 0.03;
++        bounds.thump = 1.7;
++        bounds.begun = { { 20, 2.0, 0.3 } };
++        bounds.silent = 96;
++        bounds.there = true;
++        const char *const roadster = "archetypes/twin-cam-roadster-18.json", *const v8 = "archetypes/twin-turbo-hot-vee-v8-40.json";
++        listen::play(rig, packed, hands,
++                     { { roadster, 5920 }, { roadster, 960 }, { roadster, 2240 }, { "first.json", 1520 }, { "first.json", 2480 }, { "first.json", 2880 }, { v8, 0 }, { v8, 1440 }, { v8, 2240 } }, bounds);
++        return 0;
++    }
++
+     BUILD_TEST(exhaustStillTest, "build.exhauststill")
+     {
+         std::vector<std::string> notes;
+-- 
+2.43.0
+

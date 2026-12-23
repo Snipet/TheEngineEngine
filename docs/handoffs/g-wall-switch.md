@@ -50,6 +50,58 @@ The moved files: under the gate, the seed alone moves the 36 tabled at the end, 
   - The 11 files with the switch off are identical, window for window, to this morning's off files on the plain tree: N1's ramp and solveOpen leave these rows unmoved. Eight of the 11 files with the switch on differ in 2–10 windows (the fade), with the same totals.
   - No difference the copies can see.
 
+## The follow-up: `g-wall-rise.patch` (filed 23 Dec 20:14Z), the lead's ruling of 15:30
+
+A SIMULATOR patch, a document only. `docs/handoffs/patches/g-wall-rise.patch`, three commits, sha256
+`98c1a5d71505b34e3ebd98514fd5c32334fee6949084eb64b4f13731edc1fc33`. It goes on this patch's stack (`bb196ea1` +
+`n1-pipes-smooth-v2` + `-2s` + `g-solve-open` + `g-wall-switch`): tree `ecf80fd0`, sim `cc252526`, tests `01eb386a`
+(`git am` checked on a fresh tree). It also applies over `g-filter-order` (checked; sim `b6486626` there).
+
+**(1) A wall on again inside its 2 ms fade** (VER-G's LOW: it went from the half-faded wave to its shelves whole in one
+sample, 0.23 forced at a quarter of the fade). It now rises back from the weight the fade had reached, by 1/N a sample;
+going off inside that rise, it fades from where the rise stood (`Duct::wallRise`). The case, `a wall coming on again
+inside its fade slides back up without a step` ([exhaust][wall]): one pipe of the harness, an 8 kHz tone, its bore
+125 and 137 mm across the line, the return forced at 1/4, 1/2 and 3/4 of the fade; the tone's notch from the switch
+on, against the plain fade's. Bound under 1.5, stated before the run (17:40Z).
+
+| | 1/4 | 1/2 | 3/4 |
+|---|---|---|---|
+| the mend | 1.00 (its own corner 0.78) | 1.00 (0.51) | 1.00 (0.29) |
+| without it (08b8b33f's duct.fm) | 1.75 | 3.59 | 5.36 |
+
+The first run read 1.00 at all three and I did not take it: the largest sits at the switch off itself, the same in
+every run, so I ran the old duct.fm under the same case before believing it (it fails at all three). The case now
+prints the return's own corner too. Predicted: the mend 0.9 to 1.3 (held); the old over 3 at all three (**a miss**:
+1.75 at 1/4).
+
+**(2) The whole cycle's bound drawn from its spread.** VER-G's 450 starts (`probes/verg-wall-starts.txt`, each start's
+larger of out and back) with my 150 on the mend, to 4 places: 600, mean 0.0112, sd 0.0011, the highest 0.0140. The
+larger of mean + 6 sd (0.0177) and 1.5 times the highest (0.0210): **0.021**, in place of 0.2. My 150: mean 0.0114,
+highest 0.0137, none over. VER-G's six breaks that passed under 0.2, each read here (predictions written 18:46Z):
+
+| break | the whole cycle at 0.021 | the forced case |
+|---|---|---|
+| the backward wave not seeded | **fails**: 0.130, 61 of 150 over (I predicted a pass: a miss) | passes |
+| the backward wave not faded | passes: 0.0137 | passes |
+| a fade of 0.1 ms | **fails**: 0.046, 99 of 150 over | passes |
+| the shelves standing still in the fade | passes: 0.0190 (I predicted a fail: a miss) | passes |
+| seeded again inside the fade | (never met by itself) | **fails**: 7.05, 4.69, 2.39 |
+| the fade not ended by a wall coming on | (never met by itself) | passes: 1.00 |
+
+Held: three of six. Not held: the backward wave not faded, the shelves standing still in the fade (0.0190 against
+0.021), the fade not ended by a wall coming on.
+
+**(3) The steady case says what it guards:** the seed at a wall coming on, through its field; not the fade. It prints
+`tel.exhaust.walls` (new, read only; `docs/models/exhaust.md`) each time it moves: 11 from the start, 13 at 4.517 s,
+15 at 5.998 s. Read every 80 samples, so a pipe off and another on inside one read would not show. Still 1.42 at 3.097 s.
+
+**Measured:** on the tip (af386965), [wall] 4 of 4 and lint; the exhaust's default set 58 of 59 on the same
+simulator before the tests' last edits (comments and the 0.021), red X-051 alone (the stack
+predates `a5f688d9`: I had predicted all green and forgot it, a miss). **Census, its number written before the
+run (19:58Z): 0 of 306 move in the hash's 3 s** (TEE_SIMHASH_PARTS=1, through TEE_CORE_SIM against 08b8b33f's sim): a
+lower bound; the rise acts only on a wall on again inside a fade, which no drive met by itself (VER-G's 94 drives).
+VER-G confirms this patch alone.
+
 ## Owed before a window
 
 - The 36 moved files table (at the end) is the first filing's, the seed alone. It is swept again on this stack, with the fade, before the patch enters a window.
