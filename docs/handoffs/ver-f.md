@@ -51,7 +51,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `g-solve-open.patch` (`384095ae…`, `861ac21f…`, then `1fd397ae…`), the older exhaust's case only | **GO** (sections 43 to 45) |
 | `iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit` | `f48c87e4…`: GO WITH one change (section 46). `b1bd0864…`: not to land, withdrawn. As it is now, `fee4233f…`: **GO** (section 48); landed since on the working branch, `97a0d1ef` |
 | `iex-listen-tail-bore.patch` refiled (`35b989d6…`), over `iex-listen-moved` | was GO (section 47); over `fee4233f…` **GO WITH** one change, in one push with `g-solve-open` and never before it (section 49) |
-| `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50) |
+| `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50); read again on the fourth window's own stack (section 53) |
 | `iex-listen-tail-length.patch` (`210ee5b8…`) | **GO**, in one push with `g-wall-switch` `e8a9d9a4…`, with or without `g-wall-rise` over it (section 51) |
 | `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
 
@@ -839,7 +839,7 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 ## 50. `iex-listen-tail-bore.patch` refiled (`9ad422aa…`): GO, in one push with `g-solve-open`
 
 - **The change of section 49 is made:** the V8's filed row is out, and its comment gives the cause rightly (this patch's own row, not the mend).
-- **Run on:** `68e828e3` with N1's two pipes patches, `g-solve-open` `1fd397ae…` and this. Clean, no warning, lint ok (720 sources). 0 of 94 with the room at 0.9; the most 0.79.
+- **Run on:** `68e828e3` with `iex-listen-moved`, `g-solve-open` `1fd397ae…` and this, `sim/` `afc2e329`: neither N1's pipes nor the wall switch. (This line first said N1's pipes were in: wrong, mine.) Clean, no warning, lint ok (720 sources). 0 of 94 with the room at 0.9; the most 0.79.
 - **Read on the filing before it, `35b989d6…`, and not again:** the 75 starts, and the mend taken away (7 of 94). **Not run:** the whole tier.
 
 ## 51. `iex-listen-tail-length.patch` (`210ee5b8…`): GO, in one push with `g-wall-switch`
@@ -883,3 +883,19 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 
 - **The other direction, which no case plays:** the resonator from 0.80 to 0.40, 0 of 12, the most 0.63; the tail from 0.70 to 0.40, 0 of 13, the most 0.91 (the roadster, 960, typed, the first write's thump). A row for the shorter tail would need that one filed.
 - **LOW:** its comment names the simulator as `96d0993b`; it is `50500f23` now. READ: only comments lie between.
+
+## 53. The fourth window's stack, without the wall switch: `iex-listen-tail-bore` `9ad422aa…` stands, GO
+
+The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, which now waits. **It does not.**
+
+- **Run on:** `efe1551c` with, in this order, `s1-listen-notanumber` `7eb10097…`, `s1-guard-carriers` `13b3de83…`, `s1-reset-paths` `100df788…`, `n1-pipes-smooth-v2` `cdffd11c…`, its 2 s `257acbd7…`, `n1-remake-speed` `72e4fb01…`, `g-solve-open` `1fd397ae…` and this; `sim/` `108c8099`. All apply clean, no warning, `[radiate]` 2 of 2. Lint ok (729 sources), its first-block telemetry check skipped, `tee-tests-combo` not being built. No whole tier.
+- Until then I had heard this row with N1's pipes only where the wall switch was in too.
+
+| Read, the room at 0.9 | Fails | The most of a bound |
+|---|---|---|
+| As filed | 0 of 94 | 0.79 (the roadster, 960, the muffler's length out, typed, the first write's thump) |
+| The tail's bore, typed and dragged, 75 starts on each engine | 0 of 450 | roadster 0.59, `first` 0.62, V8 0.70 |
+| The V8's runners' bore out, typed, 75 starts: the row whose name came out | 0 of 75 | 0.72, a thump, at 5440 |
+| **The builder's half of `g-solve-open` away** (the room at 1) | **7 of 94** | the tail's bore, typed, at every named moment of `first` (3) and the V8 (4), nothing else |
+
+- **Not run on this stack:** the other rows at the starts the case does not name. With the wall switch in they were all under the room (section 51).
