@@ -1,6 +1,6 @@
 # P: a steady bake: why each kind of baked cell moves, what would hold it, and how steady that is
 
-23 Dec, 14:21 to 19:10 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
+23 Dec, 14:21 to 19:38 UTC (`date -u`). Asked by the lead at 14:14 (ruling 4: the mend begins with a page, not code;
 nothing is filed until the lead has read it with N2). The measure is in p-bake-coin.md; this page goes on from it. N2's
 boost side is in p-bake-coin.md §6.
 
@@ -396,6 +396,35 @@ floor is copy 0 with the air nudged 0.01 K):
   second, which is tuned for the phase the other copies chose. If so, the tie band must be read with the knock table
   the map will ship with: the acceptance after the second spark stage, or the second stage folded into the cam's own
   read. That is the next measure, before any C1 form is filed.
+
+### 3g. The proof on the stacked tree, and the 6500 rpm cell traced (19:13 to 19:38)
+
+**The tree:** C's c-k2-stack-scratch.patch (sha256 e2e872ae…), C's K2 v4 with my K1 + K3 + K4 on it, on 2ff77d4c
+(sim 5a71fa80, host 65be4443). TEE_K2_HOLD=1. The proof is first.json on five rod-nudged copies, through the whole
+chain, against the bounds stated before any run. Wall time: about 15 min for four copies at once, 20 min for all five.
+
+| bound | result |
+|---|---|
+| knock cells' spread ≤ 1 deg | **red: 1.35**, 2 cells of 64 (1786 rpm load 1.62: 0.61 to 1.86; 2571 rpm load 1.33: 1.46 to 2.81) |
+| cam cells' spread ≤ 5 deg | **red: 32.8**, 10 cells of 40 |
+| the 1796 rpm hold's spread ≤ 1.92 N·m | **green: 0.89** (385.01 to 385.90; 5.84 today) |
+
+- **The knock limit is close:** what's left is K1's ramp with the retard's noise, cells under 3 deg.
+- **The cam has a new failure on the stack.** One copy's map reads 0.00 (parked) at 3131 to 4929 rpm where the others
+  read 32.7 to 8.2. It is not seen on the K1 + K3 + K4 tree alone. With C to trace.
+- **The rest of the cam is C1's flat top** (2772 rpm, 50 or 60), and no C1 form is in the stack.
+
+**The 6500 rpm cell (§3f) traced:**
+- **Not the knock table:** both copies' 6500 rpm knock columns are all 0.
+- **Not the formula:** its phase there is 6 deg (284 N·m). The 36.9 was the band's weighted centre.
+- **It is the cam bake's own cell.** Its row at 6500 rpm reads 283.4 N·m at 35 deg and 287.5 at 40. The dyno's held step
+  on the map (36.7 deg) reads 240.8, and the render agrees (240.6). The trapped mass falls 14 %, and the turbo shaft runs
+  12042 rad/s against 13356.
+- So at 6500 rpm the cam bake's point does not read what the engine settles to at that phase.
+- **My reading, unmeasured:** the point settles before the turbo spools down at the worse phase. If so, the cam's points
+  want K4's kind of settle: two windows that agree, the shaft included. That's the predictor's, for C and N2. Until it
+  is mended, no tie rule can be trusted at a boosted engine's high speeds. The C1 forms here are measured on cells
+  that may be wrong there.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
