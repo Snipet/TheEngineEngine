@@ -98,14 +98,82 @@ The lines:
 - **The flat-plane and the hot vee** are twin-scroll by their sources and want (A). The hot vee is a cross-plane:
   AMG's per-bank 1+4 / 2+3 pairs, or BMW's cross-bank pairs, which the builder's banks may not express (G's to say).
 
-## 3. The table the owner hears before anything lands
+## 3. The table the owner hears before anything lands (measured 23:02 UTC)
 
-Pending: measured settled at 288.15 K on the shipped simulator, against shipped:
-- under (B) for all four, and under (A) for the turbo four and the flat-plane;
-- the boost threshold, the full-load curve, the back pressure, the base boost, the idle's and a pull's level in the
-  mix;
-- whether the turbo four's upper state at 1733 rpm survives a fed second scroll, with the turbine's inlet
-  temperature in both states (C's loop).
+**Set-up:**
+- the shipped simulator (kFace 0.03, the shipped springs; neither (a) nor (b)), each build's own 288.15 K;
+- tee-dyno held steps, upward in one engine, each step held until the shaft is steady and the heat settles pressed
+  in rounds (Dyno.cpp:452), 20 s and measured over 5 s;
+- the base: duty 0 (the target set to 0) at the build's base point;
+- 1733 rpm on the turbo four: the held probe, a fresh engine, from below (held at 1733 from rest), and from above
+  (4500 rpm to 40 s, then 1733), read 160 to 170 s, the two halves of the window within 0.3 kPa;
+- sound: tee-render's own mix, the RMS level in dBFS.
+
+Variants:
+- **(A)** the divided manifold by content: the turbo four's primaryTo [0, 1, 1, 0], the flat-plane's [0, 1, 1, 0, 2,
+  3, 3, 2] (houseSeen 3: both scrolls fed);
+- **(B)** scrolls 1, the in-effect single-scroll turbine of the model's mend.
+
+No (A) for the straight-six or the hot vee: a three-cylinder bank and a cross-plane bank have no even pairs in the
+builder.
+
+**Largest first: the full-load torque, N m (and the boost, kPa), shipped against each mend:**
+
+| build | the largest move | the low end | from 3000 rpm up | the base boost |
+|---|---|---|---|---|
+| **turbo four** (the default) | **2000 rpm: 389 → 269 (A, −31 %) and 237 (B, −39 %); boost 120 → 40 and 22** | 2500: 393 → 248 (A, −37 %), 400 (B); 1500: 224 → 242 (A), 199 (B) | within −2 to +5 % | 67.7 → 60.9 (A), 60.8 (B) at 6700 |
+| **flat-plane** | **2000: 359 → 475 (A, +32 %); 2500: 616 → 559 (A, −9 %), 430 (B, −30 %)** | 2000 (B): 343 (−4 %) | **3000: 689 → 806 and 810 (+17 %)**; 3500 to 7500: +4 to +8 % | 80.3 → 74.9 (A), 74.8 (B) at 7000 |
+| **straight-six** | **2000: 556 → 398 (B, −28 %); boost 99 → 29** | 1500: 370 → 338 (−9 %) | +1 to +7 % | 77.2 → 71.9 at 6000 |
+| **hot vee** | **2000: 524 → 418 (B, −20 %); 2500: 687 → 569 (−17 %)** | 1500: 370 → 357 (−4 %) | +4 to +5 % | 61.9 → 58.3 at 2833 |
+
+**The boost threshold** (the first step held at 90 % of the target or over):
+
+| build | shipped | (A) | (B) |
+|---|---|---|---|
+| turbo four | 2000 | 3000 | 2500 |
+| flat-plane | 3000 | 3000 | 3000 |
+| straight-six | 2000 | | 2500 |
+| hot vee | 2500 | | 3000 |
+
+**The turbo four's two states at 1733 rpm:**
+
+| | from below | from above |
+|---|---|---|
+| shipped | 40.7 kPa, 266 N m, gate 0 | **120.0 kPa, 377 N m** (the upper state) |
+| (A) | 32.0 kPa, 253 N m | 32.4 kPa, 255 N m |
+| (B) | 13.3 kPa, 210 N m | 13.7 kPa, 211 N m |
+
+- **With the second scroll fed, the upper state is gone, measured:** one level from both sides.
+- The turbine's inlet temperature reads 1000 and 1007 K under (A) from below and from above, and 976 and 983 under
+  (B). Shipped it reads 638 and 672 K, but that is the scrolls' mean with the starved one in it, so it cannot speak
+  to C's loop. C's question is answered by the state's absence, not by a temperature.
+
+**Back pressure:** shipped's turbineIn is the scrolls' mean, the starved one in it, and is not comparable. Fed, the
+turbo four at 4500 rpm reads 265 kPa abs before the turbine against 221 abs of boost, a ratio of 1.20 (A and B
+alike).
+
+**Sound, the turbo four** (tee-render's mix):
+
+| | shipped | (A) | (B) |
+|---|---|---|---|
+| idle-warm (from 3 s) | −36.7 dBFS | −35.2 (+1.5 dB) | −35.0 (+1.7 dB) |
+| combo/pull (4.5 to 10.5 s) | −31.4 dBFS | −29.2 (+2.2 dB) | −29.0 (+2.4 dB) |
+
+Not listened to; levels only. The twins' sound is not measured yet.
+
+**What it means, measured and suspected:**
+- **Measured:** shipped, half the nozzle stands on a scroll with no gas. The turbine then acts as one of half the
+  area, small and quick, which makes the low end's boost.
+  - Fed, the turbo four comes on boost 500 to 1000 rpm later, and loses 31 to 39 % at 2000 rpm.
+  - The flat-plane's low end moves both ways under (A) (+32 % at 2000, −9 % at 2500) and gains 17 % at 3000.
+  - Every build's top gains 2 to 8 % (the lower back pressure, B's more than A's).
+- **Suspected, not traced:** every turbine's size was matched against a nozzle half of which was dead. The match
+  (machine.fm's matched A/R and wheel) assumed both scrolls carry gas. With the feed mended, each of the four may
+  want its turbine matched again, and the content's boost maps and knock tables (baked on half a turbine) baked
+  again.
+  - The real EA888's 350 N m from 1500 rpm (the content's own note) is nearer shipped's low end than either mend's.
+  - So mending the feed alone moves the default engine away from its source at the low end: the owner's question
+    before anything lands.
 
 ## 4. What waits on this
 
