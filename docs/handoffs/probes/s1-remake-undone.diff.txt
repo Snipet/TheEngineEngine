@@ -1,0 +1,79 @@
+S1's scratch edits behind section 10 of ../s1-seat-duration.md (the loud firing after a remake). NOT FIT TO LAND: written to prove the causes.
+Base: ce1709b with s1-reset-paths as it stood on 22 Dec (its one word, listen.resetPaths(ecu.state), shows as context). sim/engine.fm only.
+All three undoings: the speed (mechanicsSetup), the cylinders (configure's loop), the runners (after intk.clear). Each hunk stands alone.
+
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -449,8 +449,10 @@
+             exh.b.net.d[i].pAmb = pa;
+     }
+ 
++    int keepN;
+     void configure()
+     {
++        keepN = lay.n;
+         airToParts();
+         applyModels();
+         lay.load(set.layout);
+@@ -543,7 +545,14 @@
+         for (int c = 0; c < lay.n; ++c)
+         {
+             Cylinder* cy = &cyl[c];
++            const int same = ecu.state != 0 && lay.n == keepN && fabsf(cy->vd - swept) < 1.0e-4f * swept && cy->cyc == lay.cyc ? 1 : 0;
++            const Cylinder was = *cy;
+             cy->setup(swept, smCR, rodRatio, lay.rotary, lay.cyc);
++            if (same != 0)
++            {
++                *cy = was;
++                continue;
++            }
+             cy->tw = heat.tSurf;
+             cy->diesel = fuelUse;
+             cy->bias = 0.025f * noise.rnd();
+@@ -561,7 +570,7 @@
+         {
+             // running (a new layout or size under the fade): each cylinder's charge from where it stands (a fresh one at
+             // the air outside would bang): the air's with its exhaust open (the pipes start at rest), else the plenum's
+-            for (int c = 0; c < lay.n; ++c)
++            for (int c = 0; c < lay.n && lay.n != keepN; ++c)
+             {
+                 Cylinder* cy = &cyl[c];
+                 float e = cy->ang - cy->evo;
+@@ -573,6 +582,24 @@
+         }
+         exh.clear();
+         intk.clear();
++        if (ecu.state != 0)
++        {
++            const float w0 = 0.5f * (intk.pPlenum - spec.env.pressure);
++            for (int i = 0; i < MAX_PORTS; ++i)
++            {
++                Duct* q = &intk.run[i];
++                for (int k = 0; k < 2 * q->cap; ++k)
++                {
++                    q->fw[k] = w0;
++                    q->bw[k] = w0;
++                }
++                q->near = w0;
++                q->far = w0;
++                q->mF = w0;
++                q->mB = w0;
++                q->mInF = w0;
++            }
++        }
+         listen.resetPaths(ecu.state);
+         ex.pumpOn = fuelUse != 0 ? 0.6f : (lay.bike < 0.5f && lay.rotary == 0 ? 0.3f : 0.0f);
+         ex.setClatter(fuelUse, cyl[0].vd);
+@@ -1171,6 +1198,12 @@
+         if (lay.rotary != 0)
+             wall.setupRotary(cyl[0].vd);
+         dyno.setup(customUse != 0 ? mm.jMean : jFly);
++        if (customUse != 0 && ecu.state != 0)
++        {
++            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
++            const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
++            mm.torque(sinf(th), cosf(th), crank.omega);
++        }
+         dynoOn = 0;
+         tqAbs = 0.0f;
+         tqFric = 0.0f;
