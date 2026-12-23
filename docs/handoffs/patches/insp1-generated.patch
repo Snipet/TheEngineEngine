@@ -1,0 +1,356 @@
+From dd69a41bdeadec54d5a2720fec9bd026298b9f52 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:17:15 +0000
+Subject: [PATCH] ui/app: the frame's generated pages are built directly
+
+A section's pages, a selection's and each table's carry their Outline, built with
+outline::ofFields and page(), and their rows are made over it. The frame no longer
+reads its own text back: not for the rows, nor to find a table's page, nor for
+fieldsNotRead(). The hidden panel under the rows is still made, from the text as
+before; it goes with insp1-no-text. A workspace's own page is still read back.
+
+build.outline.generated now compares the frame's own pages, all of them, with their
+text read back, and a selection's for every path. No golden moves; no existing test
+changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/build/OutlineTests.cpp | 101 ++++++++++++++++----------------
+ ui/app/AppFrame.cpp             |  39 ++++++++----
+ ui/app/AppFrame.h               |   3 +
+ ui/kit/inspect/RowsPage.cpp     |  10 +++-
+ ui/kit/inspect/RowsPage.h       |   9 ++-
+ 5 files changed, 94 insertions(+), 68 deletions(-)
+
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index fd84494..834118c 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -7,6 +7,7 @@
+ #include "build/BuildKit.h"
+ 
+ #include "kit/inspect/Outline.h"
++#include "kit/inspect/RowsPage.h"
+ 
+ #include <algorithm>
+ #include <cstdio>
+@@ -114,7 +115,34 @@ namespace
+         return 0;
+     }
+ 
+-    // Fails under: the notes after the fields; an absent line kept in its place, or without its reason.
++    // Every page the frame has now, against its text read back; how many.
++    int same(Rig& rig, const std::string& at, int* notes = nullptr, int* absent = nullptr)
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        for (int p = 0; p < f.inspectorPageCount(); ++p)
++        {
++            f.showInspectorPage(p);
++            const Outline direct = f.inspectorOutline(p);
++            const std::string page = at + ", " + f.slot(f.shown()).id + " / " + f.inspectorTitle(p);
++            const std::string why = parts(direct, readBack(*rig.doc, f.inspectorGui(p)));
++            CHECK_MSG(why.empty(), page + ": " + why);
++            if (f.inspectorRows() != nullptr)
++            {
++                const std::string shown = parts(f.inspectorRows()->rows().outline(), direct);
++                CHECK_MSG(shown.empty(), page + ": the rows are not the page's: " + shown);
++            }
++            for (const OutlineEntry& e : direct)
++            {
++                if (notes != nullptr)
++                    *notes += e.kind == OutlineEntry::Kind::note;
++                if (absent != nullptr)
++                    *absent += e.kind == OutlineEntry::Kind::absent;
++            }
++        }
++        return f.inspectorPageCount();
++    }
++
++    // Fails under: the notes after the fields; the second page of a section with the first one's notes; an absent line kept in its place, or without its reason.
+     BUILD_TEST(outlineGeneratedTest, "build.outline.generated")
+     {
+         tee::ui::AppFrame& f = *rig.frame;
+@@ -156,59 +184,32 @@ namespace
+                 f.show(f.find("garage"));    // (no page of the Spec: the one after it is made for this build)
+                 f.show(w);
+                 rig.host->tick(1);
+-                for (const std::string& section : sections)
+-                {
+-                    const std::vector<std::string> omits = ws.sectionOmits(section);
+-                    std::vector<int> scalars;
+-                    Outline top;
+-                    for (const std::string& n : ws.sectionNotes(section))
+-                        for (const std::string& line : outline::lines(n))
+-                            top.push_back(outline::note(line));
+-                    for (const int i : tee::ui::sectionFields(*rig.doc, section))
+-                    {
+-                        const std::string& path = rig.doc->info(i).path;
+-                        if (std::find(omits.begin(), omits.end(), path) == omits.end())
+-                        {
+-                            if (!rig.doc->info(i).table())
+-                                scalars.push_back(i);
+-                            continue;
+-                        }
+-                        const std::string why = ws.omitReason(section, path);
+-                        top.push_back(outline::absent(*rig.doc, path, why.empty() ? std::string("Not read by this build.") : why));
+-                    }
+-                    if (scalars.empty())
+-                        continue;
+-                    const std::vector<std::vector<int>> split = tee::ui::splitPages(*rig.doc, scalars, 60);
+-                    for (std::size_t k = 0; k < split.size(); ++k)
+-                    {
+-                        Outline entries = k == 0 ? top : Outline{};
+-                        const Outline fields = outline::ofFields(*rig.doc, split[k]);
+-                        entries.insert(entries.end(), fields.begin(), fields.end());
+-                        const std::string title = tee::ui::upper(section) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string());
+-                        const std::string at = file.filename().string() + ", " + ws.id() + " / " + title;
+-                        int p = 0;
+-                        while (p < f.inspectorPageCount() && f.inspectorTitle(p) != title)
+-                            ++p;
+-                        CHECK_MSG(p < f.inspectorPageCount(), at + ": no such page");
+-                        f.showInspectorPage(p);
+-                        if (f.inspector() == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != title)
+-                            continue;
+-                        const Outline direct = outline::page(std::move(entries));
+-                        const std::string why = parts(direct, outlineOf(*f.inspector(), *rig.doc));
+-                        CHECK_MSG(why.empty(), at + ": " + why);
+-                        ++pages;
+-                        for (const OutlineEntry& e : direct)
+-                        {
+-                            notes += e.kind == OutlineEntry::Kind::note;
+-                            absent += e.kind == OutlineEntry::Kind::absent;
+-                        }
+-                    }
+-                }
++                pages += same(rig, file.filename().string(), &notes, &absent);
+             }
+         }
++        // a selection's pages, whose fields are the Spec's: every path, in a workspace with no page of its own
++        f.show(f.find("garage"));
++        std::set<std::string> paths;
++        for (int i = 0; i < rig.doc->count(); ++i)
++        {
++            const std::string& p = rig.doc->info(i).path;
++            for (std::size_t at = 0; at < p.size(); ++at)
++                if (p[at] == '.' || p[at] == '[')
++                    paths.insert(p.substr(0, at));
++            paths.insert(p);
++        }
++        int selected = 0;
++        for (const std::string& path : paths)
++        {
++            f.select(path);
++            rig.host->tick(1);
++            selected += same(rig, "selected " + path);
++        }
++        CHECK(selected >= static_cast<int>(paths.size()) / 2);
+         CHECK(builds > 0 && notes > 0 && absent > 0);
+         std::printf("  %d builds, a workspace's generated pages %d times, %zu of them different: %d pages, %d notes and %d absent"
+-                    " lines, the same built and read\n", builds, states, read.size(), pages, notes, absent);
++                    " lines; %d pages of %zu paths selected; the same built and read\n", builds, states, read.size(), pages, notes,
++                    absent, selected, paths.size());
+         return 0;
+     }
+ 
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 120b306..c194445 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -846,6 +846,7 @@ namespace tee::ui
+                 std::vector<int> scalars, tables;
+                 const std::vector<std::string> omits = ws.sectionOmits(sec);
+                 std::string absent;
++                Outline away;
+                 for (const int f : sectionFields(doc_, sec))
+                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
+                         (doc_.info(f).table() ? tables : scalars).push_back(f);
+@@ -856,6 +857,7 @@ namespace tee::ui
+                         std::string why = ws.omitReason(sec, doc_.info(f).path);
+                         if (why.empty())
+                             why = "Not read by this build.";
++                        away.push_back(outline::absent(doc_, doc_.info(f).path, why));
+                         std::replace(why.begin(), why.end(), '"', '\'');
+                         absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
+                     }
+@@ -866,13 +868,24 @@ namespace tee::ui
+                     std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
+                     if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
+                         gui.insert(open + 1, absent);
++                    Outline entries;
++                    if (k == 0)
++                    {
++                        for (const std::string& note : notes)
++                            for (const std::string& line : outline::lines(note))
++                                entries.push_back(outline::note(line));
++                        entries.insert(entries.end(), away.begin(), away.end());
++                    }
++                    const Outline fields = outline::ofFields(doc_, split[k]);
++                    entries.insert(entries.end(), fields.begin(), fields.end());
+                     pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
+-                                       std::move(gui), nullptr, nullptr });
++                                       std::move(gui), outline::page(std::move(entries)), nullptr, nullptr });
+                 }
+                 for (const int f : tables)
+                 {
+                     const FieldInfo& info = doc_.info(f);
+-                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
++                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}),
++                                       outline::page(outline::ofFields(doc_, { f })), nullptr, nullptr });
+                 }
+             }
+         };
+@@ -880,7 +893,7 @@ namespace tee::ui
+         {
+             if (const std::string gui = ws.inspectorPage(); !gui.empty())
+             {
+-                pages_.push_back({ inspectorHead_, gui, nullptr, nullptr });
++                pages_.push_back({ inspectorHead_, gui, {}, nullptr, nullptr });
+                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
+                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
+                 if (sel.empty() && shown_ == homeWorkspace())
+@@ -894,7 +907,8 @@ namespace tee::ui
+                     const auto split = splitPages(doc_, fields, 60);
+                     for (std::size_t k = 0; k < split.size(); ++k)
+                         pages_.push_back({ split.size() > 1 ? std::to_string(k + 1) : inspectorHead_,
+-                                           pageGui(doc_, split[k], {}), nullptr, nullptr });
++                                           pageGui(doc_, split[k], {}), outline::page(outline::ofFields(doc_, split[k])),
++                                           nullptr, nullptr });
+                 }
+                 else
+                 {
+@@ -931,18 +945,20 @@ namespace tee::ui
+                                                      std::move(o));
+             if (host() != nullptr)
+                 page.panel->attach(*host());
++            if (page.outline.empty())        // a workspace's own page: read back from its text
++                page.outline = outlineOf(*page.panel, doc_);
+         };
+         for (Page& page : pages_)
+             makePanel(page);
+         // Rows (J2's RowsPage) over every page that is not a table alone; a table inside a workspace's own page gets a
+         // page of its own (the generated pages already give each table one), and the filter reaches every page.
+         for (Page& page : pages_)
+-            page.rows = RowsPage::over(*page.panel, doc_, units_);
++            page.rows = RowsPage::over(page.outline, doc_, units_, width(), height());
+         const auto heldAlone = [this](int field) {
+             for (const Page& p : pages_)
+-                if (!p.rows && p.panel)
++                if (!p.rows)
+                 {
+-                    const std::vector<int> fs = fieldsOf(outlineOf(*p.panel, doc_));
++                    const std::vector<int> fs = fieldsOf(p.outline);
+                     if (std::find(fs.begin(), fs.end(), field) != fs.end())
+                         return true;
+                 }
+@@ -957,7 +973,7 @@ namespace tee::ui
+                         missing.push_back(t);
+         for (const RowsPage::Table& t : missing)
+         {
+-            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), nullptr, nullptr });
++            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), outline::page(outline::ofFields(doc_, t.fields)), nullptr, nullptr });
+             makePanel(pages_.back());
+         }
+         std::vector<int> searchable;
+@@ -1242,9 +1258,9 @@ namespace tee::ui
+         for (int p = 0; p < inspectorPageCount(); ++p)
+         {
+             const Page& page = pages_[static_cast<std::size_t>(p)];
+-            if (page.rows || !page.panel)
++            if (page.rows)
+                 continue;
+-            const std::vector<int> fs = fieldsOf(outlineOf(*page.panel, doc_));
++            const std::vector<int> fs = fieldsOf(page.outline);
+             if (std::find(fs.begin(), fs.end(), t.fields.front()) != fs.end())
+             {
+                 const int from = page_;
+@@ -2685,8 +2701,7 @@ namespace tee::ui
+             arrange();
+             for (const Page& page : pages_)
+             {
+-                const Outline outline = page.rows ? page.rows->absent() : outlineOf(*page.panel, doc_);
+-                for (const OutlineEntry& e : outline)
++                for (const OutlineEntry& e : page.outline)
+                     if (e.kind == OutlineEntry::Kind::absent && e.field >= 0)
+                         out.insert(e.field);
+             }
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 2db06af..d612c5e 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -132,6 +132,8 @@ namespace tee::ui
+         std::string ribbonStaleCaption() const;
+         // A page's .gui text, as the inspector shows it (for tests); "" past the last.
+         std::string inspectorGui(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].gui : std::string(); }
++        // What a page holds, as its rows show it (a table's page too); empty past the last.
++        Outline inspectorOutline(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].outline : Outline{}; }
+         const std::string& inspectorTitle(int p) const;
+         FieldPage* inspector() const;                        // the page shown (nullptr: the units page)
+         // The shown page as Rows (J2's RowsPage, the owner's pick, 25 Nov): what the inspector shows and gives the
+@@ -316,6 +318,7 @@ namespace tee::ui
+         struct Page
+         {
+             std::string title, gui;
++            Outline outline;                                 // what the page holds: built, or read back from its text
+             std::unique_ptr<FieldPage> panel;
+             std::unique_ptr<RowsPage> rows;                  // after panel: destroyed first
+         };
+diff --git a/ui/kit/inspect/RowsPage.cpp b/ui/kit/inspect/RowsPage.cpp
+index 998fbab..0a98864 100644
+--- a/ui/kit/inspect/RowsPage.cpp
++++ b/ui/kit/inspect/RowsPage.cpp
+@@ -5,9 +5,8 @@
+ 
+ namespace tee::ui
+ {
+-    std::unique_ptr<RowsPage> RowsPage::over(const FieldPage& page, FieldDoc& doc, const Units& units)
++    std::unique_ptr<RowsPage> RowsPage::over(const Outline& outline, FieldDoc& doc, const Units& units, int width, int height)
+     {
+-        Outline outline = outlineOf(page, doc);
+         int tables = 0, rest = 0;
+         for (const OutlineEntry& e : outline)
+             if (e.kind == OutlineEntry::Kind::table)
+@@ -16,7 +15,12 @@ namespace tee::ui
+                 ++rest;
+         if (rest == 0 && tables <= 1)
+             return nullptr;                  // a table alone (or nothing of the Spec): the page stays as it is
+-        return std::make_unique<RowsPage>(doc, units, std::move(outline), page.width(), page.height());
++        return std::make_unique<RowsPage>(doc, units, outline, width, height);
++    }
++
++    std::unique_ptr<RowsPage> RowsPage::over(const FieldPage& page, FieldDoc& doc, const Units& units)
++    {
++        return over(outlineOf(page, doc), doc, units, page.width(), page.height());
+     }
+ 
+     RowsPage::RowsPage(FieldDoc& doc, const Units& units, Outline outline, int width, int height)
+diff --git a/ui/kit/inspect/RowsPage.h b/ui/kit/inspect/RowsPage.h
+index 71d82d0..c9911c0 100644
+--- a/ui/kit/inspect/RowsPage.h
++++ b/ui/kit/inspect/RowsPage.h
+@@ -1,8 +1,8 @@
+ // ui/kit/inspect/RowsPage.h: the inspector's page as Rows (the owner's pick, 25 Nov: "As recommended"), a pane for the
+ // application's frame in place of the FieldPage it shows today.
+ //
+-// The frame keeps building its pages as now (a workspace's .gui page, or generated pages of a section's scalars and a
+-// page per table) and makes a RowsPage over each that is not a table alone (RowsPage::over). The FieldPage stays the
++// The frame makes its pages (a workspace's own, or generated pages of a section's scalars and a page per table), each with
++// its Outline, and a RowsPage over each that is not a table alone (RowsPage::over). The FieldPage stays the
+ // frame's (its controls, its widgets, fieldsShown(), the tests that read it); the RowsPage is what the frame shows and
+ // gives the pointer and keys to. A table stays on a page of its own: a table's row in Rows (OPEN) calls the frame
+ // back with the table's field (setOnTable), and the frame shows that table's page.
+@@ -26,7 +26,10 @@ namespace tee::ui
+     class RowsPage final : public Board
+     {
+     public:
+-        // Rows over a page the frame built; nullptr when the page holds a table alone (that page stays as it is).
++        // Rows over a page's outline, in a board of the frame's size; nullptr when the page holds a table alone, or nothing
++        // of the Spec (that page stays a FieldPage).
++        static std::unique_ptr<RowsPage> over(const Outline& outline, FieldDoc& doc, const Units& units, int width, int height);
++        // The same over a page of .gui text, read back (outlineOf), in a board of its size.
+         static std::unique_ptr<RowsPage> over(const FieldPage& page, FieldDoc& doc, const Units& units);
+         // Rows over the page's outline (outlineOf), in a board of the frame's size.
+         RowsPage(FieldDoc& doc, const Units& units, Outline outline, int width, int height);
+-- 
+2.43.0
+

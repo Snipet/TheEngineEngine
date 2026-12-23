@@ -1104,6 +1104,109 @@ this goes in a window, the bake goes with it, and its message carries that hold.
 - **The order this asks for:** the engine's lost block at a remake first; then the absorber, its case at 0.90 to 1.10
   with room. Census not run (not filed; my prediction for it would be 0 of 306, since the census does not run the dyno).
 
+## (23) The remake's transient: what a running engine loses at a remake (a page before code; the lead's ruling of 13:49)
+
+One fault with three faces: the crank's speed after a remake, the loud first firing (S1's section 10, VER-S's corner) and
+the lost block of torque on the dyno ((22)). Starting from S1's section 10 and its scratch undoings
+(`probes/s1-remake-undone.diff.txt`, with S1's thanks). All measured on `n1-remake-speed`'s sim (`f3fde9d4`, S1's three
+under it), one binary, scratch sims only. Nothing here is a patch yet.
+
+### (a) The trace: each store before the remake, just after, and over the cycles after
+
+`valve.model` switched (a full remake through `configure`); 16-sample steps around the remake; "cycle" is the mean of
+the cylinders' gas torque over 720 degrees (the cycle before the write, the first cycle from the remake, the next).
+Runners: the mean over ports of the arriving wave at the plenum's end, over the outside (a cleared runner reads 0, the
+outside's pressure); cylinders: by mass.
+
+| `first` / roadster | crank rpm | gas torque, cycle (N m) | plenum (kPa) | runners (kPa over the outside) | cylinders' gas (K) | burned share | cylinders' mean p (kPa) |
+|---|---|---|---|---|---|---|---|
+| idle, before | 1021 / 1131 | 28.4 / 26.5 | 37 / 28 | -33 / -36 | 812 / 807 | 0.66 / 0.62 | 93 / 91 |
+| idle, just after | 1016 / 1127 | | 40 / 34 | 0 / 0 | 291 / 291 | 0 / 0 | 71 / 68 |
+| idle, the cycle after | 1164 / 1268 | **69.3 / 67.3** | 38 / 41 | -32 / -29 | 793 / 840 | 0.47 / 0.50 | 205 / 205 |
+| idle, the next | 1172 / 1289 | 31.5 / 33.7 | | | | | |
+| dyno 3000, before | 2966 / 3011 | 372 / 204 | 226 / 99 | +61 / -2 | 1444 / 1289 | 0.26 / 0.15 | 2468 / 694 |
+| dyno 3000, just after | 3023 / 2993 | | 190 / 99 | 0 / 0 | 296 / 296 | 0 / 0 | 165 / 104 |
+| dyno 3000, the cycle after | 3277 / 3141 | **292 / 153** | 182 / 98 | +39 / -2 | 951 / 837 | 0.37 / 0.33 | 750 / 627 |
+| dyno 3000, the next | 3115 / 3040 | 383 / 199 | | | | | |
+| control, no write: the cycles | | 372, 394, 384 / 204, 203, 204 | | | | | |
+
+So a remake gives every cylinder cold, unburned gas at the plenum's (or the outside's) pressure, the burn under way
+included. At idle that is a dense, undiluted charge: the cycle after gives 2.4 times the idle's torque, the loud firing.
+On the dyno, the cylinders firing at that moment lose their charge: the cycle after gives 22 to 25 % less. The runners go
+to the outside's pressure and come back within a cycle. A third store I did not expect: `configure` calls `valvesMade()`
+directly, which gives every cylinder the default spark (20 degrees) and burn (50 degrees) until the ECU sets them again a
+cycle on. The in-place path keeps them (`valves()`, whose comment names this very dip: card N1, found on VER's drags).
+
+### (b) Each store undone (S1's undoings: G the cylinders' gas kept whole when the count, the swept volume and the cycle are the same; R the runners filled at the plenum's pressure; S the spark and the burn kept, `valves()` in place of `valvesMade()` when running; A `n1-dyno-absorber`)
+
+| The cycle after (N m) | now | G | R | G R | G R S | G R S A | control |
+|---|---|---|---|---|---|---|---|
+| `first`, idle | 69.3 | 57.1 | 46.3 | 35.0 | 35.0 | 35.0 | 28.4 before |
+| roadster, idle | 67.3 | 61.0 | 33.7 | 27.3 | 27.1 | 27.1 | 26.5 before |
+| `first`, dyno 3000 | 292 | 357 | 343 | 410 | 409 | 412 | 372 to 394 |
+| roadster, dyno 3000 | 153 | 148 | 153 | 148 | **200.5** | **202.2** | 203 to 204 |
+
+S alone changes nothing (the cylinders are made afresh anyway); with G it ends the roadster's lost block. My predictions:
+G alone would end most of the lost block on the dyno (wrong: 148, it was the spark); S alone the same (wrong: no change).
+Keeping the exhaust's waves too changes no face (measured; S1's judgement that the exhaust made at rest is the rest of
+the loud firing does not hold here).
+
+### The three faces with the cure (G R S), measured
+
+| | now | with G R S | control (no write) |
+|---|---|---|---|
+| **the loud firing**: the output's peak over the 0.4 s after over the 0.4 s before, idle; a layout / `valve.model` | | | |
+| `first` | 1.46 / 1.52 | 0.98 / 0.89 | 0.89 to 1.20 |
+| roadster | 2.90 / 3.74 | 0.99 / 1.00 | 0.94 to 0.97 |
+| big block | 2.53 / 3.82 | **1.47 / 1.81** | 0.98 to 1.00 |
+| V10 | 4.13 / 5.73 | **2.31 / 1.85** | 0.99 to 1.03 |
+| **the speed on the dyno**: the 0.1 s window, ten starts; with A on top | | (G R S A) | |
+| roadster 3000, a layout / `valve.model` | 0.972-1.064 / 0.971-1.065 | 0.987-1.014 / 0.983-1.016 | |
+| `first` 3000 | 0.950-1.127 / 0.949-1.120 | 0.952-1.056 / 0.952-1.050 | |
+| roadster 5000: the window; the remake's block; the next | 0.985-1.034; 0.985-1.006; 1.013-1.023 | 0.994-1.007; 0.995-1.003; 0.995-1.005 | |
+| **the torque**: the cycle after on the dyno | 153 / 292 | 202 / 412 | 203 / 372-394 |
+
+Without A the rise stays (G R S: `first` 1.000 to 1.133): the absorber's restart is its own. With the cure under it,
+`n1-dyno-absorber` holds its case (0.90 to 1.10) with 0.044 of room at the worst (`first`, 0.952), and `n1-remake-speed`'s
+5000 rpm checks with 0.025 and more. My prediction for G R S A (0.95 to 1.05) was wrong on `first` by 0.006.
+
+**Not found: the big block's and the V10's loud firing is halved, not ended** (1.47 to 2.31 against a control of 0.98 to
+1.03), with their torque back within some 15 % of the cycle before and their speed held. Ruled out by measurement,
+each kept on top of G R S A: the exhaust's waves (1.45 to 2.28), the listener's paths (1.47 to 2.31), the block's walls
+(`wall.setup`; 1.42 to 2.33), S1's `s1-listen` patch (the cure on the sim without S1's three: 1.47 to 2.28). Not yet
+tried: the runners' end filters and the ITBs (S1's fill leaves them), the engine bay's sounds, and whether these two
+builds' cylinders are kept whole (their gas was: 1061 K just after).
+
+### (c) What a remake may carry across, and what must start anew (the proposal, for the lead and the integrator)
+
+- **A cylinder of the same engine** (the same count and cycle): its shape made again (`Cylinder::setup`: the swept and
+  clearance volumes, the rod, the rotary), its gas and all its state kept (no `reset`): p, m, t, the residual and the
+  burned gas, the runner's and the header's stores, the burn under way, its spark and burn, its valves' solve, its
+  bias. Where the edit moved its volume at that angle (a new swept volume or compression), it keeps its pressure,
+  temperature and burned share, and its masses scale to the new volume. S1's undoing copied the whole cylinder back, the
+  old rod and compression too: right for a model's switch, wrong for a new compression; the proposal takes the new shape.
+- **A cylinder of another engine** (another count or cycle): made new, as now, but at the old cylinders' mean
+  temperature and burned share, its pressure from where it stands (its exhaust open: the outside's; else the plenum's).
+  This is a choice (S1's (3)); none of it is measured here, as no case changes the count while running.
+- **The spark and the burn** across the valves' making: `valves()` in place of `valvesMade()` while running, as the
+  in-place path does.
+- **The runners**: while running, filled at the plenum's pressure (S1's fill: the waves at half the gauge each way), whatever
+  their shape; their ripple of a kPa or two is not kept. The end filters and the ITBs are to be filled likewise (not in
+  S1's; not measured).
+- **The exhaust**: as now (measured: keeping it changes no face).
+- **The absorber**: `n1-dyno-absorber`, over this.
+- **What must start anew**: anything whose count changes (cylinders, ports), and everything at a fresh start
+  (`ecu.state == 0`), exactly as now.
+
+### The order proposed
+
+1. `n1-remake-carry` (`sim/engine.fm`, `sim/core/cylinder.fm` for the shape-kept step, `sim/intake/` for the fill): for a
+   window after the fourth. Its cases, bounds to be stated before the runs: the loud firing on the four builds; the
+   cycle's torque after a remake on the dyno; `n1-remake-speed`'s cases unchanged. Its census: my prediction 0 of 306
+   (no census build is remade while it runs), to be measured; the window's listening check.
+2. `n1-dyno-absorber` over it, its case at 0.90 to 1.10.
+3. The big block's and the V10's residue: found first, or named as open in the window.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

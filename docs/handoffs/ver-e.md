@@ -33,6 +33,7 @@
 | `ie1-page-keys.patch` | `e9d02157…` | **GO** (section 15); its missing cases are in `ie1-page-same` |
 | `ie1-wheel-rest.patch`, refiled | `dd4404e1…` | **GO** (section 16), after `ie1-page-keys` |
 | `ie1-held-listen.patch`, `ie1-page-same.patch`, `ie1-wheel-long.patch`, tests alone | `9b54bf6a…`, `d2efa085…`, `4e88402d…` | **GO**, the five one push (section 16) |
+| `insp1-page-outline.patch` (INSP-1's step 1) | `57dabd15…` | **GO** (section 17) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -593,3 +594,16 @@ After a rest and a move a notch writes, at 87 of 101 and 275 of 282 places; not 
 ### Left, LOW
 
 `ie1-held-listen`'s worst tick is 2.68 for 3 by IE-1's count of 75 moments: 0.89 of its bound, and 0.89 by my own play of the 75 (the thump 0.64, the next nearest), where the check of a simulator window (`Listen.h`) goes red at 0.9. A window that moves the idle's beat a little may turn it red with nothing wrong in the interface. `Listen.h` still says the nearest is 0.82.
+
+## 17. The inspector's page built directly, step 1: `insp1-page-outline` (verdict 14:10 UTC, 23 Dec)
+
+**GO.** sha256 `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2`, on IE-1's five over `8cba7b18`; no hunk moved. The builder alone (`ui/kit/inspect/Outline.*`) and its cases; nothing calls it yet.
+
+- **Run:** no warning in either tree, lint ok (715); the default tier 1,026 of 1,026, `host.timing` last and alone; window and probe cases 18 of 18. **Not run:** the nightly entries (nothing calls the code: no picture can move); macOS, Windows.
+- **READ, beside `pageGui()`, `withNotes()` and `outlineOf(page)`:** the same entries for every page made today. The cases compare every member of an entry. **Blind** where the two sides share a function: `cutText`, `upper`, `arrayElements`, `arrayAsTable`, `splitPages`.
+- **Its own count, here:** 306 builds, 212 different generated pages, 1,380 pages of selections.
+
+**Broken by me: 15, 14 caught:** the title ignored, or put before the group; the array's label lost; a path for a label; a curve for a map; the notes' lines broken in a word, at 45, or with their space kept; the last heading kept; a new line kept; an absent path the document has not, dropped; absent lines told apart by field; the empty page silent; headings not in capitals.
+**Not caught, LOW, the code right:** the fields of a table counted as shown (`outline::page()`): without it a field comes again under its own table, or is said absent while the table shows it. Tried by hand on three pages, built and read alike. Wanted before step 4.
+
+**A difference not on INSP-1's page, LOW, READ:** a note or a reason with a double quote or a new line goes into today's text raw, and would break it; built directly it reads as a single quote. No shipped page has one.

@@ -68,6 +68,7 @@ Some 40 minutes each, side by side. Red when any moment of the cycle reaches 0.9
 bounds.filed = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bore out, typed", "thump", 0.92, 5440 } };
 ```
 (the engine, the hand's name as the case gives it, the meter: "sample", "tick", "thump", "speed", "tick in 50 ms", "thump in 50 ms"; its share of the bound; the moment.) Tried on VALVES' lobe's top (0.79 now): named at 0.77 with a room of 0.70 it passes, named at 0.74 it fails, unnamed it fails. Whole tier not run.
+**Refiled under its name on the lead's ruling of 14:01** (it replaces 4673f4c5, which had VER-G's GO, and `iec-listen-filed-2`, taken away): over a whole cycle at every 80 a named row that reads within the room is red, "this filing is no longer needed, take it out"; a row named twice is refused; a named row is printed at night too. VER-G confirms the two; it lands when `main` has moved, ahead of `iex-listen-moved`.
 
 **The record.** Third window (sim tree `5a71fa80`, `main`'s tables of `56280731`), 23 Dec: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, VALVES' 900 sounds and ENGINE's 750, **none red**; the nearest VALVES' thump 0.82 (the roadster, the intake lobe's top, 5760 samples on), ENGINE's tick 0.71 (the roadster, the bore written at once, 5120 on). The other bounds are in the table above.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
