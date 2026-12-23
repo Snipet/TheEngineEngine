@@ -121,7 +121,8 @@ field's reason, and the frame's generated pages (`build.outline.generated`). 4b 
 
 **VER-E: GO on the three** (18:18; every expected line held against the source; its own breaks all caught). **Its LOW, older than this package:** seven names
 in the workspaces' lists are in no Spec: `intake.filter`, `intake.throttle`, `intake.plenum`, `intake.runner`, `boost.wastegateSpring`,
-`car.tractionControl`, `exhaust.cat`. A page skips a name the document lacks, so nothing shows. Left as they are: not this package's.
+`car.tractionControl`, `exhaust.cat`. All seven are fields of the demo's document (`ui/app/Demo.cpp`), which the views' tests run on, and a page skips
+a name its document lacks. So they show nothing in the application, and taking them out would change the demo's pages. Left as they are.
 
 **The time of `ui.build.outline`:** 46 s with steps 1 to 7 and all its cases (the rule: 90), its longest case 23 s (30); beside one light run.
 
