@@ -294,9 +294,19 @@ turbine inlet pressures prior to when it is commanded".
     Suspected, not traced: the kei's spring is 10 kPa (P's design: "a low spring under a duty"). At kFace 0.17 the
     poppet's push alone may open the gate past what any duty can close. Both errors stand over the integral's 10 %
     window, so nothing trims them. That would be a case where the window's edge shows ((c)'s own patch).
-  - **Unexplained, alike before and after:** at the pull's top end every build stands far under its target (the
-    boxer 28 to 33 of 100 kPa at 0.95 of the redline, the flat-plane 48 to 72 of 130). The held points at those
-    speeds make their target, so it is the sweep's (the shaft's speed, the ceiling, or the sweep rate). Not traced.
+  - ~~Unexplained, alike before and after: at the pull's top end every build stands far under its target.~~
+    **Retracted, measured (17:34 UTC): the probe's own artifact.**
+    - On the 8 s sweep the dyno overruns 0.95 of the redline into the limiter: the boxer at 6982 rpm, ECU flags 3
+      (limiter, fuel cut), in the last 0.3 s.
+    - The probe's "end" and "under" read that cut. Up to it, all three builds traced hold their targets through the
+      sweep:
+      - the boxer 96 to 104 kPa of 100, from 3800 to 6837 rpm, the gate opening 0.03 to 0.32;
+      - the turbo four on its taper, 72 to 91 against 72 to 88;
+      - the hot vee 118 to 123 of 120.
+    - With sweeps of 16 and 32 s, which end short of the limiter, the end reads 101.8 / 100.3 (boxer), 71.7 / 77.1
+      against 72.4 / 74.0 (turbo four) and 118.8 / 121.2 of 120 (hot vee).
+    - So the pull's "under" column above means nothing, and its "over" stands (the cut only lowers boost). The
+      tip-in and the shift do not reach the limiter.
 
   **The two costs traced** (17:17 UTC; kFace 0.17 alone on today's tree, no low-pass; content copies in the scratchpad
   with only `boost.gateSpring` changed):
@@ -352,6 +362,35 @@ turbine inlet pressures prior to when it is commanded".
   - Near half: the boxer at 6900 (0.47) and the rotary at 4127 (0.42). The rest are at 0.33 or under.
   - The spec target column is the spec's. An ECU's taper lowers it at the top (the turbo four's 80 at 6700 is its
     taper's).
+
+  **0.3 s's margin, the lead's condition (1)** (17:34 UTC; kFace 0.17 plus push0 low-passed; C's held meter, two copies,
+  dT 0 and +0.04 K):
+
+  | constant (s) | 0.3 | 0.2 | 0.1 | 0.05 | 0.02 | 0.01 | 0.005 | 0.002 |
+  |---|---|---|---|---|---|---|---|---|
+  | turbo four 6700, swing kPa | 0.6 | 0.6 | 0.6 | 0.9 / 0.7 | 1.1 / 1.4 | **29.8 / 30.1** | 34.9 / 35.8 | 37.1 / 37.3 |
+  | rotary 4127, swing kPa | 0.8 | 0.7 / 0.9 | 0.9 / 0.8 | 1.3 / 1.4 | 2.5 / 2.2 | 4.1 / 3.4 | 7.5 / 6.7 | 13.0 / 12.9 |
+
+  - The turbo four's hunt comes back between 0.02 and 0.01 s, so 0.3 s stands 15 to 30 times clear of its edge.
+  - The rotary's swing grows smoothly as the constant falls, with no edge; it is under 1 kPa down to 0.1 s.
+
+  **The integral's window against the kei, the lead's test for (c)** (kFace 0.17, the window opened to every error):
+  - the kei's tip-in still stops at 55.1 of 64.2: the duty is at its stop, so no integral trims it. The window is not
+    what holds it short; the spring is (above).
+  - The rotary's shift reaches 49.5 of 70 (46.9 with the window), and its tip-in's overshoot grows from 14.8 to
+    57.1 kPa: the windup the window was put in for.
+  - So this is not the case (c) lacked. (c) stays out.
+
+  **A feed-forward from the operating point (the lead's condition (2)), judgement.** The source's form is a static
+  function of the operating conditions and the desired boost. For this gate that means the poppet's push expected at
+  the target: kFace × (p3 − ambient) at the speed and boost asked. The model has no p3 at a target it has not yet
+  reached. p3 there follows from the turbine's balance against the compressor's, through the gate's own opening: the
+  very unknown the loop is solving. So it cannot be reckoned in closed form from the build's figures. It needs either
+  a baked table (the bake's held points by speed and target: the source's look-up table, literally) or an iterative
+  solve at each step. Neither is built, so it is not measured beside the 0.3 s filter.
+  - What the filter is, against the source: at a held point it converges on that table's entry; on a ramp it lags it
+    by 0.3 s.
+  - If the lead wants the table, it is a bake stage (with C), and its measure is the same rows.
 
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
