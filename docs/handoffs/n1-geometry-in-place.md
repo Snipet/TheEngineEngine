@@ -906,6 +906,11 @@ The bounds were stated before the runs: the lag at least 70 % at the drag's end,
 
 ## (19) `n1-pipes-smooth-v2-2s.patch`: the 2 s form (the lead's ruling of 23 Dec 05:15, unless the owner says otherwise)
 
+**The choice between 4 s and 2 s was the owner's, on 23 Dec ("Follow the hand faster"; the lead, 08:55), with the
+figures they were shown: 55 % against 77 % of the way at a long drag's last write; a tick of 1.2 to 1.4 against 1.6 to
+1.8 times the idle's own.** The fourth window takes `n1-pipes-smooth-v2` with this commit on top; `n1-pipes-smooth-v2`
+alone is not taken, and its file stays as the base this one sits on.
+
 sha256 `257acbd7187ad3de1fb447d00f31742197faa07f9f7c3999e33325b229069add`. One commit ON TOP OF
 `n1-pipes-smooth-v2.patch` ((17), the 4 s form, kept as filed so that either can be taken on the owner's word). With
 `git am` on the tip (`8cdc8867`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0`, `n1-shape-returned` and
