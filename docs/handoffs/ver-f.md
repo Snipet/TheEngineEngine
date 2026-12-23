@@ -49,8 +49,11 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
 | `iex-listen-tail-bore.patch` (`98c6cbbe…`) | was GO (section 41); **void**, the file it named was replaced |
 | `g-solve-open.patch` (`384095ae…`, `861ac21f…`, then `1fd397ae…`), the older exhaust's case only | **GO** (sections 43 to 45) |
-| `iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit` | `f48c87e4…`: GO WITH one change (section 46). `b1bd0864…`: not to land, withdrawn. As it is now, `fee4233f…`: **GO** (section 48) |
+| `iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit` | `f48c87e4…`: GO WITH one change (section 46). `b1bd0864…`: not to land, withdrawn. As it is now, `fee4233f…`: **GO** (section 48); landed since on the working branch, `97a0d1ef` |
 | `iex-listen-tail-bore.patch` refiled (`35b989d6…`), over `iex-listen-moved` | was GO (section 47); over `fee4233f…` **GO WITH** one change, in one push with `g-solve-open` and never before it (section 49) |
+| `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50) |
+| `iex-listen-tail-length.patch` (`210ee5b8…`) | **GO**, in one push with `g-wall-switch` `e8a9d9a4…`, with or without `g-wall-rise` over it (section 51) |
+| `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -832,3 +835,51 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **The tail's row over a whole cycle,** 75 starts on each engine, dragged and typed, 450 listenings: none over the room; the most 0.70.
 - **MEDIUM: the V8's filed row must lose its name in this patch.** At all 75 starts it reads 0.72 at the most, so the check over a whole cycle is red at `Listen.h:474`, "no longer needed, take it out". The night is green and only says it.
 - **The cause is this patch, not the mend.** It states the tail's bore at the start of every run, so the V8 that is listened to is another one. MEASURED at 5440: with the mend and without this row 0.92; with neither 0.92; with this row, the mend's half taken away or not, 0.72. So `g-solve-open` with `iex-listen-moved` and without this patch still needs the name.
+
+## 50. `iex-listen-tail-bore.patch` refiled (`9ad422aa…`): GO, in one push with `g-solve-open`
+
+- **The change of section 49 is made:** the V8's filed row is out, and its comment gives the cause rightly (this patch's own row, not the mend).
+- **Run on:** `68e828e3` with N1's two pipes patches, `g-solve-open` `1fd397ae…` and this. Clean, no warning, lint ok (720 sources). 0 of 94 with the room at 0.9; the most 0.79.
+- **Read on the filing before it, `35b989d6…`, and not again:** the 75 starts, and the mend taken away (7 of 94). **Not run:** the whole tier.
+
+## 51. `iex-listen-tail-length.patch` (`210ee5b8…`): GO, in one push with `g-wall-switch`
+
+- **Run on:** `68e828e3` with N1's two pipes patches, `g-solve-open`, `g-wall-switch` `e8a9d9a4…`, `iex-listen-moved`, `iex-listen-tail-bore` `9ad422aa…` and this, `sim/` `9f3b4980`. Clean, no warning, lint ok (721 sources). No whole tier.
+- **As filed, the room at 0.9:** 0 of 107.
+- **Over a whole cycle, the room at 0.9:** every row at 75 starts on each of the three engines, 5400 listenings: none over but the one the patch files.
+
+| Engine | The most of a bound |
+|---|---|
+| `twin-cam-roadster-18` | 0.85, the first write's thump, 5920, the tail's length out, typed |
+| `first` | 0.77, a thump, 5280, the tail's length out, typed |
+| `twin-turbo-hot-vee-v8-40` | **0.93**, a tick, 4320, the tail's length out, typed: the filed one |
+
+- **How that was run:** each engine by itself, the V8 in three overlapping pieces. So the roadster's and `first`'s runs each end red at `Listen.h:474`: the V8's filed row is not in them. That is my cutting, not the patch: in the V8's own piece the row reads 0.93 at 4320. I stopped the V8's first piece at 3120, where the second had taken over. The check over a whole cycle has therefore not been run in one piece.
+- **Over `g-wall-rise` `251f60f3…` as well** (`sim/` `cc252526`): 0 of 107, and the most of every bound is the same to two decimals. I ran its simulator files under this case; I have not reviewed that patch.
+
+| Break of the mend | This case's 13 rows of the tail's length | `WallSwitchTest.cpp` |
+|---|---|---|
+| The wall's take-up away, both ways | 13 red | not run |
+| The take-up away as the wall comes on, alone | 13 red | not run |
+| **The slide as the wall goes off, away** | **0** | red at `:179` (0.354) and `:188` (0.271, 0.247, 0.258), for 0.2 |
+
+- **LOW:** the row only lengthens the tail, so it hears a wall come on and never go off. The mend's own test holds the other half, and holds it well.
+- **JUDGEMENT:** the V8's filed tick is 5.9 times the sharpest corner of its idle, and passes on the case's other limit, 0.03 of the loudest sample. It is said by name, which is right; nobody has said by ear that it is not heard.
+
+## 52. `iex-listen-bottle.patch` (`8a3bca0f…`): GO, in one push with `g-filter-order`
+
+- **Run on:** `d2f7c7b2` with the patches of section 51 and `g-filter-order` `ff47b355…`, `sim/` `50500f23`. Clean, no warning, lint ok (729 sources), `ui.build.entries` and its reverse pass, `[order]` 3 of 3. No whole tier.
+- **As filed, the room at 0.9:** 0 of 12; the most 0.60. The 75 starts are IE-X's reading, not mine.
+
+| Break | Fails, of 12 |
+|---|---|
+| The mend away | 12 |
+| Its packing step away, alone | 12; `FilterOrderTest.cpp:116` (79.3), `:126` (54.6) and `:173` too |
+| **Its wall step away, alone** | **0**; held by `FilterOrderTest.cpp:173` |
+| A tick of 0.0035 in the left ear alone | 12 |
+| The left ear deaf | 12 |
+| A 2 ms bump of 0.0025 on the first write | 12 |
+| A bump of 0.01 after the hand has stopped | 8 |
+
+- **The other direction, which no case plays:** the resonator from 0.80 to 0.40, 0 of 12, the most 0.63; the tail from 0.70 to 0.40, 0 of 13, the most 0.91 (the roadster, 960, typed, the first write's thump). A row for the shorter tail would need that one filed.
+- **LOW:** its comment names the simulator as `96d0993b`; it is `50500f23` now. READ: only comments lie between.
