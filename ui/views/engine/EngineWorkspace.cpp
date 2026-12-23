@@ -250,7 +250,9 @@ namespace tee::ui
 
         // The inspector for what is selected: the layout (and its presets), one cylinder's place on the crank, or the
         // cylinder's geometry with its masses and friction; nothing selected: the generated pages of `engine`.
-        std::string inspectorPage() const override
+        std::string inspectorPage() const override { return pages::page(ctx_.doc, selectedPage()); }
+        Outline inspectorOutline() const override { return pages::outline(ctx_.doc, selectedPage()); }
+        pages::Page selectedPage() const
         {
             frameDoc_.lookAgain();
             const std::string& s = ctx_.selection.path();
@@ -265,13 +267,10 @@ namespace tee::ui
             std::vector<std::string> geometry;
             for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
                 geometry.push_back(w.text);
-            const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
-                std::string add;
-                for (const std::string& w : lines)
-                    for (const std::string& line : outline::lines(w))
-                        add += " label " + pages::quoted(line) + " size=small color=yellow ;";
-                const std::size_t open = gui.find('{');
-                return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
+            const auto part = [this](SidebarPart p, const std::vector<std::string>& lines, int cylinder = 0) {
+                pages::Page page = sidebar(ctx_.doc, ctx_.units, p, cylinder);
+                page.amber = lines;
+                return page;
             };
             if (s.empty())
             {
@@ -279,14 +278,14 @@ namespace tee::ui
                 if (!refusal_.empty())
                     all.insert(all.begin(), refusal_);
                 all.insert(all.end(), geometry.begin(), geometry.end());
-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
+                return part(SidebarPart::all, all);
             }
             if (s == "engine.layout")
-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::layout), amber);
+                return part(SidebarPart::layout, amber);
             if (const int k = selectedCylinder(); k >= 0)
-                return sidebarPage(ctx_.doc, ctx_.units, SidebarPart::cylinder, k);
+                return part(SidebarPart::cylinder, {}, k);
             if (s == "engine.bore")
-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::size), geometry);
+                return part(SidebarPart::size, geometry);
             return {};
         }
 

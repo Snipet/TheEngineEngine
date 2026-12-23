@@ -5,6 +5,7 @@
 //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
 //   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
 //   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
+//   build.outline.room         the five fields a two-stroke's ENGINE page names and has no row for
 //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
 #include "OutlineSame.h"
 #include "build/BuildKit.h"
@@ -184,9 +185,6 @@ namespace
         return 0;
     }
 
-    // The workspace whose own page is still read back from its text.
-    bool textOnly(const std::string& id) { return id == "engine"; }
-
     // Every page of its own that the build has now, for all that can be selected.
     void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
     {
@@ -194,8 +192,6 @@ namespace
         for (int w = 0; w < f.workspaceCount(); ++w)
         {
             const std::string id = f.slot(w).id;
-            if (textOnly(id))
-                continue;
             for (const std::string& s : tee::test::ownSelections(id, few))
             {
                 f.selection().select(s);
@@ -252,6 +248,37 @@ namespace
         CHECK(builds > 0 && pages > 20 * builds);
         std::printf("  %d builds: %d pages of their own, %zu different; %zu of TUNE's maps: the same built and read\n", builds, pages,
                     own.different(), maps.size());
+        return 0;
+    }
+
+    // ENGINE's page of the five shipped two-strokes names 69 fields, and a page of text has room for 64: the five at the
+    // Spec's end have no row, as when the page was read back from its text (docs/handoffs/insp1.md, ruling 1), and no other
+    // shipped build's page lacks one.
+    // Fails under: asTheTextHadRoom letting them through, or keeping 63.
+    BUILD_TEST(outlineRoomTest, "build.outline.room")
+    {
+        const std::set<std::string> five = { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam",
+                                             "engine.tsSilencerPack" };
+        tee::ui::AppFrame& f = *rig.frame;
+        const tee::ui::Workspace& engine = f.workspace(f.find("engine"));
+        int two = 0;
+        for (const char* name : { "kart", "mx125", "road-twin", "triple", "utility" })
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            const std::string file = std::string("engines/two-stroke-") + name + ".json";
+            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error), file);
+            f.selection().select({});
+            const std::vector<int> all = tee::ui::fieldsOfGui(*rig.doc, engine.inspectorPage());
+            const std::vector<int> rows = fieldsOf(engine.inspectorOutline());
+            std::set<std::string> lacks;
+            for (const int i : all)
+                if (std::find(rows.begin(), rows.end(), i) == rows.end())
+                    lacks.insert(rig.doc->info(i).path);
+            CHECK_MSG(all.size() == 69 && lacks == five, file + ": " + std::to_string(all.size()) + " named, " + std::to_string(lacks.size()) + " without a row");
+            ++two;
+        }
+        std::printf("  %d two-strokes: 69 fields named, 64 with a row, the five without the same on each\n", two);
         return 0;
     }
 

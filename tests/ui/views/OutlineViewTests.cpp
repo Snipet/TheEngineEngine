@@ -4,6 +4,8 @@
 #include "OutlineSame.h"
 #include "ViewKit.h"
 
+#include "views/engine/EngineModel.h"
+#include "views/engine/EngineWorkspace.h"
 #include "views/tune/Tune.h"
 #include "views/tune/TuneDemo.h"
 
@@ -20,8 +22,6 @@ namespace
         for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
         {
             const std::string id = e.id;
-            if (id == "engine")
-                continue;                    // (its page is still read back from its text)
             StageRig rig(e.make, 1100, 700, 1.0f);
             tee::test::OwnPages own(rig.demo.doc);
             std::set<std::string> paths;
@@ -38,6 +38,25 @@ namespace
             pages += own.compared;
         }
         CHECK_MSG(pages > 30, std::to_string(pages) + " pages");
+        // ENGINE's amber lines: a piston too heavy, and a layout the simulator refused
+        {
+            StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
+            tee::test::OwnPages own(rig.demo.doc);
+            rig.demo.doc.set(rig.demo.doc.find("engine.pistonMass"), 18.4);
+            rig.demo.engine.set(tee::ui::engine::kTelLayoutRefused, 1.0);
+            rig.demo.ctx.live.reset();
+            rig.host->tick(1);
+            for (const char* s : { "", "engine.layout", "engine.bore", "engine.cylinder[0]" })
+            {
+                rig.demo.selection.select(s);
+                const std::string why = own.compare(*rig.ws);
+                CHECK_MSG(why.empty(), std::string("engine, amber / ") + s + ": " + why);
+            }
+            rig.demo.selection.select("");
+            const tee::ui::Outline o = rig.ws->inspectorOutline();
+            const auto notes = std::count_if(o.begin(), o.end(), [](const tee::ui::OutlineEntry& e) { return e.kind == tee::ui::OutlineEntry::Kind::note; });
+            CHECK_MSG(notes >= 3 && o.front().text.starts_with("THIS CUSTOM LAYOUT WAS REFUSED"), std::to_string(notes) + " amber lines");
+        }
         // TUNE's maps, by their rows
         StageRig rig(tee::ui::makeTuneWorkspace, 1100, 700, 1.0f, 4.6);
         tee::ui::tunedemo::fillDocument(rig.demo.doc);

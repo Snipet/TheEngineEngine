@@ -15,6 +15,7 @@
 
 #include "app/Workspace.h"
 #include "views/engine/EngineModel.h"
+#include "views/engine/PageText.h"
 
 #include <cstdint>
 #include <string>
@@ -44,7 +45,7 @@ namespace tee::ui::engine
     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
 
     // ---- the page -------------------------------------------------------------------------------------------------------
-    // The sidebar's .gui text (J2's result, action and absent elements): the whole engine (nothing selected), the layout
+    // The sidebar (results, actions and absent fields among its rows; pages::outline makes the inspector's page of it): the whole engine (nothing selected), the layout
     // (the block clicked), the size (the section clicked), or one cylinder (`cylinder`, from 0). Every field it shows is
     // one liveFields gives; every engine field it does not is `absent` with hiddenReason's words, for the search.
     enum class SidebarPart
@@ -54,6 +55,8 @@ namespace tee::ui::engine
         size,
         cylinder,
     };
+    pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
+    // The same as a .gui text.
     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
     // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
     std::uint64_t sidebarKey(const FieldDoc& doc);

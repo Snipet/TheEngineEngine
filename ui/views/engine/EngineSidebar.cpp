@@ -658,6 +658,11 @@ namespace tee::ui::engine
 
     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
     {
+        return pages::page(doc, sidebar(doc, units, part, cylinder));
+    }
+
+    pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
+    {
         const State s = stateOf(doc);
         const std::vector<std::string> live = liveFields(doc);
         const auto isLive = [&](const std::string& p) { return std::find(live.begin(), live.end(), p) != live.end(); };
@@ -824,7 +829,7 @@ namespace tee::ui::engine
                     continue;
                 absent.push_back(outline::absent(doc, info.path, hiddenReason(doc, info.path)));
             }
-        return pages::page(doc, { secs, {}, absent, {} });
+        return { secs, {}, absent, {} };
     }
 
     std::uint64_t sidebarKey(const FieldDoc& doc)
