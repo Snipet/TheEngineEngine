@@ -294,6 +294,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME shell.window.gpu
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
               --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-gpu.png"
+              --frame-rows "${_out}/window-gpu-frames.tsv"
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.ref
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --ref-panel
@@ -567,8 +568,14 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (the reference's panel and the plain Panel in a window: the soak tier's; the frame's is the default run's)
     set_tests_properties(shell.window.ref shell.window.plain PROPERTIES LABELS "shell;window;nightly")
     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
-    set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
+    set_tests_properties(shell.window.ref shell.window.plain PROPERTIES
       PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
+    # and the frame recorder over that run (--frame-rows: app/FrameTimes.h): frames that moved, bgfx's stamps found their
+    # frames (a renderer's time that is not 0), the page kept and the rows written. Its numbers are judged by nothing here:
+    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's)
+    set_tests_properties(shell.window.gpu PROPERTIES
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/window-gpu-settings"
+      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}")
     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
     # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with

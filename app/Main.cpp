@@ -44,6 +44,8 @@
  #include "tee/assistant/Session.h"   // card A: the assistant the frame holds (Shown::assistant)
 #endif
 
+#include <bgfx/bgfx.h>       // bgfx::getStats and bx's clock: the frame recorder's split of bgfx::frame (app/FrameTimes.h)
+#include <bx/timer.h>
 #include <funkgui/core/Version.h>
 #include <funkgui/desktop/App.h>
 
@@ -72,6 +74,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -279,6 +282,14 @@ namespace
     int run(const app::Options& given)
     {
         app::Options o = given;
+        // (a program started by a double click is given no options: the recorder is asked for by the environment too)
+        if (const char* asked = std::getenv("TEE_FRAME_TIMES");
+            asked != nullptr && *asked != '\0' && std::string(asked) != "0" && !o.info)
+        {
+            o.frameTimes = true;
+            if (std::string(asked) != "1" && o.frameRows.empty())
+                o.frameRows = asked;
+        }
         SDL_SetMainReady();
         SDL_SetAppMetadata("TheEngineEngine", TEE_VERSION, "com.snipet.theengineengine");
         // --probe-input: the game controllers SDL sees and their changes (app/InputProbe.h); no window, no engine
@@ -831,6 +842,7 @@ namespace
         const auto dropRefused = [&closeGuard] {
             return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
         };
+        std::function<void(SDL_WindowID)> displayChanged;   // --frame-times: a window moved to another display
         options.rawEvent = [&](const SDL_Event& e) {
             if (minimise.type != 0 && e.type == minimise.type)
             {
@@ -871,6 +883,8 @@ namespace
                 detachedLosesKeys();
                 ++detachedKeysLost;
             }
+            if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED && displayChanged)
+                displayChanged(e.window.windowID);
             if (e.type == SDL_EVENT_DROP_BEGIN)
                 return true;
             if (e.type == SDL_EVENT_DROP_FILE)
@@ -894,6 +908,8 @@ namespace
                 commands.dropFile(f);
             commands.dropComplete(dropRefused());
         };
+        // --frame-times (app/FrameTimes.h): null when off, and then nothing below is done
+        const std::unique_ptr<app::FrameTimes> times = o.frameTimes ? std::make_unique<app::FrameTimes>() : nullptr;
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
         // so its keys find an engine whatever the compile took; the frames it asks for are counted from then too.
@@ -1246,6 +1262,8 @@ namespace
         // What frameWork set aside, done here: a turn's start, outside any frame (the close-anyway answered: the
         // screenshot's read-back and the windows' close; --minimise-after's minimise).
         options.beforeTick = [&] {
+            if (times != nullptr)
+                times->frameBegins(app::steadyNs());
             inTurnFrames = true;
             turnWorkDone = false;
             if (closeGuard.closeAnswered())
@@ -1262,17 +1280,87 @@ namespace
                 window->minimise();
             }
         };
-        app::TickHook hooked(*panel, [&] { tickHook(mainHooks); });
+        app::TickHook hooked(*panel, [&] { tickHook(mainHooks); }, times.get());
 
         // (declared after the Panel and everything the hooks above hold: the App, and with it the window, goes first)
         funkgui::desktop::App app(std::move(options));
         appSeen = &app;
         // A turn of the App's loop, and the end of that turn's frames seen (the once-a-moment rule: tickHook)
-        const std::function<bool()> pumpOnce = [&app, &inTurnFrames] {
+        // (with --frame-times, its times read around it: nothing FunkGui gives says when bgfx::frame() begins, so the
+        // submission and the present are split by bgfx's own stamps, on bx's clock)
+        const std::int64_t bxAhead = times == nullptr ? 0
+            : static_cast<std::int64_t>(static_cast<double>(bx::getHPCounter()) * 1e9
+                                        / static_cast<double>(bx::getHPFrequency())) - app::steadyNs();
+        std::uint32_t drawnSeen = 0;
+        bool factsWanted = times != nullptr;    // read outside any frame: once drawn, and when the display changes
+        int displaysSeen = 0;
+        const auto readFacts = [&] {
+            app::FrameTimes::Facts f;
+            const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
+            char text[400];
+            ++displaysSeen;
+            const SDL_DisplayID on = SDL_GetDisplayForWindow(window->sdlWindow());
+            int count = 0;
+            if (SDL_DisplayID* ids = SDL_GetDisplays(&count))
+            {
+                for (int i = 0; i < count; ++i)
+                    if (const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(ids[i]))
+                    {
+                        if (ids[i] == on)
+                            f.displayHz = static_cast<double>(m->refresh_rate);
+                        std::snprintf(text, sizeof text, "display %d: %d x %d at %.2f Hz%s", i + 1, m->w, m->h,
+                                      static_cast<double>(m->refresh_rate), ids[i] == on ? " (the window is on it)" : "");
+                        f.lines.emplace_back(text);
+                    }
+                SDL_free(ids);
+            }
+            if (displaysSeen > 1)
+                f.lines.emplace_back("the window changed displays while it ran: the period below is the last one's");
+            std::snprintf(text, sizeof text, "window: %d x %d logical px, %d x %d pixels, scale %.3f; %s, video %s", d.logicalW,
+                          d.logicalH, d.physW, d.physH, d.scale, d.renderer.c_str(), d.videoDriver.c_str());
+            f.lines.emplace_back(text);
+            f.lines.push_back("audio: " + (device.isOpen() ? device.info().line() : std::string("none")));
+            const char* timer = SDL_GetHint(SDL_HINT_TIMER_RESOLUTION);
+            std::snprintf(text, sizeof text, "machine: %s, %d logical cores, %d MB; SDL's timer hint: %s; TheEngineEngine %s",
+                          SDL_GetPlatform(), SDL_GetNumLogicalCPUCores(), SDL_GetSystemRAM(),
+                          timer != nullptr ? timer : "not set (1 ms)", TEE_VERSION);
+            f.lines.emplace_back(text);
+            times->setFacts(std::move(f));
+        };
+        const std::function<bool()> pumpOnce = [&] {
+            if (times != nullptr)
+                times->turnBegins(app::steadyNs());
             const bool going = app.pump();
             inTurnFrames = false;
+            if (times != nullptr)
+            {
+                const std::int64_t end = app::steadyNs();
+                const bool open = window != nullptr && window->isOpen();
+                const std::uint32_t drawn = open ? window->diagnostics().frames : drawnSeen;
+                if (drawn != drawnSeen)
+                    if (const bgfx::Stats* s = bgfx::getStats(); s != nullptr && s->cpuTimerFreq > 0)
+                    {
+                        const auto ns = [&](std::int64_t t) {
+                            return static_cast<std::int64_t>(static_cast<double>(t) * 1e9 / static_cast<double>(s->cpuTimerFreq))
+                                   - bxAhead;
+                        };
+                        times->rendered(ns(s->cpuTimeBegin), ns(s->cpuTimeEnd));
+                    }
+                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
+                if (open && drawn != 0 && factsWanted)
+                {
+                    factsWanted = false;
+                    readFacts();
+                }
+                drawnSeen = drawn;
+            }
             return going;
         };
+        if (times != nullptr)
+            displayChanged = [&](SDL_WindowID id) {
+                factsWanted = factsWanted || (window != nullptr && window->isOpen()
+                                              && id == SDL_GetWindowID(window->sdlWindow()));
+            };
         // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
         // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
         app::ScreenRect detachedMainAt{};   // the main window when the detached one was placed (desktop units)
@@ -1800,6 +1888,28 @@ namespace
             }
             for (funkgui::desktop::Window* w : app.windows())
                 w->close();
+        // --frame-times: the page, printed and kept beside the settings (an application started by a double click has no
+        // terminal to copy from), and the rows where asked
+        if (times != nullptr)
+        {
+            const std::string page = times->summary();
+            std::printf("%s", page.c_str());
+            const std::filesystem::path kept = settings::file().parent_path() / "frame-times.txt";
+            std::error_code ec;
+            std::filesystem::create_directories(kept.parent_path(), ec);
+            if (std::ofstream f(kept, std::ios::binary | std::ios::trunc); f << page << std::flush)
+                std::printf("frame times: kept in %s\n", files::utf8(kept).c_str());
+            else
+                std::fprintf(stderr, "frame times: not kept: %s cannot be written\n", files::utf8(kept).c_str());
+            std::string notWritten;
+            if (!o.frameRows.empty() && !times->writeRows(std::filesystem::path(o.frameRows), notWritten))
+            {
+                std::fprintf(stderr, "error: --frame-rows %s: %s\n", o.frameRows.c_str(), notWritten.c_str());
+                code = 1;
+            }
+            else if (!o.frameRows.empty())
+                std::printf("frame times: %zu rows in %s\n", times->size(), o.frameRows.c_str());
+        }
         if (minimise.timer != 0)
             SDL_RemoveTimer(minimise.timer);
         if (shown.assistant != nullptr)

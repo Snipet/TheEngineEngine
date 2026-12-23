@@ -205,6 +205,14 @@ namespace tee::app
                 if (!value(o.record))
                     return false;
             }
+            else if (arg == "--frame-times")
+                o.frameTimes = true;
+            else if (arg == "--frame-rows")
+            {
+                if (!value(o.frameRows))
+                    return false;
+                o.frameTimes = true;
+            }
             else if (arg == "--script")
             {
                 if (!value(o.script))
@@ -335,6 +343,12 @@ namespace tee::app
             why = "--info prints and exits before a frame is kept: --screenshot would write nothing (give one or the other)";
             return false;
         }
+        if (o.frameTimes && (o.info || o.seconds >= 0.0))
+        {
+            why = std::string("--frame-times records the window's frames, and ") + (o.info ? "--info" : "--seconds")
+                  + " runs none";
+            return false;
+        }
         if (o.resizeQuick && o.resizeSweep.empty())
         {
             why = "--resize-quick shortens --resize-sweep DIR, and no --resize-sweep was given";
@@ -393,6 +407,10 @@ namespace tee::app
              "  --seconds S            render S seconds with no audio device, then exit\n"
              "  --wav FILE.wav         write what was rendered (with --seconds, or --frames in tee-headless)\n"
              "  --record FILE.wav      the window's output written to a file while it plays\n"
+             "  --frame-times          the window: when each frame began and what each part of it cost, recorded in\n"
+             "                         memory; at the exit a page that says where late frames were late, printed and kept\n"
+             "                         as frame-times.txt beside the settings file (or the environment: TEE_FRAME_TIMES=1)\n"
+             "  --frame-rows FILE      the same, and every frame a line of FILE (or TEE_FRAME_TIMES=FILE)\n"
              "  --script FILE          inputs at times: keys, the pointer, parameters, pictures, checks\n"
              "  --rate N, --block N    the rate and block size of a render with no device (48000, 256)\n"
              "  --buffer N             the buffer asked of the audio device, in frames (the settings file's; 256)\n"

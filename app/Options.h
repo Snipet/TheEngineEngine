@@ -41,6 +41,9 @@ namespace tee::app
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
         std::string wav;                // --wav FILE.wav: what was rendered
         std::string record;             // --record FILE.wav: the window's output, written while it plays
+        bool frameTimes = false;        // --frame-times: when each frame began and what each part of it cost, said at
+                                        // the exit (app/FrameTimes.h); or the environment's TEE_FRAME_TIMES=1
+        std::string frameRows;          // --frame-rows FILE: the same, and every frame a line of FILE; or TEE_FRAME_TIMES=FILE
         std::string script;             // --script FILE: inputs at times (app/Script.h)
         int rate = 48000;               // --rate N: the rate of a render with no device
         int block = 256;                // --block N: the block size of a render with no device
