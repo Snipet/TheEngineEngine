@@ -416,9 +416,9 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 | `first.json`, no resonator | 1 in each of 12 runs | none | 45 / - |
 | roadster | 1 in 8 runs of 12 | none | 12 / - |
 | twin-turbo V8 | 1 in each of 12 | none | 99 / - |
-| `first.json`, packed resonator | 1 to 3 | 0 to 2 | 184 / 86 |
-| roadster, packed resonator | 2 or 3 | 2 | 37 / 24 |
-| V8, packed resonator | 0 to 3 | 0 to 2 | 192 / 70 |
+| `first.json`, packed resonator | 1 or 2 | 0 or 1 | 184 / 86 |
+| roadster, packed resonator | 2 | 1 | 37 / 24 |
+| V8, packed resonator | 0 to 2 | 0 or 1 | 192 / 70 |
 
   Each once, as that pipe's gas passes the half dB (3 to 52 s after the start, sooner the harder it pulls), and not again: not a ticking. **What the seed leaves is the third cause:** every click left lies within 2 ms of an order's turn, which the wall's coming on brings about.
 - **A size moved under load,** the nine rows at 2000, 3000 and 4500 rpm, full and a quarter throttle, two moments: what clicks is the wall coming on, the order turning (the resonator's row), and the open end (the tail's bore typed: 9 times the V8's own corner at 4500 rpm, a quarter throttle). With the seed, at 2000 rpm: the order's, and four of a wall going off on `first.json`, 3 to 17 times their surroundings.
@@ -437,7 +437,7 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 | Every shipped file under load, 288 running of 306, 334 switches and turns | not run on this stack | **no click** |
 | A minute at a steady speed, three builds with other pipes, no resonator, 36 runs | not run on this stack (32 clicks on `3c625e09`) | **none** |
 
-- **Not its business, and as before:** the packed resonator's length, 44 to 100 times, the same to every figure with it on and off; and with a resonator fitted, 63 clicks in 36 steady minutes, each within 50 ms of an order's turn. Both are the third cause, `g-filter-order`'s.
+- **Not its business, and as before:** the packed resonator's length, 44 to 100 times, the same to every figure with it on and off; and with a resonator fitted, 34 clicks in 36 steady minutes (I first wrote 63: a click was counted at the wall's switch and again at the order's turn 2 ms after it; `probes/iex-steady.txt` has both lines), each within 50 ms of an order's turn. Both are the third cause, `g-filter-order`'s.
 - **36 files move** on a cold start, as many as with the seed alone. What they sound like was not judged here but for their clicks.
 
 
