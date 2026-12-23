@@ -1,7 +1,7 @@
 From eeb79b5cf9a3a8422184747d87afa6f16bc173ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 15:04:54 +0000
-Subject: [PATCH 1/2] exhaust: a pipe's filter order turning carries its
+Subject: [PATCH 1/3] exhaust: a pipe's filter order turning carries its
  filters' states across, so the wave does not step at the turn
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -99,7 +99,7 @@ index 09676e34..6fda121b 100644
 From 63b0522ee3a54805cf7fb3787e2374deccb23450 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 15:04:54 +0000
-Subject: [PATCH 2/2] tests: exhaust: a packed resonator's length typed, and a
+Subject: [PATCH 2/3] tests: exhaust: a packed resonator's length typed, and a
  resonator in steady running, turn a pipe's order without a click
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -242,6 +242,126 @@ index 00000000..57539a73
 +                "surroundings, at %.3f s\n", x, at);
 +    CHECK(x < 3.0);
 +}
+-- 
+2.43.0
+
+
+From 0cee1bdac6563b6faf8864c736778db16196c667 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:07:23 +0000
+Subject: [PATCH 3/3] tests: exhaust: a pipe's order turned by hand carries
+ every stage across, both ways (VER's LOW)
+
+One probe pipe running every stage at once (a 20 mm wall, a packing, a scattering
+on what comes back, a 3 kHz low-pass), a steady flow of 1 with a 700 Hz tone in at
+both ends, its order turned by hand to after and back. The meter: the change of
+the tone's notch from sample to sample; bound under 1e-3, stated before the run.
+The mend 1.0e-4 far, 3.6e-5 near. Each stage left unmoved fails: the wall's later
+shelves 2.8e-2, the packing's second 0.108, the scattering 0.108 (near end alone),
+the low-pass 1.8, no move 2.0. VER's three passing breaks now fail.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/FilterOrderTest.cpp | 49 +++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm          | 27 +++++++++++++++
+ 2 files changed, 76 insertions(+)
+
+diff --git a/tests/sim/exhaust/FilterOrderTest.cpp b/tests/sim/exhaust/FilterOrderTest.cpp
+index 57539a73..01ea9e0f 100644
+--- a/tests/sim/exhaust/FilterOrderTest.cpp
++++ b/tests/sim/exhaust/FilterOrderTest.cpp
+@@ -125,3 +125,52 @@ TEST_CASE("a resonator fitted in steady running at 3000 rpm turns a pipe's filte
+                 "surroundings, at %.3f s\n", x, at);
+     CHECK(x < 3.0);
+ }
++
++// Each stage's move at the turn, on one pipe alone (VER's LOW, 23 Dec: in the engine cases above, the wall's later
++// shelves, the scattering on what comes back and the low-pass could go unmoved and still pass). The probe runs every
++// stage at once (harness.fm probeTurn), a steady flow of 1 with a tone on it in at both ends, and its order is turned by
++// hand both ways. The meter: the change from sample to sample of the tone's notch, |y - 2 cos(w) y1 + y2|, which a
++// steady flow and a steady tone hold still, and which a step in the wave moves by its size. Without its move a stage
++// steps by its share of the flow turned. The bound, stated before the run: under 1e-3 of the flow, at either end, from
++// 8 samples before the turn to 64 after. Measured 23 Dec on the mend: 1.0e-4 at the far end, 3.2e-5 and 3.6e-5 at the
++// near (taken for the steady flow's tracker, which follows the wave after the filters in one order and before them in
++// the other: not measured). Each stage left unmoved: the wall's later shelves 2.8e-2 (far) and 1.4e-2 (near), the packing's
++// second 0.108 and 0.053, the scattering on what comes back 0.108 at the near end alone, the low-pass 1.8, no move 2.0
++TEST_CASE("a pipe's order turned by hand carries every stage across, both ways", "[exhaust][order]")
++{
++    namespace x = tee::test::exhaust;
++    x::Rig rig(0);
++    std::string error;
++    auto* drive = x::program().function<void(void*, float*, float*, int, int, int, float)>("XTest::probeTurn", error);
++    INFO(error);
++    REQUIRE(drive != nullptr);
++    const double hz = 700.0, c2 = 2.0 * std::cos(2.0 * 3.14159265358979 * hz / x::kRate);
++    const int t0 = 20000, n = 21000;
++    std::vector<float> yF(n), yB(n);
++    for (const int to : {1, 0})
++    {
++        {
++            tee::ScopedFlushDenormals flush;
++            drive(rig.instance(), yF.data(), yB.data(), n, t0, to, static_cast<float>(hz));
++        }
++        for (int e = 0; e < 2; ++e)
++        {
++            const std::vector<float>& y = e == 0 ? yF : yB;
++            auto moved = [&](int a, int b) {
++                double m = 0.0;
++                for (int t = a; t < b; ++t)
++                {
++                    const double r1 = y[t] - c2 * y[t - 1] + y[t - 2];
++                    const double r0 = y[t - 1] - c2 * y[t - 2] + y[t - 3];
++                    m = std::max(m, std::fabs(r1 - r0));
++                }
++                return m;
++            };
++            const double before = moved(t0 - 2000, t0 - 8), at = moved(t0 - 8, t0 + 64);
++            std::printf("the probe's order turned to %s, at its %s end: the notch moves %.2e at the turn, %.2e before it\n",
++                        to != 0 ? "after" : "first", e == 0 ? "far" : "near", at, before);
++            INFO("turned to " << to << ", the " << (e == 0 ? "far" : "near") << " end");
++            CHECK(at < 1.0e-3);
++        }
++    }
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 37a2a8b9..16fbc961 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -383,6 +383,33 @@ module XTest
+         }
+     }
+ 
++    // The probe with every stage a pipe can run (FilterOrderTest.cpp): the pipe 1 m long, gas at 500 m/s, a 20 mm bore
++    // (its wall some 3 dB at 10 kHz), a packing (3 dB above 400 Hz, 6 above 2 kHz), a scattering on what comes back
++    // (6 dB above 1 kHz) and a turbine's low-pass at 3 kHz; in at both ends a steady 1 with a tone of hz (0.3) on it.
++    // Its filters' order starts at 1 - to and turns to `to` at turnAt (Duct::turnOrder). outF the far end, outB the near
++    void probeTurn(float* outF, float* outB, int n, int turnAt, int to, float hz)
++    {
++        probe.wallSeedOn = 1;
++        probe.set(1.0f, 0.02f, 0.00031416f, 500.0f, rate);
++        probe.extra(3000.0f, 1.0f, rate);
++        probe.pack(400.0f, 3.0f, 2000.0f, 6.0f, rate);
++        probe.back(1000.0f, 6.0f, rate);
++        probe.steep = 0.0f;
++        probe.gain = 1.0f;
++        probe.filtFirst = 1 - to;
++        probe.clear();
++        for (int t = 0; t < n; ++t)
++        {
++            if (t == turnAt)
++                probe.turnOrder(to);
++            probe.read();
++            outF[t] = probe.far;
++            outB[t] = probe.near;
++            const float x = 1.0f + 0.3f * sinf(6.2831853f * hz * (float)t / rate);
++            probe.write(x, x);
++        }
++    }
++
+     // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
+     void rebuild()
+     {
 -- 
 2.43.0
 
