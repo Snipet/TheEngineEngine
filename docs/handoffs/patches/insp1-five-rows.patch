@@ -1,4 +1,4 @@
-From fbc389ae9bfb59392bb1bdeaaa1221ac8297f895 Mon Sep 17 00:00:00 2001
+From c29f6a26fadb04a2c77f6d7ed017067b902b8c13 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 13:47:25 +0000
 Subject: [PATCH] ui: ENGINE's page of a two-stroke shows all its fields
@@ -6,21 +6,24 @@ Subject: [PATCH] ui: ENGINE's page of a two-stroke shows all its fields
 The page of a two-stroke has 69 fields. While it was read back from a .gui text it
 had room for 64, so engine.wallHeat and the silencer's four (tsSilencer, its length,
 diameter and packing) had no row, and the search did not find them there: on the
-five shipped two-stroke engines, measured, and on no other shipped build. The page
+five shipped two-stroke engines, measured, and on no other shipped build. A
+two-stroke of one's own with no bore and stroke set has 71 and lacked seven: those
+five, tsConeSteps and tsChamber. All of them come back. The page
 is no text now, so the limit goes with the line that kept it (asTheTextHadRoom).
 
 build.outline.room holds the opposite of what it held: every field the page names
 has its row, the five come into view, take the keyboard and are found by the search.
+build.outline.engine holds the two-stroke with no bore and stroke, all 71.
 The comparison with the text (tests/ui/OutlineSame.h) allows for the text's room.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
 ---
  tests/ui/OutlineSame.h              | 20 ++++++++++-
- tests/ui/build/EnginePagesTests.cpp | 24 ++++++-------
+ tests/ui/build/EnginePagesTests.cpp | 48 +++++++++++++++-----------
  tests/ui/build/OutlineTests.cpp     | 52 +++++++++++++++++++----------
  ui/views/engine/PageText.h          | 20 +----------
- 4 files changed, 67 insertions(+), 49 deletions(-)
+ 4 files changed, 84 insertions(+), 56 deletions(-)
 
 diff --git a/tests/ui/OutlineSame.h b/tests/ui/OutlineSame.h
 index 9d40dd2..ca2ecb9 100644
@@ -68,7 +71,7 @@ index 9d40dd2..ca2ecb9 100644
          std::size_t different() const { return read_.size(); }
          int asked = 0, compared = 0;
 diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
-index 3d7e379..89a631f 100644
+index 3d7e379..4f5279c 100644
 --- a/tests/ui/build/EnginePagesTests.cpp
 +++ b/tests/ui/build/EnginePagesTests.cpp
 @@ -44,7 +44,7 @@ namespace
@@ -102,7 +105,7 @@ index 3d7e379..89a631f 100644
          set({ { "fuel.model", 0.0 } });
  
          // one's own, sized by its displacement, then by its bore and stroke
-@@ -85,27 +85,27 @@ namespace
+@@ -85,28 +85,38 @@ namespace
          holds("own", "engine.layout", { own, "BASED ON: layout", cylinders });
          holds("own", "engine.bore", { byDials, rod });
          holds("own", "engine.cylinder[2]", { "CYLINDER 3: bank[2] pin[2] fireRev[2] place[2]" });
@@ -118,25 +121,43 @@ index 3d7e379..89a631f 100644
 +        // one's own two-stroke
          set({ { "engine.cycle", 1.0 } });
          const std::string tsCylinders = "CYLINDERS: =words cycle rotors tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
-         holds("a two-stroke", "", { own, "BASED ON: layout", tsCylinders, tsSize, rod,
+-        holds("a two-stroke", "", { own, "BASED ON: layout", tsCylinders, tsSize, rod,
 -                                    "RUNNING: flywheel idleTrim redlineTrim rough benchLoad redlineSpeed flywheelInertia" + redline, parts, "FRICTION BY PART:" + friction,
-+                                    ownRunning, parts, "FRICTION BY PART:" + friction,
-                                     "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
-                                     "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
-                                     "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
-                                     "SCAVENGING: tsMixing tsShortCircuit", "BURN: tsSpark tsBurnDur tsAfr",
-                                     "EXPANSION CHAMBER: tsHeaderLen tsDiffuserLen tsBellyLen tsBaffleLen tsStingerLen tsHeaderDiam tsBellyDiam tsStingerDiam"
+-                                    "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
+-                                    "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
+-                                    "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
+-                                    "SCAVENGING: tsMixing tsShortCircuit", "BURN: tsSpark tsBurnDur tsAfr",
+-                                    "EXPANSION CHAMBER: tsHeaderLen tsDiffuserLen tsBellyLen tsBaffleLen tsStingerLen tsHeaderDiam tsBellyDiam tsStingerDiam"
 -                                    " tsConeSteps tsChamber" });
-+                                    " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" });
++        const auto twoStroke = [&](const std::string& sized) {
++            return Lines{ own, "BASED ON: layout", tsCylinders, sized, rod,
++                          ownRunning, parts, "FRICTION BY PART:" + friction,
++                          "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
++                          "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
++                          "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
++                          "SCAVENGING: tsMixing tsShortCircuit", "BURN: tsSpark tsBurnDur tsAfr",
++                          "EXPANSION CHAMBER: tsHeaderLen tsDiffuserLen tsBellyLen tsBaffleLen tsStingerLen tsHeaderDiam tsBellyDiam tsStingerDiam"
++                          " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" };
++        };
++        holds("a two-stroke", "", twoStroke(tsSize));
          holds("a two-stroke", "engine.layout", { own, "BASED ON: layout", tsCylinders });
          holds("a two-stroke", "engine.bore", { tsSize, rod });
          holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
 -        everyField("a two-stroke", { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam", "engine.tsSilencerPack" });
+-        set({ { "engine.cycle", 0.0 }, { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
 +        everyField("a two-stroke");
-         set({ { "engine.cycle", 0.0 }, { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
++        // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
++        set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
++        Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
++        unset.insert(unset.begin() + 4, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
++        holds("a two-stroke with no bore and stroke", "", unset);
++        everyField("a two-stroke with no bore and stroke");
++        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
++        set({ { "engine.cycle", 0.0 } });
  
          // a rotary: one's own, then the list's
-@@ -115,10 +115,10 @@ namespace
+         const std::string rotarySize = "SIZE: displacement =Displacement =Counted as a four-stroke";
+@@ -115,10 +125,10 @@ namespace
                                          "FRICTION BY PART:" + friction, "ROTARY PORTS: portExOpen portExDur portInOpen portInDur" });
          holds("one's own rotary", "engine.layout", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]" });
          holds("one's own rotary", "engine.cylinder[1]", { "CYLINDER 2: =words" });
