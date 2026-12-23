@@ -245,10 +245,12 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 | In this order | What | sha256 |
 |---|---|---|
-| `ie1-page-scroll.patch` (`5fd9ce0c`) | The inspector's list stands as it did when its page is made again | `1854dedd77afcaac0867852ed2bda2db373134bba7c3d10e20cf332593e9a95d` |
+| `ie1-page-scroll.patch` (`d035b6db`) | The inspector's list stands as it did when its page is made again | `a7c2668bd375f895df8870c143d9ed1ff68b1fb697ffd8711298f9b794c1cb69` |
 | `ie1-page-held.patch` (`d34cf029`) | The page is not made again while a gesture is open | `342f0d6aeb25d5764cd98e5ab4a941c02f28a11f416d46f124f16e2ef999ebdc` |
 
 **Run on the two together (`c2f3c90b`, on 6f057b20), Linux, ended 23 Dec 01:50 UTC:** the whole tier 995 of 995; the application's tree built, no warning; window tests 17 of 17; nightly cases 16 of 16; lint 0. **Then the second patch refiled (01:55 UTC; before it 87121005): its listening case has another name, `build.listen.held`, and so another entry; no other line of code moved.** I had said the group took 20 s: that left out the 10 s in which every entry compiles sim/, and a slower hour: MEASURED 38 s in the tier, 43 s alone, the longest of the day's entries. Now `ui.build.page` 33 s and `ui.build.listen` 28 s beside the others (`ui.build.overprint`, there before, had 36). After the renaming, on 77f6068e: `ui.*` 468 of 468, both `ui.build.entries` among them, lint 0; the whole tier, the application and the nightly cases not run again. Not on macOS or Windows, nor by hand in a window.
+
+**And the first patch refiled (02:04 UTC; before it 1854dedd): its tests shorter, nothing else moved.** M3: the slow Windows runner takes 2 to 3.3 times as long as here. So the wheel's case walks 6 views, not 11 (the plain list with Cylinders, and with Bore at two heights; CHANGED, a search and a fold once each; the stroke by the drag's case), and the rests are 33 frames, not 40. Eleven breaks done again on the shorter cases, each caught. `ui.build.page` now 24 s beside the others; by M3's figures 47 to 78 s there (an estimate). On 43a71808: `ui.*` 468 of 468, lint 0.
 
 **The fault (VER-E's find; on `main` too):** a notch on Bore, a second's rest, a notch, the pointer still: Cylinders goes 4 to 5. ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move; the new list began at its top. MEASURED on the branch without the cure, the roadster:
 the second notch missed its row in every view where the list did not stand at its top (68 of 72 views), and wrote to `engine.layout` in 12 and to `engine.cylinders` in 4. With CHANGED, a search or a fold on, these were forgotten as well. A step from the keys lost its row: the next did nothing.
@@ -260,7 +262,7 @@ the second notch missed its row in every view where the list did not stand at it
 **The 7 px drag at twelve moments of the idle's beat** (the engine 0 to 117 ms older at the press, steps of 512 samples, VER-G's way; each against the same engine left alone): tick 1.13 to 2.17 (bound 3), thump 0.97 to 1.02 (bound 1.7), peak 1.03 at most (bound 2), 1070 to 1126 rpm. All twelve hold; the case plays 2.15.
 
 **Cases:** `build.page.stands.wheel`, `.gone`, `.swipe`, `.typed`, `.hand` (a second drag; three steps from the keys). For the refiling seven broken again, each caught: the swipe, the typed text, the search's keyboard, the button's focus, the waiting not kept; the wheel not waiting; the scroll. Before it twelve breaks, each caught: the scroll, CHANGED, the search, the folds, the focus, the keys, each not put back; the wheel not waiting, waiting for ever, not told to by the remake, nor by CHANGED; and for the held page the hold itself, a write not sent, a sample added.
-**One line outside my paths, granted by the lead (01:11):** `tests/ui/CMakeLists.txt`, the group `build.page` (33 s here with its own compile of sim/): without it `ui.build` nears its 90 s.
+**One line outside my paths, granted by the lead (01:11):** `tests/ui/CMakeLists.txt`, the group `build.page` (24 s here with its own compile of sim/): without it `ui.build` nears its 90 s.
 **The held page's wheel:** three quick notches are one step of undo, not three (`build.page.held.wheel`).
 
 ## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running

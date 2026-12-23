@@ -1,6 +1,6 @@
-From 5fd9ce0c94c8338534742f0d679c1c7595b50d78 Mon Sep 17 00:00:00 2001
+From d035b6db6f860d28318e45c0513500e436c42588 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 01:23:31 +0000
+Date: Wed, 23 Dec 2026 02:02:20 +0000
 Subject: [PATCH] ui: the inspector's list stands as it did when its page is
  made again
 
@@ -35,13 +35,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
  tests/ui/CMakeLists.txt            |   1 +
- tests/ui/build/PageStandsTests.cpp | 336 +++++++++++++++++++++++++++++
+ tests/ui/build/PageStandsTests.cpp | 333 +++++++++++++++++++++++++++++
  ui/app/AppFrame.cpp                |  10 +
  ui/kit/inspect/FieldInspector.cpp  |  85 +++++++-
  ui/kit/inspect/FieldInspector.h    |  30 +++
  ui/kit/inspect/RowsPage.cpp        |   7 +
  ui/kit/inspect/RowsPage.h          |   3 +
- 7 files changed, 471 insertions(+), 1 deletion(-)
+ 7 files changed, 468 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/PageStandsTests.cpp
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
@@ -58,10 +58,10 @@ index 1665c756..97697403 100644
    set(TEE_BUILD_ALONE "build.tune.rows")
 diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
 new file mode 100644
-index 00000000..2e8763c3
+index 00000000..0ca81a2e
 --- /dev/null
 +++ b/tests/ui/build/PageStandsTests.cpp
-@@ -0,0 +1,336 @@
+@@ -0,0 +1,333 @@
 +// tests/ui/build/PageStandsTests.cpp: ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move
 +// (Workspace::inspectorKey), half a second after a wheel's notch or as a control is let go, with the pointer where it was. It
 +// stood at its top then, its search, CHANGED and folds forgotten, and the next notch wrote to whatever row had come under the
@@ -117,7 +117,7 @@ index 00000000..2e8763c3
 +            w.dy = dy;
 +            w.smooth = true;
 +            rig.watch->wheel(w);
-+            rig.host->tick(30);
++            rig.host->tick(1);
 +        };
 +        for (int i = 0; i < 12; ++i)
 +        {
@@ -132,13 +132,14 @@ index 00000000..2e8763c3
 +                break;
 +            wheel(-off / funkgui::scroll::wheelPx(1.0f, true, tee::ui::FieldInspector::kWheelRowH));
 +        }
++        rig.host->tick(20);   // the list stands still
 +        const funkgui::Rect view = rowsOf(rig).viewRect();
 +        return rowsOf(rig).fieldRect(field, row, value) && value.y >= view.y && value.bottom() <= view.bottom() ? value : funkgui::Rect{};
 +    }
 +    void notch(Rig& rig, const funkgui::Rect& at, float dy)
 +    {
 +        rig.host->wheel(at.centreX(), at.centreY(), dy);
-+        rig.host->tick(40);   // two thirds of a second's rest: the burst is closed, the page made again
++        rig.host->tick(33);   // over half a second's rest: the burst is closed, the page made again
 +    }
 +
 +    // Two notches with the rest between, the pointer still: both change the row under it, wherever that stands in the view, with
@@ -157,16 +158,12 @@ index 00000000..2e8763c3
 +            else if (setup == "a fold")
 +                rowsOf(rig).fold(rowsOf(rig).sections().front(), true);
 +            rig.host->tick(30);
-+            for (const char* path : { "engine.cylinders", "engine.bore", "engine.stroke" })
++            for (const char* path : { "engine.cylinders", "engine.bore" })
 +            {
-+                if (path == std::string("engine.stroke") && !setup.empty())
-+                    continue;
-+                for (const float height : { 0.0f, 0.4f, 0.92f })   // (of a page at its top, Cylinders stands at 0.95)
++                for (const float height : { 0.4f, 0.92f })   // (of a page at its top, Cylinders stands at 0.95)
 +                {
-+                    // (a second each: Bore everywhere, the others where another row came under the pointer)
-+                    if (path != std::string("engine.bore") && height != (setup.empty() ? 0.92f : 0.4f))
-+                        continue;
-+                    if (path == std::string("engine.bore") && !setup.empty() && height != 0.92f)
++                    // (a second each, and the entry's time is short: the plain list at both heights, the others once)
++                    if (height == 0.4f ? !setup.empty() || path != std::string("engine.bore") : path != std::string("engine.bore") && !setup.empty())
 +                        continue;
 +                    const int field = rig.doc->find(path);
 +                    const funkgui::Rect v = stand(rig, field, height);
@@ -192,7 +189,7 @@ index 00000000..2e8763c3
 +                }
 +            }
 +        }
-+        CHECK_MSG(views == 11 && seen.size() == 3, std::to_string(views) + " views only");
++        CHECK_MSG(views == 6 && seen.size() == 2, std::to_string(views) + " views only");
 +        return 0;
 +    }
 +
