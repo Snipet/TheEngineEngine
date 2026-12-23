@@ -1,5 +1,12 @@
 # The status that never says Settled: `fp-settled.patch` (FP, 23 Dec)
 
+**Trees touched:** `app` (`FrameSources.cpp`, `.h`), `ui` (`AppFrame`, `Demo`, `Workspace.h`, `HostSources.h`), `tests` (`shell/CMakeLists.txt`, `GarageLoadTest.cpp`,
+`FrameTests.cpp`). Not `shell`, `host`, `sim` or `content`. `app` is counted, so it lands with a `[soak]` of its own or another push's. Reader: VER-S.
+
+**What holds the too-early Settled:** `ui.frame.settled.askedTwice`, `FrameTests.cpp:2223`: in the idle frame between a request and its making, with the old curve in, the frame must
+still wait. It is a scripted dyno, so the frame comes every time. `shell.app.settled`'s last check asks the same of the real `ServiceDyno` and `LateDyno`: an edit no frame has seen,
+nothing busy, not settled. No case catches the idle frame in the real application, where it comes by chance.
+
 VER-S's finding (`ver-s.md`), given to FP by the lead. MEASURED on Linux, Release, 4 cores, through the application's own frame
 (`app::makePanel`, no window), unless marked. "Stuck": nothing at work, and the frame still waits on "the dyno's prediction of the last change",
 watched for 8 s; VER-S watched a minute, and READ, nothing would end it but another edit.
