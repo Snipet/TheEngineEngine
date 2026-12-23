@@ -3093,6 +3093,20 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 21:12 UTC (the lead, by `date -u`). T2's macOS JOB UNACQUIRED A THIRD TIME; STARTED AGAIN A THIRD TIME;
+GITHUB's OWN NOTICE NAMES THE CAUSE. THIS IS THE LAST START UNTIL THE POOL SERVES A JOB.**
+
+- **Run 51418722013 attempt 3:** `macos-arm64` queued 20:54:40, cancelled 21:09:41 with 0 steps. The job's
+  annotations: "The job was not acquired by Runner of type hosted even after multiple attempts" and "Due to
+  capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+- **THE THIRD RESTART:** `rerun-failed-jobs` at 21:12:09, by the lead: attempt 4: queued, past its group. The other
+  three stand green from attempt 1, none run again.
+- **AFTER THIS ONE:** if it is cancelled unacquired again, it is not started again until a macOS job is seen to get
+  a runner (K watches). `main` stays at 028a81d9 meanwhile and loses nothing.
+- **THE NEXT ROUND IS BEING BUILT BY THE LEAD MEANWHILE** (no push): 6a, step 6, step 7 and `m3-picture-folder` in
+  order over T2's trees, a break on each, the sanitizer on each, then every `ui.` and `docs.` entry from a tree
+  with no `out/ui` folder. VER-E reads them.
+
 **23 Dec, 20:56 UTC (the lead, by `date -u`). T2's macOS JOB WAS CANCELLED UNACQUIRED A SECOND TIME AND STARTED
 AGAIN A SECOND TIME, RECORDED HERE. `main` STILL WAITS ON IT.**
 
