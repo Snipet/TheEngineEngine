@@ -572,6 +572,47 @@ at about twice the boost over ambient (HP Academy's factory figure):
   3507) measured again with kFace 0.17 and the rule's springs.
 - Content copies of all ten, at both s, are the next run, after patch (b)'s tier.
 
+### 2c'. Each build's s, read (the lead's ruling, 18:00: kFace is a correction, not a retune; each build keeps its base)
+
+**The reading** (18:32 UTC, today's tree, kFace 0.03, the loop's duty held at 0): C's held meter's two full-load points per
+build. A build's base is read at the point where its gate stands most open, where the spring alone sets the boost.
+Where the gate stays shut the turbo's capacity sets it: the five at 6900 (24 kPa), the V6 at 5900 (15), the hot vee at
+6700 (52.7, the gate 0.02).
+
+**The new spring keeps that base under the push at 0.17,** by the build's own housing measured at its base point rather
+than the rule's "twice the boost". Measured, the housings stand at 0.3 to 3.4 times the base over ambient: the
+flat-plane 24 kPa over at 69.9, the boxer 148 at 69.8, the kei 67 at 20.1. So "twice" fits few of them.
+- New spring = shipped + 0.14 × (housing − ambient), for each build whose s lies in 0.5 to 0.85.
+- For the two read under 0.5, the base is raised to 0.5 × target, the push scaled with it: + (b0new − b0) × (1 + 0.17
+  × housing / b0). The two are the kei (0.31; Turbosmart, GFB and HP Academy: a controller doubles the base at most)
+  and the rotary (0.44, read at 7700, the surge-flagged mismatch point of §2b; its 4127 reads 44.6 kPa, 0.64).
+
+| build | read at rpm (gate) | base b0 kPa | target | s read | s kept | housing over ambient kPa | spring shipped kPa | spring new kPa |
+|---|---|---|---|---|---|---|---|---|
+| boxer-four-turbo-unequal | 6900 (0.38) | 69.8 | 100 | 0.70 | 0.70 | 148 | 70 | 90.7 |
+| flat-plane-v8-39-twin-turbo | 2787 (0.10) | 69.9 | 130 | 0.54 | 0.54 | 24 | 70 | 73.4 |
+| inline-five-turbo-rally | 2900 (0.01) | 77.1 | 130 | 0.59 | 0.59 | 64 | 80 | 88.9 |
+| kei-660-triple-turbo | 7700 (0.61) | 20.1 | 65 | 0.31 | 0.50 | 67 | 10 | 38.9 |
+| rotary-twin-13 | 7700 (0.21) | 30.6 | 70 | 0.44 | 0.50 | 132 | 50 | 76.0 |
+| straight-six-twin-turbo-30 | 2140 (0.07) | 68.0 | 100 | 0.68 | 0.68 | 28 | 70 | 74.0 |
+| three-cylinder-10-turbo | 6200 (0.41) | 62.3 | 100 | 0.62 | 0.62 | 123 | 60 | 77.2 |
+| turbo-four-20-gdi | 6700 (0.68) | 68.4 | 120 | 0.57 | 0.57 | 78 | 60 | 70.9 |
+| twin-turbo-hot-vee-v8-40 | 2833 (0.18) | 61.5 | 120 | 0.51 | 0.51 | 29 | 60 | 64.1 |
+| v6-35-twin-turbo-pickup | 3507 (0.23) | 61.3 | 100 | 0.61 | 0.61 | 80 | 60 | 71.2 |
+
+**Predictions, written before the run** (content copies with these springs, kFace 0.17 plus (b); against shipped):
+1. **kei tip-in:** reaches 95 % of its target within 0.6 s (shipped 0.45; kFace alone never).
+2. **rotary shift:** ends at 56 kPa or more (shipped 56.6; kFace alone 46.9).
+3. **the three held losses given back:** flat-plane 7900 at 115 kPa or more (shipped 123), kei 3233 at 50 or more
+   (54), rotary 7700 at 44 or more (47).
+4. **the three hunts (b) leaves:** flat-plane 7900 under 2 kPa, boxer 3280 under 2, V6 3507 under 4. These are less
+   sure: kFace 0.17 with the shipped springs made them 0.7, 0.8 and 3.5; stiffer springs move the gate's operating
+   point.
+5. **the duty at each held target:** 0.05 to 0.90, clear of both stops (0 and 0.95), except where the target is not
+   reached (the five 6900, the V6 5900, the hot vee 6700: duty at its top stop, the capacity's).
+6. **the mild six's cut:** not measured here. Its build is combo/turbo-six-mild, which has no gate spring of its own.
+   It is read in the cut's census with kFace 0.17 (1.43 to 1.81, §2).
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
