@@ -476,3 +476,51 @@ engine not written to:
 - **S1's `recover()` and `resetPaths` need nothing from it.** `recover()` stops the crank before the build, so the 2 rad/s guard keeps the new line out (READ);
   bad values planted in every `mm` and `crank` store of the roadster give the same results with and without.
 - **Hashes:** 0 of 306 move.
+
+# FP's `fp-kept-host-v2.patch` (fd288dab): GO (23 Dec, 21:30 UTC)
+
+*On f54334db. The first filing (287efed0) and this one differ only in one test case and `docs/formats.md` (READ, by the diff of the two patches), so what I measured on the first stands. MEASURED unless
+marked. X is `sim/` as it is, Y and Z are X with one and two line ends more: other programs to a key, the same engine.*
+
+**The rule**, by a probe of my own (28,762 checks, 0 wrong; the same under asan):
+
+| What was tried | What it reads |
+|---|---|
+| Every Spec field of the 29 baked builds (15 with a cam map) moved, one at a time: 13,777 edits | On Y with its records a table is current exactly when it is on X without them; put back, current again |
+| 90 records on one build: `from`, `for`, the key, the table | Only the two right ones make a table current. `for` another tree, a wrong key, the other table's key: stale |
+| X's record for Y, and one from Y for Z, read on Z (two simulator changes) | Stale |
+| A table that never was current, with a record; a table switched off, with a right one | Stale |
+| A tune part on all 29 engines | As on X |
+| The knock bake's version moved | All 29 sparks and 15 cams stale |
+| The cam bake's version moved | The 15 cams stale, the 29 sparks current |
+| 13 malformed or odd `"kept"` entries | Every file loads, nothing reads current, nothing crashes |
+
+**What a person sees.** The application on Y with a content folder whose 57 files hold records; each of the library's 66 whole builds opened, 6 frames in GARAGE and 6 in TUNE. At each frame: the bake's state,
+the status and stale lines, and every accessible text searched for the words of a bake.
+
+| | Baked builds that show a bake or a stale table | Unsaved |
+|---|---|---|
+| With the patch, records | **0 of 29**; the same with GARAGE's pilot | 0 |
+| With the patch, no records | 29 of 29 | 0 |
+| An older application (the base), records | 29 of 29 | 0 |
+
+**An older application** opens a file with the entry with no warning, bakes it (`first.json`, 187 s) and saves it without the entry; the tables it saved are current on Y.
+
+**Breaks**, sixteen of mine, one at a time, on FP's cases. Ten fail, a save that keeps a record for a table the build no longer holds among them (`KeptTableTest.cpp:217`, the new case). Six pass:
+
+| The break | |
+|---|---|
+| Any table's record serves for any table | The patch does not do this; **no case holds it**. Asked of FP |
+| The Auto switch left out of `knockLimitCurrent`, or of `intakeCamCurrent` (two breaks) | **No case holds it**, nor any of the 22 default bake cases. There before this patch |
+| Of two records with one key: the oldest saved; a newer one does not take the place of an older | LOW: `Build.h` says the newest is saved; no case holds it. The wrong way reads stale, never wrongly current |
+| The record handed back with its key at 0 | Changes nothing |
+
+**LOW, by design.** A Build that holds records of one table for two programs saves only the newest. Kept for Y, then a file of the same table kept for Z read: current on Y in memory, stale when saved and
+opened again on Y.
+
+**The tiers:** the whole default tier 1036 of 1036. The `asan` preset 484 of 484; the host's cases under asan too, the three here included (its simulator's others not). The preset does not build
+the application, so `GarageLoadTest.cpp` has not run under asan. No build warning; lint ok (727 sources). Not run: nightly, tsan, macOS, Windows.
+
+**Not this patch's: the status that never settles.** Opening a build whose tables are current, soon after the start, leaves the frame waiting on "the dyno's prediction of the last change" for as long as I
+watched (a minute on the base; 8 minutes with the patch). The base does the same with a shipped build on its own simulator. READ, not shown: `AppFrame::tick` takes the document's revision when the
+prediction begins; one asked again while the first still runs never shows an idle frame between, so the old revision is kept. A stale build hides it, since its bake asks for another prediction.
