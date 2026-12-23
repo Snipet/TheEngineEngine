@@ -3093,7 +3093,7 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**23 Dec, 15:00 UTC (the lead, by `date -u`). THE TIP THAT GOES TO `main` IS FIXED: CODE 2e729b92 (`ie1-wheel-long`,
+**23 Dec, 14:59 UTC (the lead, by `date -u`). THE TIP THAT GOES TO `main` IS FIXED: CODE 2e729b92 (`ie1-wheel-long`,
 13:35), GREEN ON ITS OWN THREE JOBS, none replaced: macOS 1024 of 1024 (14:05:25), Linux 1025 of 1025 (14:09:40),
 Windows 1015 of 1015 (14:37:21; it BUILT the tip). Its eight counted trees are a5f688d9's; between them only IE-1's
 five under `ui/` and `tests/` (VER-E: GO on the chain, 1025 of 1025; the lead: 482 of 482, three breaks caught).
