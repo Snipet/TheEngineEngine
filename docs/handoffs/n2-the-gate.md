@@ -1151,6 +1151,57 @@ target swept; the least phi / phiK over the window, then the surge flag's share 
   straight-six alone, until its content is decided. Not built yet: the next work, with the flat-plane's map, once
   the straight-six's road is ruled.
 
+### 2b, part 3. The flat-plane's map measured, and the surge census of every boosted build (20:43 UTC)
+
+**The flat-plane's map** (content copy; (a)'s simulator and springs; a boost map for its "Maps" ECU, 80 kPa at 2000
+rpm, 110 at 2787, 130 from 3300, every gear alike; held 20 to 26 s, against the same build with no map):
+
+| rpm | no map: boost / torque / least phi/phiK / flag / swing | with the map |
+|---|---|---|
+| 2000 | 15.8 / 356.9 / 0.88 / 0 / 0.8 | the same (the gate shut, the spool's) |
+| 2400 | 55.6 / 524.6 / **−0.42 / 0.47** / 2.5 | 55.7 / 524.9 / **−0.42 / 0.48** / 2.5 (the gate shut: no target reaches it) |
+| 2787 | 118.3 / 654.4 / **−0.52 / 0.50** / 21.2 | **110.0 / 700.8 / 0.95 / 0 / 0.5** |
+| 3000 | 127.2 / 713.1 / **−0.52 / 0.14** / 27.9 | **118.3 / 711.2 / 1.01 / 0 / 0.5** |
+| 3300 | 129.8 / 721.2 / 1.05 / 0 / 0.6 | 130.0 / 721.5 / 1.05 / 0 / 0.6 |
+| 4300 | 130.0 / 689.0 / 1.31 / 0 | the same |
+
+- **At 2787 and 3000 the map cures it,** and at 2787 the engine makes 7 % more torque (654.4 → 700.8 N m) on 8 kPa
+  less boost: the surge cycle cost more than the boost it held. 3000 was a surge point the sweep had not read.
+- **At 2400 the flat-plane surges on its spool with the gate shut** (55.6 kPa, the flow reversing): no target
+  reaches it, as at the straight-six's 2140.
+
+**The surge census, every boosted build's held grid** (twelve speeds from 1500 rpm to the redline less 100; (a)'s
+simulator and springs, the flat-plane's map in; the flag's share of rows, the least phi/phiK of the FIRST turbo):
+
+| build | points with the flag over 5 % of rows or the flow reversing (rpm: flag, least phi/phiK, boost kPa, swing kPa) |
+|---|---|
+| boxer | 1500: 0.09, −0.22, 5, 0.2 |
+| flat-plane | 1500: 0.69, −0.30, 7, 0.5; **2664: 0.38, −0.49, 97, 17.0** |
+| five | none |
+| kei | 1500: 0.33, −0.46, 5, 0.3; 2082: 0.09, −0.19, 11, 0.6 |
+| rotary | 4991 to 7318 (five points): 0.63 to 0.72, phi/phiK +2.2 to +2.9, 50 to 53, 3.4 to 3.9 |
+| straight-six | **1991: 0.77, −0.43, 100, 7.7; 2482: 0.56, −0.30, 100, 9.7; 2973: 0.01, −0.27, 100, 8.3** |
+| three-cylinder | 1500: 0.25, −0.38, 10, 0.4; 1945: 0.20, −0.21, 18, 1.0 |
+| **turbo four** | **1973: 0.01, −0.52, 120, 21.0** |
+| hot vee | 1500: 0.81, −0.41, 12, 1.0; 1973: 0.85, −0.40, 39, 3.8; **2445: 0.49, −0.52, 110, 13.7** |
+| V6 | none |
+
+- **Three kinds, read (judgement on the reading, measured figures):**
+  - **deep surge at boost:** the flow reversing at full boost with a swing of 8 to 21 kPa. The turbo four's 1973
+    (new; at its map's 120), the flat-plane's 2664 (between its map's 2000 and 2787: the map wants a point there),
+    the hot vee's 2445, the straight-six's three. These are the owner's kind;
+  - **reverse flow at a low spool:** 1500 to 2100 rpm, 5 to 18 kPa, swings under 1.1 kPa. The flow reverses at
+    some instants (the pulses of a slow shaft); judgement: a mild, quiet surge of a barely turning wheel, of a
+    different order from the first;
+  - **the rotary:** the flag on 63 to 72 % of rows with its first compressor far right of its line. The flag reads
+    either turbo and phi reads the first only, so its second compressor (task 22's "rotary 2nd compressor") is
+    suspected; not read.
+- **The check, before it is built, needs its definition ruled:** "deep surge" read as the flow reversing (least
+  phi/phiK under 0) with a boost swing over some kPa. 5 kPa separates the two kinds here: 7.7 and more against 3.8
+  and less. Then it is red today on the turbo four, the flat-plane, the hot vee and the straight-six.
+- So the owner's question is wider than two builds: four ship deep surge at low-speed full load, and the turbo four
+  (first.json's engine) is one.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
