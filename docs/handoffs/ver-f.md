@@ -46,7 +46,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
-| the same as `f24e7efe…` | **GO** (section 38) |
+| the same as `f24e7efe…` | GO on the simulator it was read on (section 38), **not on the next one until its tick's limit has more room** (section 39) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -691,3 +691,13 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - LOW, a comment: "more than 4 ms at every moment tried" is 3.96 ms at one of mine.
 - **On what it stands:** the case on `0cd1f40e`'s simulator, on Linux; the whole default tier of section 36 had its second filing, whose default case is the same. The new check needs two runs that are alike to the last bit until the write. Both come from one program,
   so I expect it to hold on Windows and macOS (JUDGEMENT); nobody has run it there. **It should be run once more on the simulator of the third window before it lands.**
+
+## 39. The same case on the third window's simulator: the tick's limit has too little room
+
+- **On** `7dcd069b` with `g-valvesolve-default-0` (`ff04e7a1…`; `sim/` is `3c625e09`) and the pilot's five; the bake is not in it. The twelve starts of section 38: 0 of 720 fail, but the tick reads 0.98 of its limit, where it read 0.94.
+- **My twelve starts stepped over the place.** That row alone (the V8's main pipe's bore out, typed), each 80 samples from 0 to 8000: **over at 6 of 101**, from 3440 to 3840, at most 1.08 of the limit: 0.00144, 3.6 times the idle's own, some 6 ms after the write.
+  It climbs smoothly to that and falls, so I take it for what the pipe does and not for a fault (JUDGEMENT). The same is likely on the simulator before it; not measured, so "none of 720" in section 38 says less than it seems to.
+- **Every row, three engines, 41 starts 160 samples apart, a whole cycle: 3 of 2460 listenings fail,** that row each time. No other limit is near: a thump 0.75 of its own, the first 20 ms 0.63. No row is heard sooner than 190 samples.
+- **The figure:** the limit in force there is 0.02 of the idle's loudest sample; the row reaches 0.0216. 0.03 would leave it at 0.72 of the limit, and a single sample of 0.0035 is still over it more than three times on that engine (by arithmetic: not run).
+  What must be read again at a new number: the exhaust's own glide taken away, which stood at 21 of 60.
+- **As filed the case is green and does not waver:** it starts at 0 only, where the row reads 0.70.
