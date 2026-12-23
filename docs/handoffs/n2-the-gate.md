@@ -1246,6 +1246,35 @@ measured (the predictor's curve; the transient probe; the shipped tree against (
   takes it to 58.8, further over; candidate 2 leaves the top where it is. Which reading of the build P meant is
   P's to say.
 
+### 2c, part 6b. The kei's three for the owner, read held on the shipped tree (23:33 UTC)
+
+**Set-up:** the shipped simulator and the shipped spring (10 kPa), since (a) waits on the scrolls' mend. The
+candidates' maps are as in part 6 (the scratchpad's kc/; their (a) springs set back to 10). tee-dyno held steps,
+upward, 20 s and 5 s, the settles pressed, 288.15 K. The kei's turbo is single-scroll: it is not one of the four
+starved builds.
+
+| rpm | shipped: N m, kW, boost / its target, gate | (1) the floor raised | (2) the top capped at 40.2 kPa |
+|---|---|---|---|
+| 3000 | 75.6, 23.8, 32.1 / 65.0, 0.00 | the same | 75.1, 23.6, 31.1 / 40.2 |
+| 3680 | 93.8, 36.2, 65.0 / 65.0, 0.05 | the same | **79.5 (−15 %)**, 30.7, 40.2 / 40.2 |
+| 4127 | 94.0, 40.6, 62.5 / 62.5, 0.13 | the same | **82.0 (−13 %)**, 35.4, 40.2 / 40.2 |
+| 5500 | 70.5, 40.6, 32.3 / 31.3, 0.32 | 72.4 (+3 %), 41.7, 35.5 / 34.8 | 70.6, 40.7, the same |
+| 6500 | 63.6, 43.3, **19.9 / 15.1**, 0.52 | **70.0 (+10 %)**, 47.7, 33.3 / 32.5 | 63.5, 43.2, the same |
+| 7700 | 64.9, **52.3**, **20.0 / 10.6**, 0.62 | **71.4 (+10 %), 57.6**, 33.6 / 32.5 | 64.5, 52.0, 19.5 / 10.6 |
+
+- **Measured, held: the predictor's figures stand.**
+  - Shipped, the kei holds 20 kPa at its top against its own map's 10.6, its gate 0.62 open: its turbine can give no
+    less there. The build's map and its turbine disagree.
+  - (1) brings the map up to what the turbine gives and more: +10 % at the top, 57.6 kW.
+  - (2) keeps the top as it is and takes 13 to 15 % off the midrange's peak.
+  - (3), the class's 47 kW: no map, spring or gate up to 35 mm reaches it (part 6, measured on (a); its top is set by
+    the turbine's nozzle). It needs the turbine matched again, the boost window's matching, or an ECU torque limit
+    the model does not have.
+- **For P and the owner:**
+  - Shipped already makes 52.3 kW, over the 47 kW the kei class keeps to (recalled, not sourced here).
+  - (1) goes further over; (2) leaves the top where it is.
+  - Which the build meant is P's to say, and the owner's to hear.
+
 ### 2c, part 7. (a)'s held census, and the boxer's nine copies (19:24 UTC; one run, both trees)
 
 (a) = kFace 0.17, (b), the poppet's force through 3 ms before the clip, the springs by the 18:43 reading with the rotary's
