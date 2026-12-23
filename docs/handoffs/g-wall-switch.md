@@ -2,7 +2,9 @@
 
 **REFILED ON THE FOURTH WINDOW'S STACK (14:15Z, 23 Dec): the seed, its field, the off fade, and three cases.** The first filing (41fe1bba, the seed alone, on the plain tree) is replaced. It is read in the sections below that one, which keep their first figures.
 
-Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8a9d9a4f9eb2c5722340c70cfb8653cbdb0ceb2d61159a0cef3cf77c37643f8) holds five commits. They go on the stack: the tip bb196ea1 (sim 5a71fa80, unmoved on the tip through 62de26f0) + `n1-pipes-smooth-v2.patch` + `n1-pipes-smooth-v2-2s.patch` + `g-solve-open.patch` (b1d39282 here). After `git am` there: sim 3f594a4d, tests 9327560c, checked by applying the file to a fresh worktree.
+Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8a9d9a4f9eb2c5722340c70cfb8653cbdb0ceb2d61159a0cef3cf77c37643f8) holds five commits. They go on the stack: the tip bb196ea1 (sim 5a71fa80, unmoved on the tip through 62de26f0) + `n1-pipes-smooth-v2.patch` + `n1-pipes-smooth-v2-2s.patch` + `g-solve-open.patch`.
+- **As it lands, CORRECTED 14:35Z (IE-X's catch).** The patches as filed now (g-solve-open 1fd397ae) give sim 9f3b4980, tests 8ba4641f, checked by `git am` of all four on a fresh worktree of bb196ea1.
+- **What was measured.** Every figure below was measured on sim 3f594a4d, tests 9327560c. That tree carries g-solve-open's 12:09 filing (384095ae; b1d39282 in my tree, no filed version under that id). The two trees differ only by g-solve-open's later commits: `tel.exhaust.tailD` (exhaust.fm, network.fm `openD()`, telemetry.fm) and its RadiateTest case. Those write telemetry, not the sound. I have not re-measured on 9f3b4980; IE-X's second measure runs on it.
 
 1. 9f3ddaba, the seed: a wall coming on takes up its shelves at the wave's steady state, s = (1 − b0)·x.
 2. 24bb751f, the field: the seed is gated on its own hidden field `exhaust.wallSeed` (default 1). The identity tests set it to 0.
@@ -12,7 +14,7 @@ Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8
 
 The moved files: under the gate, the seed alone moves the 36 tabled at the end, measured on the first filing. They have not been re-swept on the stack with the fade.
 
-## Evidence on the stack (wtD2 837339e7 unless said)
+## Evidence on the stack (wtD2 837339e7, sim 3f594a4d, unless said)
 
 - **The edit case** (`WallSwitchTest.cpp`, the three-cylinder's bore +12 %, VER-G's drive). Bounds stated before the run: tick < 0.2 of the idle's loudest sample, peak < 1.5×.
   - The whole cycle (nightly case, 75 starts): held and given back 0.013 at worst, dragged 0.012, none over.
