@@ -353,12 +353,13 @@ that at 2772 rpm (§3b). Through the chain, with K1 + K3 + K4, seven copies; cel
 - **The cost of standing at the worst instead (measured):** first.json's 1000 rpm column from 0.77 atm up set to 14 deg
   against 3.1. At 1000 rpm full pedal, the median of five air nudges reads 162.3 N·m against 166.5: 2.5 % of torque.
   In return, a low pedal at that load gets from the table the retard it needs, not from knock control's single knocks.
-- **Proposed: the worst of them,** as the lead says (the table must be right for every pedal it serves), at 2.5 % at
-  the turbo four's 1000 rpm full load.
-  - The held step servoes twice at each load: down from full pedal (the largest setting) and up from closed (the
-    smallest). Where the two differ by more than the tolerance, it measures both and the cell takes the larger.
-  - That is about 2 points a load where the column is many-valued, 1 elsewhere.
-  - N2 to pass it as the engine's side. C builds it.
+- **Ruled (the lead, 18:18): the largest pedal that holds** (C's rule and my scratch's agree). The worst-of-them
+  proposal I sent at 18:37 crossed that ruling and is withdrawn. Its measured cost (2.5 %) stays here as information.
+  What the rule leaves out, in the table's words: at the turbo four's 1000 rpm the dilute state a low pedal reaches
+  (one atmosphere at pedal 0.15: 81 N·m, 6.7 to 7.0 deg of retard, against 143 to 166 N·m and 0.9 to 1.6 deg from
+  pedal 0.25 up) is not in the table; knock control takes it at run time. N2 measures what that is for a person.
+- **K2 is C's form** (the lead, 18:18): a servo in the predictor's point loop, about today's cost, measured by C.
+  My bisection (§3c) stands only as the measure that showed the held step cures K2; it is not to be filed.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
