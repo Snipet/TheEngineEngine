@@ -694,6 +694,59 @@ namespace
         return 0;
     }
 
+    // The settings opened and closed from the keys, or by a press: the page is the one that was left, its list where it stood, the keyboard on
+    // the row it was on, and the next arrow steps that row (VER-E: lost 24 times of 24). Fails under: showUnits without `beforeSettings_`;
+    // givePage without the keys.
+    BUILD_TEST(pageStandsSettings, "build.page.stands.settings")
+    {
+        using C = tee::ui::EditCommand;
+        for (const char* path : { "engine.bore", "engine.compression" })
+        {
+            open(rig);
+            tee::ui::AppFrame& f = *rig.frame;
+            const int field = rig.doc->find(path);
+            CHECK(field >= 0 && f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing);
+            PRESS_KEYS(*rig.host, "escape");
+            rest(rig);
+            CHECK(rowsOf(rig).focusedField() == field && f.inspectorHasKeys());
+            const float scroll = rowsOf(rig).scroll();
+            f.showUnits(true);
+            rig.host->tick(3);
+            CHECK(f.edit(C::back, false));
+            rig.host->tick(3);
+            CHECK_MSG(rowsOf(rig).focusedField() == field && f.inspectorHasKeys(), std::string(path) + ": the settings closed, and the keyboard's row is lost");
+            CHECK_MSG(std::fabs(rowsOf(rig).scroll() - scroll) < 1.0f, std::string(path) + ": the list stood at " + std::to_string(scroll) + ", and stands at " + std::to_string(rowsOf(rig).scroll()));
+            const std::vector<double> was = values(rig);
+            PRESS_KEYS(*rig.host, "right");
+            rest(rig);
+            CHECK_MSG(changed(rig, was) == path, std::string(path) + ": the settings closed, a step from the keys changed " + changed(rig, was));
+        }
+        // A page that is not the first; and another workspace in between: its own page, not this one's.
+        open(rig);
+        tee::ui::AppFrame& f = *rig.frame;
+        f.showInspectorPage(1);
+        rig.host->tick(3);
+        const std::string title = f.inspectorTitle(1);
+        f.showUnits(true);
+        f.showUnits(false);
+        CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == title, "the settings closed on " + f.inspectorTitle(f.inspectorPageIndex()) + ", not on " + title);
+        f.showUnits(true);
+        f.show(f.find("tune"));
+        rig.host->tick(3);
+        CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
+        // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
+        open(rig);
+        const std::vector<double> was = values(rig);
+        CHECK(f.openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
+        PRESS_KEYS(*rig.host, "9");
+        rig.frame->showUnits(true);
+        rig.host->tick(3);
+        rig.frame->showUnits(false);
+        rig.host->tick(3);
+        CHECK_MSG(!rowsOf(rig).typing() && changed(rig, was).empty(), "typed on after the settings, or written: " + changed(rig, was));
+        return 0;
+    }
+
     // The frame lays itself out again by itself (a bake begins, the limiter's bar comes, the window is another size): the list is the same
     // one, and its wheel does not wait. And a list left and come back to has its keyboard's row still (VER-E's two missing cases).
     // Fails under: listWaits without its `listSeen_`; its stand with no focus.
