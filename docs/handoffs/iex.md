@@ -55,7 +55,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR, small | **On the branch: `d3f85a8`.** In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
 | AIR, small, second | **On the branch: `c3f8ef7`.** In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | **On the branch: `0025594`.** In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
-| AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red is the same case and frame, without `iex-overprint-foot` in that tree |
+| AIR, vanes | **On the branch: `db05c43`, 23 Dec.** VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red is the same case and frame, without `iex-overprint-foot` in that tree |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
