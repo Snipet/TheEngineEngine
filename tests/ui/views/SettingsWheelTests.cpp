@@ -169,6 +169,63 @@ namespace
         return 0;
     }
 
+    // The rest is half a second and begins again at every notch that scrolls (VER-E's breaks: 0.1 s and 0.4 s failed nothing): a roll of a
+    // notch each three tenths of a second, the hand trembling, writes to nothing it passes; nor does a notch 0.4 s after a scroll; one after
+    // 0.6 s does. Fails under: a rest of 0.1, 0.3 or 0.4 s in AppFrame::settingsWheel; its clock doubled.
+    VIEW_TEST(testSettingsRest, "frame.settings.rest")
+    {
+        int rolls = 0, passed = 0;
+        for (int k = 0; k < 20; ++k)
+        {
+            SettingsRig rig;
+            AppFrame& f = *rig.frame;
+            const auto wait = [&](int tenths) {
+                for (int i = 0; i < tenths; ++i)
+                    rig.watch->tick(0.1f);
+            };
+            rig.lastUnits();
+            f.showUnits(true);
+            rig.host->tick(3);
+            const funkgui::Rect room = f.inspectorRect();
+            const Stepper* first = f.unitSteppers().front();
+            const float x = (first->minusRect().x + first->plusRect().right()) * 0.5f, y = room.y + 5.0f + (room.h - 10.0f) * static_cast<float>(k) / 20.0f;
+            rig.move(x, y);
+            if (stepperAt(f, x, y) >= 0)
+                continue;
+            ++rolls;
+            const std::vector<int> was = rig.units();
+            for (int n = 0; n < 16; ++n)
+            {
+                rig.move(x + static_cast<float>(n % 2), y);
+                rig.wheel(x + static_cast<float>(n % 2), y, -0.2f);
+                wait(3);
+                passed += stepperAt(f, x, y) >= 0 ? 1 : 0;
+            }
+            CHECK_MSG(differ(was, rig.units()) == 0, "a slow roll from " + std::to_string(static_cast<int>(y)) + " px changed " + std::to_string(differ(was, rig.units())) + " units");
+            if (rolls > 1)
+                continue;
+            for (const int tenths : { 4, 6 })
+            {
+                rig.rest();
+                rig.move(room.x + 4.0f, y);
+                rig.wheel(room.x + 4.0f, y, -0.01f);
+                wait(tenths);
+                const Stepper* st = nullptr;
+                for (const Stepper* s : f.unitSteppers())
+                    st = s->shown() ? s : st;
+                CHECK(st != nullptr);
+                if (st == nullptr)
+                    break;
+                rig.move(x, st->bounds().centreY());
+                rig.wheel(x, st->bounds().centreY(), -1.0f);
+                CHECK_MSG(differ(was, rig.units()) == (tenths == 4 ? 0 : 1), "0." + std::to_string(tenths) + " s after a scroll a notch over a stepper changed " + std::to_string(differ(was, rig.units())) + " units");
+            }
+            rig.rest();
+        }
+        CHECK_MSG(rolls > 5 && passed > 20, std::to_string(rolls) + " rolls, over a stepper " + std::to_string(passed) + " times: nothing is tried here");
+        return 0;
+    }
+
     // The settings come under a pointer that lies where a stepper will be (opened from the keys): the wheel steps none until it moves.
     // A trackpad's small events add up to a step, as over the inspector's values (each was a step). Where the page fits it does not
     // scroll, and a stepper takes the wheel at once. Fails under: the settings' coming not seen in listWaits; steps by the event;
