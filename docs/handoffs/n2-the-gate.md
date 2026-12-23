@@ -668,6 +668,64 @@ cannot give (§2c part 6). Candidates for P, as the content's keeper:
 3. the map that makes the kei class's 64 PS (47 kW): its top-end target lowered until 7700 rpm makes 47 kW. Not
    measured yet. At 65.0 N m at 7700 the build makes 52.4 kW; 47 kW wants some 58 N m there, about 10 % less.
 
+### 2e, part 2. What a person feels: the predictor's moves read again on the held meter (20:25 UTC; the lead's 20:15)
+
+**The predictor's curve before and after (a), every point moved by more than 5 %** (tee-dyno --predict, the ten; the
+census of §2e). Peaks: in place on eight of ten, the straight-six's moved from 2140 to 2520 rpm (550.5 → 566.3 N m)
+and the hot vee's from 3200 to 2833 (731.5 → 738.7), each within 3 % of shipped.
+
+| build | rpm | predictor, shipped → (a) (N m) | settled (predictor) | **held meter, 26 s, three copies: shipped → (a) (N m; boost kPa)** |
+|---|---|---|---|---|
+| turbo four | 1733 | 293.4 → 365.1 (+24.4 %) | no, no | **272.4 → 272.4; 41.4 → 41.4** (gate shut, 0.000, both) |
+| five | 2900 | 276.6 → 337.6 (+22.1 %) | no, no | **425.8 → 426.0; 130.0 → 130.0** |
+| rotary | 7253 | 252.2 → 236.5 (−6.2 %) | yes, yes | **240.4 → 243.0 (+1.1 %); 48.7 → 49.9** |
+| rotary | 7700 | 230.6 → 218.2 (−5.4 %) | yes, yes | **231.8 → 233.6 (+0.8 %); 47.2 → 48.3** |
+
+The other eight builds: no point moved by more than 5 %.
+
+- **Measured: the four moves are the predictor's own windows, not the engine's.** Held 26 s at full load, each point
+  makes the same torque and boost on both trees within 1.1 %.
+  - Two of the four (the turbo four's 1733 and the five's 2900) are points the predictor leaves unsettled, mid-spool.
+    Its single window there reads whatever spool it caught.
+  - The rotary's two are its surge-flagged top, where the flag stands on 61 to 67 % of rows. Its flag falls a little
+    with (a) (0.67 → 0.65 at 7253).
+- **So "the stiffer springs spool earlier" and "the rotary's top loses about 6 %" were mine, read off the predictor
+  and passed on as (a)'s: wrong.** Held, kFace 0.17 with each build's base kept is the correction the 18:00 ruling
+  meant, at full load.
+  - The low-end points sit with their gates shut (the turbo four's 1733 at 0.000 on both), where neither the spring
+    nor the push acts.
+  - The second reading the lead asked about (the base kept where the shipped gate first cracks) is not run: the
+    first moves nothing a held point can see.
+- What does move, measured and already in the head: the tip-ins (settles within 0.03 s of shipped on nine of ten;
+  the rotary later and staying), the shift's ends (the rotary −5.7 kPa), the overshoots (down on all ten), and the
+  owner's click.
+- The predictor's unsettled readings on boosted spool points are C's c-predict-hunt (§2d).
+
+**The kei's third candidate, 47 kW, measured** ((a)'s simulator, the predictor's curve; the shipped kei makes 52.4 kW
+at 7700, 65.0 N m):
+
+| kei, with (a) | 7700 rpm: N m / kW | 4127 rpm: N m |
+|---|---|---|
+| spring 19.4 (the rule), map as shipped | 64.7 / 52.2 | 95.7 |
+| spring 16 | 63.4 / 51.1 | 95.8 |
+| spring 13 | 63.6 / 51.3 | 94.0 |
+| spring 10 (shipped's) | 63.2 / 50.9 | 85.7 |
+| gate 22 mm (spring 19.4) | 63.6 / 51.3 | 94.5 |
+| gate 28 mm | 61.6 / 49.7 | 93.9 |
+| gate 35 mm | 61.3 / 49.5 | 93.8 |
+
+- **47 kW at the top is not reachable by the kei's map, its spring or a gate up to 35 mm.**
+  - At 7700 its gate stands 0.61 open, holding some 20 kPa against a map asking 10.
+  - A wider gate takes 1.7 kW off at most, a softer spring 1.3; the map moves nothing the gate cannot follow.
+- Judgement: its turbine's nozzle at that speed spins the shaft to some 20 kPa with the gate open. So the 47 kW build
+  wants the turbine's size (a larger nozzle,  or its A/R), or the ECU's own torque limit, which the model
+  does not have.
+- **So the three candidates for P and the owner:**
+  1. the floor raised (top +8 to 12 %, 58.8 kW);
+  2. the top target lowered to twice the base (midrange −11 to 15 %, top as shipped);
+  3. 47 kW, which no map or spring reaches: it needs the turbine resized, a matching question (task 20's), or an
+     ECU torque limit the model lacks.
+
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
 **What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from
