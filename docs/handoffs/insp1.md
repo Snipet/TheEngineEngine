@@ -1,10 +1,10 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 19:34 UTC: STEPS 1 TO 5 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+**State, 23 Dec, 20:20 UTC: STEPS 1 TO 5 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
 (`f1c2a2d6`); 2 and its case since 17:25 (`cc28ec4a`, `5fe35cf5`); 3 and its case since 18:54 (`b80c5ae6`, `3840ec75`); 4 and its case since 19:26
 (`bddc3f3a`, `73929084`); 5 and its two cases right after it (`785cd4eb`, `07f178f3`, `b3323aa5`). Every page's rows are now built directly; the
 hidden panel and its text are still made, until step 6. That tip is the lead's candidate for `main`: nothing of mine under `ui/` goes above it
-before the lead's word. Step 6, the cases that go before it, and step 7 are written, and their last runs are going.
+before the lead's word. Step 6, the cases that go before it, and step 7 are filed for the next round.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -27,6 +27,9 @@ code) or JUDGEMENT.
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | with 5d | none | two, below |
 | 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | 1036 of 1036, 921 s (with 5 and 5c) | none | four, below |
+| 6a | `insp1-rows-cases.patch` | `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` | 1041 of 1041, 1340 s | with 6 | with 6 |
+| 6 | `insp1-no-text.patch` | `78e22f08d1d933b2a1e623ada86f44a4ed0b0733384f9c58db7a83b7dc1f259e` (was 18bcf0e6; see below) | running | running; 26 of 26 `ui` as 18bcf0e6 | below |
+| 7 | `insp1-five-rows.patch` | `836380c8ccaf7f1727f0df44daed26a04587a58cde2cc11d5fb705e8489c4b3e` (was 6b66f88f: the same change on the new 6) | to run | none | one, below |
 
 ### 1, `insp1-page-outline`
 
@@ -75,7 +78,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6 and 7, 489 of 489, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6a, 489 of 489, none; 6 and 7 as first filed, 490 of 490, none; as they are now, running. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
@@ -126,6 +129,40 @@ in the workspaces' lists are in no Spec: `intake.filter`, `intake.throttle`, `in
 a name its document lacks. So they show nothing in the application, and taking them out would change the demo's pages. Left as they are.
 
 **The time of `ui.build.outline`:** 46 s with steps 1 to 7 and all its cases (the rule: 90), its longest case 23 s (30); beside one light run.
+
+### 6a, `insp1-rows-cases`; 6, `insp1-no-text`
+
+6a is tests only and goes first: a case for each thing the frame did by the panel hidden under the rows, green while that panel is still made. 6 stops
+making it. In the application (the tree of 6 on 94d1a34d): it builds, window tests 18 of 18, all 26 nightly `ui` entries.
+
+**The hidden panel's users, each broken on step 6 itself:**
+
+| User | Broken how | What fails |
+|---|---|---|
+| `showInspectorPage()`, `openChat()` (`letGo()`) | not letting go of the page, no burst closed, and `Panes::set()` closing nothing: all three together | `frame.rows.left`, 21 checks. Any one or two of them: nothing, since each closes the gesture |
+| `frameKey()` | the rows' own key out | `frame.rows.drawn` |
+| `frameKey()`, `showInspectorPage()` | asking `inspector()` under rows, which would make the panel | `frame.rows.notext` |
+| `setKeyReleases()` | passing no panel; a panel made again without them | `frame.rows.keys` |
+| `inspectorValueRect()` | falling through to a panel under the rows | `frame.rows.rect` |
+| `placeInspector()` | a panel not laid out again | `frame.rows.table` |
+| `attached()` | a panel made before the host left without it | `frame.rows.table` |
+| `keysLost()` | its loop over the panels was a second teller: taken out of step 6 (the lead's word, 20:21). What tells the page now, `Panes::keysLost()`: out, or going past a panel | `frame.rows.tablekeys` |
+
+**Refiled at 20:23, the loop out.** `Panes::keysLost()` tells the page shown. A page not shown holds nothing, since three places let go of it as it is
+left. `frame.rows.tablekeys` is new and states both: a table's burst from the controller, closed when the keyboard goes, with the pointer down too
+(there `closeBursts()` does nothing, so the pane alone does it), and closed when the page is left (fails with the three closers of leaving out together).
+
+`frame.rows.table` is new since the plan: the breaks of `placeInspector()` and `attached()` passed the whole view suite before it.
+
+**That no text is written for rows:** `frame.rows.notext`: a workspace's own page made, shown, remade, searched, wheeled, turned and covered, its text asked for 0
+times; over the whole rail 13 pages of rows without a panel, 6 pages without rows each with one. Broken: a panel made under rows; the text asked for
+beside an outline; the constructor asking for it. All caught. "No text" is said of pages shown as rows only: the three kinds still shown as a panel (ruling 3) are listed below. From here on a generated page's text is written from its outline, so
+`build.outline.generated` also holds its notes and absent lines to what the workspace says (broken three ways, caught).
+
+### 7, `insp1-five-rows`
+
+The line that kept the five out goes. `build.outline.room` holds that every field the page names has a row, that the five come into view, take the keyboard
+and are found by the search, on the five two-strokes; `build.outline.engine` states them in their places. Broken: the 64 kept. No golden moves.
 
 ## Pages that will still go through text after step 6
 

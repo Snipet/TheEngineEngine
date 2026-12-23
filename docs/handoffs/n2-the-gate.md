@@ -632,17 +632,19 @@ to ±0.08 K):
   |---|---|---|---|---|
   | boxer | 13 → 8 | 5.5 → 0.0 | 405.3 → 405.6 | none |
   | flat-plane | 12 → 7 | 10.4 → 2.3 | 754.9 → 755.9 | none |
-  | five | 13 → 6 | 7.1 → 0.0 | 434.1 → 436.1 | 2900 277 → 338, 6320 386 → 400 |
+  | five | 13 → 6 | 7.1 → 0.0 | 434.1 → 436.1 | 2900 277 → 338 *unsettled; held 425.8 → 426.0*, 6320 386 → 400 |
   | kei | 5 → 5 | 0.0 → 0.0 | 95.0 → 95.7 | 3233 83 → 86 |
-  | rotary | 12 → 8 | 0.0 → 0.0 | 311.0 → 312.0 | **7253 252 → 236, 7700 231 → 218** |
+  | rotary | 12 → 8 | 0.0 → 0.0 | 311.0 → 312.0 | 7253 252 → 236 *held 240.4 → 243.0*, 7700 231 → 218 *held 231.8 → 233.6* |
   | straight-six | 14 → 10 | 9.3 → 0.0 | 550.5 → 566.3 | 2520 544 → 566 |
   | three-cylinder | 14 → 7 | 8.9 → 0.0 | 179.1 → 178.9 | none |
-  | turbo four | 10 → 6 | 19.4 → 0.0 | 391.5 → 391.9 | 1733 293 → 365 |
+  | turbo four | 10 → 6 | 19.4 → 0.0 | 391.5 → 391.9 | 1733 293 → 365 *unsettled; held 272.4 → 272.4* |
   | hot vee | 16 → 8 | 8.2 → 0.0 | 731.5 → 738.7 | 1733 444 → 429, 2833 717 → 739 |
   | V6 | 15 → 9 | 6.6 → 1.4 | 643.1 → 641.5 | none |
 
-  The stiffer springs spool their engines earlier (the five's 2900 +22 %, the turbo four's 1733 +25 %). The rotary
-  loses some 6 % at its top: untraced.
+  **These are the predictor's single readings, not findings about the engine** (the lead's rule, 20:27: a predictor
+  figure is not a finding until a held point confirms it). The four moves over 5 % (in italics, the held figures
+  beside them: C's meter, 26 s, three copies, §2e part 2) are the same on both trees within 1.1 %. ~~The stiffer
+  springs spool their engines earlier; the rotary loses some 6 % at its top~~: withdrawn, measured.
 - **The default tier** (`ctest --preset dev`, 1030 entries with the null test): 1025 pass.
   - Two red are (b)'s own, as before: `host.sim.bakes` (the bake's key; green with P's bake), and `host.sim.cases`'s
     top-point block (C's redesign).
@@ -652,7 +654,7 @@ to ±0.08 K):
 **What it does not cure or has not traced, by name:**
 - the boxer's 3280: nine copies 4.29 to 6.34 shipped, 0.75 to 4.97 with (a); lower, not cured;
 - the rotary's shift: it ends at 62.6 kPa against 68.3 shipped (−5.7); untraced;
-- the rotary's top: 7253 and 7700 rpm 6 % less torque; untraced;
+- ~~the rotary's top: 7253 and 7700 rpm 6 % less torque~~: the predictor's reading; held, +1.1 and +0.8 %;
 - the rotary's tip-in from rest: first crossing 0.73 s against 0.35, ending at 68.2 of 70 against shipped's 56.5
   (later, and it stays);
 - the two surge points (the flat-plane 2787, the straight-six 2140, §2b) and the three top points short of capacity
@@ -667,6 +669,64 @@ cannot give (§2c part 6). Candidates for P, as the content's keeper:
 2. the top target lowered to twice its base (midrange −11 to 15 %);
 3. the map that makes the kei class's 64 PS (47 kW): its top-end target lowered until 7700 rpm makes 47 kW. Not
    measured yet. At 65.0 N m at 7700 the build makes 52.4 kW; 47 kW wants some 58 N m there, about 10 % less.
+
+### 2e, part 2. What a person feels: the predictor's moves read again on the held meter (20:25 UTC; the lead's 20:15)
+
+**The predictor's curve before and after (a), every point moved by more than 5 %** (tee-dyno --predict, the ten; the
+census of §2e). Peaks: in place on eight of ten, the straight-six's moved from 2140 to 2520 rpm (550.5 → 566.3 N m)
+and the hot vee's from 3200 to 2833 (731.5 → 738.7), each within 3 % of shipped.
+
+| build | rpm | predictor, shipped → (a) (N m) | settled (predictor) | **held meter, 26 s, three copies: shipped → (a) (N m; boost kPa)** |
+|---|---|---|---|---|
+| turbo four | 1733 | 293.4 → 365.1 (+24.4 %) | no, no | **272.4 → 272.4; 41.4 → 41.4** (gate shut, 0.000, both) |
+| five | 2900 | 276.6 → 337.6 (+22.1 %) | no, no | **425.8 → 426.0; 130.0 → 130.0** |
+| rotary | 7253 | 252.2 → 236.5 (−6.2 %) | yes, yes | **240.4 → 243.0 (+1.1 %); 48.7 → 49.9** |
+| rotary | 7700 | 230.6 → 218.2 (−5.4 %) | yes, yes | **231.8 → 233.6 (+0.8 %); 47.2 → 48.3** |
+
+The other eight builds: no point moved by more than 5 %.
+
+- **Measured: the four moves are the predictor's own windows, not the engine's.** Held 26 s at full load, each point
+  makes the same torque and boost on both trees within 1.1 %.
+  - Two of the four (the turbo four's 1733 and the five's 2900) are points the predictor leaves unsettled, mid-spool.
+    Its single window there reads whatever spool it caught.
+  - The rotary's two are its surge-flagged top, where the flag stands on 61 to 67 % of rows. Its flag falls a little
+    with (a) (0.67 → 0.65 at 7253).
+- **So "the stiffer springs spool earlier" and "the rotary's top loses about 6 %" were mine, read off the predictor
+  and passed on as (a)'s: wrong.** Held, kFace 0.17 with each build's base kept is the correction the 18:00 ruling
+  meant, at full load.
+  - The low-end points sit with their gates shut (the turbo four's 1733 at 0.000 on both), where neither the spring
+    nor the push acts.
+  - The second reading the lead asked about (the base kept where the shipped gate first cracks) is not run: the
+    first moves nothing a held point can see.
+- What does move, measured and already in the head: the tip-ins (settles within 0.03 s of shipped on nine of ten;
+  the rotary later and staying), the shift's ends (the rotary −5.7 kPa), the overshoots (down on all ten), and the
+  owner's click.
+- The predictor's unsettled readings on boosted spool points are C's c-predict-hunt (§2d).
+
+**The kei's third candidate, 47 kW, measured** ((a)'s simulator, the predictor's curve; the shipped kei makes 52.4 kW
+at 7700, 65.0 N m):
+
+| kei, with (a) | 7700 rpm: N m / kW | 4127 rpm: N m |
+|---|---|---|
+| spring 19.4 (the rule), map as shipped | 64.7 / 52.2 | 95.7 |
+| spring 16 | 63.4 / 51.1 | 95.8 |
+| spring 13 | 63.6 / 51.3 | 94.0 |
+| spring 10 (shipped's) | 63.2 / 50.9 | 85.7 |
+| gate 22 mm (spring 19.4) | 63.6 / 51.3 | 94.5 |
+| gate 28 mm | 61.6 / 49.7 | 93.9 |
+| gate 35 mm | 61.3 / 49.5 | 93.8 |
+
+- **47 kW at the top is not reachable by the kei's map, its spring or a gate up to 35 mm.**
+  - At 7700 its gate stands 0.61 open, holding some 20 kPa against a map asking 10.
+  - A wider gate takes 1.7 kW off at most, a softer spring 1.3; the map moves nothing the gate cannot follow.
+- Judgement: its turbine's nozzle at that speed spins the shaft to some 20 kPa with the gate open. So the 47 kW build
+  wants the turbine's size (a larger nozzle: `boost.size` or its A/R), or the ECU's own torque limit, which the model
+  does not have.
+- **So the three candidates for P and the owner:**
+  1. the floor raised (top +8 to 12 %, 58.8 kW);
+  2. the top target lowered to twice the base (midrange −11 to 15 %, top as shipped);
+  3. 47 kW, which no map or spring reaches: it needs the turbine resized, a matching question (task 20's), or an
+     ECU torque limit the model lacks.
 
 ## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
 
@@ -1051,6 +1111,96 @@ Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 2
   5900 (15 of 100) stand with their gates shut, steady flow and no flag. So do the hot vee at 6700 (72 of 120) and
   the kei at 7700 (20 of 65, its gate 0.61 open). Their shortfall is at the other end: suspected the turbine's or the
   compressor's capacity at the top. The choke flag (2) was not read. Not traced.
+
+### 2b, part 2. The two surge builds: a taper from the compressor's own line (20:34 UTC; (a)'s simulator and springs)
+
+**The line and the margin.** The model's surge line is each speed line's knee, a flow coefficient phiK
+(compressor.fm; machine.fm's flag sets below 0.9 phiK with a ratio over 1.15). The taper keeps the compressor's flow at
+the line or right of it: phi / phiK at or over 1.0 on every row of the held window. That is 10 % of flow inside the
+model's own flag. The margin is the model's flag band; a search found the definition of surge margin but no design
+figure for it (judgement, said).
+
+**Measured** (a scratch sim exposing phi / phiK each control step; C's held meter, 20 to 26 s; the build's spec
+target swept; the least phi / phiK over the window, then the surge flag's share of rows):
+
+| build, rpm | the highest target with phi / phiK ≥ 1.0 | the sweep (target kPa: boost / least phi/phiK / flag share) |
+|---|---|---|
+| flat-plane 2000 | 80 (it makes 16 kPa at any target) | 70: 16 / 1.05 / 0; 90: 16 / 0.99 / 0; 130: 16 / 0.88 / 0 |
+| **flat-plane 2787** | **110** | 100: 100 / 1.09 / 0; 110: 110 / 1.02 / 0; 120: 113 / −0.51 / 0.37; 130: 118 / −0.52 / 0.50 |
+| flat-plane 3300 | 130 (all) | 130: 130 / 1.05 / 0 |
+| flat-plane 3800, 4300 | 130 (all) | 130: 130 / 1.18 and 1.31 / 0 |
+| straight-six 1500 | 100 (it makes 23 kPa) | all 1.29 to 1.42 |
+| **straight-six 2140** | **none: surges at any target** | 50: 69 / −0.29 / 0.01; 70: 70 / −0.30 / 0.11; 100: 100 / −0.33 / 0.72 |
+| straight-six 2600 | 80 (not monotonic) | 50: 70 / 0.66; 60: 70 / −0.23; 70: 70 / 1.23; 80: 80 / 1.12; 90: 90 / −0.30; 100: 100 / −0.32 |
+| straight-six 3100 | 80 | 80: 80 / 1.09; 90: 90 / 0.98; 100: 100 / 0.82 |
+| straight-six 3600 | 100 | 100: 100 / 1.22 |
+
+- **The flat-plane: a taper cures it.** 110 kPa at 2787 rpm, 130 from 3300 (and 80 at 2000, where it makes 16
+  anyway). This is a boost map for its "Maps" ECU, which has none today; the turbo four's and the kei's show the
+  form. Its 2787 then stands on the line, 1.02, against the 120 kPa sweep point's deep surge.
+- **The straight-six: a taper cannot cure it.** At 2140 its boost never falls under some 69 kPa at any target: that
+  is its spring's base (68.0 kPa read with no duty, §2c'). The compressor is already in deep surge at its base, with
+  the flow reversing (least phi −0.29).
+  - Its cure is the base at that speed (the spring, which the 18:43 rule keeps), or its compressor matched smaller
+    (task 20's matching). A content and matching question, for P and the lead.
+  - It surges a little at 70 kPa too (11 % of rows), and from 3100 its line allows 80 to 100 only.
+- **The straight-six's 2600 is not monotonic in its target** (60 and 90 surge, 70 and 80 do not): two states,
+  suspected; not traced.
+- **The check that would have found them,** as ruled: every shipped boosted build's held grid read for the surge
+  flag, red on deep surge. On today's builds it is red on both. With the flat-plane's taper it would be red on the
+  straight-six alone, until its content is decided. Not built yet: the next work, with the flat-plane's map, once
+  the straight-six's road is ruled.
+
+### 2b, part 3. The flat-plane's map measured, and the surge census of every boosted build (20:43 UTC)
+
+**The flat-plane's map** (content copy; (a)'s simulator and springs; a boost map for its "Maps" ECU, 80 kPa at 2000
+rpm, 110 at 2787, 130 from 3300, every gear alike; held 20 to 26 s, against the same build with no map):
+
+| rpm | no map: boost / torque / least phi/phiK / flag / swing | with the map |
+|---|---|---|
+| 2000 | 15.8 / 356.9 / 0.88 / 0 / 0.8 | the same (the gate shut, the spool's) |
+| 2400 | 55.6 / 524.6 / **−0.42 / 0.47** / 2.5 | 55.7 / 524.9 / **−0.42 / 0.48** / 2.5 (the gate shut: no target reaches it) |
+| 2787 | 118.3 / 654.4 / **−0.52 / 0.50** / 21.2 | **110.0 / 700.8 / 0.95 / 0 / 0.5** |
+| 3000 | 127.2 / 713.1 / **−0.52 / 0.14** / 27.9 | **118.3 / 711.2 / 1.01 / 0 / 0.5** |
+| 3300 | 129.8 / 721.2 / 1.05 / 0 / 0.6 | 130.0 / 721.5 / 1.05 / 0 / 0.6 |
+| 4300 | 130.0 / 689.0 / 1.31 / 0 | the same |
+
+- **At 2787 and 3000 the map cures it,** and at 2787 the engine makes 7 % more torque (654.4 → 700.8 N m) on 8 kPa
+  less boost: the surge cycle cost more than the boost it held. 3000 was a surge point the sweep had not read.
+- **At 2400 the flat-plane surges on its spool with the gate shut** (55.6 kPa, the flow reversing): no target
+  reaches it, as at the straight-six's 2140.
+
+**The surge census, every boosted build's held grid** (twelve speeds from 1500 rpm to the redline less 100; (a)'s
+simulator and springs, the flat-plane's map in; the flag's share of rows, the least phi/phiK of the FIRST turbo):
+
+| build | points with the flag over 5 % of rows or the flow reversing (rpm: flag, least phi/phiK, boost kPa, swing kPa) |
+|---|---|
+| boxer | 1500: 0.09, −0.22, 5, 0.2 |
+| flat-plane | 1500: 0.69, −0.30, 7, 0.5; **2664: 0.38, −0.49, 97, 17.0** |
+| five | none |
+| kei | 1500: 0.33, −0.46, 5, 0.3; 2082: 0.09, −0.19, 11, 0.6 |
+| rotary | 4991 to 7318 (five points): 0.63 to 0.72, phi/phiK +2.2 to +2.9, 50 to 53, 3.4 to 3.9 |
+| straight-six | **1991: 0.77, −0.43, 100, 7.7; 2482: 0.56, −0.30, 100, 9.7; 2973: 0.01, −0.27, 100, 8.3** |
+| three-cylinder | 1500: 0.25, −0.38, 10, 0.4; 1945: 0.20, −0.21, 18, 1.0 |
+| **turbo four** | **1973: 0.01, −0.52, 120, 21.0** |
+| hot vee | 1500: 0.81, −0.41, 12, 1.0; 1973: 0.85, −0.40, 39, 3.8; **2445: 0.49, −0.52, 110, 13.7** |
+| V6 | none |
+
+- **Three kinds, read (judgement on the reading, measured figures):**
+  - **deep surge at boost:** the flow reversing at full boost with a swing of 8 to 21 kPa. The turbo four's 1973
+    (new; at its map's 120), the flat-plane's 2664 (between its map's 2000 and 2787: the map wants a point there),
+    the hot vee's 2445, the straight-six's three. These are the owner's kind;
+  - **reverse flow at a low spool:** 1500 to 2100 rpm, 5 to 18 kPa, swings under 1.1 kPa. The flow reverses at
+    some instants (the pulses of a slow shaft); judgement: a mild, quiet surge of a barely turning wheel, of a
+    different order from the first;
+  - **the rotary:** the flag on 63 to 72 % of rows with its first compressor far right of its line. The flag reads
+    either turbo and phi reads the first only, so its second compressor (task 22's "rotary 2nd compressor") is
+    suspected; not read.
+- **The check, before it is built, needs its definition ruled:** "deep surge" read as the flow reversing (least
+  phi/phiK under 0) with a boost swing over some kPa. 5 kPa separates the two kinds here: 7.7 and more against 3.8
+  and less. Then it is red today on the turbo four, the flat-plane, the hot vee and the straight-six.
+- So the owner's question is wider than two builds: four ship deep surge at low-speed full load, and the turbo four
+  (first.json's engine) is one.
 
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
