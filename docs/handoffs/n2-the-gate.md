@@ -718,7 +718,7 @@ at 7700, 65.0 N m):
   - At 7700 its gate stands 0.61 open, holding some 20 kPa against a map asking 10.
   - A wider gate takes 1.7 kW off at most, a softer spring 1.3; the map moves nothing the gate cannot follow.
 - Judgement: its turbine's nozzle at that speed spins the shaft to some 20 kPa with the gate open. So the 47 kW build
-  wants the turbine's size (a larger nozzle,  or its A/R), or the ECU's own torque limit, which the model
+  wants the turbine's size (a larger nozzle: `boost.size` or its A/R), or the ECU's own torque limit, which the model
   does not have.
 - **So the three candidates for P and the owner:**
   1. the floor raised (top +8 to 12 %, 58.8 kW);
