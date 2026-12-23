@@ -1,6 +1,6 @@
-From fe0511eae947ae34167d59fa22e1b65db7f4b788 Mon Sep 17 00:00:00 2001
+From 845107261670d006e41602e630554911c5445135 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 10:34:47 +0000
+Date: Wed, 23 Dec 2026 01:05:13 +0000
 Subject: [PATCH] ui/app: the inspector's page is not made again while a
  gesture is open
 
@@ -15,28 +15,32 @@ It waited for the simulator: the stall (fault 1) is cured, and the pipes glide.
 In the application, the roadster idling, Bore goes from 83 to 126.7 mm under the
 hand and the engine runs on; the loudest sample is 0.058, where it was 0.643
 before the glide and is 0.035 with no hand. A tick is left, half a second after
-the drag begins: past some 8 px it is over the bound the stages are held to. It
+the drag begins, and past some 25 px a thump: over the bounds the stages are held to. It
 is the simulator's, its cure is on the way, and the figures stand at the head of
 the tests.
 
-Tests: build.page.held; build.page.held.listen, a drag of 7 px heard sample by
+The wheel gains too (VER-E): three quick notches on Bore, the displacement or
+the cylinders are one step of undo, not three. (That none is lost is the cure of
+the list, the commit before.)
+
+Tests: build.page.held; build.page.held.wheel; build.page.held.listen, a drag of 7 px heard sample by
 sample. With TEE_HELD_FAR=1, by hand until that cure is in, it drags 10, 25 and
 45 px.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/PageHeldTests.cpp | 230 +++++++++++++++++++++++++++++++
+ tests/ui/build/PageHeldTests.cpp | 279 +++++++++++++++++++++++++++++++
  ui/app/AppFrame.cpp              |   7 +-
- 2 files changed, 235 insertions(+), 2 deletions(-)
+ 2 files changed, 284 insertions(+), 2 deletions(-)
  create mode 100644 tests/ui/build/PageHeldTests.cpp
 
 diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
 new file mode 100644
-index 00000000..8220a480
+index 00000000..61c332e0
 --- /dev/null
 +++ b/tests/ui/build/PageHeldTests.cpp
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,279 @@
 +// tests/ui/build/PageHeldTests.cpp: the inspector's page is not made again under a drag of one of its rows (IE-1; fault
 +// 2 of docs/handoffs/v-drag-defects.md). ENGINE's page is made again when the bore, the stroke or the displacement moves
 +// (Workspace::inspectorKey), and the row's own drag is no gesture of the frame's controller: a drag of Bore stopped
@@ -44,6 +48,7 @@ index 00000000..8220a480
 +// of 22 Dec: what writes sizes into a running engine is heard, sample by sample):
 +//
 +//   build.page.held          the drag follows the hand to its end; one step of undo
++//   build.page.held.wheel    three quick notches, the page held in their burst: none is lost, and they are one step of undo
 +//   build.page.held.listen   Bore dragged 7 px by its row, the roadster idling: it runs on, and nothing is heard that the same
 +//                            engine left alone has not, by VALVES' meters and bounds (ValvesListenTests.cpp)
 +//                            With TEE_HELD_FAR=1 it drags 10, 25 and 45 px, which no entry of ours does: they TICK today. Half a
@@ -52,6 +57,7 @@ index 00000000..8220a480
 +//                                7 px   10 px   25 px   45 px
 +//                                2.2    3.9     11.7    15.7    here
 +//                                -      2.6     16      23      in the application (0.0030, 0.0190, 0.0270)
++//                            and a thump, over a millisecond: 1.74 and 2.32 at 25 and 45 px, the bound being 1.7 (0.98 at 7 px).
 +//                            The loudest sample stays under twice the idle's. N1's n1-pipes-smooth cures it (N1's own run of the
 +//                            45 px drag: 1.2). When it is in, drag these always.
 +//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.page.held.listen
@@ -122,6 +128,53 @@ index 00000000..8220a480
 +            CHECK_MSG(rig.doc->get(field) == was && rig.build->undoStep() == step, std::string(path) + ": not one step of undo");
 +            rig.units.choose(tee::ui::Quantity::length, "mm");
 +            rig.host->tick(2);
++        }
++        return 0;
++    }
++
++    // Three notches a tenth of a second apart. Without the page held it is made again after each, and they are three steps of undo;
++    // before the list stood as it did (PageStandsTests.cpp), Bore's and the displacement's second and third were lost as well
++    // (VER-E's find). Fails under: `held` as above.
++    BUILD_TEST(pageHeldWheel, "build.page.held.wheel")
++    {
++        for (const char* path : { "engine.cylinders", "engine.bore", "engine.displacement" })
++        {
++            rig.reset();
++            const bool own = std::string(path) == "engine.displacement";   // (the roadster is sized by its bore: it has no such row)
++            if (own)
++            {
++                const int custom = rig.doc->find("engine.custom");
++                CHECK(custom >= 0);
++                rig.doc->set(custom, 1.0);
++            }
++            else
++            {
++                std::vector<std::string> notes;
++                std::string error;
++                CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/twin-cam-roadster-18.json", tee::BuildPart::Whole, notes, error), error);
++            }
++            tee::ui::AppFrame& f = *rig.frame;
++            f.show(f.find("engine"));
++            rig.host->tick(20);
++            CHECK_MSG(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing, std::string(path) + " did not open");
++            PRESS_KEYS(*rig.host, "escape");
++            rig.host->tick(40);
++            const int field = rig.doc->find(path);
++            const std::uint64_t step = rig.build->undoStep();
++            const double was = rig.doc->get(field);
++            double last = was;
++            for (int n = 1; n <= 3; ++n)
++            {
++                const funkgui::Rect v = f.inspectorValueRect(path);
++                CHECK_MSG(!v.isEmpty(), std::string(path) + " is not in view");
++                rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++                rig.host->tick(6);
++                CHECK_MSG(rig.doc->get(field) > last, std::string(path) + ": notch " + std::to_string(n) + " was lost");
++                last = rig.doc->get(field);
++            }
++            rig.host->tick(60);
++            CHECK(rig.build->undo());
++            CHECK_MSG(rig.doc->get(field) == was && rig.build->undoStep() == step, std::string(path) + ": three quick notches are not one step of undo");
 +        }
 +        return 0;
 +    }
@@ -268,10 +321,10 @@ index 00000000..8220a480
 +    }
 +}
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 154de1b8..f014e69c 100644
+index 46c4ace0..f947450d 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -2096,8 +2096,11 @@ namespace tee::ui
+@@ -2106,8 +2106,11 @@ namespace tee::ui
          if (ctx_->library != nullptr)
              ctx_->library->tick(dt);
  #endif
@@ -284,7 +337,7 @@ index 154de1b8..f014e69c 100644
          {
              unitsSeen_ = units_.revision();
              makeInspector();
-@@ -2105,7 +2108,7 @@ namespace tee::ui
+@@ -2115,7 +2118,7 @@ namespace tee::ui
          }
          // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
          // pages again, on the page the person was on.

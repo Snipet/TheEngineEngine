@@ -241,9 +241,27 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
+## A notch never changes a row the hand did not go to: two patches, one push, filed 23 Dec, 01:10 UTC, for VER-E; their whole tier is running
+
+| In this order | What | sha256 |
+|---|---|---|
+| `ie1-page-scroll.patch` (`5df836f`) | The inspector's list stands as it did when its page is made again | `5ad1283c0f8dd3ef4cc150592d723d668b91d71a276e7258069219bbf5a7db15` |
+| `ie1-page-held.patch` (`8451072`) | The page is not made again while a gesture is open | `8f057eb2768bb358e7c3f93dfd56b614dc473f4fd476ffc86df6e6ce1be01597` |
+
+**The fault (VER-E's find; on `main` too):** a notch on Bore, a second's rest, a notch, the pointer still: Cylinders goes 4 to 5. ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move; the new list began at its top. MEASURED on the branch without the cure, the roadster:
+the second notch missed its row in every view where the list did not stand at its top (68 of 72 views), and wrote to `engine.layout` in 12 and to `engine.cylinders` in 4. With CHANGED, a search or a fold on, these were forgotten as well. A step from the keys lost its row: the next did nothing.
+
+**The rule and its cure:** the new list stands as the old did (scroll, search, CHANGED, folds, focus); where the row is gone or the list too short, the wheel scrolls and writes nothing until the pointer moves. The same where CHANGED drops a row without a new page (an undo from the keys: it wrote to `engine.rough`).
+**The kit's new pair:** `FieldInspector::stand()` and `standAs()`, through `RowsPage::standAs` (the lead's word for the lines in `ui/kit/inspect`).
+**Not done, and named in the message:** a value being typed is not kept; nor a table's page; nor the list when the units change or another part is chosen.
+
+**Cases:** `build.page.stands.wheel`, `.gone`, `.hand` (a second drag; three steps from the keys). Twelve breaks, each caught: the scroll, CHANGED, the search, the folds, the focus, the keys, each not put back; the wheel not waiting, waiting for ever, not told to by the remake, nor by CHANGED; and for the held page the hold itself, a write not sent, a sample added.
+**One line outside my paths, for the lead's word:** `tests/ui/CMakeLists.txt`, the group `build.page` (20 s of cases here): without it `ui.build` nears its 90 s.
+**The held page's wheel:** three quick notches are one step of undo, not three (`build.page.held.wheel`).
+
 ## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running
 
-`ie1-page-held.patch` (`fe0511e`, over `4734a564`), sha256 `3b94c791f8b5dd9b6e9d24c7a817ee58a7df6dd54ad819436eb96d9b070e53c2`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
+`ie1-page-held.patch` (`fe0511e`, over `4734a564`), sha256 `refiled, see above`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
 
 - **On the baked simulator `f7ad62d5`, in the application** (the drag below, 45 px in 0.75 s): the loudest sample 0.058 (0.643 before the glide, 0.035 with no hand); 788 to 886 rpm.
 - **What is left is one tick, always at 4.554 s, 0.55 s after the drag begins, however far it goes:** one sample's corner 1.3 times the idle's own at 5 px, 2.6 at 10, 7 at 15, 16 at 25, 23 at 45; 4 for 45 px four times slower. N1 has the script and the meter.
