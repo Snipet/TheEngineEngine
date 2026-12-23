@@ -5,8 +5,8 @@ with a fourth, comments only (the scan, below). A SIMULATOR patch, a document on
 
 - **The patch:** `docs/handoffs/patches/g-filter-order.patch`, four commits, sha256
   `ff47b355ae9065584e36909354d9fb0c34c0927a2bf70675bd048e576b52e2be`. (The first filing, `2293c66e…26c1`, was its
-  first two; the second, `5d132f50…85e5`, its first three. The fourth commit adds comments only: the simulator
-  behaves the same to the bit as sim `96d0993b`, on which everything here was measured.)
+  first two; the second, `5d132f50…85e5`, its first three. The fourth commit adds comments only, and `[order]` reads
+  3 of 3 with the same figures on it; everything else here was measured on sim `96d0993b`.)
 - **It goes on:** `bb196ea1` + `n1-pipes-smooth-v2` + `n1-pipes-smooth-v2-2s` + `g-solve-open` + `g-wall-switch`
   (`git am` in that order; checked on a fresh tree, 19:19Z). The tree as it lands: `9926d138`, sim `50500f23`
   (`96d0993b` with the two comments), tests `e13ea98c` (the first filing's tests `76658412`; its tree `d75080e0`, wtD2 `63b0522e`, is the one the tier and the
