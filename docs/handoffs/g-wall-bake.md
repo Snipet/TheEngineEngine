@@ -45,6 +45,12 @@ seven copies (`rodLength` 0.192 × (1 + n), n 0, ±1e-6, ±3e-6, ±1e-5) on each
   `n1-remake-speed`, mine does not). On P's tree the seven copies sat on the low branch at 2521 (2.98 ± 0.01), and with
   the wall switch the bake landed on the high one (3.33).
 
+**Corrected (N3, 23 Dec 22:20Z): not two settled states.** N3's five-minute holds from below and above, on the
+unmodified simulator, find one level (200.0 kPa, 1020.7 N m at 2521 rpm). The "high" load is the boost's overshoot,
+accepted by the predictor at its crest (the point stops at 1.4 to 2.2 s, before the hunting test): a coin in the
+point's own stop. The split I measured stands (both trees alike); my reading of it as two states went one step too far.
+What follows is kept as it was written.
+
 **So, by my reading (shown on my trees, not on P's), the diesel's 2521 is a branch flip, not a shift.** The cell has two settled states for the same speed and target;
 seven copies that happen to share a branch give a σ of 0.01, and any change that nudges the run (the wall switch among
 them; on my trees, the difference of base) can land it on the other. The fade and the seed do not move a steady state
