@@ -92,8 +92,8 @@ namespace
     }
 
     // --resize-sweep DIR (after FunkGui's examples/common/ExampleApp.h): the window resized by the program through a
-    // sweep of logical sizes, each followed by turns of the loop until the window has drawn a size that no longer
-    // changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
+    // sweep of logical sizes, each followed by turns of the loop until the window has drawn the size asked (the system may
+    // answer late: at most 8 s of waiting for it) and it no longer changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
     // asked, the Panel's and the drawable's sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames,
     // resizeSkipped, resizeCoalesced, pendingFrames). TEE_RESIZE_TRACE=1 has FunkGui trace every resize event
     // (src/desktop/HostWindow.cpp).
@@ -109,7 +109,7 @@ namespace
     // When the display holds nothing larger than the window (CI's macOS runner: usable 1024x613 points, the window at
     // the frame's smallest, 1100x700), a probe asks 64 px wider: if the drawable grew, the system lets the window pass
     // the display's edge, and the sweep is of the WIDTH only (the height fixed), up 888 px and back, under the same
-    // rules; if it did not, one line "resize: NOT RUN: ..." says why, and the run does not fail for it (no "N steps"
+    // rules; if it did not in those 8 s, one line "resize: NOT RUN: ..." says why, and the run does not fail for it (no "N steps"
     // line follows, so no test that wants a sweep passes; CI warns with that line). TEE_RESIZE_USABLE=WxH and
     // TEE_RESIZE_NO_GROW=1 are a test's: the display's usable area, and a system that will not let the window grow. `quick`: 6 steps each way (16
     // sizes in all), else 24 (52).
@@ -143,18 +143,34 @@ namespace
             maxW = usableW;
             maxH = usableH - 64;
         }
-        // Turns of the loop until the window has drawn a size that no longer changes (the limits may clamp the one
-        // asked); the Panel's logical size then.
-        const auto settle = [&pump, &w] {
-            int lastW = -1, lastH = -1, still = 0;
-            for (int turn = 0; turn < 120 && still < 3 && pump(); ++turn)
+        // Turns of the loop until `arrived` says the size asked is there and three turns have drawn the same. A size is
+        // a request: the window system answers when it does (X11's window manager; a busy machine's, late), so a size
+        // that holds still says nothing before the answer (shell.window.resize.edge, 23 Dec: "NOT RUN", from a window
+        // that had not been answered yet). Waited for at most 8 s (seen: 2.1 s, a held manager on a machine at three
+        // times its cores); a size that never comes is then taken as it is, once still, and the ones after it are waited for
+        // half a second, so that a window that answers nothing does not hold a sweep for minutes. Returns how long the
+        // answer took, in ms, or -1: it never came.
+        Uint64 patience = 8000;
+        const auto settle = [&pump, &w, &patience](const auto& arrived) {
+            const Uint64 asked = SDL_GetTicks();
+            int lastW = -1, lastH = -1, still = 0, took = -1;
+            while (pump())
             {
                 w.nudgeFullRate();
                 const auto d = w.diagnostics();
+                const Uint64 waited = SDL_GetTicks() - asked;
                 still = d.physW == lastW && d.physH == lastH ? still + 1 : 0;
                 lastW = d.physW;
                 lastH = d.physH;
+                if (took < 0 && arrived(d))         // (whenever it is first seen: this thread may have been held up too)
+                    took = static_cast<int>(waited);
+                // (twice the bound: a size that never holds still does not hold the run)
+                if ((still >= 3 && (took >= 0 || waited >= patience)) || waited >= 2 * patience)
+                    break;
             }
+            if (took < 0)
+                patience = 500;
+            return took;
         };
         bool up = (w0 - minW) + (h0 - minH) < 100;   // at or near the smallest: room above only
         // (up: never under the start, where a small display leaves no room: that side then stays)
@@ -170,21 +186,24 @@ namespace
             const auto before = w.diagnostics();
             const int probeW = w0 + 64, probeH = h0;
             const char* noGrow = std::getenv("TEE_RESIZE_NO_GROW");
-            if (noGrow == nullptr || std::string(noGrow) != "1")
+            const bool asks = noGrow == nullptr || std::string(noGrow) != "1";
+            int took = -1;
+            if (asks)
             {
                 if (!w.isOpen() || !w.setSize(probeW, probeH))
                 {
                     std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
                     return 1;
                 }
-                settle();
+                took = settle([&before](const auto& d) { return d.physW > before.physW; });
             }
             const auto probed = w.diagnostics();
             if (probed.physW <= before.physW)
             {
                 std::printf("resize: NOT RUN: the display's usable %dx%d cannot hold a window larger than %dx%d, and the "
-                            "system would not let it grow (probe asked %dx%d, got %dx%d)\n",
-                            usableW, usableH, w0, h0, probeW, probeH, probed.logicalW, probed.logicalH);
+                            "system would not let it grow (probe asked %dx%d, got %dx%d%s)\n",
+                            usableW, usableH, w0, h0, probeW, probeH, probed.logicalW, probed.logicalH,
+                            asks ? ": it never grew in the 8 s waited" : ": not asked, TEE_RESIZE_NO_GROW");
                 return 0;
             }
             widthOnly = true;
@@ -193,8 +212,8 @@ namespace
             farH = h0;
             std::printf("resize: from %dx%d up to %dx%d, WIDTH ONLY, past the display's edge: the display's usable %dx%d "
                         "holds nothing larger than the frame's smallest %dx%d, and a probe 64 px wider grew the drawable "
-                        "(%d to %d px)\n",
-                        w0, h0, farW, farH, usableW, usableH, minW, minH, before.physW, probed.physW);
+                        "(%d to %d px, %d ms after it was asked)\n",
+                        w0, h0, farW, farH, usableW, usableH, minW, minH, before.physW, probed.physW, took);
         }
         else
             std::printf("resize: from %dx%d %s to %dx%d (the frame's smallest %dx%d, the display's usable %dx%d)\n", w0,
@@ -209,7 +228,7 @@ namespace
             sizes.emplace_back(aW + (farW - aW) * i / steps, aH + (farH - aH) * i / steps);
         for (int i = 1; i <= steps; ++i)
             sizes.emplace_back(farW + (aW - farW) * i / steps, farH + (aH - farH) * i / steps);
-        int code = 0, n = 0, reachedCount = 0, changed = 0;
+        int code = 0, n = 0, reachedCount = 0, changed = 0, longest = 0;
         int lastPhysW = w.diagnostics().physW, lastPhysH = w.diagnostics().physH;
         for (const auto& [sw, sh] : sizes)
         {
@@ -219,7 +238,9 @@ namespace
                 std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
                 return 1;
             }
-            settle();
+            longest = std::max(longest, settle([&, wantW = sw, wantH = sh](const auto& now) {
+                return now.logicalW == std::max(wantW, minW) && now.logicalH == std::max(wantH, minH);
+            }));
             const auto d = w.diagnostics();
             const bool moved = d.physW != lastPhysW || d.physH != lastPhysH;
             changed += moved ? 1 : 0;
@@ -243,8 +264,9 @@ namespace
                 code = 1;
         }
         const int need = n - 2;
-        std::printf("resize: %d steps, %d reached, %d changed the drawable (at least %d wanted), written to %s\n", n,
-                    reachedCount, changed, need, folder.c_str());
+        std::printf("resize: %d steps, %d reached, %d changed the drawable (at least %d wanted), written to %s (the "
+                    "slowest answer %d ms)\n",
+                    n, reachedCount, changed, need, folder.c_str(), longest);
         if (changed < need)
         {
             std::fprintf(stderr, "error: resize: only %d of %d steps changed the drawable: the sweep resized nothing much\n",
