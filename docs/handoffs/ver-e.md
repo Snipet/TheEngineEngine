@@ -471,7 +471,7 @@ The patch's text names the tick alone. The lead has ruled that it may land with 
 
 ### What was run on which filing
 
-- The pair was refiled four times while I read it. **The whole chain on `1854dedd…` and `87121005…`:** no warning, lint ok (702), no golden changed; the default tier 995 of 995, `host.timing` last and alone; nightly 18 of 18 (those of section 8); the application's tree no warning,
+- The pair was refiled three times while I read it. **The whole chain on `1854dedd…` and `87121005…`:** no warning, lint ok (702), no golden changed; the default tier 995 of 995, `host.timing` last and alone; nightly 18 of 18 (those of section 8); the application's tree no warning,
   window and probe cases 17 of 17.
 - **The last filing, `a7c2668b…` and `342f0d6a…`,** compared with it file by file: `PageStandsTests.cpp` shorter, one case of the held page renamed; every other file the same. On it: the build, the groups `build.page` (7), `.rows`, `.burst`, `.listen` and 117 interface
   cases. The whole tier, nightly and the application's tree not again.
