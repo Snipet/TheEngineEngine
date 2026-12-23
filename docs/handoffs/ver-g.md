@@ -453,6 +453,8 @@ MEASURED, nothing planted:
 
 **With the converged valve solve off (`g-valvesolve-default-0` `ff04e7a1`, on `c2cbdb69`; MEASURED at the twelve moments).** Both landed cases green. ENGINE's: tick 0.210 of 0.3 of the idle's loudest, thump 1.37 of 1.7, the loudest sample 1.42 of 2. VALVES': tick 0.40 of its bound, thump 1.38 of 1.7, the loudest sample 1.27 of 2. Both first-write patches green there too.
 
+**Twelve starts can step over a narrow band (VER-F's find), so a whole cycle in steps of 80 samples (MEASURED, on the third window's simulator `5a71fa80`):** 75 starts from 0 to 5920, both landed cases green at every one. ENGINE's: tick 0.212 of 0.3, thump 1.35 of 1.7. VALVES': tick 0.44 of its bound, thump 1.39 of 1.7. No band the twelve had missed. A listening case is read so before a GO from now on; the twelve are for a first look.
+
 ## 19. A golden's words
 
 **`ie3-golden-words` `c5ecced3`: GO (MEASURED).** The whole tier 993 of 993, no warning, no golden moved. A letter added, a weight and a spacing changed move 3, 5 and 3 goldens' text, and exactly those goldens' printed lines. Its first form, `12eb6c43`, printed the same words before and after the last two.
