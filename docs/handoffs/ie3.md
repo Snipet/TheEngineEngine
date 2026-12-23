@@ -3,7 +3,7 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (23 Dec, 00:42 UTC)
+## State (23 Dec, 00:56 UTC)
 
 **All of it but the window test, the goldens' words and the listening case's two follow-ups is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
@@ -102,6 +102,16 @@ With N1's next patch, `n1-pipes-smooth`, the largest tick is 1.36 times the idle
 | 0.003 | **none** | ten |
 | 0.006 at a later write of a drag | **none** | **none** |
 | 0.02 at a later write | ten | ten |
+
+**A step at the very first sample of the hand's first frame** (VER-F's find, the whole sound shifted from there on), measured with the same patch as filed:
+
+| The step | As on the branch | With `ie3-listen-first-write` |
+|---|---|---|
+| 0.01 | **none** of ten | ten |
+| 0.003 | **none** | ten |
+| 0.01, 300 samples later | ten | ten |
+
+It needs no frame more: the difference starts from nothing, so whatever stands at the first sample is a corner.
 
 The 20 ms after the first new value, less the same engine's left alone, are held by themselves. The change's own sound there is at most 0.30 of what a tick is allowed and 0.6 of what a thump is.
 
