@@ -1,4 +1,4 @@
-From c2f3c90b3032e7095e9b5815ed495b5854e57ccc Mon Sep 17 00:00:00 2001
+From d34cf0298736bc30e3e8c5af43d1f373fb416b61 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 01:05:13 +0000
 Subject: [PATCH] ui/app: the inspector's page is not made again while a
@@ -23,24 +23,24 @@ The wheel gains too (VER-E): three quick notches on Bore, the displacement or
 the cylinders are one step of undo, not three. (That none is lost is the cure of
 the list, the commit before.)
 
-Tests: build.page.held; build.page.held.wheel; build.page.held.listen, a drag of 7 px heard sample by
+Tests: build.page.held; build.page.held.wheel; build.listen.held, a drag of 7 px heard sample by
 sample. With TEE_HELD_FAR=1, by hand until that cure is in, it drags 10, 25 and
 45 px.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/PageHeldTests.cpp | 282 +++++++++++++++++++++++++++++++
+ tests/ui/build/PageHeldTests.cpp | 283 +++++++++++++++++++++++++++++++
  ui/app/AppFrame.cpp              |   7 +-
- 2 files changed, 287 insertions(+), 2 deletions(-)
+ 2 files changed, 288 insertions(+), 2 deletions(-)
  create mode 100644 tests/ui/build/PageHeldTests.cpp
 
 diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
 new file mode 100644
-index 00000000..2c2e3160
+index 00000000..e957a762
 --- /dev/null
 +++ b/tests/ui/build/PageHeldTests.cpp
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,283 @@
 +// tests/ui/build/PageHeldTests.cpp: the inspector's page is not made again under a drag of one of its rows (IE-1; fault
 +// 2 of docs/handoffs/v-drag-defects.md). ENGINE's page is made again when the bore, the stroke or the displacement moves
 +// (Workspace::inspectorKey), and the row's own drag is no gesture of the frame's controller: a drag of Bore stopped
@@ -49,7 +49,7 @@ index 00000000..2c2e3160
 +//
 +//   build.page.held          the drag follows the hand to its end; one step of undo
 +//   build.page.held.wheel    three quick notches, the page held in their burst: none is lost, and they are one step of undo
-+//   build.page.held.listen   Bore dragged 7 px by its row, the roadster idling: it runs on, and nothing is heard that the same
++//   build.listen.held        Bore dragged 7 px by its row, the roadster idling: it runs on, and nothing is heard that the same
 +//                            engine left alone has not, by VALVES' meters and bounds (ValvesListenTests.cpp)
 +//                            Where in the idle's beat the hand falls moves the 7 px drag's tick: at twelve moments of it (the
 +//                            engine 0 to 117 ms older at the press, in steps of 512 samples) 1.13 to 2.17 times the idle's own,
@@ -63,7 +63,8 @@ index 00000000..2c2e3160
 +//                            and a thump, over a millisecond: 1.74 and 2.32 at 25 and 45 px, the bound being 1.7 (0.98 at 7 px).
 +//                            The loudest sample stays under twice the idle's. N1's n1-pipes-smooth cures it (N1's own run of the
 +//                            45 px drag: 1.2). When it is in, drag these always.
-+//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.page.held.listen
++//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.listen.held
++// (its name puts it in the entry of the listening cases: ui.build.page has its share of an entry without it)
 +#include "build/EngineRig.h"
 +
 +#include <algorithm>
@@ -314,7 +315,7 @@ index 00000000..2c2e3160
 +    }
 +
 +    // Fails under: the page not held (the drag ends at 3 px); a write not sent; a sample added at each write.
-+    BUILD_TEST(pageHeldListenTest, "build.page.held.listen")
++    BUILD_TEST(pageHeldListenTest, "build.listen.held")
 +    {
 +        if (std::getenv("TEE_HELD_FAR") != nullptr)
 +            listen(rig, { 10, 25, 45 });
