@@ -787,6 +787,30 @@ namespace
         rig.host->tick(3);
         CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
         rowsOf(rig).setFilter("");
+        // The settings opened straight after a scroll of the list, open for ten seconds, and closed: the wheel has rested, though the list was
+        // not ticked under them. A value gone to at once takes the notch, and the list does not scroll. Fails under: showUnits without
+        // `swipeRest = 1.0f`, or with 0.0f.
+        {
+            open(rig);
+            const int bore = rig.doc->find("engine.bore");
+            CHECK(!stand(rig, bore, 0.5f).isEmpty());
+            const funkgui::Rect view = rowsOf(rig).viewRect();
+            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
+            rig.frame->showUnits(true);
+            for (int i = 0; i < 100; ++i)
+                rig.watch->tick(0.1f);
+            rig.frame->showUnits(false);
+            rig.host->tick(1);
+            funkgui::Rect row, v;
+            CHECK(rowsOf(rig).fieldRect(bore, row, v));
+            const std::vector<double> before = values(rig);
+            const float at = rowsOf(rig).scroll();
+            rig.host->moveTo(v.centreX(), v.centreY());
+            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+            CHECK_MSG(rowsOf(rig).scroll() == at, "the settings closed after ten seconds, and a notch over a value scrolled the list by " + std::to_string(rowsOf(rig).scroll() - at) + " px");
+            CHECK_MSG(changed(rig, before) == "engine.bore", "the settings closed after ten seconds, and a notch over Bore changed " + changed(rig, before));
+            rest(rig);
+        }
         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
         open(rig);
         const std::vector<double> was = values(rig);

@@ -1177,10 +1177,7 @@ namespace tee::ui
     {
         // The settings come, or go: no stepper is the wheel's until the pointer moves.
         if (const bool settings = unitsPage_ && !chatOpen_; std::exchange(settingsSeen_, settings) != settings)
-        {
             settingsUnder_ = nullptr;
-            settingsRest_ = 1.0f;
-        }
         // (the settings and the chat cover the list: it comes again when they close)
         const std::pair<int, int> now{ inspectorMade_, unitsPage_ || chatOpen_ ? -1 : page_ };
         if (std::exchange(listSeen_, now) == now)
@@ -1497,7 +1494,7 @@ namespace tee::ui
                 // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
                 k.list->pointer = pointer_;
                 k.list->under = -1;
-                k.list->swipeRest = 1.0f;
+                k.list->swipeRest = 1.0f;       // (the list under the settings is not ticked: its half second would stand still while they are open)
                 k.list->typed = -1;
                 k.list->searching = false;
             }
