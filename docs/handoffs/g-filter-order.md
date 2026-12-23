@@ -1,12 +1,15 @@
 # G: a pipe's filter order turning, without a click: `g-filter-order.patch`
 
-Card G, filed 23 Dec 17:47Z. A SIMULATOR patch, a document only: the integrator lands it.
+Card G, filed 23 Dec 17:47Z; refiled 18:08Z with a third commit, a case only (VER's LOW, below). A SIMULATOR patch,
+a document only: the integrator lands it.
 
-- **The patch:** `docs/handoffs/patches/g-filter-order.patch`, two commits, sha256
-  `2293c66e373f30692d59a30740f6cfcca4518a3413366d0c0ecb0c4522fe26c1`.
+- **The patch:** `docs/handoffs/patches/g-filter-order.patch`, three commits, sha256
+  `5d132f501469d48159623778c16ce0faa1bba07ed184a1c89e103579ce9485e5`. (The first filing, `2293c66e…26c1`, was its
+  first two; the simulator is the same to the bit, sim `96d0993b`: what was measured on it stands.)
 - **It goes on:** `bb196ea1` + `n1-pipes-smooth-v2` + `n1-pipes-smooth-v2-2s` + `g-solve-open` + `g-wall-switch`
-  (`git am` in that order; checked on a fresh tree, 17:47Z). The tree as it lands: sim `96d0993b`, tests `76658412`
-  (the one measured, wtD2 `63b0522e`, is the same tree to the bit: `d75080e0`).
+  (`git am` in that order; checked on a fresh tree, 18:08Z). The tree as it lands: `4e4c5e55`, sim `96d0993b`, tests
+  `e13ea98c` (the first filing's tests `76658412`; its tree `d75080e0`, wtD2 `63b0522e`, is the one the tier and the
+  nightly below were run on).
 
 ## What it mends
 
@@ -86,6 +89,31 @@ stated before the run (17:36Z): own-event reds within 4 of base's; the mean wors
 
 So the selected draw's new reds are that draw's: over the copies the mend reads fewer. Per row:
 the table below, as printed.
+
+## VER's LOW, and the third commit (18:08Z)
+
+VER (GO WITH one LOW, 18:04Z): three breaks passed the engine cases. Only the wall's first shelf moved (1.81 / 2.01),
+the low-pass's move taken out (as the mend), the backward scattering's moves taken out (1.86 / 1.37). Right by reading,
+but nothing held them.
+
+The case added, `a pipe's order turned by hand carries every stage across, both ways` ([exhaust][order]): the probe pipe
+running every stage at once (a 20 mm wall, some 3 dB; a packing; a scattering on what comes back; a 3 kHz low-pass), a
+steady flow of 1 with a 700 Hz tone in at both ends, its order turned by hand to after and back. The meter: the change
+of the tone's notch from sample to sample (a steady flow and tone hold it still; a step moves it by its size). Bound
+under 1e-3, stated before the run (18:05Z).
+
+| | far end | near end |
+|---|---|---|
+| the mend | 1.0e-4 | 3.2e-5, 3.6e-5 |
+| the wall's later shelves unmoved | 2.8e-2 | 1.4e-2 |
+| the packing's second stage unmoved | 0.108 | 0.053 |
+| the scattering unmoved | 1.0e-4 | 0.108 |
+| the low-pass unmoved | 1.8 | 1.8 |
+| no move at all | 2.0 | 2.0 |
+
+All five breaks red. I had predicted the mend under 1e-5: **a miss**, ten times over at the far end (still a tenth of
+the bound). I take the residue for the steady flow's tracker, which follows the wave after the filters in one order and
+before them in the other; that is not measured. `[order]` 3 of 3; lint ok.
 
 ## The 18 moved files
 
