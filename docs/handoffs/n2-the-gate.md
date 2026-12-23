@@ -291,6 +291,60 @@ turbine inlet pressures prior to when it is commanded".
       up to 20 dB at the firing orders, and that is where the idle's level goes. This is the claim the mend has to
       test, and the next measure is a low-frequency source: a two-port or an engine measure under 100 Hz.
     - So the mend's target is the shut nozzle's loss at the firing orders, not its loss in the band measured.
+- **The model against itself** (the lead's ask (2), 17:01 UTC): is the loss under 100 Hz the nozzle's quasi-steady
+  one, or more?
+  - **Why quasi-steady should hold there.** The housing (0.2 L) on its pipes is a low-pass with a corner near 6 kHz
+    (C = V / (gamma p3) against the pipes' impedance). At 20 to 60 Hz the nozzle is a lumped resistance between two
+    pipes.
+  - **The reckoning.** The model's own orifice law (gas.fm, gamma 1.30) is linearised at each idle's measured working
+    point (a scratch probe, warm idle held 8 to 14 s): the housing's pressure and temperature, the flow (the
+    compressor's × 1.017 for the fuel), and the nozzle's area (boost.turbineHas × the vanes). The pipes' impedances
+    were read from the solver itself: 1 / Y at the housing and z at the downpipe, a scratch sim exposing them. The
+    upstream gas is taken isentropic. With G3 = dm/dp3 and G4 = −dm/dp4, and Z the pipes' mass-flow impedances
+    (z / rho), the power transmission loss between the two anechoic pipes is
+    10 log10((1 + G3 Z3 + G4 Z4)² / (4 G3² Z3 Z4)).
+
+    | case | p3 kPa abs | T3 K | flow kg/s | nozzle mm² | p4/p3 | quasi-steady loss dB | played under 100 Hz dB (§3 table, 25 to 80 Hz) |
+    |---|---|---|---|---|---|---|---|
+    | pickup, as built | 174.7 | 576 | 0.0566 | 196 | choked | 30.1 | 10.2 to 26.9 |
+    | pickup, vanes fixed | 108.9 | 590 | 0.0493 | 624 | 0.953 | 8.3 | 1.5 to 7.4 |
+    | 2.0 CR, as built | 136.9 | 562 | 0.0161 | 78 | 0.736 | 21.9 | 12.3 to 32.9 |
+    | 2.0 CR, vanes fixed | 106.5 | 566 | 0.0152 | 260 | 0.975 | 4.8 | 1.1 to 7.0 |
+    | tractor, as built | 184.0 | 547 | 0.1272 | 399 | choked | 30.7 | −4.7 to 23.8 |
+    | tractor, vanes fixed | 114.9 | 566 | 0.1066 | 894 | 0.901 | 13.1 | 2.9 to 11.3 |
+
+    "Choked": at the mean housing pressure the mean flow is over the choked flow, so the nozzle's pulses are choked.
+    It was linearised as choked.
+  - **Read (measured, against the model's own law): no dynamics fault.** The played loss lies at or under the
+    quasi-steady loss in every case: shut 22 to 31 dB against 10 to 33 played; open 5 to 13 against 1 to 11. Neither
+    candidate the lead named (the housing's low-pass, or a reflection counted twice) is needed to explain it. Where
+    played exceeds quasi-steady (the 2.0 CR's 80 Hz, 32.9 against 21.9), it is one band and not the rule.
+  - **What sets the loss: the idle's expansion ratio.** At the pickup's idle flow, with the area chosen for each
+    pressure, the quasi-steady loss is:
+
+    | p3 kPa abs | 105 | 110 | 115 | 120 | 130 | 140 | 150 | 160 | 175 |
+    |---|---|---|---|---|---|---|---|---|---|
+    | nozzle mm² | 932 | 573 | 451 | 385 | 311 | 268 | 240 | 220 | 198 |
+    | loss dB | 5.2 | 10.1 | 13.3 | 15.9 | 19.7 | 22.6 | 24.9 | 26.9 | 29.5 |
+
+    Tiikoja's 11 to 13 dB plateau (100 to 400 Hz) corresponds here to a housing at some 112 to 117 kPa.
+  - **One source on that pressure, read.** Vos et al. 2019, Fig. 8A (scratchpad/dl5/vos2019.pdf p. 9, read by eye
+    off the plot): a six-cylinder Cummins at curb idle (800 rpm, 1.3 bar BMEP).
+    - Exhaust over intake manifold: about 8 kPa on the stock fuel-efficient calibration (its VGT about 93 % closed,
+      Fig. 7G);
+    - about 120 kPa on the over-closed thermal calibration.
+
+    The model's shut-vane idles stand at 25 to 49 kPa: the pickup 174.7 − 125.6 = 49, the tractor 184.0 − 135.5 =
+    48.5, the 2.0 CR 136.9 − 111.5 = 25.4. That is three to six times the stock figure.
+    - That engine runs EGR at idle, which takes flow off the turbine, and the figure is read by eye. So it bounds the
+      class, not these builds.
+  - **So, as the measure now stands** (judgement, from one source): the idle's loss is the model's honest
+    quasi-steady loss at too high an expansion ratio. A "93 % closed" vane is an actuator's position, not a share of
+    area. The model's floor, 0.195 of the open area, passes the idle's flow only at 1.4 to 1.8 bar. At the stock ΔP of
+    some 8 kPa, the same law gives some 10 dB, which is Tiikoja's plateau.
+    - The mend this points at: the floor's area, by the idle's back pressure (a source for the pressure, not the
+      position). That is where the vanes stand in area, not candidate (a).
+    - It is to be measured before it is proposed. Not done.
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
