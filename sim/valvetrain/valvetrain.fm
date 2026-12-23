@@ -160,11 +160,12 @@ module Valvetrain
         }
     }
 
-    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. theta: the crank's angle (degrees),
+    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. omegaSlow: the crank's speed without its
+    // firings' ripple, which the phasers' schedules go by. theta: the crank's angle (degrees),
     // fire: each cylinder's offset; load 0 to 1; the oil's pressure (Pa over the air) and temperature (K); the ECU's
     // targets (-1: none)
     // (the ECU's lift command: one of 0 or less is none until card H's Ecu gives one: its stub's 0)
-    void control16(float d16, float omega, float redline, float load, float theta, float* fire, float inT, float exT,
+    void control16(float d16, float omega, float omegaSlow, float redline, float load, float theta, float* fire, float inT, float exT,
                    float liftCmd)
     {
         const float liftT = liftCmd > 0.0f ? liftCmd : -1.0f;
@@ -195,7 +196,7 @@ module Valvetrain
             dpN = 0;
         }
         lab.dpOverlap = dpOverlap;
-        lab.control(d16, omega, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
+        lab.control(d16, omega, omegaSlow, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
         clatter = lab.clatter;
         place();
     }

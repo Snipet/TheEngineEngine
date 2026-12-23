@@ -113,6 +113,20 @@ namespace
         return out;
     }
 
+    // Both phases half a degree to and fro at a phaser's pace, 200 degrees a second, as the maps moved them when they were
+    // read at the crank's speed of the moment (now they leave them at rest)
+    std::function<void(EnginePlayer&, double)> dither()
+    {
+        return [k = 0](EnginePlayer& p, double) mutable
+        {
+            const int i = k++ % 480;
+            const double at = 0.5 * (i < 240 ? i : 480 - i) / 240.0;
+            std::string error;
+            p.instance().write(p.schema(), "vt.lab.phIn.phase", 30.0 + at, error);
+            p.instance().write(p.schema(), "vt.lab.phEx.phase", 10.0 + at, error);
+        };
+    }
+
     void once(const char* what, const Counted& c)
     {
         INFO(what << ": " << c.cycles << " cycles, the intake's phase moved " << c.moved << " degrees, the exhaust's " << c.movedEx
@@ -124,22 +138,64 @@ namespace
             CHECK(c.twice[k] == 0);
         }
         CHECK(c.cycles > 100.0);
-        CHECK(c.moved > 50.0);      // (a phase that stands still would tell nothing)
+        CHECK(c.moved + c.movedEx > 50.0);      // (phases that stand still would tell nothing)
     }
 }
 
-TEST_CASE("each valve event comes once a cycle at a held speed, the cam's map moving its phase", "[core][engine][events]")
+TEST_CASE("each valve event comes once a cycle at a held speed, its phase going to and fro", "[core][engine][events]")
 {
-    const auto still = [](EnginePlayer&, double) {};
-    once("the V6 pickup at 3014 rpm (charges were lost)", count("archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 3.0, still));
-    once("the turbo four at 3356 rpm (charges came twice)", count("archetypes/turbo-four-20-gdi", 3356.0, 1.0f, 3.0, still));
+    once("the V6 pickup at 3014 rpm", count("archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 3.0, dither()));
+    once("the turbo four at 3356 rpm", count("archetypes/turbo-four-20-gdi", 3356.0, 1.0f, 3.0, dither()));
+}
+
+TEST_CASE("a cam's phase rests at a held speed, from its map and from the valvetrain's own schedule", "[core][engine][events]")
+{
+    // (read at the crank's speed and the manifold's pressure of the moment, the maps had it follow every firing, half a
+    // degree to two, at the phaser's full pace)
+    struct Point
+    {
+        const char* build;
+        double rpm;
+        float pedal;
+        double most;    // degrees the phase may travel in 2 s
+    };
+    // (a map steep in speed; maps steep in load, which a part pedal stands on; no map, the valvetrain's schedule: these
+    // rest, 4 to 20 degrees, from 110 to 345. The last two do not: their manifold swings some 4 and 8 % with each firing,
+    // more than 35 ms flattens. Twelve holds each, the speed 6 rpm either way: 306 to 332 on the four, from 374, and 111
+    // to 113 on the V6, from 360: held to no worse)
+    for (const Point& at : {Point{"archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 40.0}, Point{"archetypes/straight-six-32-high-rev", 2000.0, 0.15f, 40.0},
+                            Point{"archetypes/v12-65", 2086.0, 0.3f, 40.0}, Point{"cams/dohc-vvt", 2275.0, 1.0f, 40.0}, Point{"cams/dohc-vvt", 2275.0, 0.2f, 40.0},
+                            Point{"archetypes/turbo-four-20-gdi", 2900.0, 0.15f, 350.0}, Point{"archetypes/v6-35-twin-turbo-pickup", 3014.0, 0.2f, 130.0}})
+    {
+        Bench b(at.build);
+        b.start(0.3);
+        b.warm();
+        b.ctl().mode = 2;
+        b.ctl().dynoSpeed = float(at.rpm * kRpm);
+        b.ctl().throttle = at.pedal;
+        b.play(6.0);
+        double moved = 0.0;
+        double was = b.field("vt.lab.phIn.phase");
+        REQUIRE(was > 1.0);
+        std::vector<float> l(32);
+        std::vector<float> r(32);
+        for (int i = 0; i < 3000; ++i)
+        {
+            b.player().process(l.data(), r.data(), 32);
+            const double now = b.field("vt.lab.phIn.phase");
+            moved += std::fabs(now - was);
+            was = now;
+        }
+        INFO(at.build << " at " << at.rpm << " rpm, pedal " << at.pedal << ": the phase at " << was << " degrees, moved " << moved << " in 2 s");
+        CHECK(moved < at.most);
+    }
 }
 
 TEST_CASE("each valve event comes once a cycle at part pedal, both cams' phases moving", "[core][engine][events]")
 {
     // (at full pedal the exhaust's phaser stands still. N3's cell: 27 intake closings and 21 exhaust openings lost, 17
     // exhaust closings twice, in 10 s)
-    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, [](EnginePlayer&, double) {});
+    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, dither());
     once("the V12 at 2086 rpm, a third of the pedal", c);
     CHECK(c.movedEx > 50.0);
 }

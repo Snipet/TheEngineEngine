@@ -111,6 +111,7 @@ module Ecu1
     float fuelFactor;   // the fuel injected over what that mixture holds: a start's and a cold engine's enrichment (the
                         // extra wets the cold walls and the oil, state.fm), 1 warm
     float boost;        // Pa over the air
+    float loadAvg;      // the manifold over the outside (0 to 1 and past it, boosted), its firings' ripple smoothed out
     float camIn;
     float camEx;
     float lift;
@@ -152,6 +153,7 @@ module Ecu1
         flags = 0;
         overBoostT = 0.0f;
         overBoost = false;
+        loadAvg = 0.0f;
     }
 
     void control(EcuIn* in, EcuSpec* set, float d16)
@@ -201,8 +203,12 @@ module Ecu1
         lambda = maps.read(&m->lambda, m->lambdaAuto, MAP_LAMBDA, w, load);
         fuelFactor = 1.0f / fmaxf(key.enrich, 0.3f);
         boost = maps.read(&m->boost, m->boostAuto, MAP_BOOST, w, (float)(in->gear < 1 ? 1 : in->gear));
-        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, w, load);
-        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, w, load);
+        // (the cams' maps at the speed and the load without each firing's ripple, both over the same 35 ms: they are steep in
+        // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
+        const float wCam = speed.avg * 0.10471976f;
+        loadAvg += (load - loadAvg) * speed.kAvg;
+        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg);
+        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, loadAvg);
         lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
         plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
         plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
