@@ -1,4 +1,4 @@
-From a01fd2b21186a21a3f00f5ce0c75771a3d519d04 Mon Sep 17 00:00:00 2001
+From a2c2d4b031f7ba47f0fc1c85c045609c265cf66d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 09:00:51 +0000
 Subject: [PATCH] Geometry in place: a remake keeps the crank's speed (the
@@ -8,27 +8,33 @@ mechanicsSetup, which a remake runs, made the moving masses again and left their
 load off it; the crank is stepped by its energy, so it kept the root of their ratio of its speed in one sample: 0.633 to
 0.638 at idle on first, the roadster, the big block and the V10, and some 0.55 at the lowest in the second after (S1, 23
 Dec, s1-seat-duration.md section 10.1). The in-place path had the lines that set the load and take the inertia at the
-crank's angle; one function now serves both. After: 0.988 to 0.999 one block on, 0.92 to 0.96 at the lowest.
+crank's angle; one function now serves both, for a running crank (from 2 rad/s, where the energy is stepped). After:
+0.988 to 0.999 one block on, 0.92 to 0.96 at the lowest.
+
+On the engine dyno the remake also set the dyno's state 0 for the rest of its block, so the bench's load went on the
+inertia and came off at the next (the integrator, 23 Dec): the roadster at a bench load of 0.5 held at 2000 rpm went from
+1955 to 2678 rpm in a block. The state is now the one readControls gives (dynoNow, shared): the inertia the same to the
+bit across the remake.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          | 20 ++++++++++---
- tests/sim/core/GeometryInPlaceTest.cpp | 39 ++++++++++++++++++++++++++
- 2 files changed, 55 insertions(+), 4 deletions(-)
+ sim/engine.fm                          |  37 +++++++--
+ tests/sim/core/GeometryInPlaceTest.cpp | 110 +++++++++++++++++++++++++
+ 2 files changed, 140 insertions(+), 7 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index c8fabacd..76d0fae3 100644
+index c8fabacd..307e3c7e 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -914,16 +914,23 @@ module Engine
+@@ -914,16 +914,24 @@ module Engine
          fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
          wall.size(bore, cyl[0].vd, lay.n);
          dyno.j = customUse != 0 ? mm.jMean : jFly;
 -        // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
 -        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
 -        // root each time this runs)
-+        crankInertiaHeld();
++        crankInertiaHeld(dynoOn);   // (running: readControls has set dynoOn for this block)
 +        massUsed = massSig;
 +    }
 +
@@ -36,12 +42,14 @@ index c8fabacd..76d0fae3 100644
 +    // the bench's load on the turning inertia, as the crank's step has it every 16 samples, and the inertia at this angle
 +    // taken at once. The crank is stepped by its energy, (1/2) J w^2, so the J it was last given must be the one it now
 +    // has; else its speed drops by their ratio's root each time the masses are made: 0.633 to 0.638 of it at every remake
-+    // on first, the roadster, the big block and the V10 (S1, 23 Dec; the in-place path had these lines, the remake not)
-+    void crankInertiaHeld()
++    // on first, the roadster, the big block and the V10 (S1, 23 Dec; the in-place path had these lines, the remake not).
++    // `dyno`: the engine dyno holds the crank (its absorber, not the bench's load), as the next step will have it
++    void crankInertiaHeld(int dyno)
 +    {
          if (customUse != 0)
          {
-             mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
+-            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
++            mm.j0 = jFly * (dyno != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
              const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
              mm.torque(sinf(th), cosf(th), crank.omega);
          }
@@ -49,23 +57,44 @@ index c8fabacd..76d0fae3 100644
      }
  
      // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
-@@ -1366,6 +1373,11 @@ module Engine
+@@ -1365,7 +1373,16 @@ module Engine
+         if (lay.rotary != 0)
              wall.setupRotary(cyl[0].vd);
          dyno.setup(customUse != 0 ? mm.jMean : jFly);
-         dynoOn = 0;
+-        dynoOn = 0;
++        // (the dyno's state as readControls gives it, not 0: a remake on the engine dyno, running, set it 0 for the rest
++        // of its block, so the 16 samples' step put the bench's load on j0 and the next block's took it off, the speed
++        // moving by their ratio's root each way, the roadster at a load of 0.5 from 1955 to 2678 rpm in a block: the
++        // integrator, 23 Dec. Not running, as at a fresh start, it is 0 as before)
++        dynoOn = dynoNow();
 +        // (a running crank's: its energy is stepped from 2 rad/s (MovingMasses::advance). At rest, as at a fresh start,
 +        // the plain step takes the inertia afresh each sample and the 16 samples' step puts the load on it, as before:
 +        // made at configure too, two two-strokes' starts moved, 2 of the 306)
 +        if (crank.omega >= 2.0f)
-+            crankInertiaHeld();
++            crankInertiaHeld(dynoOn);
          tqAbs = 0.0f;
          tqFric = 0.0f;
          oilK = fminf(expf(0.15f * logf(heat.viscK)), 3.0f);
+@@ -2587,7 +2604,13 @@ module Engine
+         }
+         s->keys = ghost;
+         // the engine dyno: on the bench (a mode of its own), its absorber holds or sweeps the crank
+-        dynoOn = ctl.mode == MODE_DYNO_ENGINE && ecu.state == 2 ? 1 : 0;
++        dynoOn = dynoNow();
++    }
++
++    // Whether the engine dyno holds the crank: its own mode, with the engine running
++    int dynoNow()
++    {
++        return ctl.mode == MODE_DYNO_ENGINE && ecu.state == 2 ? 1 : 0;
+     }
+ 
+     // The ignition as the reference's start key: start, held while the engine is not running, is the key down (it
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index c3976379..89c0bb98 100644
+index c3976379..d8987c91 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -965,3 +965,42 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
+@@ -965,3 +965,113 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
      CHECK(least >= d0);
      CHECK(b.field("lay.pipeD") == d0);
  }
@@ -107,6 +136,77 @@ index c3976379..89c0bb98 100644
 +        CHECK(after >= 0.98 * before);
 +        CHECK(lowest >= 0.85 * before);
 +    }
++}
++
++// On the engine dyno the same (the integrator's and VER-S's finding, 23 Dec): a remake set the dyno's state 0 for the
++// rest of its block, so the 16 samples' step put the bench's load on the turning inertia and the next block's took it
++// off; the crank, stepped by its energy, moved by their ratio's root a block after the remake (the roadster and first
++// at 3000 rpm and the builds' own bench load of 0.3: 1.24 and 1.30; at 5000 rpm floored, in calls of 512: 1.22). Bounds
++// stated before the run: the turning inertia (mm.j0) the same to the bit in every block of the 0.1 s after the remake;
++// the speed in the remake's block within 0.97 to 1.03 of the block before, and, at 5000 rpm in calls of 512, the call
++// after. (Some 40 ms after a remake on the dyno the crank rises 5 to 12 %, as it did before this mend: the dyno's
++// absorber is made again at a remake and catches the crank again; the absorber's own, not the inertia's)
++namespace
++{
++void remakeOnDyno(const char* build, double rpm, float pedal, int call, bool model)
++{
++    Bench b(build);
++    b.start(1.5);
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = float(rpm * 3.14159265358979 / 30.0);
++    b.ctl().dynoRate = 0.0f;
++    b.ctl().throttle = pedal;
++    b.play(4.0);
++    const double j0 = b.field("mm.j0");
++    const double w0 = b.tel("engine.speed");
++    const double made0 = b.field("nMade");
++    std::string error;
++    if (model)
++        REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
++    else
++        b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
++    double before = w0, first = -1.0;
++    int since = -1, apart = 0;
++    for (int k = 0; k < int(1.0 * 48000.0 / call); ++k)
++    {
++        const double w = b.tel("engine.speed");
++        for (int j = 0; j < call / 256; ++j)
++        {
++            b.play(256.0 / 48000.0);
++            if (since >= 0)
++                apart += b.field("mm.j0") != j0 ? 1 : 0;
++        }
++        if (since < 0 && b.field("nMade") > made0)
++        {
++            since = 0;
++            before = w;
++            first = b.tel("engine.speed") / before;
++            apart += b.field("mm.j0") != j0 ? 1 : 0;
++        }
++        else if (since >= 0)
++            since += call / 256;
++        if (since >= int(0.1 * 48000.0 / 256.0))
++            break;
++    }
++    std::printf("%s on the dyno at %.0f rpm, pedal %.1f, calls of %d, %s: the crank %.3f of the call before; mm.j0 apart in "
++                "%d blocks of the 0.1 s after\n",
++                build, w0 * 9.5492966, pedal, call, model ? "valve.model switched" : "a layout written", first, apart);
++    INFO(build << (model ? ", valve.model" : ", a layout"));
++    REQUIRE(first >= 0.0);
++    CHECK(apart == 0);
++    CHECK(first >= 0.97);
++    CHECK(first <= 1.03);
++}
++}
++
++TEST_CASE("geometry in place: a remake on the engine dyno keeps the crank's speed", "[core][geometry]")
++{
++    for (const char* build : {kRoadster, "first"})
++    {
++        remakeOnDyno(build, 3000.0, 0.5f, 256, false);
++        remakeOnDyno(build, 3000.0, 0.5f, 256, true);
++    }
++    remakeOnDyno(kRoadster, 5000.0, 1.0f, 512, false);
 +}
 -- 
 2.43.0

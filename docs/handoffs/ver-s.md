@@ -368,9 +368,52 @@ of 993 and 7 of 7.
 
 macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.
 
+# N1's `n1-remake-speed.patch`, the refile (1ca970df): GO WITH its dyno case mended before it lands (23 Dec, 11:27 UTC)
+
+*On d5dbb5b with `n1-pipes-smooth-v2`, `-v2-2s` and S1's three: sim f3fde9d4, tests a3259381, as N1's. `sim/` is right as filed; N1 has agreed to mend the case
+(11:27) and that file is read separately. MEASURED unless marked.*
+
+**The mend.** Crank speed in the first block after a remake, over the block before:
+
+| Where | Without | First filing | Refile |
+|---|---|---|---|
+| Idle, `first` / the roadster | 0.636 / 0.638 | 0.999 / 1.000 | 0.999 / 1.000 |
+| The dyno, 3000 rpm, `first` / the roadster (worst of the first three blocks) | 0.641 / 0.639 | 1.493 / 1.500 | 0.987 / 0.987 |
+| The dyno, 5000 rpm floored, the roadster, blocks of 512 (highest in the run) | 1.029 | 1.217 | 1.033 |
+| In the car | no difference between the trees | | |
+
+- A start on the dyno with the starter off is the same with and without.
+- The loud firing after a remake is as on the first filing: 15 to 30 % lower, not ended.
+- 52 bad values planted in the crank's and the moving masses' stores (the roadster at idle) behave the same with and without.
+- Hashes: 0 of 306 move. No build warning; lint ok.
+
+**The case that is red.** `a remake on the engine dyno keeps the crank's speed` fails here on the unbroken tree, the same in every run (`GeometryInPlaceTest.cpp:1065`): `first`
+at 3000 rpm gives 1.0304 and 1.0441 against 1.03; N1 has it green on the same sim. `first` swings by itself on the hold. At 40 points of it, the speed over one block of 256:
+
+| | With a remake | The same block, no remake | Outside 0.97 to 1.03 with no remake |
+|---|---|---|---|
+| `first` | 0.971 to 1.018 | 0.960 to 1.040 | 15 of 40 |
+| The roadster | 0.977 to 1.007 | 0.987 to 1.014 | 0 of 40 |
+
+So on `first` the bound measures the swing. That N1's machine meets it at another point is my judgement, not shown. The cure: on `first` keep only the check that `mm.j0` is the
+same to the bit, which is what catches the fault.
+
+**Breaks**, over the two new cases; the two reds above are not counted:
+
+| The break | What fails |
+|---|---|
+| `dynoOn = 0` put back (the first filing's fault) | `mm.j0` in all four runs at 3000 rpm; the speed at 5000 |
+| The remake not held | the idle's bounds on all four engines |
+| The guard at 100 rad/s | the idle's bounds on one engine |
+| The load left on while on the dyno | the speed on the dyno |
+| `dynoOn` always 1 | the idle's bounds on all four engines |
+| `dynoNow` without its `ecu.state == 2` | **nothing**; N1 names it on its page |
+
+**The tier:** 1011 of 1013. Red: `host.sim.bakes` (expected while the simulator waits for its bake) and the case above.
+
 # N1's `n1-remake-speed.patch`: the first filing (396dedbe) is NO AS FILED (23 Dec, 10:20 UTC)
 
-*Superseded: N1 is refiling with a cure (10:33). The refile is not in at the time of writing and is judged separately. Everything here is on
+*Superseded by the refile above. Everything here is on
 b1149555 with S1's three, `n1-pipes-smooth-v2`, `-v2-2s` and this file (sim 0814f751). MEASURED unless marked.*
 
 **The mend works out of gear and in the car, and adds a fault on the engine dyno.** Crank speed one block after a remake, over the speed of an identical

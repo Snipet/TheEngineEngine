@@ -1,0 +1,430 @@
+From a2ec6385908cf983a77b1e43c9040c1385b666dd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 11:03:09 +0000
+Subject: [PATCH] ui/kit/inspect: a roll of the wheel that began as a scroll
+ goes on scrolling
+
+A notched wheel rolled down the values' column, the hand trembling by a pixel
+between the notches, wrote to the values it passed: 35 of them in eight notches
+from twenty places (IE-2's measure), for a move of a pixel makes the row under the
+pointer the hand's own. A trackpad's swipe had a rule for this, and a wheel's
+notches keep it now: what began by scrolling the list goes on scrolling it until
+it has rested half a second, whatever passes under the pointer.
+
+What it costs: one who scrolls to a value and wants to wheel it waits half a
+second first. The manual says so. A roll that began on a value writes to that
+value at every notch, as before.
+
+FieldInspector.h: a list shown where the pointer already lies must be told so
+(IE-2's word for the next caller).
+
+Tests: build.page.stands.roll. inspect.wheel held the opposite for a notch straight
+after a trackpad's scroll (it wrote): it scrolls on now, and writes after the rest
+(IE-2's word). The cases of build.page.stands rest the wheel after a scroll,
+in steps of a tenth of a second and not a frame at a time: half their time. No
+golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ docs/manual/controls.md            |   5 +
+ tests/ui/InspectTests.inc          |   8 +-
+ tests/ui/build/PageStandsTests.cpp | 141 ++++++++++++++++++++++++-----
+ ui/kit/inspect/FieldInspector.cpp  |  10 +-
+ ui/kit/inspect/FieldInspector.h    |  10 +-
+ 5 files changed, 138 insertions(+), 36 deletions(-)
+
+diff --git a/docs/manual/controls.md b/docs/manual/controls.md
+index 73aefdd0..9ddd57a7 100644
+--- a/docs/manual/controls.md
++++ b/docs/manual/controls.md
+@@ -62,6 +62,11 @@ The cockpit's START, its mode (bench, dyno, drive) and its three pedal bars (pre
+ knob turns by dragging up or down or by the mouse wheel; Shift makes the drag fine, a double click puts it back to its
+ default.
+ 
++In the inspector the wheel over a value changes that value, and anywhere else it scrolls the list. Once it scrolls, it
++goes on scrolling over the values too, until it has rested for half a second: to change a value you have scrolled to,
++wait that half second first. When the list has changed under a pointer that lay still (a search typed, another page
++opened from the keys), move the pointer a little first; until then the wheel scrolls.
++
+ ## Gamepad
+ 
+ Any pad SDL knows. Analogue, with no easing.
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index eeb42b8e..f0a8d162 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -559,7 +559,7 @@
+             CHECK_MSG(is == was, "a two-finger scroll of the rows changed a value");
+             CHECK_MSG(std::fabs(rig.col->scroll() - at - 300.0f) < 0.5f, std::to_string(rig.col->scroll() - at));
+         }
+-        // A real wheel is not held back by a trackpad's scroll just before it; and what is left over of a turn over one value
++        // One rule for a trackpad and a notched wheel: a notch straight after a scroll scrolls on, and writes once it has rested. And what is left over of a turn over one value
+         // is not carried to the next one.
+         {
+             InspectRig rig(tee::ui::FieldInspector::Style::rows);
+@@ -571,7 +571,11 @@
+             const funkgui::Rect v = rig.valueBox("boost.level");
+             const double was = rig.value("boost.level");
+             rig.host.wheel(v.centreX(), v.centreY(), funkgui::scroll::kWheelNotch, false);
+-            CHECK_MSG(rig.value("boost.level") != was, "a notch right after a trackpad's scroll was ignored");
++            CHECK_MSG(rig.value("boost.level") == was, "a notch right after a trackpad's scroll wrote to the value it was over");
++            rig.host.tick(60);
++            const funkgui::Rect rested = rig.valueBox("boost.level");
++            rig.host.wheel(rested.centreX(), rested.centreY(), funkgui::scroll::kWheelNotch, false);
++            CHECK_MSG(rig.value("boost.level") != was, "a notch after a rest was ignored");
+             rig.host.tick(60);
+ 
+             const double at = rig.value("engine.idleTrim");
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index a21f64c4..672fee21 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -32,6 +32,15 @@ namespace
+     }
+     tee::ui::FieldInspector& rowsOf(Rig& rig) { return rig.frame->inspectorRows()->rows(); }
+ 
++    // Six tenths of a second, in steps of a tenth (a frame at a time it was most of these cases' time): a burst is closed, the page
++    // made again, a scroll has rested and stands still.
++    void rest(Rig& rig)
++    {
++        for (int i = 0; i < 6; ++i)
++            rig.watch->tick(0.1f);
++        rig.host->tick(2);
++    }
++
+     void open(Rig& rig)
+     {
+         rig.reset();
+@@ -69,14 +78,14 @@ namespace
+                 break;
+             wheel(-off / funkgui::scroll::wheelPx(1.0f, true, tee::ui::FieldInspector::kWheelRowH));
+         }
+-        rig.host->tick(20);   // the list stands still
++        rest(rig);   // the list stands still, and the swipe has rested
+         const funkgui::Rect view = rowsOf(rig).viewRect();
+         return rowsOf(rig).fieldRect(field, row, value) && value.y >= view.y && value.bottom() <= view.bottom() ? value : funkgui::Rect{};
+     }
+     void notch(Rig& rig, const funkgui::Rect& at, float dy)
+     {
+         rig.host->wheel(at.centreX(), at.centreY(), dy);
+-        rig.host->tick(33);   // over half a second's rest: the burst is closed, the page made again
++        rest(rig);   // over half a second's rest: the burst is closed, the page made again
+     }
+ 
+     // The pointer goes to the values in sight, a notch at each, until one has written.
+@@ -107,7 +116,7 @@ namespace
+                 rowsOf(rig).setFilter("e");
+             else if (setup == "a fold")
+                 rowsOf(rig).fold(rowsOf(rig).sections().front(), true);
+-            rig.host->tick(30);
++            rest(rig);
+             for (const char* path : { "engine.cylinders", "engine.bore" })
+             {
+                 for (const float height : { 0.4f, 0.92f })   // (of a page at its top, Cylinders stands at 0.95)
+@@ -158,13 +167,13 @@ namespace
+             rig.doc->set(field, rig.doc->info(field).def);
+             rig.doc->set(next, rig.doc->get(next) + (rig.doc->info(next).max - rig.doc->info(next).min) * 0.05);
+             rig.doc->endGesture();
+-            rig.host->tick(40);
++            rest(rig);
+             funkgui::Rect v = stand(rig, field, 0.5f);
+             CHECK(!v.isEmpty());
+             notch(rig, v, 1.0f);
+             CHECK(rig.doc->get(field) != rig.doc->info(field).def);
+             rowsOf(rig).setChangedOnly(true);
+-            rig.host->tick(40);
++            rest(rig);
+             v = stand(rig, field, 0.5f);
+             CHECK(!v.isEmpty());
+             rig.host->moveTo(v.centreX(), v.centreY());
+@@ -173,7 +182,7 @@ namespace
+             else
+             {
+                 PRESS_KEYS(*rig.host, "cmd+z");
+-                rig.host->tick(40);
++                rest(rig);
+             }
+             funkgui::Rect row, value;
+             CHECK_MSG(rig.doc->get(field) == rig.doc->info(field).def && !rowsOf(rig).fieldRect(field, row, value), std::string(path) + ": the row is there still");
+@@ -243,7 +252,7 @@ namespace
+             rig.doc->beginGesture();
+             rig.doc->set(stroke, rig.doc->get(stroke) + 0.001);
+             rig.doc->endGesture();
+-            rig.host->tick(40);
++            rest(rig);
+         };
+         open(rig);
+         const int bore = rig.doc->find("engine.bore");
+@@ -291,15 +300,15 @@ namespace
+         rig.doc->set(trim, rig.doc->info(trim).def);
+         rig.doc->set(rough, rig.doc->get(rough) + (rig.doc->info(rough).max - rig.doc->info(rough).min) * 0.05);
+         rig.doc->endGesture();
+-        rig.host->tick(40);
++        rest(rig);
+         notch(rig, stand(rig, trim, 0.5f), 1.0f);
+         rowsOf(rig).setChangedOnly(true);
+-        rig.host->tick(40);
++        rest(rig);
+         const funkgui::Rect v = stand(rig, trim, 0.5f);
+         CHECK(!v.isEmpty());
+         rig.host->moveTo(v.centreX(), v.centreY());
+         PRESS_KEYS(*rig.host, "cmd+z");
+-        rig.host->tick(40);
++        rest(rig);
+         another();
+         CHECK_MSG(rowsOf(rig).fieldRect(rough, row, at) && at.contains({ v.centreX(), v.centreY() }), "no other row came under the pointer: nothing is tried here");
+         was = values(rig);
+@@ -358,9 +367,9 @@ namespace
+             away(true);
+             for (const auto& r : rowsOf(rig).rows())
+                 if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
+-                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 4)
++                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 3)
+                     at.push_back(value);
+-            CHECK_MSG(at.size() > 3, what + ": no values to try");
++            CHECK_MSG(at.size() == 3, what + ": no values to try");
+             // and a row that is no field's: the first notch scrolls a value under the pointer, the next must not write to it
+             for (const auto& r : rowsOf(rig).rows())
+                 if (const float y = rowsOf(rig).contentRect().y + r.rect.centreY() - rowsOf(rig).scroll(); r.field < 0 && y > rowsOf(rig).viewRect().y + 60.0f)
+@@ -379,10 +388,11 @@ namespace
+                     rig.host->tick(4);
+                 }
+                 CHECK_MSG(changed(rig, was).empty(), what + " gone, a notch changed " + changed(rig, was));
+-                // The pointer moves: it writes again.
++                // The wheel rests, the pointer moves: it writes again.
++                rest(rig);
+                 rig.host->moveTo(at.back().centreX() + 2.0f, at.back().centreY());
+                 rig.host->wheel(at.back().centreX() + 2.0f, at.back().centreY(), -1.0f);
+-                rig.host->tick(33);
++                rest(rig);
+                 wrote += changed(rig, was).empty() ? 0 : 1;
+                 while (!changed(rig, was).empty() && rig.build->undo())
+                     ;
+@@ -430,9 +440,9 @@ namespace
+             std::vector<funkgui::Rect> at;
+             for (const auto& r : rowsOf(rig).rows())
+                 if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
+-                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 3)
++                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 2)
+                     at.push_back(value);
+-            CHECK_MSG(at.size() > 2, what + ": no values to try");
++            CHECK_MSG(at.size() == 2, what + ": no values to try");
+             int wrote = 0;
+             for (const funkgui::Rect& v : at)
+             {
+@@ -480,15 +490,18 @@ namespace
+         {
+             const std::string what = way.what;
+             int tried = 0, wrote = 0;
+-            for (const char* path : { "engine.rotors", "engine.cylinders" })
++            for (const char* path : { "engine.layout", "engine.cycle", "engine.rotors", "engine.cylinders", "engine.bankAngle[0]", "engine.bore" })
+             {
++                if (tried == 2)
++                    break;
+                 open(rig);
+                 const int field = rig.doc->find(path);
+                 CHECK(field >= 0);
++                CHECK(rig.frame->giveInspectorKeys() && rig.frame->inspectorRows()->focusFirst());
++                rest(rig);   // (the rows where they stand from now on)
+                 funkgui::Rect row, v;
+                 if (!rowsOf(rig).fieldRect(field, row, v))
+                     continue;
+-                CHECK(rig.frame->giveInspectorKeys() && rig.frame->inspectorRows()->focusFirst());
+                 rig.host->moveTo(v.centreX(), v.centreY());
+                 // (the keys go down the list until a value of another row has come under the pointer; the others are done once)
+                 int came = -1;
+@@ -504,13 +517,17 @@ namespace
+                     continue;
+                 ++tried;
+                 const std::vector<double> was = values(rig);
+-                for (const float dy : { 1.0f, -1.0f, 1.0f })
++                // Notches up, each a roll of its own, to the top and two more: there the first row is under the pointer again, where the
++                // list and not the hand brought it.
++                for (int n = 0, more = 0; n < 12 && more < 2; ++n)
+                 {
+-                    rig.host->wheel(v.centreX(), v.centreY(), dy);
+-                    rig.host->tick(4);
++                    more += rowsOf(rig).scroll() <= 0.0f ? 1 : 0;
++                    rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++                    rest(rig);
+                 }
++                CHECK(rowsOf(rig).scroll() <= 0.0f);
+                 CHECK_MSG(changed(rig, was).empty(), what + " with the pointer on " + path + ": a notch changed " + changed(rig, was));
+-                rig.host->tick(33);
++                rest(rig);
+                 // It writes again to a value the pointer goes to; or that it presses where it is.
+                 if (what == "a fold")
+                 {
+@@ -530,6 +547,80 @@ namespace
+         return 0;
+     }
+ 
++    // A roll of the wheel down the values' column, eight notches, the hand trembling by a pixel between them, from twenty places. Begun
++    // beside the values it goes on scrolling, whatever passes under it: 0 values changed. Begun on one it writes to that one alone, at
++    // every notch. After half a second's rest it writes again (IE-2's measure). Fails under: FieldInspector::wheel with the rest asked
++    // of a swipe alone, or never over.
++    BUILD_TEST(pageStandsRoll, "build.page.stands.roll")
++    {
++        open(rig);
++        const auto roll = [&](float x, float y, int n, float dy) {
++            for (int k = 0; k < n; ++k)
++            {
++                // (straight to the frame: the host's own wheel sends a move of its own first)
++                funkgui::PointerEvent e;
++                e.x = x + static_cast<float>(k % 2);
++                e.y = y;
++                rig.watch->pointerMove(e);
++                funkgui::WheelEvent w;
++                w.x = e.x;
++                w.y = e.y;
++                w.dy = dy;
++                rig.watch->wheel(w);
++                rig.host->tick(2);
++            }
++        };
++        const auto valueAt = [&](funkgui::Point p) {
++            for (const auto& r : rowsOf(rig).rows())
++                if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.contains(p))
++                    return r.field;
++            return -1;
++        };
++        const funkgui::Rect view = rowsOf(rig).viewRect(), v = stand(rig, rig.doc->find("engine.bore"), 0.4f);
++        CHECK(!v.isEmpty());
++        const auto toTop = [&] {
++            roll(view.x + 4.0f, view.centreY(), 1, 100.0f);
++            rest(rig);   // and the wheel has rested
++        };
++        toTop();
++        int beside = 0, on = 0;
++        for (int k = 0; k < 20; ++k)
++        {
++            const float x = v.centreX(), y = view.y + 30.0f + (view.h - 40.0f) * static_cast<float>(k) / 20.0f;
++            const std::vector<double> was = values(rig);
++            const int at = valueAt({ x, y });
++            const std::string from = "a roll from " + std::to_string(static_cast<int>(y)) + " px";
++            roll(x, y, 8, -1.0f);
++            if (at < 0 || rig.doc->info(at).kind == tee::ui::FieldKind::toggle)
++            {
++                ++beside;
++                CHECK_MSG(changed(rig, was).empty(), from + ", beside the values, changed " + changed(rig, was));
++            }
++            else
++            {
++                on += changed(rig, was).empty() ? 0 : 1;   // (a value at its least stays)
++                CHECK_MSG(changed(rig, was).empty() || changed(rig, was) == rig.doc->info(at).path, from + ", on " + rig.doc->info(at).path + ", changed " + changed(rig, was));
++            }
++            toTop();
++            while (!changed(rig, was).empty() && rig.build->undo())
++                ;
++        }
++        CHECK_MSG(beside > 3 && on > 3, std::to_string(beside) + " rolls begun beside the values, " + std::to_string(on) + " wrote to theirs");
++        // Begun on Bore: every notch is its own.
++        const int bore = rig.doc->find("engine.bore");
++        const funkgui::Rect b = stand(rig, bore, 0.4f);
++        std::vector<double> was = values(rig);
++        double last = rig.doc->get(bore);
++        for (int k = 0; k < 8; ++k)
++        {
++            roll(b.centreX() + static_cast<float>(k % 2), b.centreY(), 1, 1.0f);
++            CHECK_MSG(rig.doc->get(bore) > last, "notch " + std::to_string(k + 1) + " on Bore wrote nothing");
++            last = rig.doc->get(bore);
++        }
++        CHECK_MSG(changed(rig, was) == "engine.bore", "a roll on Bore changed " + changed(rig, was));
++        return 0;
++    }
++
+     // A second drag at the same place drags the same row; and a step from the keys, a rest, a step: the same row, its focus kept.
+     // Fails under: remakeInspectorKeepingPage without standAs; without the focus and the keys given back.
+     BUILD_TEST(pageStandsHand, "build.page.stands.hand")
+@@ -544,21 +635,21 @@ namespace
+             {
+                 const std::vector<double> was = values(rig);
+                 rig.host->drag(v.centreX(), v.centreY(), v.centreX() + 12.0f, v.centreY());
+-                rig.host->tick(60);
++                rest(rig);
+                 CHECK_MSG(changed(rig, was) == path, std::string("the ") + which + " drag of " + path + " changed " + changed(rig, was));
+             }
+         }
+         open(rig);
+         CHECK(rig.frame->openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
+         PRESS_KEYS(*rig.host, "escape");
+-        rig.host->tick(30);
++        rest(rig);
+         const int bore = rig.doc->find("engine.bore");
+         CHECK(rowsOf(rig).focusedField() == bore);
+         for (const char* which : { "first", "second", "third" })
+         {
+             const std::vector<double> was = values(rig);
+             PRESS_KEYS(*rig.host, "right");
+-            rig.host->tick(60);
++            rest(rig);
+             CHECK_MSG(changed(rig, was) == "engine.bore", std::string("the ") + which + " step from the keys changed " + changed(rig, was));
+             CHECK_MSG(rowsOf(rig).focusedField() == bore, std::string("after the ") + which + " step the focus is off Bore");
+         }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 37bdbb58..57100ad3 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -1298,9 +1298,10 @@ namespace tee::ui
+         const int i = rowAt(p);
+         if (fieldAt(p) != under_)
+             under_ = -1;                     // (another row came: nothing is the wheel's until the pointer moves, not the first come back)
+-        // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
+-        const bool swipe = e.smooth && swipeRest_ < 0.5f;
+-        if (i >= 0 && editing_ < 0 && !swipe && rows_[static_cast<std::size_t>(i)].field == under_)
++        // A roll of the wheel, or a swipe, that began by scrolling the rows goes on scrolling them until it has rested, whatever
++        // slides under it and however the hand trembles.
++        const bool scrolling = swipeRest_ < 0.5f;
++        if (i >= 0 && editing_ < 0 && !scrolling && rows_[static_cast<std::size_t>(i)].field == under_)
+         {
+             const Row& r = rows_[static_cast<std::size_t>(i)];
+             const bool on = r.kind == Row::Kind::field
+@@ -1320,8 +1321,7 @@ namespace tee::ui
+                 return true;
+             }
+         }
+-        if (e.smooth)
+-            swipeRest_ = 0.0f;
++        swipeRest_ = 0.0f;
+         const float before = scroll_;
+         scrollTo(scroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kWheelRowH));   // as every list scrolls (Scroll.h)
+         return scroll_ != before;
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 0781a433..6c0f2ff2 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -97,8 +97,10 @@ namespace tee::ui
+         // pointer (else the nearest that is still there) at the height it had. A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO
+         // TO: the wheel writes to the row the pointer moved to or pressed, and to no other that comes under it (the row gone, a
+         // search typed, a fold, the focus brought into view): there it scrolls, until the pointer moves. So one who types in the
+-        // search and then means to wheel moves the pointer first, a pixel is enough. A swipe that was scrolling goes on scrolling. What was being typed, into a value or
+-        // the search, is typed on where its row is still there; else it is dropped, and writes nothing.
++        // search and then means to wheel moves the pointer first, a pixel is enough. A roll or a swipe that began as a scroll goes
++        // on scrolling until it has rested half a second. A list shown where the pointer already lies must be told so (`pointer`,
++        // with `under` -1), else its first notch writes. What was being typed, into a value or the search, is typed on where its
++        // row is still there; else it is dropped, and writes nothing.
+         struct Stand
+         {
+             funkgui::text::LineEdit filter;                 // the search, its caret too
+@@ -109,7 +111,7 @@ namespace tee::ui
+             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
+             int under = -1;                                 // the field it went to there: the wheel's; -1: none
+             std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
+-            float swipeRest = 1.0f;                         // s since a swipe scrolled it
++            float swipeRest = 1.0f;                         // s since the wheel or a swipe scrolled it
+             bool searching = false;                         // the keyboard is in the search
+             int typed = -1;                                 // the field being typed, -1: none
+             ValueEdit edit;                                 // its text
+@@ -304,7 +306,7 @@ namespace tee::ui
+         int wheelField_ = -1;
+         float wheelRest_ = 0.0f;
+         WheelSteps wheel_;
+-        float swipeRest_ = 1.0f;             // s since a smooth wheel scrolled the rows: its swipe goes on scrolling them
++        float swipeRest_ = 1.0f;             // s since the wheel or a swipe scrolled the rows: it goes on scrolling them until 0.5
+         std::uint64_t docSeen_ = 0;
+         // the refusal the rows were laid out for (a refused row grows to hold its sentence)
+         int refusalLaidField_ = -1;
+-- 
+2.43.0
+

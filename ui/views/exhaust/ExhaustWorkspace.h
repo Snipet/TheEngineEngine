@@ -16,6 +16,8 @@
 namespace tee::ui
 {
     std::unique_ptr<Workspace> makeExhaustWorkspace(WorkspaceContext& context);
+    // The pilot (--pilot exhaust; pilot.h): the same workspace, a four-stroke's stage drawn to scale (ExhaustScale.h).
+    std::unique_ptr<Workspace> makeExhaustPilotWorkspace(WorkspaceContext& context);
 
     namespace exhaust
     {
@@ -28,6 +30,7 @@ namespace tee::ui
             // pipes, 2 second merges' pipes, 3 main pipes, 4 pipes after a crossover or resonator, 5 mufflers, 6 tails
             static constexpr const char* collector = "exhaust.gasTemperature[1]";
             static constexpr const char* tail = "exhaust.gasTemperature[6]";
+            static constexpr const char* mainGas = "exhaust.gasTemperature[3]";    // the pilot's: a stub's speed of sound
             static constexpr const char* walls[7] = { "exhaust.wallTemperature[0]", "exhaust.wallTemperature[1]",
                                                       "exhaust.wallTemperature[2]", "exhaust.wallTemperature[3]",
                                                       "exhaust.wallTemperature[4]", "exhaust.wallTemperature[5]",
