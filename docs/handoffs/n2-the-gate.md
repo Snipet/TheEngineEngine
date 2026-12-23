@@ -438,6 +438,17 @@ turbine inlet pressures prior to when it is commanded".
     - kei 3233: 54 → 39;
     - rotary 7700: 47 → 39.
   - The turbo four's 77 → 73 sits on its taper's 76, as before.
+  - **Split, measured** (the same three points with each change alone):
+
+    | point | push0 low-passed 0.3 s alone (kFace 0.03) | kFace 0.17 alone |
+    |---|---|---|
+    | flat-plane 7900 | 123.1 kPa | 96.5 |
+    | kei 3233 | 54.4 | 38.8 |
+    | rotary 7700 | 47.0 | 41.8 |
+
+    - All three losses are kFace's; the low-pass alone keeps the shipped boost.
+    - At kFace 0.17 the flat-plane's first gate reads shut (0.00) while its boost falls. That points at the twin's
+      second gate, house 2, which this telemetry does not read. Suspected, not traced.
 
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
