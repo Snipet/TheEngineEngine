@@ -779,6 +779,48 @@ build tree's, on `b0141095`, whose other tests differ; the two files the patch c
 - **What is not yet known:** the nightly geometry cases have only ever run on CI's kind of runner in a long run, so the
   next long run tells whether any other field of the whole-instance diff splits there.
 
+## (16) `n1-shape-returned.patch` (VER-G's find of 23 Dec 01:45; the lead's ruling of 02:51: the third window's second commit if fully checked first, else first in the fourth)
+
+sha256 `ed969728915a42d00b52a3feafbc720894c6cee90e983b23c8a8d3b30cefa6be`. It applies with `git am` on the tip
+(`7dcd069b`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0.patch`: sim `5a71fa80`, tests `5d436b6a`.
+Files: `sim/engine.fm` (7 lines) and `tests/sim/core/GeometryInPlaceTest.cpp`.
+
+- **The fault:** `sizesInPlace(0)`, made at the 0.5 s cap for a shape still on its way, left `shapeUsed` as it was.
+  A shape given back its own value to the bit before any rest found nothing owed at the signature it began from, and
+  the engine stayed at the sizes it passed through. In since geometry in place.
+- **The mend (VER-G's line):** `else shapeUsed = -1.0e30f;` after the landing's block: made short of the target, the
+  sizes are owed, and are made again at the next rest.
+- **Its cases, MEASURED on this machine:**
+  - the roadster's bore +9 % over 1 s (60 writes) and back to the bit, against a fresh start, whole instance: 0 fields
+    apart unnamed; 338 without the mend;
+  - out over 1 s and back, 3 s at idle, then the dyno at 3000 rpm, full throttle (VER-G's drive; means of 0.1 s),
+    against the engine left alone through the same blocks:
+
+| Build (the drag) | Sizes with the mend | Most boost with / without the mend |
+|---|---|---|
+| `first` (+12 %) | the pipes', tail's, machine's, plenum's equal to the bit | -0.3 % / -33 % |
+| `twin-cam-roadster-18` (+12 %) | equal | (no machine) |
+| `twin-turbo-hot-vee-v8-40` (+12 %) | equal | +0.3 % / -54 % |
+| `three-cylinder-10-turbo` (+25 %) | equal | +0.4 % / -67 % |
+
+  - Without the mend the sizes stand off: `first`'s pipes 56.18 mm for 52.00, the three-cylinder's machine
+    1.43 L for 1.00. The bound on the boost, stated before the run: within 3 %.
+- **One field named, with its reason:** `exh.b.net.d[].dWall`, beside `cWall`. It is the bore the wall's loss was
+  last made at. The gas's moves remake it (`Duct::set`: a sound speed 1.5 m/s off), not the bore's on a plain duct
+  (duct.fm:357-358), so on the way back the last making can fall a few um short: 0.0520081 for 0.052.
+- **Run on that tree, one binary:**
+  - the whole default tier: 988 of 990; the two reds are the base's, `host.sim.bakes` and `host.sim.cases`, both at
+    `EngineTest.cpp:1399` (the bakes' key and its stale tables);
+  - the hash census `[.simhash]` with its parts, the head's sim against the patch's: 0 of 306 differ;
+  - geometry 16 of 16.
+- **Read by VER-G (03:03):** the sizes and the flat-out figures come back on all four builds; the return is quiet on
+  `first`, the roadster and the hot-vee at twelve moments (a tick at most 0.075 of the idle's loudest). On
+  `three-cylinder-10-turbo` the return clicks, 34 ms after, up to 6.7 times the idle's loudest. That is not this line:
+  it is the wall filter switching as the pipe's loss crosses half a dB, which the branch does without the mend too when
+  the bore has rested before it is given back. It is G's duct mend (1), for the fourth window.
+- **The prediction for P's rehearsal:** its values stay `main`'s. The line runs only while a shape is on its way, and
+  a rehearsal moves none.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
