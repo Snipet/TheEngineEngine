@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -343,6 +344,102 @@ TEST_CASE("each frame of 60 a second finds a new copy of the scope, whatever the
         }
         CHECK(stale == 0);
     }
+}
+
+TEST_CASE("a read of a host that has played nothing fails, and leaves the reader's frame as it was", "[simhost]")
+{
+    const auto sim = standinSim();
+    std::string errors;
+    SimHost played, silent;
+    REQUIRE(played.attach(sim, offline(), errors));
+    REQUIRE(silent.attach(sim, offline(), errors));
+    played.setControls(running());
+    ScopeFrame s;
+    static_cast<void>(played.scope(s));
+    Blocks b(512);
+    b.play(played, 100);
+    TelemetryFrame t;
+    REQUIRE(played.telemetry(t));
+    REQUIRE(played.scope(s));
+    REQUIRE(t.host.block > 0);
+    REQUIRE(tel(played, t, "tel.engine.speed") > 0.0);
+
+    const TelemetryFrame had = t;
+    CHECK_FALSE(silent.telemetry(t));
+    CHECK(t.tel == had.tel);
+    CHECK(std::memcmp(&t.host, &had.host, sizeof t.host) == 0);
+    CHECK(t.generation == had.generation);
+    CHECK(t.telOffset == had.telOffset);
+    const ScopeFrame scopeHad = s;
+    CHECK_FALSE(silent.scope(s));
+    CHECK(s.bytes == scopeHad.bytes);
+    CHECK(s.block == scopeHad.block);
+    CHECK(s.generation == scopeHad.generation);
+    CHECK(s.scopeOffset == scopeHad.scopeOffset);
+}
+
+// The audio thread plays blocks of a few samples without a pause, so it is nearly always writing: many reads find it so at
+// every try and fail. What the reader had must be there still (VER-G's find, 23 Dec: the needles at nought for one frame).
+TEST_CASE("a read of the telemetry or the scope that fails leaves the reader's frame as it was", "[simhost][threads]")
+{
+    SimHost host;
+    std::string errors;
+    REQUIRE(host.attach(standinSim(), offline(48000.0, 64), errors));
+    host.setControls(running());
+    Blocks warm(64);
+    ScopeFrame s;
+    static_cast<void>(host.scope(s));
+    warm.play(host, 800);
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    REQUIRE(host.scope(s));
+
+    std::atomic<bool> stop{false};
+    std::thread audio([&] {
+        std::vector<float> l(1), r(1);
+        while (!stop.load(std::memory_order_relaxed))
+            host.process(l.data(), r.data(), 1);
+    });
+    int failed = 0, changed = 0, scopeChanged = 0, backwards = 0, scopeFailed = 0;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    TelemetryFrame had = t;
+    ScopeFrame scopeHad = s;
+    for (long i = 0; (failed < 200 || scopeFailed < 10) && std::chrono::steady_clock::now() < until; ++i)
+    {
+        if (host.telemetry(t))
+        {
+            backwards += t.host.block < had.host.block ? 1 : 0;
+            had = t;
+        }
+        else
+        {
+            ++failed;
+            changed += t.tel != had.tel || t.host.block != had.host.block || t.generation != had.generation
+                       || t.telOffset != had.telOffset ? 1 : 0;
+        }
+        if (i % 4 == 0)
+        {
+            if (host.scope(s))
+                scopeHad = s;
+            else
+            {
+                ++scopeFailed;
+                scopeChanged += s.bytes != scopeHad.bytes || s.block != scopeHad.block ? 1 : 0;
+            }
+        }
+    }
+    stop.store(true);
+    audio.join();
+    INFO("reads that failed: telemetry " << failed << ", scope " << scopeFailed);
+    // (whether a read ever loses every try is the machine's: where none did, this has shown nothing and says so; the case
+    // above judges on every machine)
+    if (failed == 0)
+        WARN("the telemetry's failed reads: not judged on this machine (none in 20 s)");
+    if (scopeFailed == 0)
+        WARN("the scope's failed reads: not judged on this machine (none in 20 s)");
+    CHECK(changed == 0);
+    CHECK(scopeChanged == 0);
+    CHECK(backwards == 0);
 }
 
 // [timing]: a wall-clock budget, so it runs alone (tests/host/CMakeLists.txt: host.timing, RUN_SERIAL)

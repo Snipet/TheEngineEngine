@@ -368,9 +368,13 @@ of 993 and 7 of 7.
 
 macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.
 
-# N1's `n1-remake-speed.patch`, as mended (1cf97da2): GO (23 Dec, 14:04 UTC)
+# N1's `n1-remake-speed.patch`, as mended (1cf97da2, then 72e4fb01): GO (23 Dec, 14:04 and 15:30 UTC)
 
 *On bea411b9 or later with `n1-pipes-smooth-v2`, `-v2-2s` and S1's three: sim f3fde9d4, the same files as the refile below, so its measurements stand. Only the tests differ. MEASURED unless marked.*
+
+**72e4fb01 (15:30 UTC): GO.** Against 1cf97da2 only the idle case's two bounds and their comment change: 0.98 to 0.95 and 0.85 to 0.75 (the lead's ruling, after the room below). The three
+cases pass on it; the eight breaks and the first filing fail the same checks as before. Without the patch the idle case reads 0.633 to 0.639 and 0.541 to 0.599 and fails on all four
+engines. The whole tier below was run on 1cf97da2 and not again.
 
 **The tier:** 1032 of 1033; the one red is `host.sim.bakes` (expected while the simulator waits for its bake). No build warning; lint ok (716 sources). The three cases pass.
 
@@ -378,14 +382,14 @@ macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microsecon
 
 | Case | Reads | Bound | With the fault |
 |---|---|---|---|
-| Idle, the remake's block, four engines | 0.984 to 1.007 | at least 0.98 | 0.64 |
-| Idle, the lowest in the second after | 0.873 to 0.973 | at least 0.85 | 0.52 to 0.55 |
+| Idle, the remake's block, four engines | 0.984 to 1.007 | at least 0.98, now 0.95 | 0.64 |
+| Idle, the lowest in the second after | 0.873 to 0.973 | at least 0.85, now 0.75 | 0.54 to 0.60 |
 | The dyno, 5000 rpm, the remake's block | 0.985 to 1.006 | 0.97 to 1.03 | 0.995 to 1.002 |
 | The dyno, 5000 rpm, the next block | 1.010 to 1.021 | 0.90 to 1.10 | 1.217 to 1.224 |
 | Switched off on the dyno, the highest | 0.974 to 1.003 | at most 1.01 | |
 | Switched off on the dyno, at 0.5 s | 0.642 to 0.704 | below 0.95 | |
 
-The tightest is the idle's 0.98: the big block comes to 0.9836. It passes at all 60 points. JUDGEMENT: 0.95 would catch the fault as well and leave more room; not asked for.
+The tightest was the idle's 0.98: the big block comes to 0.9836. Hence 72e4fb01.
 
 **Breaks**, eight, one at a time over the three cases. Each fails at least one check, the one nothing held before (`dynoNow` without its `ecu.state == 2`) included, whether it is taken
 out of both calls, the remake's or `readControls`'. The first filing's `sim/` fails too.

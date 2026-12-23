@@ -1,3 +1,7 @@
+LANDED 23 Dec 15:52 as 425f9849, with the lead's one low mended there and not in the diff below: the list of the
+branch's runs and each run's jobs are read by assignments of their own, so a read that fails fails the step, and an
+empty list fails it too ("the branch's runs read as none"). The landed .github/workflows/build.yml is the record.
+
 k-schedule-yields.patch: the nightly long run names its commit when it begins, and yields to a long run that is running,
 waiting or done on that commit (K, 23 Dec; on the lead's word of 13:15). FOR READING. Applies ON TOP OF
 k-asan-job.patch (both add an output to the platforms job): land k-asan-job first, then this, after main has moved.

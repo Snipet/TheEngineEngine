@@ -485,7 +485,9 @@ namespace tee
     {
         if (!sim_)
             return false;
-        std::vector<unsigned char>& raw = out.tel;
+        // Not into out.tel: a read the audio thread's writes spoil every time has written over its destination all the
+        // same, and the caller, told false, goes on with the frame it had.
+        std::vector<unsigned char>& raw = out.spare;
         raw.resize(telemetryBuffer_.size());
         if (!telemetryBuffer_.read(raw.data()))
             return false;
@@ -496,6 +498,7 @@ namespace tee
         size = std::min<std::uint32_t>(size, static_cast<std::uint32_t>(telemetryRoom_));
         std::memmove(raw.data(), raw.data() + sizeof(HostStats) + 8, size);
         raw.resize(size);
+        out.tel.swap(raw);
         out.generation = generation;
         out.telOffset = generation == sim_->fields().generation() ? sim_->fields().tel().offset : 0;
         out.host.commandsRefused = refused_.load(std::memory_order_relaxed);
@@ -507,7 +510,7 @@ namespace tee
         if (!sim_)
             return false;
         scopeAskedAt_.store(samplesNow_.load(std::memory_order_relaxed), std::memory_order_relaxed);
-        std::vector<unsigned char>& raw = out.bytes;
+        std::vector<unsigned char>& raw = out.spare;       // (as telemetry's)
         raw.resize(scopeBuffer_.size());
         if (!scopeBuffer_.read(raw.data()))
             return false;
@@ -518,6 +521,7 @@ namespace tee
         size = std::min<std::uint32_t>(size, static_cast<std::uint32_t>(scopeRoom_));
         std::memmove(raw.data(), raw.data() + 16, size);
         raw.resize(size);
+        out.bytes.swap(raw);
         out.generation = generation;
         out.scopeOffset = generation == sim_->fields().generation() ? sim_->fields().scope().offset : 0;
         return true;

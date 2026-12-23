@@ -35,18 +35,25 @@ again where a phaser is fitted. None kept the formula. Every table gave seven di
 
 Cells, in copy order 0, +1e-6, −1e-6, +3e-6, −3e-6, +1e-5, −1e-5 (copy 0 is the shipped table):
 
+A correction, 15:43 (`date -u`): the first version of this list named the cells as (load, speed) by mistake. The tables are
+stored as `z[speed][load]`. The counts and spreads are unchanged; the positions below are corrected.
+
 - **turbo four, knock limit:**
-  - (load 0.2, 269 rad/s): 12.36, 2.16, 2.24, 2.56, 2.45, 5.27, 2.49. The shipped value stands alone.
-  - load 0.49, the top three speeds: 2.61 on the shipped copy, 0.00 on all six others.
-- **turbo four, intake cam:**
-  - (load 0.75, 328 to 352 rad/s): 50, 60, 45, 60, 60, 50, 55.
-  - The −1e-6 copy alone moves whole rows: load 3 at 15 instead of 6; load 0.95 at 40 instead of 29.7.
-- **three-cylinder, knock limit:** row 0.709 is 0 or about 2.7, by copy (0, 2.70, 0, 2.67, 0, 0, 0 in its low speeds).
-- **three-cylinder, intake cam:** (load 0.75, 572 to 649 rad/s): 40, 45, 50, 50, 45, 50, 40.
+  - (1000 rpm, load 0.78): 12.36, 2.16, 2.24, 2.56, 2.45, 5.27, 2.49. The shipped value stands alone.
+  - 1786 rpm, loads 1.65, 1.94 and 2.23: 2.61 on the shipped copy, 0.00 on all six others. These are the cells the
+    1796 rpm held step runs on (section 3).
+- **turbo four, intake cam** (the same in both loads 0.95 and 3.00):
+  - 2772 rpm: 50, 60, 45, 60, 60, 50, 55.
+  - The −1e-6 copy alone moves the high speeds: 4929 rpm at 20 instead of about 8.4; 5714 and 6500 rpm at 15
+    instead of 6; 3357 rpm at 40 instead of about 29.7.
+- **three-cylinder, knock limit:** 2486 rpm, every load, is 0 or about 2.7 by copy: 0, 2.70, 0, 2.67, 0, 0, 0 at the
+  low loads.
+- **three-cylinder, intake cam:** 3229 rpm: 40, 45, 50, 50, 45, 50, 40.
 - **rotary, knock limit:**
-  - row 1.08 low speeds: 4.61, 3.22, then 0 on the five others;
-  - row 1.08 top speeds: 0, 0, then 4.72, 5.22, 4.54, 5.46, 7.14;
-  - (0.419, 706 to 806 rad/s): 9.08, 13.18, 9.20, 9.32, 11.14, 9.15, 13.09.
+  - 4829 rpm, loads 0.2 to 1.30: 4.61, 3.22, then 0 on the five others;
+  - 4829 rpm, loads 1.51 and 1.73: 0, 0, then 4.72, 5.22, 4.54, 5.46, 7.14;
+  - 1957 rpm, loads 1.51 and 1.73: 9.08, 13.18, 9.20, 9.32, 11.14, 9.15, 13.09;
+  - 3871 rpm, every load to 1.51: 2.99 on the shipped copy, 0 on the six others.
 
 ## 3. The pinned holds on each copy's tables
 
@@ -75,7 +82,7 @@ of five air nudges (0, ±0.01, ±0.03 K), as check five reads it.
    a hair's difference. The 0 and about 2.6 cells above are exactly that.
 2. **The pedal steps prune on the same cliff** (Bake.cpp:1142-1143). Only the speeds still knocking (retard ≥ 0.5)
    are measured at the next step down. One flip changes which lower cells are measured at all, so a whole row comes
-   or goes: the rotary's row 1.08, the turbo four's load 0.49.
+   or goes: the rotary's 3871 and 4829 rpm, the three-cylinder's 2486 rpm.
 3. **The load axis is the most load measured** (Bake.cpp:1149-1156): `most` is the maximum over every valid cell.
    Every sample's last digit moves the top of the axis, and with it every row's load. So vk.py's "values moved" is
    true on every re-bake: its "inf" is the axis.
@@ -146,6 +153,29 @@ N2, 23 Dec 14:3x UTC. Measured on 7c2da4b4 (sim 5a71fa80) in n2-boost-hunt.md; t
   then judged as the others are.
 
 Not measured: how many of P's seven tables' differing cells sit at flagged points. That count is owed with (E1).
+
+### 6b. (A)'s smooth cell, from the engine's side (N2, 23 Dec 15:5x UTC; read from the code, not measured)
+
+Where the table is read: sim/combustion/combustion.fm:409-411, ECU model 1 only. The spark is best torque less
+`max(knockLimit.at(rpm, pPlenum / 101325), 0)`, read bilinearly between the four cells about the point (Map16::at).
+The live knock control's per-cylinder retard then acts on top (:413, `ecu->one.knock.retard`).
+
+1. **The read is already continuous.** Today's cliff (a cell 0 at a retard of 0.49°, 2.51° at 0.51°) is a step in a
+   cell's VALUE across bake draws. At the engine it shows as a ramp across the cell's spans in speed and load, never
+   as a step in time. A smooth cell changes nothing in how the table is read; no sim/ change is needed for (A).
+2. **What a half-raised cell does to the spark.** A cell whose point barely knocks (mean retard 0.25°, under today's
+   0.5°) gets `0.25 + 2 × s(0.5) = 1.25°` instead of 0. Today the live loop retards such a point itself, about 0.25°
+   on average and by single knocks. With (A) the table takes 1.25° first, and the live loop then has little or nothing
+   to do there: fewer knocks heard, and the knock lamp quieter. The cost is spark given up where little was needed,
+   about 1° at these cells. **Judgement, not measured:** near best torque a degree is a few tenths of a per cent of
+   torque.
+3. **Where it acts.** Only on cells with 0 < retardMean < knockLimit, the ones today's rule sets to 0. Cells at or
+   above 0.5° are unchanged, since s = 1. What it moves on a build is the count of such cells and the torque the
+   curve gives up there. Both are measurable on P's seven first.json copies before anything lands. That is owed with
+   (A), with the 1796 rpm hold read beside it (EngineTest.cpp:1016).
+4. **One interaction.** The bake's correction pass measures a residual with the table applied (Bake.cpp:1223-1275).
+   A half-raised cell lowers the residual it measures there, so the correction should not add back what s() took
+   off. The proof case P proposes catches that if each cell's spread is judged after the correction.
 
 ## 7. The holds that rest on baked values (N2's list, 14:14)
 

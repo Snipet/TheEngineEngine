@@ -3093,6 +3093,59 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 16:49 UTC (the lead, by `date -u`). THE TIP FOR `main` IS FIXED: T = 028a81d9 (IE-1's mend to a test,
+16:18:07). `main` = 2e729b92 and moves to T, NOT TO THE BRANCH'S HEAD, when T's FOUR jobs are green (Linux, macOS,
+Windows, ASan) and the long run of L = f9bf13ad is green (run 51369579179; started 15:31:10, Test since 15:39:48;
+due 17:45 to 18:15; limit 20:31:10). T's ASan job: GREEN 16:23:51 (482 of 482, no report). THE 26 NIGHTLY-LABELLED
+`ui.` ENTRIES ON T ITSELF, BY THE LEAD: 26 OF 26 (761 s; `reverse`, the three `*nightly`, the six `text.over`,
+sixteen pictures).**
+
+- **WHAT LIES BETWEEN `main` AND T.** FP's three (bbbf1d7d `fp-telemetry-whole-v2`, af245aa5 `fp-frame-lookback`,
+  f9bf13ad `fp-frame-last` with `[soak]`: each equal to its patch by patch-id); INSP-1's step 1 (f1c2a2d6, under
+  them); K's two workflow commits (1ba396c1 `linux-x64-asan`; 425f9849 the schedule yields, with the lead's LOW
+  mended in it); IE-1's settings pair (84f17a9a, 4fa70a54), its cases (c58d4709), IE-C's `iec-listen-filed`
+  (ddf17dc7), IE-1's mend (028a81d9). T's eight counted trees are L's; against `main` only `host`, `app`, `shell`
+  moved (FP's three).
+- **THE ASAN JOB (the owner: "Add memory check") FOUND A FAULT IN ITS FIRST HOUR.** `PageStandsTests.cpp` (84f17a9a)
+  kept `AppFrame& f` across three later `open(rig)`s and called through it at :791: heap-use-after-free in
+  `AppFrame::inspectorRows()`. The lead's build (509 of 509), VER-E's and IE-1's had all passed it. Mended by
+  028a81d9 (`f` in a block of its own). The job: 5 min warm, 17 min cold. IT IS 16:49 ONE OF A TIP'S FOUR JOBS.
+  FROM 16:49: a `ui/` or `tests/ui` patch is run under the `asan` preset by its author and its reviewer before a
+  verdict; a name kept over an `open(rig)`, a `Rig::reset()` or a remake of the inspector is a finding.
+- **THE CHECKPOINT RULE, TWO CHANGES (K wrote it into `docs/testing.md`, "When main moves").** (1) K's hole: `ui/`
+  and `tests/` commits between L and T change entries only the long run plays: so the 26 nightly-labelled `ui.`
+  entries are run on T itself by the lead before `main` moves; a red holds `main`. (2) The freeze ends when T's
+  four jobs have ENDED, not when `main` moves: `ui/` and `tests/` pushes may then go above T on the lead's word;
+  a tip above T whose counted trees are still L's needs no long run of its own.
+- **NEXT ABOVE T, each on the lead's word:** INSP-1's step 2 `insp1-generated` b705b939 (VER-E: GO, ASan no
+  report; the lead: 509 of 509; one break caught at `OutlineTests.cpp:128`, one NOT caught: a table's page made
+  from its first field) TOGETHER WITH its tables' case in the same push; then IE-1's `ie1-settings-lines` (two
+  lines no case holds, out); IE-X's `iex-listen-moved` fee4233f when VER-F has confirmed; INSP-1's steps 3 to 5
+  (ASan clean; VER-E's nineteen breaks running).
+- **THE LEAD'S RULING OF 14:08 ON THE COMBINATIONS WAS REVERSED AT 16:12.** X's planted click showed that a
+  like-for-like reference holds a switch's own fault (the `exhaust.model`-alone reference: 6.75 against 2.38), and
+  the boost row ruled "a bound fault" at 14:08 was N2's wastegate. 16:49: every row against the all-off reference,
+  over copies, near at 0.80, five copies, every night (about 3 h 21 a long run, from 2 h 16); a switch's measured
+  excess is a `Known.h` record of one of two kinds (a fault with its owner; the model's own sound with who judged
+  it), red on a rise and red as stale. The bound from a median times a factor (a re-draw at twenty copies moves it
+  3 %; today's way does not settle). Owed before the patch: the plants, the records' count.
+- **N2: THE OWNER'S CLICK IS THE WASTEGATE** (`kFace` 0.03 in `machine.fm`, under the whole sourced bracket of 0.07
+  to 0.4; GM US 9,835,094, BorgWarner's EFR guide): the gate held shut, the half-size turbine's housing at 4 bar.
+  The steepening is left alone (it is at its limit in every pipe a few per cent of the time). `kFace` 0.17 alone
+  makes the hunts worse (24.7 to 37.4 kPa): ONE PAGE, ONE WINDOW, "the gate" (`n2-the-gate.md`): the push with its
+  feed-forward, the loop's switched integral, the flat-plane's open-loop ring; in or after the steady-bake window.
+  The three VGT diesels idle 7 to 18 dB under the reference boost in the mix: the vanes near shut is real practice
+  (sourced); the loss is under 100 Hz where nothing is published: A JUDGEMENT, not yet a fault.
+- **P: THE BAKE.** 31 builds by 7 copies: 1 of 42 tables steady. K1 (the threshold) cured by a smooth cell; K2 (a
+  column many-valued in load) by no local rule: the steps must hold a load: the host servoes the pedal first; a
+  median over copies does not cure; C1 by a tie rule. One window, one bake of every build, the owner told first.
+- **N1: every figure of the remake's carry since 14:00 is void** (today's simulator against older builds in the
+  probe). Measured again before anything is filed. `n1-remake-speed` 72e4fb01 stands (VER-S: GO). From now a probe
+  prints the hashes of its simulator and its builds in its first line.
+- **G:** `g-wall-switch` e8a9d9a4: VER, VER-G, IE-X: GO (428 switches over 62 files, none clicks); a follow-up
+  commit owed (a wall coming on again inside the fade; its bound from the distribution). `g-filter-order`: its
+  nightly running, filing about 17:20.
+
 **23 Dec, 15:29 UTC (the lead, by `date -u`). `main` MOVED: 56280731 TO 2e729b92, A FAST-FORWARD, AT 15:27:22.**
 
 - **ON WHAT.** The long run of a5f688d9 (run 51337678497, `linux-x64-soak`): 249 of 249, no red, 13:14:55 to 15:25:31

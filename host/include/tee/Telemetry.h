@@ -54,7 +54,7 @@ namespace tee
         }
 
         // A reader: false when no whole frame could be read in `tries` (the writer was busy each time), or nothing
-        // has been written yet. `destination` takes size() bytes.
+        // has been written yet; `destination` (it takes size() bytes) then holds parts of several, and is not to be used.
         bool read(void* destination, int tries = 8) const noexcept
         {
             unsigned char* out = static_cast<unsigned char*>(destination);
@@ -129,6 +129,9 @@ namespace tee
         std::vector<unsigned char> tel;   // the tel block's bytes, as the simulator left them
         std::size_t telOffset = 0;        // the tel block's place in the main module
         std::uint32_t generation = 0;     // the Fields these bytes are laid out by
+        // SimHost::telemetry's: read into, and swapped with `tel` once the read is whole, so a read that fails changes
+        // nothing above. Each reader's own, with its frame; taken at its first read and kept.
+        std::vector<unsigned char> spare;
 
         // A field (by its FieldInfo or a ref of the same generation) as a double; 0 when it is not in the tel block.
         double get(const FieldInfo& field, std::size_t index = 0) const noexcept;
@@ -142,6 +145,7 @@ namespace tee
         std::vector<unsigned char> bytes; // the scope block's bytes
         std::size_t scopeOffset = 0;
         std::uint32_t generation = 0;
+        std::vector<unsigned char> spare; // SimHost::scope's, as TelemetryFrame's
 
         double get(const FieldInfo& field, std::size_t index = 0) const noexcept;
     };

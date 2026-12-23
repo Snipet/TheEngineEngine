@@ -4,7 +4,12 @@
 
 Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8a9d9a4f9eb2c5722340c70cfb8653cbdb0ceb2d61159a0cef3cf77c37643f8) holds five commits. They go on the stack: the tip bb196ea1 (sim 5a71fa80, unmoved on the tip through 62de26f0) + `n1-pipes-smooth-v2.patch` + `n1-pipes-smooth-v2-2s.patch` + `g-solve-open.patch`.
 - **As it lands, CORRECTED 14:33Z (IE-X's catch).** The patches as filed now (g-solve-open 1fd397ae) give sim 9f3b4980, tests 8ba4641f, checked by `git am` of all four on a fresh worktree of bb196ea1.
-- **What was measured.** Every figure below was measured on sim 3f594a4d, tests 9327560c. That tree carries g-solve-open's 12:09 filing (384095ae; b1d39282 in my tree, no filed version under that id). The two trees differ only by g-solve-open's later commits: `tel.exhaust.tailD` (exhaust.fm, network.fm `openD()`, telemetry.fm) and its RadiateTest case. Those write telemetry, not the sound. I have not re-measured on 9f3b4980; IE-X's second measure runs on it.
+- **The tests trees, CORRECTED 15:38Z (VER's catch, checked by `git am` of each filing on a fresh worktree of bb196ea1).** Under each `g-solve-open` filing, sim/ is 3f594a4d up to the 12:09 filing, and the tests tree differs only in `tests/sim/exhaust/RadiateTest.cpp`:
+  - with the 10:33 filing (fd920df4): tests 977b683d, VER's;
+  - with the 12:09 filing (384095ae): tests 41dae1d9;
+  - as filed now (1fd397ae, with the tailD commit): sim 9f3b4980, tests 8ba4641f;
+  - my measured tree: tests 9327560c. It carried g-solve-open's mend commit alone (b1d39282), without its RadiateTest cases, so it matches no filing. I wrote earlier that it carried the 12:09 filing: wrong for its tests, right for its sim.
+- **What was measured.** Every figure below was measured on sim 3f594a4d, tests 9327560c. The two trees differ only by g-solve-open's later commits: `tel.exhaust.tailD` (exhaust.fm, network.fm `openD()`, telemetry.fm) and its RadiateTest case. Those write telemetry, not the sound. I have not re-measured on 9f3b4980; IE-X's second measure runs on it.
 
 1. 9f3ddaba, the seed: a wall coming on takes up its shelves at the wave's steady state, s = (1 − b0)·x.
 2. 24bb751f, the field: the seed is gated on its own hidden field `exhaust.wallSeed` (default 1). The identity tests set it to 0.
