@@ -34,8 +34,8 @@ the arithmetic is as before.
 
 ## Refiled 23 Dec, on the third window's tip, with the older exhaust's case (the lead's ruling of 10:33)
 
-`docs/handoffs/patches/g-solve-open.patch` is now sha256 `384095ae76bc45ecde4f96e38c939f71577620818ca8c09f96d6c7955c2338f5`
-(it replaces `fd920df4…`, which replaced `1751a3c3…`; see the last section for what changed). Two commits on `07ed2611` (sim `5a71fa80`, the tip with the default-0 patch and
+`docs/handoffs/patches/g-solve-open.patch` is now sha256 `861ac21f45705ee7723f79b76851f850712a5edaa4d08be86e491c0993b406bc`
+(it replaces `384095ae…`, `fd920df4…` and `1751a3c3…`; the last section says what changed). Two commits on `07ed2611` (sim `5a71fa80`, the tip with the default-0 patch and
 `n1-shape-returned` landed): the mend unchanged, then its older-exhaust case. After `git am`: sim `9e3a0d34`, tests
 `e67722e7`.
 
@@ -87,3 +87,31 @@ the tail's glide frozen in `pipesGlide` (2.54). Now, with the bounds stated befo
   own corner at its open end".
 
 The mend's commit is unchanged; sim/ is `9e3a0d34` and the reads of it stand. Tests: `e67722e7`.
+
+## Refiled a third time: the older tail's bore read back (the lead's ruling of 11:54:50)
+
+The patch is now THREE commits on `07ed2611`:
+1. the mend, unchanged;
+2. `tel.exhaust.tailD`, a read-only telemetry field of its own: the bore of the tail's open end as it runs (the older
+   exhaust's first tail; under the builder its first open end's pipe, `XNet::openD`), appended at the end of the
+   exhaust's section;
+3. the case.
+
+After `git am`: sim `afc2e329`, tests `046e1e36`.
+
+- **The field changes nothing it is not asked for.** [.simhash] with the parts, 306 of 306 identical against the mend
+  without it (sim `9e3a0d34`), predicted first. Listed in `docs/models/exhaust.md` beside `openEnds` (no page lists
+  every telemetry field; `tests/host/schema.snapshot` holds no telemetry). OWED: C's word that nothing in the host or
+  tools reads the exhaust's telemetry by count or position (asked 12:10).
+- **The case now requires, with the bounds stated before the run:**
+  - the engine's bore read back at 1.12 times;
+  - the older tail's bore read back at what the new size owes it, (1.12²)^0.45 = 1.1074 times (the pipes follow the
+    swept volume as its 0.45th power, `sizesInPlace`), within 0.5 %. Measured 50.00 → 55.17 mm, 1.1035 times, the same
+    dragged and typed; the engine left alone, its tail unmoved;
+  - the dragged sound's energy more than 1 % from the engine left alone (245.8 against 202.7);
+  - the dragged corner under 6 times the engine's own (2.28).
+- **VER-F's breaks, run again; each fails:**
+  - the write taken out: RadiateTest.cpp:171;
+  - the tail's glide frozen in `pipesGlide`: :175;
+  - the older half taken out: :180 (23.99).
+- The exhaust, ref.null and exhaust-view entries on this tree: 52 of 52. Lint: ok.
