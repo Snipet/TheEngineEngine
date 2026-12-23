@@ -1,4 +1,4 @@
-From 825c6b28a1aa4ab82016b82db2e22707e354a0e5 Mon Sep 17 00:00:00 2001
+From ee38d753e7ca31e0ae1866b399853227023ef2d5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 13:34:36 +0000
 Subject: [PATCH] ui/app: a page of rows is made from no text
@@ -14,7 +14,7 @@ page of a workspace that gives a text and no outline (none of ours).
 
 - showInspectorPage() and openChat() let go of the shown page (letGo()): they closed
   the rows' gestures only where there was a panel.
-- frameKey(), placeInspector(), attached(), setKeyReleases() and keysLost() go by the
+- frameKey(), placeInspector(), attached(), and setKeyReleases() go by the
   panel only where there is one; inspectorValueRect() asks it only without rows.
 - fieldsShown() goes by the pages' outlines. It counted a field the text named and had
   no room for: the five of a two-stroke's ENGINE page.
@@ -22,21 +22,24 @@ page of a workspace that gives a text and no outline (none of ours).
 - inspector() and inspectorGui() make a panel and a text when a test asks for them.
   Nothing of the application's does (insp1.md, step 8 moves the tests off them).
 
-Tests: frame.rows.notext; frame.rows.left, .rect, .drawn and .keys, green before this.
+Tests: frame.rows.notext and .tablekeys; frame.rows.left, .rect, .drawn and .keys, green before this.
 No golden moves; no existing test changes.
+
+AppFrame::keysLost() no longer tells the pages by a loop of its own: Panes::keysLost() tells the page shown, and a page not
+shown let go when it was left. frame.rows.tablekeys holds both.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
 ---
  tests/ui/build/OutlineTests.cpp  |  32 +++++
- tests/ui/views/RowsPaneTests.cpp | 105 ++++++++++++++++
- ui/app/AppFrame.cpp              | 207 +++++++++++++++----------------
- ui/app/AppFrame.h                |  28 +++--
- ui/app/Workspace.h               |  14 +--
+ tests/ui/views/RowsPaneTests.cpp | 149 ++++++++++++++++++++++
+ ui/app/AppFrame.cpp              | 212 +++++++++++++++----------------
+ ui/app/AppFrame.h                |  30 +++--
+ ui/app/Workspace.h               |  14 +-
  ui/kit/inspect/Outline.cpp       |  46 +++++++
  ui/kit/inspect/Outline.h         |   4 +
  ui/kit/inspect/RowsPage.h        |  11 +-
- 8 files changed, 318 insertions(+), 129 deletions(-)
+ 8 files changed, 364 insertions(+), 134 deletions(-)
 
 diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
 index 8e0c8c4..931ffab 100644
@@ -82,7 +85,7 @@ index 8e0c8c4..931ffab 100644
          }
          // a selection's pages, whose fields are the Spec's: every path, in a workspace with no page of its own
 diff --git a/tests/ui/views/RowsPaneTests.cpp b/tests/ui/views/RowsPaneTests.cpp
-index 3f4f3d7..43eecc9 100644
+index 3f4f3d7..8963c35 100644
 --- a/tests/ui/views/RowsPaneTests.cpp
 +++ b/tests/ui/views/RowsPaneTests.cpp
 @@ -3,6 +3,8 @@
@@ -94,7 +97,58 @@ index 3f4f3d7..43eecc9 100644
  #include "kit/inspect/RowsPage.h"
  #include "kit/widgets/Basic.h"
  #include "kit/widgets/Tables.h"
-@@ -307,4 +309,107 @@ namespace
+@@ -244,6 +246,50 @@ namespace
+         return 0;
+     }
+ 
++    // A table's burst from the controller (MapEdit::edit) as the window loses the keyboard: closed at once, one step to
++    // undo, and with the pointer holding the stage too, where closeBursts() leaves all as it is. A table's page left with
++    // a burst open closed it as it was left: nothing is held on a page not shown.
++    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with nothing let
++    // go (showInspectorPage() without closeInspectorBursts() and letGo(), and Panes::set() without its closeGestures()).
++    VIEW_TEST(testTableKeysLost, "frame.rows.tablekeys")
++    {
++        enum class How { lost, lostHeld, left };
++        for (const How how : { How::lost, How::lostHeld, How::left })
++        {
++            const std::string at = how == How::lost ? "lost" : how == How::lostHeld ? "lost, the pointer down" : "left";
++            RowsRig rig;
++            AppFrame& f = *rig.frame;
++            f.showInspectorPage(rig.tablePage());
++            rig.host->tick(5);
++            CHECK(f.inspectorRows() == nullptr && f.inspector() != nullptr);
++            tee::ui::MapEdit* cells = nullptr;
++            for (const std::unique_ptr<tee::ui::Item>& item : f.inspector()->items())
++                if (cells == nullptr)
++                    cells = dynamic_cast<tee::ui::MapEdit*>(item.get());
++            CHECK(cells != nullptr);
++            if (cells == nullptr)
++                return 0;
++            const funkgui::Rect cell = cells->cellRect(1, 1);
++            rig.host->press(cell.centreX(), cell.centreY());
++            rig.host->release();
++            CHECK(!rig.demo.doc.gestureOpen());
++            const int steps = rig.demo.doc.steps();
++            if (how == How::lostHeld)
++                rig.host->press(f.stageRect().centreX(), f.stageRect().bottom() - 2.0f);
++            CHECK_MSG(!rig.demo.doc.gestureOpen(), at + ": the press is a gesture of its own");
++            CHECK_MSG(cells->edit(tee::ui::EditCommand::valueUp, false) || cells->edit(tee::ui::EditCommand::valueDown, false), at + ": no nudge");
++            CHECK_MSG(rig.demo.doc.gestureOpen(), at + ": no burst");
++            if (how == How::left)
++                f.showInspectorPage(rig.page("BOOST"));
++            else
++                f.keysLost();
++            CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == steps + 1, at + ": the table's burst is still open");
++            if (how == How::lostHeld)
++                rig.host->release();
++        }
++        return 0;
++    }
++
+     // A table's page, a panel among pages of rows, follows the window: laid out again when it is resized, shown or not, and
+     // inside the inspector's room. One made before the window's host (the workspace the application starts on) has the host
+     // once there is one: a drag on it is a gesture, as on one made after.
+@@ -307,4 +353,107 @@ namespace
          CHECK(!demo.doc.gestureOpen() && demo.doc.steps() == 1);
          return 0;
      }
@@ -203,7 +257,7 @@ index 3f4f3d7..43eecc9 100644
 +    }
  }
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index df237ba..02e2834 100644
+index df237ba..714450a 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
 @@ -39,27 +39,6 @@ namespace tee::ui
@@ -548,7 +602,19 @@ index df237ba..02e2834 100644
              for (const auto& it : page->items())
                  if (it->shown())
                      k.mix(it->drawKey());
-@@ -2747,14 +2746,8 @@ namespace tee::ui
+@@ -2416,10 +2415,7 @@ namespace tee::ui
+     {
+         closeBursts();   // (a window minimised does not tick: a burst would not rest until it is back)
+         Board::keysLost();
+-        for (Page& page : pages_)
+-            if (page.panel)
+-                page.panel->keysLost();
+-        panes_->keysLost();
++        panes_->keysLost();   // the inspector's page too; one not shown let go when it was left
+     }
+ 
+     void AppFrame::closeInspectorBursts()
+@@ -2747,14 +2743,8 @@ namespace tee::ui
              arrange();
              for (int p = 0; p < inspectorPageCount(); ++p)
              {
@@ -566,7 +632,7 @@ index df237ba..02e2834 100644
          }
          show(wasShown);
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 359e0dd..bcd48bc 100644
+index 359e0dd..e9e9388 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
 @@ -21,7 +21,7 @@
@@ -604,6 +670,15 @@ index 359e0dd..bcd48bc 100644
          RowsPage* inspectorRows() const;
          // How many times the inspector's pages have been made. Any tick may make them again (an action row, a key that
          // decides the pages, the units, the selection): the page inspectorRows() gives lives until the next remake, and
+@@ -301,7 +306,7 @@ namespace tee::ui
+         void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
+         bool key(const funkgui::KeyEvent& e) override;
+         void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+-        void keysLost() override;                // FG4: the frame, its field pages and its panes
++        void keysLost() override;                // FG4: the frame and its panes (the inspector's page is one)
+         void pointerDown(const funkgui::PointerEvent& e) override;
+         void pointerDrag(const funkgui::PointerEvent& e) override;
+         void pointerUp(const funkgui::PointerEvent& e) override;
 @@ -319,11 +324,16 @@ namespace tee::ui
      private:
          struct Page

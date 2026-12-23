@@ -28,8 +28,8 @@ code) or JUDGEMENT.
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | with 5d | none | two, below |
 | 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | 1036 of 1036, 921 s (with 5 and 5c) | none | four, below |
 | 6a | `insp1-rows-cases.patch` | `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` | 1041 of 1041, 1340 s | with 6 | with 6 |
-| 6 | `insp1-no-text.patch` | `18bcf0e6f0ee567a839898e7889799995dcb1d94e891197bc6210e1a99e63ca7` | running; 1041 of 1041 before its last case, `ui/` the same | 26 of 26 `ui` | below |
-| 7 | `insp1-five-rows.patch` | `6b66f88f027eb21dea71fb1c55cb6bd38e60e8dd092c4779fad98e90b32da827` | to run; as 6 | none | one, below |
+| 6 | `insp1-no-text.patch` | `78e22f08d1d933b2a1e623ada86f44a4ed0b0733384f9c58db7a83b7dc1f259e` (was 18bcf0e6; see below) | running | running; 26 of 26 `ui` as 18bcf0e6 | below |
+| 7 | `insp1-five-rows.patch` | `836380c8ccaf7f1727f0df44daed26a04587a58cde2cc11d5fb705e8489c4b3e` (was 6b66f88f: the same change on the new 6) | to run | none | one, below |
 
 ### 1, `insp1-page-outline`
 
@@ -78,7 +78,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6a, 489 of 489, none; 6 and 7, 490 of 490, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6a, 489 of 489, none; 6 and 7 as first filed, 490 of 490, none; as they are now, running. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
@@ -146,13 +146,17 @@ making it. In the application (the tree of 6 on 94d1a34d): it builds, window tes
 | `inspectorValueRect()` | falling through to a panel under the rows | `frame.rows.rect` |
 | `placeInspector()` | a panel not laid out again | `frame.rows.table` |
 | `attached()` | a panel made before the host left without it | `frame.rows.table` |
-| `keysLost()` | its loop over the panels taken out | **nothing, in the whole view suite:** `Panes::keysLost()` tells the page shown, and a page not shown holds no key. Left in, as it was |
+| `keysLost()` | its loop over the panels was a second teller: taken out of step 6 (the lead's word, 20:21). What tells the page now, `Panes::keysLost()`: out, or going past a panel | `frame.rows.tablekeys` |
+
+**Refiled at 20:23, the loop out.** `Panes::keysLost()` tells the page shown. A page not shown holds nothing, since three places let go of it as it is
+left. `frame.rows.tablekeys` is new and states both: a table's burst from the controller, closed when the keyboard goes, with the pointer down too
+(there `closeBursts()` does nothing, so the pane alone does it), and closed when the page is left (fails with the three closers of leaving out together).
 
 `frame.rows.table` is new since the plan: the breaks of `placeInspector()` and `attached()` passed the whole view suite before it.
 
 **That no text is written for rows:** `frame.rows.notext`: a workspace's own page made, shown, remade, searched, wheeled, turned and covered, its text asked for 0
 times; over the whole rail 13 pages of rows without a panel, 6 pages without rows each with one. Broken: a panel made under rows; the text asked for
-beside an outline; the constructor asking for it. All caught. From here on a generated page's text is written from its outline, so
+beside an outline; the constructor asking for it. All caught. "No text" is said of pages shown as rows only: the three kinds still shown as a panel (ruling 3) are listed below. From here on a generated page's text is written from its outline, so
 `build.outline.generated` also holds its notes and absent lines to what the workspace says (broken three ways, caught).
 
 ### 7, `insp1-five-rows`
