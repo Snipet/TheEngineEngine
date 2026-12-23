@@ -91,8 +91,36 @@ and by how much. P's checks already compare tables cell for cell, so that is one
 re-read and the lead's word. The lead built and ran the patch on the next run's tree (median 385.1, 35 assertions).
 Broken by hand (each copy's torque read 3 % high), it gave a median of 396.7 and failed at EngineTest.cpp:1016.
 
-## 3. Every other row of host.sim.nightly near its bound (on the next run's tree, as the lead asks)
+## 3. Every other row of host.sim.nightly near its bound (on the next run's tree, measured 06:20-07:00 UTC)
 
-A test binary is being built in the scratch worktree (tip + the two patches, main 56280731's content/builds). The
-whole `[sim][nightly]` set is then run once with expanded assertions, and nine copies are run on each row within a
-quarter of its bound. To be filled.
+**The tree.** A scratch worktree: tip 06a5438e + g-valvesolve-default-0 + n1-shape-returned (sim 5a71fa80), with main
+56280731's content/builds. tee-host-tests was built there. The ctest command was run as it is:
+`tee-host-tests "[sim][nightly]"`, with `-s` for every assertion's expansion.
+
+**One draw:** all tests passed, 59,322 assertions in 20 cases, 0 failed.
+
+**Ranking.** Every assertion whose expansion is two numbers was ranked by the share of its bound it uses (a ≤ b: a/b;
+a ≥ b: b/a), keeping each line's worst. The validation tables' two-sided ranges were ranked by margin over half-width.
+Structural checks (counts, sizes, `boostTarget >= spring - 1`, exact by construction) are left out. The rows at 75 %
+or more, each with nine copies:
+
+| row | at one draw | nine copies | coin? |
+|---|---|---|---|
+| EngineTest.cpp:756, X-060: the flat-plane V8's 8700 rpm point over the settle floor in ≤ 33 of 153 nudges | 28 (85 %) | grid shifted by 0, ±0.0004, ±0.0008, ±0.0012, ±0.0016 K (fractions of its 0.0021 K step): 28, 20, 25, 29, 26, 24, 19, 23, 25. Mean **24.3 ± 3.1**, 0/9 over; pooled 219/1377 = 15.9 % | **small**: about 0.2 % a run on the copies' own spread, 2.5 % if each nudge were independent (binomial at 15.9 %). Its comment's figures: 18/153 with item 17, 28 without |
+| EngineTest.cpp:349, the twin-turbo six's boost < 130 kPa on steps | 100.08 kPa (77 %) | the build's air nudged as above: 99.45 to 100.40 kPa | no: 30 kPa margin, 1 kPa spread |
+| EngineTest.cpp:2139, the economy four's cam bake: the two bakes' torques apart ≤ capLoss + floor | 0.0117 ≤ 0.015 (78 %) | identical on all nine: the bake sets its own air (host/src/Bake.cpp:195-198) | not by air. Its 78 % moves only with the tree: the same silence as §2b |
+| ValidationTest.cpp:207, "Within full scale" (peak ≤ 1) on bike-superbike, bike-supersport-600, large-diesel, v10 | 0.891, 0.885, 0.844, 0.835 | rev-limit.json sets its own air (300 K at t 0), so the scenario's temperature was nudged: the highest peak in 36 copies was 0.915, sd 0.001-0.030 | no |
+
+**Read:**
+- On the next run's tree, the only row that can fail with nothing wrong is X-060. Its chance is 0.2 % to 2.5 % a run,
+  not one in eight.
+- The single draw of 28 was the top of its own spread. The rate without item 17 is nearer 24 than the comment's 28.
+- The rest are not coins. The cam bake's margin, like first.json's hold, moves only when a tree moves it.
+
+## 4. Filing
+
+- VER read the patch (06:32): GO. VER's figures: the next run's tree 385.1 (383.4 to 386.9); with ba279ff6's first.json
+  390.4, passing in silence; VER's break (+8 K of air) gives 374.8 and fails at EngineTest.cpp:1016.
+- **VER's note for the integrator:** the patch is a plain diff with no From/Subject header, so it applies with
+  `git apply`, not `git am`.
+- It lands after the third window's bake, on the lead's word: one commit, no `[soak]`.
