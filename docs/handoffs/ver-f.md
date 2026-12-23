@@ -49,8 +49,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
 | `iex-listen-tail-bore.patch` (`98c6cbbe…`) | was GO (section 41); **void**, the file it named was replaced |
 | `g-solve-open.patch` (`384095ae…`, `861ac21f…`, then `1fd397ae…`), the older exhaust's case only | **GO** (sections 43 to 45) |
-| `iex-listen-moved.patch` (`f48c87e4…`), in place of `iex-exhaust-listen` and `iex-listen-limit` | **GO WITH** one change (section 46) |
-| `iex-listen-tail-bore.patch` refiled (`35b989d6…`), over `iex-listen-moved` | **GO**, in one push with `g-solve-open` and never before it (section 47) |
+| `iex-listen-moved.patch`, in place of `iex-exhaust-listen` and `iex-listen-limit` | `f48c87e4…`: GO WITH one change (section 46). `b1bd0864…`: not to land, withdrawn. As it is now, `fee4233f…`: **GO** (section 48) |
+| `iex-listen-tail-bore.patch` refiled (`35b989d6…`), over `iex-listen-moved` | was GO (section 47); over `fee4233f…` **GO WITH** one change, in one push with `g-solve-open` and never before it (section 49) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -809,4 +809,26 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 
 - The six are why it must never land before the mend. The roadster's row passes without the mend, so it guards nothing there.
 - **More starts:** 27 for each engine (80 and 320 on from each 480, to 6400), 1782 listenings: none fails; the most of any bound is 0.69.
-- **The V8's 5440 with the mend in reads 0.72, for 0.92 without.** One reading, beside 5920. The rest of the 160 line, and the lines at 240, 400 and 0, were not read on this stack. Section 46's change is still wanted: `iex-listen-moved` may land first.
+- **The V8's 5440 reads 0.72 on this stack, for 0.92 on `iex-listen-moved` alone.** I first gave the mend as the cause: **wrong**, it is this patch's own (section 49). One reading, beside 5920. The rest of the 160 line, and the lines at 240, 400 and 0, were not read on this stack. Section 46's change is still wanted: `iex-listen-moved` may land first.
+
+## 48. `iex-listen-moved.patch`, second and third filings: `b1bd0864…` not to land, `fee4233f…` GO
+
+- **`b1bd0864…`:** the V8's 5440 is played and filed by name, as I asked. But its new bound on the first write's thump for `first.json`, 0.35, is under what that engine reads with nothing wrong: 0.4306 at 5600 and 0.3952 at 1280, red at `Listen.h:418`. The night would pass, a whole cycle would not. IE-X withdrew it. Part of the cause was mine: I had given 0.09 without saying it was of the named moments only.
+- **`fee4233f…`:** the bounds are 0.5, 0.5 and 1.0, drawn by IE-X from every row typed at 75 starts. On `ed64e417`: clean, no warning, lint ok (717 sources), `ui.build.entries` and its reverse pass, `build.exhauststill` passes. No whole tier run by me.
+- **As filed:** 0 of 81, and 0 of 81 with the room at 0.9.
+- **More starts, the room at 0.9:** every row at 80, 240 and 400 on from each 480, 2400 listenings, none over. With section 46's 1560 at 160 and 320, set against the new bounds, the most is the filed 0.92, then 0.86 (`first`, 5600). The multiples of 480 are IE-X's reading.
+
+| Break | Fails, of 81 |
+|---|---|
+| A tick of 0.0035 in the left ear alone | 79 |
+| The left ear deaf | 81 |
+| A 2 ms bump on the first write: 0.003 / 0.005 / 0.0075 | 26 / 52 / 52; **none on the V8**, LOW, and its comment says so |
+| A bump of 0.01 after the hand has stopped | 19; none on the V8 |
+
+## 49. `iex-listen-tail-bore.patch` (`35b989d6…`) over `fee4233f…`: GO WITH one change
+
+- **Run on:** the tip of 17:49 UTC with `iex-listen-moved` `fee4233f…`, `g-solve-open` `1fd397ae…` and this, `sim/` `afc2e329`. Clean, no warning, lint ok (720 sources), `[radiate]` 2 of 2. No whole tier.
+- **As filed, the room at 0.9:** 0 of 94. **The builder's half of the mend taken away:** 7 of 94, the tail's bore typed at every named moment of `first` (3) and the V8 (4), nothing else. The roadster's reads 0.91 of its bound there and passes.
+- **The tail's row over a whole cycle,** 75 starts on each engine, dragged and typed, 450 listenings: none over the room; the most 0.70.
+- **MEDIUM: the V8's filed row must lose its name in this patch.** At all 75 starts it reads 0.72 at the most, so the check over a whole cycle is red at `Listen.h:474`, "no longer needed, take it out". The night is green and only says it.
+- **The cause is this patch, not the mend.** It states the tail's bore at the start of every run, so the V8 that is listened to is another one. MEASURED at 5440: with the mend and without this row 0.92; with neither 0.92; with this row, the mend's half taken away or not, 0.72. So `g-solve-open` with `iex-listen-moved` and without this patch still needs the name.
