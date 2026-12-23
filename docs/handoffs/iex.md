@@ -27,7 +27,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`) | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
-| `iex-listen-limit.patch` (one number and two comments in that case; the lead agrees to 0.03) | `iex-exhaust-listen.patch`, whose GO stands; VER-F's to come | `d653b00f2b64bcfd21fb10ad992d9ef7f0bb7ae99a9108b2eceddffc10da7b27` |
+| `iex-listen-limit.patch` (one number and two comments in that case; the lead agrees to 0.03) | `iex-exhaust-listen.patch`, whose GO stands; VER-F's GO | `d653b00f2b64bcfd21fb10ad992d9ef7f0bb7ae99a9108b2eceddffc10da7b27` |
+| `iex-listen-tail-bore.patch` (one row in that case) | `iex-listen-limit.patch`; **only in the same push as `g-solve-open`**: without it two listenings are red; not yet reviewed | `389ff0a52bc18c3022e2c1d75a86d02d7c445a8c8d82bb8c49af28c0ab374550` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -387,6 +388,19 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **No other engine:** of the seven archetypes and eight parts that switch, `v6-35-twin-turbo-pickup` and `pushrod-v6-38` have a sharp corner at a switch, and the same one with the filters held on. `boxer-four-turbo-unequal`, one moment of four, 0.034 for 0.015: at the limit.
 - **The field:** with the seed at 0 all 496 runs of the bore are the figures of before the patch, to the last digit.
 - `iex-click-counter-2.diff` is the counter over G's patch, the two directions apart; `EACH=1` prints every switch.
+
+**The second measure of G's open end** (`g-solve-open.patch` `1751a3c3…`, over `g-valvesolve-default-0`; `sim/` `04bfb68e`; 08:53 to 09:12, 23 Dec). **The tail's bore is quiet.**
+
+| The tail's bore, by the listening case's meter, the tick over its limit | Without, four moments | With, twelve moments |
+|---|---|---|
+| 45 to 60 mm typed: roadster; `first.json`; V8 | 0.78-0.86; **2.36-2.59; 2.87-4.28** | 0.32-0.34; 0.29-0.32; 0.38-0.49 |
+| dragged | 0.32-0.35; 0.48; 0.79-0.81 | 0.32-0.35; 0.15-0.17; 0.19-0.23 |
+| 60 to 45 mm typed | 0.62-0.69; **1.68-1.90; 2.19-3.20** | 0.26-0.32; 0.30-0.35; 0.41-0.55 |
+| dragged | 0.30; 0.49-0.51; 0.83-0.84 | 0.28-0.29; 0.14-0.15; 0.18-0.21 |
+
+- **0 of 144 fail** with it, by any check. `build.zrows`: the bore's six figures move and the other 48 are the same to the digit; typed 1.4, 2.8 and 4.5 times the idle's own (3.7, 19.9 and 30.5). G's 3.15 on `first.json` is under the case's limit, for the case holds the sound to the louder of the two idles and to 0.03 of its loudest sample.
+- **The row is in the listening case,** `iex-listen-tail-bore.patch`: the whole case, 66 listenings, at moments 0, 2000 and 3680: none fails, the most 0.51. Without the mend two fail and no other.
+- **Not measured:** other engines, a bore moved with the engine pulling, and the two mends together.
 
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
 - **The case,** `ui.build.exhaustnightly.listen`, some 5 minutes: ten quiet sizes on three engines, dragged and typed, 60 listenings. The three rows that tick are named in its head and come in with their mend. `ui.build.exhauststill` takes under 0.1 s.
