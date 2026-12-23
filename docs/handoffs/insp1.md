@@ -1,13 +1,14 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 13:35 UTC: the lead took the plan at 12:37 and gave the word for steps 1 to 6.** Step 1 is filed. Steps 2 to 6 are
-written and their whole-tier runs are going, one after another; each is filed when its run is read. No code is on the branch.
+**State, 23 Dec, 14:12 UTC: the lead took the plan at 12:37 and gave the word for steps 1 to 6, and yes to 7.** Step 1 is filed and has
+VER-E's GO (14:10). Step 2 is filed. Steps 3 to 7 are written and their whole-tier runs are going, one after another; each is filed when its
+run is read. No code of mine is on the branch.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
 
-Base of every patch: `bca3e6a5` with IE-1's `ie1-page-keys` (e9d02157) and `ie1-wheel-rest` (dd4404e1) applied on top; neither is on the
-branch yet. The line numbers in the plan are of that tree. Every figure is MEASURED (Linux container, 4 cores, dev preset), READ (in the
+Base of every patch: `bca3e6a5` with IE-1's `ie1-page-keys` (e9d02157) and `ie1-wheel-rest` (dd4404e1) applied on top. Both are on the
+branch since; steps 1 to 7 apply in order on the tip of 14:11 (applied there, not built). The line numbers in the plan are of that tree. Every figure is MEASURED (Linux container, 4 cores, dev preset), READ (in the
 code) or JUDGEMENT.
 
 ## Filed
@@ -15,6 +16,7 @@ code) or JUDGEMENT.
 | # | `patches/` | sha256 | Whole dev tier | Nightly run | Breaks |
 |---|---|---|---|---|---|
 | 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
+| 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
 
 ### 1, `insp1-page-outline`
 
@@ -33,7 +35,20 @@ entry of their own, `ui.build.outline`, compare it entry for entry, every member
 letter; a double quote kept; a field twice; an empty heading kept; an absent line of a shown field; absent lines in their places; entries of
 no words kept. **The first form of the case missed one:** the cut inside a letter, because my string put the letter elsewhere; mended.
 
+**VER-E's read (GO):** 14 of its 15 breaks caught. The rule no case held, that a field a table has shown is not shown again after it, is held
+from step 4 on (its three pages are in `build.outline.corners`; broken once and caught).
+
+**Where the two differ, by reading; no page has either:** a text that ends in a backslash; a note or a reason with a double quote or a new line,
+which today's text takes in raw.
+
 **Not run:** macOS, Windows, the application's tree.
+
+### 2, `insp1-generated`
+
+The frame's generated pages (a section's, a selection's, each table's) carry their outline, and their rows are made over it. The panel hidden
+under them is still made, and a workspace's own page is still read back. `build.outline.generated` now compares the frame's own pages, all of
+them, and the pages of every path selected (706). **Broken on step 5's tree, whose generated pages are made by the same lines, all caught:** the
+notes left out; the absent lines left out; a selection's page with a title.
 
 ## Pages that will still go through text after step 6
 

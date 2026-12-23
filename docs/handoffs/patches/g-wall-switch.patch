@@ -1,7 +1,7 @@
-From 093f68ee516579a9771a1e48d2c1d481f9e75850 Mon Sep 17 00:00:00 2001
+From 9f3ddaba58abf9cf4ab48b601235fdeac5b5883d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 03:30:58 +0000
-Subject: [PATCH 1/2] exhaust: a pipe's wall coming on takes up its shelves at
+Subject: [PATCH 1/5] exhaust: a pipe's wall coming on takes up its shelves at
  the wave's steady state, not at old states: no click
 
 A pipe whose wall loses under half a dB at 10 kHz has no filters (Duct::wallOn
@@ -247,10 +247,10 @@ index 00000000..538e20e3
 2.43.0
 
 
-From 8ac0145da9006ea0f15817f29a27774d8a4a7582 Mon Sep 17 00:00:00 2001
+From 24bb751f7e284e53fcc1a31e91f89cf2e990ff0f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 04:20:28 +0000
-Subject: [PATCH 2/2] exhaust: the wall's take-up on its own hidden field
+Subject: [PATCH 2/5] exhaust: the wall's take-up on its own hidden field
  (exhaust.wallSeed, on), so model 1 at the reference's fields is the reference
 
 The seed gated on Duct::wallWhole broke the two identity comparisons (model 1 against model 0 in the engine,
@@ -332,10 +332,10 @@ index 131d4408..f439d0b1 100644
          on[p] = d->wallOn;
          for (int i = 0; i < 3; ++i)
 diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
-index a5e9a589..255276f4 100644
+index a8a28df9..bc1f321e 100644
 --- a/sim/exhaust/exhaust.fm
 +++ b/sim/exhaust/exhaust.fm
-@@ -1433,6 +1433,7 @@ module Exhaust
+@@ -1448,6 +1448,7 @@ module Exhaust
      // turbo, the air, the gas at the ports
      void fillEngine()
      {
@@ -411,6 +411,403 @@ index b7700bd3..d3f7cfae 100644
              rig.dials(dialSets[ds][0], dialSets[ds][1], dialSets[ds][2], dialSets[ds][3]);
              rig.configure();
              std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
+-- 
+2.43.0
+
+
+From a850ee410e075be1c89b8df63ad5214d3d230b73 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 10:33:22 +0000
+Subject: [PATCH 3/5] exhaust: a pipe's wall going off slides from its shelves
+ to the bare wave over 2 ms; the dead lane seed out
+
+Going off, the wave passed whole from the next sample, a step of what the
+shelves had been taking off: a faint click on an edit (IE-X's second measure,
+VER-G's whole cycle: the three-cylinder's bore +12 %, 0.35 to 0.46 of the
+idle's loudest). Now the shelves run on for kWallFadeS (2 ms) while the output
+slides to the wave, under the same field (spec.exhaust.wallSeed). A wall that
+comes on again inside its fade has shelves that never stopped and is not
+reseeded: switches often come in pairs a block apart, so the ons fall too.
+
+Measured (IE-X's build.zbore EACH=1, the worst switch over the idle's loudest):
+no fade, offs 0.289 and ons 0.227; 0.5, 2, 8 and 32 ms, 0.11 and 0.09: the
+length does not matter from 0.5 ms, and every drive's worst corner equals IE-X's
+control with no wall let go off. The DuctLanes seed is out (VER: the lanes carry
+only model 0's pipes, which never seed).
+
+WallSwitchTest: the bound stated before the run, the tick under 0.2 of the
+idle's loudest (was 1.0, which passed today's 0.40): the default case at the
+moments the off click was worst; the whole cycle (75 starts) nightly.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm                  | 51 ++++++++++++++------
+ tests/sim/exhaust/WallSwitchTest.cpp | 71 +++++++++++++++++++---------
+ 2 files changed, 85 insertions(+), 37 deletions(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index f439d0b1..6e9aee7b 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -36,6 +36,8 @@
+ // of the loss's coefficient (dB at 1 Hz^0.5)
+ const float kWallFc[3] = {70.0f, 1250.0f, 8700.0f};
+ const float kWallW[3] = {16.0f, 37.3f, 82.4f};
++// a wall going off: how long its shelves run on while the wave slides from their output to its own (Duct::wall)
++const float kWallFadeS = 0.002f;
+ 
+ // The program's one fast switch (docs/measurements/q-rule.md): TEE_FAST, defined by the host at compile time, turns on
+ // the optimisations that are not exact to the bit and passed the ensemble floor's test. Undefined, the default and the
+@@ -66,6 +68,8 @@ module Duct
+     float wsB[3];
+     int wallOn;         // 0: a pipe short and cool enough to lose under half a dB at 10 kHz (a runner): no shelves
+     int wallSeed;       // 1: the wall has just come on; the next wave read seeds its shelves at rest on it (Duct::wall)
++    int wallFade;       // samples left of a wall going off: its shelves run on and the wave slides from their output to
++    int wallFadeN;      // its own over wallFadeN samples (Duct::wall), so what they hold back is not dropped in one sample
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+     float pb0[2];
+@@ -212,6 +216,8 @@ module Duct
+         bc3 = 0.0f;
+         wallOn = 1;
+         wallSeed = 0;
++        wallFade = 0;
++        wallFadeN = 1;
+         lp = 0.0f;
+         keep = 1.0f;
+         gain = 1.0f;
+@@ -338,9 +344,19 @@ module Duct
+         // went off: those are another moment's waves, and taken up at once they step the sound in one sample, a click
+         // (IE-X, 22 Dec). Each shelf passes the lows whole, so at rest on an input x its output is x and its state
+         // (1 - b0) x: the first sample after is the wave unchanged, and the shelves take hold from there
++        // Going off is the mirror (IE-X and VER-G, 23 Dec: a bore made wider, a resonator lengthened, the pipe beside
++        // it shortened): the shelves' output differs from the wave by what they hold back, and dropped in one sample
++        // that difference is a step. They run on for kWallFadeS while the wave slides from their output to its own.
++        // A wall that comes on again before the fade ends has shelves that never stopped: nothing to seed
++        // (the builder's pipes only, spec.exhaust.wallSeed 1: under model 0, or with it 0, the reference's, to the bit)
++        wallFadeN = (int)(kWallFadeS * rate) + 1;
+         if (wallOn != 0 && wasOn == 0 && wallSeedOn != 0)
+-            wallSeed = 1;       // (the builder's pipes, spec.exhaust.wallSeed 1: under model 0, or with it 0, the
+-                                // reference's, to the bit)
++        {
++            wallSeed = wallFade > 0 ? 0 : 1;
++            wallFade = 0;
++        }
++        if (wallOn == 0 && wasOn != 0 && wallSeedOn != 0)
++            wallFade = wallFadeN;
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)
+@@ -507,6 +523,24 @@ module Duct
+             wsB[i] = sb1[i] * b - sa1[i] * yb;
+             b = yb;
+         }
++        if (wallOn == 0 && wallFade > 0)
++        {
++            float gf = f;
++            float gb = b;
++            for (int i = 0; i < 3; ++i)
++            {
++                const float yf = sb0[i] * gf + wsF[i];
++                wsF[i] = sb1[i] * gf - sa1[i] * yf;
++                gf = yf;
++                const float yb = sb0[i] * gb + wsB[i];
++                wsB[i] = sb1[i] * gb - sa1[i] * yb;
++                gb = yb;
++            }
++            const float w = (float)wallFade / (float)wallFadeN;     // 1 at the switch, falling to 0
++            f += w * (gf - f);
++            b += w * (gb - b);
++            wallFade = wallFade - 1;
++        }
+         // a muffler's packing
+         if (packOn != 0)
+         {
+@@ -1018,7 +1052,6 @@ module DuctLanes
+ {
+     float kDc[32];
+     int on[32];         // the pipe's wallOn: off, its wave passes and its shelves' states stand, as in Duct::read
+-    int seed[32];       // 1: its wall has just come on; run seeds its shelves at rest on the next wave (Duct::wall)
+     float mF[32];
+     float mB[32];
+     float sb0[3][32];
+@@ -1043,7 +1076,6 @@ module DuctLanes
+                 wsF[i][p] = 0.0f;
+                 wsB[i][p] = 0.0f;
+             }
+-            seed[p] = 0;
+         }
+     }
+ 
+@@ -1051,8 +1083,6 @@ module DuctLanes
+     void take(int p, Duct* d)
+     {
+         kDc[p] = d->kDc;
+-        if (d->wallOn != 0 && on[p] == 0 && d->wallSeedOn != 0)
+-            seed[p] = 1;        // (its wall coming on: seeded at rest, as Duct::read does for its own)
+         on[p] = d->wallOn;
+         for (int i = 0; i < 3; ++i)
+         {
+@@ -1073,15 +1103,6 @@ module DuctLanes
+             f -= mF[p];
+             b -= mB[p];
+             const bool w = on[p] != 0;
+-            if (seed[p] != 0)
+-            {
+-                seed[p] = 0;
+-                for (int i = 0; i < 3; ++i)
+-                {
+-                    wsF[i][p] = (1.0f - sb0[i][p]) * f;
+-                    wsB[i][p] = (1.0f - sb0[i][p]) * b;
+-                }
+-            }
+             for (int i = 0; i < 3; ++i)
+             {
+                 const float yf = sb0[i][p] * f + wsF[i][p];
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+index 538e20e3..091f5abf 100644
+--- a/tests/sim/exhaust/WallSwitchTest.cpp
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -75,28 +75,55 @@ namespace
+ }
+ 
+ // A pipe whose wall loses under half a dB at 10 kHz has no filters (Duct::wallOn 0); one past it has three shelves. Moving
+-// a bore in the running engine carries a pipe across that line, and as the gas warms or cools a pipe crosses it again.
+-// Coming ON the shelves took up the states they were left in, some other moment's waves: a click in one sample (IE-X and
+-// VER-G, 22 and 23 Dec). Now a wall coming on seeds its shelves at the steady state of the wave then reaching them, so the
+-// first sample out is the wave unchanged. (Going OFF is not changed: over every shipped file's cold start no off switch
+-// is over 1.51 times its surroundings, G's page.) Measured 23 Dec on this case, the three-cylinder's bore +12 %:
+-//   out over 1 s, held 1.5 s and given back, at the start of the idle's beat: the tick 11.39 times the idle's loudest
+-//   sample, the loudest sample 6.83 times; with the mend 0.130 and 1.05 (VER-G's twelve moments 0.08 to 0.23; with IE-X's
+-//   shelves-always-on control VER-G reads 0.06 to 0.15);
+-//   dragged out over 3 s, 2800 samples into the beat: 7.55 and 4.03; with the mend 0.049 and 1.03. A wall coming on as the
+-//   drag goes, the seed alone takes it away.
+-// The bounds: the tick under the idle's loudest sample, the loudest sample under one and a half times it.
+-TEST_CASE("a bore edited while idling carries a pipe across its wall's switch without a click", "[exhaust][engine][wall][part-2]")
++// a bore in the running engine carries a pipe across that line, and as the gas warms or cools a pipe crosses it again,
++// often back and forth in neighbouring blocks.
++// Coming ON, the shelves took up the states they were left in, some other moment's waves: a click in one sample (IE-X and
++// VER-G, 22 and 23 Dec). Now they are seeded at the steady state of the wave then reaching them.
++// Going OFF, the wave passed whole from the next sample, a step of what the shelves had been taking off (IE-X's second
++// measure and VER-G's whole cycle, 23 Dec; G had written that it had nothing to step: wrong). Now the shelves run on
++// for 2 ms while the wave slides from their output to its own; a wall coming on again inside that has shelves that never
++// stopped and is not seeded.
++// Two meters read this. IE-X's (and this case's): the tick, the largest |x - 2 x1 + x2| from the hand on, over the
++// idle's loudest sample. VER-G's: the same corner over the idle's own corner, which reads the faint off click smaller.
++// Measured 23 Dec (IE-X's harness, build.zbore EACH=1, the worst switch over the idle's loudest): no fade, offs 0.289 and
++// ons 0.227; the fade at 0.5, 2, 8 or 32 ms, 0.11 and 0.09, whatever its length; the whole drive's worst corner with it
++// equals IE-X's control with no wall ever let go off (0.03 to 0.11). Before the off fade, VER-G read the plain drag at
++// 0.35 at 640 samples into the beat and 0.27 at 4880, IE-X 0.35 at 1600 and the held return 0.38 at 4800.
++// The bounds, stated before the run: the tick under 0.2 of the idle's loudest sample, the loudest sample under 1.5 times
++// it. The moments are those where the off click was worst; the nightly case takes the whole cycle.
++static void wallSwitchMoments(const std::vector<int>& dragged, const std::vector<int>& held)
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+-    const Heard on = edited(*p, 0, 0.12, 60, 150, true);
+-    std::printf("the three-cylinder's bore +12 %%, held 1.5 s and given back: the tick %.3f, the loudest sample %.2f times the idle's loudest\n",
+-                on.tick, on.peak);
+-    CHECK(on.tick < 1.0);
+-    CHECK(on.peak < 1.5);
+-    const Heard off = edited(*p, 2800, 0.12, 180, 180, false);
+-    std::printf("the three-cylinder's bore +12 %%, dragged out over 3 s: the tick %.3f, the loudest sample %.2f times the idle's loudest\n",
+-                off.tick, off.peak);
+-    CHECK(off.tick < 1.0);
+-    CHECK(off.peak < 1.5);
++    for (const int pre : held)
++    {
++        const Heard h = edited(*p, pre, 0.12, 60, 150, true);
++        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, held 1.5 s and given back: the tick %.3f, "
++                    "the loudest sample %.2f times the idle's loudest\n", pre, h.tick, h.peak);
++        INFO("held and given back, " << pre << " samples into the beat");
++        CHECK(h.tick < 0.2);
++        CHECK(h.peak < 1.5);
++    }
++    for (const int pre : dragged)
++    {
++        const Heard h = edited(*p, pre, 0.12, 180, 180, false);
++        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, dragged out over 3 s: the tick %.3f, "
++                    "the loudest sample %.2f times the idle's loudest\n", pre, h.tick, h.peak);
++        INFO("dragged, " << pre << " samples into the beat");
++        CHECK(h.tick < 0.2);
++        CHECK(h.peak < 1.5);
++    }
++}
++
++TEST_CASE("a bore edited while idling carries a pipe across its wall's switch without a click", "[exhaust][engine][wall][part-2]")
++{
++    wallSwitchMoments({640, 1600, 4880}, {0, 4800});
++}
++
++TEST_CASE("a bore edited while idling carries a pipe across its wall's switch without a click over the whole cycle",
++          "[exhaust][engine][wall][nightly]")
++{
++    std::vector<int> every;
++    for (int pre = 0; pre < 75 * 80; pre += 80)
++        every.push_back(pre);
++    wallSwitchMoments(every, every);
+ }
+-- 
+2.43.0
+
+
+From 2e1090f07da9efb98dd4e93374d120ee4b85e51a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:26:59 +0000
+Subject: [PATCH 4/5] tests: exhaust: a wall coming on in steady running makes
+ no click (IE-X's load sweep)
+
+With other sizes on its pipes the twin-turbo V8, held at 2000 rpm on the
+engine dyno at a quarter throttle with nothing written, has two walls come on
+by themselves as the pipes warm (IE-X, 23 Dec: up to 168 times its
+surroundings across the sweep; a person's own exhaust could click while they
+drive). The bound, stated before the run: the sharpest corner from 2.5 s,
+over the sharpest in the 30 ms either side of its window (3 ms before it to
+27 ms after: the click rises over a few samples, and a window starting at the
+peak counted its own start as its surroundings), under 3. On the fourth
+window's stack: 1.42; with exhaust.wallSeed 0, 23.4 at 4.52 s, failing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/WallSwitchTest.cpp | 87 ++++++++++++++++++++++++++++
+ 1 file changed, 87 insertions(+)
+
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+index 091f5abf..3a4091f6 100644
+--- a/tests/sim/exhaust/WallSwitchTest.cpp
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -91,6 +91,77 @@ namespace
+ // 0.35 at 640 samples into the beat and 0.27 at 4880, IE-X 0.35 at 1600 and the held return 0.38 at 4800.
+ // The bounds, stated before the run: the tick under 0.2 of the idle's loudest sample, the loudest sample under 1.5 times
+ // it. The moments are those where the off click was worst; the nightly case takes the whole cycle.
++// IE-X's steady case (docs/handoffs/probes/iex-steady.txt, 23 Dec): the twin-turbo V8 with other sizes on its pipes,
++// no resonator, held at 2000 rpm on the engine dyno at a quarter throttle, nothing written after the start: two walls
++// come on by themselves as the pipes warm (4.5 s on sim 3c625e09). The meter, IE-X's: from 2.5 s the sharpest corner
++// |x - 2 x1 + x2| (the louder ear), its window from 3 ms before it to 27 ms after, over the sharpest in the 30 ms on
++// either side of that window
++static double steadyClick(EnginePlayer& p, double seed, double& at)
++{
++    EngineBuild b = test::engineBuild(p, "archetypes/twin-turbo-hot-vee-v8-40");
++    b.values["exhaust.primD"] = std::vector<double>(16, 0.038);
++    b.values["exhaust.primLen"] = std::vector<double>(16, 0.60);
++    b.values["exhaust.mainD"] = {0.050, 0.050};
++    b.values["exhaust.mainLen"] = {1.6, 1.6};
++    b.values["exhaust.tailD"] = {0.045, 0.045};
++    b.values["exhaust.tailLen"] = {0.40, 0.40};
++    b.values["intake.runnerBore"] = {0.040};
++    b.values["intake.runnerLength"] = {0.45};
++    b.values["exhaust.wallSeed"] = {seed};
++    p.reset();
++    applyBuild(p, b);
++    p.reset(48000.0, true);
++    EnginePlayer::Controls& c = p.controls();
++    float l[80], r[80];
++    std::vector<double> corner;
++    double last[2][2] = {{0, 0}, {0, 0}};
++    for (int k = 0; k < static_cast<int>(6.0 * 600.0); ++k)
++    {
++        const double t = k / 600.0;
++        c.ignition = t < 0.5 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        if (t >= 2.0)
++        {
++            c.mode = 2;   // the engine dyno
++            c.dynoSpeed = static_cast<float>(2000.0 * 3.14159265358979 / 30.0);
++            c.dynoRate = 0.0f;
++            c.throttle = 0.25f;
++        }
++        else
++            c.throttle = 0.0f;
++        p.process(l, r, 80);
++        for (int i = 0; i < 80; ++i)
++        {
++            double m = 0.0;
++            for (int e = 0; e < 2; ++e)
++            {
++                const double x = e == 0 ? l[i] : r[i];
++                m = std::max(m, std::fabs(x - 2.0 * last[e][0] + last[e][1]));
++                last[e][1] = last[e][0];
++                last[e][0] = x;
++            }
++            if (t >= 2.5)
++                corner.push_back(m);
++        }
++    }
++    // (the click's window from 3 ms before its sharpest sample: it rises over a few samples, and a window that began at
++    // the peak counted its own start as its surroundings, 0.138 beside 0.316)
++    const std::size_t n = corner.size(), w3 = 144, w27 = 1296, w30 = 1440;
++    std::size_t g = 0;
++    for (std::size_t i = 0; i < n; ++i)
++        if (corner[i] > corner[g])
++            g = i;
++    const std::size_t a0 = g > w3 ? g - w3 : 0, a1 = std::min(n, g + w27);
++    double here = 0.0, sides = 0.0;
++    for (std::size_t i = a0; i < a1; ++i)
++        here = std::max(here, corner[i]);
++    for (std::size_t i = a0 > w30 ? a0 - w30 : 0; i < a0; ++i)
++        sides = std::max(sides, corner[i]);
++    for (std::size_t i = a1; i < std::min(n, a1 + w30); ++i)
++        sides = std::max(sides, corner[i]);
++    at = 2.5 + g / 48000.0;
++    return here / std::max(sides, 1.0e-12);
++}
++
+ static void wallSwitchMoments(const std::vector<int>& dragged, const std::vector<int>& held)
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+@@ -127,3 +198,19 @@ TEST_CASE("a bore edited while idling carries a pipe across its wall's switch wi
+         every.push_back(pre);
+     wallSwitchMoments(every, every);
+ }
++
++// A wall coming on by itself in steady running, nobody touching anything (IE-X's load sweep, 23 Dec: with other sizes
++// on the pipes up to 168 times its surroundings at 2000 rpm; 44.5 times on this drive with the reference's take-up). The
++// bound, stated before the run: the sharpest corner from 2.5 s under 3 times its surroundings (IE-X's click is 3 times
++// and 0.03 of the loudest sample: this holds the first alone). Measured 23 Dec on the fourth window's stack (sim
++// 3f594a4d): 1.42 (its sharpest corner at 3.10 s, no switch near it); with exhaust.wallSeed 0, the reference's take-up,
++// 23.4 at 4.52 s, where the walls come on
++TEST_CASE("a wall coming on in steady running at 2000 rpm makes no click", "[exhaust][engine][wall][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    double at = 0.0;
++    const double on = steadyClick(*p, 1.0, at);
++    std::printf("the twin-turbo V8 with other sizes, 2000 rpm at a quarter throttle: its sharpest corner from 2.5 s %.2f times "
++                "its surroundings, at %.3f s\n", on, at);
++    CHECK(on < 3.0);
++}
+-- 
+2.43.0
+
+
+From 837339e718a0708798f19633ce2984a90cae43bf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:41:29 +0000
+Subject: [PATCH 5/5] tests: exhaust: the wall switch's case says its figures
+ on the fourth window's stack, and that on the plain tree its held moments
+ passed by where they sat
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/WallSwitchTest.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+index 3a4091f6..1c3a494d 100644
+--- a/tests/sim/exhaust/WallSwitchTest.cpp
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -91,6 +91,11 @@ namespace
+ // 0.35 at 640 samples into the beat and 0.27 at 4880, IE-X 0.35 at 1600 and the held return 0.38 at 4800.
+ // The bounds, stated before the run: the tick under 0.2 of the idle's loudest sample, the loudest sample under 1.5 times
+ // it. The moments are those where the off click was worst; the nightly case takes the whole cycle.
++// On the fourth window's stack (N1's 2 s pipes beneath, sim 3f594a4d), the whole cycle, 75 starts: held and given back
++// 0.013 at worst, dragged 0.012, none over; with kWallFadeS 0, 0.316 and 0.308, 34 and 35 of 75 over. On the tree
++// without N1's ramp (0b92f624) the held drive's return still glided and read up to 0.244, IE-X's never-off control 0.252
++// beside it, 15 of 75 over 0.2 both: there the default case's two held moments passed only because of where they sit.
++// The patch is judged on the stack, the tree it will meet.
+ // IE-X's steady case (docs/handoffs/probes/iex-steady.txt, 23 Dec): the twin-turbo V8 with other sizes on its pipes,
+ // no resonator, held at 2000 rpm on the engine dyno at a quarter throttle, nothing written after the start: two walls
+ // come on by themselves as the pipes warm (4.5 s on sim 3c625e09). The meter, IE-X's: from 2.5 s the sharpest corner
 -- 
 2.43.0
 

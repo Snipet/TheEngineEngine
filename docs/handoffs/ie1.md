@@ -249,7 +249,7 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 - **The bounds, stated first:** begun beside a stepper 0 units; on one, that one alone; after half a second's rest a stepper takes the wheel; the settings come under a still pointer, 0; a page that fits, at once.
 - **The settings opened and closed** give back the page, the list's place and the keyboard's row; the list's wheel waits for the pointer. New besides: they close on the page they were opened from, not on the first.
 - **Cases:** `frame.settings.roll`, `frame.settings.wheel`, `build.page.stands.settings`; `frame.clutch` rests after its scroll now. **Breaks, 13, each caught:** the rest; the pointer's stepper not asked; a stepper come back; the settings' coming not seen; a step by the event; what is left over kept over a rest, and to the next stepper; a rest asked of a page that fits; the press that holds the page; the list not given back; the keys not; a value typed on. One check that nothing could reach was taken out.
-- **Run:** `ui.*` and `docs.*` 480 of 480 before the last cases, lint 0. The whole tier, the application, window and nightly: running.
+- **Run:** the patch as filed, over 2e729b92, Linux, ended by 14:19 UTC: the whole tier 1027 of 1027; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0.
 
 ## THE FIVE HAVE LANDED, 23 Dec 13:35 UTC (`2e729b92`, on the lead's word and VER-E's GO)
 

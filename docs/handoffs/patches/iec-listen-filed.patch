@@ -1,6 +1,6 @@
-From eb739ca4189eb0f99e7e8e189e8c816d9ab8b27d Mon Sep 17 00:00:00 2001
+From 7b07438c1d95fcc1b7b83368e222580764905446 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 13:49:31 +0000
+Date: Wed, 23 Dec 2026 14:13:28 +0000
 Subject: [PATCH] tests/ui/build: the one listener: a row filed over the room
  is named, and read
 
@@ -11,33 +11,43 @@ would go on reading it (the lead's ruling). A case may name such a row now,
 beside its moments (Bounds::filed): the engine, the hand, the meter, its share
 of the bound and the moment. For it the check is red when it rises by more
 than 0.03 over what was filed, or reaches the bound; for every other row at
-the room, as before. Each named row is printed at every check, filed and read.
-A name that fits no row of the case fails it, at night too.
+the room, as before. Each named row is printed every time, filed and read, at
+night too.
+
+The leave lasts as long as the row needs it: over the whole cycle
+(TEE_LISTEN_EVERY=80, with a room) a named row that reads within the room at
+every moment is red until its name is taken out. At fewer moments it may be
+under by chance, and is only said. A name that fits no row of the case, and a
+row named twice, fail it, at night too (the reviewer's reading).
 
 Tried on VALVES' lobe's top, which reads 0.79 of its thump's bound: named at
-0.77 with a room of 0.70 it passes, at 0.74 it fails, and unnamed it fails.
-ENGINE's and VALVES' cases name none and print what they printed.
+0.77 with a room of 0.70 it passes, at 0.74 it fails, unnamed it fails; named
+at 0.96, a whole cycle taken as three moments for the try, it is red with the
+room at 0.9 and green at 0.7. ENGINE's and VALVES' cases name none and print
+what they printed.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/build/Listen.h | 57 ++++++++++++++++++++++++++++++++++-------
- 1 file changed, 48 insertions(+), 9 deletions(-)
+ tests/ui/build/Listen.h | 64 +++++++++++++++++++++++++++++++++++------
+ 1 file changed, 55 insertions(+), 9 deletions(-)
 
 diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
-index 4c9c883..dfbdc3e 100644
+index 4c9c883..6c1df80 100644
 --- a/tests/ui/build/Listen.h
 +++ b/tests/ui/build/Listen.h
-@@ -33,6 +33,8 @@
+@@ -33,6 +33,10 @@
  //
  // is red when any moment of the cycle reaches 0.9 of any bound: the room is gone before the bound is. A window that moves the worst
  // moment and leaves the room says where it is now in the last lines. (The nearest was 0.82, on the third window's.)
 +// A row that stood over the room the day its case was filed is NAMED in the case, with its figure (Bounds::filed): the check is red
-+// for it when it rises by more than 0.03 over what was filed, or reaches the bound, and prints it each time.
++// for it when it rises by more than 0.03 over what was filed, or reaches the bound, and prints it each time. Over the whole cycle, at
++// every 80, it is red too when the row reads within the room: the name is to be taken out, or it keeps its leave for nothing.
++// (At fewer moments it may be under by chance: that is only said.)
  #pragma once
  
  #include "build/BuildKit.h"
-@@ -184,6 +186,16 @@ namespace tee::test::listen
+@@ -184,6 +188,16 @@ namespace tee::test::listen
          double tick, thump;
      };
  
@@ -54,7 +64,7 @@ index 4c9c883..dfbdc3e 100644
      struct Bounds
      {
          double tick, tickOfPeak;      // so many times the idle's own, or this share of its loudest sample where that is more
-@@ -197,6 +209,7 @@ namespace tee::test::listen
+@@ -197,6 +211,7 @@ namespace tee::test::listen
          // `tickOfPeak`), its loudest sample to `peak` times, its thump to 2.5 times (a longer exhaust duration on
          // twin-turbo-hot-vee-v8-40 idles at 1.99 with nothing wrong; one bump of 0.05, 2 ms long, reads 9.7).
          bool there = false;
@@ -62,7 +72,7 @@ index 4c9c883..dfbdc3e 100644
      };
  
      inline Heard play(build::Rig& rig, tee::EnginePlayer& player, const Stage& stage, const Turn& turn, const Hand* hand, const std::vector<std::pair<int, double>>& stated = {})
-@@ -327,6 +340,17 @@ namespace tee::test::listen
+@@ -327,6 +342,20 @@ namespace tee::test::listen
                          all.push_back({ t.file, later });
              turns = all;
          }
@@ -76,11 +86,14 @@ index 4c9c883..dfbdc3e 100644
 +        for (const Filed& f : bounds.filed)
 +            CHECK_MSG(moments.count(f.file) == 1 && std::any_of(hands.begin(), hands.end(), [&](const Hand& h) { return h.name == f.hand; }) && meters.count(f.meter) == 1 && f.share > 0.0 && f.share < 1.0,
 +                      "filed over the room, and no row of this case: " + f.file + ", " + f.hand + ", " + f.meter + ", " + std::to_string(f.share));
++        std::set<std::string> named;
++        for (const Filed& f : bounds.filed)
++            CHECK_MSG(named.insert(f.file + "|" + f.hand + "|" + f.meter).second, "filed over the room twice: " + f.file + ", " + f.hand + ", " + f.meter);
 +        std::vector<std::pair<double, int>> filedRead(bounds.filed.size(), { 0.0, 0 });   // the most of each now, and where
          std::map<std::string, std::pair<double, std::string>> most;   // of each meter: its share of its bound, and whose it is
          std::string before;
          std::size_t soonest = 48000;
-@@ -343,11 +367,20 @@ namespace tee::test::listen
+@@ -343,11 +372,20 @@ namespace tee::test::listen
                      continue;
                  const Heard h = play(rig, *player, stage, turn, &hand);
                  const std::string what = std::string(turn.file) + ", " + std::to_string(turn.later) + " samples on, " + hand.name;
@@ -104,7 +117,7 @@ index 4c9c883..dfbdc3e 100644
                  };
                  CHECK_MSG(h.written && h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
                  double idle = idleAlone, tickIdle = tickAlone, thumpIdle = thumpAlone, least = alone.least, fastest = alone.most;
-@@ -385,18 +418,24 @@ namespace tee::test::listen
+@@ -385,18 +423,26 @@ namespace tee::test::listen
                  for (std::size_t k = 0; k < begun.size(); ++k)
                  {
                      const Window& w = bounds.begun[k];
@@ -126,11 +139,13 @@ index 4c9c883..dfbdc3e 100644
              }
          }
          std::printf("  a first write is heard after %zu samples at the soonest\n", soonest);
-+        for (std::size_t k = 0; k < bounds.filed.size() && room < 1.0; ++k)
++        for (std::size_t k = 0; k < bounds.filed.size(); ++k)
 +        {
 +            const Filed& f = bounds.filed[k];
 +            std::printf("  FILED OVER THE ROOM: %s, %s, %s: %.2f of its bound at %d samples on; read now %.2f at %d%s\n", f.file.c_str(), f.hand.c_str(), f.meter.c_str(), f.share, f.later,
-+                        filedRead[k].first, filedRead[k].second, filedRead[k].first < room ? " (within the room at the moments played)" : "");
++                        filedRead[k].first, filedRead[k].second, room < 1.0 && filedRead[k].first < room ? " (within the room at the moments played)" : "");
++            CHECK_MSG(apart != 80 || room >= 1.0 || filedRead[k].first >= room, "filed over the room at " + std::to_string(f.share) + " of its bound and within it at every moment of the cycle now, " + std::to_string(filedRead[k].first)
++                          + ": this filing is no longer needed, take it out: " + f.file + ", " + f.hand + ", " + f.meter);
 +        }
          for (const auto& [meter, m] : most)
              std::printf("  the most of its bound: %s %.2f, %s\n", meter.c_str(), m.first, m.second.c_str());
