@@ -1455,6 +1455,59 @@ and −0.24) while its first stands at +2.9 and +2.2; the boost swings 3.4 to 3.
 coming and going every two seconds at 2000 rpm, full load; its map's 100 kPa there takes it away for 5.6 % of
 torque.
 
+### 2b, part 5. The surge census read again, settled (23:06 UTC; supersedes part 3's census and part 4's levels)
+
+**Set-up**, given to VER at 22:14:
+- the held probe (scratchpad hunt/n2phi4.patch), a fresh engine from rest at each speed, the engine dyno, full pedal
+  from 1 s;
+- the settles pressed at 3 and 5 s; held 130 s, read 120 to 130 s;
+- the build's own 288.15 K; (a)+(b) with the rule's springs;
+- twelve speeds a build from 1500 rpm to the redline less 100;
+- simPHI3, which gives the unmodified simulator's audio to the byte.
+
+**Drift**, the boost's mean over 125 to 130 s against 120 to 125: at most 0.67 kPa on all 120 rows. Each row is at
+its level.
+
+**Why read again:** part 3's census was read at 20 to 26 s. At the turbo four's 1973 rpm that window holds a cold
+start's transient, the flow reversing with a swing of 17 to 25 kPa at 20 to 66 s. By 120 s it is gone: 120.0 kPa,
+swing 1.35, phi/phiK at least 1.07. That agrees with VER's 130 s holds from both sides. **The turbo four's deep row
+is withdrawn: settled, the default engine does not surge at 1973 rpm.**
+
+**Deep surge, settled** (the flow reversing, phi/phiK under 0 on either compressor, and the plenum's swing over 5
+kPa):
+
+| build, rpm | boost kPa | swing kPa | least phi/phiK (turbo 0 / 1) | share of rows flagged | torque N m |
+|---|---|---|---|---|---|
+| hot vee 2918 | 119.7 | **28.6** | −0.50 / −0.52 | 0.03 | 691.3 |
+| flat-plane 2664 | 109.7 | 15.1 | −0.52 / −0.51 | 0.52 | 618.4 |
+| hot vee 2445 | 108.5 | 13.4 | −0.52 / −0.52 | 0.50 | 644.7 |
+| straight-six 2973 | 100.0 | 10.3 | −0.28 / −0.28 | 0.04 | 518.4 |
+| V6 3100 | 100.0 | 8.9 | −0.26 / +0.82 | 0.02 | 582.5 |
+| straight-six 1991 | 100.0 | 6.0 | −0.36 / −0.34 | 0.78 | 537.6 |
+| straight-six 2482 | 100.0 | 5.9 | −0.35 / −0.31 | 0.68 | 530.9 |
+
+- **Three of the four builds with deep rows are the twin-scroll builds**, whose second scroll is never fed
+  (twin-scroll-feed.md). Their rows are true of today's simulator, not necessarily of the engine meant: the low end
+  is where the starved scroll moves the turbine most.
+- **The V6's 3100** is the one single-scroll build in surge, and it lies a step from P's hypersensitive 3009. Its
+  turbo 0 reverses on 2 % of rows while turbo 1 stands at 0.82: a pair uneven at that point. N3 has the 3009 trace.
+- Rows with a small share (0.02 to 0.04) and a large swing are brief reversals that throw the plenum, not a steady
+  surge. Named as that.
+
+**Mild** (the flow reversing on a slow spool, swing under 1.5 kPa): boxer 1500, flat-plane 1500, kei 1500 and 2082,
+three-cylinder 1500 and 1945, hot vee 1500 and 1973.
+
+**The rotary's pair:** its second compressor reverses from 4991 to 7318 rpm (phi/phiK −0.24 to −0.27, 67 to 74 % of
+rows) with swings of 3.8 to 4.1 kPa, its first at +2.2 to +2.9. Ruled (20:56): a pair fallen into its uneven state,
+a finding of its own. N3 traces it.
+
+**Clean:** the five; the turbo four (settled).
+
+**So the owner's table of part 4 is withdrawn as it stood:**
+- its turbo-four row is a transient;
+- its twins' rows wait on the scroll's mend;
+- it is restated after the mend, on settled rows, with the V6's 3100 added.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`

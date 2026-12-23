@@ -90,3 +90,19 @@ is FP's to judge the cost.
   first stage; cam: the cam bake's grid), speed, step (a pedal[/boost kPa], or the cam's advance), quantity (load,
   retard, torque), value. 19565 rows. Read from the bake's printout, so rounded: load 0.01 atm, retard 0.1 deg,
   torque 1 N·m.
+
+## 6. FP's null (22:00 to 23:04, `date -u`)
+
+Today's simulator against itself: the seven copies of §1 (n = 0, ±1e-6, ±3e-6, ±1e-5) against seven other nudges
+(±2e-6, ±5e-6, ±8e-6, +1.5e-5), all 31 builds, judged by the agreed rule: means at max(3 pooled s, floor); NOT JUDGED
+over the caps (retard 0.25 deg, load 0.02 atm, torque 1.5 %); a table refused if more than 10 % of its points are not
+judged.
+- **False failures: 1 of 2706 points.** FP reckoned 0.85 by chance. That one is the hot vee's cam at 1786 rpm,
+  35 deg: 416.2 against 421.8 N·m, pooled s 1.83. So the rule holds on real readings, K1's and K2's shapes included.
+- **But the caps refuse 8 knock tables on the null itself:** the two diesels, the economy four, the tractor, the
+  rotary, the straight-six twin turbo, the three-cylinder and the turbo four. Too many of their points have spreads
+  over a cap: 135 points in all (load 48, torque 55, retard 29). Those are today's bake's own coins (K1's threshold,
+  K2's collapsed loads, the boost hunters).
+- **So with today's bake, a kept table can't be judged for 8 of 31 builds,** and they would need a real bake at any
+  simulator change. After the steady bake their spreads should fall under the caps; to be re-measured then.
+- This is the right outcome for the caps: they refuse to call a coin equal.
