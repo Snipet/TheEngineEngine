@@ -359,6 +359,8 @@ The other options (`app/Options.cpp`; `TheEngineEngine --help` prints the same l
 | `--seconds S` | Renders S seconds with no audio device, then exits. |
 | `--wav FILE.wav` | Writes what was rendered (with `--seconds`, or `--frames` in tee-headless). |
 | `--record FILE.wav` | The window's output written to a file while it plays. |
+| `--frame-times` | The window: records, in memory, when each frame began and what each part of it cost, and when the window closes prints a page that says how even the frames were and which part made the late ones late. The page is also kept as `frame-times.txt` beside the settings file, to copy from there. For a stutter: run the app with it for a minute, make it stutter, close the window, send the page. Started without a terminal, the environment variable `TEE_FRAME_TIMES=1` asks for the same. |
+| `--frame-rows FILE` | The same, and every frame a line of FILE (tab-separated, times in ms); or `TEE_FRAME_TIMES=FILE`. |
 | `--rate N`, `--block N` | The rate and block size of a render with no device (48000, 256). |
 | `--buffer N` | The buffer asked of the audio device, in frames (the settings file's; 256). |
 | `--no-audio` | Opens no audio device. |

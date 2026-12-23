@@ -641,7 +641,8 @@ jobs:
           esac
           echo "---- the window: five seconds, the simulator started and revved in the frame, the last frame read back from the GPU"
           limited "${run[@]}" "$app" --script tests/shell/scripts/window.txt --frames 60 \
-              --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" || rc=$?
+              --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" \
+              --frame-rows "$out/window-frames-$TEE_PLATFORM.tsv" || rc=$?
           # A resize sweep (FG2 step d, --resize-sweep: 52 sizes, each drawn and written) with FunkGui's resize trace,
           # macOS and Windows: the trace and four of the frames kept (the first one px step, the first large one, the
           # far end, the last on the way back; all 52 are about 166 MB). These runners' Metal is a virtual machine's

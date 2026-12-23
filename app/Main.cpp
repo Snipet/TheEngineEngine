@@ -44,6 +44,8 @@
  #include "tee/assistant/Session.h"   // card A: the assistant the frame holds (Shown::assistant)
 #endif
 
+#include <bgfx/bgfx.h>       // bgfx::getStats and bx's clock: the frame recorder's split of bgfx::frame (app/FrameTimes.h)
+#include <bx/timer.h>
 #include <funkgui/core/Version.h>
 #include <funkgui/desktop/App.h>
 
@@ -72,6 +74,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -92,8 +95,8 @@ namespace
     }
 
     // --resize-sweep DIR (after FunkGui's examples/common/ExampleApp.h): the window resized by the program through a
-    // sweep of logical sizes, each followed by turns of the loop until the window has drawn a size that no longer
-    // changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
+    // sweep of logical sizes, each followed by turns of the loop until the window has drawn the size asked (the system may
+    // answer late: at most 8 s of waiting for it) and it no longer changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
     // asked, the Panel's and the drawable's sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames,
     // resizeSkipped, resizeCoalesced, pendingFrames). TEE_RESIZE_TRACE=1 has FunkGui trace every resize event
     // (src/desktop/HostWindow.cpp).
@@ -109,7 +112,7 @@ namespace
     // When the display holds nothing larger than the window (CI's macOS runner: usable 1024x613 points, the window at
     // the frame's smallest, 1100x700), a probe asks 64 px wider: if the drawable grew, the system lets the window pass
     // the display's edge, and the sweep is of the WIDTH only (the height fixed), up 888 px and back, under the same
-    // rules; if it did not, one line "resize: NOT RUN: ..." says why, and the run does not fail for it (no "N steps"
+    // rules; if it did not in those 8 s, one line "resize: NOT RUN: ..." says why, and the run does not fail for it (no "N steps"
     // line follows, so no test that wants a sweep passes; CI warns with that line). TEE_RESIZE_USABLE=WxH and
     // TEE_RESIZE_NO_GROW=1 are a test's: the display's usable area, and a system that will not let the window grow. `quick`: 6 steps each way (16
     // sizes in all), else 24 (52).
@@ -143,18 +146,34 @@ namespace
             maxW = usableW;
             maxH = usableH - 64;
         }
-        // Turns of the loop until the window has drawn a size that no longer changes (the limits may clamp the one
-        // asked); the Panel's logical size then.
-        const auto settle = [&pump, &w] {
-            int lastW = -1, lastH = -1, still = 0;
-            for (int turn = 0; turn < 120 && still < 3 && pump(); ++turn)
+        // Turns of the loop until `arrived` says the size asked is there and three turns have drawn the same. A size is
+        // a request: the window system answers when it does (X11's window manager; a busy machine's, late), so a size
+        // that holds still says nothing before the answer (shell.window.resize.edge, 23 Dec: "NOT RUN", from a window
+        // that had not been answered yet). Waited for at most 8 s (seen: 2.1 s, a held manager on a machine at three
+        // times its cores); a size that never comes is then taken as it is, once still, and the ones after it are waited for
+        // half a second, so that a window that answers nothing does not hold a sweep for minutes. Returns how long the
+        // answer took, in ms, or -1: it never came.
+        Uint64 patience = 8000;
+        const auto settle = [&pump, &w, &patience](const auto& arrived) {
+            const Uint64 asked = SDL_GetTicks();
+            int lastW = -1, lastH = -1, still = 0, took = -1;
+            while (pump())
             {
                 w.nudgeFullRate();
                 const auto d = w.diagnostics();
+                const Uint64 waited = SDL_GetTicks() - asked;
                 still = d.physW == lastW && d.physH == lastH ? still + 1 : 0;
                 lastW = d.physW;
                 lastH = d.physH;
+                if (took < 0 && arrived(d))         // (whenever it is first seen: this thread may have been held up too)
+                    took = static_cast<int>(waited);
+                // (twice the bound: a size that never holds still does not hold the run)
+                if ((still >= 3 && (took >= 0 || waited >= patience)) || waited >= 2 * patience)
+                    break;
             }
+            if (took < 0)
+                patience = 500;
+            return took;
         };
         bool up = (w0 - minW) + (h0 - minH) < 100;   // at or near the smallest: room above only
         // (up: never under the start, where a small display leaves no room: that side then stays)
@@ -170,21 +189,24 @@ namespace
             const auto before = w.diagnostics();
             const int probeW = w0 + 64, probeH = h0;
             const char* noGrow = std::getenv("TEE_RESIZE_NO_GROW");
-            if (noGrow == nullptr || std::string(noGrow) != "1")
+            const bool asks = noGrow == nullptr || std::string(noGrow) != "1";
+            int took = -1;
+            if (asks)
             {
                 if (!w.isOpen() || !w.setSize(probeW, probeH))
                 {
                     std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
                     return 1;
                 }
-                settle();
+                took = settle([&before](const auto& d) { return d.physW > before.physW; });
             }
             const auto probed = w.diagnostics();
             if (probed.physW <= before.physW)
             {
                 std::printf("resize: NOT RUN: the display's usable %dx%d cannot hold a window larger than %dx%d, and the "
-                            "system would not let it grow (probe asked %dx%d, got %dx%d)\n",
-                            usableW, usableH, w0, h0, probeW, probeH, probed.logicalW, probed.logicalH);
+                            "system would not let it grow (probe asked %dx%d, got %dx%d%s)\n",
+                            usableW, usableH, w0, h0, probeW, probeH, probed.logicalW, probed.logicalH,
+                            asks ? ": it never grew in the 8 s waited" : ": not asked, TEE_RESIZE_NO_GROW");
                 return 0;
             }
             widthOnly = true;
@@ -193,8 +215,8 @@ namespace
             farH = h0;
             std::printf("resize: from %dx%d up to %dx%d, WIDTH ONLY, past the display's edge: the display's usable %dx%d "
                         "holds nothing larger than the frame's smallest %dx%d, and a probe 64 px wider grew the drawable "
-                        "(%d to %d px)\n",
-                        w0, h0, farW, farH, usableW, usableH, minW, minH, before.physW, probed.physW);
+                        "(%d to %d px, %d ms after it was asked)\n",
+                        w0, h0, farW, farH, usableW, usableH, minW, minH, before.physW, probed.physW, took);
         }
         else
             std::printf("resize: from %dx%d %s to %dx%d (the frame's smallest %dx%d, the display's usable %dx%d)\n", w0,
@@ -209,7 +231,7 @@ namespace
             sizes.emplace_back(aW + (farW - aW) * i / steps, aH + (farH - aH) * i / steps);
         for (int i = 1; i <= steps; ++i)
             sizes.emplace_back(farW + (aW - farW) * i / steps, farH + (aH - farH) * i / steps);
-        int code = 0, n = 0, reachedCount = 0, changed = 0;
+        int code = 0, n = 0, reachedCount = 0, changed = 0, longest = 0;
         int lastPhysW = w.diagnostics().physW, lastPhysH = w.diagnostics().physH;
         for (const auto& [sw, sh] : sizes)
         {
@@ -219,7 +241,9 @@ namespace
                 std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
                 return 1;
             }
-            settle();
+            longest = std::max(longest, settle([&, wantW = sw, wantH = sh](const auto& now) {
+                return now.logicalW == std::max(wantW, minW) && now.logicalH == std::max(wantH, minH);
+            }));
             const auto d = w.diagnostics();
             const bool moved = d.physW != lastPhysW || d.physH != lastPhysH;
             changed += moved ? 1 : 0;
@@ -243,8 +267,9 @@ namespace
                 code = 1;
         }
         const int need = n - 2;
-        std::printf("resize: %d steps, %d reached, %d changed the drawable (at least %d wanted), written to %s\n", n,
-                    reachedCount, changed, need, folder.c_str());
+        std::printf("resize: %d steps, %d reached, %d changed the drawable (at least %d wanted), written to %s (the "
+                    "slowest answer %d ms)\n",
+                    n, reachedCount, changed, need, folder.c_str(), longest);
         if (changed < need)
         {
             std::fprintf(stderr, "error: resize: only %d of %d steps changed the drawable: the sweep resized nothing much\n",
@@ -257,6 +282,14 @@ namespace
     int run(const app::Options& given)
     {
         app::Options o = given;
+        // (a program started by a double click is given no options: the recorder is asked for by the environment too)
+        if (const char* asked = std::getenv("TEE_FRAME_TIMES");
+            asked != nullptr && *asked != '\0' && std::string(asked) != "0" && !o.info)
+        {
+            o.frameTimes = true;
+            if (std::string(asked) != "1" && o.frameRows.empty())
+                o.frameRows = asked;
+        }
         SDL_SetMainReady();
         SDL_SetAppMetadata("TheEngineEngine", TEE_VERSION, "com.snipet.theengineengine");
         // --probe-input: the game controllers SDL sees and their changes (app/InputProbe.h); no window, no engine
@@ -809,6 +842,7 @@ namespace
         const auto dropRefused = [&closeGuard] {
             return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
         };
+        std::function<void(SDL_WindowID)> displayChanged;   // --frame-times: a window moved to another display
         options.rawEvent = [&](const SDL_Event& e) {
             if (minimise.type != 0 && e.type == minimise.type)
             {
@@ -849,6 +883,8 @@ namespace
                 detachedLosesKeys();
                 ++detachedKeysLost;
             }
+            if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED && displayChanged)
+                displayChanged(e.window.windowID);
             if (e.type == SDL_EVENT_DROP_BEGIN)
                 return true;
             if (e.type == SDL_EVENT_DROP_FILE)
@@ -872,6 +908,8 @@ namespace
                 commands.dropFile(f);
             commands.dropComplete(dropRefused());
         };
+        // --frame-times (app/FrameTimes.h): null when off, and then nothing below is done
+        const std::unique_ptr<app::FrameTimes> times = o.frameTimes ? std::make_unique<app::FrameTimes>() : nullptr;
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
         // so its keys find an engine whatever the compile took; the frames it asks for are counted from then too.
@@ -1224,6 +1262,8 @@ namespace
         // What frameWork set aside, done here: a turn's start, outside any frame (the close-anyway answered: the
         // screenshot's read-back and the windows' close; --minimise-after's minimise).
         options.beforeTick = [&] {
+            if (times != nullptr)
+                times->frameBegins(app::steadyNs());
             inTurnFrames = true;
             turnWorkDone = false;
             if (closeGuard.closeAnswered())
@@ -1240,17 +1280,87 @@ namespace
                 window->minimise();
             }
         };
-        app::TickHook hooked(*panel, [&] { tickHook(mainHooks); });
+        app::TickHook hooked(*panel, [&] { tickHook(mainHooks); }, times.get());
 
         // (declared after the Panel and everything the hooks above hold: the App, and with it the window, goes first)
         funkgui::desktop::App app(std::move(options));
         appSeen = &app;
         // A turn of the App's loop, and the end of that turn's frames seen (the once-a-moment rule: tickHook)
-        const std::function<bool()> pumpOnce = [&app, &inTurnFrames] {
+        // (with --frame-times, its times read around it: nothing FunkGui gives says when bgfx::frame() begins, so the
+        // submission and the present are split by bgfx's own stamps, on bx's clock)
+        std::uint32_t drawnSeen = 0;
+        bool factsWanted = times != nullptr;    // read outside any frame: once drawn, and when the display changes
+        int displaysSeen = 0;
+        const auto readFacts = [&] {
+            app::FrameTimes::Facts f;
+            const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
+            char text[400];
+            ++displaysSeen;
+            const SDL_DisplayID on = SDL_GetDisplayForWindow(window->sdlWindow());
+            int count = 0;
+            if (SDL_DisplayID* ids = SDL_GetDisplays(&count))
+            {
+                for (int i = 0; i < count; ++i)
+                    if (const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(ids[i]))
+                    {
+                        if (ids[i] == on)
+                            f.displayHz = static_cast<double>(m->refresh_rate);
+                        std::snprintf(text, sizeof text, "display %d: %d x %d at %.2f Hz%s", i + 1, m->w, m->h,
+                                      static_cast<double>(m->refresh_rate), ids[i] == on ? " (the window is on it)" : "");
+                        f.lines.emplace_back(text);
+                    }
+                SDL_free(ids);
+            }
+            if (displaysSeen > 1)
+                f.lines.emplace_back("the window changed displays while it ran: the period below is the last one's");
+            std::snprintf(text, sizeof text, "window: %d x %d logical px, %d x %d pixels, scale %.3f; %s, video %s", d.logicalW,
+                          d.logicalH, d.physW, d.physH, d.scale, d.renderer.c_str(), d.videoDriver.c_str());
+            f.lines.emplace_back(text);
+            f.lines.push_back("audio: " + (device.isOpen() ? device.info().line() : std::string("none")));
+            const char* timer = SDL_GetHint(SDL_HINT_TIMER_RESOLUTION);
+            std::snprintf(text, sizeof text, "machine: %s, %d logical cores, %d MB; SDL's timer hint: %s; TheEngineEngine %s",
+                          SDL_GetPlatform(), SDL_GetNumLogicalCPUCores(), SDL_GetSystemRAM(),
+                          timer != nullptr ? timer : "not set (1 ms)", TEE_VERSION);
+            f.lines.emplace_back(text);
+            times->setFacts(std::move(f));
+        };
+        const std::function<bool()> pumpOnce = [&] {
+            if (times != nullptr)
+                times->turnBegins(app::steadyNs());
             const bool going = app.pump();
             inTurnFrames = false;
+            if (times != nullptr)
+            {
+                const std::int64_t end = app::steadyNs();
+                const bool open = window != nullptr && window->isOpen();
+                const std::uint32_t drawn = open ? window->diagnostics().frames : drawnSeen;
+                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
+                if (drawn != drawnSeen)
+                    if (const bgfx::Stats* s = bgfx::getStats(); s != nullptr && s->cpuTimerFreq > 0)
+                    {
+                        // How long ago each stamp was, on bx's clock, taken from now on ours. The two are read together at
+                        // each turn: bx's is the wall clock on macOS and Linux (gettimeofday), which the system may set.
+                        const std::int64_t bxNow = bx::getHPCounter(), ours = app::steadyNs();
+                        const auto ns = [&](std::int64_t t) {
+                            return ours - static_cast<std::int64_t>(static_cast<double>(bxNow - t) * 1e9
+                                                                    / static_cast<double>(s->cpuTimerFreq));
+                        };
+                        times->rendered(ns(s->cpuTimeBegin), ns(s->cpuTimeEnd));
+                    }
+                if (open && drawn != 0 && factsWanted)
+                {
+                    factsWanted = false;
+                    readFacts();
+                }
+                drawnSeen = drawn;
+            }
             return going;
         };
+        if (times != nullptr)
+            displayChanged = [&](SDL_WindowID id) {
+                factsWanted = factsWanted || (window != nullptr && window->isOpen()
+                                              && id == SDL_GetWindowID(window->sdlWindow()));
+            };
         // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
         // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
         app::ScreenRect detachedMainAt{};   // the main window when the detached one was placed (desktop units)
@@ -1778,6 +1888,28 @@ namespace
             }
             for (funkgui::desktop::Window* w : app.windows())
                 w->close();
+        // --frame-times: the page, printed and kept beside the settings (an application started by a double click has no
+        // terminal to copy from), and the rows where asked
+        if (times != nullptr)
+        {
+            const std::string page = times->summary();
+            std::printf("%s", page.c_str());
+            const std::filesystem::path kept = settings::file().parent_path() / "frame-times.txt";
+            std::error_code ec;
+            std::filesystem::create_directories(kept.parent_path(), ec);
+            if (std::ofstream f(kept, std::ios::binary | std::ios::trunc); f << page << std::flush)
+                std::printf("frame times: kept in %s\n", files::utf8(kept).c_str());
+            else
+                std::fprintf(stderr, "frame times: not kept: %s cannot be written\n", files::utf8(kept).c_str());
+            std::string notWritten;
+            if (!o.frameRows.empty() && !times->writeRows(std::filesystem::path(o.frameRows), notWritten))
+            {
+                std::fprintf(stderr, "error: --frame-rows %s: %s\n", o.frameRows.c_str(), notWritten.c_str());
+                code = 1;
+            }
+            else if (!o.frameRows.empty())
+                std::printf("frame times: %zu rows in %s\n", times->size(), o.frameRows.c_str());
+        }
         if (minimise.timer != 0)
             SDL_RemoveTimer(minimise.timer);
         if (shown.assistant != nullptr)
