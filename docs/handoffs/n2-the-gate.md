@@ -1528,6 +1528,15 @@ gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotar
 - **Not as N3's spring-90 copy, which held 70.0 kPa:** with both gates bled the boost stands at 60.4 and 55.2 of a 70
   target, both gates a little open, and 7318 still flags. Why the loop holds under its target with both gates partly
   open is not traced: the push on two housings, or the transfer valve's share. It is owed before the mend.
+- **The 60 against 70, traced (23:28 UTC):** the loop's integral acts only from 10 % under its target
+  (machine.fm:1342, e < 0.1). At 60.4 of 70 the error is 14 %, so the integral is bled to 0. The feed-forward, written
+  for one gate's balance with the push of housing 0, leaves both of the pair's gates a little open (0.11 and 0.06).
+  - Measured on a scratch with both gates bled and the window at 0.2: **70.0 kPa at 5573 (334.6 N m, +15.5 % on
+    shipped's 289.8) and 70.0 at 7318 (312.0 N m, +23 % on 252.7)**, the gates 0.11 / 0.06 and 0.16 / 0.10, the surge
+    flag 0 and 0.06.
+  - So the rotary wants two things in the mend: the duty on both gates, and a feed-forward that knows a sequential
+    pair's two gates, or an integral that reaches. The second touches every wastegated build's loop, so it is a
+    choice for the window with the tip-in pins measured again, not a rider on the first.
 - The mend (the duty's bleed on both gates of a sequential pair, or what a real sequential pair's actuator plumbing
   is, with a source) is one cause and one patch for the boost's window. The rotary's tip-in, shift and pull are
   measured again on it.
