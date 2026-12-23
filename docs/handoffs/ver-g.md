@@ -22,7 +22,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
 | `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
 | `ie3-listen-first-write.patch` `7b6822d3` (tests only) | **Not yet**: a bound too near (section 18) |
-| `iec-listen-first-write.patch` `9ecab982` (tests only) | Being read; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
+| `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
+| `n1-pipes-smooth.patch` `e1048d30` | Not a verdict: two finds, and N1 is rebuilding it (section 20) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -444,11 +445,30 @@ MEASURED, nothing planted:
 
 **`ie3-listen-moments`: GO.** Eleven breaks, nine turn it red: nothing sent, a sample or a bump at each write, one bump of 0.02, one of 0.01 in the right ear, one sample of 0.01, the right ear silent, a step at the first write's sample, a bump half a second after the last. A sample of 0.0035 at each write and one bump of 0.005 pass. With the glide taken out all 18 hands on the bore and the stroke fail. The nightly entry 126 s.
 
+**`iec-listen-first-write` `9ecab982`: GO (MEASURED, on `6f057b20`).** Green at all twelve moments: at most 0.02 and 0.001 of the idle's own in the first 10 ms (bounds 0.3 and 0.1), 1.11 and 0.77 in 50 ms (1.5 and 1.0). Thirteen breaks, all red, down to one bump of 0.002 in one ear.
+
 ## 19. A golden's words
 
 **`ie3-golden-words` `c5ecced3`: GO (MEASURED).** The whole tier 993 of 993, no warning, no golden moved. A letter added, a weight and a spacing changed move 3, 5 and 3 goldens' text, and exactly those goldens' printed lines. Its first form, `12eb6c43`, printed the same words before and after the last two.
 
-## 20. Not shown
+## 20. The sizes in place: a size brought back, and N1's ramp
+
+**A FAULT ON THE BRANCH, MEDIUM: a size brought back leaves the engine at the sizes it passed through.** The bore or the stroke moved for more than half a second with the engine running, then given its old value to the bit without a rest, as Escape does (READ; not driven in the application). MEASURED on `d128e24a`, bore +12 % over a second and back:
+
+| Engine | Before | 13 s after it came back | With the mend |
+|---|---|---|---|
+| `first`, the pipes' bore | 52.0 mm | 54.7 mm | 52.0 |
+| `twin-cam-roadster-18`, the pipes' bore | 52.0 mm | 52.9 mm | 52.0 |
+| `twin-turbo-hot-vee-v8-40` at 3000 rpm, out and back in 4 s, boost (telemetry's unit) | 734 (left alone) | 672 | 735 |
+
+Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
+
+**`n1-pipes-smooth` `e1048d30`: its tick is cured (section 18); two things are not right yet (MEASURED).** Its author has both and is rebuilding it.
+
+- **The boost overshoots.** The hot-vee at 3000 rpm, the bore +12 % over a second: 726, then 1055 at 2 to 2.5 s, 797 at rest. With the glide the same drag peaks at 830. The turbo is still sized for the smaller engine while the bigger one blows it.
+- **The pipes scarcely follow a hand.** Each new size starts the 4 s again from rest. On `first`, a drag of 5 s: 17 % of the way at its end, there some 4 s after it.
+
+## 21. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
