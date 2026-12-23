@@ -60,6 +60,9 @@ Some 40 minutes each, side by side. Red when any moment of the cycle reaches 0.9
 **`iec-listen-room.patch`** (after `iec-listen-header-2`; `Listen.h` alone; filed 23 Dec): the second switch. Without the switches both cases print what they printed, line for line. At 0.75 VALVES' fails at its two readings over it (0.76, 0.77) and ENGINE's (0.71 at the most there) passes; 0, 1.5 and a word are refused. No warning, lint ok; whole tier not run.
 **`iec-listen-there.patch`** (after it; `Listen.h` alone; filed 23 Dec, on VER-G's LOW): with `Bounds::there` the idle taken as a measure is printed and held itself, so a fault of the size cannot lift its own bound: its tick to twice the old idle's, its loudest sample to twice, its thump to 2.5 times (the hot-vee with a longer exhaust duration idles at 1.99 with nothing wrong). **Refiled on VER-G's second reading**, for the thump. No case uses it yet; EXHAUST's is to. Tried with the trial's rows; a sample of 0.004, or one 2 ms bump of 0.02, planted in that idle alone fails every sound; a bump of 0.01 passes.
 
+**The record.** Third window (sim tree `5a71fa80`, `main`'s tables of `56280731`), 23 Dec: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, VALVES' 900 sounds and ENGINE's 750, **none red**; the nearest VALVES' thump 0.82 (the roadster, the intake lobe's top, 5760 samples on), ENGINE's tick 0.71 (the roadster, the bore written at once, 5120 on). The other bounds are in the table above.
+**`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
+
 ### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written
 
 **Measured** here, one program on a machine to itself: 2.2 s a drag on VALVES, 2.9 on ENGINE, the engines left alone counted in. What a coarser sweep finds is read off the 3,300 drags already played (75 moments on each of two simulators): the share of the whole cycle's worst it finds, at the worst place of its grid.
