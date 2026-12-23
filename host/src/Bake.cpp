@@ -2036,14 +2036,22 @@ namespace tee
             // its key does neither, and the status line never says "baking" for a check)
             lock.unlock();
 
+            // What the worker says of its bake while it runs is said only while the bake is wanted. consider() gives one up
+            // under the lock (cancel_ raised, the state its own: Current, or Waiting for the next) and the worker comes to
+            // it later: a word said after that stood for a bake that was no more, and Checking stood for good, with
+            // nothing running to end it (FP, 23 Dec: docs/handoffs/fp-stamps.md, row 3).
             // a stage taken without a measure (from the cache, or current already), for the status
             const auto keep = [&](const std::string& stage) {
                 const std::lock_guard<std::mutex> guard(mutex_);
+                if (cancel_.load())
+                    return;
                 kept_.push_back(stage);
                 ++revision_;
             };
             const auto at = [&](const char* stage, int total) {
                 const std::lock_guard<std::mutex> guard(mutex_);
+                if (cancel_.load())
+                    return;
                 stage_ = stage;
                 done_points_ = 0;
                 total_points_ = total;
@@ -2069,6 +2077,8 @@ namespace tee
             // it (it read "the cam 58 of 40": later phases' points counted against the first plan)
             const auto onPlan = [this](int points) {
                 const std::lock_guard<std::mutex> guard(mutex_);
+                if (cancel_.load())
+                    return;
                 total_points_ = done_points_.load() + points;
                 ++revision_;
             };
@@ -2100,7 +2110,8 @@ namespace tee
             // the stage running is a check (Checking) or a bake (Baking)
             const auto doing = [&](KnockBakeState s) {
                 const std::lock_guard<std::mutex> guard(mutex_);
-                setState(s);
+                if (!cancel_.load())
+                    setState(s);
             };
             // a candidate baked for these fields under another program, checked on this one: true when it agreed and
             // `build` has it now, re-keyed (`keyField` set to `key`), in `out`; false to bake (or with cancel_, stop)
