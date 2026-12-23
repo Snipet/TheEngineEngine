@@ -255,13 +255,14 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
-## Two lines nothing needed: `ie1-settings-lines.patch`, filed 23 Dec, 21:53 UTC, over b3323aa5, for VER-E
+## One line less, and one with its reason: `ie1-settings-lines.patch`, REFILED 23 Dec, 23:33 UTC (before it 4f8c1d1d, not to land), over b3323aa5
 
-sha256 `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`. Out of `ui/app/AppFrame.cpp`: `k.list->swipeRest = 1.0f` as the settings close, `settingsRest_ = 1.0f` in `listWaits()`. It applies by `git am` over INSP-1's `insp1-rows-cases` and `insp1-no-text` (78e22f08, which needs the former) as well as on b3323aa5; built on b3323aa5 alone.
+sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The lead's ruling, 23:31.
 
-- **What holds the close now:** the half second runs out by itself, in the list given back and on the page; and the pointer's place and the row it went to, by `build.page.stands.keys`. Two cases more: `build.page.stands.settings` (the settings opened straight on a scroll and closed: straight after, no other row is written; after the rest, that one) and `frame.settings.over` (the same for a unit).
-- **Breaks:** a rest that never runs out, in the list and on the page: each caught. The lead's (`swipeRest = 0.0f`) fails nothing still, and should not: it only begins the half second again.
-- **Run, Linux:** `ui.*` and `docs.*` 485 of 485; **under the `asan` preset `ui.*` 484 of 484, no report**; the whole tier 1036 of 1036; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0.
+- **Out:** `settingsRest_ = 1.0f` in `listWaits()`: the settings page's clock runs on while it is closed; held by `frame.settings.over`.
+- **Stays, now with its reason beside it and a case:** `k.list->swipeRest = 1.0f` as the settings close. The first filing took it out as needless, and I said nobody could mind; VER-E read what it did: the list under the settings is not ticked, so its half second stood still while they were open, and a notch straight after closing scrolled the list.
+- **The case,** in `build.page.stands.settings`: a scroll, the settings open for ten seconds, closed, the pointer to Bore's value and a notch at once: the list does not scroll, Bore takes it. Red with the line out, and with `0.0f`. The settings page's clock stopped is red in `frame.settings.over`.
+- **Run on this filing:** lint 0, the two cases; `ui.*` plain and under `asan`, the whole tier, the application, window and nightly: running.
 
 ## THE SETTINGS' THREE HAVE LANDED, 23 Dec, and one mend after them
 
@@ -269,8 +270,7 @@ sha256 `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`. Out o
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
-- `ie1-settings-lines`: filed, above; VER-E's GO and the lead's build, 23 Dec 23:30 UTC; it lands in the round over the fourth window.
-- **The clock that stands still (VER-E, LOW, READ):** the list under the settings is not ticked, so what was left of a scroll's half second is still left when they close, however long they were open, and a notch in it scrolls. NOT MEANT: an accident of where the clock is ticked; the settings page's own rest runs on while it is closed. It writes nothing wrong: one who closes the settings, moves to a value and wheels it, all within half a second, sees the list scroll by a notch. It came with the line taken out (`swipeRest = 1.0f`), which hid it. The mend, after that patch has landed: the wheel has rested by the time the settings close, said in one line, with the case that fails without it.
+- `ie1-settings-lines`: refiled, above; for the round over the fourth window, if VER-E confirms it in time.
 - `build.listen.held` stands at 0.89 of its tick's bound, within the room of 0.9. It is NOT to be named in `Bounds::filed` while it does: `Listen.h` fails a named row that reads within the room. Name it only if a window brings it to 0.90 or over with nothing wrong in the interface.
 - Bore's long drags: played always once `n1-pipes-smooth` is in.
 
