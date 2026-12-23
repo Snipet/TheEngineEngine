@@ -22,10 +22,10 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
 | `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
 | `ie3-listen-first-write.patch` `638c2160` (tests only) | **GO**; `7b6822d3` was not (section 18) |
-| `ie3-listen-bound.patch` `4a0e7b5a` (tests only) | Green over `n1-pipes-smooth` `e1048d30`; its verdict waits for N1's rebuild (section 18) |
+| `ie3-listen-bound.patch` `4a0e7b5a` (tests only) | **GO**, with or after `n1-pipes-smooth-v2`, never before (section 20) |
 | `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
 | `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
-| `n1-pipes-smooth.patch` `e1048d30` | Not a verdict: the pipes lag behind a hand, and N1 is rebuilding it (section 20) |
+| `n1-pipes-smooth-v2.patch` `cdffd11c` | **GO WITH** a case for the lag, before or after landing (section 20) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -494,6 +494,15 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 
 - **The boost: my first finding is withdrawn.** I had read an overshoot (726, 1055, 797) on a closed throttle, in pascals over the outside air: some 0.3 kPa, nothing to a person. Under load (the dyno at 3000 rpm, full throttle, the bore +12 % in a second, means of 0.1 s) N1's ramp is the better one: the hot-vee 122.7 kPa at the most where the glide kicks to 136.1 and dips to 115, left alone 120.5; `three-cylinder-10-turbo` 102.5 against 105.4 and a dip to 91, left alone 101.2.
 - **The pipes scarcely follow a hand.** Each new size starts the 4 s again from rest. On `first`, a drag of 5 s: 17 % of the way at its end, there some 4 s after it.
+
+**`n1-pipes-smooth-v2` `cdffd11c` (a ramp of 4 s that keeps its rate when the size moves again): GO WITH a case for the lag.** MEASURED on `287d4f90` after `g-valvesolve-default-0` and `n1-shape-returned`, with the listening patches over it:
+
+- The whole tier 997 of 999; the two reds, `host.sim.bakes` and `host.sim.cases`, ask for a bake of this simulator. No warning, lint ok. The nightly set not run.
+- `ie3-listen-bound` over it, 75 starts of a whole cycle: none red; the largest tick 1.41 times the idle's own on `first`, 1.34 on the roadster (3 allowed). VALVES' at 13 starts: none red.
+- A drag, a quick return and a held one, twelve moments: quiet on three builds (`first` at most 0.005 of the idle's loudest, 0.07 before). `three-cylinder-10-turbo` clicks still when held and given back, up to 8.6: the wall filter's switch, G's.
+- The boost under load 118.5 to 122.7 kPa on the hot-vee; every size its own again to the bit, four seconds after.
+- The lag: 44 % of the way at the end of a 5 s drag, 63 % a second later (the first form 17 %). At 2 s N1 reads 77 % by N1's reading, which gives 55 here, and a tick of 1.80: under the 3 that is held. JUDGEMENT: 2 s would serve a person better.
+- Six breaks. A ramp of 0.5 s fails the high band's case. Five pass all 20 cases: the ramp begun again from rest (the lag), the rate's clip out, the machine without its ramp, and two that change nothing (JUDGEMENT). LOW.
 
 ## 21. Not shown
 

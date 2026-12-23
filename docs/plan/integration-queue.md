@@ -3093,6 +3093,71 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 06:19 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW IS NOW TWO COMMITS, CLEARED ON EVERY
+CHECK, AND WAITS FOR THE OWNER'S WORD IN THE INTEGRATOR'S SESSION (first asked 02:11; the ask changed to two commits at
+about 04:17; no answer yet: the owner is away). THE HOLD ON CODE STANDS until P's bake is in. The branch's code tip is
+77f6068e, green on three platforms. Nothing is lost by the wait: the integrator re-checks the tip and pushes on the
+word; P pushes the bake whose sim matches (fa2fedfd for two commits, 34e45ce9 for one) with `[soak]`.**
+
+- **THE TWO COMMITS.** (1) `g-valvesolve-default-0` ff04e7a1 (as in the 02:51 entry). (2) `n1-shape-returned` ed969728:
+  `else shapeUsed = -1.0e30f;` at the end of `sizesInPlace` (`sim/engine.fm`) and its cases: the mend of VER-G's
+  find. WHY IT WAS RULED IN AFTER BEING RULED OUT (the lead, 02:52): N1 measured the fault at 3000 rpm and full
+  throttle after a +12 % drag given back while moving: boost 33 % low on `first`, 54 % on the hot-vee, 67 % on the
+  three-cylinder; and the window was still waiting. ITS FIVE CHECKS, ALL IN: N1: tier 988 of 990 (the two bake
+  reds), census 0 of 306 on one binary, geometry 16 of 16. VER-G: GO (the landed listening cases green at twelve
+  moments with it; its table cured on four builds; both breaks held). VER: GO (994 of 996; five builds at two speeds
+  equal to a null drive to the printed digit; 31 archetypes identical at rest; both mutations caught; LOW: one more
+  tick on the way back, the glide's own kind). THE INTEGRATOR: its read of the line as the file's owner, and its
+  whole check on tip + both: 988 of 990, exactly the two expected reds, 17 window tests. P: the rehearsal on that
+  tree: "keys moved 44; values moved 0 same 44" against `main`'s; proofs 32 of 32; WHOLE TIER ON THE BAKED TREE 990 OF
+  990 (fa2fedfd: sim 5a71fa80, content/builds 1c0dab3f). THE LEAD: built on tip + both: 0 warnings, lint 0,
+  `[geometry]` 16 of 16 (5307 assertions), 37 of 37 ENGINE and listening entries; break (the sentinel's line made a
+  no-op): 346 assertions fail, `GeometryInPlaceTest.cpp:295-299` among them.
+- **X's EARLY WARNING ENDED GREEN (02:51):** all 138 nightly combination entries with the default at 0 (on ba279ff6
+  + the one line): 124 passed, 14 skipped as on every night, 0 failed.
+- **THE LANDED LISTENING CASES ON THE WINDOW'S SIMULATOR (5a71fa80), VER-G, 75 starts over a whole cycle in steps of
+  80: 0 red:** ENGINE's tick 0.212 of 0.3, thump 1.35 of 1.7; VALVES' tick 0.44 of its bound, thump 1.39 of 1.7.
+  RULE: a listening case is read at a whole cycle in steps of 80 before its GO (twelve starts stepped over a band
+  some 500 samples wide in IE-X's case: VER-F).
+- **THE WALL FILTER'S SWITCH CLICKS ON AN EDIT OF THE BORE (VER-G 03:03; IE-X's count with its always-on control):**
+  of 29 archetypes and 29 engine parts with a bore, ONE ENGINE: `three-cylinder-10-turbo`: the archetype dragged 3 s:
+  12 moments of 12, 0.42 to 10.6 times the idle's loudest; held 1.5 s and given back: 0.13 to 6.3; its engine part at
+  most 1.3; seven archetypes switch and six do not click; a floor (+12 %, at idle, 4 s from cold; warmer the same
+  drag gave 0.3). After a quick Escape it is a matter of the frame (VER-G). On the branch without N1's line too.
+  THE OWNER IS TOLD. G's mend (the filters' states seeded when they come on, behind a hidden `exhaust.wallSeed`,
+  default on; the two identity cases set it off, bounds untouched): VER-G's three ways cured (6.74 to 0.14; 11.39 to
+  0.23; the drag's 7.8 to 0.35 at most); IE-X's sweep 36 files moved, on switches over 3 times: three to one (the
+  diesel-20's own knock); dev tier 986 of 988; its nightly host and combination entries running on purpose; NOT
+  FILED. First in the fourth window.
+- **`host.sim.nightly`, `EngineTest.cpp:993` (`first.json` held at 1796 rpm within 2 % of 384.2): NOT A RISK TO THE
+  NEXT LONG RUN.** G read it red on its mend at one draw; over nine copies base and mend are one distribution on
+  trees carrying the PAIR's tables (390.8 ± 0.9, one of nine over). N2: 384.2 is N1's hold on `main`'s sim pinned on
+  26 Nov (cde897ca), not sourced; the whole +5.5 came from ONE change, the first window's bake ba279ff6 (the
+  knock-limit table +4.3, the cam map +0.6), and no case said so. THE LEAD told the owner "one run in nine" at 05:50
+  and corrected it at 06:10: the third window's bake gives `main`'s tables back, and ON THAT TREE N2 measures 385.28
+  ± 1.20 over nine nudges, 0 of 9 over, bit-identical to the pin's own trees. `n2-hold-copies` fc708595 (the hold
+  judged as the median of five copies; the pin kept; about 45 s more on the nightly): built by the lead (median
+  385.1; break caught at :1016); lands AFTER the bake on VER's re-read. PROPOSED, not ruled: every bake's report
+  names the pinned holds it moved. A hidden field does not survive the dyno's route (`host/src/Build.cpp:195-200`;
+  `runDyno` on `copy.load(build.save())`): a question for the next host window, and a trap for the pair's return.
+- **WAITING BEHIND THE BAKE, built together by the lead on tip + both simulator commits: 0 warnings, lint 0 (703),
+  473 of 473 `ui.`, `docs.` and entries, both nightly listening entries green:** `ie1-page-scroll` c74412e6,
+  `ie1-page-held` 342f0d6a, `ie1-page-gone` a3816f47 (VER-E GO on the three; the lead's breaks: `standAs` out, and
+  the gone page's `listWaits()` out: `build.page.stands.other` fails "BANK gone, a notch changed voices.level");
+  `ie3-golden-words` c5ecced3; `m3-ui-entries-3` ebe1371e; `iec-listen-first-write` 9ecab982;
+  `ie3-listen-first-write` 638c2160. ALSO WITH GOs: `iex-exhaust-listen` f24e7efe with `iex-listen-limit` d653b00f
+  (the tick's limit 0.02 to 0.03 of the idle's loudest, drawn from 41 starts: ruled) over IE-X's pilot five;
+  `n2-hold-copies`. HELD BY ITS AUTHOR until the three land: `ie1-page-keys` (the wheel writes only to the field the
+  pointer went to or pressed: ruled without exceptions). TOMORROW'S APPLICATION BATCH, `[soak]`: `ie3-window-edit`
+  ff69e13c with its count; `m3-resize-settle` 1d40e57b.
+- **THE FOURTH WINDOW, in this order:** G's wall-switch mend; G's `solveOpen` gate; N1's smooth pipes: v1 e1048d30
+  WITHDRAWN; v2 cdffd11c (4 s) has VER's and VER-G's GO but MISSES ITS OWN LAG BOUND (55 % of the way at a 5 s
+  drag's last write for 70; N1's first 75 % was read 0.2 s late). No length of the ramp meets both of N1's bounds
+  (2 s: 77 %, tick 1.57 to 1.84 on `first` over 111 starts, inside the project's 3). THE LEAD RECOMMENDS 2 s (the
+  owner's "the sound follows the hand"; VER-G agrees from the listener's side); THE OWNER IS ASKED; 2 s unless they
+  say otherwise; both builds kept. S1's three with VER-S's GOs (7eb10097, 13b3de83, 100df788). THE PAIR returns by
+  its own window after X's page and G's account of the dual's running mean.
+
 **23 Dec, 02:51 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW IS CLEARED AND WAITS FOR THE OWNER'S
 WORD IN THE INTEGRATOR'S SESSION (asked at 02:10:58; no answer yet). THE HOLD ON CODE STANDS until P's bake is in.
 The branch's code tip is 77f6068e, GREEN ON THREE PLATFORMS (Linux 994, macOS 993, Windows 984). IF THE OWNER DOES NOT
