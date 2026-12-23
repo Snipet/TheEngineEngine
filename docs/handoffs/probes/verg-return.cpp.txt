@@ -1,0 +1,50 @@
+// VER-G's drive for a size moved in a running engine and given back, and the meters (docs/handoffs/ver-g.md, section 20).
+// USE: copy to tests/ui/build/VgReturnTests.cpp, configure again, build tee-ui-build-tests, then:
+//   VR_B=archetypes/three-cylinder-10-turbo.json VR_BY=0.12 VR_OUT=60 VR_BACK=1 tee-ui-build-tests build.vgreturn
+//     the bore +12 % over a second (60 writes), given back at once, to the bit: the return while still moving
+//   ... VR_OUT=150 VR_BACK=1 VR_REST=1   out in the first second, held for a second and a half more, then given back
+//   ... VR_OUT=180 VR_BACK=0             a plain drag of 3 s, not given back
+// VR_BY: the change. VR_OUT: how many frames of 1/60 s until it is given back. One line for each of twelve moments of the idle's
+// beat (`pre`: the starter played so many samples longer before frame 0; the hand comes at frame 240, the end at 620).
+// THE METERS, either ear, the worst: `tick` the largest |x[n] - 2 x[n-1] + x[n-2]|; `thump` the same over 48 samples; `peak` the
+// loudest |x|. tick/idle: over the LOUDEST SAMPLE of the same engine left alone at the same moment; "x its own": over that engine's own
+// tick; `thump`, `peak`: over that engine's own. `out`: from the first write to VR_OUT; `back`: from VR_OUT to the end, and when.
+#include "build/BuildKit.h"
+#include "tee/EnginePlayer.h"
+#include <cmath>
+#include <cstdlib>
+namespace
+{
+    BUILD_TEST(vgReturn, "build.vgreturn")
+    {
+        std::string error, warnings; auto p = tee::EnginePlayer::create(rig.sim, 48000.0, error); CHECK_MSG(p != nullptr, error); if (!p) return 1;
+        const int vOut = std::atoi(std::getenv("VR_OUT")), vBack = std::atoi(std::getenv("VR_BACK")); const double vRate = 60.0 / vOut; const std::string file = std::getenv("VR_B"); const double by = std::atof(std::getenv("VR_BY"));
+        const int f = p->specIndex("engine.bore"), sp = p->telemetryIndex("engine.speed");
+        for (const int pre : { 0, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 4000, 4800, 5600 })
+        {
+            std::vector<float> s[2][2]; double lo[2] = { 1e9, 1e9 }, hi[2] = { 0, 0 };
+            for (int c = 0; c < 2; ++c)
+            {
+                tee::EngineBuild eb; CHECK_MSG(tee::loadBuild(*p, std::filesystem::path(TEE_UI_BUILDS_DIR) / file, eb, error, warnings, false), error);
+                p->reset(); tee::applyBuild(*p, eb); float l[800], r[800]; double v0 = 0;
+                p->controls().ignition = tee::EnginePlayer::kIgnitionStart; for (int i = 0; i < pre; i += 80) p->process(l, r, 80);
+                for (int k = 0; k < 620; ++k)
+                {
+                    p->controls().ignition = k < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
+                    if (k == 240) v0 = p->spec((std::size_t)f);
+                    if (c && k >= 240 && k < 240 + vOut) p->setSpec((std::size_t)f, v0 * (1 + by * std::min(1.0, (k - 239) / 60.0 * (std::getenv("VR_REST") ? 1.0 : vRate))));
+                    if (c && k == 240 + vOut && vBack) p->setSpec((std::size_t)f, v0);
+                    p->process(l, r, 800); if (k < 240) continue;
+                    s[c][0].insert(s[c][0].end(), l, l + 800); s[c][1].insert(s[c][1].end(), r, r + 800);
+                    const double rpm = p->telemetry((std::size_t)sp) * 9.5493; lo[c] = std::min(lo[c], rpm); hi[c] = std::max(hi[c], rpm);
+                }
+            }
+            const std::size_t back = std::size_t(vOut) * 800;
+            const auto corner = [&](int c, std::size_t d, std::size_t a, std::size_t b, double& at) { double m = 0; for (int e = 0; e < 2; ++e) for (std::size_t i = std::max(a, 2 * d); i < b; ++i) if (const double v = std::fabs((double)s[c][e][i] - 2.0 * s[c][e][i - d] + s[c][e][i - 2 * d]); v > m) m = v, at = (double)i / 48000.0 - vOut / 60.0; return m; };
+            double peak = 0, idle = 0, at = 0, x = 0; for (int e = 0; e < 2; ++e) { for (const float v : s[1][e]) peak = std::max(peak, (double)std::fabs(v)); for (const float v : s[0][e]) idle = std::max(idle, (double)std::fabs(v)); }
+            const std::size_t n = s[0][0].size(); const double ta = corner(0, 1, 0, n, x), ha = corner(0, 48, 0, n, x), out = corner(1, 1, 0, back, x), ret = corner(1, 1, back, n, at), th = corner(1, 48, back, n, x);
+            std::printf("V %-42s pre %4d | tick/idle: out %.3f, back %.3f at %.3f s after (%.1f x its own) | thump back %.2f | peak %.2f | rpm %.0f-%.0f, alone %.0f-%.0f\n", file.c_str(), pre, out / idle, ret / idle, at, ret / ta, th / ha, peak / idle, lo[1], hi[1], lo[0], hi[0]);
+        }
+        return 0;
+    }
+}
