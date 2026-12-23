@@ -134,6 +134,8 @@ namespace tee::ui
         std::string ribbonStaleCaption() const;
         // A page's .gui text, as the inspector shows it (for tests); "" past the last.
         std::string inspectorGui(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].gui : std::string(); }
+        // What a page holds, as its rows show it (a table's page too); empty past the last.
+        Outline inspectorOutline(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].outline : Outline{}; }
         const std::string& inspectorTitle(int p) const;
         FieldPage* inspector() const;                        // the page shown (nullptr: the units page)
         // The shown page as Rows (J2's RowsPage, the owner's pick, 25 Nov): what the inspector shows and gives the
@@ -318,6 +320,7 @@ namespace tee::ui
         struct Page
         {
             std::string title, gui;
+            Outline outline;                                 // what the page holds: built, or read back from its text
             std::unique_ptr<FieldPage> panel;
             std::unique_ptr<RowsPage> rows;                  // after panel: destroyed first
         };

@@ -7,6 +7,7 @@
 #include "build/BuildKit.h"
 
 #include "kit/inspect/Outline.h"
+#include "kit/inspect/RowsPage.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -114,7 +115,34 @@ namespace
         return 0;
     }
 
-    // Fails under: the notes after the fields; an absent line kept in its place, or without its reason.
+    // Every page the frame has now, against its text read back; how many.
+    int same(Rig& rig, const std::string& at, int* notes = nullptr, int* absent = nullptr)
+    {
+        tee::ui::AppFrame& f = *rig.frame;
+        for (int p = 0; p < f.inspectorPageCount(); ++p)
+        {
+            f.showInspectorPage(p);
+            const Outline direct = f.inspectorOutline(p);
+            const std::string page = at + ", " + f.slot(f.shown()).id + " / " + f.inspectorTitle(p);
+            const std::string why = parts(direct, readBack(*rig.doc, f.inspectorGui(p)));
+            CHECK_MSG(why.empty(), page + ": " + why);
+            if (f.inspectorRows() != nullptr)
+            {
+                const std::string shown = parts(f.inspectorRows()->rows().outline(), direct);
+                CHECK_MSG(shown.empty(), page + ": the rows are not the page's: " + shown);
+            }
+            for (const OutlineEntry& e : direct)
+            {
+                if (notes != nullptr)
+                    *notes += e.kind == OutlineEntry::Kind::note;
+                if (absent != nullptr)
+                    *absent += e.kind == OutlineEntry::Kind::absent;
+            }
+        }
+        return f.inspectorPageCount();
+    }
+
+    // Fails under: the notes after the fields; the second page of a section with the first one's notes; an absent line kept in its place, or without its reason.
     BUILD_TEST(outlineGeneratedTest, "build.outline.generated")
     {
         tee::ui::AppFrame& f = *rig.frame;
@@ -156,59 +184,32 @@ namespace
                 f.show(f.find("garage"));    // (no page of the Spec: the one after it is made for this build)
                 f.show(w);
                 rig.host->tick(1);
-                for (const std::string& section : sections)
-                {
-                    const std::vector<std::string> omits = ws.sectionOmits(section);
-                    std::vector<int> scalars;
-                    Outline top;
-                    for (const std::string& n : ws.sectionNotes(section))
-                        for (const std::string& line : outline::lines(n))
-                            top.push_back(outline::note(line));
-                    for (const int i : tee::ui::sectionFields(*rig.doc, section))
-                    {
-                        const std::string& path = rig.doc->info(i).path;
-                        if (std::find(omits.begin(), omits.end(), path) == omits.end())
-                        {
-                            if (!rig.doc->info(i).table())
-                                scalars.push_back(i);
-                            continue;
-                        }
-                        const std::string why = ws.omitReason(section, path);
-                        top.push_back(outline::absent(*rig.doc, path, why.empty() ? std::string("Not read by this build.") : why));
-                    }
-                    if (scalars.empty())
-                        continue;
-                    const std::vector<std::vector<int>> split = tee::ui::splitPages(*rig.doc, scalars, 60);
-                    for (std::size_t k = 0; k < split.size(); ++k)
-                    {
-                        Outline entries = k == 0 ? top : Outline{};
-                        const Outline fields = outline::ofFields(*rig.doc, split[k]);
-                        entries.insert(entries.end(), fields.begin(), fields.end());
-                        const std::string title = tee::ui::upper(section) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string());
-                        const std::string at = file.filename().string() + ", " + ws.id() + " / " + title;
-                        int p = 0;
-                        while (p < f.inspectorPageCount() && f.inspectorTitle(p) != title)
-                            ++p;
-                        CHECK_MSG(p < f.inspectorPageCount(), at + ": no such page");
-                        f.showInspectorPage(p);
-                        if (f.inspector() == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != title)
-                            continue;
-                        const Outline direct = outline::page(std::move(entries));
-                        const std::string why = parts(direct, outlineOf(*f.inspector(), *rig.doc));
-                        CHECK_MSG(why.empty(), at + ": " + why);
-                        ++pages;
-                        for (const OutlineEntry& e : direct)
-                        {
-                            notes += e.kind == OutlineEntry::Kind::note;
-                            absent += e.kind == OutlineEntry::Kind::absent;
-                        }
-                    }
-                }
+                pages += same(rig, file.filename().string(), &notes, &absent);
             }
         }
+        // a selection's pages, whose fields are the Spec's: every path, in a workspace with no page of its own
+        f.show(f.find("garage"));
+        std::set<std::string> paths;
+        for (int i = 0; i < rig.doc->count(); ++i)
+        {
+            const std::string& p = rig.doc->info(i).path;
+            for (std::size_t at = 0; at < p.size(); ++at)
+                if (p[at] == '.' || p[at] == '[')
+                    paths.insert(p.substr(0, at));
+            paths.insert(p);
+        }
+        int selected = 0;
+        for (const std::string& path : paths)
+        {
+            f.select(path);
+            rig.host->tick(1);
+            selected += same(rig, "selected " + path);
+        }
+        CHECK(selected >= static_cast<int>(paths.size()) / 2);
         CHECK(builds > 0 && notes > 0 && absent > 0);
         std::printf("  %d builds, a workspace's generated pages %d times, %zu of them different: %d pages, %d notes and %d absent"
-                    " lines, the same built and read\n", builds, states, read.size(), pages, notes, absent);
+                    " lines; %d pages of %zu paths selected; the same built and read\n", builds, states, read.size(), pages, notes,
+                    absent, selected, paths.size());
         return 0;
     }
 

@@ -846,6 +846,7 @@ namespace tee::ui
                 std::vector<int> scalars, tables;
                 const std::vector<std::string> omits = ws.sectionOmits(sec);
                 std::string absent;
+                Outline away;
                 for (const int f : sectionFields(doc_, sec))
                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
                         (doc_.info(f).table() ? tables : scalars).push_back(f);
@@ -856,6 +857,7 @@ namespace tee::ui
                         std::string why = ws.omitReason(sec, doc_.info(f).path);
                         if (why.empty())
                             why = "Not read by this build.";
+                        away.push_back(outline::absent(doc_, doc_.info(f).path, why));
                         std::replace(why.begin(), why.end(), '"', '\'');
                         absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
                     }
@@ -866,13 +868,24 @@ namespace tee::ui
                     std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
                     if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
                         gui.insert(open + 1, absent);
+                    Outline entries;
+                    if (k == 0)
+                    {
+                        for (const std::string& note : notes)
+                            for (const std::string& line : outline::lines(note))
+                                entries.push_back(outline::note(line));
+                        entries.insert(entries.end(), away.begin(), away.end());
+                    }
+                    const Outline fields = outline::ofFields(doc_, split[k]);
+                    entries.insert(entries.end(), fields.begin(), fields.end());
                     pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
-                                       std::move(gui), nullptr, nullptr });
+                                       std::move(gui), outline::page(std::move(entries)), nullptr, nullptr });
                 }
                 for (const int f : tables)
                 {
                     const FieldInfo& info = doc_.info(f);
-                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
+                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}),
+                                       outline::page(outline::ofFields(doc_, { f })), nullptr, nullptr });
                 }
             }
         };
@@ -880,7 +893,7 @@ namespace tee::ui
         {
             if (const std::string gui = ws.inspectorPage(); !gui.empty())
             {
-                pages_.push_back({ inspectorHead_, gui, nullptr, nullptr });
+                pages_.push_back({ inspectorHead_, gui, {}, nullptr, nullptr });
                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
                 if (sel.empty() && shown_ == homeWorkspace())
@@ -894,7 +907,8 @@ namespace tee::ui
                     const auto split = splitPages(doc_, fields, 60);
                     for (std::size_t k = 0; k < split.size(); ++k)
                         pages_.push_back({ split.size() > 1 ? std::to_string(k + 1) : inspectorHead_,
-                                           pageGui(doc_, split[k], {}), nullptr, nullptr });
+                                           pageGui(doc_, split[k], {}), outline::page(outline::ofFields(doc_, split[k])),
+                                           nullptr, nullptr });
                 }
                 else
                 {
@@ -931,18 +945,20 @@ namespace tee::ui
                                                      std::move(o));
             if (host() != nullptr)
                 page.panel->attach(*host());
+            if (page.outline.empty())        // a workspace's own page: read back from its text
+                page.outline = outlineOf(*page.panel, doc_);
         };
         for (Page& page : pages_)
             makePanel(page);
         // Rows (J2's RowsPage) over every page that is not a table alone; a table inside a workspace's own page gets a
         // page of its own (the generated pages already give each table one), and the filter reaches every page.
         for (Page& page : pages_)
-            page.rows = RowsPage::over(*page.panel, doc_, units_);
+            page.rows = RowsPage::over(page.outline, doc_, units_, width(), height());
         const auto heldAlone = [this](int field) {
             for (const Page& p : pages_)
-                if (!p.rows && p.panel)
+                if (!p.rows)
                 {
-                    const std::vector<int> fs = fieldsOf(outlineOf(*p.panel, doc_));
+                    const std::vector<int> fs = fieldsOf(p.outline);
                     if (std::find(fs.begin(), fs.end(), field) != fs.end())
                         return true;
                 }
@@ -957,7 +973,7 @@ namespace tee::ui
                         missing.push_back(t);
         for (const RowsPage::Table& t : missing)
         {
-            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), nullptr, nullptr });
+            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), outline::page(outline::ofFields(doc_, t.fields)), nullptr, nullptr });
             makePanel(pages_.back());
         }
         std::vector<int> searchable;
@@ -1263,9 +1279,9 @@ namespace tee::ui
         for (int p = 0; p < inspectorPageCount(); ++p)
         {
             const Page& page = pages_[static_cast<std::size_t>(p)];
-            if (page.rows || !page.panel)
+            if (page.rows)
                 continue;
-            const std::vector<int> fs = fieldsOf(outlineOf(*page.panel, doc_));
+            const std::vector<int> fs = fieldsOf(page.outline);
             if (std::find(fs.begin(), fs.end(), t.fields.front()) != fs.end())
             {
                 const int from = page_;
@@ -2761,8 +2777,7 @@ namespace tee::ui
             arrange();
             for (const Page& page : pages_)
             {
-                const Outline outline = page.rows ? page.rows->absent() : outlineOf(*page.panel, doc_);
-                for (const OutlineEntry& e : outline)
+                for (const OutlineEntry& e : page.outline)
                     if (e.kind == OutlineEntry::Kind::absent && e.field >= 0)
                         out.insert(e.field);
             }

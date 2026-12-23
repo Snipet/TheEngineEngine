@@ -1,8 +1,8 @@
 // ui/kit/inspect/RowsPage.h: the inspector's page as Rows (the owner's pick, 25 Nov: "As recommended"), a pane for the
 // application's frame in place of the FieldPage it shows today.
 //
-// The frame keeps building its pages as now (a workspace's .gui page, or generated pages of a section's scalars and a
-// page per table) and makes a RowsPage over each that is not a table alone (RowsPage::over). The FieldPage stays the
+// The frame makes its pages (a workspace's own, or generated pages of a section's scalars and a page per table), each with
+// its Outline, and a RowsPage over each that is not a table alone (RowsPage::over). The FieldPage stays the
 // frame's (its controls, its widgets, fieldsShown(), the tests that read it); the RowsPage is what the frame shows and
 // gives the pointer and keys to. A table stays on a page of its own: a table's row in Rows (OPEN) calls the frame
 // back with the table's field (setOnTable), and the frame shows that table's page.
@@ -26,7 +26,10 @@ namespace tee::ui
     class RowsPage final : public Board
     {
     public:
-        // Rows over a page the frame built; nullptr when the page holds a table alone (that page stays as it is).
+        // Rows over a page's outline, in a board of the frame's size; nullptr when the page holds a table alone, or nothing
+        // of the Spec (that page stays a FieldPage).
+        static std::unique_ptr<RowsPage> over(const Outline& outline, FieldDoc& doc, const Units& units, int width, int height);
+        // The same over a page of .gui text, read back (outlineOf), in a board of its size.
         static std::unique_ptr<RowsPage> over(const FieldPage& page, FieldDoc& doc, const Units& units);
         // Rows over the page's outline (outlineOf), in a board of the frame's size.
         RowsPage(FieldDoc& doc, const Units& units, Outline outline, int width, int height);
