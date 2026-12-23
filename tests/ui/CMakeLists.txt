@@ -179,10 +179,14 @@ if(TARGET tee_ui_build)
   set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")
   file(WRITE "${_tee_build_entries}" "")
   set(_tee_build_names "")
-  function(tee_ui_build_entry name)
+  # (the one place that gives ctest a run of the program: `file` has the very arguments ctest has)
+  function(tee_ui_build_run file name)
     add_test(NAME ${name} COMMAND tee-ui-build-tests ${ARGN})
     list(JOIN ARGN " " _line)
-    file(APPEND "${_tee_build_entries}" "entry(${name} ${_line})\n")
+    file(APPEND "${file}" "entry(${name} ${_line})\n")
+  endfunction()
+  function(tee_ui_build_entry name)
+    tee_ui_build_run("${_tee_build_entries}" ${name} ${ARGN})
     set(_tee_build_names ${_tee_build_names} ${name} PARENT_SCOPE)
   endfunction()
 
@@ -219,7 +223,9 @@ if(TARGET tee_ui_build)
   # has a check of its own, ui.build.entries.reverse: with the nightly entries it is every case, each once. It
   # leaves out the nightly groups, each run once a night on its own: with TUNE's nightly proof run twice it took 1085 s;
   # the lead's ruling of 11 Dec)
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse ${_tee_build_nightly})
+  set(_tee_build_reverse_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries-reverse.cmake")
+  file(WRITE "${_tee_build_reverse_entries}" "")
+  tee_ui_build_run("${_tee_build_reverse_entries}" ui.build.reverse --reverse ${_tee_build_nightly})
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)
@@ -230,9 +236,6 @@ if(TARGET tee_ui_build)
   endforeach()
   # What runs by day and what by night goes by the name, both ways: an entry whose name ends in "nightly" or ".pictures" is
   # labelled nightly, and no other is.
-  set(_tee_build_reverse_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries-reverse.cmake")
-  list(JOIN _tee_build_nightly " " _line)
-  file(WRITE "${_tee_build_reverse_entries}" "entry(ui.build.reverse --reverse ${_line})\n")
   file(STRINGS "${_tee_build_entries}" _tee_build_lines)
   foreach(_name _l IN ZIP_LISTS _tee_build_names _tee_build_lines)
     get_test_property(${_name} LABELS _labels)
@@ -249,10 +252,11 @@ if(TARGET tee_ui_build)
       message(FATAL_ERROR "tests/ui: ${_name}: nightly by its name: ${_by_name}, by its label: ${_by_label}")
     endif()
   endforeach()
-  # every case of the program, nightly ones and pictures too, in exactly one of the entries above
+  # every case of the program, nightly ones and pictures too, in exactly one of the entries above, and no two entries with
+  # one builds folder (ctest runs them side by side)
   add_test(NAME ui.build.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-ui-build-tests>"
-           "-DENTRIES=${_tee_build_entries}" -DALL= -DLIST=--list -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
+           "-DENTRIES=${_tee_build_entries}" -DALL= -DLIST=--list -DFOLDER=--folder -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
   add_test(NAME ui.build.entries.reverse COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-ui-build-tests>"
-           "-DENTRIES=${_tee_build_reverse_entries}" -DALL= -DLIST=--list -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
+           "-DENTRIES=${_tee_build_reverse_entries}" -DALL= -DLIST=--list -DFOLDER=--folder -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
   set_tests_properties(ui.build.entries ui.build.entries.reverse PROPERTIES TIMEOUT 60)
 endif()
