@@ -3093,6 +3093,53 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 12:58 UTC (the lead, by `date -u`). THE APPLICATION BATCH IS ON THE BRANCH AND THE SECOND LONG RUN IS ITS
+LAST COMMIT'S: a5f688d9 (`g-chatter-states-solve`, G, 12:56:31, `[soak]` alone on its last line). `main` = 56280731
+and moves to the tip that stands when that run is green AND the tip's three fast jobs are green, a WINDOWS job having
+built it. THE HOLD: from a5f688d9 on, ONLY `ui/` AND `tests/` (and documents) until `main` has moved; nothing under
+the eight counted trees.**
+
+- **THE FIRST LONG RUN (b458b753) ENDED 12:31:07: RED, 248 of 249, BY X-051's NIGHTLY CASE ALONE** (the kei's pull
+  chatter 2, the straight six's pull floored 20), as the lead, IE-X and VER-F had read it; ba279ff6's eleven all
+  pass. Nobody re-runs it.
+- **THE BATCH AS IT LANDED** (each by its author on the lead's word; the lead's stack of all of it: whole tier 1023
+  of 1023, window tests 18 of 18, lint 0, twenty of twenty on `shell.window.first` and `resize.edge`, one break of
+  each patch caught; the branch's code before G's commit equal to that stack, tree for tree): C 0735c877
+  (`h2-empty-gesture`), c82971f4 (`c-gesture-scope`); IE-3 4503d610 (`ie3-window-edit`), 2fad4ebf (its count, 18);
+  FP d73fc2d8 (`fp-hash-kept`), 675c67f8 (`fp-scope-pace`), b79aab4f (`fp-garage-looks`), e19e17c3
+  (`fp-garage-held`); M3 14d6006f (`m3-resize-settle`); FP 8fc9cef3 (`fp-frame-times`), bea411b9 (`fp-frame-clock`);
+  G a5f688d9. `sim`, `content`, `tools`, `scripts`, `assistant` are still the bake's; `app`, `host`, `shell` moved.
+- **WHY THE `[soak]` PUSH WAITED TWENTY MINUTES.** VER-G: with FP's patches a turn is some twenty times shorter, and
+  `shell.window.resize.edge` went red 8 of 44 (2 of 44 before them): the old `settle()` ended on three still turns
+  before the window manager had answered: `m3-resize-settle` is that fault's mend and had to land before the run.
+  The lead read VER-G's warning 21 minutes late.
+- **A FAULT OF THE APPLICATION'S, ON `main` TODAY, FOUND ON THE WAY (VER-G): `SimHost::telemetry(out)` WRITES OVER
+  THE CALLER'S FRAME ON A FAILED READ** (`host/src/SimHost.cpp`, by line 484; `SimAdapter::refresh` shows it): the
+  engine's state read as 289 and its speed as 0 for one frame; about one frame in a minute or two with every gauge
+  wrong (JUDGEMENT of the rate), and the first-run card closed for good (`shell.window.first`, "no card": once in 39
+  runs). Mend: read into the reader's own bytes, swap when whole (VER-G's scratch: 6.4 million two-thread reads, 0
+  changed). FP writes `fp-telemetry-whole`; C reads; VER-G breaks; THE NEXT application batch, its own long run.
+- **TWO DECISIONS OF THE OWNER'S TODAY.** (1) About 11:56: `.gui` for the simulator's panels only and `INSP-1`
+  starts (`fg-phase2-proposal.md`, section 10). INSP-1 (session_01LFAGgNteT72A7TSXFtZXhL) has its plan approved:
+  six steps over `ie1-page-keys` and `ie1-wheel-rest`, VER-E its reviewer; a seventh shows five rows a two-stroke's
+  ENGINE page lacks today (a `.gui` panel takes 64 fields, the page names 69); an eighth deletes the text once the
+  tests are moved. (2) About 12:57, to "Add a memory-checking Linux build to every push, at about 8 to 11 runner
+  minutes each?": "Add memory check": `k-asan-job.patch` ad25afeb lands by K on the lead's word AFTER `main` has
+  moved. Why it exists: Windows refused the build of 88031f2a for a use after free in a test that Linux and macOS
+  passed green; ASan catches it at once and finds nothing else in the 477 `ui.*` entries.
+- **TESTS-AND-UI, READY OR NEARLY, TO LAND ABOVE a5f688d9:** IE-1's chain (`ie1-page-keys` e9d02157 GO;
+  `ie1-wheel-rest` dd4404e1 GO after it, a case of a roll over a second owed; `ie1-held-listen` 9b54bf6a by day;
+  `ie1-page-same` d2efa085): one push on VER-E's verdict of the chain and the lead's build and a break of each;
+  IE-X's `iex-listen-moved` f48c87e4 (VER-F reading); `x-060-two-paths` a921e8cb; `c-hunting-copies` 5f54d97b (VER).
+- **THE FOURTH SIMULATOR WINDOW, NOT CALLED:** S1's three; N1's v2 with its 2 s; `n1-remake-speed` (its dyno case
+  being mended: the inertia decides, no speed bound tighter than the engine's own swing); `g-solve-open` 1fd397ae
+  (three commits, `tel.exhaust.tailD`; VER and VER-F GO). Before its bake: `c-hunting-copies`. After it, in G's
+  line: the wall switch (both drives 0 of 75 over 0.2 on that stack; a steady-running case from IE-X), the filters'
+  order, the junction. For later windows: `n1-dyno-inertia` (a real bake: 43 of 44 tables move), `n1-dyno-absorber`,
+  `c-predict-hunt`, N2's gate loop (four shipped points hunt for good: `docs/handoffs/n2-boost-hunt.md`).
+- **CONTAINERS:** an idle session waiting on a background job is reclaimed (X four times, K once): keep the turn
+  alive or make the run resumable; K writes the note.
+
 **23 Dec, 11:57 UTC (the lead, by `date -u`). `main` = 56280731 AND WILL NOT MOVE ON THE LONG RUN NOW GOING: that run
 (b458b753, since 10:08:44) will end red at about 13:40 by one nightly entry, `exhaust.the shipped boosted builds read
 no valve chatter on a start, a pull and a lug (X-051)` (`ValveTest.cpp:466`, `:468`): the third window made the
