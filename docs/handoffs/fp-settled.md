@@ -69,5 +69,6 @@ diesel opened during the start's prediction, then an edit no frame has seen; 16 
 sha256 `9c4c200e248bd98f3afa2274cf140be5d43a1769e45f2395b8fa1dcb9f427a19`, base 09fb971. It applies to the tip, to `main` 028a81d9, and with `fp-kept-host-v2` in either order
 (one tree both ways).
 
-**Run:** `asan` preset 485 of 485; lint ok. The whole default tier: running at the time of writing. All of these on the same code with the application's case
-at the end of `GarageLoadTest.cpp`; it was moved up in the file afterwards, so that the two patches do not meet. Not run: nightly, tsan, macOS, Windows, a real window.
+**Run:** `asan` preset 485 of 485, and the whole default tier 1056 of 1056 in 1377 s (22:41 UTC), both on the same code with the application's case at the end of
+`GarageLoadTest.cpp`; it was moved up in the file afterwards, so that the two patches do not meet. The filed commit itself, on its base: built, lint ok, and both cases with the
+garage's, the bake's, the undo's and the entries' 10 of 10. Not run: nightly, tsan, macOS, Windows, a real window.
