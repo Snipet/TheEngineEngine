@@ -682,7 +682,7 @@ What the inspector holds, written out by the tree before step 3 (which reads the
 ### Broken by me: 19, 13 caught
 
 By the comparison, 6: the warnings lost; the page's note lost; an action never lit; its help cut at a label's length; the room of 64 by the page's order; TUNE's switch lost. By older cases alone, 7: a field named twice; a section of words alone; the amber of ENGINE's size; the amber of its layout; a motorcycle's groups; VALVES' absent lines; LISTEN's reference.
-**Not caught, 6, the code right in all.** (`ui.build.listen` and `ui.build.dyno` were not run on them.)
+**Not caught, 6, the code right in all.** (`ui.build.page`, `ui.build.listen` and `ui.build.dyno` were not run on them.)
 
 - **MEDIUM, two, both closed by `insp1-own-cases`, by my own run:** a chosen cylinder's page showing the first cylinder's fields, whichever was chosen (a person would write to the wrong one); ENGINE's page of one's own engine with one of its four tables.
 - **LOW, two, open:** AIR's title for a part whose fields have no group; "the lab is off" lost from VALVES' springs.
