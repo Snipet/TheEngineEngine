@@ -1070,6 +1070,40 @@ this goes in a window, the bake goes with it, and its message carries that hold.
   at the speed the crank turns; each block of the 0.05 s after within 0.85 to 1.15. Without: 0.915 to 1.215; with:
   0.987 to 1.014. Geometry 25 of 25.
 
+## (22) `n1-dyno-absorber`: written, NOT FILED (the lead's ruling of 13:33; measured 23 Dec afternoon)
+
+- **The mend as ruled:** `Dyno::retake(J)` (core/dyno.fm) keeps the absorber's state and scales its integral by the old
+  inertia over the new (the term J wn^2 integ, the torque, unchanged). `mechanicsSetup` calls it in place of
+  `dyno.setup` while the dyno holds the crank (`dynoOn` now computed before it); the in-place path's `dyno.j = …`
+  becomes `retake` too. On `n1-remake-speed` alone: it shares no line with `n1-dyno-inertia`, so it stands without it
+  (measured only without it). Kept as a local draft, not in `patches/`.
+- **The case's bound, stated before the run:** in every block (of 512) of the 0.1 s after a remake on the dyno, the
+  speed within 0.90 to 1.10 of the block before; the roadster and `first` at 3000 rpm (a layout and `valve.model`), the
+  roadster at 5000 floored. My predictions were wrong twice: that the layout write (I took it as in place) would not
+  rise (it is a full remake through `configure` too, and rose); and that the mend would hold within 0.98 to 1.02.
+- **Measured, ten starts (1.5 to 2.4 s) each:**
+
+| | without the mend | with it |
+|---|---|---|
+| `first` 3000, a layout: the 0.1 s window | 0.9496 to 1.1269 | 0.9037 to 1.0484 |
+| `first` 3000, `valve.model` | 0.9489 to 1.1197 | 0.9148 to 1.0525 |
+| the roadster 3000, `valve.model` | 0.9714 to 1.0648 | 0.9546 to 1.0282 |
+| the roadster 5000, a layout: the window | 0.9845 to 1.0342 | 0.9758 to 1.0094 |
+| the same, the remake's own block ((20)'s bound 0.97 to 1.03) | 0.9845 to 1.0059 | 0.9758 to 0.9973 |
+
+- **So it ends the rise and deepens the dip:** `first`'s worst comes from 1.127 to 0.904, 0.004 from the bound; and
+  (20)'s 5000 rpm remake-block check keeps 0.006 of room. By the night's rule that is no pass, and I do not file it.
+- **Why (measured, `first` at 3000, one start):** in the remake's block the engine's own gas torque falls. Its 20 ms
+  mean (`crank.tqMean`, which a remake does not reset; only `recover()` does) goes from 430 to 269 N m in that one block,
+  the same on both sims, so for about a block the remade engine gives little or no torque. Without the mend the absorber
+  is made again at the same moment, starts at -121 N m, and the crank falls only to 0.951, then overshoots to 1.083
+  (3294 rpm). With the mend the absorber keeps pulling some 400 N m against an engine that gives little: the crank falls
+  to 0.923, then recovers with no overshoot. So the absorber's restart was half-hiding a lost block of the engine's
+  own torque at every remake. Which part of the remade engine loses it (its charge, its firing; S1's (2) and (3), the
+  runners at the outside's pressure and the cylinders' cold, clean air, are the candidates I know) is not measured.
+- **The order this asks for:** the engine's lost block at a remake first; then the absorber, its case at 0.90 to 1.10
+  with room. Census not run (not filed; my prediction for it would be 0 of 306, since the census does not run the dyno).
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

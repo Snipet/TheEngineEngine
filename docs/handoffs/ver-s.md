@@ -368,6 +368,28 @@ of 993 and 7 of 7.
 
 macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.
 
+# N1's `n1-remake-speed.patch`, as mended (1cf97da2): GO (23 Dec, 14:04 UTC)
+
+*On bea411b9 or later with `n1-pipes-smooth-v2`, `-v2-2s` and S1's three: sim f3fde9d4, the same files as the refile below, so its measurements stand. Only the tests differ. MEASURED unless marked.*
+
+**The tier:** 1032 of 1033; the one red is `host.sim.bakes` (expected while the simulator waits for its bake). No build warning; lint ok (716 sources). The three cases pass.
+
+**The room in their bounds**, 60 points of each hold or idle on this machine, blocks of 512:
+
+| Case | Reads | Bound | With the fault |
+|---|---|---|---|
+| Idle, the remake's block, four engines | 0.984 to 1.007 | at least 0.98 | 0.64 |
+| Idle, the lowest in the second after | 0.873 to 0.973 | at least 0.85 | 0.52 to 0.55 |
+| The dyno, 5000 rpm, the remake's block | 0.985 to 1.006 | 0.97 to 1.03 | 0.995 to 1.002 |
+| The dyno, 5000 rpm, the next block | 1.010 to 1.021 | 0.90 to 1.10 | 1.217 to 1.224 |
+| Switched off on the dyno, the highest | 0.974 to 1.003 | at most 1.01 | |
+| Switched off on the dyno, at 0.5 s | 0.642 to 0.704 | below 0.95 | |
+
+The tightest is the idle's 0.98: the big block comes to 0.9836. It passes at all 60 points. JUDGEMENT: 0.95 would catch the fault as well and leave more room; not asked for.
+
+**Breaks**, eight, one at a time over the three cases. Each fails at least one check, the one nothing held before (`dynoNow` without its `ecu.state == 2`) included, whether it is taken
+out of both calls, the remake's or `readControls`'. The first filing's `sim/` fails too.
+
 # N1's `n1-remake-speed.patch`, the refile (1ca970df): GO WITH its dyno case mended before it lands (23 Dec, 11:27 UTC)
 
 *On d5dbb5b with `n1-pipes-smooth-v2`, `-v2-2s` and S1's three: sim f3fde9d4, tests a3259381, as N1's. `sim/` is right as filed; N1 has agreed to mend the case

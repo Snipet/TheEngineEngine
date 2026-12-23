@@ -62,6 +62,11 @@ The cockpit's START, its mode (bench, dyno, drive) and its three pedal bars (pre
 knob turns by dragging up or down or by the mouse wheel; Shift makes the drag fine, a double click puts it back to its
 default.
 
+In the inspector the wheel over a value changes that value, and anywhere else it scrolls the list. Once it scrolls, it
+goes on scrolling over the values too, until it has rested for half a second: to change a value you have scrolled to,
+wait that half second first. When the list has changed under a pointer that lay still (a search typed, another page
+opened from the keys), move the pointer a little first; until then the wheel scrolls.
+
 ## Gamepad
 
 Any pad SDL knows. Analogue, with no easing.
