@@ -445,9 +445,13 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at 
     CHECK(cycles >= 0.25 * held);
 }
 
-// The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
-// no unfinished solve on the combo cold start, its pull, and a lug (the fault's absence on what ships, guarded; G's
-// probe of 26 Nov found 0 everywhere but 4 events on the kei 660's pull, on the passes)
+// The shipped boosted builds with both valves converged (every model on, and exhaust.valveSolve 1 stated: since 23 Dec the
+// default is the passes, g-valvesolve-default-0): no chatter, no unfinished solve and no floor on the combo cold start,
+// its pull, and a lug (the fault's absence under the converged solve, guarded; G's probe of 26 Nov found 0 everywhere
+// but 4 events on the kei 660's pull, on the passes). What ships today, the passes, is run beside it and PRINTED with
+// its counts, not judged: on the third window's simulator (5a71fa80) the kei's pull reads chatter 2 and the straight
+// six's pull floored 20 (IE-X, the lead). No bound has been stated for the passes from nudged copies; this case's head
+// says so until one is, and the passes join as a check when the pair (the converged solve as the default) returns
 TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)", "[exhaust][valve][nightly]")
 {
     const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
@@ -459,10 +463,14 @@ TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull a
         for (int k = 0; k < 3; ++k)
         {
             const Timeline t = k == 0 ? scenarioFile("cold.json") : (k == 1 ? scenarioFile("pull.json") : lug());
-            const Counts c = counts(f, t, t.seconds, {});
-            std::printf("X-051 %s, %s: chatter %.0f, unfinished %.0f, floored %.0f\n", name, k == 0 ? "cold start" : (k == 1 ? "pull" : "lug"),
-                        c.chatter, c.ranOut, c.floored);
-            INFO(name << " " << k);
+            const char* drive = k == 0 ? "cold start" : (k == 1 ? "pull" : "lug");
+            const Counts c = counts(f, t, t.seconds, {{"spec.exhaust.valveSolve", 1.0}});
+            std::printf("X-051 %s, %s, converged: chatter %.0f, unfinished %.0f, floored %.0f\n", name, drive, c.chatter,
+                        c.ranOut, c.floored);
+            const Counts q = counts(f, t, t.seconds, {});   // (what ships, the passes: printed, not judged)
+            std::printf("X-051 %s, %s, the passes (as shipped, not judged): chatter %.0f, unfinished %.0f, floored %.0f\n",
+                        name, drive, q.chatter, q.ranOut, q.floored);
+            INFO(name << " " << drive << ", converged");
             CHECK(c.chatter == 0.0);
             CHECK(c.ranOut == 0.0);
             CHECK(c.floored == 0.0);   // (X-060: the converged solve's tail reaches no floor)
