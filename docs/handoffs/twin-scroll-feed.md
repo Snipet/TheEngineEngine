@@ -10,6 +10,25 @@ until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
 4. (a) with its springs on the mended model;
 5. the surge tapers, where any surge still stands after all that.
+6. **N3's held census, three rows named** (the lead's 23:32; the unmodified simulator, 288.15 K; N3's
+   n3-fleet-census.md). No action tonight.
+   - **diesel-20-common-rail at 2014 rpm, full pedal: a deep surge cycle for good.** 65 kPa every 2.1 s (about 160 to
+     115 kPa), the flow reversing at the top, the vanes winding it up again, the torque swinging 59 N m on 309.
+     It is still going after 180 s. Not in my census, whose builds were the ten wastegated ones.
+   - **The same diesel from 800 to 1711 rpm at pedals 0.15, 0.5 and 1:** the flow reverses in all but one cell, the
+     flag up 20 to 60 % of the time; 19 kPa every 4 s at half pedal and 1407 rpm. This is the vaned diesels' low-speed
+     surge that the idle floor's area (gate page part 4, task 41) is about: one cause or two, to be read.
+   - **The flat-plane twin turbo at half pedal, 2809 and 3445 rpm:** surge at its full 130 kPa, the flag up 88 and
+     79 %, where full pedal at 3445 is clean. Read in the code:
+     - **no map lowers the boost's target with the pedal.** The boost map's axes are speed and gear (ecu1.fm:203),
+       and the formula's level is one for every speed;
+     - **what stands between the compressor and a closing plate is the blow-off valve alone.** It opens on the
+       pressure across the throttle (the charge after the cooler against the plenum), from its spring, 15 kPa by
+       default (the flat-plane states none), fully open 10 kPa over it (machine.fm, the blow-off block);
+     - so at half pedal the loop holds the charge at 130 kPa against a part-shut plate.
+     - Suspected, not traced: whether the valve then opens and the surge is the compressor's flow falling with the
+       plate's, or the valve's recirculation feeding it. A target that falls with the pedal, which production ECUs
+       have in one form or another (load-based boost), is a question for the owner.
 
 **THE MATCH PLAN for item 2 (the lead's 23:27): the target is the SOURCE's curve, not shipped's and not the first
 re-match's.**
