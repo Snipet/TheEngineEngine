@@ -852,6 +852,41 @@ All four held. Found on the way: on the case's own dyno (Bench.h), the two dynos
 reaches 0.65 to 3.07 kPa (VER's figures). It no longer says "brings the hunt back". **L3:** Deere in the comment and
 on the page.
 
+### 2e, part 4c. Why four builds: their second scroll is never fed (a model fault, measured; 22:21 UTC)
+
+These were read on a scratch simulator that reports, as telemetry only: the gate's filtered push, each scroll's mean
+pressure, and houseSeen (the bits of the housings any exhaust pipe reached). Each was read at its base with duty 0,
+settled.
+
+| build | scrolls | houseSeen | push kPa | 0.17 × the push node's gauge kPa | scroll 0 kPa abs | scroll 1 kPa abs | turbineIn (the scrolls' mean) kPa abs |
+|---|---|---|---|---|---|---|---|
+| turbo four (6700) | 2 | 1 | 28.94 | 28.96 | 271.7 | **87.8** | 179.8 |
+| flat-plane (7000) | 2 (a turbo a bank) | 5 | 25.09 | 25.07 | 248.8 | **60.5** | 154.6 |
+| straight-six | 2 (a turbo a bank) | 5 | | | | | |
+| hot vee | 2 (a turbo a bank) | 5 | | | | | |
+| five (2900) | 1 | | 10.41 | 10.42 | 162.6 | | 162.6 |
+| V6 (3507) | 1 (a turbo a bank) | 5 | 13.59 | 13.59 | 181.2 | | 181.2 |
+
+- **Measured:**
+  - The push is kFace times its node's gauge pressure, to 0.1 %. The filter and the clip play no part in the 0.72.
+  - The four that lose their base are exactly the four twin-scroll builds.
+  - On them the gate's node, house[2t], is scroll 0 alone. The rule's housing figure was turbineIn, the scrolls'
+    mean.
+  - **Scroll 1 averages under the outside air** (87.8 and 60.5 kPa abs against 101.3).
+  - houseSeen reads 1 (the turbo four: housing 0 only) and 5 (the twins: each turbo's scroll 0). **No exhaust pipe
+    ever reaches a second scroll** on any of the four, shipped and patched alike.
+  - So the push reads the scroll that carries all the gas: 170 kPa gauge on the turbo four, against the mean's 78.
+- **Suspected, not traced:**
+  - housingOf() (machine.fm:692) returns 2 × (group & 1) for a one-bank twin, whatever the scrolls, and
+    (group & 1) or 2·bank + (group & 1) elsewhere. A second scroll is fed only if the exhaust builds a second group
+    of cylinders on the bank, and on these builds it does not.
+  - The nozzle is split per scroll (an = nozzle / scrolls, :810) and the gate's area too (half each, :880-881). So
+    half of each stands on a starved scroll. That may bear on the four's spool, top and two-state points, not only
+    the gate.
+- **So the springs found "by measure" (83.4, 90.5, 89.5, 70.1) would set content around a model fault.** With both
+  scrolls fed, the rule's arithmetic from the scrolls' mean is what the push sees. Filed: nothing. The refile (the
+  base case, the overshoot pins, Deere, L1; tier 1028 of 1030, the two reds of (b)) waits on the lead's ruling.
+
 ### 2e, part 5. The sources, found again: addresses, pages and lines (the lead's 20:52; 21:21 UTC)
 
 A reader fetched each source again at the address given, by pdftotext. The patent's equations and the EFR figure were
