@@ -1,23 +1,23 @@
-From 17d1fdaefd527a6c7734d2eb3e1efa2eb5586bc0 Mon Sep 17 00:00:00 2001
+From ddfbb5b318e4f328ac39365511d65a6451024908 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 00:42:14 +0000
+Date: Wed, 23 Dec 2026 01:45:27 +0000
 Subject: [PATCH] tests/ui/build: ENGINE's listening case holds a tick to
  VALVES' bound, and listens on past the pipes' way
 
-With N1's n1-pipes-smooth a bore written into a running engine leaves no tick: at most 1.36 times the idle's own on the first
-build, where the glide alone left 19.6. So the bound comes down, as its comment said it would: three times the idle's own or a
-fiftieth of its loudest sample (3.5 times or a tenth before). The case listens for 6.3 s after the hand and not 5, past the end
-of the pipes' way. It needs n1-pipes-smooth: without it four of its ten sounds fail. One sample of 0.0005 on the first build is
-now heard.
+With N1's n1-pipes-smooth a bore written into a running engine leaves no tick, wherever in the idle's beat it comes: at sixteen
+moments, 5 to 130 ms on, at most 1.43 times the idle's own on the first build and 1.19 on the roadster, where the glide alone
+left 39 and 3.4. So the bound comes down, as its comment said it would: three times the idle's own or a fiftieth of its loudest
+sample (three tenths of it before). The case listens for 6.3 s after the hand and not 5, past the end of the pipes' way. It
+needs n1-pipes-smooth: without it twelve of the eighteen bore and stroke hands fail.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- tests/ui/build/EngineListenTests.cpp | 15 +++++++--------
- 1 file changed, 7 insertions(+), 8 deletions(-)
+ tests/ui/build/EngineListenTests.cpp | 17 +++++++----------
+ 1 file changed, 7 insertions(+), 10 deletions(-)
 
 diff --git a/tests/ui/build/EngineListenTests.cpp b/tests/ui/build/EngineListenTests.cpp
-index a4377429..1cba83f9 100644
+index bb7dc373..9ce434cb 100644
 --- a/tests/ui/build/EngineListenTests.cpp
 +++ b/tests/ui/build/EngineListenTests.cpp
 @@ -27,7 +27,7 @@ namespace
@@ -29,29 +29,31 @@ index a4377429..1cba83f9 100644
  
      struct Heard
      {
-@@ -162,8 +162,8 @@ namespace
+@@ -165,9 +165,8 @@ namespace
+ 
      // Fails under: a part of the engine's size set in one step while it runs (the exhaust's pipes, on 22 Dec: 0.62 for three
      // samples over an idle of 0.03, half a second after a bore was written); a size that stops the engine or shakes its idle;
-     // a hand the engine does not hear; one bump of 2 ms and a tenth of the idle's loudest at the first write alone; a bump of 2 ms, or
--    // one sample of 0.0035, or a click in the right ear alone, at each write. Not under one sample of 0.0015 on first.json at each
--    // (see the bound of a tick) but the first, nor under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
-+    // one sample of 0.0035, or one of 0.0005 on first.json, whose idle is the smoother, or a click in the right ear alone, at each write.
-+    // Not under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
+-    // a hand the engine does not hear; one bump of 2 ms and 0.001 at the first write alone; a bump of 2 ms, or one sample of 0.007, or a click in
+-    // the right ear alone, at each write. Not under a smaller sample at each write (see the bound of a tick), nor under one bump of
+-    // 0.006 at a later write of a drag (one of 0.02 fails).
++    // a hand the engine does not hear; one bump of 2 ms and 0.001 at the first write alone; a bump of 2 ms, or one sample of 0.0035, or a click in
++    // the right ear alone, at each write. Not under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
      BUILD_TEST(engineListenTest, "build.enginenightly.listen")
      {
          std::string error;
-@@ -194,11 +194,10 @@ namespace
+@@ -209,12 +208,10 @@ namespace
                  std::printf("  %-38s %-25s peak %.4f, tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, %4.0f to %4.0f rpm\n", file, hand.name, peak, tick, tick / tickAlone, tickAt,
                              thump, thump / thumpAlone, thumpAt, h.least, h.most);
                  CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; left alone " + std::to_string(idle));
--                // A tick is a corner out of proportion to the sound it is in, which is what an ear picks out: 3.5 times the idle's own, or,
--                // in an idle as smooth as first.json's (0.00014), a tenth of its loudest sample. THE BOUND IS TO COME DOWN: the pipes'
--                // glide leaves one of 0.0055 on the roadster and 0.0028 on first.json, half a second after the bore, where nothing in
--                // that idle covers it (VER-G's reading; faint, and nobody has listened). VALVES', which has none, is held to a fiftieth.
--                CHECK_MSG(tick < std::max(3.5 * tickAlone, 0.1 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
+-                // A tick is a corner out of proportion to the sound it is in, which is what an ear picks out. THE BOUND IS TO COME DOWN
+-                // to VALVES' the day the pipes go smoothly (ie3-listen-bound): what their glide leaves, half a second after a bore, is
+-                // 0.0061 on the roadster and 0.0056 on first.json at the worst of seventeen moments of the beat, 0.195 and 0.146 of the
+-                // idle's loudest sample. So 0.3 of it: once and a half the worst. (A bound of 0.1 stood on one moment, where first.json's
+-                // is 0.0028, and nine moments of twelve failed it with nothing wrong: VER-G's find.) The click it is for is 0.053 to 0.81.
+-                CHECK_MSG(tick < 0.3 * idle, what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
 +                // A tick is a corner out of proportion to the sound it is in, which is what an ear picks out: three times the idle's own, or,
 +                // in an idle as smooth as first.json's (0.00014), a fiftieth of its loudest sample, 0.0008 there: VALVES' bound. (Until the
-+                // pipes went smoothly a bore written at once left one of 0.0055 on the roadster and 0.0028 on first.json.)
++                // pipes went smoothly a bore left up to 0.0061 on the roadster and 0.0056 on first.json, by the moment of the beat.)
 +                CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
                  // A thump has no sharp corner; over a millisecond it has (a bump 2 ms long, as loud as the idle, reads 4.6 and 6.5 times its own).
                  CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));

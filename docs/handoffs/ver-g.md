@@ -18,7 +18,12 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
 | `iec-listen-case.patch` `efa7cc0d` (tests only) | **GO** (section 16) |
 | `ie3-held-edge.patch` `5e787373` | **GO** (section 17); on the branch as `da63d7b7` |
-| `ie3-listen-case.patch` `332da555` (tests only) | **GO** (section 16); on the branch as `82eed94c` |
+| `ie3-listen-case.patch` `332da555` (tests only) | GO, **given at one moment of the idle's beat: too little** (section 18); on the branch as `82eed94c` |
+| `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
+| `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
+| `ie3-listen-first-write.patch` `7b6822d3` (tests only) | **Not yet**: a bound too near (section 18) |
+| `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
+| `n1-pipes-smooth.patch` `e1048d30` | Not a verdict: two finds, and N1 is rebuilding it (section 20) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -421,7 +426,49 @@ None of the other sizes makes it: each line of `sizesInPlace` taken out alone le
 
 **`ie3-window-edit`.** The first form, `c74f80ed`, fails with the wrong button and with no pointer motion, and passed with the button never let go. The refiled one, `f42f89e0`, moves the pointer on after the release, says how far each move went, applies the display's scale and refuses a press outside the window (READ). The eighteen window tests pass on both forms (MEASURED). **GO** on the refiled one; seven breaks of it, six fail: the button never let go (the bore comes to 0.139), the wrong button, no motion, moves that do not say how far, a press without a frame of its own, a press outside not refused. LOW: with the display's scale taken out everything passes, as no window test sends a pointer on a scaled display; it touches scripts alone. The fourth and fifth are held by `shell.window.ref` alone, which is nightly. `ie3-window-count.diff` `422daf68` names those eighteen (READ).
 
-## 18. Not shown
+## 18. A listening case stands on more than one moment
+
+What a write leaves in the sound depends on where in the idle's beat it falls. **Every listening case is now read at twelve moments before its GO** (the lead's rule of 23 Dec): straight before the case's loop, the starter is played 0, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 4000, 4800 and 5600 samples longer, so that the hand comes as much later; the engine left alone gets the same. Beside it: nothing sent, one bump at one write, one ear, and a step on the first write's own sample.
+
+MEASURED, nothing planted:
+
+| Case | Red at | Largest over the twelve, of the bound |
+|---|---|---|
+| `ie3-listen-case` as landed, over N1's glide | **9 of 12** | tick 0.0056 of 0.0039 (`first`'s bore) |
+| `ie3-listen-moments` `488c0fff` | 0 of 12, each over the case's own three: 36 moments | tick 0.202 of 0.3 of the idle's loudest, thump 1.26 of 1.7 |
+| `ie3-listen-first-write` `7b6822d3` | 1 of 12 | thump 0.40 of 0.3 |
+| `iec-listen-first-write` `cc1bbe5f` | 10 of 12 | in 20 ms tick 0.79 of 0.3, thump 0.53 of 0.1; in 50 ms 1.11 of 1.0, 0.77 of 0.4 |
+| VALVES' case as landed | 0 of 12 | |
+| `ie3-listen-bound` over `n1-pipes-smooth` `e1048d30` | 0 of 12 | tick 1.43 times the idle's own on `first`, 1.19 on the roadster (the glide: 15 to 38 on `first`) |
+
+**One bump at one write hides under the idle (IE-X's find).** A smooth 2 ms bump at the first write alone, three places in the frame: of 0.005 neither ENGINE's case nor VALVES' fails (0 of 30, 0 of 36); of 0.01, 20 of 30 and 18 of 36; of 0.02, all. The 20 ms after the write less the engine left alone shows it: 0.64 of the idle's thump or more.
+
+**`ie3-listen-moments`: GO.** Eleven breaks, nine turn it red: nothing sent, a sample or a bump at each write, one bump of 0.02, one of 0.01 in the right ear, one sample of 0.01, the right ear silent, a step at the first write's sample, a bump half a second after the last. A sample of 0.0035 at each write and one bump of 0.005 pass. With the glide taken out all 18 hands on the bore and the stroke fail. The nightly entry 126 s.
+
+**`iec-listen-first-write` `9ecab982`: GO (MEASURED, on `6f057b20`).** Green at all twelve moments: at most 0.02 and 0.001 of the idle's own in the first 10 ms (bounds 0.3 and 0.1), 1.11 and 0.77 in 50 ms (1.5 and 1.0). Thirteen breaks, all red, down to one bump of 0.002 in one ear.
+
+## 19. A golden's words
+
+**`ie3-golden-words` `c5ecced3`: GO (MEASURED).** The whole tier 993 of 993, no warning, no golden moved. A letter added, a weight and a spacing changed move 3, 5 and 3 goldens' text, and exactly those goldens' printed lines. Its first form, `12eb6c43`, printed the same words before and after the last two.
+
+## 20. The sizes in place: a size brought back, and N1's ramp
+
+**A FAULT ON THE BRANCH, MEDIUM: a size brought back leaves the engine at the sizes it passed through.** The bore or the stroke moved for more than half a second with the engine running, then given its old value to the bit without a rest, as Escape does (READ; not driven in the application). MEASURED on `d128e24a`, bore +12 % over a second and back:
+
+| Engine | Before | 13 s after it came back | With the mend |
+|---|---|---|---|
+| `first`, the pipes' bore | 52.0 mm | 54.7 mm | 52.0 |
+| `twin-cam-roadster-18`, the pipes' bore | 52.0 mm | 52.9 mm | 52.0 |
+| `twin-turbo-hot-vee-v8-40` at 3000 rpm, out and back in 4 s, boost (telemetry's unit) | 734 (left alone) | 672 | 735 |
+
+Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
+
+**`n1-pipes-smooth` `e1048d30`: its tick is cured (section 18); two things are not right yet (MEASURED).** Its author has both and is rebuilding it.
+
+- **The boost overshoots.** The hot-vee at 3000 rpm, the bore +12 % over a second: 726, then 1055 at 2 to 2.5 s, 797 at rest. With the glide the same drag peaks at 830. The turbo is still sized for the smaller engine while the bigger one blows it.
+- **The pipes scarcely follow a hand.** Each new size starts the 4 s again from rest. On `first`, a drag of 5 s: 17 % of the way at its end, there some 4 s after it.
+
+## 21. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

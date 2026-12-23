@@ -450,3 +450,28 @@ alone**: p-free-rev, tee-validate, base sim against the pair's sim, same content
 - **So for the free revs:** the pair changes the waveform's crest, not the level a person hears, and the peak-based guards
   read the crest. This is the same finding as 10.3, now on every build P listed. The pickup diesel's idle (10.2) is the one
   real level change, and it is the surge coin.
+
+## 11. The pair off by default: `g-valvesolve-default-0.patch` (written 01:35 UTC by date -u)
+
+The lead ruled at 00:51 that the pair goes off by default in a small third window. The pair is not shown faulty: the
+diesel's cut and the six's upshift read as coins (measured three ways). But the dual's running mean on a pull stands
+unexplained, and the nightly combinations cannot judge the pair as they are built. The code stays.
+
+- **The file:** `patches/g-valvesolve-default-0.patch`, one commit (0b92f624), sha256 `ff04e7a1050a15b3536cd7010954a5e99b6728658383c6b1b20fb759c7f7706d`. Base: the branch head 966c1896.
+- **Trees:** sim 3c625e09, tests 06e020ef, docs 1af28f7c.
+- **What it changes:**
+  - `sim/spec/exhaust.fm`: valveSolve's default 1 → 0, with its help.
+  - My two `ValveTest.cpp` cases state valveSolve 1.
+  - `docs/parameters.md` and `docs/manual/parameters.md` made again (both identical, "Passes").
+  - X's x-060-rate stays on the default (X, 00:54).
+- **The prediction, checked:** this tree's samples equal the tip's with the pair's five sim commits reverted (9ac816a0,
+  05841889, 8ff5a275, c40f7f19, ba0eb2b0) on **306 of 306** of [.simhash]'s list with the parts, the 83 among them.
+  These are the old chain's values. Same hash and drive as [.simhash], through my scratch probe.
+- **Lint:** ok.
+- **The default tier: 986 of 988.** The two reds:
+  - **host.sim.bakes:** the bakes' key, expected.
+  - **host.sim.cases**, `EngineTest.cpp:636–637`: the turbo four's 6700 rpm top point is not hunting (boostSpread 0).
+    It passes with the tip's own sim (pair on), and fails with the pair reverted and with main's sim 9be9960e. With the
+    default-0 sim and the content as baked before the pair (6ced75ef's tables) it **passes** (29 assertions). So it is
+    the stale bake: tables made under the pair, played with it off.
+  - **Prediction:** both reds go green on P's re-bake of this tree. Not measured; P's bake will say.
