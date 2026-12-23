@@ -1,0 +1,214 @@
+From e4fde783ab6f83cfcbf4d6c3e2be1a6ac2e91b67 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 07:37:08 +0000
+Subject: [PATCH] tests/ui/build: the one listener hears a hand that is not on
+ a stage
+
+EXHAUST's case moves a row's value itself, and the held page's takes a value
+in the inspector: neither is a pointer on a workspace's stage, which is all
+Listen.h knew. A case may open a page of its own over the build
+(Stage::open), or write by itself at each step (Hand::write), and say what is
+stated before the key is turned (Stage::prepare). An array's element is sent
+by its number. ENGINE's and VALVES' cases print what they printed, line for
+line. Both new ways were tried with a case written for it and not kept: the
+primaries and the main pipe by their rows, and the bore by its row of the
+inspector in the application's frame.
+
+And the engine must have every field where the hand left it, read back out of
+the engine (IE-X's): with the first of a row's pipes only sent, it fails.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/Listen.h | 110 +++++++++++++++++++++++++++-------------
+ 1 file changed, 76 insertions(+), 34 deletions(-)
+
+diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
+index 4f54625..8434d79 100644
+--- a/tests/ui/build/Listen.h
++++ b/tests/ui/build/Listen.h
+@@ -7,7 +7,7 @@
+ // turned at 0, the hand comes at 4 s, the listening goes on to 9 s (Stage::end).
+ //
+ // THE METERS, each against the same engine left alone:
+-//   - the hand is heard: the sound differs, in each ear;
++//   - the hand is heard: the sound differs, in each ear, and the engine has every field where the hand left it;
+ //   - the loudest sample;
+ //   - the sharpest corner, the sound's largest second difference: over one sample a tick, over a millisecond a thump, which has no
+ //     sharp corner (VER-G's, docs/handoffs/ver-g.md, section 15);
+@@ -96,25 +96,70 @@ namespace tee::test::listen
+         }
+     };
+ 
+-    // The stage a case listens to, 1600 x 1000 in the application's window.
++    struct Hand;
++
++    // What the hand is on. `step` 0 is its going down; hand.frames + 1 its letting go.
++    struct Page
++    {
++        virtual ~Page() = default;
++        virtual void step(const Hand& hand, int step) = 0;
++    };
++
++    // The page a case listens to: a stage, 1600 x 1000 in the application's window (`make`); or one the case opens itself over the
++    // build, the whole frame with its inspector say (`open`); or neither, for hands that write by themselves.
+     struct Stage
+     {
+-        std::unique_ptr<ui::Workspace> (*make)(ui::WorkspaceContext&);
++        std::unique_ptr<ui::Workspace> (*make)(ui::WorkspaceContext&) = nullptr;
+         int end = 540;                // the frame at which the listening ends
++        std::function<std::unique_ptr<Page>(ui::BuildDoc&)> open = {};
++        std::function<void(ui::BuildDoc&)> prepare = {};   // what is stated before the key is turned, with a hand and without alike
+     };
+ 
+     // What a hand does: it takes what is at `grip` and goes `way` (px) in `frames` frames; or, with no grip, `field` is written once, as
+-    // a typed number is. `least`: what the field must have changed by at the least, its sign in it (any build has its own scale: no
++    // a typed number is; or `write` says what is in the build at each step, as a row's slider does. `least`: what the field must have changed by at the least, its sign in it (any build has its own scale: no
+     // more is asked of a drag than that the hand was on its handle). `once`: played at the first moment only.
+     struct Hand
+     {
+         std::string name;
+         const char* field;
+         double least;
+-        std::function<funkgui::Point(const ui::Workspace&)> grip, way;
++        std::function<funkgui::Point(const ui::Workspace&)> grip = {}, way = {};
+         int frames = 60;
+         double typed = 0.0;           // with no grip: the change written
+         bool once = false;
++        std::function<void(ui::BuildDoc&, int step)> write = {};
++    };
++
++    // A stage and a pointer on it.
++    struct StagePage final : Page
++    {
++        ui::DemoRig demo;
++        ui::WorkspaceContext ctx;
++        std::unique_ptr<ui::Workspace> stage;
++        funkgui::HeadlessHost host;
++        funkgui::Point grip{}, way{};
++
++        StagePage(std::unique_ptr<ui::Workspace> (*make)(ui::WorkspaceContext&), ui::BuildDoc& doc)
++            : ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app }, stage(make(ctx)), host(*stage, 0, 1.0f)
++        {
++            host.resize(1600, 1000);
++            stage->place(ui::AppFrame::stageFor(1600, 1000));
++            host.tick(5);
++        }
++        void step(const Hand& hand, int step) override
++        {
++            if (hand.grip && step == 0)
++            {
++                grip = hand.grip(*stage);
++                way = hand.way(*stage);
++                host.press(grip.x, grip.y);
++            }
++            else if (hand.grip && step <= hand.frames)
++                host.moveTo(grip.x + way.x * static_cast<float>(step) / static_cast<float>(hand.frames), grip.y + way.y * static_cast<float>(step) / static_cast<float>(hand.frames));
++            else if (hand.grip)
++                host.release();
++            host.tick(1);
++        }
+     };
+ 
+     // An engine and a moment: the starter is held so many samples longer (by the 80).
+@@ -152,6 +197,8 @@ namespace tee::test::listen
+         tee::Build b(rig.sim->fields());
+         CHECK_MSG(b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, notes, error), error);
+         ui::BuildDoc doc(b);
++        if (stage.prepare)
++            stage.prepare(doc);
+         for (const auto& [i, v] : stated)
+             doc.set(i, v);
+         tee::EngineBuild engine;
+@@ -159,13 +206,11 @@ namespace tee::test::listen
+         CHECK_MSG(warnings.empty(), file + " is not the engine listened to: " + warnings);
+         player.reset();
+         tee::applyBuild(player, engine);
+-        ui::DemoRig demo;
+-        ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
+-        const auto page = stage.make(ctx);
+-        funkgui::HeadlessHost host(*page, 0, 1.0f);
+-        host.resize(1600, 1000);
+-        page->place(ui::AppFrame::stageFor(1600, 1000));
+-        host.tick(5);
++        std::unique_ptr<Page> page;
++        if (stage.open)
++            page = stage.open(doc);
++        else if (stage.make != nullptr)
++            page = std::make_unique<StagePage>(stage.make, doc);
+         const int speed = player.telemetryIndex("engine.speed"), state = player.telemetryIndex("engine.state");
+         std::vector<double> sent;
+         for (int i = 0; i < doc.count(); ++i)
+@@ -174,7 +219,6 @@ namespace tee::test::listen
+         const int field = hand != nullptr ? doc.find(hand->field) : -1;
+         CHECK_MSG(hand == nullptr || field >= 0, std::string(hand != nullptr ? hand->field : "") + " is no field of a build");
+         const double from = field >= 0 ? doc.get(field) : 0.0;
+-        funkgui::Point grip{}, way{};
+         float buffer[2][kFrame];
+         player.controls().ignition = tee::EnginePlayer::kIgnitionStart;
+         for (int i = 0; i < turn.later; i += 80)
+@@ -185,33 +229,25 @@ namespace tee::test::listen
+             const int step = f - kHand;
+             if (field >= 0 && step >= 0 && step <= hand->frames + 1)
+             {
+-                if (!hand->grip)
+-                {
+-                    if (step == 0)
+-                        doc.set(field, from + hand->typed);
+-                }
+-                else if (step == 0)
+-                {
+-                    grip = hand->grip(*page);
+-                    way = hand->way(*page);
+-                    host.press(grip.x, grip.y);
+-                }
+-                else if (step <= hand->frames)
+-                    host.moveTo(grip.x + way.x * static_cast<float>(step) / static_cast<float>(hand->frames), grip.y + way.y * static_cast<float>(step) / static_cast<float>(hand->frames));
+-                else
+-                    host.release();
+-                host.tick(1);
++                if (hand->write)
++                    hand->write(doc, step);
++                else if (hand->typed != 0.0 && step == 0)
++                    doc.set(field, from + hand->typed);
++                if (page != nullptr)
++                    page->step(*hand, step);
+                 for (int i = 0; i < doc.count(); ++i)
+                     if (const double v = doc.get(i); v != sent[static_cast<std::size_t>(i)])
+                     {
+                         sent[static_cast<std::size_t>(i)] = v;
+-                        const int spec = player.specIndex(doc.info(i).path);
+-                        CHECK_MSG(spec >= 0, doc.info(i).path + " is no field of the simulator's");
++                        const std::string& path = doc.info(i).path;
++                        const std::size_t bracket = path.find('[');   // (an array's element is sent by its number)
++                        const int spec = player.specIndex(path.substr(0, bracket));
++                        CHECK_MSG(spec >= 0, path + " is no field of the simulator's");
+                         if (!heard.written)
+                             heard.wrote = heard.sound[0].size();
+                         heard.written = true;
+                         if (spec >= 0)
+-                            player.setSpec(static_cast<std::size_t>(spec), v);
++                            player.setSpec(static_cast<std::size_t>(spec), v, bracket == std::string::npos ? 0 : std::stoul(path.substr(bracket + 1)));
+                     }
+             }
+             player.process(buffer[0], buffer[1], kFrame);
+@@ -225,8 +261,14 @@ namespace tee::test::listen
+             CHECK_MSG(player.telemetry(static_cast<std::size_t>(state)) == 2.0, what + ": the engine stopped at " + std::to_string(f / 60.0) + " s");
+         }
+         for (int i = 0; i < doc.count(); ++i)
+-            if (doc.get(i) != before[static_cast<std::size_t>(i)])
+-                heard.left.emplace_back(i, doc.get(i));
++            if (const double v = doc.get(i); v != before[static_cast<std::size_t>(i)])
++            {
++                heard.left.emplace_back(i, v);
++                // the engine has it where the hand left it: read back out of the engine, not out of the build (IE-X's)
++                double has = std::nan("");
++                CHECK_MSG(player.read("spec." + doc.info(i).path, has, error) && std::fabs(has - v) <= 1e-6 * std::max(1.0, std::fabs(v)),
++                          what + ": the engine has " + doc.info(i).path + " at " + std::to_string(has) + ", the hand left it at " + std::to_string(v));
++            }
+         if (field >= 0)
+         {
+             const double by = doc.get(field) - from;
+-- 
+2.43.0
+
