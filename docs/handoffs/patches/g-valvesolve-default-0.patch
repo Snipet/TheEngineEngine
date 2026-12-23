@@ -1,0 +1,103 @@
+From 0b92f624e0fb864a28a413b321d9922eb7776d80 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 00:47:25 +0000
+Subject: [PATCH] exhaust: the converged valve solve off by default
+ (exhaust.valveSolve 0, the passes) until its nightly rows are cured or ruled
+
+What this is: item 17's pair (the converged exhaust valve solve, N1's hold on it,
+G's counters) is kept whole in the code and turned off by its own hidden field's
+default, so that the rest of the first and second simulator windows can reach
+main while its nightly combination rows are cured or ruled against X's rows (the
+lead's ruling, 23 Dec 00:51: the dual's running mean on a pull stands
+unexplained; the diesel's cut and the six's upshift read as coins). With 0 the
+pair's code is inert: Valve::flow takes the three passes as before item 17,
+heldFlowE returns the flow it is given, the counters read 0.
+
+- sim/spec/exhaust.fm: valveSolve's default 1 -> 0; its help says so.
+- tests/sim/exhaust/ValveTest.cpp: the two cases that read the hold under the
+  default (X-060's top point; the rotary's hold cycles) state valveSolve 1.
+- docs/parameters.md and docs/manual/parameters.md made again (tee-schema
+  --markdown into each): the default Passes.
+- X's x-060-rate stays on the default (X, 00:54): it judges what ships, the
+  passes' 28 of 153 under its 33.
+
+The prediction, checked: this tree's samples equal the tip's with the pair's five
+sim commits reverted (9ac816a0, 05841889, 8ff5a275, c40f7f19, ba0eb2b0), 306 of
+306 of [.simhash]'s list with the parts, the 83 among them: the old chain's
+values. No build states the field (hidden fields are not taken from build
+files). Every bake's key moves (a sim change); the values go back to the passes'.
+It comes back on when the nightly combination set is green with it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/manual/parameters.md       | 2 +-
+ docs/parameters.md              | 2 +-
+ sim/spec/exhaust.fm             | 4 ++--
+ tests/sim/exhaust/ValveTest.cpp | 2 ++
+ 4 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 601c036e..15c1e98d 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -274,7 +274,7 @@
+ | `flapTime` | Flap travel | number | 0.02 to 1 | 0.15 | time | Open to shut |
+ | `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+ | `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
+-| `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Converged |  | The exhaust valves' flow with the builder (X-051): solved to convergence (the default), or the reference's three fixed passes, which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
++| `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Passes |  | The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
+ | `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
+ 
+ ## `spec.fuel`
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 601c036e..15c1e98d 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -274,7 +274,7 @@
+ | `flapTime` | Flap travel | number | 0.02 to 1 | 0.15 | time | Open to shut |
+ | `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+ | `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
+-| `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Converged |  | The exhaust valves' flow with the builder (X-051): solved to convergence (the default), or the reference's three fixed passes, which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
++| `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Passes |  | The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
+ | `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
+ 
+ ## `spec.fuel`
+diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
+index 7e926015..7dfd7500 100644
+--- a/sim/spec/exhaust.fm
++++ b/sim/spec/exhaust.fm
+@@ -156,8 +156,8 @@ module ExhaustSpec
+     int flowClose [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Valve flow closed")]] [[ui::hidden]]
+         [[ui::help("On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after")]]
+         [[ui::choices("None", "Closed")]];
+-    int valveSolve [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Valve flow solved")]] [[ui::hidden]]
+-        [[ui::help("The exhaust valves' flow with the builder (X-051): solved to convergence (the default), or the reference's three fixed passes, which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference")]]
++    int valveSolve [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Valve flow solved")]] [[ui::hidden]]
++        [[ui::help("The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference")]]
+         [[ui::choices("Passes", "Converged")]];
+     int bang [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Bangs")]]
+         [[ui::help("How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle")]]
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index f39c8dcf..3fd7f12d 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -363,6 +363,7 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
+     std::vector<std::string> warnings;
+     REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "flat-plane-v8-45.json",
+                            BuildPart::Whole, warnings, error));
++    REQUIRE(build.set("spec.exhaust.valveSolve", 1.0));   // (the converged solve stated: the default is the passes, 23 Dec)
+     PredictOptions options;
+     options.points = options.coarse = 2;
+     options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut", "exhaust.valveHeld",
+@@ -404,6 +405,7 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at
+ {
+     EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
+     EngineBuild b = tee::test::engineBuild(*p, "archetypes/rotary-twin-13");
++    b.values["exhaust.valveSolve"] = {1.0};   // (the converged solve stated: the default is the passes, 23 Dec)
+     p->reset();
+     applyBuild(*p, b);
+     p->reset(48000.0, true);
+-- 
+2.43.0
+

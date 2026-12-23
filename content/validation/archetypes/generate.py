@@ -24,6 +24,7 @@ SC = "validation/scenarios/"
 BASIS = {
     "Starts cold": "judgement", "Starts hot": "judgement", "Hot idle": "judgement",
     "Sound: a free rev is loud enough": "judgement", "Sound: the idle is audible": "judgement",
+    "Sound: the limiter a guard on a floored free rev": "judgement",
     "Peak power": "recalled", "Speed at peak power": "recalled", "Peak torque": "recalled",
     "Speed at peak torque": "recalled",
     "Warm idle": "recalled", "Idle steadiness": "judgement", "Idle low point": "judgement",
@@ -48,6 +49,19 @@ FITTED["kei-660-triple-turbo"] = "its boost taper was measured by N2 to meet the
 # of the model and are left out of the counts (basis "set"); BSFC and the rest check it
 SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from the class's cited torque through the "
                                 "build's own 8.34 N m a mg): SET BY THE FUEL CURVE, out of the counts"}
+# a speed at peak read at the curve's highest point, not as the peak's place (the lead's ruling, 22 Dec 00:40): a
+# change of measure does not turn a steady miss against a maker's rated speed into a pass by width. Only this row.
+PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
+               "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
+               "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
+# a row's reading explained beside it, the row left to read as it falls (the lead, 22 Dec 19:06: no guard re-set to pass
+# on the quiet side by luck)
+ROW_NOTES = {("pickup-diesel-67-inline-six", "Sound: the idle is audible"):
+             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an "
+             "oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle "
+             "reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release "
+             "(docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with "
+             "the boost model (N2); this guard is not re-set to pass on either side of it"}
 SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
 # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
 # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
@@ -274,6 +288,11 @@ def targets(slug, b):
         if slug in FITTED and name in FITTED_ROWS:
             k["basis"] = "judgement"
             k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
+        if (slug, name) in ROW_NOTES:
+            k["source"] = k["source"] + "; " + ROW_NOTES[(slug, name)]
+        if (slug, name) in PLACE_POINT:
+            k["place"] = "point"
+            k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
         out.append(k)
 
     # ---- the invariants: hard --------------------------------------------------------------------------------
@@ -283,13 +302,33 @@ def targets(slug, b):
         source="02-contracts.md, section 1: what process writes is within +-1")
     # ---- the sound's level: floors beside the cap (the lead, 20:11: with L's listener on, a first launch played 23 to
     # 30 dB under the reference mix, near silent, and no row caught it) --------------------------------------------
-    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.2, 1],
-        source="the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under "
-               "0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)")
+    # the level checks as guards from L's table of 29 Nov (a810e825 and 1ece2054, hand edits of the files, put back
+    # here on 22 Dec: the files are the truth)
+    # the free rev's level as its loudness over the floored seconds, not its largest sample (the lead, 22 Dec 19:06, on
+    # G's item17-pair-8ea7ca74.md 10.3: item 17's converged flow moved single-sample crests by -17 to +40 % at the same
+    # energy; the guard is for a level lost by accident, which the energy shows and a crest does not)
+    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="rms", during=[5, 9],
+        range=[-39.2, 0], unit="dB",
+        source="a guard against level lost by accident, not a statement of how loud an engine should be: the mean square "
+               "of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped "
+               "simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the "
+               "single largest sample (0.08 of full scale, from L's table of 29 Nov, "
+               "docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to "
+               "+40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06")
+    add(name="Sound: the limiter a guard on a floored free rev", scenario=SC + "p-free-rev.json", tel="sound.limiter",
+        measure="mean", during=[5, 9], range=[-13.5, 0], unit="dB",
+        source="the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a "
+               "ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in "
+               "L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which "
+               "also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the "
+               "median: the validator has no median (the lead, 29 Nov 16:32)")
     add(name="Sound: the idle is audible", scenario=SC + "p-idle-warm.json", audio="rms", during=[8, 14],
-        range=[-40, 0], unit="dB",
-        source="the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full "
-               "scale (judgement: a quiet room's background against a full-scale peak)")
+        range=[-46, 0], unit="dB",
+        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
+               "under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) "
+               "under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by "
+               "accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn "
+               "for levels (the lead, 29 Nov)")
     gov = s["ecu"].get("governor") == "Electronic"
     if gov:
         # a governed diesel: its limit is the governor's high idle (rated x 1.06), read absolutely: tel.engine.redline
@@ -335,7 +374,8 @@ def targets(slug, b):
                "modern truck diesel 20 to 25: %s, ch. 2)" % (src, tlo * k, thi * k, HEYWOOD))
     add(name="Speed at peak torque", dyno=dyno, measure="speedAtMaxTorque",
         range=[round(trlo * RPM, 1), round(trhi * RPM, 1)], unit="rad/s",
-        source="%s: %d to %d rpm (a turbocharged engine's plateau: its whole span)" % (src, trlo, trhi))
+        source="%s: %d to %d rpm%s" % (src, trlo, trhi,
+                                        " (a turbocharged engine's plateau: its whole span)" if boosted else ""))
 
     # ---- idle -------------------------------------------------------------------------------------------------
     add(name="Warm idle", scenario=SC + "p-idle-warm.json", tel="engine.speed", measure="mean", during=[8, 14],
@@ -469,7 +509,15 @@ def lines_note(b):
 
 
 def main():
-    os.makedirs(HERE, exist_ok=True)
+    """Writes the files here; with --check, writes them to a scratch directory and compares them byte for byte with
+    the files here instead (scripts/lint.sh, rule 13: the files are the truth, and the generator keeps step with
+    them; a file edited by hand is put back in the generator in the same commit)."""
+    import sys
+    check = "--check" in sys.argv
+    out = HERE
+    if check:
+        import tempfile
+        out = tempfile.mkdtemp(prefix="tee-validation-check-")
     for slug in sorted(T):
         with open(os.path.join(BUILDS, slug + ".json")) as f:
             b = json.load(f)
@@ -477,10 +525,22 @@ def main():
                "description": "Card P's targets for \"%s\": the invariants are hard; the rest are reported, never "
                               "failed: their misses are the simulator's to-do list. %s" % (b["name"], lines_note(b)),
                "targets": targets(slug, b)}
-        with open(os.path.join(HERE, slug + ".json"), "w") as f:
+        with open(os.path.join(out, slug + ".json"), "w") as f:
             json.dump(doc, f, indent=2)
             f.write("\n")
-    print("%d validations" % len(T))
+    if not check:
+        print("%d validations" % len(T))
+        return
+    import filecmp
+    import shutil
+    differ = [s + ".json" for s in sorted(T) if not os.path.exists(os.path.join(HERE, s + ".json"))
+              or not filecmp.cmp(os.path.join(out, s + ".json"), os.path.join(HERE, s + ".json"), shallow=False)]
+    shutil.rmtree(out)
+    if differ:
+        print("content/validation/archetypes/generate.py does not write what is in the files (%d of %d differ: %s): "
+              "put the hand edit in the generator" % (len(differ), len(T), ", ".join(differ)))
+        sys.exit(1)
+    print("%d validations: the generator writes the files as they are" % len(T))
 
 
 if __name__ == "__main__":

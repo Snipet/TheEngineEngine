@@ -1,0 +1,183 @@
+From 21d1d607714f5ee6934ca788a9aeb660e801b723 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:31:54 +0000
+Subject: [PATCH 2/2] host: an unknown field with '.', '[' or a backslash in
+ its name is kept, and named
+
+Build::load keeps a field the program does not know and writes it back, with one warning. One whose own name holds
+a '.' or a '[' was dropped with no word (X's find, 10 Dec): the names are joined into dotted paths, and such a path
+did not find its field again. A path given flat ("engine.idle" as one name) went the same way.
+A name's own '.', '[' and backslash now have a backslash before them in the path, which split() and indexes() read,
+so the field is found, kept, written back as it was and named in the same warning. Kept rather than only warned of:
+that is what Build.h and docs/formats.md promise, and the assistant's filter knows that warning's words and leaves
+such a name out, where a new line would have carried a file's text past it.
+Case: "an unknown field with a dot, a bracket or a backslash in its name is kept and named as any other".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ docs/formats.md          |  3 ++-
+ host/include/tee/Build.h |  3 ++-
+ host/src/Build.cpp       | 41 +++++++++++++++++++++++++++++++++-------
+ tests/host/BuildTest.cpp | 39 ++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 77 insertions(+), 9 deletions(-)
+
+diff --git a/docs/formats.md b/docs/formats.md
+index af8e843..3f9dae2 100644
+--- a/docs/formats.md
++++ b/docs/formats.md
+@@ -138,7 +138,8 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+   `{"x": [...], "y": [...], "z": [[...], ...]}`, `z[i]` the row at `x[i]`, one value for each `y`.
+ - A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all. A
+   field the program lacks is kept and written back where it was (a newer build opened by an older application loses
+-  nothing), with one warning. A field marked `ui::hidden` is neither read nor written.
++  nothing), with one warning (whatever its name holds: a `.`, a `[` or a backslash in the name itself is shown with a
++  backslash before it, `spec.engine.a\.b`). A field marked `ui::hidden` is neither read nor written.
+ - **A part** saved alone carries `"part"`: `"engine"` (the sections engine, valve, intake, boost, exhaust, fuel), `"car"`
+   or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
+ - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 9e17559..96ca190 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -142,7 +142,8 @@ namespace tee
+                       std::string& error);
+         std::string save(BuildPart part = BuildPart::Whole) const;
+         bool saveFile(const std::filesystem::path& file, BuildPart part, std::string& error) const;
+-        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON.
++        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON (a '.', a '['
++        // or a backslash in a name itself has a backslash before it: "engine.a\.b" is engine's field "a.b").
+         const std::map<std::string, std::string>& unknown() const noexcept { return unknown_; }
+ 
+         // ---- each field's source (docs/formats.md, "sources"; docs/handoffs/c-build-sources.md) -------------------
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 061cbc8..292ceb0 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -37,14 +37,35 @@ namespace tee
+             return f.path.rfind("spec.", 0) == 0 ? f.path.substr(5) : f.path;
+         }
+ 
++        // A name of a file's own as a path holds it: a backslash before each '.', '[' and backslash in it, which split()
++        // passes over and indexes() takes off, so a path always finds its name again ("a.b" -> "a\.b"). The program's
++        // fields have none.
++        std::string escaped(const std::string& key)
++        {
++            std::string out;
++            for (const char c : key)
++            {
++                if (c == '.' || c == '[' || c == '\\')
++                    out += '\\';
++                out += c;
++            }
++            return out;
++        }
++
+         // "engine.torqueShape" -> {"engine", "torqueShape"}; "boost.turbo[1].size" -> {"boost", "turbo[1]", "size"}
+         std::vector<std::string> split(std::string_view path)
+         {
+             std::vector<std::string> parts;
+             std::string part;
+-            for (const char c : path)
++            for (std::size_t i = 0; i < path.size(); ++i)
+             {
+-                if (c == '.')
++                const char c = path[i];
++                if (c == '\\' && i + 1 < path.size())
++                {
++                    part += c;
++                    part += path[++i];
++                }
++                else if (c == '.')
+                 {
+                     parts.push_back(part);
+                     part.clear();
+@@ -59,10 +80,15 @@ namespace tee
+         // "turbo[1][2]" -> name "turbo", indexes {1, 2}
+         void indexes(const std::string& token, std::string& name, std::vector<std::size_t>& out)
+         {
+-            const std::size_t b = token.find('[');
+-            name = token.substr(0, b);
++            name.clear();
+             out.clear();
+-            std::size_t at = b;
++            std::size_t at = 0;
++            for (; at < token.size() && token[at] != '['; ++at)
++            {
++                if (token[at] == '\\' && at + 1 < token.size())
++                    ++at;   // (escaped(): the character after it is the name's own)
++                name += token[at];
++            }
+             while (at != std::string::npos && at < token.size())
+             {
+                 const std::size_t e = token.find(']', at);
+@@ -146,13 +172,14 @@ namespace tee
+             return n;
+         }
+ 
+-        // Every leaf path of a JSON object, dotted (arrays of objects as name[i]); arrays of numbers are leaves.
++        // Every leaf path of a JSON object, dotted (arrays of objects as name[i]), each name escaped(); arrays of numbers
++        // are leaves.
+         void leavesOf(const ordered_json& node, const std::string& prefix, std::vector<std::string>& out)
+         {
+             if (node.is_object())
+             {
+                 for (auto it = node.begin(); it != node.end(); ++it)
+-                    leavesOf(it.value(), prefix.empty() ? it.key() : prefix + "." + it.key(), out);
++                    leavesOf(it.value(), prefix.empty() ? escaped(it.key()) : prefix + "." + escaped(it.key()), out);
+                 return;
+             }
+             if (node.is_array() && !node.empty() && node.front().is_object())
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index b8b5d14..f2c0bd8 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -92,6 +92,45 @@ TEST_CASE("a field the program does not know survives a load and a save, with on
+     CHECK(c.get("engine.idle") == 90);
+ }
+ 
++// An unknown field whose own name holds '.', '[' or a backslash (X's find, 10 Dec: dropped, not a word said) is kept as
++// any other is: the loader joins the names into dotted paths and could not find such a one again. A path given flat
++// ("engine.idle" as one name) is such a field too: no value of the program's, kept and said.
++TEST_CASE("an unknown field with a dot, a bracket or a backslash in its name is kept and named as any other",
++          "[build][json]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    std::vector<std::string> warnings;
++    std::string error;
++    const char* odd = R"({"format": "tee-build", "version": 1, "name": "odd names",
++        "spec": {"engine.idle": 95,
++                 "engine": {"idle": 90, "a.b": 1, "x[2]": 2, "[": 3, "back\\slash": 4, "a": {"b": 5},
++                            "deep.er": {"in[ner]": [6, 7]}, "rows.": [{"q.r": 8}]}}})";
++    REQUIRE(b.load(odd, BuildPart::Whole, warnings, error));
++    CHECK(b.get("engine.idle") == 90);   // the field's own, never the flat name's
++    REQUIRE(warnings.size() == 1);
++    CHECK(warnings[0].find("8 fields this program does not know, kept and written back: ") == 0);
++    CHECK(warnings[0].find("spec.engine.a\\.b") != std::string::npos);
++    CHECK(warnings[0].find("spec.engine\\.idle") != std::string::npos);
++    CHECK(b.unknown().size() == 8);
++    const std::string text = b.save();
++    CHECK(text.find("\"engine.idle\": 95") != std::string::npos);
++    CHECK(text.find("\"a.b\": 1") != std::string::npos);
++    CHECK(text.find("\"x[2]\": 2") != std::string::npos);
++    CHECK(text.find("\"[\": 3") != std::string::npos);
++    CHECK(text.find("\"back\\\\slash\": 4") != std::string::npos);
++    CHECK(text.find("\"b\": 5") != std::string::npos);
++    CHECK(text.find("\"deep.er\"") != std::string::npos);
++    CHECK(text.find("\"in[ner]\"") != std::string::npos);
++    CHECK(text.find("\"rows.\"") != std::string::npos);
++    CHECK(text.find("\"q.r\": 8") != std::string::npos);
++    Build c(sim->fields());
++    std::vector<std::string> again;
++    REQUIRE(c.load(text, BuildPart::Whole, again, error));
++    CHECK(c.unknown() == b.unknown());
++    CHECK(c.save() == text);
++}
++
+ TEST_CASE("a part saved alone and loaded alone touches only its sections", "[build][json]")
+ {
+     const auto sim = standinSim();
+-- 
+2.43.0
+

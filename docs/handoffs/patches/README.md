@@ -1,3 +1,23 @@
+s1-guard-carriers.patch: S1's second, on s1-listen-notanumber.patch: the guard reads the stores that carry the engine, not a number or absurd, once a call; told once, silent, and `recover()` puts the parts back as first made (`sim/engine.fm`, `core/crank.fm`, `core/inertia.fm`, `listen.fm`, `GuardTest.cpp`). For VER-S's and the integrator's reading. Page: docs/handoffs/s1-seat-duration.md, section 12. Not applied.
+
+s1-reset-paths.patch: S1's third, on the two above: no tick at a model switch, a layout or a size (`listen.fm`, one word in `sim/engine.fm`, the rig, two cases). Page, section 9. Not applied.
+
+s1-listen-notanumber.patch: S1's, 22 Dec, for the next simulator window, first of its three (`sim/listen/listen.fm`, `hall.fm`, `scene.fm`, `tel.sound.dropped` in `sim/spec/telemetry.fm`, `NotANumberTest.cpp`), one commit: a value that is not a number in the listener is told as a fault and emptied, not played at full scale. 306 of 306 hashes unmoved. For VER-S's reading. Page: docs/handoffs/s1-seat-duration.md, section 11. Not applied.
+
+s1-cases-last.patch: S1's eleventh and last, tests only, on s1-cases-more.patch: VER-S's four uncaught breaks. VER-S has read the ten before it: GO, s1-two-stage-float with s1-float-by-lobe, s1-free-valve-stage with s1-free-valve-float, s1-scope-lift with iex-scope-events. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-scope-lift.patch, s1-free-valve-twice.patch, s1-float-by-lobe.patch, s1-free-valve-float.patch, s1-cases-more.patch: S1's sixth to tenth, in that order on s1-free-valve-stage.patch, one commit each: the Scope's lift for a resting cylinder, the second exhaust event and a bounce (iex-scope-events.patch goes with it); a valve set free twice; the bounce made again lobe by lobe; a free valve not floated by the cam's spring (goes with s1-free-valve-stage); tests only. With all ten, three of the 306 builds move, cam parts on the default V8, their peaks unmoved. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-two-stage-float.patch: S1's fourth, on s1-valve-telemetry.patch: with two stages each lobe floats at its own speed, and a floating engine follows a dragged cam (`sim/valvetrain/float.fm`, `lab.fm`, `area.fm`; four cases), one commit. Refiled 22 Dec after VER-S's reading (no jump in a cylinder's area at an edit). Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-free-valve-stage.patch: S1's fifth, on s1-two-stage-float.patch: a free valve stays the free valve it is on the second stage (`sim/valvetrain/lab.fm`, one case), one commit. The panel's stage B fields and the pilot's drawing follow in the same step (IE-C). Page as above. Not applied.
+
+s1-short-ramp.patch: S1's second, on s1-soft-ramp.patch: a cam asked for ramps too short for its lobe gets the nearest one, not a step (`sim/valvetrain/cam.fm`, two cases), one commit. `Lobe::build` in the interface needs the same branch in the same step. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-valve-telemetry.patch: S1's third and last, on s1-short-ramp.patch: `tel.valve.floatSpeedEx`, `inDur1mm`, `exDur1mm`, appended (two cases), one commit; the telemetry contract grows, for C's reading. It replaces s1-float-speed-exhaust.patch, which is gone. Page as above. Not applied.
+
+s1-soft-ramp.patch: S1's cure for the false valve float of a cam with long ramps (`sim/valvetrain/cam.fm`, the ramp's factor from its series under k = 0.5; one case in ValvetrainLabTest.cpp), one commit (format-patch) made on ace4b86. For the next simulator window, for N1's reading. 306 of 306 shipped builds bit-identical. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
 n2-match-a.patch: N2's step A of the turbine's match (turbine-match-design.md), five code commits (format-patch) on base 3605efe7 (`main`, rebased 10 Dec: the only conflict was bit 128's two lines, kept beside 32 and 64), for C's bake stage; NOT for the branch until the stage lands with it (the lead's ruling). Adds spec.boost.ratedP4, ratedT3, ratedEtaC, ratedAir (hidden) and matchKey (hidden, unit hash); the rated balance in the match when they are baked; tel.boost.mismatch 32 (turbine on stand-ins) and 64 (a governed diesel's compressor failing rule (c)'s rated check); the mismatch case restated on its bits; tel.boost.turbineOut[] and engineAir for the bake to read. Measured: turbine-match-step-a.md. Apply with `git am`.
 
 n2-package.patch: the boost package for the diesel window, eleven code commits (format-patch). Base: 1fa216c0, as n2-b.patch's; it replaces n2-b.patch (its first five commits are n2-b's). Apply with `git am docs/handoffs/patches/n2-package.patch`.

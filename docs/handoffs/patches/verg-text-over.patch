@@ -1,0 +1,311 @@
+From c3c5ebdc911debf963d8eefc667b47aebf69076d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:26:12 +0000
+Subject: [PATCH] tests/ui: VER-G's probe for text over text, NOT TO LAND AS IT
+ IS
+
+The ink of one word over the ink of another, on every page at five sizes: build.vgtext over every build under
+content/builds with its engine started, verg.text over the stages' demo engines. It prints what it finds and fails nothing.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgR6nzbJuv5SkzfRwxy
+---
+ tests/ui/build/VgText.h         | 87 +++++++++++++++++++++++++++++++++
+ tests/ui/build/VgTextTests.cpp  | 60 +++++++++++++++++++++++
+ tests/ui/views/VgText.h         | 87 +++++++++++++++++++++++++++++++++
+ tests/ui/views/VgText2Tests.cpp | 28 +++++++++++
+ 4 files changed, 262 insertions(+)
+ create mode 100644 tests/ui/build/VgText.h
+ create mode 100644 tests/ui/build/VgTextTests.cpp
+ create mode 100644 tests/ui/views/VgText.h
+ create mode 100644 tests/ui/views/VgText2Tests.cpp
+
+diff --git a/tests/ui/build/VgText.h b/tests/ui/build/VgText.h
+new file mode 100644
+index 00000000..daf6fe23
+--- /dev/null
++++ b/tests/ui/build/VgText.h
+@@ -0,0 +1,87 @@
++// VER-G's probe, NOT TO LAND AS IT IS: ink of one word over ink of another.
++//   A glyph's ink: its quad less the atlas's seven texels of padding a side, by its own scale (tex: a texel in logical px,
++//     from the quad's width against the glyph's own in the atlas); a quad cut by a clip keeps its cut edge.
++//   A word (Run): glyphs that follow one another in the list, on one baseline (0.06 px), of one size and one colour, each to
++//     the right of the last by less than 2.6 times the size. So "FLOATS AT" is one, and a value and its unit are two.
++//   A find: glyphs of two words whose inks share more than one texel of each, in both directions.
++//   Covered: a rectangle prim (kind 0) of alpha 245 or more, drawn between the two, that holds the shared place whole, 1.5 px
++//     in from its edges (its corners' rounding is not looked at). Text under alpha 40 is not looked at. The chat's own
++//     face (textRuns) is not looked at.
++#pragma once
++#include <funkgui/canvas/PrimList.h>
++#include <funkgui/canvas/SoftRaster.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/FontAtlasSdf.h>
++#include <algorithm>
++#include <cmath>
++#include <map>
++#include <string>
++#include <vector>
++namespace vgtext
++{
++    using funkgui::FontAtlasSdf; using funkgui::Prim;
++    struct G { float x0, y0, x1, y1, tex; std::size_t at; int run; };
++    struct Run { std::string s; float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, base = 0, px = 0, pen = 0; uint32_t col = 0; std::size_t last = 0; };
++    struct Hit { std::string a, b; float over, x0, y0, x1, y1; int pairs; float px; };
++    inline std::string utf(uint32_t c) { std::string o; if (c < 0x80) o += (char)c; else if (c < 0x800) { o += (char)(0xC0 | c >> 6); o += (char)(0x80 | (c & 63)); } else { o += (char)(0xE0 | c >> 12); o += (char)(0x80 | ((c >> 6) & 63)); o += (char)(0x80 | (c & 63)); } return o; }
++    inline const std::vector<uint32_t>& cps() { static const std::vector<uint32_t> v = [] { std::vector<uint32_t> o; for (int c = 33; c < 127; ++c) o.push_back((uint32_t)c); for (uint32_t c : FontAtlasSdf::kExtraChars) o.push_back(c); return o; }(); return v; }
++    inline std::vector<Hit> find(const funkgui::PrimList& l, int* seen = nullptr)
++    {
++        const FontAtlasSdf& at = funkgui::FontService::get().atlas(); std::vector<G> gs; std::vector<Run> rs;
++        for (std::size_t i = 0; i < l.prims.size(); ++i)
++        {
++            const Prim& p = l.prims[i]; if ((int)(p.d2[2] + 0.5f) != (int)funkgui::PrimKind::text) continue; if ((p.c0 >> 24) < 40) continue;
++            const float um = 0.5f * (p.d0[0] + p.e0[0]), vm = 0.5f * (p.d0[1] + p.e0[1]); const FontAtlasSdf::Glyph* g = nullptr; uint32_t cp = 0;
++            for (uint32_t c : cps()) if (const auto* q = at.glyph(c); q && um > q->u0 && um < q->u1 && vm > q->v0 && vm < q->v1) { g = q; cp = c; break; }
++            if (!g || p.e0[0] <= p.d0[0] || p.e0[1] <= p.d0[1]) continue;
++            const float sx = (p.x1 - p.x0) / (p.e0[0] - p.d0[0]), sy = (p.y1 - p.y0) / (p.e0[1] - p.d0[1]);
++            const float fx = p.x0 - (p.d0[0] - g->u0) * sx, fy = p.y0 - (p.d0[1] - g->v0) * sy, fw = (g->u1 - g->u0) * sx, fh = (g->v1 - g->v0) * sy;
++            const float tex = fw / std::max(1.0f, g->w), pad = 7.0f * tex, size = tex * 48.0f;
++            G b{ std::max(p.x0, fx + pad), std::max(p.y0, fy + pad), std::min(p.x1, fx + fw - pad), std::min(p.y1, fy + fh - pad), tex, i, 0 };
++            if (b.x1 <= b.x0 || b.y1 <= b.y0) continue;
++            const float base = fy - g->by * tex, pen = fx - g->bx * tex;
++            const bool same = !rs.empty() && std::fabs(rs.back().base - base) < 0.06f && std::fabs(rs.back().px - size) < 0.05f && rs.back().col == p.c0 && pen > rs.back().pen && pen - rs.back().pen < 2.6f * size && rs.back().last + 1 == i;
++            if (!same) { rs.push_back({}); rs.back().base = base; rs.back().px = size; rs.back().col = p.c0; }
++            Run& r = rs.back(); if (same && pen - r.pen > 1.15f * size + 0.0f) r.s += ' '; r.s += utf(cp); r.pen = pen; r.last = i; r.x0 = std::min(r.x0, b.x0); r.y0 = std::min(r.y0, b.y0); r.x1 = std::max(r.x1, b.x1); r.y1 = std::max(r.y1, b.y1);
++            b.run = (int)rs.size() - 1; gs.push_back(b);
++        }
++        if (seen) *seen = (int)gs.size();
++        std::vector<std::vector<int>> by(rs.size()); for (std::size_t i = 0; i < gs.size(); ++i) by[(std::size_t)gs[i].run].push_back((int)i);
++        std::vector<Hit> out;
++        for (std::size_t a = 0; a < rs.size(); ++a) for (std::size_t b = a + 1; b < rs.size(); ++b)
++        {
++            const Run &A = rs[a], &B = rs[b]; if (std::min(A.x1, B.x1) <= std::max(A.x0, B.x0) || std::min(A.y1, B.y1) <= std::max(A.y0, B.y0)) continue;
++            Hit h{ A.s, B.s, 0, 1e9f, 1e9f, -1e9f, -1e9f, 0, std::min(A.px, B.px) };
++            for (int i : by[a]) for (int j : by[b])
++            {
++                const G &g = gs[(std::size_t)i], &k = gs[(std::size_t)j]; const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1), tol = g.tex + k.tex;
++                if (x1 - x0 <= tol || y1 - y0 <= tol) continue;
++                bool hid = false;                      // something opaque between the two covers the place
++                for (std::size_t q = g.at + 1; q < k.at && !hid; ++q) { const Prim& r = l.prims[q]; hid = (int)(r.d2[2] + 0.5f) == 0 && (r.c0 >> 24) >= 245 && r.x0 + 1.5f <= x0 && r.y0 + 1.5f <= y0 && r.x1 - 1.5f >= x1 && r.y1 - 1.5f >= y1; }
++                if (hid) continue;
++                h.over = std::max(h.over, std::min(x1 - x0, y1 - y0)); h.x0 = std::min(h.x0, std::min(A.x0, B.x0)); h.x1 = std::max(h.x1, std::max(A.x1, B.x1)); h.y0 = std::min(h.y0, std::min(A.y0, B.y0)); h.y1 = std::max(h.y1, std::max(A.y1, B.y1)); ++h.pairs;
++            }
++            if (h.pairs) out.push_back(h);
++        }
++        return out;
++    }
++    inline std::string norm(const std::string& s) { std::string o; for (char c : s) { if (c >= '0' && c <= '9') { if (o.empty() || o.back() != '#') o += '#'; } else o += c; } return o; }
++    struct Row { Hit h; int n = 0; std::string where; };
++    inline std::map<std::string, Row>& rows() { static std::map<std::string, Row> r; return r; }
++    inline void look(const funkgui::PrimList& l, const std::string& page, const std::string& size, const std::string& build, const std::string& tag)
++    {
++        for (const Hit& h : find(l))
++        {
++            const std::string k = page + "|" + size + "|" + norm(h.a) + "|" + norm(h.b); Row& r = rows()[k]; ++r.n;
++            if (r.n == 1 || h.over > r.h.over + 0.05f)
++            {
++                r.h = h; r.where = build;
++                funkgui::Image im = funkgui::rasterise(l, funkgui::FontService::get().atlas(), 2); const float d = (float)im.w / (float)l.info.logicalW;
++                const int x0 = std::max(0, (int)((h.x0 - 24) * d)), y0 = std::max(0, (int)((h.y0 - 18) * d)), x1 = std::min(im.w, (int)((h.x1 + 24) * d)), y1 = std::min(im.h, (int)((h.y1 + 18) * d));
++                funkgui::Image c; c.w = x1 - x0; c.h = y1 - y0; c.rgba.resize((std::size_t)c.w * (std::size_t)c.h * 4); for (int y = 0; y < c.h; ++y) std::copy_n(im.rgba.begin() + ((std::ptrdiff_t)(y + y0) * im.w + x0) * 4, c.w * 4, c.rgba.begin() + (std::ptrdiff_t)y * c.w * 4);
++                char f[64]; std::snprintf(f, sizeof f, "%016zx.png", std::hash<std::string>{}(k)); funkgui::writePng(c, (tag + "/" + f).c_str());
++            }
++        }
++    }
++    inline void report() { for (const auto& [k, r] : rows()) std::printf("ROW\t%s\t%.2f\t%d\t%d\t%s\t%s\t%s\t%016zx\n", k.c_str(), r.h.over, r.h.pairs, r.n, r.where.c_str(), r.h.a.c_str(), r.h.b.c_str(), std::hash<std::string>{}(k)); }
++}
+diff --git a/tests/ui/build/VgTextTests.cpp b/tests/ui/build/VgTextTests.cpp
+new file mode 100644
+index 00000000..ba9c7928
+--- /dev/null
++++ b/tests/ui/build/VgTextTests.cpp
+@@ -0,0 +1,60 @@
++// VER-G's probe, NOT TO LAND AS IT IS: the ink of one word over the ink of another, on every page, over every file of
++// content/builds that loads as a build, its engine started and run. It fails nothing: it prints a ROW for each find.
++//   tee-ui-build-tests build.vgtext      VT_I, VT_N: shard I of N;  VT_MOST: that many builds at most;  VT_OUT: a folder for
++//   the pictures (it must exist);  VT_PILOT=1: with the pilots of VALVES and ENGINE;  VT_PAGE: one page's id;  VT_W: one width
++//   ROW <tab> page|size|words|words (digits as #) <tab> most ink over ink, px <tab> pairs of glyphs <tab> frames <tab> build <tab> words <tab> words <tab> picture
++#include "build/BuildKit.h"
++#include "build/VgText.h"
++#include "app/ViewWorkspace.h"
++#include "tee/EnginePlayer.h"
++#include <cstdlib>
++#include <set>
++namespace
++{
++    using tee::test::build::Rig;
++    struct Tel final : tee::TelemetrySource
++    {
++        const tee::EnginePlayer* p = nullptr; mutable std::vector<std::string> names; mutable std::map<std::string, int, std::less<>> ids; mutable std::vector<double> now;
++        int findValue(std::string_view n) const override { if (const auto i = ids.find(n); i != ids.end()) return i->second; double v = 0; std::string e; const bool ok = p->read("tel." + std::string(n), v, e); const int id = ok ? (int)names.size() : -1; if (ok) { names.push_back("tel." + std::string(n)); now.push_back(v); } ids.emplace(std::string(n), id); return id; }
++        double value(int i) const override { return i < 0 || i >= (int)now.size() ? 0.0 : now[(std::size_t)i]; }
++        float outputPeak() const override { return 0.2f; }
++        void take() { std::string e; for (std::size_t i = 0; i < names.size(); ++i) { double v = 0; if (p->read(names[i], v, e)) now[i] = v; } }
++    };
++    BUILD_TEST(vgText, "build.vgtext")
++    {
++        const auto env = [](const char* n, int d) { const char* v = std::getenv(n); return v ? std::atoi(v) : d; };
++        const int I = env("VT_I", 0), N = env("VT_N", 1), most = env("VT_MOST", 9999); const std::string tag = std::getenv("VT_OUT") ? std::getenv("VT_OUT") : "."; const std::string pilots = std::getenv("VT_PILOT") ? std::getenv("VT_PILOT") : "";
++        const int onlyW = env("VT_W", 0); const std::string onlyPage = std::getenv("VT_PAGE") ? std::getenv("VT_PAGE") : "";
++        std::string error, warnings; auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error); CHECK(player != nullptr);
++        Tel tel; tel.p = player.get(); std::vector<float> l(256), r(256);
++        std::vector<std::filesystem::path> files; for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR)) if (e.path().extension() == ".json") files.push_back(e.path());
++        std::sort(files.begin(), files.end()); const std::pair<int, int> sizes[] = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } }; int looked = 0, done = 0;
++        std::string why; auto slots = pilots.empty() ? tee::ui::defaultSlots() : tee::ui::slotsWithPilots({ "valves", "engine" }, why);
++        for (std::size_t f = 0; f < files.size() && done < most; ++f)
++        {
++            if ((int)(f % (std::size_t)N) != I) continue;
++            std::vector<std::string> notes; tee::Build b(rig.sim->fields()); if (!b.loadFile(files[f], tee::BuildPart::Whole, notes, error)) continue;
++            tee::ui::BuildDoc doc(b); tee::ui::Units units; const std::string name = files[f].stem().string(); ++done;
++            tee::EngineBuild eb; if (!tee::parseBuild(*player, b.save(), "doc", eb, error, warnings, false)) continue;
++            player->reset(); tee::applyBuild(*player, eb); player->controls().ignition = tee::EnginePlayer::kIgnitionStart; player->controls().throttle = 0; for (int i = 0; i < 130; ++i) player->process(l.data(), r.data(), 256);
++            player->controls().ignition = tee::EnginePlayer::kIgnitionOn; const bool rev = (f / (std::size_t)N) % 2; player->controls().throttle = rev ? 1.0f : 0.0f; for (int i = 0; i < 130; ++i) player->process(l.data(), r.data(), 256); tel.take();
++            tee::ui::AppFrame frame(doc, units, tel, tee::ui::buildServices(b, TEE_UI_BUILDS_DIR, rig.user, {}), nullptr, nullptr, slots); funkgui::HeadlessHost host(frame, 0, 2.0f);
++            const bool deep = (f / (std::size_t)N) % 12 == 0;
++            for (const auto& [w, h] : sizes)
++            {
++                if (onlyW != 0 && w != onlyW) continue;
++                host.resize(w, h); const std::string size = std::to_string(w) + "x" + std::to_string(h);
++                for (const auto& s : slots)
++                {
++                    if (!onlyPage.empty() && onlyPage != s.id) continue;
++                    frame.show(frame.find(s.id)); host.tick(w == 1100 ? 14 : 8); const std::string at = name + (rev ? " (revved)" : " (idle)"); ++looked; vgtext::look(host.draw(), s.id, size, at, tag);
++                    if (!deep || (w != 1100 && w != 1600) || std::string(s.id) == "garage") continue;
++                    const funkgui::Rect st = frame.workspace(frame.find(s.id)).stage(); std::set<std::string> tried;
++                    for (const auto& it : host.accessibility()) if ((it.role == funkgui::A11yRole::button || it.role == funkgui::A11yRole::toggleButton || it.role == funkgui::A11yRole::radioButton) && it.visible && it.bounds.h <= 28 && st.contains({ it.bounds.centreX(), it.bounds.centreY() })) tried.insert(it.title);
++                    for (const std::string& t : tried) for (const auto& it : host.accessibility()) if (it.title == t && it.visible && it.bounds.w > 0) { host.click(it.bounds.centreX(), it.bounds.centreY()); host.tick(10); ++looked; vgtext::look(host.draw(), std::string(s.id) + ", " + t + " pressed", size, at, tag); break; }
++                }
++            }
++        }
++        vgtext::report(); std::printf("DONE\t%d builds, %d frames looked at, %zu rows\n", done, looked, vgtext::rows().size()); return 0;
++    }
++}
+diff --git a/tests/ui/views/VgText.h b/tests/ui/views/VgText.h
+new file mode 100644
+index 00000000..daf6fe23
+--- /dev/null
++++ b/tests/ui/views/VgText.h
+@@ -0,0 +1,87 @@
++// VER-G's probe, NOT TO LAND AS IT IS: ink of one word over ink of another.
++//   A glyph's ink: its quad less the atlas's seven texels of padding a side, by its own scale (tex: a texel in logical px,
++//     from the quad's width against the glyph's own in the atlas); a quad cut by a clip keeps its cut edge.
++//   A word (Run): glyphs that follow one another in the list, on one baseline (0.06 px), of one size and one colour, each to
++//     the right of the last by less than 2.6 times the size. So "FLOATS AT" is one, and a value and its unit are two.
++//   A find: glyphs of two words whose inks share more than one texel of each, in both directions.
++//   Covered: a rectangle prim (kind 0) of alpha 245 or more, drawn between the two, that holds the shared place whole, 1.5 px
++//     in from its edges (its corners' rounding is not looked at). Text under alpha 40 is not looked at. The chat's own
++//     face (textRuns) is not looked at.
++#pragma once
++#include <funkgui/canvas/PrimList.h>
++#include <funkgui/canvas/SoftRaster.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/FontAtlasSdf.h>
++#include <algorithm>
++#include <cmath>
++#include <map>
++#include <string>
++#include <vector>
++namespace vgtext
++{
++    using funkgui::FontAtlasSdf; using funkgui::Prim;
++    struct G { float x0, y0, x1, y1, tex; std::size_t at; int run; };
++    struct Run { std::string s; float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, base = 0, px = 0, pen = 0; uint32_t col = 0; std::size_t last = 0; };
++    struct Hit { std::string a, b; float over, x0, y0, x1, y1; int pairs; float px; };
++    inline std::string utf(uint32_t c) { std::string o; if (c < 0x80) o += (char)c; else if (c < 0x800) { o += (char)(0xC0 | c >> 6); o += (char)(0x80 | (c & 63)); } else { o += (char)(0xE0 | c >> 12); o += (char)(0x80 | ((c >> 6) & 63)); o += (char)(0x80 | (c & 63)); } return o; }
++    inline const std::vector<uint32_t>& cps() { static const std::vector<uint32_t> v = [] { std::vector<uint32_t> o; for (int c = 33; c < 127; ++c) o.push_back((uint32_t)c); for (uint32_t c : FontAtlasSdf::kExtraChars) o.push_back(c); return o; }(); return v; }
++    inline std::vector<Hit> find(const funkgui::PrimList& l, int* seen = nullptr)
++    {
++        const FontAtlasSdf& at = funkgui::FontService::get().atlas(); std::vector<G> gs; std::vector<Run> rs;
++        for (std::size_t i = 0; i < l.prims.size(); ++i)
++        {
++            const Prim& p = l.prims[i]; if ((int)(p.d2[2] + 0.5f) != (int)funkgui::PrimKind::text) continue; if ((p.c0 >> 24) < 40) continue;
++            const float um = 0.5f * (p.d0[0] + p.e0[0]), vm = 0.5f * (p.d0[1] + p.e0[1]); const FontAtlasSdf::Glyph* g = nullptr; uint32_t cp = 0;
++            for (uint32_t c : cps()) if (const auto* q = at.glyph(c); q && um > q->u0 && um < q->u1 && vm > q->v0 && vm < q->v1) { g = q; cp = c; break; }
++            if (!g || p.e0[0] <= p.d0[0] || p.e0[1] <= p.d0[1]) continue;
++            const float sx = (p.x1 - p.x0) / (p.e0[0] - p.d0[0]), sy = (p.y1 - p.y0) / (p.e0[1] - p.d0[1]);
++            const float fx = p.x0 - (p.d0[0] - g->u0) * sx, fy = p.y0 - (p.d0[1] - g->v0) * sy, fw = (g->u1 - g->u0) * sx, fh = (g->v1 - g->v0) * sy;
++            const float tex = fw / std::max(1.0f, g->w), pad = 7.0f * tex, size = tex * 48.0f;
++            G b{ std::max(p.x0, fx + pad), std::max(p.y0, fy + pad), std::min(p.x1, fx + fw - pad), std::min(p.y1, fy + fh - pad), tex, i, 0 };
++            if (b.x1 <= b.x0 || b.y1 <= b.y0) continue;
++            const float base = fy - g->by * tex, pen = fx - g->bx * tex;
++            const bool same = !rs.empty() && std::fabs(rs.back().base - base) < 0.06f && std::fabs(rs.back().px - size) < 0.05f && rs.back().col == p.c0 && pen > rs.back().pen && pen - rs.back().pen < 2.6f * size && rs.back().last + 1 == i;
++            if (!same) { rs.push_back({}); rs.back().base = base; rs.back().px = size; rs.back().col = p.c0; }
++            Run& r = rs.back(); if (same && pen - r.pen > 1.15f * size + 0.0f) r.s += ' '; r.s += utf(cp); r.pen = pen; r.last = i; r.x0 = std::min(r.x0, b.x0); r.y0 = std::min(r.y0, b.y0); r.x1 = std::max(r.x1, b.x1); r.y1 = std::max(r.y1, b.y1);
++            b.run = (int)rs.size() - 1; gs.push_back(b);
++        }
++        if (seen) *seen = (int)gs.size();
++        std::vector<std::vector<int>> by(rs.size()); for (std::size_t i = 0; i < gs.size(); ++i) by[(std::size_t)gs[i].run].push_back((int)i);
++        std::vector<Hit> out;
++        for (std::size_t a = 0; a < rs.size(); ++a) for (std::size_t b = a + 1; b < rs.size(); ++b)
++        {
++            const Run &A = rs[a], &B = rs[b]; if (std::min(A.x1, B.x1) <= std::max(A.x0, B.x0) || std::min(A.y1, B.y1) <= std::max(A.y0, B.y0)) continue;
++            Hit h{ A.s, B.s, 0, 1e9f, 1e9f, -1e9f, -1e9f, 0, std::min(A.px, B.px) };
++            for (int i : by[a]) for (int j : by[b])
++            {
++                const G &g = gs[(std::size_t)i], &k = gs[(std::size_t)j]; const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1), tol = g.tex + k.tex;
++                if (x1 - x0 <= tol || y1 - y0 <= tol) continue;
++                bool hid = false;                      // something opaque between the two covers the place
++                for (std::size_t q = g.at + 1; q < k.at && !hid; ++q) { const Prim& r = l.prims[q]; hid = (int)(r.d2[2] + 0.5f) == 0 && (r.c0 >> 24) >= 245 && r.x0 + 1.5f <= x0 && r.y0 + 1.5f <= y0 && r.x1 - 1.5f >= x1 && r.y1 - 1.5f >= y1; }
++                if (hid) continue;
++                h.over = std::max(h.over, std::min(x1 - x0, y1 - y0)); h.x0 = std::min(h.x0, std::min(A.x0, B.x0)); h.x1 = std::max(h.x1, std::max(A.x1, B.x1)); h.y0 = std::min(h.y0, std::min(A.y0, B.y0)); h.y1 = std::max(h.y1, std::max(A.y1, B.y1)); ++h.pairs;
++            }
++            if (h.pairs) out.push_back(h);
++        }
++        return out;
++    }
++    inline std::string norm(const std::string& s) { std::string o; for (char c : s) { if (c >= '0' && c <= '9') { if (o.empty() || o.back() != '#') o += '#'; } else o += c; } return o; }
++    struct Row { Hit h; int n = 0; std::string where; };
++    inline std::map<std::string, Row>& rows() { static std::map<std::string, Row> r; return r; }
++    inline void look(const funkgui::PrimList& l, const std::string& page, const std::string& size, const std::string& build, const std::string& tag)
++    {
++        for (const Hit& h : find(l))
++        {
++            const std::string k = page + "|" + size + "|" + norm(h.a) + "|" + norm(h.b); Row& r = rows()[k]; ++r.n;
++            if (r.n == 1 || h.over > r.h.over + 0.05f)
++            {
++                r.h = h; r.where = build;
++                funkgui::Image im = funkgui::rasterise(l, funkgui::FontService::get().atlas(), 2); const float d = (float)im.w / (float)l.info.logicalW;
++                const int x0 = std::max(0, (int)((h.x0 - 24) * d)), y0 = std::max(0, (int)((h.y0 - 18) * d)), x1 = std::min(im.w, (int)((h.x1 + 24) * d)), y1 = std::min(im.h, (int)((h.y1 + 18) * d));
++                funkgui::Image c; c.w = x1 - x0; c.h = y1 - y0; c.rgba.resize((std::size_t)c.w * (std::size_t)c.h * 4); for (int y = 0; y < c.h; ++y) std::copy_n(im.rgba.begin() + ((std::ptrdiff_t)(y + y0) * im.w + x0) * 4, c.w * 4, c.rgba.begin() + (std::ptrdiff_t)y * c.w * 4);
++                char f[64]; std::snprintf(f, sizeof f, "%016zx.png", std::hash<std::string>{}(k)); funkgui::writePng(c, (tag + "/" + f).c_str());
++            }
++        }
++    }
++    inline void report() { for (const auto& [k, r] : rows()) std::printf("ROW\t%s\t%.2f\t%d\t%d\t%s\t%s\t%s\t%016zx\n", k.c_str(), r.h.over, r.h.pairs, r.n, r.where.c_str(), r.h.a.c_str(), r.h.b.c_str(), std::hash<std::string>{}(k)); }
++}
+diff --git a/tests/ui/views/VgText2Tests.cpp b/tests/ui/views/VgText2Tests.cpp
+new file mode 100644
+index 00000000..726d268a
+--- /dev/null
++++ b/tests/ui/views/VgText2Tests.cpp
+@@ -0,0 +1,28 @@
++#include "ViewKit.h"
++#include "VgText.h"
++#include "app/ViewWorkspace.h"
++#include <cstdlib>
++#include <set>
++namespace
++{
++    using namespace tee::test::views;
++    VIEW_TEST(testVgText, "verg.text")
++    {
++        const std::string tag = std::getenv("VT_OUT") ? std::getenv("VT_OUT") : "."; const std::string pilots = std::getenv("VT_PILOT") ? std::getenv("VT_PILOT") : ""; const int I = std::getenv("VT_I") ? std::atoi(std::getenv("VT_I")) : 0, N = std::getenv("VT_N") ? std::atoi(std::getenv("VT_N")) : 1;
++        std::string why; int looked = 0, k = 0;
++        std::vector<std::string> ids; { for (const auto& s : tee::ui::defaultSlots()) ids.push_back(s.id); }
++        for (const std::string& id : ids) for (const double t : { 1.0, 4.6, 9.0 }) for (const bool imperial : { false, true }) for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1280, 800 }, std::pair{ 1440, 900 }, std::pair{ 1600, 1000 }, std::pair{ 1920, 1080 } })
++        {
++            if (k++ % N != I) continue;
++            tee::ui::DemoRig demo(t); if (imperial) for (const auto& [q, u] : { std::pair{ tee::ui::Quantity::length, "in" }, std::pair{ tee::ui::Quantity::pressure, "psi" }, std::pair{ tee::ui::Quantity::temperature, "F" }, std::pair{ tee::ui::Quantity::speed, "mph" }, std::pair{ tee::ui::Quantity::volume, "ci" }, std::pair{ tee::ui::Quantity::torque, "lb.ft" }, std::pair{ tee::ui::Quantity::power, "hp" }, std::pair{ tee::ui::Quantity::mass, "lb" } }) demo.units.choose(q, u);
++            tee::ui::FrameServices sv; sv.app = demo.app; auto slots = pilots.empty() ? tee::ui::defaultSlots() : tee::ui::slotsWithPilots({ "valves", "engine" }, why);
++            tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(sv), &demo.engine, &demo.engine, slots, w, h); funkgui::HeadlessHost host(frame, 0, 2.0f); host.resize(w, h);
++            frame.show(frame.find(id)); host.tick(60); const std::string size = std::to_string(w) + "x" + std::to_string(h), at = std::string("demo t") + std::to_string((int)t) + (imperial ? " imperial" : "");
++            ++looked; vgtext::look(host.draw(), id, size, at, tag);
++            const funkgui::Rect st = frame.workspace(frame.find(id)).stage(); std::set<std::string> tried;
++            for (const auto& it : host.accessibility()) if ((it.role == funkgui::A11yRole::button || it.role == funkgui::A11yRole::toggleButton || it.role == funkgui::A11yRole::radioButton) && it.visible && it.bounds.h <= 28 && st.contains({ it.bounds.centreX(), it.bounds.centreY() })) tried.insert(it.title);
++            for (const std::string& b : tried) for (const auto& it : host.accessibility()) if (it.title == b && it.visible && it.bounds.w > 0) { host.click(it.bounds.centreX(), it.bounds.centreY()); host.tick(20); ++looked; vgtext::look(host.draw(), id + ", " + b + " pressed", size, at, tag); break; }
++        }
++        vgtext::report(); std::printf("DONE\t%d frames looked at, %zu rows\n", looked, vgtext::rows().size()); return 0;
++    }
++}
+-- 
+2.43.0
+

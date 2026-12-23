@@ -1,0 +1,1052 @@
+From caec03da1c20860d284151b7213c2dee661a22fc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:54:40 +0000
+Subject: [PATCH] one function says which engine a build runs; SCOPE, TUNE,
+ AIR, EXHAUST and the engine brake ask it
+
+engineNamed() (ui/views/engine/EngineName.h): plain values in, the
+standard library alone, so that the host, the tools and the assistant can
+ask it as the interface does by engineOf(doc). It gives the name, the
+litres (the makers' way: a rotary's one chamber a rotor), and three
+counts apart: what a person counts, what burns and knocks as the
+simulator numbers it, and the firings a turn.
+
+A custom engine has the name of the listed engine that stands and fires
+as it does, else how many stand how: Parallel twin, Flat twin, V4, VR6,
+Inline 8, W12, V16. Before it had a bare count in EXHAUST and AIR
+("16 cylinders"). A V4 on banks 0 and 2 is no longer an in-line four
+(VER-F). SCOPE's firing rate on a custom rotary was half. AIR says 8.6 L
+for three rotors, not 5.8. The 32 shipped builds whose words change are
+listed in docs/handoffs/iex-engine-named.md. No golden moves.
+
+ui.build.engine.named holds it beside the running simulator, and
+ui.build.engine.named.every beside ENGINE's own reading of every shipped
+build.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/CylinderCountTests.cpp |   8 +-
+ tests/ui/build/EngineNameTests.cpp    | 162 +++++++++++++++
+ tests/ui/views/AirCustomTests.cpp     |  14 +-
+ tests/ui/views/EngineValuesTests.cpp  |  48 +++++
+ tests/ui/views/ExhaustCustomTests.cpp |  16 +-
+ ui/app/Cockpit.cpp                    |   4 +-
+ ui/views/air/AirModel.cpp             |  21 +-
+ ui/views/air/AirModel.h               |   5 +-
+ ui/views/engine/EngineName.h          | 274 ++++++++++++++++++++++++++
+ ui/views/engine/EngineOf.cpp          |  54 +++++
+ ui/views/engine/EngineOf.h            |  15 ++
+ ui/views/exhaust/ExhaustModel.cpp     |  75 +------
+ ui/views/scope/Layout.h               |  42 +---
+ ui/views/scope/ScopeWorkspace.cpp     |   9 +-
+ ui/views/tune/TuneWorkspace.cpp       |   4 +-
+ 15 files changed, 603 insertions(+), 148 deletions(-)
+ create mode 100644 tests/ui/build/EngineNameTests.cpp
+ create mode 100644 tests/ui/views/EngineValuesTests.cpp
+ create mode 100644 ui/views/engine/EngineName.h
+ create mode 100644 ui/views/engine/EngineOf.cpp
+ create mode 100644 ui/views/engine/EngineOf.h
+
+diff --git a/tests/ui/build/CylinderCountTests.cpp b/tests/ui/build/CylinderCountTests.cpp
+index 0f5c499..93b49f4 100644
+--- a/tests/ui/build/CylinderCountTests.cpp
++++ b/tests/ui/build/CylinderCountTests.cpp
+@@ -60,7 +60,7 @@ namespace
+         { "v10.json", 10, 5.0, 10 },          { "diesel-marine-v12.json", 12, 6.0, 12 }, { "truck-15l-six.json", 6, 3.0, 6 },
+         { "boost/turbo-four.json", 4, 2.0, 4 }, { "v8.json", 8, 4.0, 8 },              { "engines/v16-45.json", 16, 8.0, 16 },
+         { "engines/bike-triple.json", 3, 1.5, 3 }, { "archetypes/rotary-twin-13.json", 2, 2.0, 6 },
+-        { "engines/rotary-3.json", 3, 0.0, 9 },   // (its firings: SCOPE halves a custom rotary's, another patch's; not asked here)
++        { "engines/rotary-3.json", 3, 3.0, 9 },  { "engines/two-stroke-triple.json", 3, 3.0, 3 },
+     };
+ 
+     BUILD_TEST(testCountScope, "build.cylinders.scope")
+@@ -78,7 +78,7 @@ namespace
+             host.tick(4);
+             CHECK_MSG(ws.facts().cylinders == e.cylinders, std::string(e.file) + ": " + std::to_string(ws.facts().cylinders) + " cylinders");
+             CHECK_MSG(static_cast<int>(ws.facts().knockRetard.size()) == e.chambers, std::string(e.file) + ": " + std::to_string(ws.facts().knockRetard.size()) + " knock figures");
+-            CHECK_MSG(e.firings == 0.0 || std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
++            CHECK_MSG(std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
+         }
+         return 0;
+     }
+@@ -119,10 +119,12 @@ namespace
+             const char* file;
+             double braking[3];
+         };
+-        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } } })
++        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } },
++                                Truck{ "archetypes/rotary-twin-13.json", { 2, 4, 6 } } })   // (by the rule, sim/combustion/heavy.fm: of its six faces)
+         {
+             if (!load(rig, t.file))
+                 continue;
++            rig.doc->set(rig.doc->find("ecu.engineBrake"), 1.0);   // (the trucks have it; the rotary has none of its own)
+             Page page(rig);
+             for (int i = 0; i < 3; ++i)
+             {
+diff --git a/tests/ui/build/EngineNameTests.cpp b/tests/ui/build/EngineNameTests.cpp
+new file mode 100644
+index 0000000..1274888
+--- /dev/null
++++ b/tests/ui/build/EngineNameTests.cpp
+@@ -0,0 +1,162 @@
++// tests/ui/build/EngineNameTests.cpp: which engine a build runs (ui/views/engine/EngineName.h).
++//
++//   ui.build.engine.named        shipped builds of every kind beside the running simulator: its cylinders or rotors, its
++//                                chambers, its firings a turn, its litres, its name
++//   ui.build.engine.named.every  every shipped build beside ENGINE's own reading of its document (EngineModel.h), which it
++//                                works out by itself so as to need no document: no two may part; and the list's names
++#include "build/BuildKit.h"
++
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineOf.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <cmath>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++    namespace en = tee::ui::engine;
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++
++    BUILD_TEST(testEngineNamed, "build.engine.named")
++    {
++        std::string error;
++        const std::unique_ptr<tee::EnginePlayer> player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (!player)
++            return 0;
++        const auto read = [&](const char* path) {
++            double v = std::nan("");
++            CHECK_MSG(player->read(path, v, error), std::string(path) + ": " + error);
++            return v;
++        };
++        const struct
++        {
++            const char* file;
++            const char* name;
++            double litres;
++        } cases[] = {
++            { "v10.json", "V10", 6.21 },
++            { "diesel-marine-v12.json", "V12", 26.93 },
++            { "engines/v16-45.json", "V16", 5.76 },
++            { "engines/w12.json", "W12", 5.76 },
++            { "engines/rotary-3.json", "3 rotors", 8.64 },
++            { "archetypes/rotary-twin-13.json", "Rotary", 1.308 },
++            { "bike-supersport-600.json", "Inline 4", 0.5994 },        // listed as a Crossplane I4, and fires evenly
++            { "engines/bike-triple.json", "Inline 3", 0.7655 },
++            { "bike-cruiser.json", "V-twin 45", 0.0 },
++            { "engines/two-stroke-triple.json", "Inline 3", 0.4988 },
++            { "engines/two-stroke-road-twin.json", "Parallel twin", 0.2473 },   // on the Twin 270's place, and fires each 180
++            { "engines/twin-180.json", "Parallel twin", 5.76 },
++            { "engines/bike-boxer-twin.json", "Flat twin", 1.2542 },
++            { "engines/bike-vtwin-90.json", "V-twin", 1.0996 },
++            { "engines/vr6.json", "VR6", 5.76 },
++            { "engines/inline-8.json", "Inline 8", 5.76 },
++            { "combo/findings/x007-heavy-piston.json", "Single", 0.1675 },   // a geometry the simulator refuses: the dial's runs
++        };
++        for (const auto& c : cases)
++        {
++            if (!load(rig, c.file))
++                continue;
++            tee::EngineBuild b;
++            std::string warnings;
++            CHECK_MSG(tee::parseBuild(*player, rig.build->save(), "doc", b, error, warnings, false), error);
++            player->reset();
++            tee::applyBuild(*player, b);
++            std::vector<float> l(256), r(256);
++            for (int i = 0; i < 40; ++i)
++                player->process(l.data(), r.data(), 256);
++            const tee::EngineNamed e = en::engineOf(*rig.doc);
++            const std::string at = std::string(c.file) + ": ";
++            CHECK_MSG(e.name == c.name, at + e.name);
++            CHECK_MSG(c.litres == 0.0 || std::fabs(e.litres * 1000.0 / c.litres - 1.0) < 0.002, at + std::to_string(e.litres * 1000.0) + " L");
++            const double n = read("lay.n"), rotary = read("lay.rotary"), cycle = read("lay.cyc");
++            CHECK_MSG(e.count == (rotary > 0.5 ? n / 3.0 : n) && e.rotary == (rotary > 0.5), at + std::to_string(e.count) + ", the simulator's " + std::to_string(n));
++            CHECK_MSG(e.chambers == static_cast<int>(n), at + std::to_string(e.chambers) + " chambers");
++            CHECK_MSG(std::fabs(e.firingsPerTurn - n * 360.0 / cycle) < 1e-6, at + std::to_string(e.firingsPerTurn) + " a turn, cycle " + std::to_string(cycle));
++        }
++        // a two-stroke is named by its own cylinders
++        if (load(rig, "engines/two-stroke-triple.json"))
++        {
++            rig.doc->set(rig.doc->find("engine.tsCylinders"), 2.0);
++            CHECK_MSG(en::engineOf(*rig.doc).name == "Parallel twin", en::engineOf(*rig.doc).name);
++        }
++        // the banks as they stand, however numbered: a 90-degree V4 on banks 0 and 2 is no in-line four, and an in-line
++        // four stood on bank 1 is one
++        if (load(rig, "engines/bike-i4-600.json"))
++        {
++            const auto set = [&](const std::string& path, double v) { rig.doc->set(rig.doc->find(path), v); };
++            for (int c = 0; c < 4; ++c)
++                set("engine.bank[" + std::to_string(c) + "]", 1.0);
++            CHECK_MSG(en::engineOf(*rig.doc).name == "Inline 4", en::engineOf(*rig.doc).name);
++            set("engine.bankAngle[0]", -45.0);
++            set("engine.bankAngle[2]", 45.0);
++            const double pin[4] = { 0, 270, 0, 270 }, turn[4] = { 0, 1, 1, 0 };   // even, each 180, the banks by turns
++            for (int c = 0; c < 4; ++c)
++            {
++                const std::string i = "[" + std::to_string(c) + "]";
++                set("engine.bank" + i, c % 2 == 0 ? 0.0 : 2.0);
++                set("engine.pin" + i, pin[c]);
++                set("engine.fireRev" + i, turn[c]);
++            }
++            const en::Layout own = en::layoutOf(*rig.doc, false);
++            CHECK_MSG(own.ok && own.even(), own.intervalText() + " in " + own.orderText());
++            CHECK_MSG(en::engineOf(*rig.doc).name == "V4", en::engineOf(*rig.doc).name);
++            // and one that fires as the listed Flat 4 does (each bank twice running), at 90 degrees: a V all the same
++            const double pins[4] = { 0, 90, 180, 270 }, turns[4] = { 0, 1, 1, 0 };
++            for (int c = 0; c < 4; ++c)
++            {
++                set("engine.pin[" + std::to_string(c) + "]", pins[c]);
++                set("engine.fireRev[" + std::to_string(c) + "]", turns[c]);
++            }
++            const en::Layout pairs = en::layoutOf(*rig.doc, false);
++            CHECK_MSG(pairs.ok && pairs.even() && pairs.orderText() == "1-3-2-4", pairs.intervalText() + " in " + pairs.orderText());
++            CHECK_MSG(en::engineOf(*rig.doc).name == "V4", en::engineOf(*rig.doc).name);
++        }
++        return 0;
++    }
++
++    BUILD_TEST(testEngineNamedEvery, "build.engine.named.every")
++    {
++        const int layout = rig.doc->find("engine.layout");
++        const std::vector<std::string>& choices = rig.doc->info(layout).choices;
++        CHECK(choices.size() == static_cast<std::size_t>(tee::engine_name::kListed));
++        for (int k = 0; k < static_cast<int>(choices.size()); ++k)
++            CHECK_MSG(choices[static_cast<std::size_t>(k)] == tee::engine_name::listed(k).name, choices[static_cast<std::size_t>(k)]);
++        int builds = 0;
++        for (const auto& entry : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (entry.path().extension() != ".json" || !rig.build->loadFile(entry.path(), tee::BuildPart::Whole, warnings, error))
++                continue;
++            ++builds;
++            const std::string at = entry.path().filename().string() + ": ";
++            const tee::EngineNamed e = en::engineOf(*rig.doc);
++            const en::EngineSize size = en::sizeOf(*rig.doc);
++            const bool two = en::twoStrokeRuns(*rig.doc);
++            en::Layout runs = en::layoutOf(*rig.doc);
++            if (!two && runs.custom && !runs.ok)
++                runs = en::dialLayoutOf(*rig.doc);
++            CHECK_MSG(e.count == size.count, at + std::to_string(e.count) + " of " + std::to_string(size.count));
++            CHECK_MSG(std::fabs(e.litres / size.total - 1.0) < 1e-9, at + std::to_string(e.litres * 1000.0) + " L");
++            CHECK_MSG(e.chambers == runs.n, at + std::to_string(e.chambers) + " chambers");
++            CHECK_MSG(std::fabs(e.firingsPerTurn - runs.n * 360.0 / runs.cyc) < 1e-9, at + std::to_string(e.firingsPerTurn) + " a turn");
++            CHECK_MSG(e.twoStroke == two && e.rotary == (runs.rotors > 0) && e.custom == (runs.custom || (two && en::layoutOf(*rig.doc, false).ok)), at + "its kind");
++            CHECK_MSG(!e.name.empty() && (e.custom || e.name == runs.name), at + e.name);
++        }
++        CHECK_MSG(builds > 250, std::to_string(builds) + " builds");
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/AirCustomTests.cpp b/tests/ui/views/AirCustomTests.cpp
+index 8ab9961..0a147d4 100644
+--- a/tests/ui/views/AirCustomTests.cpp
++++ b/tests/ui/views/AirCustomTests.cpp
+@@ -113,8 +113,8 @@ namespace
+             double area, litres;       // the running simulator's: intk.run[0].area (m^2), vTotal
+             const char* says;
+         } cases[] = {
+-            { "v16-45", v16(), 16, 1.829979e-3, 5.7600, "16 cylinders 5.8 L" },
+-            { "rotary-3", rotary3(), 3, 2.493386e-3, 5.7600, "3 rotors 5.8 L" },
++            { "v16-45", v16(), 16, 1.829979e-3, 5.7600, "V16 5.8 L" },
++            { "rotary-3", rotary3(), 3, 2.493386e-3, 5.7600, "3 rotors 8.6 L" },
+             { "bike-triple", bike, 3, 1.872809e-3, 0.7655, "Inline 3 0.8 L" },
+             { "twin-cam-roadster-18", roadster(), 4, 2.120608e-3, 1.8396, "Inline 4 1.8 L" },
+             { "a listed V8", { { "engine.displacement", 0.00576 } }, 8, 2.904911e-3, 5.7600, "V8 crossplane 5.8 L" },
+@@ -135,12 +135,18 @@ namespace
+             setAll(doc, { { "engine.layout", 0 }, { "engine.custom", 1 }, { "engine.cylinders", 8 }, { "engine.bore", 0.04 }, { "engine.stroke", 0.1333 } });
+             const air::AirBuild b = air::resolveAir(doc);
+             CHECK_MSG(b.cylinders == 1 && b.sentence().rfind("Single 0.2 L", 0) == 0, b.sentence());
+-            // and a two-stroke, which breathes through its ports, is as it was: the dial's
++            // and a two-stroke has its own cylinders' too, whatever the dial's
+             setAll(doc, roadster());
+             setAll(doc, { { "engine.layout", 0 } });
+             CHECK(air::resolveAir(doc).cylinders == 4);
+             setAll(doc, { { "engine.cycle", 1 }, { "engine.tsCylinders", 3 } });
+-            CHECK_MSG(air::resolveAir(doc).cylinders == 1, "a two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
++            CHECK_MSG(air::resolveAir(doc).cylinders == 3, "a two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
++            // even where its crank's geometry is refused (every pin 0)
++            Sets still;
++            each(still, "engine.pin", { 0, 0, 0, 0 });
++            each(still, "engine.fireRev", { 0, 0, 0, 0 });
++            setAll(doc, still);
++            CHECK_MSG(air::resolveAir(doc).cylinders == 3, "a refused one's two-stroke has " + std::to_string(air::resolveAir(doc).cylinders));
+         }
+         return 0;
+     }
+diff --git a/tests/ui/views/EngineValuesTests.cpp b/tests/ui/views/EngineValuesTests.cpp
+new file mode 100644
+index 0000000..ac8761c
+--- /dev/null
++++ b/tests/ui/views/EngineValuesTests.cpp
+@@ -0,0 +1,48 @@
++// tests/ui/views/EngineValuesTests.cpp: engineNamed() on plain values, and engineOf() on a document with no custom switch
++// (the demo's); on the real Spec and the shipped builds: tests/ui/build/EngineNameTests.cpp.
++#include "ViewKit.h"
++
++#include "views/engine/EngineOf.h"
++
++#include <string>
++#include <vector>
++
++namespace
++{
++    VIEW_TEST(testEngineValues, "engine.values")
++    {
++        // no layout, not custom: nothing is said
++        const tee::EngineNamed none = tee::engineNamed({});
++        CHECK(none.name.empty() && none.count == 0 && none.firingsPerTurn == 0.0);
++        // a custom twin that runs; on a bank there is not, the simulator refuses it and the listed engine runs
++        tee::EngineValues v;
++        v.layout = 14;
++        v.custom = true;
++        v.cylinders = 2;
++        v.pin[1] = 180.0;
++        v.displacement = 0.001;
++        const tee::EngineNamed twin = tee::engineNamed(v);
++        CHECK_MSG(twin.custom && twin.name == "Parallel twin" && twin.count == 2, twin.name);
++        v.bank[1] = 5;
++        const tee::EngineNamed refused = tee::engineNamed(v);
++        CHECK_MSG(!refused.custom && refused.name == "V10" && refused.count == 10 && refused.firingsPerTurn == 5.0, refused.name);
++        // refused over the listed Rotary: that runs, and as no two-stroke whatever the cycle says
++        v.layout = 16;
++        v.twoStroke = true;
++        const tee::EngineNamed rotary = tee::engineNamed(v);
++        CHECK_MSG(rotary.rotary && !rotary.twoStroke && rotary.name == "Rotary" && rotary.count == 2 && rotary.chambers == 6, rotary.name);
++        return 0;
++    }
++
++    VIEW_TEST(testEngineOfDemo, "engine.values.demo")
++    {
++        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(false);
++        for (tee::ui::FieldInfo& f : fields)
++            if (f.path == "engine.cylinders")
++                f.def = 6.0;   // beside the demo's V8
++        const tee::ui::MemoryDoc doc(fields);
++        const tee::EngineNamed e = tee::ui::engine::engineOf(doc);
++        CHECK_MSG(e.count == 6 && e.chambers == 6 && e.firingsPerTurn == 3.0 && e.name == "V8", e.name + ", " + std::to_string(e.count));
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/ExhaustCustomTests.cpp b/tests/ui/views/ExhaustCustomTests.cpp
+index baf7f1b..4e62907 100644
+--- a/tests/ui/views/ExhaustCustomTests.cpp
++++ b/tests/ui/views/ExhaustCustomTests.cpp
+@@ -137,11 +137,11 @@ namespace
+         const Custom twoRotors{ "two rotors", 12, 2, 2, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
+         const Custom oneRotor{ "one rotor", 12, 1, 1, { 0 }, { 0 }, { 0 }, { 0 } };
+         const Case cases[] = {
+-            { kI4600, "Inline 4" },       { kTwin180, "2 cylinders" },   { kVtwin, "V-twin 45" },         { vtwinOther, "V-twin 45" },
+-            { vtwin60, "2 cylinders" },   { crossOn, "V8 crossplane" },  { crossLate, "V8 crossplane" },  { cross, "8 cylinders" },
+-            { flat, "8 cylinders" },      { flatOn, "V8 flat-plane" },   { crossFour, "Crossplane I4" },  { nearly, "4 cylinders" },
+-            { v6, "6 cylinders" },        { twoRotors, "Rotary" },       { kRotary3, "3 rotors" },        { oneRotor, "1 rotor" },
+-            { kTriple, "Inline 3" },      { kSix, "Inline 6" },          { kVr6, "6 cylinders" },         { kV16, "16 cylinders" },
++            { kI4600, "Inline 4" },       { kTwin180, "Parallel twin" },   { kVtwin, "V-twin 45" },         { vtwinOther, "V-twin 45" },
++            { vtwin60, "V-twin" },   { crossOn, "V8 crossplane" },  { crossLate, "V8 crossplane" },  { cross, "V8 crossplane" },
++            { flat, "V8 flat-plane" },      { flatOn, "V8 flat-plane" },   { crossFour, "Crossplane I4" },  { nearly, "Inline 4" },
++            { v6, "V6" },        { twoRotors, "Rotary" },       { kRotary3, "3 rotors" },        { oneRotor, "1 rotor" },
++            { kTriple, "Inline 3" },      { kSix, "Inline 6" },          { kVr6, "VR6" },         { kV16, "V16" },
+         };
+         for (const auto& c : cases)
+         {
+@@ -194,14 +194,14 @@ namespace
+             int sides;
+             const char* says;
+         } cases[] = {
+-            { kV16, "0000000011111111", 2, "16 cylinders, 16 into 2" },
++            { kV16, "0000000011111111", 2, "V16, 16 into 2" },
+             { kRotary3, "000", 1, "3 rotors, 3 into 1" },
+             { kTriple, "000", 1, "Inline 3, 3 into 1" },
+-            { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
++            { kVr6, "010101", 1, "VR6, 6 into 2" },
+             { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
+             { kFour, "0000", 1, "Inline 4, 4 into 1" },
+             { kCruiser, "01", 2, "V-twin 45, 2 into 2" },
+-            { kW12, "010101010101", 2, "12 cylinders, 12 into 2" },
++            { kW12, "010101010101", 2, "W12, 12 into 2" },
+         };
+         for (const auto& c : cases)
+         {
+diff --git a/ui/app/Cockpit.cpp b/ui/app/Cockpit.cpp
+index 7085649..9cfd539 100644
+--- a/ui/app/Cockpit.cpp
++++ b/ui/app/Cockpit.cpp
+@@ -2,7 +2,7 @@
+ #include "app/Cockpit.h"
+ 
+ #include "app/PeakWords.h"
+-#include "views/scope/Layout.h"
++#include "views/engine/EngineOf.h"
+ 
+ #include <funkgui/core/Ease.h>
+ 
+@@ -184,7 +184,7 @@ namespace tee::ui
+         s.armed = std::clamp(static_cast<int>(std::lround(field("ecu.brakeSwitch", 0.0))), 0, 3);
+         const double braking = ctx.live.get("ecu.brakeCylinders");
+         // (the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
+-        const double cylinders = std::max(1, layout::chambers(ctx.doc));
++        const double cylinders = std::max(1, engine::engineOf(ctx.doc).chambers);
+         if (std::isfinite(braking) && braking > 0.5)
+             s.stage = std::clamp(static_cast<int>(std::lround(3.0 * braking / cylinders)), 1, 3);
+         const double flap = ctx.live.get("exhaust.flap"), back = ctx.live.get("ecu.backPressure");
+diff --git a/ui/views/air/AirModel.cpp b/ui/views/air/AirModel.cpp
+index fb81b3e..7376562 100644
+--- a/ui/views/air/AirModel.cpp
++++ b/ui/views/air/AirModel.cpp
+@@ -3,6 +3,7 @@
+ #include "AirModel.h"
+ 
+ #include "views/engine/EngineModel.h"
++#include "views/engine/EngineOf.h"
+ #include "views/exhaust/ExhaustModel.h"
+ 
+ #include <algorithm>
+@@ -177,7 +178,7 @@ namespace tee::ui::air
+     {
+         std::string s = name.empty() ? exhaust::layoutName(layout) : name;
+         char b[48];
+-        std::snprintf(b, sizeof b, " %.1f L", displacement * 1000.0);
++        std::snprintf(b, sizeof b, " %.1f L", (litres > 0.0 ? litres : displacement) * 1000.0);
+         s += b;
+         if (charger == Charger::none)
+             s += ", naturally aspirated";
+@@ -227,22 +228,20 @@ namespace tee::ui::air
+         }
+         // where the document has the custom switch (every build; not the demo), the engine the simulator runs: a custom one's
+         // cylinders or rotors, a runner each (sim/engine.fm customLayout(); one it refuses: the dial's), and the cylinder's
+-        // own size, which the runners are sized by. A two-stroke breathes through its ports: the dial's count, as before
++        // own size, which the runners are sized by
+         double swept = -1.0, cylinderBore = -1.0;
+         if (doc.find("engine.custom") >= 0)
+         {
+             const engine::EngineSize size = engine::sizeOf(doc);
+             swept = std::isfinite(size.swept) ? size.swept : -1.0;
+             cylinderBore = size.kind == engine::SizeKind::rotary ? 0.09 : std::isfinite(size.bore) ? size.bore : -1.0;
+-            if (!engine::twoStrokeRuns(doc))
+-            {
+-                const engine::Layout own = engine::layoutOf(doc, false);
+-                if (own.custom && own.ok)
+-                    b.cylinders = own.rotors > 0 ? own.rotors : own.n;
+-                b.name = exhaust::resolveExhaust(doc).name;
+-                if (swept > 0.0)   // (a rotary's is two chambers', whatever its rotors: engine.fm vTotal)
+-                    b.displacement = swept * (size.kind == engine::SizeKind::rotary ? 2 : b.cylinders);
+-            }
++            const EngineNamed named = engine::engineOf(doc);
++            b.name = named.name;
++            b.litres = named.litres;
++            if (named.custom || named.twoStroke)
++                b.cylinders = named.count;
++            if (swept > 0.0)   // (a rotary's is two chambers', whatever its rotors: engine.fm vTotal)
++                b.displacement = swept * (named.rotary ? 2 : b.cylinders);
+         }
+         // the redline as sim/engine.fm resolves it: the layout's, or a custom engine's stated one, with the trim; the
+         // simulator's own when the caller passes it (a diesel's and an unstated custom one's piston-speed limits)
+diff --git a/ui/views/air/AirModel.h b/ui/views/air/AirModel.h
+index 13fac57..d037d5e 100644
+--- a/ui/views/air/AirModel.h
++++ b/ui/views/air/AirModel.h
+@@ -98,9 +98,10 @@ namespace tee::ui::air
+     struct AirBuild
+     {
+         int layout = 12;
+-        std::string name;               // a custom engine's (EXHAUST's: by how it fires); "": the layout's
++        std::string name;               // the engine that runs (engine::engineOf); "": the layout's
+         int cylinders = 8;              // a runner each: a rotary's rotors
+-        double displacement = 0.00576;
++        double displacement = 0.00576;  // m^3: the simulator's vTotal, which the map is sized by
++        double litres = 0.0;            // m^3: what the title says (engine::engineOf: a rotary's by its rotors); 0: displacement
+         double redRpm = 6500;
+         Charger charger = Charger::none;
+         Arrangement arrangement = Arrangement::none;
+diff --git a/ui/views/engine/EngineName.h b/ui/views/engine/EngineName.h
+new file mode 100644
+index 0000000..816b638
+--- /dev/null
++++ b/ui/views/engine/EngineName.h
+@@ -0,0 +1,274 @@
++// ui/views/engine/EngineName.h: which engine a build runs, in one answer for every place that names it, counts its cylinders
++// or reads its firing (docs/handoffs/iex-engine-named.md). Nothing but the standard library: plain values in (spec.engine's,
++// each by its own name), a small struct out, so that the host, the tools and the assistant can ask it as the interface does.
++// The interface asks it of a document by views/engine/EngineOf.h.
++//
++// spec.engine.layout is the listed engine's alone, and spec.engine.cylinders the custom one's, 8 in every other build: a place
++// that reads one of them by itself is wrong for the other kind. The rules are the simulator's: sim/engine.fm configure()
++// and customLayout(), sim/core/layout.fm derive(), sim/core/layouts.fm.
++#pragma once
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstddef>
++#include <limits>
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace tee
++{
++    struct EngineValues
++    {
++        int layout = -1;                      // the listed layout, 0 to 16 (-1: none)
++        bool custom = false;
++        // the custom engine's, read only where `custom`
++        int cylinders = 1, rotors = 0;        // rotors above 0: a rotary of so many
++        std::array<double, 4> bankAngle{};    // degrees
++        std::array<int, 16> bank{}, fireRev{};
++        std::array<double, 16> pin{};         // degrees (a rotary's: its rotors')
++        double bore = 0.0, stroke = 0.0;      // m; both above 0: they size the cylinder
++        bool twoStroke = false;               // spec.engine.cycle's (no rotary runs as one)
++        int tsCylinders = 1;
++        // every engine's
++        double displacement = std::numeric_limits<double>::quiet_NaN();   // m^3, the dial
++    };
++
++    struct EngineNamed
++    {
++        // What it is, for a title: "V8 crossplane", "Inline 4", "V16", "3 rotors" ("" : the values say no engine). A listed
++        // engine has its name on the list. A custom one has the name of the listed engine that stands and fires as it does,
++        // the dial's first; else how many stand how: "Parallel twin", "Inline 8", "Flat twin", "V4", "VR6", "W12".
++        std::string name;
++        // Three counts, apart: a reader takes the one it means.
++        // What a person counts: the cylinders, or a rotary's rotors (SCOPE's facts, AIR's runners).
++        int count = 0;
++        // What burns and knocks, as the simulator numbers it (tel.engine.cylinders): a rotor's three faces each (TUNE's knock
++        // bars, SCOPE's knock figures, the engine brake's lamp).
++        int chambers = 0;
++        // Firings a turn of the crank, or of a rotary's shaft; 0: unknown (SCOPE's firing frequency and its orders).
++        double firingsPerTurn = 0.0;
++        // m^3: count times the volume one sweeps, a rotary's one chamber a rotor (the makers' way: a title's litres)
++        double litres = std::numeric_limits<double>::quiet_NaN();
++        bool rotary = false, twoStroke = false;
++        bool custom = false;   // a custom engine runs (one the simulator refuses: the listed one does, and this is false)
++    };
++
++    namespace engine_name
++    {
++        inline constexpr int kListed = 17, kRotary = 16;
++        // The listed engines (sim/core/layouts.fm): each one's name (spec.engine.layout's choices), cylinders, the degrees each
++        // fires after the first, and how it stands: its banks and the angle between them.
++        struct Listed
++        {
++            const char* name;
++            int n;
++            double fire[12];
++            int bank[12];
++            double between;
++        };
++        inline const Listed& listed(int k)
++        {
++            static const Listed all[kListed] = {
++                { "Single", 1, { 0 }, {}, 0 },
++                { "Twin 360", 2, { 0, 360 }, {}, 0 },
++                { "Twin 270", 2, { 0, 270 }, {}, 0 },
++                { "V-twin 45", 2, { 0, 315 }, { 0, 1 }, 45 },
++                { "Inline 3", 3, { 0, 240, 480 }, {}, 0 },
++                { "Inline 4", 4, { 0, 540, 180, 360 }, {}, 0 },
++                { "Flat 4", 4, { 0, 360, 180, 540 }, { 0, 1, 0, 1 }, 180 },
++                { "Crossplane I4", 4, { 0, 450, 270, 540 }, {}, 0 },
++                { "Inline 5", 5, { 0, 144, 576, 288, 432 }, {}, 0 },
++                { "V6", 6, { 0, 120, 240, 360, 480, 600 }, { 0, 1, 0, 1, 0, 1 }, 60 },
++                { "Inline 6", 6, { 0, 480, 240, 600, 120, 360 }, {}, 0 },
++                { "Flat 6", 6, { 0, 240, 480, 360, 600, 120 }, { 0, 0, 0, 1, 1, 1 }, 180 },
++                { "V8 crossplane", 8, { 0, 630, 270, 180, 450, 360, 540, 90 }, { 0, 1, 0, 1, 0, 1, 0, 1 }, 90 },
++                { "V8 flat-plane", 8, { 0, 540, 180, 360, 90, 630, 270, 450 }, { 0, 0, 0, 0, 1, 1, 1, 1 }, 90 },
++                { "V10", 10, { 0, 288, 432, 576, 144, 72, 360, 504, 648, 216 }, { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 }, 90 },
++                { "V12", 12, { 0, 480, 240, 600, 120, 360, 60, 540, 300, 660, 180, 420 }, { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 }, 60 },
++                { "Rotary", 2, {}, {}, 0 },   // (its rotors: the custom rotary's name asks no more)
++            };
++            return all[k];
++        }
++
++        // How the cylinders stand: in a row, in a V (or a VR's narrow one), flat, or in a W of three banks and more.
++        enum class Stand { row, vr, vee, flat, w };
++
++        // An engine as its name sees it: how it stands, and each firing's bank and the degrees to the next, in order.
++        struct Fires
++        {
++            Stand stand = Stand::row;
++            std::vector<std::pair<double, int>> beats;
++            bool ok = true;   // false: two fire together
++        };
++        inline double turned(double x, double by)
++        {
++            const double r = std::fmod(x, by);
++            return r < 0.0 ? r + by : r;
++        }
++        // From the degrees each fires after the first, and the angle its bank stands at. Banks at one angle are one bank,
++        // whatever their numbers.
++        inline Fires firesOf(const std::vector<double>& fire, const std::vector<double>& angle, double cycle)
++        {
++            Fires out;
++            const std::size_t n = fire.size();
++            std::vector<double> angles;
++            std::vector<int> bank(n);
++            for (std::size_t c = 0; c < n; ++c)
++            {
++                std::size_t k = 0;
++                while (k < angles.size() && std::fabs(angles[k] - angle[c]) > 0.5)
++                    ++k;
++                if (k == angles.size())
++                    angles.push_back(angle[c]);
++                bank[c] = static_cast<int>(k);
++            }
++            if (angles.size() > 2)
++                out.stand = Stand::w;
++            else if (angles.size() == 2)
++            {
++                const double a = turned(angles[1] - angles[0], 360.0), between = std::min(a, 360.0 - a);
++                out.stand = between > 170.0 ? Stand::flat : between < 30.0 ? Stand::vr : Stand::vee;
++            }
++            std::vector<std::size_t> order(n);
++            for (std::size_t c = 0; c < n; ++c)
++                order[c] = c;
++            std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) { return fire[a] < fire[b]; });
++            for (std::size_t i = 0; i < n; ++i)
++            {
++                const double gap = (i + 1 < n ? fire[order[i + 1]] : cycle) - fire[order[i]];
++                out.ok = out.ok && (i + 1 == n || gap >= 0.5);
++                out.beats.push_back({ gap, bank[order[i]] });
++            }
++            return out;
++        }
++        inline Fires firesOf(const Listed& l)
++        {
++            std::vector<double> angle;
++            for (int c = 0; c < l.n; ++c)
++                angle.push_back(l.bank[c] * l.between);
++            return firesOf(std::vector<double>(l.fire, l.fire + l.n), angle, 720.0);
++        }
++        // sim/core/layout.fm derive(): a cylinder fires when its pin comes under its bank, in the turn its fireRev says; a
++        // rotor's three faces a turn apart
++        inline Fires firesOf(const EngineValues& v)
++        {
++            const bool rotary = v.rotors > 0;
++            const double cycle = rotary ? 1080.0 : 720.0;
++            std::vector<double> fire, angle;
++            bool banks = true;
++            for (int c = 0; c < (rotary ? 3 * v.rotors : v.cylinders); ++c)
++            {
++                const auto i = static_cast<std::size_t>(rotary ? c / 3 : c);
++                const int b = rotary ? 0 : v.bank[i];
++                banks = banks && b >= 0 && b < 4;
++                const double at = v.bankAngle[static_cast<std::size_t>(std::clamp(b, 0, 3))];
++                fire.push_back(turned(at - v.pin[i], 360.0) + 360.0 * (rotary ? c % 3 : v.fireRev[i] != 0 ? 1 : 0));
++                angle.push_back(at);
++            }
++            const double first = fire.front();
++            for (double& f : fire)
++            {
++                f = turned(f - first, cycle);
++                if (cycle - f < 1e-3)
++                    f = 0.0;
++            }
++            Fires out = firesOf(fire, angle, cycle);
++            out.ok = out.ok && banks;
++            return out;
++        }
++        // The same engine whichever cylinder is called the first and whatever its banks are numbered. (Which way round it runs
++        // needs no asking: every listed engine backwards is itself so.)
++        inline bool same(const Fires& a, const Fires& b)
++        {
++            const std::size_t n = a.beats.size();
++            if (a.stand != b.stand || n != b.beats.size())
++                return false;
++            for (std::size_t from = 0; from < n; ++from)
++            {
++                std::array<int, 16> to, back;   // each bank's other number, both ways
++                to.fill(-1);
++                back.fill(-1);
++                bool all = true;
++                for (std::size_t i = 0; i < n && all; ++i)
++                {
++                    const auto& [gap, bank] = b.beats[(from + i) % n];
++                    int& t = to[static_cast<std::size_t>(a.beats[i].second)];
++                    int& u = back[static_cast<std::size_t>(bank)];
++                    if (t < 0 && u < 0)
++                    {
++                        t = bank;
++                        u = a.beats[i].second;
++                    }
++                    all = std::fabs(a.beats[i].first - gap) < 1.0 && t == bank && u == a.beats[i].second;
++                }
++                if (all)
++                    return true;
++            }
++            return false;
++        }
++        inline std::string standName(int n, Stand stand)
++        {
++            const std::string count = std::to_string(n);
++            switch (stand)
++            {
++                case Stand::row: break;
++                case Stand::flat: return n == 2 ? "Flat twin" : "Flat " + count;
++                case Stand::vr: return n == 2 ? "V-twin" : "VR" + count;
++                case Stand::vee: return n == 2 ? "V-twin" : "V" + count;
++                case Stand::w: return "W" + count;
++            }
++            return n == 1 ? "Single" : n == 2 ? "Parallel twin" : "Inline " + count;
++        }
++        inline std::string rotaryName(int rotors)
++        {
++            return rotors == 2 ? listed(kRotary).name : std::to_string(rotors) + (rotors == 1 ? " rotor" : " rotors");
++        }
++        inline std::string customName(const Fires& own, int dial)
++        {
++            if (dial >= 0 && dial < kRotary && same(own, firesOf(listed(dial))))
++                return listed(dial).name;
++            for (int k = 0; k < kRotary; ++k)
++                if (same(own, firesOf(listed(k))))
++                    return listed(k).name;
++            return standName(static_cast<int>(own.beats.size()), own.stand);
++        }
++    }
++
++    inline EngineNamed engineNamed(const EngineValues& given)
++    {
++        namespace en = engine_name;
++        EngineValues v = given;
++        v.cylinders = std::clamp(v.cylinders, 1, 16);
++        v.rotors = std::clamp(v.rotors, 0, 4);
++        v.tsCylinders = std::clamp(v.tsCylinders, 1, 4);
++        const bool onList = v.layout >= 0 && v.layout < en::kListed;
++        EngineNamed e;
++        const en::Fires own = v.custom ? en::firesOf(v) : en::Fires{};
++        // two cylinders that fire together, or a bank there is not: refused, and the listed engine runs, with the custom one's
++        // sizes (engine.fm customLayout())
++        e.custom = v.custom && own.ok;
++        const int rotors = e.custom ? v.rotors : onList && v.layout == en::kRotary ? 2 : 0;
++        e.rotary = rotors > 0;
++        e.twoStroke = v.custom && v.twoStroke && v.rotors == 0 && !e.rotary;   // (nor the listed rotary, a refused one's)
++        const int cylinders = e.rotary ? 0 : e.custom ? v.cylinders : onList ? en::listed(v.layout).n : 0;
++        e.count = e.rotary ? rotors : e.twoStroke ? v.tsCylinders : cylinders;
++        e.chambers = e.rotary ? 3 * e.count : e.count;
++        e.firingsPerTurn = e.rotary || e.twoStroke ? e.count : 0.5 * e.count;
++        e.name = e.rotary                   ? en::rotaryName(rotors)
++                 : e.twoStroke              ? en::standName(e.count, en::Stand::row)   // (it stands in a row: tsCylinders)
++                 : e.custom                 ? en::customName(own, v.layout)
++                 : onList                   ? std::string(en::listed(v.layout).name)
++                                            : std::string();
++        // what one sweeps: a custom cylinder's bore and stroke, or the dial over the cylinders (a rotary's: over two chambers,
++        // whatever its rotors), 30 cc to 5 L (engine.fm configure())
++        const bool bored = v.custom && !e.rotary && v.bore > 0.0 && v.stroke > 0.0;
++        const int over = e.rotary ? 2 : cylinders;
++        const double dial = std::clamp(v.displacement, 0.05e-3, 30.0e-3);
++        const double one = bored ? 0.78539816339744831 * v.bore * v.bore * v.stroke
++                                 : over > 0 ? dial / over : std::numeric_limits<double>::quiet_NaN();
++        e.litres = e.count * std::clamp(one, 3.0e-5, 5.0e-3);
++        return e;
++    }
++}
+diff --git a/ui/views/engine/EngineOf.cpp b/ui/views/engine/EngineOf.cpp
+new file mode 100644
+index 0000000..5629734
+--- /dev/null
++++ b/ui/views/engine/EngineOf.cpp
+@@ -0,0 +1,54 @@
++// ui/views/engine/EngineOf.cpp: see EngineOf.h.
++#include "views/engine/EngineOf.h"
++
++#include "views/engine/EngineModel.h"
++
++#include <cmath>
++#include <string>
++
++namespace tee::ui::engine
++{
++    EngineNamed engineOf(const FieldDoc& doc)
++    {
++        const auto value = [&](const char* path, double absent, int i = -1) {
++            const int f = doc.find(i < 0 ? std::string(path) : std::string(path) + "[" + std::to_string(i) + "]");
++            return f < 0 ? absent : doc.get(f);
++        };
++        const auto whole = [&](const char* path, int absent, int i = -1) {
++            return static_cast<int>(std::lround(value(path, absent, i)));
++        };
++        EngineValues v;
++        const Layout dial = dialLayoutOf(doc);
++        v.layout = dial.empty() ? -1 : presetByName(dial.name);
++        v.custom = value("engine.custom", 0.0) >= 0.5;
++        v.cylinders = whole("engine.cylinders", 1);
++        v.rotors = whole("engine.rotors", 0);
++        v.twoStroke = value("engine.cycle", 0.0) >= 0.5;
++        v.tsCylinders = whole("engine.tsCylinders", 1);
++        v.bore = value("engine.bore", 0.0);
++        v.stroke = value("engine.stroke", 0.0);
++        v.displacement = value("engine.displacement", v.displacement);
++        for (int b = 0; b < static_cast<int>(v.bankAngle.size()); ++b)
++            v.bankAngle[static_cast<std::size_t>(b)] = value("engine.bankAngle", 0.0, b);
++        for (int c = 0; c < static_cast<int>(v.pin.size()); ++c)
++        {
++            const auto i = static_cast<std::size_t>(c);
++            v.bank[i] = whole("engine.bank", 0, c);
++            v.pin[i] = value("engine.pin", 0.0, c);
++            v.fireRev[i] = whole("engine.fireRev", 0, c);
++        }
++        EngineNamed e = engineNamed(v);
++        // a document with no custom switch (the demo's, a test's) states its cylinders and its bore beside its layout
++        if (doc.find("engine.custom") < 0)
++        {
++            const EngineSize size = sizeOf(doc);
++            e.twoStroke = twoStrokeRuns(doc);
++            e.count = size.count;
++            e.chambers = e.rotary ? 3 * e.count : e.count;
++            e.firingsPerTurn = e.rotary || e.twoStroke ? e.count : 0.5 * e.count;
++            e.litres = size.total;
++            e.name = dial.name;
++        }
++        return e;
++    }
++}
+diff --git a/ui/views/engine/EngineOf.h b/ui/views/engine/EngineOf.h
+new file mode 100644
+index 0000000..3eec658
+--- /dev/null
++++ b/ui/views/engine/EngineOf.h
+@@ -0,0 +1,15 @@
++// ui/views/engine/EngineOf.h: the engine a document runs, by the one function that says it (views/engine/EngineName.h: which
++// of its three counts is whose).
++#pragma once
++
++#include "views/engine/EngineName.h"
++
++namespace tee::ui
++{
++    class FieldDoc;
++}
++
++namespace tee::ui::engine
++{
++    EngineNamed engineOf(const FieldDoc& doc);
++}
+diff --git a/ui/views/exhaust/ExhaustModel.cpp b/ui/views/exhaust/ExhaustModel.cpp
+index 737cac5..cbc379a 100644
+--- a/ui/views/exhaust/ExhaustModel.cpp
++++ b/ui/views/exhaust/ExhaustModel.cpp
+@@ -4,6 +4,7 @@
+ #include "ExhaustModel.h"
+ 
+ #include "views/engine/EngineModel.h"
++#include "views/engine/EngineOf.h"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -91,78 +92,6 @@ namespace tee::ui::exhaust
+             return true;
+         }
+ 
+-        // How an engine fires, for its name: each firing's bank and the degrees to the next, in order.
+-        struct Firing
+-        {
+-            std::vector<std::pair<double, int>> beats;
+-
+-            Firing(const double* fire, const int* bank, int n, double cycle)
+-            {
+-                std::vector<int> order(static_cast<std::size_t>(n));
+-                for (int i = 0; i < n; ++i)
+-                    order[static_cast<std::size_t>(i)] = i;
+-                std::stable_sort(order.begin(), order.end(), [&](int a, int c) { return fire[a] < fire[c]; });
+-                for (int i = 0; i < n; ++i)
+-                {
+-                    const int now = order[static_cast<std::size_t>(i)], next = order[static_cast<std::size_t>((i + 1) % n)];
+-                    beats.push_back({ fire[next] - fire[now] + (i + 1 == n ? cycle : 0.0), bank[now] });
+-                }
+-            }
+-            // The same engine whichever cylinder is called the first and whichever bank the left. (Which way round it is run
+-            // needs no asking: every listed layout backwards is itself so; the layouts' tables run the other way from a
+-            // geometry's: sim/engine.fm customLayout().)
+-            bool same(const Firing& o) const
+-            {
+-                const std::size_t n = beats.size();
+-                if (n != o.beats.size())
+-                    return false;
+-                for (std::size_t from = 0; from < n; ++from)
+-                    for (const int swap : { 0, 1 })
+-                    {
+-                        bool all = true;
+-                        for (std::size_t i = 0; i < n && all; ++i)
+-                        {
+-                            const auto& [gap, bank] = o.beats[(from + i) % n];
+-                            all = std::fabs(beats[i].first - gap) < 1.0 && beats[i].second == (bank ^ swap);
+-                        }
+-                        if (all)
+-                            return true;
+-                    }
+-                return false;
+-            }
+-        };
+-        // A listed layout's; its banks as the cylinders stand (the table's of a straight six are its headers', and a
+-        // V-twin's it does not say).
+-        Firing firingOf(int layout)
+-        {
+-            double fire[12]{};
+-            int bank[12]{};
+-            for (int i = 0; i < kCyl[layout]; ++i)
+-            {
+-                fire[i] = kFire[layout][i];
+-                bank[i] = layout == 10 ? 0 : layout == 3 ? i : kBank[layout][i];
+-            }
+-            return { fire, bank, kCyl[layout], 720.0 };
+-        }
+-
+-        // What a custom engine is called: the dial's name where it fires as that layout does; else, one bank, the listed
+-        // engine it does fire as; else its count.
+-        std::string nameOf(const engine::Layout& l, int dial)
+-        {
+-            if (l.rotors > 0)
+-                return l.rotors == 2 ? kLayoutNames[16] : std::to_string(l.rotors) + (l.rotors == 1 ? " rotor" : " rotors");
+-            int bank[kPorts]{};
+-            for (int c = 0; c < l.n; ++c)
+-                bank[c] = l.bank[static_cast<std::size_t>(c)] % 2;
+-            const Firing own(l.fire.data(), bank, l.n, l.cyc);
+-            if (dial != 16 && own.same(firingOf(dial)))
+-                return kLayoutNames[dial];
+-            for (const int k : { 0, 1, 2, 4, 5, 7, 8, 10 })   // (those of one bank: two never fire as one of these)
+-                if (own.same(firingOf(k)))
+-                    return kLayoutNames[k];
+-            return std::to_string(l.n) + (l.n == 1 ? " cylinder" : " cylinders");
+-        }
+-
+         // A custom engine's ports, banks and firing over the layout dial's (sim/engine.fm customLayout(), in its order);
+         // the pipes' sizes stay the dial's. One the simulator refuses (two cylinders firing together, a bank with no angle)
+         // runs the dial's engine, so nothing changes. Returns the exhaust's topology: 0 one collector, 1 two into one
+@@ -172,7 +101,7 @@ namespace tee::ui::exhaust
+             const engine::Layout l = engine::layoutOf(doc, false);
+             if (!l.custom || !l.ok)
+                 return topo;
+-            b.name = nameOf(l, b.layout);
++            b.name = engine::engineOf(doc).name;
+             const int dialCylinders = kCyl[b.layout];
+             const bool rotary = l.rotors > 0;
+             bool twoBanks = false;
+diff --git a/ui/views/scope/Layout.h b/ui/views/scope/Layout.h
+index e1affc6..3ba8386 100644
+--- a/ui/views/scope/Layout.h
++++ b/ui/views/scope/Layout.h
+@@ -1,10 +1,9 @@
+-// ui/views/scope/Layout.h: what an engine's layout says, from the Spec's words for it (engine.layout's choices,
+-// sim/spec/engine.fm): how many cylinders (or rotors), whether it is a rotary, its cylinders' arrangement in words.
+-// SCOPE numbers the firing orders with it; GARAGE says the engine in a sentence with it. Plain C++.
++// ui/views/scope/Layout.h: what a listed layout's name says (engine.layout's choices, sim/spec/engine.fm): how many
++// cylinders (or rotors), whether it is a rotary. GARAGE says the engine in a sentence with it. The engine a document runs
++// is another question: ui/views/engine/EngineOf.h. Plain C++.
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
+-#include "views/engine/EngineModel.h"
+ 
+ #include <cctype>
+ #include <cmath>
+@@ -51,39 +50,4 @@ namespace tee::ui::layout
+     }
+ 
+     inline bool isRotary(std::string_view name) noexcept { return hasWord(name, "rotary"); }
+-
+-    // The layout's choice name in a document, "" when it has none.
+-    inline std::string layoutName(const FieldDoc& d)
+-    {
+-        const int f = d.find("engine.layout");
+-        if (f < 0)
+-            return {};
+-        const FieldInfo& fi = d.info(f);
+-        const long i = std::lround(d.get(f) - fi.min);
+-        return i >= 0 && i < static_cast<long>(fi.choices.size()) ? fi.choices[static_cast<std::size_t>(i)] : std::string();
+-    }
+-
+-    // Cylinders (a rotary's rotors) of the engine the document runs: the listed layout's, or a custom engine's own
+-    // (engine.cylinders is the custom one's alone, and stands at 8 in every other build); 0 when nothing says.
+-    inline int cylinders(const FieldDoc& d) { return engine::sizeOf(d).count; }
+-
+-    // The combustion chambers of that engine, as the simulator numbers them (tel.engine.cylinders: its knock's, its
+-    // engine brake's): the cylinders, or a rotary's three faces a rotor.
+-    inline int chambers(const FieldDoc& d)
+-    {
+-        const engine::EngineSize size = engine::sizeOf(d);
+-        return size.kind == engine::SizeKind::rotary ? 3 * size.count : size.count;
+-    }
+-
+-    // Firing events per crank revolution: a four-stroke's cylinders over two (a cycle of 720 degrees), a two-stroke's
+-    // cylinders (360), a rotary's rotors (each fires once a turn of its eccentric shaft). 0 when unknown.
+-    inline double firingPerRev(int cylinders, int cycleDegrees, bool rotary) noexcept
+-    {
+-        if (cylinders <= 0)
+-            return 0.0;
+-        if (rotary)
+-            return cylinders;
+-        const int deg = cycleDegrees == 360 ? 360 : 720;
+-        return cylinders * 360.0 / deg;
+-    }
+ }
+diff --git a/ui/views/scope/ScopeWorkspace.cpp b/ui/views/scope/ScopeWorkspace.cpp
+index 7538d19..263f54c 100644
+--- a/ui/views/scope/ScopeWorkspace.cpp
++++ b/ui/views/scope/ScopeWorkspace.cpp
+@@ -2,7 +2,7 @@
+ #include "views/scope/ScopeWorkspace.h"
+ 
+ #include "app/Look.h"
+-#include "views/scope/Layout.h"
++#include "views/engine/EngineOf.h"
+ 
+ #include <algorithm>
+ #include <bit>
+@@ -342,7 +342,7 @@ namespace tee::ui
+     {
+         f_.halfBurn = ctx_.live.get("ecu.halfBurn");
+         f_.knocks = ctx_.live.get("ecu.knock");
+-        const int n = std::clamp(layout::chambers(ctx_.doc), 0, 16);
++        const int n = std::clamp(engine::engineOf(ctx_.doc).chambers, 0, 16);
+         f_.knockRetard.assign(static_cast<std::size_t>(n), kNaN);
+         for (int c = 0; c < n; ++c)
+             f_.knockRetard[static_cast<std::size_t>(c)] = ctx_.live.get("ecu.knockByCylinder[" + std::to_string(c) + "]");
+@@ -418,8 +418,9 @@ namespace tee::ui
+         f_ = Facts{};
+         f_.degrees = n;
+         f_.rpm = rpmNow();
+-        f_.cylinders = layout::cylinders(ctx_.doc);
+-        f_.firingOrder = layout::firingPerRev(f_.cylinders, n > 0 ? n : 720, layout::isRotary(layout::layoutName(ctx_.doc)));
++        const EngineNamed named = engine::engineOf(ctx_.doc);
++        f_.cylinders = named.count;
++        f_.firingOrder = named.firingsPerTurn;
+         f_.firingHz = f_.firingOrder > 0.0 && std::isfinite(f_.rpm) ? f_.rpm / 60.0 * f_.firingOrder : kNaN;
+         const double adv = ctx_.live.get("ecu.advance");
+         f_.sparkDeg = adv;
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index c2a100e..680860e 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -14,7 +14,7 @@
+ #include "kit/widgets/Tables.h"
+ #include "views/dyno/Chart.h"
+ #include "views/engine/EngineModel.h"
+-#include "views/scope/Layout.h"
++#include "views/engine/EngineOf.h"
+ #include "views/tune/Fuel.h"
+ #include "views/tune/Tune.h"
+ #include "views/tune/TuneRows.h"
+@@ -473,7 +473,7 @@ namespace tee::ui
+                 lastCount_ = count;
+                 // Each cylinder's retard, now.
+                 // (of the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
+-                const int n = layout::chambers(ctx_.doc);
++                const int n = engine::engineOf(ctx_.doc).chambers;
+                 cylinders_ = n > 0 ? std::min(n, 16) : 8;
+                 for (int k = 0; k < 16; ++k)
+                     byCylinder_[static_cast<std::size_t>(k)] = l.get(std::string(kTel.knockByCylinder) + "[" + std::to_string(k) + "]");
+-- 
+2.43.0
+

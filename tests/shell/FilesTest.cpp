@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 using namespace tee;
@@ -139,6 +140,18 @@ TEST_CASE("shell: a PNG reads back as the picture that was written", "[shell][fi
     CHECK_FALSE(why.empty());
     CHECK(files::writePng((outDir() / "test-noise.png").string(), rgba.data(), w, h, why));
     CHECK(readFile(outDir() / "test-noise.png") == png);
+
+    // a name outside the ANSI code page ("Δέλτα Łukáš.png"): that file, written wide on Windows (RecorderTest.cpp's case
+    // says what went wrong before and that only a Windows runner shows it); the words name it as it is
+    STATIC_CHECK(std::is_same_v<decltype(&files::writePng),
+                                bool (*)(const std::filesystem::path&, const std::uint8_t*, int, int, std::string&)>);
+    const std::filesystem::path named(u8"\u0394\u03AD\u03BB\u03C4\u03B1 \u0141uk\u00E1\u0161.png");
+    std::error_code ec;
+    std::filesystem::remove(outDir() / named, ec);          // (an earlier run's must not answer for this one)
+    CHECK(files::writePng(outDir() / named, rgba.data(), w, h, why));
+    CHECK(readFile(outDir() / named) == png);
+    CHECK_FALSE(files::writePng(outDir() / "no-such-folder" / named, rgba.data(), w, h, why));
+    CHECK(why.find("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 \xC5\x81uk\xC3\xA1\xC5\xA1.png") != std::string::npos);
 }
 
 TEST_CASE("shell: a WAV file's header says what was written", "[shell][files]")
@@ -199,7 +212,7 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
                              "1.5 expect engine.state == 2\n"
                              "1.6 expect param size >= 6\n"
                              "3.0 end\n"
-                             "9.0 key w down\n",
+                             "\n# (a comment after the end is no line)\n",
                              s, why));
     CHECK(s.end == 3.0);
     REQUIRE(s.events.size() == 11);
@@ -221,14 +234,62 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     // a drop on the window, and with no window (`drop app`)
     REQUIRE(app::parseScript("0.5 drop out/a.json\n0.6 drop app out/b.json\n", s, why));
     REQUIRE(s.events.size() == 2);
-    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].name == "out/a.json" && s.events[0].a == 0.0));
-    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].name == "out/b.json" && s.events[1].a == 1.0));
+    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].files == std::vector<std::string>{ "out/a.json" }
+           && s.events[0].a == 0.0));
+    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].files == std::vector<std::string>{ "out/b.json" }
+           && s.events[1].a == 1.0));
+    // several files on one line are one drop, on the window or with none
+    REQUIRE(app::parseScript("0.5 drop out/a.json b.txt\n0.5 drop app c.txt out/d.json e.txt\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
+    CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
+    // a name with a space is one word in quotes, for every verb that takes a file; a # inside them is the name's
+    REQUIRE(app::parseScript("0.5 drop \"my build #2.json\" b.txt # said\n0.6 open \"a b.json\"\r\n0.7 drop app \"c d.json\"#x\n",
+                             s, why));
+    REQUIRE(s.events.size() == 3);
+    CHECK(s.events[0].files == std::vector<std::string>{ "my build #2.json", "b.txt" });
+    CHECK(s.events[1].name == "a b.json");
+    CHECK((s.events[2].files == std::vector<std::string>{ "c d.json" } && s.events[2].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 key w down\n0.6 drop \"my build.json\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
+    CHECK_FALSE(app::parseScript("0.6 drop \"my\"build.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));
     CHECK(why.find("line 2") != std::string::npos);
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+
+    // a key no board has, a windowkey past f12: refused with the line's number, before any run
+    for (const char* line : { "key retrun down", "tap ee", "tap ee 0.3", "windowkey f13", "windowkey f0", "windowkey f1.5",
+                              "windowkey f", "windowkey 11" })
+    {
+        INFO(line);
+        why.clear();
+        CHECK_FALSE(app::parseScript(std::string("0.5 tap e\n0.6 ") + line + "\n", s, why));
+        CHECK(why.find("line 2") != std::string::npos);
+    }
+    REQUIRE(app::parseScript("0.5 windowkey F12\n", s, why));
+    CHECK(s.events[0].a == 12.0);
+
+    // a line after the end is refused, with its number (it was dropped in silence)
+    CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
+
+    // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
+    REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));
+    REQUIRE(s.events.size() == 6);
+    app::ScriptCount c = app::countScript(s, 0);
+    CHECK((c.lines == 4 && c.linesRun == 0 && c.checks == 2));
+    CHECK(c.unrun == std::vector<int>{ 1, 2, 3, 4 });
+    c = app::countScript(s, 2);                             // the tap's down and the expect: its up is still to come
+    CHECK((c.linesRun == 1 && c.unrun == std::vector<int>{ 1, 3, 4 }));
+    c = app::countScript(s, 5);
+    CHECK((c.linesRun == 4 && c.unrun.empty()));            // all but the end
+    CHECK(app::sayScriptDone(s, 5, 2) == 0);
+    CHECK(app::sayScriptDone(s, 4, 2) == 1);                // the print never run
+    CHECK(app::sayScriptDone(s, 6, 1) == 1);                // every line read, a check not made
 
     const app::Script d = app::defaultScript(10.0);
     CHECK(d.end == 10.0);
@@ -362,4 +423,15 @@ TEST_CASE("shell: a bare path is the build to open, and options that would do no
     CHECK_FALSE(parse({ "--resize-quick" }, why).first);
     CHECK(why.find("--resize-quick") != std::string::npos);
     CHECK(parse({ "--resize-sweep", "out/r", "--resize-quick" }, why).first);
+}
+
+// --workspace all's pictures (app/Offline.cpp): the name stays a path. Before, it went through path::string(), which
+// throws on this one where the code page is not UTF-8 (a Windows runner's to show).
+TEST_CASE("app: each workspace's picture is named after --shot's, whatever its letters", "[shell][app]")
+{
+    namespace fs = std::filesystem;
+    const fs::path dir(u8"out/Jos\u00E9");
+    CHECK(app::workspacePicture(dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.png"), "garage")
+          == dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1-garage.png"));
+    CHECK(app::workspacePicture("frame.png", "dyno") == fs::path("frame-dyno.png"));
 }

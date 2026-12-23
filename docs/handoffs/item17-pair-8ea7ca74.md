@@ -271,3 +271,207 @@ builds have no cited band. The curves are tee-dyno --predict --points 48, base s
 - the five top-point builds of §2.
 
 The full lines are in my scratch file (place48.txt), one per build and peak, with every span.
+
+## 8. X's refreshed rate as commit 6 (written 11:07 UTC by date -u)
+
+X refreshed x-060-rate onto 8ea7ca74: `patches/x-060-rate-8ea7ca74.patch`, sha256 c2a10ff4… (checked). It names X-060's
+point by its place in the grid (points[1], 8700 rpm) instead of the curve's last point. It replaces commit 6.
+- **The new commit 6:** 5d1c32ca. It applies after bc196556 with no conflict and touches tests/host/EngineTest.cpp only.
+- **The tip's trees:** sim 4e98a1f8 (unchanged), **tests 40386dd9**, ui 423416ae, scripts 2184115e, content 9dae35e7.
+- **The refiled whole stack:** `patches/item17-pair-stack-8ea7ca74.patch`, six commits, sha256 66dac7c44bb38b3f….
+- **Lint:** ok.
+
+Measured on it:
+- **X-060's nightly case:** passes, **18 of 153** nudges over the settle floor against its bound of 33.
+- **host.sim.cases:** fails on EngineTest.cpp:611 only, the boost-hunting fixture of §7.1. X-060's day case prints its draw
+  (standard error 2.090 against the floor 1.956) and passes.
+- **Not re-run:** the rest of the tier. Only tests/host changed since §4's run.
+
+## 9. docs.parameters: item 17's hidden field in docs/parameters.md (written 17:44 UTC by date -u)
+
+D's rehearsal on ec89855c (17:4x) found docs.parameters red on the pair. M3's ParametersDoc check reached the tier after the
+pair was filed. Item 17 adds the hidden field exhaust.valveSolve, and the committed file lacked its line (:277).
+
+- **The stack on ec89855c:** the six commits apply cleanly. sim 4e98a1f8 is unchanged; tests are 7754a650 there.
+- **The cure, one commit:** d78384fe, `tee-schema --markdown --out docs/parameters.md`, docs only. **One line is added**,
+  :277 "`valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Converged …". Nothing else
+  changes. docs tree 1c2f8c6d.
+- **The tool is the same code:** the tee-schema used was built on 8ea7ca74. Its writer (host/src/Fields.cpp and
+  tools/tee-schema/main.cpp) is the same on ec89855c; tools b953fe4a on both, and neither file is in host's diff. The same
+  binary run on ec89855c's own sim reproduces ec89855c's committed file **byte for byte**.
+- **The check itself:** tests/shell/ParametersDoc.cmake run with that tee-schema and the tip's sim.
+  - With d78384fe: "docs/parameters.md is what the program says".
+  - With the six alone: it fails with "Make it again and commit it".
+
+Two files, so the lead can choose:
+- `patches/g-item17-params-ec89855c.patch`: d78384fe alone, to follow the six (sha256 74f7472b3ca354b0…);
+- `patches/item17-pair-stack-ec89855c.patch`: all seven on ec89855c, in order (sha256 76b9344220eefda6…).
+
+**Not run on ec89855c:** the rest of the tier. §4 and §8 were on 8ea7ca74.
+
+## 10. The sound guards that flip (P's rehearsal; the lead's 18:41 asks), measured (written 18:58 UTC by date -u)
+
+Every figure here is tee-validate on the guards' own scenarios, on the stack's own build (wtN), with four sims:
+- **base:** 9be9960e;
+- **item 17 alone:** 51f304f1;
+- **the pair:** 4e98a1f8;
+- **the pair with valveSolve defaulted to Passes:** a scratch copy of the pair's sim with one default changed, never committed.
+
+Telemetry was read with scratch validation targets ("tel", "audio" rms or peak over windows). They are filed under
+`docs/handoffs/probes/item17-sound/`; run `tee-validate --sim <dir> <file>` from a tree at the stack.
+
+### 10.1 P's two flips, reproduced exactly
+
+| guard | base | item 17 alone | the pair | pair, valveSolve Passes |
+|---|---|---|---|---|
+| pickup-diesel-67 "idle is audible" (rms 8–14 s, ≥ −46 dB) | −42.66 | −42.65 | **−53.07** | −42.66 |
+| diesel-20 "free rev loud enough" (peak, ≥ 0.08) | 0.08014 | 0.07299 | **0.06247** | 0.08014 |
+
+**(c):** Passes gives the old values exactly, so the field is a clean switch.
+
+### 10.2 The pickup's idle: a compressor surge that starts or does not
+
+From p-idle-warm, on the pickup-diesel-67 archetype.
+
+**Level in half seconds.** Item 17 alone and the pair agree within 0.05 dB from 0 to 4.5 s, reaching about −53 dB at
+3.5–4.5 s. At 4.5 s item 17 alone jumps to about −43 dB and stays; the pair stays at about −53.
+
+**The hold:** it acts **once** in the run, one sample between 0.5 and 1.0 s (cranking), taking off 2.29 Pa. Its count is 1
+from 1.0 s to 14 s.
+
+**The sound's sources at 10 s** (item 17 alone / the pair, dB at the listener):
+
+| source | item 17 alone | the pair | note |
+|---|---|---|---|
+| exhaust radiation | −28.3 | −28.2 | the same |
+| exhaust source 0 | −47.6 | −47.5 | the same |
+| intake mouth | −53.8 | −60.5 | |
+| engine bay, open (turbo, starter, combustion) | −32.4 | −45.0 | **12.6 dB** |
+| mix level | −31.7 | −41.8 | |
+
+**The surge flag** (tel.boost.flags bit 1), mean over 8–14 s: base 0.217, item 17 alone 0.217, **the pair 0**. Over
+3–4.5 s it is 0 in all three.
+- Boost is about 9 kPa in all three.
+- Speed and manifold pressure agree within 0.1 % (78.5 rad/s mean).
+- So the loud idle is the turbo's compressor surging at warm idle, and the exhaust is unchanged.
+
+**The knife edge, on the base itself.** The build's stated air pressure was nudged in a scratch copy of content:
+
+| air pressure | base: rms 8–14, surge | the pair: rms 8–14, surge |
+|---|---|---|
+| 101305 Pa | −42.7, 0.21 | −42.7, 0.21 |
+| 101320 Pa | **−53.1, 0** | −42.7, 0.20 |
+| 101325 Pa (as built) | −42.7, 0.22 | **−53.1, 0** |
+| 101330 Pa | **−53.1, 0** | −42.7, 0.21 |
+| 101345 Pa | −42.6, 0.21 | −42.7, 0.21 |
+
+- Every run lands at about −42.7 or −53.1 dB, never between.
+- Over these five airs the pair surges at idle 4 times and the base 3.
+- **The pair does not make this idle quieter.** The base already flipped this coin on 5 Pa of air. The shipped guard figure
+  landed "surging".
+
+**The other knobs (19:32 UTC by date -u):** 5 Pa of air is one of three knobs that flip this coin. VER, measuring independently, flips it on the base and on the pair alike by moving the key's release 0.1 s; both trees give exactly the same two values, and the ten decibels sit in a 17.8 Hz line that is no engine order. VER's table is `docs/handoffs/ver-item17-sound.md` §2 (VER's path, 19:52; filed by the lead). N2 reads the flag as reverse flow through a nearly stopped compressor (machine.fm:1428), with the diesel 2.0 always in the loud state: `docs/handoffs/n2-idle-surge.md`. The lead's ruling (19:30): the pair stands as filed; the diesels' idle sound goes to the next window.
+
+**Which is the right physics (read, not measured):** a light diesel's compressor surging steadily at warm idle, at a
+pressure ratio of about 1.09, is not what a pickup sounds like at idle. The non-surging idle reads as the truer one. The
+fault is that the idle's operating point sits on the surge line, a boost-model matter (N2's), not the valve's. **The
+idle guard on this build passes or fails by luck on either tree.**
+
+### 10.3 The free revs: a one-sample peak, not loudness
+
+From p-free-rev, pedal floored 5–9 s.
+
+| build | measure | base | item 17 alone | the pair |
+|---|---|---|---|---|
+| diesel-20 | rms 5–9 s | −38.17 dB | −38.18 | −38.19 |
+| diesel-20 | peak 5–9 s (the guard) | 0.0801 | 0.0730 | 0.0625 |
+| twin-turbo pickup | rms 5–9 s | −30.29 dB | −30.40 | −30.26 |
+| twin-turbo pickup | peak 5–9 s | 0.190 | 0.271 | 0.267 |
+
+- **Surge:** its mean over 5–9 s and 9–12 s is the same in all three on both builds.
+- **The twin-turbo pickup's +44 %** comes with item 17's solve alone, not the hold.
+- **One cause for both:** the converged flow changes the pulses' shape and phase. The crest of a single sample moves ±15
+  to 40 % while the energy stays within 0.15 dB.
+- **Not checked one by one:** the other 13 builds P lists over 3 %.
+
+### 10.4 What I would do (d)
+
+Neither mend the pair nor re-set the guards to the pair's figures:
+- **The idle:** the valve is not the fault (10.2). The pickup's idle guard passes on a surging compressor on the base and
+  would pass or fail by luck after a re-set. N2 should say whether the compressor should surge at warm idle with about 9 kPa
+  of boost. If not, that boost-model mend settles the idle's level for both trees.
+- **The free rev:** the guard reads a one-sample peak, which any change of pulse shape moves. The owner's "true levels" is
+  better served by a window's rms or a peak over a short mean; that is L's and P's to choose.
+- **What to put to the owner:** the pair does not change how loud these engines are. It flips a surge coin the base
+  already flips on 5 Pa of air, and it moves single-sample peaks at unchanged energy. The table in 10.2 is what I would put
+  to the owner.
+
+### 10.5 The other sound movers (P's list), the pair alone against base (measured, written 19:04 UTC by date -u)
+
+These are the builds P listed (P's rows compare the whole stack plus the bake). Here they are re-measured with **the pair
+alone**: p-free-rev, tee-validate, base sim against the pair's sim, same content. The columns:
+- **peak:** the guards' statistic, the largest sample;
+- **rms 5–9:** the pedal-floored stretch;
+- **rms all:** the whole 14 s;
+- **limiter:** the output limiter's mean depth over 5–9 s, in dB.
+
+| build | peak | rms 5–9 s | rms 0–14 s | limiter 5–9 s |
+|---|---|---|---|---|
+| air-cooled-flat-six-36 | 0.4337 → 0.4563 (+5.2 %) | -23.22 → -23.27 (-0.05 dB) | -26.05 → -26.06 (-0.01 dB) | 0.00 → 0.00 |
+| big-block-74-pushrod-v8 | 0.6023 → 0.6302 (+4.6 %) | -19.13 → -19.13 (+0.00 dB) | -22.49 → -22.49 (+0.00 dB) | -0.09 → 0.00 |
+| boxer-four-turbo-unequal | 0.1737 → 0.1853 (+6.7 %) | -30.22 → -30.25 (-0.03 dB) | -30.11 → -30.10 (+0.01 dB) | 0.00 → 0.00 |
+| economy-four-15 | 0.2881 → 0.2524 (-12.4 %) | -28.79 → -29.09 (-0.30 dB) | -29.93 → -30.02 (-0.09 dB) | 0.00 → 0.00 |
+| flat-plane-v8-39-twin-turbo | 0.6996 → 0.6984 (-0.2 %) | -17.74 → -18.01 (-0.27 dB) | -18.58 → -18.61 (-0.03 dB) | -1.52 → -1.88 |
+| four-cam-v8-50 | 0.6969 → 0.6948 (-0.3 %) | -20.37 → -20.63 (-0.26 dB) | -23.13 → -23.26 (-0.13 dB) | -0.36 → -0.62 |
+| rotary-twin-13 | 0.1638 → 0.1663 (+1.5 %) | -35.52 → -35.60 (-0.08 dB) | -39.51 → -39.71 (-0.20 dB) | 0.00 → 0.00 |
+| rotary-twin-na-side-port | 0.7058 → 0.7058 (+0.0 %) | -22.02 → -21.80 (+0.22 dB) | -21.01 → -20.75 (+0.26 dB) | -5.69 → -5.29 |
+| small-block-57-carb | 0.4147 → 0.4039 (-2.6 %) | -23.08 → -23.06 (+0.02 dB) | -27.44 → -27.40 (+0.04 dB) | 0.00 → 0.00 |
+| straight-six-32-high-rev | 0.7041 → 0.7016 (-0.4 %) | -17.29 → -17.26 (+0.03 dB) | -18.61 → -18.63 (-0.02 dB) | -8.19 → -7.62 |
+| straight-six-twin-turbo-30 | 0.1841 → 0.1730 (-6.0 %) | -31.28 → -31.38 (-0.10 dB) | -30.29 → -30.25 (+0.04 dB) | 0.00 → 0.00 |
+| supercharged-v8-62 | 0.6990 → 0.5975 (-14.5 %) | -20.02 → -19.80 (+0.22 dB) | -24.10 → -23.88 (+0.22 dB) | -1.01 → 0.00 |
+| turbo-four-20-gdi | 0.1482 → 0.1600 (+8.0 %) | -33.40 → -33.33 (+0.07 dB) | -32.61 → -32.60 (+0.01 dB) | 0.00 → 0.00 |
+| twin-turbo-hot-vee-v8-40 | 0.2856 → 0.2359 (-17.4 %) | -29.37 → -29.33 (+0.04 dB) | -29.04 → -29.12 (-0.08 dB) | 0.00 → 0.00 |
+| v10-52 | 0.6910 → 0.6843 (-1.0 %) | -19.42 → -19.42 (+0.00 dB) | -22.22 → -22.32 (-0.10 dB) | -0.91 → -0.86 |
+| v6-35-na | 0.5609 → 0.5056 (-9.9 %) | -22.93 → -23.00 (-0.07 dB) | -25.06 → -25.11 (-0.05 dB) | 0.00 → 0.00 |
+| v6-35-twin-turbo-pickup | 0.1904 → 0.2671 (+40.3 %) | -30.29 → -30.26 (+0.03 dB) | -29.64 → -29.63 (+0.01 dB) | 0.00 → 0.00 |
+
+- **Loudness barely moves:** rms over 5–9 s moves at most 0.30 dB on all 17, and 14 of them under 0.1 dB.
+- **Peaks move a lot:** −17.4 % to +40.3 %, up and down about equally.
+- **The output limiter's depth** moves at most 0.53 dB. The supercharged V8 and the big-block go from just touching it to
+  not.
+- **VER's correction to this section (19:52 UTC by date -u):** three of these crests are not one-sample noise.
+  - On the supercharged V8, the economy four and the NA V6 the pair's peak is lower at every start phase VER tried. The
+    supercharged V8's peak is 0.693–0.699 on the base and 0.577–0.630 with the pair; its 99.9th percentile is 0.615
+    against 0.495; it has 55 spikes over 0.6 in 3.5 s against none.
+  - VER reads them as the passes' unconverged blowdown spikes, gone under the converged solve, with rms and mass per
+    event unchanged (ver-item17-sound.md §4).
+  - The twin-turbo pickup's +40 % is a coin, as at the idle.
+  - My "one-sample noise" reading in 10.3 holds for the rest; for these three the crest change is systematic, and real.
+- **So for the free revs:** the pair changes the waveform's crest, not the level a person hears, and the peak-based guards
+  read the crest. This is the same finding as 10.3, now on every build P listed. The pickup diesel's idle (10.2) is the one
+  real level change, and it is the surge coin.
+
+## 11. The pair off by default: `g-valvesolve-default-0.patch` (written 01:35 UTC by date -u)
+
+The lead ruled at 00:51 that the pair goes off by default in a small third window. The pair is not shown faulty: the
+diesel's cut and the six's upshift read as coins (measured three ways). But the dual's running mean on a pull stands
+unexplained, and the nightly combinations cannot judge the pair as they are built. The code stays.
+
+- **The file:** `patches/g-valvesolve-default-0.patch`, one commit (0b92f624), sha256 `ff04e7a1050a15b3536cd7010954a5e99b6728658383c6b1b20fb759c7f7706d`. Base: the branch head 966c1896.
+- **Trees:** sim 3c625e09, tests 06e020ef, docs 1af28f7c.
+- **What it changes:**
+  - `sim/spec/exhaust.fm`: valveSolve's default 1 → 0, with its help.
+  - My two `ValveTest.cpp` cases state valveSolve 1.
+  - `docs/parameters.md` and `docs/manual/parameters.md` made again (both identical, "Passes").
+  - X's x-060-rate stays on the default (X, 00:54).
+- **The prediction, checked:** this tree's samples equal the tip's with the pair's five sim commits reverted (9ac816a0,
+  05841889, 8ff5a275, c40f7f19, ba0eb2b0) on **306 of 306** of [.simhash]'s list with the parts, the 83 among them.
+  These are the old chain's values. Same hash and drive as [.simhash], through my scratch probe.
+- **Lint:** ok.
+- **The default tier: 986 of 988.** The two reds:
+  - **host.sim.bakes:** the bakes' key, expected.
+  - **host.sim.cases**, `EngineTest.cpp:636–637`: the turbo four's 6700 rpm top point is not hunting (boostSpread 0).
+    It passes with the tip's own sim (pair on), and fails with the pair reverted and with main's sim 9be9960e. With the
+    default-0 sim and the content as baked before the pair (6ced75ef's tables) it **passes** (29 assertions). So it is
+    the stale bake: tables made under the pair, played with it off.
+  - **Prediction:** both reds go green on P's re-bake of this tree. Not measured; P's bake will say.

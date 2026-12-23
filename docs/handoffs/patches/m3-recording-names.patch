@@ -1,0 +1,553 @@
+From d516f516e3b5a07f8066fdde3bcfc43b98ee022c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:02:24 +0000
+Subject: [PATCH 1/5] shell, app: a recording's folder and file stay paths down
+ to the open
+
+The recordings folder was made a narrow string by path::string() and the file opened by std::fopen: on Windows both are
+the ANSI code page, so where that page is not UTF-8 a folder it cannot name throws there, or opens as another. In the
+application no person met it: the folder comes from getenv, which has already lost what the page does not hold, and the
+manifest makes the page UTF-8 on Windows 10 1903 and later. It is mended so that a path stays one at every crossing.
+WindowCommands keeps the folder as a path, Recorder::start and WavWriter::open take one, and shell/audio/WriteFile.h
+opens it wide on Windows and says it in UTF-8 without a throw (files::utf8 is in the files library, above the core).
+
+The case is in tee-shell-tests, which carries no manifest: a Windows runner is what shows the fault. Elsewhere its
+checks of the two signatures keep the rule.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Main.cpp                        |  2 +-
+ app/WindowCommands.cpp              |  4 +--
+ app/WindowCommands.h                |  2 +-
+ shell/audio/Recorder.cpp            |  2 +-
+ shell/audio/Recorder.h              |  3 +-
+ shell/audio/Wav.cpp                 |  9 +++---
+ shell/audio/Wav.h                   |  3 +-
+ shell/audio/WriteFile.h             | 36 +++++++++++++++++++++++
+ tests/shell/RecorderTest.cpp        | 44 +++++++++++++++++++++++++++++
+ tests/shell/app/WindowStateTest.cpp |  3 ++
+ 10 files changed, 97 insertions(+), 11 deletions(-)
+ create mode 100644 shell/audio/WriteFile.h
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 501b722..848d210 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -505,7 +505,7 @@ namespace
+         commandsContext.request = request;
+         commandsContext.recorder = &recorder;
+         commandsContext.settings = &now;
+-        commandsContext.recordFolder = (Presets::userDirectory().parent_path() / "recordings").string();
++        commandsContext.recordFolder = Presets::userDirectory().parent_path() / "recordings";
+         commandsContext.say = [&](const std::string& line) {
+             note = line;
+             showStatus();
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index e1ef80a..ee1a7b7 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -589,10 +589,10 @@ namespace tee::app
+                         std::strftime(stamp, sizeof stamp, "recording %Y-%m-%d %H%M%S", tm);
+                     std::error_code ec;
+                     std::filesystem::create_directories(ctx_.recordFolder, ec);
+-                    const std::string file = (std::filesystem::path(ctx_.recordFolder) / (std::string(stamp) + ".wav")).string();
++                    const std::filesystem::path file = ctx_.recordFolder / (std::string(stamp) + ".wav");
+                     std::string why;
+                     if (ctx_.recorder->start(file, ctx_.device->info().rate, why))
+-                        say("record: writing " + file);
++                        say("record: writing " + files::utf8(file));
+                     else
+                         say("record: " + why);
+                 }
+diff --git a/app/WindowCommands.h b/app/WindowCommands.h
+index c67a8df..a639d4d 100644
+--- a/app/WindowCommands.h
++++ b/app/WindowCommands.h
+@@ -57,7 +57,7 @@ namespace tee::app
+             audio::Request request;                   // what the device was opened with
+             audio::Recorder* recorder = nullptr;
+             settings::Settings* settings = nullptr;   // what is remembered: changed here, saved by the caller
+-            std::string recordFolder;                 // where the recorder's files go (the user's folder)
++            std::filesystem::path recordFolder;       // where the recorder's files go (the user's folder)
+             std::function<void(const std::string&)> say;        // a line for the status bar and the console
+             std::function<void()> audioChanged;                 // the device was opened again (its line changed)
+             std::function<int()> quality;                       // the engine's quality, 0 full, 1 economy (none: no item)
+diff --git a/shell/audio/Recorder.cpp b/shell/audio/Recorder.cpp
+index 3c476ec..90d256a 100644
+--- a/shell/audio/Recorder.cpp
++++ b/shell/audio/Recorder.cpp
+@@ -15,7 +15,7 @@ namespace tee::audio
+         stop();
+     }
+ 
+-    bool Recorder::start(const std::string& path, int rate, std::string& why)
++    bool Recorder::start(const std::filesystem::path& path, int rate, std::string& why)
+     {
+         stop();
+         if (!wav_.open(path, rate, why))
+diff --git a/shell/audio/Recorder.h b/shell/audio/Recorder.h
+index 957a504..6eec374 100644
+--- a/shell/audio/Recorder.h
++++ b/shell/audio/Recorder.h
+@@ -18,6 +18,7 @@
+ 
+ #include <atomic>
+ #include <cstdint>
++#include <filesystem>
+ #include <memory>
+ #include <string>
+ #include <thread>
+@@ -34,7 +35,7 @@ namespace tee::audio
+ 
+         // Starts a file (its folder must exist) and the worker. False, and why, when the file cannot be made. A
+         // recording under way is stopped first. Not the audio thread.
+-        bool start(const std::string& path, int rate, std::string& why);
++        bool start(const std::filesystem::path& path, int rate, std::string& why);
+         // Writes what is still in the ring, closes the file, ends the worker. False when the file is not whole. Not
+         // the audio thread.
+         bool stop();
+diff --git a/shell/audio/Wav.cpp b/shell/audio/Wav.cpp
+index 75958ad..51d6ace 100644
+--- a/shell/audio/Wav.cpp
++++ b/shell/audio/Wav.cpp
+@@ -1,6 +1,7 @@
+ // shell/audio/Wav.cpp: Wav.h. The header is the 58-byte one WAVE_FORMAT_IEEE_FLOAT wants (a fact chunk and an
+ // 18-byte fmt), little-endian whatever the machine.
+ #include "audio/Wav.h"
++#include "audio/WriteFile.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -57,22 +58,22 @@ namespace tee::audio
+         close();
+     }
+ 
+-    bool WavWriter::open(const std::string& path, int rate, std::string& why)
++    bool WavWriter::open(const std::filesystem::path& path, int rate, std::string& why)
+     {
+         close();
+         frames_ = 0;
+         failed_ = false;
+         rate_ = rate;
+-        file_ = std::fopen(path.c_str(), "wb");
++        file_ = openToWrite(path);
+         if (file_ == nullptr)
+         {
+-            why = "cannot write " + path;
++            why = "cannot write " + inWords(path);
+             return false;
+         }
+         const auto h = header(rate, 0);
+         if (std::fwrite(h.data(), 1, h.size(), file_) != h.size())
+         {
+-            why = "cannot write " + path;
++            why = "cannot write " + inWords(path);
+             std::fclose(file_);
+             file_ = nullptr;
+             return false;
+diff --git a/shell/audio/Wav.h b/shell/audio/Wav.h
+index dc4bcf9..2576143 100644
+--- a/shell/audio/Wav.h
++++ b/shell/audio/Wav.h
+@@ -5,6 +5,7 @@
+ 
+ #include <cstdint>
+ #include <cstdio>
++#include <filesystem>
+ #include <string>
+ 
+ namespace tee::audio
+@@ -18,7 +19,7 @@ namespace tee::audio
+         WavWriter& operator=(const WavWriter&) = delete;
+ 
+         // Starts the file (its folder must exist). False, and why, when it cannot be made.
+-        bool open(const std::string& path, int rate, std::string& why);
++        bool open(const std::filesystem::path& path, int rate, std::string& why);
+         // n frames of both channels. False once a write has failed.
+         bool write(const float* left, const float* right, int n);
+         // Writes the sizes into the header and closes. False when the file is not whole.
+diff --git a/shell/audio/WriteFile.h b/shell/audio/WriteFile.h
+new file mode 100644
+index 0000000..33e1c44
+--- /dev/null
++++ b/shell/audio/WriteFile.h
+@@ -0,0 +1,36 @@
++// shell/audio/WriteFile.h: a file opened for writing by its path, whatever letters are in it, and its name in words. On
++// Windows std::fopen takes a narrow name in the ANSI code page, so a name kept as UTF-8 text opens another file and one
++// made by path::string() throws on a letter the page does not hold: here the path is opened wide, as the system keeps
++// it. For the core's writers (audio/Wav, files/Png), which stand below the files library and its files::utf8.
++#pragma once
++
++#include <cstdio>
++#include <exception>
++#include <filesystem>
++#include <string>
++
++namespace tee::audio
++{
++    inline std::FILE* openToWrite(const std::filesystem::path& file)
++    {
++       #if defined(_WIN32)
++        return ::_wfopen(file.c_str(), L"wb");
++       #else
++        return std::fopen(file.c_str(), "wb");
++       #endif
++    }
++
++    // The path as UTF-8 for a message, never a throw (Windows: u8string() throws on a name that is not UTF-16).
++    inline std::string inWords(const std::filesystem::path& file)
++    {
++        try
++        {
++            const std::u8string u = file.u8string();
++            return std::string(u.begin(), u.end());
++        }
++        catch (const std::exception&)
++        {
++            return "(a name that is not text)";
++        }
++    }
++}
+diff --git a/tests/shell/RecorderTest.cpp b/tests/shell/RecorderTest.cpp
+index 639c347..352dfd8 100644
+--- a/tests/shell/RecorderTest.cpp
++++ b/tests/shell/RecorderTest.cpp
+@@ -10,7 +10,10 @@
+ #include <cstring>
+ #include <filesystem>
+ #include <fstream>
++#include <iterator>
++#include <string>
+ #include <thread>
++#include <type_traits>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -96,3 +99,44 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
+     CHECK_FALSE(recorder.start((outFile("no-such-folder") / "x.wav").string(), 48000, why));
+     CHECK_FALSE(recorder.recording());
+ }
++
++// The recordings go under the person's own folder, whose name may hold any letter. Before, the folder and the file were
++// narrow strings made by path::string() and opened by std::fopen, both the ANSI code page on Windows: "\xCE\x94" (a
++// Greek letter) throws there under code page 1252, and an accent the page does not hold names another folder. ONLY A
++// WINDOWS RUNNER SHOWS THAT, and in this program: it carries no app/windows/utf8.manifest, as the application does (which
++// makes the code page UTF-8 on Windows 10 1903 and later). On Linux and macOS a narrow name is the file's own bytes, so
++// what keeps the rule there is the first two checks: a path goes in, and stays one down to the open.
++TEST_CASE("shell: a recording in a folder named outside the ANSI code page is written there, and said as it is",
++          "[shell][audio]")
++{
++    namespace fs = std::filesystem;
++    STATIC_CHECK(std::is_same_v<decltype(&audio::Recorder::start),
++                                bool (audio::Recorder::*)(const fs::path&, int, std::string&)>);
++    STATIC_CHECK(std::is_same_v<decltype(&audio::WavWriter::open),
++                                bool (audio::WavWriter::*)(const fs::path&, int, std::string&)>);
++
++    const fs::path under = outFile("recorder-names");
++    std::error_code ec;
++    fs::remove_all(under, ec);
++    for (const char8_t* name : { u8"\u0394\u03AD\u03BB\u03C4\u03B1", u8"Jos\u00E9 \u0141uk\u00E1\u0161" })   // "Δέλτα", "José Łukáš"
++    {
++        const fs::path folder = under / fs::path(name) / "recordings";
++        fs::create_directories(folder);
++        const fs::path file = folder / "recording 2026-01-02 030405.wav";
++        audio::Recorder recorder;
++        std::string why;
++        REQUIRE(recorder.start(file, 48000, why));
++        const std::vector<float> l(100, 0.25f), r(100, -0.25f);
++        recorder.push(l.data(), r.data(), 100);
++        CHECK(recorder.stop());
++        CHECK(samplesOf(file).size() == 200);
++        // that file and no other spelling of it
++        CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator()) == 1);
++
++        // refused (no such folder): the words hold the name as it is, in UTF-8
++        CHECK_FALSE(recorder.start(folder / "none" / "x.wav", 48000, why));
++        const std::u8string text(name);
++        CHECK(why.find(std::string(text.begin(), text.end())) != std::string::npos);
++    }
++    CHECK(std::distance(fs::directory_iterator(under), fs::directory_iterator()) == 2);
++}
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 52c099f..0cd4123 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -31,6 +31,7 @@
+ #include <future>
+ #include <string>
+ #include <thread>
++#include <type_traits>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -366,6 +367,8 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
+     ctx.document = &doc;
+     ctx.library = rig.shown.library;
+     ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    // (the recordings' folder stays a path all the way to the recorder: RecorderTest.cpp has the case)
++    STATIC_CHECK(std::is_same_v<decltype(ctx.recordFolder), fs::path>);
+     app::WindowCommands commands(std::move(ctx));
+     commands.attach(rig.host.get());
+ 
+-- 
+2.43.0
+
+
+From f986fd2ea3842d3129155e520915191176ff695a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:02:24 +0000
+Subject: [PATCH 2/5] shell: a picture's file is opened by its path, wide on
+ Windows
+
+writePng opened a narrow name with std::fopen, the ANSI code page on Windows: the recorder's fault, with the same cure.
+Before, only a picture asked for by a name that page does not hold was written under another name.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ shell/files/Png.cpp       | 11 ++++++-----
+ shell/files/Png.h         |  3 ++-
+ tests/shell/FilesTest.cpp | 13 +++++++++++++
+ 3 files changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/shell/files/Png.cpp b/shell/files/Png.cpp
+index 109514e..48a62fc 100644
+--- a/shell/files/Png.cpp
++++ b/shell/files/Png.cpp
+@@ -2,6 +2,7 @@
+ // 1950) of stored deflate blocks (RFC 1951, section 3.2.4: at most 65535 bytes each), over the rows, each with filter
+ // byte 0 (none) before its pixels.
+ #include "files/Png.h"
++#include "audio/WriteFile.h"
+ 
+ #include <array>
+ #include <cstdio>
+@@ -107,25 +108,25 @@ namespace tee::files
+         return out;
+     }
+ 
+-    bool writePng(const std::string& path, const std::uint8_t* rgba, int w, int h, std::string& why)
++    bool writePng(const std::filesystem::path& path, const std::uint8_t* rgba, int w, int h, std::string& why)
+     {
+         const std::vector<std::uint8_t> bytes = encodePng(rgba, w, h);
+         if (bytes.empty())
+         {
+-            why = "no picture to write to " + path;
++            why = "no picture to write to " + audio::inWords(path);
+             return false;
+         }
+-        std::FILE* f = std::fopen(path.c_str(), "wb");
++        std::FILE* f = audio::openToWrite(path);
+         if (f == nullptr)
+         {
+-            why = "cannot write " + path;
++            why = "cannot write " + audio::inWords(path);
+             return false;
+         }
+         const bool wrote = std::fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
+         const bool closed = std::fclose(f) == 0;
+         if (!wrote || !closed)
+         {
+-            why = "cannot write " + path;
++            why = "cannot write " + audio::inWords(path);
+             return false;
+         }
+         return true;
+diff --git a/shell/files/Png.h b/shell/files/Png.h
+index a5d6719..f05e244 100644
+--- a/shell/files/Png.h
++++ b/shell/files/Png.h
+@@ -5,6 +5,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <filesystem>
+ #include <string>
+ #include <vector>
+ 
+@@ -14,5 +15,5 @@ namespace tee::files
+     std::vector<std::uint8_t> encodePng(const std::uint8_t* rgba, int w, int h);
+ 
+     // Writes it. False, and why, when the file cannot be written.
+-    bool writePng(const std::string& path, const std::uint8_t* rgba, int w, int h, std::string& why);
++    bool writePng(const std::filesystem::path& path, const std::uint8_t* rgba, int w, int h, std::string& why);
+ }
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index 118e1a1..ff0e0a1 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -11,6 +11,7 @@
+ #include <filesystem>
+ #include <fstream>
+ #include <string>
++#include <type_traits>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -139,6 +140,18 @@ TEST_CASE("shell: a PNG reads back as the picture that was written", "[shell][fi
+     CHECK_FALSE(why.empty());
+     CHECK(files::writePng((outDir() / "test-noise.png").string(), rgba.data(), w, h, why));
+     CHECK(readFile(outDir() / "test-noise.png") == png);
++
++    // a name outside the ANSI code page ("Δέλτα Łukáš.png"): that file, written wide on Windows (RecorderTest.cpp's case
++    // says what went wrong before and that only a Windows runner shows it); the words name it as it is
++    STATIC_CHECK(std::is_same_v<decltype(&files::writePng),
++                                bool (*)(const std::filesystem::path&, const std::uint8_t*, int, int, std::string&)>);
++    const std::filesystem::path named(u8"\u0394\u03AD\u03BB\u03C4\u03B1 \u0141uk\u00E1\u0161.png");
++    std::error_code ec;
++    std::filesystem::remove(outDir() / named, ec);          // (an earlier run's must not answer for this one)
++    CHECK(files::writePng(outDir() / named, rgba.data(), w, h, why));
++    CHECK(readFile(outDir() / named) == png);
++    CHECK_FALSE(files::writePng(outDir() / "no-such-folder" / named, rgba.data(), w, h, why));
++    CHECK(why.find("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 \xC5\x81uk\xC3\xA1\xC5\xA1.png") != std::string::npos);
+ }
+ 
+ TEST_CASE("shell: a WAV file's header says what was written", "[shell][files]")
+-- 
+2.43.0
+
+
+From 4008de190de4a14373b8e9ffb23e798d0f070854 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:02:24 +0000
+Subject: [PATCH 3/5] app: GARAGE's last card asked for is kept by the card's
+ id
+
+It was kept by path::string(), where a card's id is files::utf8. Before, on a Windows whose code page is not UTF-8, a
+build named outside that page threw when its curve was asked for, and the application ended.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/GarageLibrary.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index e5541a1..b653acf 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -269,7 +269,7 @@ namespace tee::app
+             askedFor_ = e.hash;
+             asked_ = predict_->request(scratch);
+             ++curvesAsked_;
+-            lastAsked_ = e.file.string();
++            lastAsked_ = files::utf8(e.file);   // (a card's id, as entries give it)
+             asking_ = true;
+             return;
+         }
+-- 
+2.43.0
+
+
+From eda98b27f51c57b41e2cd50b5f7aa4b73ad87ff7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:02:24 +0000
+Subject: [PATCH 4/5] app: the offline pictures' names stay paths
+
+The name of each workspace's picture went through path::string() and back. Nothing observable: the name came from the
+command line in the same code page. It is a path now, not files::utf8's text, which a narrow open would read wrongly
+where the code page is not UTF-8.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Offline.cpp | 15 +++++++++------
+ 1 file changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 77e2611..13c7e4f 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -73,10 +73,10 @@ namespace tee::app
+         bool compare(double x, const std::string& op, double y) { return compareScript(x, op, y); }
+ 
+         // The folder a file goes into, made if it is not there.
+-        void makeFolderOf(const std::string& file)
++        void makeFolderOf(const std::filesystem::path& file)
+         {
+             std::error_code ec;
+-            const std::filesystem::path parent = std::filesystem::path(file).parent_path();
++            const std::filesystem::path parent = file.parent_path();
+             if (!parent.empty())
+                 std::filesystem::create_directories(parent, ec);
+         }
+@@ -603,13 +603,13 @@ namespace tee::app
+         bool wroteAll = true;
+         const float dt = static_cast<float>(1.0 / kFrameRate);
+ 
+-        const auto shoot = [&](const std::string& file) {
++        const auto shoot = [&](const std::filesystem::path& file) {
+             const funkgui::PrimList& list = host.draw();
+             // FunkGui 0.29.0 refuses a Canvas call with a non-finite number or text at 0 px and counts it: a fault of
+             // the widget that made it (tests/ui/Frames.h), so the shot fails; its picture is still written to look at.
+             if (list.rejected != 0)
+             {
+-                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", file.c_str(), list.rejected);
++                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", files::utf8(file).c_str(), list.rejected);
+                 wroteAll = false;
+             }
+             const funkgui::Image image = funkgui::rasterise(list, funkgui::FontService::get().atlas(), 2);
+@@ -623,7 +623,8 @@ namespace tee::app
+             }
+             ++shots;
+             if (list.missingGlyphs != 0)
+-                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", file.c_str(), list.missingGlyphs);
++                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", files::utf8(file).c_str(),
++                             list.missingGlyphs);
+         };
+ 
+         bool wasCompiling = false;
+@@ -814,7 +815,9 @@ namespace tee::app
+                     engine.frame();
+                     host.tick(1, dt);
+                 }
+-                shoot((base.parent_path() / (base.stem().string() + "-" + ids[i] + ".png")).string());
++                std::filesystem::path name = base.stem();
++                name += "-" + ids[i] + ".png";
++                shoot(base.parent_path() / name);
+             }
+             std::printf("workspaces: %zu pictured\n", ids.size());
+         }
+-- 
+2.43.0
+
+
+From acc867c313e13b71f73a5bdab8cb155458e3c372 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:02:24 +0000
+Subject: [PATCH 5/5] app: the missing simulator's message names its folder in
+ UTF-8
+
+Words only; but on a Windows whose code page is not UTF-8, a folder named outside that page threw instead of saying so.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Engine.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/app/Engine.cpp b/app/Engine.cpp
+index 4789991..779940b 100644
+--- a/app/Engine.cpp
++++ b/app/Engine.cpp
+@@ -1,6 +1,7 @@
+ // app/Engine.cpp: Engine.h.
+ #include "Engine.h"
+ 
++#include "files/BuildFiles.h"
+ #include "player/RefAdapter.h"
+ #include "player/SilentPlayer.h"
+ #include "player/SimAdapter.h"
+@@ -217,7 +218,7 @@ namespace tee::app
+             const std::string entry = o.engine == "sim" ? "engine.fm" : "ref/program.fm";
+             if (e.simDir.empty())
+                 e.error = o.sim.empty()
+-                    ? "no sim/" + entry + " beside the executable (" + executableDir().string()
++                    ? "no sim/" + entry + " beside the executable (" + files::utf8(executableDir())
+                           + "): the simulator's source is missing. --sim DIR names another place."
+                     : "no " + entry + " in " + o.sim;
+             else if (o.engine == "sim")
+-- 
+2.43.0
+

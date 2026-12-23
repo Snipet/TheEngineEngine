@@ -98,8 +98,10 @@ namespace tee::ui::air
     struct AirBuild
     {
         int layout = 12;
-        int cylinders = 8;
-        double displacement = 0.00576;
+        std::string name;               // the engine that runs (engine::engineOf); "": the layout's
+        int cylinders = 8;              // a runner each: a rotary's rotors
+        double displacement = 0.00576;  // m^3: the simulator's vTotal, which the map is sized by
+        double litres = 0.0;            // m^3: what the title says (engine::engineOf: a rotary's by its rotors); 0: displacement
         double redRpm = 6500;
         Charger charger = Charger::none;
         Arrangement arrangement = Arrangement::none;

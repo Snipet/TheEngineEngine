@@ -19,6 +19,13 @@ namespace tee::app
         }
     }
 
+    std::filesystem::path workspacePicture(const std::filesystem::path& shot, const std::string& id)
+    {
+        std::filesystem::path name = shot.stem();
+        name += "-" + id + ".png";
+        return shot.parent_path() / name;
+    }
+
     bool parseOptions(int argc, char** argv, Options& o, std::string& why)
     {
         for (int i = 1; i < argc; ++i)
@@ -361,7 +368,7 @@ namespace tee::app
              "                         reference (sim/ref) in its own panel, or a plain tone that needs no compiler\n"
              "  --ref-panel            the reference engine in its own panel (as --engine ref)\n"
              "  --workspace ID[:PAGE]  the frame opens on that workspace, by its name on the rail (and its page, from 1)\n"
-             "  --pilot ID             that workspace's pilot (phase 2: garage) in its place on the rail; may be\n"
+             "  --pilot ID             that workspace's pilot (garage, engine, valves) in its place on the rail; may be\n"
              "                         given many times; without it, the workspaces as they are\n"
              "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
              "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"

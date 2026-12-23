@@ -696,6 +696,10 @@ TEST_CASE("a custom engine written from its table configures as its table does (
         if (p.find(".rev") != std::string::npos || p.find("revSeen") != std::string::npos || p.find("modelRev") != std::string::npos)
             return "the Spec's revision counts";
         if (p == "customUse" || p == "geoSig" || p == "geoUsed") return "the custom geometry's switch and signature";
+        // (card N1, geometry in place: geometry()'s parts as signatures, 0 or the size alone with custom off)
+        if (p == "laySig" || p == "layUsed" || p == "laySeen" || p == "shapeSig" || p == "shapeUsed" || p == "shapeSeen"
+            || p == "massSig" || p == "massUsed")
+            return "the custom geometry's signatures by part (its layout's, its shape's, its masses')";
         if (p == "mm.j0") return "custom's carries the bench's load (1 + 5 load); the table's carries it elsewhere";
         if (p == "dyno.j") return "custom's dyno takes the mean inertia with the rods; the table's the flywheel's";
         if (p.rfind("ex.st", 0) == 0 || p.rfind("ecu.sensor.line[", 0) == 0 || p.rfind("ecu.watch.", 0) == 0 || p == "listen.peakOut")

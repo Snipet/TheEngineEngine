@@ -1,0 +1,289 @@
+From 677b18ada7c161154e1f36a3543a63df1e33ed27 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:26:48 +0000
+Subject: [PATCH] scope, tune, engine brake: the cylinders of the engine that
+ runs, not a custom one's count
+
+engine.cylinders is the custom engine's field, and stands at 8 in every
+other build. SCOPE, TUNE and the engine brake's lamp read it whatever
+engine.custom says, so eight shipped builds whose files do not state a
+count were taken for eights: the V10 fired at 563 Hz in SCOPE where the
+simulator fires at 703, the marine V12 had eight knock bars of twelve,
+and the 15 L truck braking on all its six cylinders, the switch at High,
+read MEDIUM. The three now ask ENGINE's one rule, engine::sizeOf(), which
+gives the listed layout's count, a custom engine's own, or a rotary's
+rotors.
+
+The simulator keeps knock by combustion chamber, and a rotor has three
+(tel.engine.cylinders: six on a twin rotor, nine on three): the knock's
+bars and figures count those (layout::chambers()), where the shipped
+rotaries, which state 2 cylinders, showed two of their six (VER-F).
+
+ui.build.cylinders.scope, .tune and .brake hold them on the shipped
+builds, each against the counts read from the running simulator. No
+golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/CylinderCountTests.cpp | 136 ++++++++++++++++++++++++++
+ ui/app/Cockpit.cpp                    |   4 +-
+ ui/views/scope/Layout.h               |  16 +--
+ ui/views/scope/ScopeWorkspace.cpp     |   2 +-
+ ui/views/scope/ScopeWorkspace.h       |   2 +-
+ ui/views/tune/TuneWorkspace.cpp       |   6 +-
+ 6 files changed, 155 insertions(+), 11 deletions(-)
+ create mode 100644 tests/ui/build/CylinderCountTests.cpp
+
+diff --git a/tests/ui/build/CylinderCountTests.cpp b/tests/ui/build/CylinderCountTests.cpp
+new file mode 100644
+index 0000000..0f5c499
+--- /dev/null
++++ b/tests/ui/build/CylinderCountTests.cpp
+@@ -0,0 +1,136 @@
++// tests/ui/build/CylinderCountTests.cpp: SCOPE, TUNE and the engine brake's lamp count the cylinders of the engine that
++// runs, on the real Spec (whose engine.cylinders is a custom engine's alone, and 8 in every other build).
++//
++//   ui.build.cylinders.scope   SCOPE's cylinders, firing frequency and knock figures
++//   ui.build.cylinders.tune    a knock bar for each cylinder (a rotary's face), and no more
++//   ui.build.cylinders.brake   the engine brake's lamp at the cylinders the simulator brakes on at Low, Medium and High
++#include "build/BuildKit.h"
++
++#include "app/Cockpit.h"
++#include "app/Demo.h"
++#include "views/scope/ScopeWorkspace.h"
++#include "views/tune/Tune.h"
++
++#include <funkgui/canvas/Fingerprint.h>
++
++#include <cmath>
++#include <cstdint>
++#include <memory>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++
++    // A page over the rig's real document, its telemetry held where a case sets it.
++    struct Page
++    {
++        tee::ui::DemoEngine engine;
++        tee::ui::Selection selection;
++        tee::AppServices app;
++        tee::ui::WorkspaceContext ctx;
++        explicit Page(Rig& rig) : engine(rig.doc.get(), false), ctx{ *rig.doc, engine, engine, engine, rig.units, selection, app }
++        {
++            engine.setTime(4.6);
++            engine.hold(true);
++            engine.set("engine.state", 2.0);   // running
++        }
++    };
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++
++    // Listed engines whose files do not state a count, a listed eight, and custom engines; each one's cylinders
++    // (rotors) as the simulator runs it (lay.n; a rotary's ports), and its firings a turn (tel.engine.firing over the speed).
++    struct Engine
++    {
++        const char* file;
++        int cylinders;
++        double firings;   // a turn
++        int chambers;     // as the simulator numbers them, knock by knock (tel.engine.cylinders): a rotary's faces
++    };
++    constexpr Engine kEngines[] = {
++        { "v10.json", 10, 5.0, 10 },          { "diesel-marine-v12.json", 12, 6.0, 12 }, { "truck-15l-six.json", 6, 3.0, 6 },
++        { "boost/turbo-four.json", 4, 2.0, 4 }, { "v8.json", 8, 4.0, 8 },              { "engines/v16-45.json", 16, 8.0, 16 },
++        { "engines/bike-triple.json", 3, 1.5, 3 }, { "archetypes/rotary-twin-13.json", 2, 2.0, 6 },
++        { "engines/rotary-3.json", 3, 0.0, 9 },   // (its firings: SCOPE halves a custom rotary's, another patch's; not asked here)
++    };
++
++    BUILD_TEST(testCountScope, "build.cylinders.scope")
++    {
++        for (const Engine& e : kEngines)
++        {
++            if (!load(rig, e.file))
++                continue;
++            Page page(rig);
++            const double turns = 50.0;   // a second: 3000 rpm
++            page.engine.set("engine.speed", turns * 2.0 * 3.14159265358979);
++            tee::ui::ScopeWorkspace ws(page.ctx);
++            funkgui::HeadlessHost host(ws, 0, 1.0f);
++            host.resize(900, 700);
++            host.tick(4);
++            CHECK_MSG(ws.facts().cylinders == e.cylinders, std::string(e.file) + ": " + std::to_string(ws.facts().cylinders) + " cylinders");
++            CHECK_MSG(static_cast<int>(ws.facts().knockRetard.size()) == e.chambers, std::string(e.file) + ": " + std::to_string(ws.facts().knockRetard.size()) + " knock figures");
++            CHECK_MSG(e.firings == 0.0 || std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
++        }
++        return 0;
++    }
++
++    BUILD_TEST(testCountTune, "build.cylinders.tune")
++    {
++        // what the page draws with one cylinder knocking (k from 0; -1: none)
++        const auto drawn = [&](int k) {
++            Page page(rig);
++            for (int c = 0; c < 16; ++c)
++                page.engine.set("ecu.knockByCylinder[" + std::to_string(c) + "]", c == k ? 3.0 : 0.0);
++            const std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeTuneWorkspace(page.ctx);
++            funkgui::HeadlessHost host(*ws, 0, 1.0f);
++            host.resize(900, 700);
++            ws->place({ 0.0f, 0.0f, 900.0f, 700.0f });
++            host.tick(60);
++            funkgui::FingerprintOptions all;
++            all.excludeLive = false;
++            return funkgui::fingerprint(TEE_DRAW(host), all).geometry;
++        };
++        for (const Engine& e : kEngines)
++        {
++            if (!load(rig, e.file))
++                continue;
++            const std::uint64_t quiet = drawn(-1);
++            CHECK_MSG(drawn(e.chambers - 1) != quiet, std::string(e.file) + ": no bar for its last chamber");
++            if (e.chambers < 16)
++                CHECK_MSG(drawn(e.chambers) == quiet, std::string(e.file) + ": a bar past its last chamber");
++        }
++        return 0;
++    }
++
++    BUILD_TEST(testCountBrake, "build.cylinders.brake")
++    {
++        // braking cylinders at the switch's Low, Medium and High, read from the running simulator (tel.ecu.brakeCylinders)
++        struct Truck
++        {
++            const char* file;
++            double braking[3];
++        };
++        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } } })
++        {
++            if (!load(rig, t.file))
++                continue;
++            Page page(rig);
++            for (int i = 0; i < 3; ++i)
++            {
++                page.engine.set("ecu.brakeCylinders", t.braking[i]);
++                const std::string word = tee::ui::engineBrakeStageWord(tee::ui::engineBrakeState(page.ctx).stage);
++                CHECK_MSG(word == tee::ui::engineBrakeStageWord(i + 1), std::string(t.file) + " braking on " + std::to_string(static_cast<int>(t.braking[i])) + ": " + word);
++            }
++        }
++        return 0;
++    }
++}
+diff --git a/ui/app/Cockpit.cpp b/ui/app/Cockpit.cpp
+index c5fefad..7085649 100644
+--- a/ui/app/Cockpit.cpp
++++ b/ui/app/Cockpit.cpp
+@@ -2,6 +2,7 @@
+ #include "app/Cockpit.h"
+ 
+ #include "app/PeakWords.h"
++#include "views/scope/Layout.h"
+ 
+ #include <funkgui/core/Ease.h>
+ 
+@@ -182,7 +183,8 @@ namespace tee::ui
+             return s;
+         s.armed = std::clamp(static_cast<int>(std::lround(field("ecu.brakeSwitch", 0.0))), 0, 3);
+         const double braking = ctx.live.get("ecu.brakeCylinders");
+-        const double cylinders = std::max(1.0, field("engine.cylinders", 6.0));
++        // (the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
++        const double cylinders = std::max(1, layout::chambers(ctx.doc));
+         if (std::isfinite(braking) && braking > 0.5)
+             s.stage = std::clamp(static_cast<int>(std::lround(3.0 * braking / cylinders)), 1, 3);
+         const double flap = ctx.live.get("exhaust.flap"), back = ctx.live.get("ecu.backPressure");
+diff --git a/ui/views/scope/Layout.h b/ui/views/scope/Layout.h
+index 7e4366c..e1affc6 100644
+--- a/ui/views/scope/Layout.h
++++ b/ui/views/scope/Layout.h
+@@ -4,6 +4,7 @@
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
++#include "views/engine/EngineModel.h"
+ 
+ #include <cctype>
+ #include <cmath>
+@@ -62,13 +63,16 @@ namespace tee::ui::layout
+         return i >= 0 && i < static_cast<long>(fi.choices.size()) ? fi.choices[static_cast<std::size_t>(i)] : std::string();
+     }
+ 
+-    // Cylinders in a document: engine.cylinders when it has one, else from its layout; 0 when neither says.
+-    inline int cylinders(const FieldDoc& d)
++    // Cylinders (a rotary's rotors) of the engine the document runs: the listed layout's, or a custom engine's own
++    // (engine.cylinders is the custom one's alone, and stands at 8 in every other build); 0 when nothing says.
++    inline int cylinders(const FieldDoc& d) { return engine::sizeOf(d).count; }
++
++    // The combustion chambers of that engine, as the simulator numbers them (tel.engine.cylinders: its knock's, its
++    // engine brake's): the cylinders, or a rotary's three faces a rotor.
++    inline int chambers(const FieldDoc& d)
+     {
+-        const int f = d.find("engine.cylinders");
+-        if (f >= 0)
+-            return static_cast<int>(std::lround(d.get(f)));
+-        return cylindersOf(layoutName(d));
++        const engine::EngineSize size = engine::sizeOf(d);
++        return size.kind == engine::SizeKind::rotary ? 3 * size.count : size.count;
+     }
+ 
+     // Firing events per crank revolution: a four-stroke's cylinders over two (a cycle of 720 degrees), a two-stroke's
+diff --git a/ui/views/scope/ScopeWorkspace.cpp b/ui/views/scope/ScopeWorkspace.cpp
+index 9114b79..7538d19 100644
+--- a/ui/views/scope/ScopeWorkspace.cpp
++++ b/ui/views/scope/ScopeWorkspace.cpp
+@@ -342,7 +342,7 @@ namespace tee::ui
+     {
+         f_.halfBurn = ctx_.live.get("ecu.halfBurn");
+         f_.knocks = ctx_.live.get("ecu.knock");
+-        const int n = std::clamp(f_.cylinders > 0 ? f_.cylinders : 0, 0, 16);
++        const int n = std::clamp(layout::chambers(ctx_.doc), 0, 16);
+         f_.knockRetard.assign(static_cast<std::size_t>(n), kNaN);
+         for (int c = 0; c < n; ++c)
+             f_.knockRetard[static_cast<std::size_t>(c)] = ctx_.live.get("ecu.knockByCylinder[" + std::to_string(c) + "]");
+diff --git a/ui/views/scope/ScopeWorkspace.h b/ui/views/scope/ScopeWorkspace.h
+index 5dca003..c4cedbb 100644
+--- a/ui/views/scope/ScopeWorkspace.h
++++ b/ui/views/scope/ScopeWorkspace.h
+@@ -71,7 +71,7 @@ namespace tee::ui
+             double firingOrder = 0;     // firing events per crank revolution
+             double halfBurn = 0;        // degrees after firing top centre where half the charge has burned
+             double knocks = 0;          // ecu.knock: knocks heard since the start
+-            std::vector<double> knockRetard;   // ecu.knockByCylinder[i], degrees (NaN: absent), one a cylinder
++            std::vector<double> knockRetard;   // ecu.knockByCylinder[i], degrees (NaN: absent), one a cylinder (a rotary's face)
+         };
+         const Facts& facts() const noexcept { return f_; }
+         const scope::Spectrum& spectrum() const noexcept { return spectrum_; }
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 20ac798..c2a100e 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -14,6 +14,7 @@
+ #include "kit/widgets/Tables.h"
+ #include "views/dyno/Chart.h"
+ #include "views/engine/EngineModel.h"
++#include "views/scope/Layout.h"
+ #include "views/tune/Fuel.h"
+ #include "views/tune/Tune.h"
+ #include "views/tune/TuneRows.h"
+@@ -471,8 +472,9 @@ namespace tee::ui
+                 const double knocks = !std::isfinite(count) ? count : !std::isfinite(lastCount_) || count < lastCount_ ? 0.0 : count - lastCount_;
+                 lastCount_ = count;
+                 // Each cylinder's retard, now.
+-                const int fc = ctx_.doc.find("engine.cylinders");
+-                cylinders_ = std::clamp(fc >= 0 ? static_cast<int>(std::lround(ctx_.doc.get(fc))) : 8, 1, 16);
++                // (of the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
++                const int n = layout::chambers(ctx_.doc);
++                cylinders_ = n > 0 ? std::min(n, 16) : 8;
+                 for (int k = 0; k < 16; ++k)
+                     byCylinder_[static_cast<std::size_t>(k)] = l.get(std::string(kTel.knockByCylinder) + "[" + std::to_string(k) + "]");
+                 history_.push_back({ l.get(kTel.lambdaMeasured), l.get(kTel.lambdaAsked), knocks, l.get(kTel.retard),
+-- 
+2.43.0
+

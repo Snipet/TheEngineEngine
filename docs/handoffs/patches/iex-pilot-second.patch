@@ -1,0 +1,395 @@
+From 1d996ae8fbb7f1684fbb06a050e05dab68576bb4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:11:35 +0000
+Subject: [PATCH] exhaust pilot: a default is not a stated size, and the older
+ turbo's narrowing is said
+
+An H's 250 mm, a post pipe's and a link's 400 mm and a packed bottle's
+400 mm are the fields' own defaults: nobody stated them, yet the pilot
+drew them in the strong ink of a stated size. They are drawn faint now
+until the build says another length.
+
+A turbo of the older boost model stands in the simulator as a narrowing
+of the collectors' pipes, so those 24 pipes (12 shipped builds) are drawn
+up to 1.49 times the bore the simulator gives them. The drawing's notes
+say so, on those builds only. The notes take as many lines as they need.
+
+Tests: the ink each number is drawn in, read from the drawn glyphs in
+both themes; the seventeen layouts' sizes against the simulator's; the
+10 mm floor; the lengths that have defaults; a change of units and of the
+main pipe's gas while the stage is open. The golden of the twin-turbo V8
+(this pilot's own) has the new note's line.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustScaleTests.cpp          | 190 ++++++++++++++++++
+ .../ui/views/golden/exhaust.scale.tt-v8-x.txt |   8 +-
+ ui/views/exhaust/ExhaustScale.cpp             |  22 +-
+ ui/views/exhaust/ExhaustSizes.cpp             |  18 +-
+ ui/views/exhaust/ExhaustSizes.h               |   2 +
+ 5 files changed, 223 insertions(+), 17 deletions(-)
+
+diff --git a/tests/ui/views/ExhaustScaleTests.cpp b/tests/ui/views/ExhaustScaleTests.cpp
+index 56d114a..3548807 100644
+--- a/tests/ui/views/ExhaustScaleTests.cpp
++++ b/tests/ui/views/ExhaustScaleTests.cpp
+@@ -2,6 +2,7 @@
+ // the simulator's pipe by pipe, every pipe it draws is on its drawing's one scale, and it says what it does not know.
+ #include "ViewKit.h"
+ 
++#include "app/Look.h"
+ #include "app/ViewWorkspace.h"
+ #include "views/exhaust/ExhaustDemo.h"
+ #include "views/exhaust/ExhaustModel.h"
+@@ -258,6 +259,122 @@ namespace
+         return 0;
+     }
+ 
++    // The seventeen listed layouts at 5.76 L with nothing stated: the simulator's own sizes (content/builds/engines/ref-00 to
++    // ref-16, read out of the running program; the V-twin's by the layout alone, for ref-03 has two pipes):
++    // cylinder 1's primary, its collector's pipe, the main pipe, the tail.
++    VIEW_TEST(testScaleLayouts, "exhaust.scale.layouts")
++    {
++        const double sim[17][8] = {
++            { 0.56400, 0.08525, 0.25000, 0.11684, 0.45000, 0.11684, 0.10000, 0.10386 },
++            { 0.51700, 0.07093, 0.25000, 0.10375, 0.45000, 0.10375, 0.10000, 0.09222 },
++            { 0.51700, 0.07093, 0.25000, 0.10375, 0.45000, 0.10375, 0.10000, 0.09222 },
++            { 0.89300, 0.07093, 0.25000, 0.07595, 0.35000, 0.07595, 0.10000, 0.07595 },
++            { 0.51700, 0.06197, 0.38000, 0.09899, 1.80000, 0.09899, 0.40000, 0.08799 },
++            { 0.56400, 0.05630, 0.38000, 0.08370, 2.20000, 0.08370, 0.40000, 0.08048 },
++            { 0.42300, 0.05630, 0.38000, 0.07651, 2.10000, 0.08298, 0.40000, 0.08735 },
++            { 0.47000, 0.05630, 0.25000, 0.10994, 0.40000, 0.10994, 0.10000, 0.10994 },
++            { 0.61100, 0.05227, 0.38000, 0.08298, 2.30000, 0.08298, 0.40000, 0.08007 },
++            { 0.51700, 0.04918, 0.38000, 0.06361, 2.40000, 0.06900, 0.40000, 0.06900 },
++            { 0.51700, 0.04918, 0.38000, 0.07419, 2.40000, 0.08047, 0.40000, 0.08047 },
++            { 0.56400, 0.04918, 0.38000, 0.06493, 1.60000, 0.07043, 0.40000, 0.06795 },
++            { 0.70500, 0.04469, 0.38000, 0.05901, 2.60000, 0.06400, 0.40000, 0.06400 },
++            { 0.65800, 0.04469, 0.38000, 0.06518, 2.20000, 0.07070, 0.40000, 0.07070 },
++            { 0.61100, 0.04148, 0.38000, 0.05895, 2.30000, 0.06394, 0.40000, 0.06394 },
++            { 0.61100, 0.03904, 0.38000, 0.05532, 2.40000, 0.06000, 0.40000, 0.06000 },
++            { 0.42300, 0.04140, 0.38000, 0.11691, 2.10000, 0.11691, 0.40000, 0.12471 },
++        };
++        for (int k = 0; k < 17; ++k)
++        {
++            tee::ui::MemoryDoc doc{ fields() };
++            setAll(doc, { { "engine.layout", k }, { "boost.kind", 0 } });
++            const ex::ExhaustSizes z = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);
++            const ex::SideSize& side = z.side[0];
++            const double own[8] = { z.prim[0].built, z.prim[0].bore.v, z.colLen[0].v, z.colBore[0].v, side.chain.front().length.v,
++                                    side.chain.front().bore.v, side.chain.back().length.v, side.chain.back().bore.v };
++            for (int i = 0; i < 8; ++i)
++                CHECK_MSG(std::fabs(own[i] / sim[k][i] - 1.0) < 0.001, std::string(ex::layoutName(k)) + "'s size " + std::to_string(i) + " is " + std::to_string(own[i]));
++        }
++        // and a motorcycle's can has the shorter tube in it (slots.fm 1361)
++        tee::ui::MemoryDoc doc{ fields() };
++        setAll(doc, { { "engine.layout", 7 }, { "boost.kind", 0 } });
++        const auto tube = [&] {
++            for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[0].chain)
++                if (q.slot == 6)
++                    return q.length.v;
++            return 0.0;
++        };
++        CHECK_NEAR(tube(), 0.12, 1e-6);
++        setAll(doc, { { "engine.layout", 5 } });
++        CHECK_NEAR(tube(), 0.20, 1e-6);
++        // a bore stated under 10 mm is raised to it (slots.fm pipeBore())
++        setAll(doc, { { "exhaust.primD[0]", 0.004 }, { "exhaust.mainD[0]", 0.006 } });
++        const ex::ExhaustSizes thin = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);
++        CHECK(thin.prim[0].bore.v == 0.010 && thin.side[0].chain.front().bore.v == 0.010 && !thin.prim[0].bore.derived);
++        // The lengths that are never 0: at the field's default nobody's word, at any other the build's
++        setAll(doc, { { "engine.layout", 12 }, { "exhaust.crossKind", 2 }, { "exhaust.crossAt", 1 }, { "exhaust.resonator[0]", 1 }, { "exhaust.resonator[1]", 3 } });
++        struct Given
++        {
++            const char* path;
++            int slot;   // its pipe's (sim/exhaust/slots.fm)
++            int side;
++            double def;
++        };
++        for (const Given& g : { Given{ "exhaust.postLen", 1, 0, 0.4 }, { "exhaust.linkLen", 4, 0, 0.4 }, { "exhaust.resLen[1]", 4, 1, 0.4 } })
++        {
++            const auto now = [&] {
++                for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[static_cast<std::size_t>(g.side)].chain)
++                    if (q.slot == g.slot)
++                        return q.length;
++                return ex::Size{};
++            };
++            CHECK_MSG(std::fabs(now().v - g.def) < 1e-6 && now().derived, g.path);
++            setAll(doc, { { g.path, 0.7 } });
++            CHECK_MSG(std::fabs(now().v - 0.7) < 1e-6 && !now().derived, g.path);
++        }
++        return 0;
++    }
++
++    // While the stage is open: a change of units redraws its numbers, and the gas warming in the main pipe lengthens a stub.
++    VIEW_TEST(testScaleLive, "exhaust.scale.live")
++    {
++        const auto glyphs = [](Rig& rig) {
++            std::vector<float> out;   // where each glyph of the drawing's texts stands: other digits, other places
++            for (const funkgui::Prim& q : TEE_DRAW(*rig.host).prims)
++                if (static_cast<int>(q.d2[2]) == static_cast<int>(funkgui::PrimKind::text))
++                    out.insert(out.end(), { q.x0, q.d0[0], q.d0[1] });
++            return out;
++        };
++        Rig rig(nullptr, kStubs);
++        const auto drawnAs = [&](Rig& other) { return glyphs(rig) == glyphs(other); };
++        Rig same(nullptr, kStubs);
++        CHECK(drawnAs(same));
++        rig.demo.units.choose(tee::ui::Quantity::length, "in");
++        rig.host->tick(2);
++        CHECK_MSG(!drawnAs(same), "the numbers keep the old unit");
++        rig.demo.units.choose(tee::ui::Quantity::length, "mm");
++        rig.host->tick(2);
++        CHECK(drawnAs(same));
++        const auto stubEnd = [](Rig& on) {
++            for (float x = 1100.0f; x > 600.0f; x -= 1.0f)
++                for (float y = 470.0f; y < 640.0f; y += 6.0f)
++                {
++                    on.demo.selection.select("");
++                    on.host->click(x, y);
++                    if (on.demo.selection.path() == "exhaust.resonator[0]")
++                        return x;
++                }
++            return 0.0f;
++        };
++        rig.demo.engine.set("exhaust.gasTemperature[3]", 500.0);
++        rig.host->tick(2);
++        const float cool = stubEnd(rig);
++        rig.demo.engine.set("exhaust.gasTemperature[3]", 1000.0);
++        rig.host->tick(2);
++        const float hot = stubEnd(rig);
++        CHECK_MSG(cool > 0.0f && hot > cool + 10.0f, "the stub ends at " + std::to_string(cool) + ", and hot at " + std::to_string(hot));
++        return 0;
++    }
++
+     // Every pipe of each drawing on that drawing's one scale, length and bore; the way of the pulses as long as the pipes in it;
+     // everything on the stage and no two texts on each other, at the frame's two stages.
+     VIEW_TEST(testScaleTrue, "exhaust.scale.true")
+@@ -338,10 +455,29 @@ namespace
+         // an H nobody opened (the Crossover dial at 0): its 2 mm said and drawn as thin as it is
+         Rig dual(nullptr, { { "engine.layout", 12 }, { "boost.kind", 0 } });
+         CHECK_MSG(texts(dual.scale()).find("H-PIPE 250 x 2.0") != std::string::npos, texts(dual.scale()));
++        // (its 250 is the field's default, nobody's word: faint until it is another)
++        const auto hInk = [&] {
++            for (const ex::ScaleText& t : dual.scale().texts)
++                if (t.pieces.front().s == "H-PIPE ")
++                    return t.pieces.at(1).ink;
++            return Ink::word;
++        };
++        CHECK(hInk() == Ink::derived);
++        setAll(dual.doc, { { "exhaust.crossLen", 0.3 } });
++        CHECK(hInk() == Ink::stated);
++        setAll(dual.doc, { { "exhaust.crossLen", 0.25 } });
+         // what it cannot know, in words
+         CHECK(texts(dual.scale()).find("Not drawn: bends, the car.") != std::string::npos);
+         setAll(dual.doc, { { "exhaust.mufKind[0]", 1 }, { "exhaust.mufKind[1]", 3 } });
+         CHECK_MSG(texts(dual.scale()).find("A packed shell's size is not known. A three-pass is shown unfolded.") != std::string::npos, texts(dual.scale()));
++        // a turbo of the older boost model stands as a narrowing the drawing does not have: said, and only then
++        const char* const narrow = "The collectors' pipes run narrower than drawn";
++        CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
++        setAll(dual.doc, { { "boost.kind", 2 } });
++        CHECK_MSG(texts(dual.scale()).find(narrow) != std::string::npos, texts(dual.scale()));
++        setAll(dual.doc, { { "boost.model", 1 } });
++        CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
++        setAll(dual.doc, { { "boost.kind", 0 }, { "boost.model", 0 } });
+         // behind a machine's turbines the crossover stands after the main pipes, whatever the field says (slots.fm 544)
+         const auto post = [](const ex::ScaleGeo& s) {
+             for (const ex::ScalePipe& q : s.pipes)
+@@ -357,6 +493,60 @@ namespace
+         return 0;
+     }
+ 
++    // Strong for a stated size and faint for a derived one, as it reaches the screen (a golden does not see colour): the glyphs'
++    // own ink, piece by piece, of every text the drawing has, in both themes; and the three inks are three.
++    VIEW_TEST(testScaleInk, "exhaust.scale.ink")
++    {
++        using Ink = ex::ScaleText::Ink;
++        for (const int theme : { 0, 1 })
++        {
++            Rig rig(nullptr, { { "engine.layout", 5 }, { "engine.displacement", 0.0018 }, { "boost.kind", 0 }, { "exhaust.primLen[0]", 0.6 },
++                               { "exhaust.primD[2]", 0.041 }, { "exhaust.mainD[0]", 0.06 } }, 1128, 874, 1.0f, theme);
++            const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(theme));
++            const auto packed = [&](Ink ink) {
++                const funkgui::Col c = ink == Ink::stated ? p.value : ink == Ink::derived ? p.label : p.text;
++                return static_cast<std::uint32_t>(c.r) | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16 | 0xFF000000u;
++            };
++            CHECK(packed(Ink::stated) != packed(Ink::derived) && packed(Ink::derived) != packed(Ink::word) && packed(Ink::stated) != packed(Ink::word));
++            const std::vector<funkgui::Prim> prims = TEE_DRAW(*rig.host).prims;
++            int stated = 0, derived = 0;
++            for (const ex::ScaleText& t : rig.scale().texts)
++            {
++                // the inks its glyphs should have, in their order (a space has no glyph)
++                std::vector<std::uint32_t> want;
++                for (const ex::ScaleText::Piece& q : t.pieces)
++                    for (const char ch : q.s)
++                        if (ch != ' ')
++                        {
++                            want.push_back(packed(q.ink));
++                            stated += q.ink == Ink::stated ? 1 : 0;
++                            derived += q.ink == Ink::derived ? 1 : 0;
++                        }
++                // the run of glyphs drawn on its line, one after the other, that has as many and those inks
++                bool found = false;
++                for (std::size_t i = 0; i + want.size() <= prims.size() && !found; ++i)
++                {
++                    bool all = true;
++                    for (std::size_t j = 0; j < want.size() && all; ++j)
++                    {
++                        const funkgui::Prim& q = prims[i + j];
++                        const float x = t.align < 0 ? t.x : t.align > 0 ? t.x - 7.0f * static_cast<float>(t.text().size()) : t.x - 3.5f * static_cast<float>(t.text().size());
++                        all = static_cast<int>(q.d2[2]) == static_cast<int>(funkgui::PrimKind::text) && q.c0 == want[j] && q.y0 > t.y - 4.0f
++                           && q.y1 < t.y + 18.0f && q.x0 > x - 8.0f && q.x0 < x + 7.0f * static_cast<float>(t.text().size()) + 8.0f;
++                    }
++                    found = all;
++                }
++                CHECK_MSG(found, "theme " + std::to_string(theme) + ": not in its ink: " + t.text());
++            }
++            CHECK(stated > 10 && derived > 20);
++            bool told = false;   // and what the two mean stands on the drawing
++            for (const ex::ScaleText& t : rig.scale().texts)
++                told = told || t.text().find("Strong sizes are stated, faint ones derived") != std::string::npos;
++            CHECK(told);
++        }
++        return 0;
++    }
++
+     // The same parts to press as today's stage, each selecting the same path; the header's and the system's both.
+     VIEW_TEST(testScaleSelect, "exhaust.scale.select")
+     {
+diff --git a/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt b/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
+index 003aef2..b2e487d 100644
+--- a/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
++++ b/tests/ui/views/golden/exhaust.scale.tt-v8-x.txt
+@@ -1,8 +1,8 @@
+-geometry 65878d34aa3afa23
+-text ee9166489c66f593
+-statics 1365
++geometry 9f7b1d9749091c97
++text ca02fbb5a415c145
++statics 1429
+ live 0
+-texts 627
++texts 691
+ rrects 259
+ segments 479
+ areas 0
+diff --git a/ui/views/exhaust/ExhaustScale.cpp b/ui/views/exhaust/ExhaustScale.cpp
+index df6a818..af85545 100644
+--- a/ui/views/exhaust/ExhaustScale.cpp
++++ b/ui/views/exhaust/ExhaustScale.cpp
+@@ -640,7 +640,7 @@ namespace tee::ui::exhaust
+                 }
+             }
+ 
+-            // What the drawing leaves out or cannot know, in words: a line, or two where one is too long.
++            // What the drawing leaves out or cannot know, in words: a line, or as many as it takes.
+             std::vector<std::string> notes(float width) const
+             {
+                 std::string t = "Not drawn: bends, the car";
+@@ -659,14 +659,20 @@ namespace tee::ui::exhaust
+                 if (cats)
+                     t += ", converters";
+                 t += ".";
+-                std::string more = core ? "A packed shell's size is not known." : "";
++                std::vector<std::string> says{ t };
++                if (z.narrowed)
++                    says.push_back("The collectors' pipes run narrower than drawn: this boost model's turbine.");
++                if (core)
++                    says.push_back("A packed shell's size is not known.");
+                 if (pass)
+-                    more += std::string(more.empty() ? "" : " ") + "A three-pass is shown unfolded.";
+-                if (more.empty())
+-                    return { t };
+-                if (6.4f * static_cast<float>(t.size() + 1 + more.size()) <= width)
+-                    return { t + " " + more };
+-                return { t, more };
++                    says.push_back("A three-pass is shown unfolded.");
++                std::vector<std::string> lines;
++                for (const std::string& one : says)
++                    if (!lines.empty() && 6.4f * static_cast<float>(lines.back().size() + 1 + one.size()) <= width)
++                        lines.back() += " " + one;
++                    else
++                        lines.push_back(one);
++                return lines;
+             }
+ 
+             // Cylinder 1's way to its tail, for the pressure that rides it: each pipe its own length, the joints none.
+diff --git a/ui/views/exhaust/ExhaustSizes.cpp b/ui/views/exhaust/ExhaustSizes.cpp
+index c5bc45f..f7f79b0 100644
+--- a/ui/views/exhaust/ExhaustSizes.cpp
++++ b/ui/views/exhaust/ExhaustSizes.cpp
+@@ -28,6 +28,14 @@ namespace tee::ui::exhaust
+         }
+         Size length(double stated, double derived) { return stated > 0.0 ? Size{ stated, false } : Size{ derived, true }; }
+ 
++        // A size that is never 0, with a default of its own: stated once it is another than that (a default is nobody's word).
++        Size given(const FieldDoc& doc, const char* path, int i, double fallback)
++        {
++            const int f = doc.find(i >= 0 ? std::string(path) + "[" + std::to_string(i) + "]" : std::string(path));
++            const double v = f >= 0 ? doc.get(f) : fallback;
++            return { v, std::fabs(v - (f >= 0 ? doc.info(f).def : fallback)) < 1e-6 };
++        }
++
+         // One of the reference's dials, 0..1 (the demo's fields of these names are other things: then `fallback`).
+         double dial(const FieldDoc& doc, const char* path, double fallback)
+         {
+@@ -103,6 +111,7 @@ namespace tee::ui::exhaust
+         // each side's chain
+         const bool machine = fieldOr(doc, "boost.model", -1, 0.0) > 0.5 && b.turbos != Turbos::none;
+         z.crossAt = b.cross != 0 && machine ? 1 : b.crossAt;   // 544: behind a turbine a crossover sits after the main pipes
++        z.narrowed = b.turbos != Turbos::none && !machine;
+         z.gate = machine && fieldOr(doc, "boost.gate", -1, 0.0) > 0.5;
+         const double c = std::sqrt(1.35 * 287.0 * (std::isfinite(gasK) && gasK > 0.0 ? gasK : 700.0));   // heat2.fm cOf()
+         for (int s = 0; s < b.sides; ++s)
+@@ -113,13 +122,12 @@ namespace tee::ui::exhaust
+             SideSize& side = z.side[k];
+             const auto at = [&](const char* path, double def) { return fieldOr(doc, path, s, def); };
+             const auto add = [&](K kind, int slot, Size len, Size d) { side.chain.push_back({ kind, slot, len, d }); };
+-            const auto stated = [](double v) { return Size{ v, false }; };
+             const auto own = [](double v) { return Size{ v, true }; };
+             const Size d = bore(at("exhaust.mainD", 0.0), pipeBore);
+             const Size same = own(d.v);   // a pipe whose bore is the main pipe's
+             add(K::main, 0, length(at(P::mainLen, 0.0), b.mainLen[k]), d);
+             if (b.cross != 0 && z.crossAt == 1)
+-                add(K::post, 1, stated(fieldOr(doc, "exhaust.postLen", -1, 0.4)), same);
++                add(K::post, 1, given(doc, "exhaust.postLen", -1, 0.4), same);
+             const double hz = std::max(1.0, at("exhaust.resHz", 200.0));
+             if (b.res[k] == 1)        // 1263 to 1274
+             {
+@@ -136,9 +144,9 @@ namespace tee::ui::exhaust
+             }
+             z.sound = z.sound || side.stub.v > 0.0;
+             if (b.res[k] == 1 || b.res[k] == 2)
+-                add(K::link, 4, stated(fieldOr(doc, "exhaust.linkLen", -1, 0.4)), same);
++                add(K::link, 4, given(doc, "exhaust.linkLen", -1, 0.4), same);
+             else if (b.res[k] == 3)
+-                add(K::bottle, 4, stated(at("exhaust.resLen", 0.4)), same);
++                add(K::bottle, 4, given(doc, "exhaust.resLen", s, 0.4), same);
+             // the muffler (1314 to 1470)
+             const double size = at("exhaust.mufSize", -1.0), mu = size >= 0.0 ? size : dial(doc, "exhaust.muffler", 0.5);
+             const Size m = length(at(P::mufLen, 0.0), b.mufLen[k]);
+@@ -180,7 +188,7 @@ namespace tee::ui::exhaust
+         // an H (1572 to 1582): its bore against the first side's main pipe
+         if (b.cross == 1 && !z.side[0].chain.empty())
+         {
+-            z.crossLen = { fieldOr(doc, "exhaust.crossLen", -1, 0.25), false };
++            z.crossLen = given(doc, "exhaust.crossLen", -1, 0.25);
+             const double share = std::max(dial(doc, P::crossover, 0.0), 0.001);
+             z.crossBore = bore(fieldOr(doc, "exhaust.crossD", -1, 0.0), z.side[0].chain.front().bore.v * std::sqrt(share));
+         }
+diff --git a/ui/views/exhaust/ExhaustSizes.h b/ui/views/exhaust/ExhaustSizes.h
+index 7560532..3072090 100644
+--- a/ui/views/exhaust/ExhaustSizes.h
++++ b/ui/views/exhaust/ExhaustSizes.h
+@@ -54,6 +54,8 @@ namespace tee::ui::exhaust
+         std::array<SideSize, kSides> side{};
+         Size crossLen, crossBore;         // an H's
+         int crossAt = 0;                  // 0 at the head, 1 after the main pipes (always, behind a machine's turbines)
++        bool narrowed = false;            // a turbo of the older boost model: it stands as a narrowing of the collectors'
++                                          // pipes (slots.fm 1141 to 1154), which are given here at their own bore
+         bool gate = false;                // an external wastegate, with a pipe of its own
+         bool sound = false;               // a length here hangs on the gas's temperature (a stub's, a neck's)
+     };
+-- 
+2.43.0
+

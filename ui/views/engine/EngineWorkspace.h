@@ -22,10 +22,16 @@
 namespace tee::ui
 {
     std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c);
+    // The same stage with the cylinder in section drawn to be taken by hand (`--pilot engine`; docs/handoffs/ie3.md): its
+    // bore, stroke, rod and compression always dimensioned, thin; the scale held while one is held, the old outline
+    // then a ghost; the size and ratios worked out from it under the drawing. A rotary and a two-stroke: as before.
+    std::unique_ptr<Workspace> makeEnginePilotWorkspace(WorkspaceContext& c);
     // For tests: the panels drawn now (no text may cross one's edge), and whether the stage is the small one (the block
     // over a panel of tabs: FIRING, P-V LOOP, DERIVED).
     std::vector<funkgui::Rect> enginePanels(const Workspace& w);
     bool engineCompact(const Workspace& w);
+    // For tests: how many times the stage has worked out its numbers from the build (at rest it does not do it again).
+    int engineModelsMade(const Workspace& w);
     // For tests: the name of the layout the block draws (the dial's while the simulator refuses a custom one).
     std::string engineRunningLayout(const Workspace& w);
     // For tests: the full lifts (m, intake and exhaust) the section scales the Scope's lift shares to: the taller of a
@@ -34,4 +40,15 @@ namespace tee::ui
     // For tests: the cam stage the section names ("STAGE A", "STAGE B"; "" without two stages) and why B is held
     // while the speed asks for it (VALVES' words; "" none).
     std::pair<std::string, std::string> engineStageWords(const Workspace& w);
+    // For tests: the pilot's section as it is drawn now, window px (scale 0: another workspace's, or nothing drawn to take).
+    struct EngineSectionPlaces
+    {
+        double scale = 0.0;                    // px a metre
+        float centreX = 0.0f, deckY = 0.0f, tdcY = 0.0f, bdcY = 0.0f, crankY = 0.0f, wallX = 0.0f;   // wallX: the right wall
+        bool held = false;
+    };
+    EngineSectionPlaces engineSection(const Workspace& w);
+    // For tests: the pilot's handles, in Tab's order: 0 the bore, 1 the stroke, 2 the rod, 3 the compression (nullptr: none).
+    class HandleSet;
+    const HandleSet* engineHandles(const Workspace& w);
 }

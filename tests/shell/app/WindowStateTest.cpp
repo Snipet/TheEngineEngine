@@ -4,14 +4,18 @@
 // - a close keeps unsaved changes at the request and closes; only a keep that fails is refused and asks through the
 //   frame's own dialog (Shown::ask: AppFrame::ask): CLOSE ANYWAY closes, CANCEL keeps the window, a second close while it
 //   is open closes; a clean build, a window nobody sees and a frame gone close at once;
-// - files dropped on the window (WindowCommands::openDropped, where the application is built): the first build file
+// - files dropped on the window (WindowCommands::openDropped): the first build file
 //   opens as File, Open opens one; anything else is said and not opened.
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
 #include "WindowState.h"
 #if defined(TEE_TEST_WINDOW_COMMANDS)
+ #include "Script.h"
  #include "WindowCommands.h"
+ #include "audio/AudioDevice.h"
+ #include "audio/Recorder.h"
+ #include <SDL3/SDL.h>
 #endif
 
 #include "files/BuildFiles.h"
@@ -31,6 +35,8 @@
 #include <future>
 #include <string>
 #include <thread>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 using namespace tee;
@@ -87,6 +93,14 @@ namespace
             engine.frame();
             if (shown.frame)
                 shown.frame();
+            host->tick(1);
+        }
+
+        // A frame without the application's own work (Shown::frame: the bake, the assistant). The bake is first told of
+        // the build there, so in a rig ticked by this alone it never starts, however long the case is held up.
+        void tickPanel()
+        {
+            engine.frame();
             host->tick(1);
         }
 
@@ -271,7 +285,7 @@ TEST_CASE("app: a close with no dialog to ask closes at once", "[shell][app][win
 
 #if defined(TEE_TEST_WINDOW_COMMANDS)
 TEST_CASE("app: a build file dropped on the window opens as File, Open opens one; another file is said",
-          "[shell][app][window-state]")
+          "[shell][app][window-commands]")
 {
     Rig rig;
     files::BuildFile& doc = *rig.shown.document;
@@ -357,7 +371,7 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
 // not a proof: it keeps the names said exactly. What fails before on any platform is the helpers' rule, which
 // tests/shell/BuildFilesTest.cpp proves ("names that are not text: no path, no build, nothing thrown").
 TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
-          "[shell][app][window-state]")
+          "[shell][app][window-commands]")
 {
     Rig rig;
     files::BuildFile& doc = *rig.shown.document;
@@ -366,6 +380,8 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     ctx.document = &doc;
     ctx.library = rig.shown.library;
     ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    // (the recordings' folder stays a path all the way to the recorder: RecorderTest.cpp has the case)
+    STATIC_CHECK(std::is_same_v<decltype(ctx.recordFolder), fs::path>);
     app::WindowCommands commands(std::move(ctx));
     commands.attach(rig.host.get());
 
@@ -408,22 +424,111 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     REQUIRE(said.size() == 1);
     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
 }
+
+// A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,
+// and two lines are two drops (app/Main.cpp pushes them; shell.window.open reads the whole route in a window).
+TEST_CASE("app: a script's drop line is one drop of all its files, as SDL delivers one", "[shell][app][window-commands]")
+{
+    app::Script s;
+    std::string why;
+    REQUIRE(app::parseScript("0.5 drop a.txt b.txt c.txt\n0.5 drop app d.txt\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    std::vector<std::vector<std::string>> drops;
+    std::vector<std::string> now;
+    for (const app::ScriptEvent& line : s.events)
+    {
+        const std::uint32_t window = line.a != 0.0 ? 0u : 7u;
+        const std::vector<SDL_Event> events = app::dropEvents(line.files, window);
+        REQUIRE(events.size() == line.files.size() + 2);
+        CHECK(events.front().type == SDL_EVENT_DROP_BEGIN);
+        for (const SDL_Event& e : events)
+        {
+            CHECK(e.drop.windowID == window);
+            if (e.type == SDL_EVENT_DROP_FILE)
+                now.emplace_back(e.drop.data);
+            else if (e.type == SDL_EVENT_DROP_COMPLETE)
+                drops.push_back(std::exchange(now, {}));
+        }
+    }
+    CHECK(drops == std::vector<std::vector<std::string>>{ { "a.txt", "b.txt", "c.txt" }, { "d.txt" } });
+}
+
+// The audio menu's Record, chosen as a person does (SDL's dummy driver plays): a file of the take appears in the folder
+// the commands were given, made if it is not there, its name said as it is; chosen again, it stops, and the file is whole.
+TEST_CASE("app: the audio menu records into the folder it was given, and says the file", "[shell][app][window-commands]")
+{
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    const fs::path under = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "menu-record";
+    std::error_code ec;
+    fs::remove_all(under, ec);
+    const fs::path folder = under / files::pathOf("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1") / "recordings";   // "Δέλτα"
+
+    Rig rig(false, "tone");
+    audio::Recorder recorder;
+    audio::RecordingSource tap(*rig.engine.player, recorder);
+    audio::Device device(tap);
+    std::string why;
+    REQUIRE(device.open({}, why));
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.device = &device;
+    ctx.recorder = &recorder;
+    ctx.recordFolder = folder;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+
+    commands.audioMenu();
+    REQUIRE(rig.host->chooseMenuItem("Record the output to a file"));
+    REQUIRE(recorder.recording());
+    const auto until = Clock::now() + std::chrono::seconds(10);
+    while (recorder.written() == 0 && Clock::now() < until)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    commands.audioMenu();
+    REQUIRE(rig.host->chooseMenuItem("Stop recording"));
+    CHECK_FALSE(recorder.recording());
+    CHECK(recorder.written() > 0);
+
+    std::vector<fs::path> made;
+    for (const auto& e : fs::directory_iterator(folder))
+        made.push_back(e.path());
+    REQUIRE(made.size() == 1);
+    CHECK(made.front().extension() == ".wav");
+    CHECK(fs::file_size(made.front()) == 58 + recorder.written() * 8);
+    REQUIRE(said.size() == 2);
+    CHECK(said.front() == "record: writing " + files::utf8(made.front()));
+    CHECK(said.back() == "record: stopped, " + std::to_string(recorder.written()) + " frames");
+    device.close();
+}
 #endif
 
 // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
 // accepted, and those the frame does not bind must be inert, proved here: each pressed and released on the frame as the
 // window delivers it (Panel::key, then keyUp; HeadlessHost's keys() has no names for them), and nothing changes: not
 // consumed, no field written, no focus moved, no menu, chooser, copy or announcement, the accessible tree the same.
-// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert.
-TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
+// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert. So is F6
+// (the keyboard between the inspector and the stage, the lead's ruling of 22 Dec): frame.f6 tests it, and that it writes
+// nothing.
+// The frame says two things by the real clock, whatever is pressed (VER-G, 22 Dec: "Bakes once your edits rest" became
+// "Baking the spark map 0 of 48" between two keys under load): the bake's progress, so no bake here (Rig::tickPanel); and
+// the ribbon's predicted curve, worked out beside the frame, so its value alone is not compared. Neither can hide a key:
+// what moves the bake or the curve is a field written, and the document is compared.
+TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
 {
     Rig rig;
     for (int i = 0; i < 10; ++i)
-        rig.tick();
-    const auto snapshot = [&rig] {
+        rig.tickPanel();
+    int curves = 0;
+    const auto snapshot = [&rig, &curves] {
         std::string s;
+        curves = 0;
         for (const funkgui::A11yItem& it : rig.host->accessibility())
-            s += std::to_string(it.id) + "|" + it.title + "|" + it.value + "|" + std::to_string(it.checked) + "\n";
+        {
+            const bool curve = it.title == "Predicted torque and power";
+            curves += curve ? 1 : 0;
+            s += std::to_string(it.id) + "|" + it.title + "|" + (curve ? std::string("(by the clock)") : it.value) + "|"
+                 + std::to_string(it.checked) + "\n";
+        }
         return s;
     };
     const auto logLine = [&rig] {
@@ -434,9 +539,10 @@ TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window ar
     const std::uint64_t hash = rig.shown.document->build().hash();
     const bool dirty = rig.shown.document->dirty();
     const std::string tree = snapshot(), log = logLine();
+    REQUIRE(curves == 1);       // the one value left out, by its name
     const std::pair<funkgui::Key, const char*> keys[] = {
         { funkgui::Key::f2, "F2" }, { funkgui::Key::f3, "F3" }, { funkgui::Key::f4, "F4" }, { funkgui::Key::f5, "F5" },
-        { funkgui::Key::f6, "F6" }, { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
+        { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
         { funkgui::Key::f10, "F10" }, { funkgui::Key::f12, "F12" }, { funkgui::Key::insert, "Insert" } };
     for (const auto& [key, name] : keys)
     {
@@ -444,9 +550,9 @@ TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window ar
         funkgui::KeyEvent e;
         e.key = key;
         CHECK_FALSE(rig.shown.panel->key(e));
-        rig.tick();
+        rig.tickPanel();
         rig.shown.panel->keyUp(e);
-        rig.tick();
+        rig.tickPanel();
         CHECK(rig.shown.document->build().hash() == hash);
         CHECK(rig.shown.document->dirty() == dirty);
         CHECK_FALSE(rig.frame()->keysToText());

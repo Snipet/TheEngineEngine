@@ -1,0 +1,239 @@
+From aa0bca3df45c57f1c522cd7aa5fc7a9ef0f80d02 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:07:26 +0000
+Subject: [PATCH] ui/app: F6 moves the keyboard between the inspector and the
+ stage
+
+Tab alone never reached a control on a stage: with nothing pressed it goes to
+the inspector, and past the inspector's last stop it stays there (the owner's
+report of 29 Nov: never to the top bar). A handle on a drawing could be used
+with the keys only after a press of the pointer.
+
+F6 gives the keys to the other of the two, Shift+F6 the other way round, and
+the first Tab after it is that pane's own, so the stage's first handle. Tab
+is as it was. F6 alone takes nothing from the driver. In a drag it does
+nothing: Escape must still reach the handle.
+
+shell.app.window's case that the function keys the frame does not bind are
+inert no longer names F6, which is bound now (the lead's word, 22 Dec);
+frame.f6 proves what is still true of it: nothing of the build changes and
+nothing is asked of the host.
+
+Test: frame.f6.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ docs/controls.md                    |  1 +
+ tests/shell/app/WindowStateTest.cpp |  8 ++-
+ tests/ui/views/HandleKeysTests.cpp  | 89 +++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                 | 27 +++++++++
+ ui/app/AppFrame.h                   |  2 +
+ 5 files changed, 124 insertions(+), 3 deletions(-)
+
+diff --git a/docs/controls.md b/docs/controls.md
+index e853ae1f..01e03c7b 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -123,6 +123,7 @@ and the named one is taken back when it returns.
+ | Key | What it does |
+ |---|---|
+ | F1 | The help of the control that has the focus (Tab moves the focus), shown at once with its focus ring, as the hover help shows after its pause (`ui/kit/gui/GuiPanel.cpp`, `ui/kit/widgets/Board.cpp`). On the inspector, the focused row's help. The help stays on the focused control while the pointer rests elsewhere; a key, a press or the pointer moving lets it go. Nothing focused: nothing. |
++| F6 | The keyboard to the other of the inspector and the stage; Tab then goes to that one's own first control, so a handle on the drawing can be reached with the keys alone. F6 by itself takes no key from the driver, and in a drag it does nothing. (Shift with it goes the other way round, the same with two places; Left Shift is also the clutch.) (`ui/app/AppFrame.cpp`) |
+ | F11 | The window full screen (the display's desktop mode), and back (`ui/app/AppFrame.cpp`, served by `app/Main.cpp` through FunkGui's `Window::setFullscreen`). Taken before any control or workspace sees it; a held F11 toggles once. |
+ 
+ F1 and F11 act with no modifier held. On a Mac keyboard whose top row is set to its special features (the system's
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 52c099f9..ea7bc3f2 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -414,8 +414,10 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
+ // accepted, and those the frame does not bind must be inert, proved here: each pressed and released on the frame as the
+ // window delivers it (Panel::key, then keyUp; HeadlessHost's keys() has no names for them), and nothing changes: not
+ // consumed, no field written, no focus moved, no menu, chooser, copy or announcement, the accessible tree the same.
+-// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert.
+-TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
++// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert. So is F6
++// (the keyboard between the inspector and the stage, the lead's ruling of 22 Dec): frame.f6 tests it, and that it writes
++// nothing.
++TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
+ {
+     Rig rig;
+     for (int i = 0; i < 10; ++i)
+@@ -436,7 +438,7 @@ TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window ar
+     const std::string tree = snapshot(), log = logLine();
+     const std::pair<funkgui::Key, const char*> keys[] = {
+         { funkgui::Key::f2, "F2" }, { funkgui::Key::f3, "F3" }, { funkgui::Key::f4, "F4" }, { funkgui::Key::f5, "F5" },
+-        { funkgui::Key::f6, "F6" }, { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
++        { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
+         { funkgui::Key::f10, "F10" }, { funkgui::Key::f12, "F12" }, { funkgui::Key::insert, "Insert" } };
+     for (const auto& [key, name] : keys)
+     {
+diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
+index 973666fa..6a24a21e 100644
+--- a/tests/ui/views/HandleKeysTests.cpp
++++ b/tests/ui/views/HandleKeysTests.cpp
+@@ -262,6 +262,95 @@ namespace
+         return 0;
+     }
+ 
++    // The keyboard alone reaches a handle (the lead's ruling, 22 Dec): F6 moves the keys between the stage and the
++    // inspector, Shift+F6 back, and the first Tab after it is that pane's own. Tab alone is as it was: it never leaves
++    // the inspector for the stage. Fails under: AppFrame::key without its F6 (the handle never has the keys);
++    // keysToNextPane without giveKeys.
++    VIEW_TEST(testF6, "frame.f6")
++    {
++        HandleRig rig;
++        AppFrame& f = *rig.frame;
++        const auto rowsHave = [&] { return f.inspectorRows() != nullptr && f.inspectorRows()->focus() >= 0; };
++        PRESS_KEYS(*rig.host, "tab,tab");
++        CHECK(rowsHave() && !handle->takesAllKeys());
++        const auto f6 = [&](bool shift, bool repeat = false) {
++            funkgui::KeyEvent k;
++            k.key = funkgui::Key::f6;
++            k.mods.shift = shift;
++            k.repeat = repeat;
++            return f.key(k);
++        };
++        // F6 moves the keys and does nothing else: the build, its undo and its unsaved mark as they were, and nothing asked
++        // of the host (what shell.app.window proves of the function keys the frame does not bind).
++        {
++            const auto unsaved = [&] {
++                for (const funkgui::A11yItem& it : rig.host->accessibility())
++                    if (it.value.ends_with(" *") || it.title.ends_with(" *"))
++                        return true;
++                return false;
++            };
++            const auto asked = [&] {
++                const auto& l = rig.host->log;
++                return std::to_string(l.menuRequests) + "," + std::to_string(l.fileRequests) + "," + std::to_string(l.copies);
++            };
++            const std::uint64_t rev = rig.demo.doc.revision();
++            const std::string log = asked();
++            CHECK(!unsaved());
++            for (const bool shift : { false, false, true, true })
++            {
++                CHECK(f6(shift));
++                rig.host->tick(2);
++                CHECK_MSG(rig.demo.doc.revision() == rev && rig.demo.doc.steps() == 0 && !unsaved(), "F6 changed the build");
++                CHECK_MSG(asked() == log, "F6 asked the host for something: " + log + ", now " + asked());
++            }
++        }
++        for (const bool shift : { false, true })
++        {
++            CHECK(f6(shift));
++            CHECK_MSG(!f.keysToText(), "F6 alone took the driver's keys");
++            PRESS_KEYS(*rig.host, "tab");
++            CHECK_MSG(handle->takesAllKeys() && f.keysToText(), "the first Tab after F6 is not on the stage's first handle");
++            const double was = rig.value();
++            PRESS_KEYS(*rig.host, "up");
++            CHECK_NEAR(rig.value(), was + 1.0, 1e-9);
++            // On round, from a handle that has every key: the inspector again; its Tab is its own.
++            CHECK(f6(shift));
++            CHECK_MSG(!f.keysToText(), "the keys went to the inspector and the handle still holds the driver's");
++            const double at = rig.value();
++            PRESS_KEYS(*rig.host, "tab");
++            CHECK(rowsHave() && !f.keysToText() && rig.value() == at);
++            // The handle lets go before the next time round.
++            CHECK(f6(shift));
++            PRESS_KEYS(*rig.host, "escape");
++            CHECK(f6(shift));
++        }
++        // Right after a step whose burst has not rested: the burst is closed, and the keys go (a burst is no drag).
++        CHECK(f6(false));
++        PRESS_KEYS(*rig.host, "tab");
++        handle->bursts = true;
++        PRESS_KEYS(*rig.host, "up");
++        CHECK(handle->takesAllKeys() && rig.demo.doc.gestureOpen());
++        CHECK(f6(false));
++        CHECK_MSG(!rig.demo.doc.gestureOpen() && !f.keysToText(), "F6 within a burst's half second did nothing");
++        handle->bursts = false;
++        CHECK(f6(true));
++        PRESS_KEYS(*rig.host, "escape");
++        CHECK(f6(true));
++        // A held F6 moves the keys once; and in a drag not at all, so that Escape still takes the drag back.
++        CHECK(f6(false) && f6(false, true));
++        PRESS_KEYS(*rig.host, "tab");
++        CHECK(handle->takesAllKeys());
++        rig.pointer('d', 0.0f);
++        rig.pointer('m', 10.0f);
++        const double dragged = rig.value();
++        CHECK(f6(false));
++        PRESS_KEYS(*rig.host, "escape");
++        CHECK_MSG(rig.value() != dragged, "after F6 in a drag, Escape did not reach the handle");
++        rig.pointer('u', 10.0f);
++        CHECK(!rig.demo.doc.gestureOpen());
++        return 0;
++    }
++
+     // Undo and redo while a control is held do nothing, whatever asks (the keys, the top bar's buttons, a controller):
+     // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
+     // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 059b86b8..36d342c8 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -2301,6 +2301,23 @@ namespace tee::ui
+         panes_->closeGestures();
+     }
+ 
++    void AppFrame::keysToNextPane(bool back)
++    {
++        // The stage first, then the inspector, round and round (Panes' order); Shift the other way. A pane that is not
++        // there (the stage in a window of its own, the inspector under the chat or the settings) is passed over.
++        const std::vector<Panes::Pane>& panes = panes_->panes();
++        const int n = static_cast<int>(panes.size());
++        if (n == 0)
++            return;
++        int at = -1;
++        for (int i = 0; i < n; ++i)
++            if (panes_->hasKeys(panes[static_cast<std::size_t>(i)].panel))
++                at = i;
++        const int to = at < 0 ? (back ? n - 1 : 0) : (at + (back ? n - 1 : 1)) % n;
++        setFocus(-1);
++        panes_->giveKeys(panes[static_cast<std::size_t>(to)].panel);
++    }
++
+     void AppFrame::undoRedo(bool redo)
+     {
+         const std::function<void()>& step = redo ? services_.redo : services_.undo;
+@@ -2348,6 +2365,16 @@ namespace tee::ui
+                 services_.toggleFullScreen();
+             return true;
+         }
++        // F6 (IE-1): the keys to the other of the inspector and the stage, as a press there gives them, before a field
++        // or a handle that takes every key sees it. The first Tab after it is that pane's own.
++        if (e.key == funkgui::Key::f6 && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl)
++        {
++            if (!e.repeat)
++                closeBursts();
++            if (!e.repeat && !doc_.gestureOpen())   // (in a drag the keys stay where Escape takes it back)
++                keysToNextPane(e.mods.shift);
++            return true;
++        }
+         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
+             return true;
+         if (e.key == funkgui::Key::escape && card_->isOpen())
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 2f5b524c..0472895c 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -24,6 +24,7 @@
+ // cockpit) over Panes (the workspace's stage and the inspector's FieldPage). Smallest window 1100 x 700; the rail
+ // narrows to short words under 1280 wide. needsDraw() is true only when something drawn changed: an input, an ease
+ // still moving, a live value, a field, the dyno. As every Panel: time only from tick(dt), draw() changes nothing.
++// F6 (Shift: back) moves the keyboard between the inspector and the stage, where Tab goes from handle to handle.
+ // The keys of docs/controls.md are the shell's: the frame takes only Cmd/Ctrl-Z (undo, Shift: redo) and Cmd/Ctrl-Y,
+ // and lets every other key through unless a text field has the caret.
+ #pragma once
+@@ -435,6 +436,7 @@ namespace tee::ui
+         // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
+         // until it has rested) closed now; a drag with the pointer left as it is.
+         void closeBursts();
++        void keysToNextPane(bool back);  // F6 and Shift+F6: the keys from the inspector to the stage and on round
+         // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
+         // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).
+         void undoRedo(bool redo);
+-- 
+2.43.0
+

@@ -1,0 +1,279 @@
+From 57befe8fea9696e1f72cd917302bb562c1ea6dad Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:23:08 +0000
+Subject: [PATCH] host: a gesture that ends where it began is no step, and
+ keeps the redo and the source
+
+A knob dragged out and back (VER-E's find, 22 Dec) left an undo step that did nothing, dropped the redo stack, and
+dropped the source noted beside the field, which the drag's first move had removed. The interface's in-memory document
+does none of it, so no test there could show it. A write of a field's own value is no change (Build::change); a gesture
+that comes back to it is none either.
+endGesture, at the outermost end, takes out of the gesture each change whose value ended as it began, putting back the
+source an edit of it removed unless a tool or a file has spoken for that source since. With nothing left there is no
+step and the held redo is the owner's again. The putting back may allocate: it comes before anything is closed, so a
+throw leaves the gesture open for abandonGesture.
+Exact values only: one that comes back off by rounding is a change, and its writer's to avoid.
+Case: "a gesture that ends where it began is no step, keeps the redo and the field's source".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ host/include/tee/Build.h |   6 ++-
+ host/src/Build.cpp       |  39 ++++++++++++--
+ tests/host/BuildTest.cpp | 112 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 152 insertions(+), 5 deletions(-)
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 96ca190..e93a6cf 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -22,7 +22,8 @@
+ // the car, the tune) is saved and loaded alone: loading one touches only its sections.
+ //
+ // Undo and redo are by gesture: the changes made between beginGesture and endGesture (a knob's drag, a file loaded)
+-// are one step. Outside a gesture each change is a step of its own.
++// are one step. Outside a gesture each change is a step of its own. A gesture that ends where it began is no change: no
++// step, the redo stack as it was, and the source of a field it moved and put back still there.
+ //
+ // Threads: the UI thread's (or one thread's): no lock inside.
+ #pragma once
+@@ -208,6 +209,7 @@ namespace tee
+             std::vector<double> before, after;
+             std::string sourcePath;                          // "" when no source moved
+             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
++            bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
+         };
+ 
+         void defaults();
+@@ -219,6 +221,8 @@ namespace tee
+         // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
+         // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
+         void revert(const std::vector<Change>& step);
++        // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
++        void dropUnchanged();
+         void dropRedo();
+         void restoreRedo();
+         void forgetEnded();
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 292ceb0..efb5c82 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -452,7 +452,7 @@ namespace tee
+         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
+         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
+         // abandonGesture, takes it back and sends again.
+-        Change c{field, now, after, {}, std::nullopt, std::nullopt};
++        Change c{field, now, after, {}, std::nullopt, std::nullopt, false};
+         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
+         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
+         std::string path = sourcePathOf(f);
+@@ -461,6 +461,7 @@ namespace tee
+         {
+             c.sourcePath = std::move(path);
+             c.sourceBefore = at->second;
++            c.sourceByEdit = true;
+         }
+         Change* merge = nullptr;       // this gesture's change of the same field, which this one joins
+         Change* sourceHad = nullptr;   // or of the same source, wherever it was first recorded
+@@ -512,6 +513,7 @@ namespace tee
+                     merge->sourcePath = std::move(c.sourcePath);
+                     merge->sourceBefore = std::move(c.sourceBefore);
+                     merge->sourceAfter = std::nullopt;
++                    merge->sourceByEdit = true;
+                 }
+             }
+             else
+@@ -537,6 +539,8 @@ namespace tee
+     {
+         if (gestureDepth_ == 0)
+             return;
++        if (gestureDepth_ == 1)
++            dropUnchanged();
+         // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
+         // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
+         if (gestureDepth_ == 1 && !gesture_.empty())
+@@ -554,7 +558,30 @@ namespace tee
+             gesture_.clear();   // (the held redo stays held: abandonGesture may still take this step back)
+         }
+         else
+-            forgetEnded();
++        {
++            // nothing in it, or nothing that ended changed: no step, and the redo it had dropped is the owner's again
++            restoreRedo();
++            endedStep_ = 0;
++        }
++    }
++
++    // A change whose value ended where it began is none (as change() makes none of a write of the same value): a drag out
++    // and back. The source its first move removed is put back, unless a tool or a file has spoken for it since. The one
++    // thing here that can throw is that putting back: it comes first and may be done again, so a throw leaves the gesture
++    // open with all it holds, for abandonGesture or another endGesture.
++    void Build::dropUnchanged()
++    {
++        for (Change& c : gesture_)
++            if (c.field >= 0 && c.before == c.after && c.sourceByEdit)
++            {
++                putSource(c.sourcePath, c.sourceBefore);
++                c.sourcePath.clear();
++                c.sourceBefore.reset();
++                c.sourceByEdit = false;
++            }
++        std::erase_if(gesture_, [](const Change& c) {
++            return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
++        });
+     }
+ 
+     bool Build::abandonGesture()
+@@ -738,13 +765,14 @@ namespace tee
+                 if (had.sourcePath == path)
+                 {
+                     had.sourceAfter = std::move(after);
++                    had.sourceByEdit = false;
+                     return;
+                 }
+-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after)});
++            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false});
+         }
+         else
+         {
+-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after)}});
++            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false}});
+             undoIds_.push_back(nextStep_++);
+         }
+     }
+@@ -1188,6 +1216,9 @@ namespace tee
+         // the sources as the file states them (after the values, whose changes removed their fields' entries: these
+         // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
+         {
++            for (Change& c : gesture_)   // (the file speaks for each now, also by leaving one out)
++                if (!c.sourcePath.empty() && inPart(split(c.sourcePath).front(), part))
++                    c.sourceByEdit = false;
+             std::vector<std::string> paths;
+             for (const auto& [path, text] : sources_)
+                 if (inPart(split(path).front(), part))
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index f2c0bd8..ae88e0d 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -436,6 +436,118 @@ TEST_CASE("undo and redo are refused while a gesture is open, and go on after it
+     }
+ }
+ 
++// A gesture that goes out and comes back (VER-E's find, 22 Dec: this document made a step that did nothing and dropped the
++// redo, where the interface's own made neither): no change, as a write of the same value is none.
++TEST_CASE("a gesture that ends where it began is no step, keeps the redo and the field's source", "[build][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet", "published"}));
++    b.set("engine.redline", 700);
++    b.set("engine.redline", 720);
++    REQUIRE(b.undo());                    // a redo to keep: the 720
++    const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
++    const double idle = b.get("engine.idle"), friction = b.get("engine.friction");
++    const std::string saved = b.save();   // the source with it
++    const auto unchanged = [&] {
++        CHECK_FALSE(b.gestureOpen());
++        CHECK(b.save() == saved);
++        CHECK(b.undoStep() == onTop);
++        CHECK(b.redoStep() == toRedo);
++    };
++    Build::FieldSource s;
++
++    SECTION("out and back: nothing changed, and nothing to abandon")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        CHECK_FALSE(b.source("engine.idle", s));
++        b.set("engine.idle", idle);
++        b.endGesture();
++        unchanged();
++        CHECK_FALSE(b.abandonGesture());
++        unchanged();
++        REQUIRE(b.redo());
++        CHECK(b.get("engine.redline") == 720);
++    }
++    SECTION("nested: judged at the outermost end")
++    {
++        b.beginGesture();
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.endGesture();
++        CHECK(b.get("engine.idle") == idle + 10);
++        b.set("engine.idle", idle);
++        b.endGesture();
++        unchanged();
++    }
++    SECTION("two fields, one of them back: a step of the other alone")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.set("engine.friction", friction + 0.1);
++        b.set("engine.idle", idle);
++        b.endGesture();
++        CHECK(b.undoStep() != onTop);
++        CHECK_FALSE(b.canRedo());
++        REQUIRE(b.source("engine.idle", s));
++        CHECK(s.confidence == "published");
++        REQUIRE(b.undo());
++        CHECK(b.save() == saved);
++    }
++    SECTION("a tool's source written in it stays, and is a step")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.set("engine.idle", idle);
++        REQUIRE(b.setSource("engine.idle", Build::FieldSource{"a fit", "fitted"}));
++        b.endGesture();
++        REQUIRE(b.source("engine.idle", s));
++        CHECK(s.confidence == "fitted");
++        CHECK(b.undoStep() != onTop);
++        REQUIRE(b.undo());
++        CHECK(b.save() == saved);
++    }
++    SECTION("a file loaded in it that has no source for the field: none, and a step")
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "part": "engine", "spec": {"engine": {"redline": 700}}})",
++                       BuildPart::Engine, warnings, error));
++        b.endGesture();
++        CHECK(b.get("engine.idle") == idle);
++        CHECK_FALSE(b.source("engine.idle", s));
++        REQUIRE(b.undo());
++        CHECK(b.save() == saved);
++    }
++    SECTION("an allocation that fails at its end leaves it open, whole, and abandonGesture takes it back")
++    {
++        if (!tee::test::AllocationCounter::available())
++            SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++        b.beginGesture();
++        b.set("spec.engine.idle", idle + 10);
++        b.set("spec.engine.idle", idle);
++        bool threw = false;
++        tee::test::AllocationCounter::failThisThreadAfter(1);
++        try
++        {
++            b.endGesture();
++        }
++        catch (const std::bad_alloc&)
++        {
++            threw = true;
++        }
++        tee::test::AllocationCounter::failThisThreadAfter(0);
++        REQUIRE(threw);                   // (the source's putting back)
++        CHECK(b.gestureOpen());
++        REQUIRE(b.abandonGesture());
++        b.endGesture();
++        unchanged();
++    }
++}
++
+ // Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
+ // it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
+ // Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
+-- 
+2.43.0
+

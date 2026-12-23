@@ -1,0 +1,214 @@
+From dbd4fb8a4ceba6220e8c1e26adcc9261478b0dec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:43:29 +0000
+Subject: [PATCH 2/2] ui/kit/inspect: a row's scrub as a handle's drag: its
+ gesture from the press, the place let go of written (IE-2)
+
+The gesture opens at the press on a number and closes before the typing, so that Shift in a scrub is the scrub's and not the
+driver's clutch. Shift pressed or let go of in mid-scrub gears what follows, and the value there stays; it used to jump. The
+place where the hand lets go is written; a press the window takes away keeps the last real move's value.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/InspectTests.inc         | 74 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 34 +++++++++++---
+ ui/kit/inspect/FieldInspector.h   |  9 +++-
+ 3 files changed, 108 insertions(+), 9 deletions(-)
+
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index c5b076ec..0d76491e 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -144,6 +144,80 @@
+         rig.host.doubleClick(b.centreX(), b.centreY());
+         CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
+         PRESS_KEYS(rig.host, "escape");
++        // The scrub's gesture opens at the press (a Shift pressed then is the scrub's, not the clutch) and closes empty on a click.
++        steps = rig.doc.steps();
++        rig.host.press(b.centreX(), b.centreY());
++        CHECK(rig.doc.depth() == 1);
++        rig.host.release();
++        CHECK(rig.doc.depth() == 0 && rig.col->typing() && rig.doc.steps() == steps);
++        PRESS_KEYS(rig.host, "escape");
++        rig.host.doubleClick(b.centreX(), b.centreY());
++        CHECK(rig.doc.depth() == 0 && rig.col->typing());
++        PRESS_KEYS(rig.host, "escape");
++        // Shift gears ten to one what follows it: in mid-scrub the value there stays, both ways.
++        {
++            const auto to = [&](float dx, bool shift) {
++                funkgui::PointerEvent e;
++                e.x = b.centreX() + dx;
++                e.y = b.centreY();
++                e.mods.shift = shift;
++                rig.board.pointerDrag(e);
++            };
++            const double at = rig.value("boost.level");
++            rig.host.press(b.centreX(), b.centreY());
++            to(24, false);                                // a tenth of the travel: 20 kPa
++            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
++            to(24, true);
++            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
++            to(48, true);
++            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
++            to(48, false);
++            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
++            to(36, false);
++            CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
++            funkgui::PointerEvent up;                     // (the host's own release is where its last move was)
++            up.x = b.centreX() + 36;
++            up.y = b.centreY();
++            rig.board.pointerUp(up);
++            rig.host.press(b.centreX(), b.centreY());
++            to(24, true);                                 // before the first move: all of the travel
++            CHECK_NEAR(rig.value("boost.level"), at + 14e3, 1.0);
++            to(0, true);
++            CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
++            rig.host.release();
++        }
++        // Where the hand lets go is written, in the same step, with a move before it or none; a press the window takes away
++        // (Board::closeGestures: an empty event at (0, 0)) keeps the last real move's value, and types nothing.
++        {
++            const auto at = [&](float dx) {
++                funkgui::PointerEvent e;
++                e.x = b.centreX() + dx;
++                e.y = b.centreY();
++                return e;
++            };
++            for (const bool moved : { true, false })
++            {
++                const double was = rig.value("boost.level");
++                steps = rig.doc.steps();
++                rig.host.press(b.centreX(), b.centreY());
++                if (moved)
++                    rig.board.pointerDrag(at(12));
++                rig.board.pointerUp(at(24));
++                CHECK_NEAR(rig.value("boost.level"), was + 20e3, 1.0);
++                CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0 && !rig.col->typing());
++            }
++            const double was = rig.value("boost.level");
++            steps = rig.doc.steps();
++            rig.host.press(b.centreX(), b.centreY());
++            rig.board.pointerDrag(at(12));
++            rig.board.closeGestures();
++            CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
++            CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
++            rig.host.press(b.centreX(), b.centreY());
++            rig.board.closeGestures();
++            CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
++            CHECK(rig.doc.depth() == 0 && !rig.col->typing());
++        }
+         // A switch flips on a click.
+         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
+         rig.host.click(sw.centreX(), sw.centreY());
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 24a184f4..599d3225 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -15,6 +15,7 @@
+ #include <cmath>
+ #include <cstdlib>
+ #include <set>
++#include <utility>
+ 
+ namespace tee::ui
+ {
+@@ -997,8 +998,15 @@ namespace tee::ui
+         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
+     }
+ 
++    void FieldInspector::closePress()
++    {
++        if (std::exchange(pressOpen_, false))
++            doc_.endGesture();
++    }
++
+     void FieldInspector::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices& h)
+     {
++        closePress();                        // one whose release never came
+         const funkgui::Point p{ e.x, e.y };
+         pressRow_ = -1;
+         scrubbing_ = false;
+@@ -1099,6 +1107,9 @@ namespace tee::ui
+             pressRow_ = i;
+             pressAt_ = p;
+             press01_ = norm01(f, doc_.get(r.field));
++            doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
++            lost_ = false;
++            pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
+         }
+     }
+ 
+@@ -1106,6 +1117,7 @@ namespace tee::ui
+     {
+         if (pressRow_ < 0)
+             return;
++        lost_ = false;
+         const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
+         const FieldInfo& f = doc_.info(r.field);
+         const float dx = e.x - pressAt_.x;
+@@ -1115,15 +1127,22 @@ namespace tee::ui
+                 return;
+             if (editing_ >= 0)
+                 editing_ = -1;
+-            doc_.beginGesture();             // the drag is one undo step
+             scrubbing_ = true;
++            scrubFine_ = e.mods.shift;       // pressed before the first move, it gears all of the travel
++        }
++        const float v01 = press01_ + dx / 240.0f * (scrubFine_ ? 0.1f : 1.0f);
++        if (e.mods.shift != scrubFine_)
++        {
++            press01_ = std::clamp(v01, 0.0f, 1.0f);   // in mid-scrub it gears what follows, and what is there stays
++            pressAt_ = { e.x, e.y };
++            scrubFine_ = e.mods.shift;
+         }
+-        const float fine = e.mods.shift ? 0.1f : 1.0f;
+-        const float v01 = press01_ + dx / 240.0f * fine;
+         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+     }
+ 
+-    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController&)
++    void FieldInspector::keysLost() { lost_ = pressOpen_; }
++
++    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
+     {
+         if (pressAction_ >= 0)
+         {
+@@ -1134,9 +1153,10 @@ namespace tee::ui
+                 press(*a);                   // nothing of this widget after it
+             return;
+         }
+-        if (scrubbing_)
+-            doc_.endGesture();
+-        else if (pressRow_ >= 0)
++        if (pressOpen_ && !lost_)            // (Board::closeGestures ends a press with an empty event, at (0, 0))
++            pointerDrag(e, g);               // where the hand let go, whether a move reported it or not
++        closePress();                        // before the typing opens
++        if (!scrubbing_ && pressRow_ >= 0)
+         {
+             const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
+             if (onScreen(r.value).contains({ e.x, e.y }))
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index d94b28f0..1147fabf 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -255,9 +255,14 @@ namespace tee::ui
+         int refusedField_ = -1;
+         // a press: scrub (sideways on a value) or a click
+         int pressRow_ = -1;
+-        funkgui::Point pressAt_{};
+-        float press01_ = 0.0f;
++        funkgui::Point pressAt_{};           // where the travel is measured from: the press, or where Shift last changed
++        float press01_ = 0.0f;               // the value there, of its travel
++        bool scrubFine_ = false;
+         bool scrubbing_ = false;
++        bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
++        bool lost_ = false;                  // the pointer was taken away: the release to come has no place
++        void closePress();
++        void keysLost() override;
+         // the wheel's burst: one undo step until it rests
+         int wheelField_ = -1;
+         float wheelRest_ = 0.0f;
+-- 
+2.43.0
+

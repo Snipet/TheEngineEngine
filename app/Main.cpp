@@ -357,6 +357,8 @@ namespace
             }
         }
         std::size_t nextEvent = 0;
+        std::uint64_t scriptReadAt = 0;         // when a line of it was last read (SDL's ns), and at which frame's work
+        std::uint32_t scriptReadTick = 0;
         std::vector<const app::ScriptEvent*> scriptChecks;
         int scriptFailures = 0, scriptCheckCount = 0;
         std::function<bool()> windowFullScreen;   // the window is full screen (set once there is one)
@@ -505,7 +507,7 @@ namespace
         commandsContext.request = request;
         commandsContext.recorder = &recorder;
         commandsContext.settings = &now;
-        commandsContext.recordFolder = (Presets::userDirectory().parent_path() / "recordings").string();
+        commandsContext.recordFolder = Presets::userDirectory().parent_path() / "recordings";
         commandsContext.say = [&](const std::string& line) {
             note = line;
             showStatus();
@@ -651,7 +653,7 @@ namespace
                 std::printf("file: %s\n", launch.what);
             // a build file given as a bare path ("Open With" on Windows and Linux): over the launch's, as a drop opens one
             if (!o.open.empty())
-                commands.openDropped({ o.open });
+                commands.openDropped({ app::givenAsText(o.open) });
         }
         funkgui::Panel* const panel = shown.panel.get();
         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
@@ -788,18 +790,20 @@ namespace
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
-        app::WindowEvents windowEvents({ app::commandsRaisingMain(
-                                             [&commands](const SDL_Event& ev) { return commands.event(ev); },
-                                             [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                             [&window, &bringForward] { bringForward(window); }),
-                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
-                                         &controls, shown.keysToText,
-                                         // a field of the main frame holds the main window's keys only (REV's finding 3)
-                                         [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                         [] {
-                                             SDL_Window* f = SDL_GetKeyboardFocus();
-                                             return f != nullptr ? SDL_GetWindowID(f) : 0u;
-                                         } });
+        // (the frame's part of the wiring is app::frameParts, which KeysTypingTest goes through too)
+        app::WindowEvents::Parts parts = app::frameParts(shown, sdlInput, controls);
+        parts.commands = app::commandsRaisingMain(
+            [&commands](const SDL_Event& ev) { return commands.event(ev); },
+            [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+            [&window, &bringForward] { bringForward(window); });
+        parts.device = [&device](const SDL_Event& ev) { return device.handleEvent(ev); };
+        // a field of the main frame holds the main window's keys only (REV's finding 3)
+        parts.mainWindow = [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; };
+        parts.focusedWindow = [] {
+            SDL_Window* f = SDL_GetKeyboardFocus();
+            return f != nullptr ? SDL_GetWindowID(f) : 0u;
+        };
+        app::WindowEvents windowEvents(std::move(parts));
         // A drop is refused while the window's close question is open (the build it asks about must not change under it)
         const auto dropRefused = [&closeGuard] {
             return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
@@ -882,7 +886,7 @@ namespace
         // picture read back, a window minimised) is set aside here and done by the next turn's beforeTick, outside any
         // frame (`deferred`, below).
         const auto frameWork = [&] {
-            commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
+            commands.dropComplete(dropRefused());   // a drop's files that came with no completion
             if (std::string title = app::windowTitle(shown.document != nullptr,
                                                      shown.document != nullptr ? shown.document->title() : std::string());
                 title != titleShown && window != nullptr)
@@ -925,10 +929,11 @@ namespace
                    && script.events[nextEvent].time <= seconds)
             {
                 const app::ScriptEvent& e = script.events[nextEvent++];
+                scriptReadAt = now;
+                scriptReadTick = ticksSeen;
                 if (e.kind == app::ScriptEvent::Kind::key)
                 {
-                    if (const int key = input::keyFromName(e.name); key != 0)
-                        controls.key(key, e.a != 0.0);
+                    controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
                 }
                 else if (e.kind == app::ScriptEvent::Kind::set)
                 {
@@ -936,25 +941,24 @@ namespace
                     if (const int i = params.findParam(e.name); i >= 0)
                         params.set(i, e.a);
                     else
-                        std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
+                        scriptFailures += app::failScriptLine(e, "no parameter '" + e.name + "'");
                 }
                 else if (e.kind == app::ScriptEvent::Kind::open)
-                    app::openInScript(shown.document, e);
+                    scriptFailures += app::openInScript(shown.document, e);
                 else if (e.kind == app::ScriptEvent::Kind::quality)
                 {
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
+                    else
+                        scriptFailures += app::failScriptLine(e, "no simulator to change the quality of");
                 }
                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
                 {
-                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
-                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
-                    // script's own, alive for the run (SDL frees only what it allocated).
-                    SDL_Event d{};
-                    d.type = SDL_EVENT_DROP_FILE;
-                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
-                    d.drop.data = e.name.c_str();
-                    SDL_PushEvent(&d);
+                    // files dropped as SDL delivers them, so that a line is one drop and two lines of one frame are two:
+                    // on the window, or with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent
+                    // takes both. The paths are the script's own, alive for the run (SDL frees only what it allocated).
+                    for (SDL_Event& d : app::dropEvents(e.files, e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow())))
+                        SDL_PushEvent(&d);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
                 {
@@ -967,21 +971,17 @@ namespace
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
                     // a key pressed and let go as SDL delivers it to the window: the whole order, then the frame
-                    const int n = e.name.size() >= 2 && (e.name[0] == 'f' || e.name[0] == 'F')
-                                      ? std::atoi(e.name.c_str() + 1) : 0;
-                    if (n >= 1 && n <= 12)
-                        for (const bool down : { true, false })
-                        {
-                            SDL_Event k{};
-                            k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-                            k.key.windowID = SDL_GetWindowID(window->sdlWindow());
-                            k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
-                            k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
-                            k.key.down = down;
-                            SDL_PushEvent(&k);
-                        }
-                    else
-                        std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+                    const int n = static_cast<int>(e.a);        // 1 to 12 (parseScript)
+                    for (const bool down : { true, false })
+                    {
+                        SDL_Event k{};
+                        k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                        k.key.windowID = SDL_GetWindowID(window->sdlWindow());
+                        k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
+                        k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
+                        k.key.down = down;
+                        SDL_PushEvent(&k);
+                    }
                 }
                 else if (e.kind == app::ScriptEvent::Kind::await)
                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
@@ -992,6 +992,9 @@ namespace
                     if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
                         break;
                 }
+                else if (e.kind != app::ScriptEvent::Kind::end)
+                    // pointer, wheel and shot (a window verb comes here only with no window)
+                    scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
             }
             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
             wheel.pump();
@@ -1553,7 +1556,11 @@ namespace
         {
             // Full rate, so a machine does not wait for the idle cadence; real time, so the audio keeps up. At least
             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
-            // software GPU) and one that draws fast both get the script's whole story into the last picture.
+            // software GPU) and one that draws fast both get the script's whole story into the last picture. Its whole
+            // story is every line read, and two frames for what the last one did: on slow frames the clock steps over
+            // several lines and the end at once, and a check lets no later line act in its frame. A window that ticks
+            // no more reads no line: 10 s with none read, past the end, and the run ends (its lines unread: failed).
+            std::uint64_t pastEnd = 0;
             const auto scriptRuns = [&] {
                 // An await past its bound ends here too: the frame's work reads it only while a window ticks, and
                 // one begun before the window went down (minimised, nothing detached) would never be read again.
@@ -1563,9 +1570,15 @@ namespace
                     if (run - scriptClock.since > scriptClock.awaiting->b)
                         awaitScript(run);
                 }
-                return !scriptStarted || scriptClock.awaiting != nullptr
-                       || (script.end >= 0.0
-                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
+                const std::uint64_t now = SDL_GetTicksNS();
+                if (!scriptStarted || scriptClock.awaiting != nullptr
+                    || (script.end >= 0.0 && scriptClock.time(static_cast<double>(now - began) * 1e-9) < script.end))
+                    return true;
+                if (pastEnd == 0)
+                    pastEnd = now;
+                const bool left = !app::countScript(script, nextEvent).unrun.empty()
+                                  || (scriptReadTick != 0 && ticksSeen < scriptReadTick + 2);
+                return left && now - std::max(pastEnd, scriptReadAt) < 10'000'000'000u;
             };
             // A resize sweep with no script and no --shot is about the window, not the engine: it waits for no compile
             const bool windowOnly = !o.resizeSweep.empty() && o.script.empty() && o.shot.empty();
@@ -1733,6 +1746,8 @@ namespace
             std::fprintf(stderr, "FAILED: script line %d: %s %s %g within %g s, and the run ended first\n", e->line,
                          e->name.c_str(), e->op.c_str(), e->a, e->b);
         }
+        if (!o.script.empty())
+            scriptFailures += app::sayScriptDone(script, nextEvent, scriptCheckCount);
         if (scriptCheckCount > 0)
             std::printf("checks: %d, %d failed\n", scriptCheckCount, scriptFailures);
         if (scriptFailures > 0)

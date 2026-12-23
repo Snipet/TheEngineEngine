@@ -1,0 +1,266 @@
+From b2cdd3cb49291b35d35207ef10b55bef58328d24 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:28:11 +0000
+Subject: [PATCH] tests/ui/build: VALVES listened to while it is dragged,
+ sample by sample, nightly
+
+VALVES' pilot writes valve sizes and cam timings into a running engine, and
+no test of ours heard what that sounds like. ui.build.valvesnightly.listen
+plays the simulator, no sound device in it, with the roadster and the first
+build idling, and takes six handles of the pilot's stage by the pointer: the
+intake lobe's top, the intake's seat mark in to its stop, the exhaust's out,
+the intakes' rim in and out, the exhausts' in. Every sample of five seconds is
+held against the same engine left alone: it differs, so the hand was heard;
+its loudest; its sharpest corner over one sample, a tick, and over a
+millisecond, a thump (the reviewer's meters); and the idle's speed. No drag
+ticks or thumps: at most 1.95 and 1.30 times the idle's own.
+
+It fails with the writes not sent, with a bump of 2 ms and a third of the
+idle's loudest added at each write, with a single sample of 0.0006 added on
+the first build, with the sound's stores emptied at a change of the intakes'
+size (that size's drags, no other), and with a bore written beside the drag
+before the pipes glide.
+
+tests/ui/CMakeLists.txt: its group, nightly, and out of ui.build.reverse, as
+ENGINE's.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/CMakeLists.txt              |   8 +-
+ tests/ui/build/ValvesListenTests.cpp | 196 +++++++++++++++++++++++++++
+ 2 files changed, 201 insertions(+), 3 deletions(-)
+ create mode 100644 tests/ui/build/ValvesListenTests.cpp
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index df510a5..9b33bfe 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -156,7 +156,9 @@ if(TARGET tee_ui_build)
+   # lead's ruling of 22 Dec 18:41.)
+   # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
+   # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
++  # (build.valvesnightly: VALVES' drags listened to in a running engine, some 40 s. IE-C's, the lead's word of 22 Dec 21:49.)
++  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint"
++      "build.valvesnightly")
+   set(_tee_build_except "")
+   foreach(_g IN LISTS TEE_BUILD_GROUPS)
+     set(_has FALSE)
+@@ -175,9 +177,9 @@ if(TARGET tee_ui_build)
+   endforeach()
+   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
+   # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
+-  # ENGINE's likewise:
++  # ENGINE's and VALVES' likewise:
+   # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
+-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
++  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly. --except build.valvesnightly.)
+   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
+   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
+   foreach(_t IN LISTS TEE_BUILD_TESTS)
+diff --git a/tests/ui/build/ValvesListenTests.cpp b/tests/ui/build/ValvesListenTests.cpp
+new file mode 100644
+index 0000000..5524ab7
+--- /dev/null
++++ b/tests/ui/build/ValvesListenTests.cpp
+@@ -0,0 +1,196 @@
++// tests/ui/build/ValvesListenTests.cpp: what a drag on VALVES sounds like in a running engine, listened to sample by sample
++// (package IE-C; the listening rule of 22 Dec: a pilot that writes sizes into a running engine is listened to).
++//
++//   ui.build.valvesnightly.listen   nightly: a lobe's top, the seat marks and the valves' rims taken by hand on the pilot's
++//                                   stage, the engine idling: nothing in the output that the same engine left alone has not
++//
++// The simulator plays in the test, no sound device in it. A frame of the stage is 800 samples at 48 kHz, and what the hand wrote
++// is sent before it, as the application does. ENGINE's is EngineListenTests.cpp (IE-3), whose way this follows; the meter is the
++// reviewer's (docs/handoffs/ver-g.md, section 15): the sharpest corner of the sound, its largest second difference, over one
++// sample for a tick and over a millisecond for a thump, which has no sharp corner.
++// By hand: tee-ui-build-tests build.valvesnightly.listen
++#include "build/BuildKit.h"
++
++#include "app/Demo.h"
++#include "kit/handles/Handles.h"
++#include "views/valves/ValvesWorkspace.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace
++{
++    using namespace tee::test::build;
++
++    constexpr int kFrame = 800;                        // samples a frame of the stage, 1/60 s
++    constexpr int kPress = 240, kDrag = 60, kEnd = 540;   // the hand goes down at 4 s and moves for a second; the listening ends at 9 s
++    constexpr int kInRim = 18, kExRim = 19;            // in the stage's set: after the cams' three times six
++
++    // What each hand does: which of the set's handles, how far (px), and a field it must have moved, by how much.
++    struct Hand
++    {
++        const char* name;
++        int handle;                                    // -1: nothing is done
++        float dx, dy;
++        const char* field;
++        double least;                                  // the field's change, its sign in it
++    };
++
++    struct Heard
++    {
++        std::vector<float> sound[2];                   // each side, from the hand's going down on
++        double least = 1e9, most = 0.0;                // rpm
++
++        double peak() const
++        {
++            double loudest = 0.0;
++            for (const auto& s : sound)
++                for (const float x : s)
++                    loudest = std::max(loudest, std::fabs(static_cast<double>(x)));
++            return loudest;
++        }
++        // The sharpest corner, its two sides `over` samples long; and when it is (s).
++        std::pair<double, double> corner(std::size_t over) const
++        {
++            double sharpest = 0.0, at = 0.0;
++            for (const auto& s : sound)
++                for (std::size_t i = 2 * over; i < s.size(); ++i)
++                    if (const double c = std::fabs(static_cast<double>(s[i]) - 2.0 * static_cast<double>(s[i - over]) + static_cast<double>(s[i - 2 * over])); c > sharpest)
++                    {
++                        sharpest = c;
++                        at = kPress / 60.0 + static_cast<double>(i) / 48000.0;
++                    }
++            return { sharpest, at };
++        }
++    };
++
++    Heard listen(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Hand& hand)
++    {
++        Heard heard;
++        std::string error, warnings;
++        std::vector<std::string> notes;
++        tee::Build b(rig.sim->fields());
++        CHECK_MSG(b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, notes, error), error);
++        tee::EngineBuild build;
++        CHECK_MSG(tee::parseBuild(player, b.save(), "doc", build, error, warnings, false), file + ": " + error);
++        CHECK_MSG(warnings.empty(), file + " is not the engine listened to: " + warnings);
++        player.reset();
++        tee::applyBuild(player, build);
++        tee::ui::BuildDoc doc(b);
++        tee::ui::DemoRig demo;
++        tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++        const auto stage = tee::ui::makeValvesPilotWorkspace(ctx);
++        funkgui::HeadlessHost host(*stage, 0, 1.0f);
++        host.resize(1600, 1000);                       // (the cams and the head both on the stage)
++        stage->place(tee::ui::AppFrame::stageFor(1600, 1000));
++        host.tick(5);
++        const int speed = player.telemetryIndex("engine.speed"), state = player.telemetryIndex("engine.state");
++        std::vector<double> sent;
++        for (int i = 0; i < doc.count(); ++i)
++            sent.push_back(doc.get(i));
++        const std::vector<double> before = sent;
++        funkgui::Point grip{};
++        float buffer[2][kFrame];
++        for (int f = 0; f < kEnd; ++f)
++        {
++            player.controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++            if (hand.handle >= 0 && f >= kPress && f <= kPress + kDrag + 1)
++            {
++                const int step = f - kPress;
++                if (step == 0)
++                {
++                    const funkgui::Rect g = tee::ui::valvesHandles(*stage)->gripRect(hand.handle);
++                    CHECK_MSG(g.w > 0.0f, file + ", " + hand.name + ": no such handle on the stage");
++                    grip = { g.centreX(), g.centreY() };
++                    host.press(grip.x, grip.y);
++                }
++                else if (step <= kDrag)
++                    host.moveTo(grip.x + hand.dx * static_cast<float>(step) / kDrag, grip.y + hand.dy * static_cast<float>(step) / kDrag);
++                else
++                    host.release();
++                host.tick(1);
++                for (int i = 0; i < doc.count(); ++i)
++                    if (const double v = doc.get(i); v != sent[static_cast<std::size_t>(i)])
++                    {
++                        sent[static_cast<std::size_t>(i)] = v;
++                        const int spec = player.specIndex(doc.info(i).path);
++                        CHECK_MSG(spec >= 0, doc.info(i).path + " is no field of the simulator's");
++                        if (spec >= 0)
++                            player.setSpec(static_cast<std::size_t>(spec), v);
++                    }
++            }
++            player.process(buffer[0], buffer[1], kFrame);
++            if (f < kPress)
++                continue;
++            for (int side = 0; side < 2; ++side)
++                heard.sound[side].insert(heard.sound[side].end(), buffer[side], buffer[side] + kFrame);
++            const double rpm = player.telemetry(static_cast<std::size_t>(speed)) * 9.5492966;
++            heard.least = std::min(heard.least, rpm);
++            heard.most = std::max(heard.most, rpm);
++            CHECK_MSG(player.telemetry(static_cast<std::size_t>(state)) == 2.0, file + ", " + hand.name + ": the engine stopped at " + std::to_string(f / 60.0) + " s");
++        }
++        if (hand.handle >= 0)
++        {
++            const int field = doc.find(hand.field);
++            CHECK_MSG(field >= 0, hand.field);
++            const double by = field >= 0 ? doc.get(field) - before[static_cast<std::size_t>(field)] : 0.0;
++            CHECK_MSG(by * hand.least > 0.0 && std::fabs(by) >= std::fabs(hand.least), file + ", " + hand.name + ": the hand moved " + hand.field + " by " + std::to_string(by));
++            std::string moved;                         // (for the reader of a failure)
++            for (int i = 0; i < doc.count(); ++i)
++                if (const double was = before[static_cast<std::size_t>(i)]; doc.get(i) != was)
++                    moved += " " + doc.info(i).path + " " + std::to_string(was) + " to " + std::to_string(doc.get(i));
++            std::printf("   %s\n", moved.c_str());
++        }
++        return heard;
++    }
++
++    // Fails under: a hand the engine does not hear; the sound's stores emptied when a valve's size changes; a bump of 2 ms or a
++    // single sample added at each write; a bore written beside the drag before the pipes' glide (N1's n1-pipes-glide). Not under
++    // a cylinder taking a valve's new table while the valve is open: at idle, some 1000 rpm, that makes no tick.
++    BUILD_TEST(valvesListenTest, "build.valvesnightly.listen")
++    {
++        std::string error;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        const Hand hands[] = { { "no hand", -1, 0.0f, 0.0f, "", 0.0 },
++                               { "the intake lobe's top, down and earlier", 0, -20.0f, 26.0f, "valve.inLift", -0.0005 },
++                               { "the intake's seat mark in, to its stop", 2, -90.0f, 0.0f, "valve.inDurSeat", -20.0 },
++                               { "the exhaust's seat mark out", 4, -18.0f, 0.0f, "valve.exDurSeat", 10.0 },
++                               { "the intakes' rim in", kInRim, -20.0f, 0.0f, "valve.dIn", -0.004 },
++                               { "the intakes' rim out", kInRim, 12.0f, 0.0f, "valve.dIn", 0.001 },
++                               { "the exhausts' rim in", kExRim, 14.0f, 0.0f, "valve.dEx", -0.003 } };
++        for (const char* file : { "archetypes/twin-cam-roadster-18.json", "first.json" })
++        {
++            Heard alone;
++            for (const Hand& hand : hands)
++            {
++                const Heard h = listen(rig, *player, file, hand);
++                const std::string what = std::string(file) + ", " + hand.name;
++                if (hand.handle < 0)
++                    alone = h;
++                else
++                    CHECK_MSG(h.sound[0] != alone.sound[0], what + ": the engine did not hear the hand");
++                const double peak = h.peak(), idle = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
++                const auto [tick, tickAt] = h.corner(1);
++                const auto [thump, thumpAt] = h.corner(48);
++                std::printf("  %-38s %-42s peak %.4f, tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, %4.0f to %4.0f rpm\n", file, hand.name, peak, tick, tick / tickAlone, tickAt,
++                            thump, thump / thumpAlone, thumpAt, h.least, h.most);
++                CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; left alone " + std::to_string(idle));
++                // A tick is a corner out of proportion to the sound it is in: three times the idle's own, or, in an idle as smooth
++                // as first.json's (0.00014), a fiftieth of its loudest sample, 0.0008 there (the reviewer's figure: less than that
++                // is barely heard, if at all). A thump: 1.7 times the idle's own, over a millisecond (a bump 2 ms long of a third of its loudest reads 1.9).
++                CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
++                CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
++                CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
++            }
++        }
++        return 0;
++    }
++}
+-- 
+2.43.0
+

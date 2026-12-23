@@ -23,6 +23,17 @@ add_test(NAME shell.tickhook.guard
   COMMAND "${CMAKE_COMMAND}" "-DPANEL=${FunkGui_SOURCE_DIR}/include/funkgui/panel/Panel.h"
           "-DHOOK=${PROJECT_SOURCE_DIR}/app/TickHook.h" -P "${CMAKE_CURRENT_SOURCE_DIR}/TickHookGuard.cmake")
 set_tests_properties(shell.tickhook.guard PROPERTIES LABELS shell TIMEOUT 30)
+# docs/parameters.md and the manual's copy are generated and committed: made again here and compared, so that a field added without it fails
+# (tests/shell/ParametersDoc.cmake; one compile of sim/, in the tool's own process).
+if(TARGET tee-schema)
+  find_package(Git QUIET)      # (to print the differing lines; without it the test still judges, and names the file)
+  add_test(NAME docs.parameters
+    COMMAND "${CMAKE_COMMAND}" "-DSCHEMA=$<TARGET_FILE:tee-schema>" "-DSIM=${PROJECT_SOURCE_DIR}/sim"
+            "-DDOCS=${PROJECT_SOURCE_DIR}/docs/parameters.md,${PROJECT_SOURCE_DIR}/docs/manual/parameters.md"
+            "-DOUT=${PROJECT_SOURCE_DIR}/out/docs/parameters.md"
+            "-DGIT=${GIT_EXECUTABLE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ParametersDoc.cmake")
+  set_tests_properties(docs.parameters PROPERTIES LABELS docs TIMEOUT 300)
+endif()
 add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
@@ -81,6 +92,19 @@ add_test(NAME shell.headless.tone
   COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --wav "${_out}/tone.wav"
           --shot "${_out}/tone.png"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# A run cut short of its script (--frames) fails, and says the lines it never ran, though nothing else is wrong. (A
+# pattern is given, so ctest does not read the exit code: "tee-offline: FAILED" is printed where the run returns 1.)
+add_test(NAME shell.headless.short
+  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --frames 90
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.short PROPERTIES TIMEOUT 120 LABELS shell
+  PASS_REGULAR_EXPRESSION "FAILED: script line 18 was never run.*tee-offline: FAILED [^\n]*checks=1 failed=[0-9]+")
+# A line that cannot do what it says fails by its number, one failure each, and the run goes on to its last check.
+add_test(NAME shell.headless.says
+  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/says.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.says PROPERTIES TIMEOUT 120 LABELS shell
+  PASS_REGULAR_EXPRESSION "line 3: no parameter 'nosuch'\nFAILED: script line 4: no document to open [^\n]+\nFAILED: script line 5: no simulator [^\n]+\nFAILED: script line 6: windowkey is the window's[^\n]+\nFAILED: script line 7: windowclose is [^\n]+\nFAILED: script line 8: drop is [^\n]+\nFAILED: script line 9: await is .*script: 8 of 8 lines run, 2 of 2 checks\n.*tee-offline: FAILED [^\n]*checks=2 failed=7 ")
 add_test(NAME shell.headless.error
   COMMAND tee-headless --sim "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/broken" --keep-going --frames 6
           --shot "${_out}/compile-error.png"
@@ -124,40 +148,65 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   if(TEE_BUILD_APP)
     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
     funkgui_compile_shaders(tee-shell-app-tests)
-    # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
-    target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
-    target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   endif()
+  # the window's commands (app/WindowCommands.cpp: its drop route and its recorder, WindowStateTest.cpp). They need SDL's
+  # events and FunkGui's core, no window, so they are in every tree: CI builds this program in the dev tree alone.
+  target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
+  target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  # Five entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
-  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
-  # (shell.app.window), and the rest (shell.app.cases). The [nightly] cases, the whole
-  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
-  # settings and user folders, as ctest -j may run them side by side.
-  function(tee_shell_app_entry test spec folder labels)
-    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
-      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+  # Groups by tag: the assistant's cases (shell.app.assistant), GARAGE's (shell.app.garage), its Undo past a bake
+  # (shell.app.undo), the bake's clean mark (shell.app.bake), the window's (shell.app.window) and its commands
+  # (shell.app.commands), GARAGE's pilot (shell.app.pilot), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly).
+  # A grouped entry may take 90 s on a CI runner (docs/plan/01-rules.md 3), and most cases here take 10 to 35 s, each
+  # with an engine of its own, so a group is several entries: `shards` of them, <name>.1, <name>.2 ..., Catch2's own
+  # shards of the group's list, in the order declared: each case is then in exactly one, whatever is added (Catch2 shuffles
+  # by default, each process its own way, and shards of different orders lose some cases and run others twice). More
+  # cases, more shards: a shard near 60 s on this list's machine is near 90 s on CI's slowest.
+  # Each entry has its own settings and user folders, as ctest -j runs them side by side.
+  # And every case is in exactly one entry, nightly ones too: shell.app.entries (tests/shell/EntriesOnce.cmake), which is
+  # given each entry's own arguments.
+  set(_tee_app_entries "${CMAKE_CURRENT_BINARY_DIR}/shell-app-entries.cmake")
+  file(WRITE "${_tee_app_entries}" "")
+  function(tee_shell_app_entry test spec folder labels shards)
+    foreach(_shard RANGE 1 ${shards})
+      set(_name ${test})
+      set(_own "${folder}")
+      set(_args "")
+      if(shards GREATER 1)
+        math(EXPR _index "${_shard} - 1")
+        set(_name ${test}.${_shard})
+        set(_own "${folder}-${_shard}")
+        set(_args --order decl --shard-count ${shards} --shard-index ${_index})
+      endif()
+      string(REPLACE ";" " " _words "${_args}")
+      file(APPEND "${_tee_app_entries}" "entry(${_name} \"${spec}\" ${_words})\n")
+      add_test(NAME ${_name} COMMAND tee-shell-app-tests "${spec}" ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+      set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+        ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
+    endforeach()
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[nightly]~[pilot]" "" "shell;app")
-  # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
-  # at 89.7 s under -j4, the lead's measure of 21 Dec)
-  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
-  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
-                      "shell;app")
-  # (the bake's clean mark: each case waits out a real bake, some 17 s; an entry of its own, B's b-bake-clean)
-  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app")
-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
+                      "shell;app" 5)
+  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
+  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
+  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
+  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot]" "-garage" "shell;app" 2)
+  # (the owner's Undo past a bake: one case, half a minute)
+  tee_shell_app_entry(shell.app.undo "[garage][bake][undo]~[nightly]~[pilot]" "-undo" "shell;app" 1)
+  # (the bake's clean mark: each case waits out a real bake, some 17 s. They write one file, out/shell/app-bake-stale.json,
+  # so its entries never run side by side)
+  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
+  set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
-  add_test(NAME shell.app.pilot COMMAND tee-shell-app-tests "[pilot]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  add_test(NAME shell.app.pilot.bake COMMAND tee-shell-app-tests "[pilot][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(shell.app.pilot shell.app.pilot.bake PROPERTIES TIMEOUT 600
-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-user")
-  set_tests_properties(shell.app.pilot PROPERTIES LABELS "shell;app")
-  set_tests_properties(shell.app.pilot.bake PROPERTIES LABELS "shell;app;nightly")
+  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
+  tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
+  add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
+           "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
+  set_tests_properties(shell.app.entries PROPERTIES TIMEOUT 60 LABELS "shell;app")
 endif()
 
 # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
@@ -398,7 +447,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
+      PASS_REGULAR_EXPRESSION "FAILED: script line [0-9]+ was never run: the run ended first\n.*error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
       FAIL_REGULAR_EXPRESSION "tee-app: ok")
     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
@@ -432,7 +481,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
               --script "${_scripts}/fullscreen.txt" --frames 10
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
-      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
@@ -442,7 +491,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 1 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
@@ -455,28 +504,27 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
     file(WRITE "${_open_dir}/notes.txt" "not a build\n")
-    # (each build dropped is waited for in the document before the next drop, and the last before the end. And the
-    # script's drops must be three BATCHES: a script's `drop` pushes SDL's DROP_FILE alone, and with no DROP_COMPLETE a
-    # batch ends at the top of the next frame's work, so two drops fired in one frame's script loop reach ONE
-    # openDropped, which opens the first build and says "one build opens at a time: not opened: <the rest>". When a
-    # frame ran longer than 0.2 s (a slow runner, 21 Dec) notes.txt and the diesel did that. The expect after
-    # notes.txt's drop ends that frame's script loop, since the next line is later-timed, so the diesel's drop is
-    # pushed in a later frame, whatever the frame rate. FG2's reading of the route and FG2's mend; what the loaded
-    # machine showed for the V8 and notes.txt was the same batching.)
-    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n"
+    # A script's line is one drop, its own batch, as SDL delivers one (its beginning, a file an event, its completion:
+    # app/Main.cpp), and the run says both halves of that: the V8 and notes.txt on ONE line are one drop (the V8 opens,
+    # notes.txt is "not opened" beside it), and notes.txt and the diesel on two lines of ONE time, so in one frame's
+    # script loop, are two (notes.txt "is not a build", then the diesel opens with nothing beside it). Before, a line
+    # pushed SDL's DROP_FILE alone and the two of one frame were one drop (a slow runner, 21 Dec). Each build is
+    # waited for in the document before the next line acts. The last line is a drop 1 ms before the end: the run gives it
+    # the frames it needs to be heard (app/Main.cpp, scriptRuns), so notes.txt is said once more.
+    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json ${_open_dir}/notes.txt\n"
                                         "0.20  await param engine.cylinders == 8 within 10\n"
                                         "0.40  drop ${_open_dir}/notes.txt\n"
-                                        "0.40  expect param engine.cylinders == 8\n"
-                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n"
-                                        "0.60  await param engine.cylinders == 4 within 10\n1.00  end\n")
+                                        "0.40  drop app ${_open_dir}/diesel-20-common-rail.json\n"
+                                        "0.40  await param engine.cylinders == 4 within 10\n"
+                                        "0.999  drop ${_open_dir}/notes.txt\n1.00  end\n")
     add_test(NAME shell.window.open
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
               --script "${_open_dir}/drops.txt" --frames 10
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
-      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
-      FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED")
+      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*file: [^\n]*/notes\\.txt is not a build[^\n]*\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
+      FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED|one build opens at a time[^\n]*\n.*one build opens at a time")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
     # Its own small program (tee-shell-window-tests: FunkGui's desktop host and app/AssistantWake.h, nothing of the

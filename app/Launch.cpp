@@ -12,6 +12,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <system_error>
 
 namespace tee::app
@@ -119,18 +120,29 @@ namespace tee::app
         return true;
     }
 
-    void openInScript(files::BuildFile* document, const ScriptEvent& e)
+    std::string givenAsText(const std::string& given)
+    {
+        std::string text;
+        try
+        {
+            if (files::nameText(fs::path(given), text))
+                return text;
+        }
+        catch (const std::exception&)       // (Windows: bytes its code page does not define)
+        {
+        }
+        return given;
+    }
+
+    int openInScript(files::BuildFile* document, const ScriptEvent& e)
     {
         if (document == nullptr)
-        {
-            std::fprintf(stderr, "note: script line %d: no document to open %s in\n", e.line, e.name.c_str());
-            return;
-        }
+            return failScriptLine(e, "no document to open " + e.name + " in");
         std::vector<std::string> warnings;
         std::string error;
-        if (document->open(e.name, BuildPart::Whole, warnings, error))
-            std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
-        else
-            std::fprintf(stderr, "note: script line %d: %s did not open: %s\n", e.line, e.name.c_str(), error.c_str());
+        if (!document->open(files::pathOf(e.name), BuildPart::Whole, warnings, error))
+            return failScriptLine(e, e.name + " did not open: " + error);
+        std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
+        return 0;
     }
 }

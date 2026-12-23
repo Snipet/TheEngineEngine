@@ -73,10 +73,10 @@ namespace tee::app
         bool compare(double x, const std::string& op, double y) { return compareScript(x, op, y); }
 
         // The folder a file goes into, made if it is not there.
-        void makeFolderOf(const std::string& file)
+        void makeFolderOf(const std::filesystem::path& file)
         {
             std::error_code ec;
-            const std::filesystem::path parent = std::filesystem::path(file).parent_path();
+            const std::filesystem::path parent = file.parent_path();
             if (!parent.empty())
                 std::filesystem::create_directories(parent, ec);
         }
@@ -447,6 +447,7 @@ namespace tee::app
             };
             // a text field of the frame has the keyboard (U1's one rule): no key drives the car (app/WindowEvents.h)
             shown.keysToText = [f] { return f->keysToText(); };
+            shown.dragOpen = [f] { return f->dragOpen(); };
             // --workspace ID[:PAGE]: the frame opens there (a name that is none is said, and the first one shown);
             // --workspace all: the first, and each pictured in turn at the end
             if (!o.workspace.empty() && o.workspace != "all")
@@ -603,13 +604,13 @@ namespace tee::app
         bool wroteAll = true;
         const float dt = static_cast<float>(1.0 / kFrameRate);
 
-        const auto shoot = [&](const std::string& file) {
+        const auto shoot = [&](const std::filesystem::path& file) {
             const funkgui::PrimList& list = host.draw();
             // FunkGui 0.29.0 refuses a Canvas call with a non-finite number or text at 0 px and counts it: a fault of
             // the widget that made it (tests/ui/Frames.h), so the shot fails; its picture is still written to look at.
             if (list.rejected != 0)
             {
-                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", file.c_str(), list.rejected);
+                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", files::utf8(file).c_str(), list.rejected);
                 wroteAll = false;
             }
             const funkgui::Image image = funkgui::rasterise(list, funkgui::FontService::get().atlas(), 2);
@@ -623,7 +624,8 @@ namespace tee::app
             }
             ++shots;
             if (list.missingGlyphs != 0)
-                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", file.c_str(), list.missingGlyphs);
+                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", files::utf8(file).c_str(),
+                             list.missingGlyphs);
         };
 
         bool wasCompiling = false;
@@ -634,7 +636,12 @@ namespace tee::app
         long long rendered = 0;
         bool ended = false;
         int frame = 0;
-        for (; frame < frames && !ended; ++frame)
+        // (the lines of the end's own time are read in the frame that begins then, one past the script's length: it runs
+        // when there are any. --frames N and --seconds S are what they say, whatever the script holds.)
+        const auto lineLeft = [&] {
+            return o.frames < 0 && o.seconds < 0.0 && !o.script.empty() && frame == frames && !countScript(script, next).unrun.empty();
+        };
+        for (; (frame < frames || lineLeft()) && !ended; ++frame)
         {
             const double now = static_cast<double>(frame) / kFrameRate;
             std::vector<const ScriptEvent*> after;      // what waits for this frame's audio and tick
@@ -644,19 +651,13 @@ namespace tee::app
                 switch (e.kind)
                 {
                     case ScriptEvent::Kind::key:
-                    {
-                        const int key = input::keyFromName(e.name);
-                        if (key == 0)
-                            std::fprintf(stderr, "note: script line %d: no key '%s'\n", e.line, e.name.c_str());
-                        else
-                            controls.key(key, e.a != 0.0);
+                        controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
                         break;
-                    }
                     case ScriptEvent::Kind::set:
                     {
                         const int i = params.findParam(e.name);
                         if (i < 0)
-                            std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
+                            failures += failScriptLine(e, "no parameter '" + e.name + "'");
                         else
                             params.set(i, e.a);
                         break;
@@ -681,11 +682,13 @@ namespace tee::app
                         host.wheel(static_cast<float>(e.a), static_cast<float>(e.b), static_cast<float>(e.c));
                         break;
                     case ScriptEvent::Kind::open:
-                        openInScript(shown.document, e);
+                        failures += openInScript(shown.document, e);
                         break;
                     case ScriptEvent::Kind::quality:
                         if (engine.sim != nullptr)
                             engine.sim->requestQuality(static_cast<int>(e.a));
+                        else
+                            failures += failScriptLine(e, "no simulator to change the quality of");
                         break;
                     case ScriptEvent::Kind::end:
                         ended = true;
@@ -693,17 +696,14 @@ namespace tee::app
                     case ScriptEvent::Kind::windowKey:
                     case ScriptEvent::Kind::drop:
                     case ScriptEvent::Kind::windowClose:
-                        std::fprintf(stderr, "note: script line %d: %s is the window's (no window here)\n", e.line,
-                                     e.kind == ScriptEvent::Kind::drop          ? "drop"
-                                     : e.kind == ScriptEvent::Kind::windowClose ? "windowclose"
-                                                                                : "windowkey");
+                        failures += failScriptLine(e, std::string(verbOf(e)) + " is the window's (no window here)");
                         break;
                     default:
                         after.push_back(&e);
                         break;
                 }
             }
-            if (ended)
+            if (ended && after.empty())     // (the checks of the end's own frame are made, then the run ends)
                 break;
 
             // the compile held back (--hold-compile): taken, and waited for, when its time comes
@@ -745,7 +745,7 @@ namespace tee::app
             for (const ScriptEvent* e : after)
             {
                 if (e->kind == ScriptEvent::Kind::shot)
-                    shoot(e->name);
+                    shoot(files::pathOf(e->name));     // (a script's text is UTF-8)
                 else if (e->kind == ScriptEvent::Kind::await)
                 {
                     // (the window's: its clock is real time; here every frame is the same length, so a check's time is
@@ -814,7 +814,7 @@ namespace tee::app
                     engine.frame();
                     host.tick(1, dt);
                 }
-                shoot((base.parent_path() / (base.stem().string() + "-" + ids[i] + ".png")).string());
+                shoot(workspacePicture(base, ids[i]));
             }
             std::printf("workspaces: %zu pictured\n", ids.size());
         }
@@ -827,6 +827,8 @@ namespace tee::app
             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
             ++failures;
         }
+        if (!o.script.empty())
+            failures += sayScriptDone(script, next, checks);
         // an engine the simulator found diverged (put at rest and restarted: HostStats::engineFaults) fails the run
         // unless it was expected (--expect-fault)
         const unsigned faults = engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u;

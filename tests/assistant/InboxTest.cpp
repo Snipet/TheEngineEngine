@@ -148,12 +148,14 @@ TEST_CASE("assistant: each post wakes the app once, on the posting thread, outsi
     std::atomic<int> wakes{0};
     std::thread::id wokeOn;
     bool lockFree = false;
+    std::vector<std::future<std::size_t>> asked;   // (kept past the hook: under the lock its answer comes after it)
     inbox.setWake([&] {
         ++wakes;
         wokeOn = std::this_thread::get_id();
-        // the inbox can be asked from the hook: its lock is not held (under it, this would not answer within 1 s)
-        auto asked = std::async(std::launch::async, [&] { return inbox.waiting(); });
-        lockFree = asked.wait_for(std::chrono::seconds(1)) == std::future_status::ready;
+        // the inbox can be asked from the hook: its lock is not held (under it, this would never answer: the
+        // 30 s only end that wait, and no machine is that late)
+        asked.push_back(std::async(std::launch::async, [&] { return inbox.waiting(); }));
+        lockFree = asked.back().wait_for(std::chrono::seconds(30)) == std::future_status::ready;
     });
     std::thread::id poster;
     std::thread t([&] {

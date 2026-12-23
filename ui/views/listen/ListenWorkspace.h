@@ -95,7 +95,7 @@ namespace tee::ui
         void set(const char* path, double v);   // one gesture
         void fit();                             // the plan's scale for the scene now
         void drawPlan(funkgui::Canvas& c, const look::Palette& p, const Scene& s) const;
-        void drawPlace(funkgui::Canvas& c, const look::Palette& p, const Scene& s) const;
+        void drawPlace(funkgui::Canvas& c, const look::Palette& p, const Scene& s, std::vector<funkgui::Rect>& taken) const;
         void drawCar(funkgui::Canvas& c, const look::Palette& p, const Scene& s) const;
         void drawColumn(funkgui::Canvas& c, const look::Palette& p, const Scene& s) const;
 

@@ -1,0 +1,57 @@
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 7d152b3..7956931 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2522,7 +2522,28 @@ module Engine
+         tel.sound.peak = peak;
+         vt.telemetry(&tel.valve);
+         tel.engine.hysteresis = vt.hysteresis();               // (N1, for C's dyno: a held point approached from below)
+-        tel.engine.latched = vt.latched(crank.omega);
++        {
++            // HARNESS: the switches of the running exhaust model's pipes, and of the intake's runners, in two telemetry fields
++            int nf = 0;
++            int ni = 0;
++            if (exh.model != 0)
++            {
++                for (int i = 0; i < 81; ++i)
++                    nf += exh.b.net.dUse[i] != 0 ? exh.b.net.d[i].wFlips : 0;
++            }
++            else
++            {
++                for (int i = 0; i < 12; ++i)
++                    nf += exh.prim[i].wFlips;
++                for (int i = 0; i < 2; ++i)
++                    nf += exh.sec[i].wFlips + exh.pipe[i].wFlips + exh.ch1[i].wFlips + exh.mid[i].wFlips + exh.ch2[i].wFlips + exh.tail[i].wFlips;
++                nf += exh.cross.wFlips;
++            }
++            for (int i = 0; i < 12; ++i)
++                ni += intk.run[i].wFlips;
++            tel.engine.latched = (float)nf;
++            tel.engine.hysteresis = (float)ni + 1000.0f * (float)nMade;
++        }
+         intk.telemetry(&tel.intake);
+         if (cycleUse != 0)
+         {
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index af471c5..7714586 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -64,6 +64,7 @@ module Duct
+     float sa1[3];
+     float wsF[3];
+     float wsB[3];
++    int wFlips;         // HARNESS: how often the walls' filters have been switched
+     int wallOn;         // 0: a pipe short and cool enough to lose under half a dB at 10 kHz (a runner): no shelves
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+@@ -326,7 +327,10 @@ module Duct
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
++        const int wasOn = wallOn;
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
++        if (wasOn != wallOn)
++            wFlips += 1;
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)

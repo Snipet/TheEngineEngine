@@ -133,6 +133,7 @@ namespace tee::ui
             if (it.shown() && it.focusable())
             {
                 setFocus(at);
+                items_[static_cast<std::size_t>(at)]->focusCame(step);
                 return true;
             }
         }
@@ -246,12 +247,13 @@ namespace tee::ui
         return items_[static_cast<std::size_t>(i)]->wheel(e, *gestures_, host_->nowSeconds());
     }
 
-    bool Board::focusByKey(int item)
+    bool Board::focusByKey(int item, int step)
     {
         if (item < 0 || item >= static_cast<int>(items_.size()) || !items_[static_cast<std::size_t>(item)]->shown()
             || !items_[static_cast<std::size_t>(item)]->focusable())
             return false;
         setFocus(item);
+        items_[static_cast<std::size_t>(item)]->focusCame(step);
         ring_ = true;
         return true;
     }

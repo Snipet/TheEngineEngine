@@ -49,6 +49,7 @@ TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[s
     std::string why;
     audio::Request request;
     request.bufferFrames = 256;
+    const Uint64 opening = SDL_GetTicks();
     REQUIRE(device.open(request, why));
     INFO(why);
     const audio::DeviceInfo info = device.info();
@@ -69,7 +70,10 @@ TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[s
     CHECK(played);
     CHECK(device.callbacks() > 2);
     CHECK(device.frames() > tenth);                                                // at least a tenth of a second's
-    CHECK(device.frames() < static_cast<std::uint64_t>(info.rate) * 2);
+    // and no more than two seconds' over the time it has been open: the device plays on while this thread is held up
+    const std::uint64_t playedFrames = device.frames();   // before the clock
+    const std::uint64_t openMs = SDL_GetTicks() - opening;
+    CHECK(playedFrames < static_cast<std::uint64_t>(info.rate) * (2000 + openMs) / 1000);
     CHECK(device.flushToZeroSeen());
     CHECK(tone.blocks() > 2);
     CHECK(tone.largestBlock() <= device.maxBlock());

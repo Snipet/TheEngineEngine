@@ -1,0 +1,141 @@
+From 2e35470deeb0255a3ee7bf7ffe9f38eaf7d5d0d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:54:33 +0000
+Subject: [PATCH] Geometry in place: the landing's builder build keeps the
+ headers' gas
+
+At a listed engine's dial landing on exhaust model 0, the builder's
+network is built again (as a fresh start builds it), and that build set
+exh.tUse[0], the running reference's headers' gas the pipes are timed by,
+to the builder's cold reference: about 200 K down on the small four for a
+second, the idle dipping by up to 19 points past its null depending on
+where in its hunt the landing fell (VER, 22 Dec: -25.6 % against -13.6).
+The value is put back after the build. A case on VER's drive holds
+tUse[0] above 450 K (unmended 295 K, independent of the hunt's phase) and
+the idle within 5 % of its null (unmended -30.6 %). The exh.b.eng.
+exemption narrowed to its running fields (VER's nit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          |  8 +++
+ tests/sim/core/GeometryInPlaceTest.cpp | 69 +++++++++++++++++++++++++-
+ 2 files changed, 76 insertions(+), 1 deletion(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 9c2bd2ae..6d822336 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -811,6 +811,9 @@ module Engine
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+         ex.setClatter(fuelUse, swept);
+         showRed = ecu.redRpm;
++        // (the headers' gas the reference's pipes are timed by: running state, kept across the builder's build below)
++        const float tHeaders = exh.tUse[0];
++        const int rebuilt = landed != 0 && exh.model == 0 ? 1 : 0;
+         if (landed != 0)
+         {
+             // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
+@@ -823,6 +826,11 @@ module Engine
+                     intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
+         }
+         pipes();
++        // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small four:
++        // on model 0 that is the running reference's gas, and it timed every pipe colder for a second after a dial's
++        // landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put back)
++        if (rebuilt != 0)
++            exh.tUse[0] = tHeaders;
+         work.setup(lay.n, swept, lay.cyc);
+         massesInPlace();
+         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index e552a5f4..0932dc0d 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -57,8 +57,13 @@ const char* differsByDesign(const std::string& p)
+     // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
+     // place at its landing; each holds still between, and moves with the gas over seconds)
+     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
+-        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.eng.") || starts("exh.b.tickPass"))
++        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.tickPass"))
+         return "the pipes' delays and wall losses from the gas's temperature when they were made";
++    // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
++    // topo and the rest, are compared; VER's nit (iii))
++    if (starts("exh.b.eng.tPort") || starts("exh.b.eng.mdotSlow") || starts("exh.b.eng.rpm") || starts("exh.b.eng.load")
++        || starts("exh.b.eng.vAir") || starts("exh.b.eng.tAmb") || starts("exh.b.eng.ecuValve"))
++        return "the builder's copy of the engine's running state at its last build";
+     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
+     if (starts("boost.mach.comp[") && has(".mc"))
+         return "the compressor's choke flow at its last sizing";
+@@ -241,6 +246,68 @@ TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at ea
+     }
+ }
+ 
++// A listed engine's dial dragged at idle (VER's finding of 22 Dec): at the landing the builder's network is built again,
++// as a fresh start builds it, and that build set exhaust model 0's running headers' gas, tUse[0], to the builder's cold
++// reference, timing every pipe colder for a second. The headers' gas now carries across the landing.
++// The drive is VER's to the write: a fresh small four, its dial's own value written, the dial 1.6 to 1.8 L in 90 writes
++// at 60 a second from 4 s after the start, the lowest over the drag and 2 s after, against the mean of the second before;
++// its null the same with the dial written at 1.6 L three times at 2 a second. Without the mend this case reads -30.6 %
++// against the null's -13.6 % (tUse[0] down to 295 K; VER's own run of it -25.6 %, its 3 s played as 2 and 1), with it
++// VER's run reads -12.7 %. (A first drive of mine, 30 writes from 3 s, read -13.0 %
++// unmended: the small four's idle hunts widely by itself, and the colder pipes deepen it only at some phases of the hunt;
++// the 0.5 s drag from 4 s read -32.0 %.) Stated before the run, as VER's two: the drive's lowest within 5 % of its null's,
++// and tUse[0] never below 450 K (its warm idle's 499; 295 unmended)
++namespace
++{
++struct DialDrive
++{
++    double dip;
++    double tUseMin;
++};
++DialDrive dialDrive(double to, double rate)
++{
++    Bench b("combo/small-four", true);
++    b.start(1.5);
++    std::string error;
++    REQUIRE(b.player().setSpec("engine.displacement", 0.0016, error));
++    b.play(3.0);
++    double before = 0.0;
++    int n = 0;
++    b.play(1.0, [&] {
++        before += b.tel("engine.speed");
++        n += 1;
++    });
++    before /= n;
++    double lowest = 1.0e9;
++    double tUseMin = 1.0e9;
++    const auto watch = [&] { lowest = std::fmin(lowest, b.tel("engine.speed")); };
++    const int writes = int(std::lround(rate * 1.5));
++    for (int i = 1; i <= writes; ++i)
++    {
++        REQUIRE(b.player().setSpec("engine.displacement", 0.0016 + (to - 0.0016) * i / writes, error));
++        b.play(1.0 / rate, watch);
++        tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
++    }
++    for (int i = 0; i < 120; ++i)
++    {
++        b.play(1.0 / 60.0, watch);
++        tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
++    }
++    return {lowest / before - 1.0, tUseMin};
++}
++}
++
++TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the headers' gas and its idle", "[core][geometry]")
++{
++    const DialDrive null = dialDrive(0.0016, 2.0);
++    const DialDrive drag = dialDrive(0.0018, 60.0);
++    INFO("idle's lowest: the drag " << 100.0 * drag.dip << " %, the null " << 100.0 * null.dip
++                                     << " %; the headers' gas's lowest " << drag.tUseMin << " K (the null's "
++                                     << null.tUseMin << ")");
++    CHECK(drag.tUseMin > 450.0);
++    CHECK(drag.dip > null.dip - 0.05);
++}
++
+ // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
+ // or 0.5 s after the first unremade one while a stream goes on (the lead's point of 10:19: an assistant writes quickly).
+ // Predicted before the run: a stream of 20 writes a second for 2 s remakes at most once a 0.5 s (four) and once at its
+-- 
+2.43.0
+

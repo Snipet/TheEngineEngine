@@ -1,4 +1,4 @@
-From afb208d0e9e986a064e6cd456e6a2092d06c3fdc Mon Sep 17 00:00:00 2001
+From a281feeda7ffee796c4910fe498c21b36a3f33bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 10:31:55 +0000
 Subject: [PATCH] ui/kit/bind: a document says whether a gesture is open, and
@@ -20,34 +20,135 @@ them on. The two wrappers in tests/ui/InspectTests.inc forward them; the two
 read-only views of the demos (ExhaustDemo, AirDemo), through which nothing
 can be set, say false.
 
-Tests: fielddoc.abandon (MemoryDoc), build.gesture (BuildDoc over the real
+Tests: fielddoc.abandon, fielddoc.abandon.after (MemoryDoc), build.gesture (BuildDoc over the real
 Spec).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/BindTests.inc           | 102 +++++++++++++++++++++++++++++++
- tests/ui/InspectTests.inc        |   4 ++
- tests/ui/build/GestureTests.cpp  |  64 +++++++++++++++++++
- ui/kit/bind/Fields.cpp           |  63 +++++++++++++++----
- ui/kit/bind/Fields.h             |  23 +++++++
+ tests/ui/InspectTests.inc        |   4 +
+ tests/ui/build/GestureTests.cpp  |  64 ++++++++++
+ tests/ui/views/FieldDocTests.cpp | 201 +++++++++++++++++++++++++++++++
+ ui/kit/bind/Fields.cpp           |  63 ++++++++--
+ ui/kit/bind/Fields.h             |  23 ++++
  ui/kit/bind/host/BuildDoc.h      |   2 +
  ui/views/air/AirDemo.cpp         |   3 +
  ui/views/exhaust/ExhaustDemo.cpp |   3 +
- 8 files changed, 252 insertions(+), 12 deletions(-)
+ 8 files changed, 351 insertions(+), 12 deletions(-)
  create mode 100644 tests/ui/build/GestureTests.cpp
+ create mode 100644 tests/ui/views/FieldDocTests.cpp
 
-diff --git a/tests/ui/BindTests.inc b/tests/ui/BindTests.inc
-index f1ca66b..00366b3 100644
---- a/tests/ui/BindTests.inc
-+++ b/tests/ui/BindTests.inc
-@@ -72,6 +72,108 @@
-         return 0;
-     }
- 
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index fb3a886c..ca3bde27 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -88,6 +88,8 @@
+                 void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
+                 void beginGesture() override { m.beginGesture(); }
+                 void endGesture() override { m.endGesture(); }
++                bool gestureOpen() const override { return m.gestureOpen(); }
++                bool abandonGesture() override { return m.abandonGesture(); }
+                 std::uint64_t revision() const override { return m.revision(); }
+                 bool accepts(int i, double si, std::string* why) const override
+                 {
+@@ -444,6 +446,8 @@
+         void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
+         void beginGesture() override { m.beginGesture(); }
+         void endGesture() override { m.endGesture(); }
++        bool gestureOpen() const override { return m.gestureOpen(); }
++        bool abandonGesture() override { return m.abandonGesture(); }
+         std::uint64_t revision() const override { return m.revision(); }
+         bool accepts(int i, double si, std::string* why) const override
+         {
+diff --git a/tests/ui/build/GestureTests.cpp b/tests/ui/build/GestureTests.cpp
+new file mode 100644
+index 00000000..d9d3063d
+--- /dev/null
++++ b/tests/ui/build/GestureTests.cpp
+@@ -0,0 +1,64 @@
++// tests/ui/build/GestureTests.cpp: a gesture taken back through the application's document (IE-1): BuildDoc's
++// gestureOpen and abandonGesture are tee::Build's (host/include/tee/Build.h has the contract; tests/host/BuildTest.cpp
++// proves it), reached through FieldDoc as a control on a stage reaches them. fielddoc.abandon (tests/ui/views/FieldDocTests.cpp)
++// holds MemoryDoc to the same.
++#include "BuildKit.h"
++
++namespace
++{
++    // An open drag taken back: values, the field's source, the undo and redo steps as they were, the hash (the document's
++    // revision) too; the gesture open until its end. A drag just ended: the same, once.
++    BUILD_TEST(gestureTest, "build.gesture")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::Build& build = *rig.build;
++        const int idle = doc.find("engine.idleTrim"), comp = doc.find("engine.compression");
++        CHECK(idle >= 0 && comp >= 0);
++        if (idle < 0 || comp < 0)
++            return 0;
++        const double comp0 = doc.get(comp);
++        const std::string path = "engine.compression";
++        const double idle0 = doc.get(idle);
++        doc.set(idle, idle0 + 5.0);
++        doc.set(idle, idle0 + 10.0);
++        CHECK(build.setSource(path, { "the maker's sheet", "published" }));
++        build.undo();                       // the source's own step ...
++        build.undo();                       // ... and the second idle: both to redo
++        build.redo();
++        build.redo();
++        const double idle1 = doc.get(idle);
++        CHECK(idle1 != idle0);
++        doc.set(idle, idle0 + 15.0);
++        build.undo();                       // the redo stack before the drags: the +15
++        const std::uint64_t rev = doc.revision(), step = build.undoStep(), redo = build.redoStep();
++        CHECK(step != 0 && redo != 0 && !doc.gestureOpen());
++        const auto asBefore = [&](const std::string& where) {
++            CHECK_MSG(doc.get(comp) == comp0 && doc.get(idle) == idle1, where);
++            CHECK_MSG(doc.revision() == rev, where + ": the document's revision is not the one before the drag");
++            CHECK_MSG(build.undoStep() == step && build.redoStep() == redo, where + ": the undo or redo steps moved");
++            tee::Build::FieldSource s;
++            CHECK_MSG(build.source(path, s) && s.confidence == "published", where + ": the field's source is not back");
++        };
++        const auto drag = [&] {
++            doc.beginGesture();
++            CHECK(doc.gestureOpen());
++            for (int i = 1; i <= 10; ++i)
++                doc.set(comp, comp0 + 0.1 * i);
++            CHECK(doc.get(comp) != comp0);
++        };
++        drag();
++        CHECK(doc.abandonGesture());
++        CHECK_MSG(doc.gestureOpen(), "taken back, the gesture must stay open until its end");
++        asBefore("taken back while open");
++        doc.endGesture();
++        CHECK(!doc.gestureOpen());
++        asBefore("its end");
++        drag();
++        doc.endGesture();
++        CHECK(doc.abandonGesture());
++        asBefore("taken back just after its end");
++        CHECK(!doc.abandonGesture());
++        asBefore("a second time");
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/FieldDocTests.cpp b/tests/ui/views/FieldDocTests.cpp
+new file mode 100644
+index 00000000..ff7334e2
+--- /dev/null
++++ b/tests/ui/views/FieldDocTests.cpp
+@@ -0,0 +1,201 @@
++// tests/ui/views/FieldDocTests.cpp: the interface's document (ui/kit/bind/Fields.h) on its own: a gesture taken back
++// (IE-1). Here, and not in BindTests.inc, because a case under views/ is registered by its own line.
++#include "ViewKit.h"
++
++#include "MockSpec.h"
++
++namespace
++{
++    using namespace tee::test::views;
++
 +    // A gesture taken back (FieldDoc::abandonGesture, gestureOpen; IE-1): MemoryDoc keeps tee::Build::abandonGesture's
 +    // contract (host/include/tee/Build.h; build.gesture holds BuildDoc to the same). Read through the interface.
-+    TEST(testAbandonGesture, "fielddoc.abandon")
++    VIEW_TEST(testAbandonGesture, "fielddoc.abandon")
 +    {
 +        tee::ui::MemoryDoc mem(tee::test::mockFields());
 +        tee::ui::FieldDoc& doc = mem;
@@ -147,103 +248,97 @@ index f1ca66b..00366b3 100644
 +        return 0;
 +    }
 +
-     // The parameters of a page in the user's units: a temperature in C has an offset, so values are converted, not
-     // scaled; every write reaches the document in SI, and a control's gestures reach it too.
-     TEST(testFieldParams, "fieldparams")
-diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
-index fb3a886..ca3bde2 100644
---- a/tests/ui/InspectTests.inc
-+++ b/tests/ui/InspectTests.inc
-@@ -88,6 +88,8 @@
-                 void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
-                 void beginGesture() override { m.beginGesture(); }
-                 void endGesture() override { m.endGesture(); }
-+                bool gestureOpen() const override { return m.gestureOpen(); }
-+                bool abandonGesture() override { return m.abandonGesture(); }
-                 std::uint64_t revision() const override { return m.revision(); }
-                 bool accepts(int i, double si, std::string* why) const override
-                 {
-@@ -444,6 +446,8 @@
-         void setMap(int i, const tee::ui::Map16& v) override { m.setMap(i, v); }
-         void beginGesture() override { m.beginGesture(); }
-         void endGesture() override { m.endGesture(); }
-+        bool gestureOpen() const override { return m.gestureOpen(); }
-+        bool abandonGesture() override { return m.abandonGesture(); }
-         std::uint64_t revision() const override { return m.revision(); }
-         bool accepts(int i, double si, std::string* why) const override
-         {
-diff --git a/tests/ui/build/GestureTests.cpp b/tests/ui/build/GestureTests.cpp
-new file mode 100644
-index 0000000..3e327a1
---- /dev/null
-+++ b/tests/ui/build/GestureTests.cpp
-@@ -0,0 +1,64 @@
-+// tests/ui/build/GestureTests.cpp: a gesture taken back through the application's document (IE-1): BuildDoc's
-+// gestureOpen and abandonGesture are tee::Build's (host/include/tee/Build.h has the contract; tests/host/BuildTest.cpp
-+// proves it), reached through FieldDoc as a control on a stage reaches them. fielddoc.abandon (tests/ui/BindTests.inc)
-+// holds MemoryDoc to the same.
-+#include "BuildKit.h"
-+
-+namespace
-+{
-+    // An open drag taken back: values, the field's source, the undo and redo steps as they were, the hash (the document's
-+    // revision) too; the gesture open until its end. A drag just ended: the same, once.
-+    BUILD_TEST(gestureTest, "build.gesture")
++    // What makes a gesture no longer "just ended", each ALONE (in a row one hides the other: the reviewer's finding), and
++    // the edges. Each on a fresh document: two steps of boost made, the second undone, so there is a step and a redo below.
++    // (A redo alone cannot follow a gesture that made a step: the step dropped the redo stack.)
++    VIEW_TEST(testAbandonAfter, "fielddoc.abandon.after")
 +    {
-+        tee::ui::FieldDoc& doc = *rig.doc;
-+        tee::Build& build = *rig.build;
-+        const int idle = doc.find("engine.idleTrim"), comp = doc.find("engine.compression");
-+        CHECK(idle >= 0 && comp >= 0);
-+        if (idle < 0 || comp < 0)
-+            return 0;
-+        const double comp0 = doc.get(comp);
-+        const std::string path = "engine.compression";
-+        const double idle0 = doc.get(idle);
-+        doc.set(idle, idle0 + 5.0);
-+        doc.set(idle, idle0 + 10.0);
-+        CHECK(build.setSource(path, { "the maker's sheet", "published" }));
-+        build.undo();                       // the source's own step ...
-+        build.undo();                       // ... and the second idle: both to redo
-+        build.redo();
-+        build.redo();
-+        const double idle1 = doc.get(idle);
-+        CHECK(idle1 != idle0);
-+        doc.set(idle, idle0 + 15.0);
-+        build.undo();                       // the redo stack before the drags: the +15
-+        const std::uint64_t rev = doc.revision(), step = build.undoStep(), redo = build.redoStep();
-+        CHECK(step != 0 && redo != 0 && !doc.gestureOpen());
-+        const auto asBefore = [&](const std::string& where) {
-+            CHECK_MSG(doc.get(comp) == comp0 && doc.get(idle) == idle1, where);
-+            CHECK_MSG(doc.revision() == rev, where + ": the document's revision is not the one before the drag");
-+            CHECK_MSG(build.undoStep() == step && build.redoStep() == redo, where + ": the undo or redo steps moved");
-+            tee::Build::FieldSource s;
-+            CHECK_MSG(build.source(path, s) && s.confidence == "published", where + ": the field's source is not back");
++        struct Doc
++        {
++            tee::ui::MemoryDoc mem{ tee::test::mockFields() };
++            int level = mem.find("boost.level"), fly = mem.find("engine.flywheel");
++            Doc()
++            {
++                mem.set(level, 90e3);
++                mem.set(level, 100e3);
++                mem.undo();
++            }
++            void drag(double v)
++            {
++                mem.beginGesture();
++                mem.set(level, v);
++                mem.endGesture();
++            }
 +        };
-+        const auto drag = [&] {
-+            doc.beginGesture();
-+            CHECK(doc.gestureOpen());
-+            for (int i = 1; i <= 10; ++i)
-+                doc.set(comp, comp0 + 0.1 * i);
-+            CHECK(doc.get(comp) != comp0);
-+        };
-+        drag();
-+        CHECK(doc.abandonGesture());
-+        CHECK_MSG(doc.gestureOpen(), "taken back, the gesture must stay open until its end");
-+        asBefore("taken back while open");
-+        doc.endGesture();
-+        CHECK(!doc.gestureOpen());
-+        asBefore("its end");
-+        drag();
-+        doc.endGesture();
-+        CHECK(doc.abandonGesture());
-+        asBefore("taken back just after its end");
-+        CHECK(!doc.abandonGesture());
-+        asBefore("a second time");
++        {   // nothing ever done
++            tee::ui::MemoryDoc fresh(tee::test::mockFields());
++            const std::uint64_t rev = fresh.revision();
++            CHECK(!fresh.abandonGesture() && fresh.revision() == rev && !fresh.canUndo() && !fresh.canRedo());
++            fresh.endGesture();   // one that no beginGesture owes
++            CHECK(!fresh.gestureOpen() && !fresh.abandonGesture());
++        }
++        {   // steps made outside a gesture, a number's and each table's
++            Doc d;
++            CHECK(!d.mem.abandonGesture() && d.mem.get(d.level) == 90e3 && d.mem.steps() == 1);
++            for (int i = 0; i < d.mem.count(); ++i)
++            {
++                const tee::ui::FieldInfo& f = d.mem.info(i);
++                if (!f.table())
++                    continue;
++                const int steps = d.mem.steps();
++                if (f.kind == tee::ui::FieldKind::curve)
++                {
++                    tee::ui::Curve16 c = d.mem.curve(i);
++                    c.y[1] = c.y[1] == f.max ? f.min : f.max;
++                    d.mem.setCurve(i, c);
++                }
++                else
++                {
++                    tee::ui::Map16 m = d.mem.map(i);
++                    m.z[1][1] = m.z[1][1] == f.max ? f.min : f.max;
++                    d.mem.setMap(i, m);
++                }
++                CHECK_MSG(d.mem.steps() == steps + 1 && !d.mem.abandonGesture() && d.mem.steps() == steps + 1, f.path);
++            }
++        }
++        {   // an undo alone: the step below it is not the gesture's
++            Doc d;
++            d.drag(120e3);
++            d.mem.undo();
++            CHECK_MSG(!d.mem.abandonGesture(), "after an undo alone");
++            CHECK(d.mem.get(d.level) == 90e3 && d.mem.steps() == 1 && d.mem.canRedo());
++            d.mem.redo();
++            CHECK(d.mem.get(d.level) == 120e3 && !d.mem.abandonGesture() && d.mem.get(d.level) == 120e3);
++        }
++        {   // a write alone
++            Doc d;
++            d.drag(120e3);
++            d.mem.set(d.fly, 0.5);
++            CHECK_MSG(!d.mem.abandonGesture() && d.mem.get(d.fly) == 0.5 && d.mem.get(d.level) == 120e3, "after a write alone");
++        }
++        {   // a second gesture: only its own step is taken back, and the first's redo is not put back with it
++            Doc d;
++            d.drag(120e3);
++            d.drag(130e3);
++            const std::uint64_t rev = d.mem.revision();
++            CHECK(d.mem.abandonGesture() && d.mem.get(d.level) == 120e3 && d.mem.steps() == 2);
++            CHECK_MSG(d.mem.revision() != rev, "a step taken back and the revision did not say so");
++            CHECK_MSG(!d.mem.canRedo(), "the first gesture's dropped redo came back with the second's");
++            CHECK(!d.mem.abandonGesture() && d.mem.get(d.level) == 120e3);
++        }
++        {   // an open gesture that holds nothing: nothing moved, the revision too
++            Doc d;
++            d.mem.beginGesture();
++            const std::uint64_t rev = d.mem.revision();
++            CHECK(d.mem.abandonGesture() && d.mem.revision() == rev && d.mem.gestureOpen());
++            d.mem.endGesture();
++            CHECK(d.mem.steps() == 1 && d.mem.canRedo());
++        }
 +        return 0;
 +    }
 +}
 diff --git a/ui/kit/bind/Fields.cpp b/ui/kit/bind/Fields.cpp
-index ae92d8d..661f0d9 100644
+index ae92d8d4..661f0d9f 100644
 --- a/ui/kit/bind/Fields.cpp
 +++ b/ui/kit/bind/Fields.cpp
 @@ -60,6 +60,7 @@ namespace tee::ui
@@ -371,7 +466,7 @@ index ae92d8d..661f0d9 100644
          now_ = std::move(redo_.back());
          redo_.pop_back();
 diff --git a/ui/kit/bind/Fields.h b/ui/kit/bind/Fields.h
-index b6bd020..91f7dab 100644
+index b6bd0208..91f7dabc 100644
 --- a/ui/kit/bind/Fields.h
 +++ b/ui/kit/bind/Fields.h
 @@ -95,6 +95,20 @@ namespace tee::ui
@@ -423,7 +518,7 @@ index b6bd020..91f7dab 100644
          std::uint64_t revision_ = 1;
      };
 diff --git a/ui/kit/bind/host/BuildDoc.h b/ui/kit/bind/host/BuildDoc.h
-index 12ff914..64d68a2 100644
+index 12ff914a..64d68a25 100644
 --- a/ui/kit/bind/host/BuildDoc.h
 +++ b/ui/kit/bind/host/BuildDoc.h
 @@ -43,6 +43,8 @@ namespace tee::ui
@@ -436,7 +531,7 @@ index 12ff914..64d68a2 100644
  
          tee::Build& build() noexcept { return build_; }
 diff --git a/ui/views/air/AirDemo.cpp b/ui/views/air/AirDemo.cpp
-index d9e6b48..3b98f5b 100644
+index d9e6b48c..3b98f5bc 100644
 --- a/ui/views/air/AirDemo.cpp
 +++ b/ui/views/air/AirDemo.cpp
 @@ -269,6 +269,9 @@ namespace tee::ui::air
@@ -450,7 +545,7 @@ index d9e6b48..3b98f5b 100644
  
          private:
 diff --git a/ui/views/exhaust/ExhaustDemo.cpp b/ui/views/exhaust/ExhaustDemo.cpp
-index 5cadb1f..362b107 100644
+index 5cadb1fc..362b1073 100644
 --- a/ui/views/exhaust/ExhaustDemo.cpp
 +++ b/ui/views/exhaust/ExhaustDemo.cpp
 @@ -299,6 +299,9 @@ namespace tee::ui::exhaust

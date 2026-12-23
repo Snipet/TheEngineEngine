@@ -1,0 +1,337 @@
+From 814c9a4a7f4c02235a33a95854f5dedd80df102f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:41:06 +0000
+Subject: [PATCH] AIR in a small window of its own: the map's words no longer
+ meet
+
+A detached window goes down to 640 x 440. There the compressor map's card is 356 px wide and some 110 high, and its words
+ran into each other on every build with a compressor: the title into "A SKETCH, NOT THE SIMULATOR'S", the flow's numbers
+into one string ("0.000.050.10"), the ratio's over one another, SURGE and CHOKE over the efficiency, the speed lines'
+numbers and the axis, and "no operating point yet" over the efficiency at most sizes.
+
+- The source's sentence is "A SKETCH" where the title leaves it no room: still said to be one.
+- The axes number every line, or every second, third ... where the numbers would run together.
+- SURGE, CHOKE, the speed lines' numbers, the efficiency and the sentence each take the first of their places clear of the
+  words before them; a speed line's number or the efficiency with none is left out.
+
+Where nothing met, nothing moved: no golden changes.
+
+ui.build.overprint.small (6.5 s) holds it on five builds in the detached window itself, from 640 x 440 up, with and without
+operating points and with every mismatch warning, on the page's sketch and on the simulator's map; and that SURGE is on
+every map, so no word is lost for it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 105 ++++++++++++++++++++++++++++++
+ ui/views/air/AirWorkspace.cpp     |  94 ++++++++++++++++++++++----
+ 2 files changed, 188 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index 8f00590..647a749 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -3,6 +3,7 @@
+ //
+ //   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
+ //   ui.build.overprint.air       the operating points' names on the compressor's map
++//   ui.build.overprint.small     every word of AIR in a window of its own, from its smallest (640 x 440) up
+ //   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
+ //   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
+ //   ui.build.overprint.steady    and that they keep their places while the points slide past each other
+@@ -12,6 +13,8 @@
+ #include "build/BuildKit.h"
+ 
+ #include "app/Demo.h"
++#include "app/Detached.h"
++#include "app/Look.h"
+ #include "app/Workspace.h"
+ #include "tee/EnginePlayer.h"
+ #include "views/air/AirWorkspace.h"
+@@ -23,6 +26,7 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <memory>
++#include <set>
+ #include <string>
+ #include <vector>
+ 
+@@ -67,6 +71,22 @@ namespace
+         return most;
+     }
+ 
++    // The most glyphs in a row on the map's flow axis with under 4 px of ground between each two: a number's four, or several numbers
++    // read as one, though no ink meets ("0.000.050.10"). In a window `h` high; 0: no axis there.
++    int flowRun(std::vector<Glyph> glyphs, int h)
++    {
++        const float y = static_cast<float>(h) - 50.0f;   // the numbers' top (the plot ends 54 px over the window's foot)
++        glyphs.erase(std::remove_if(glyphs.begin(), glyphs.end(), [&](const Glyph& g) { return g.y1 < y + 3.0f || g.y0 > y + 9.0f || g.x0 > 262.0f; }), glyphs.end());
++        std::sort(glyphs.begin(), glyphs.end(), [](const Glyph& a, const Glyph& b) { return a.x0 < b.x0; });
++        int most = 0, run = 0;
++        for (std::size_t i = 0; i < glyphs.size(); ++i)
++        {
++            run = i > 0 && glyphs[i].x0 - glyphs[i - 1].x1 < 4.0f ? run + 1 : 1;
++            most = std::max(most, run);
++        }
++        return most;
++    }
++
+     // The operating points' names, which follow their dots in the list: the most of a name's ink over a dot, px (-1: none).
+     float mostOnDots(const funkgui::PrimList& frame)
+     {
+@@ -293,6 +313,91 @@ namespace
+         std::uint64_t generation() const override { return 1; }
+     };
+ 
++    // AIR in a window of its own, narrow and low: no word meets another, on the page's sketch of the map (the longer words),
++    // and the map still says what it is.
++    BUILD_TEST(testOverprintSmall, "build.overprint.small")
++    {
++        for (const char* file : { "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/inline-five-turbo-rally.json", "archetypes/tractor-15-inline-six.json",
++                                  "archetypes/supercharged-v8-62.json", "archetypes/v12-65.json" })
++        {
++            if (!load(rig, file))
++                continue;
++            Stage stage(rig, tee::ui::makeAirWorkspace);
++            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
++            funkgui::HeadlessHost host(window, 0, 1.0f);
++            std::set<std::string> met, unnamed;
++            const funkgui::Col ink = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning;
++            const std::uint32_t amber = ink.r | static_cast<std::uint32_t>(ink.g) << 8 | static_cast<std::uint32_t>(ink.b) << 16 | static_cast<std::uint32_t>(ink.a) << 24;
++            const bool map = std::string(file).find("supercharged") == std::string::npos && std::string(file).find("v12") == std::string::npos;
++            std::string first;
++            bool warned = false;
++            const auto look = [&](int w, int h) {
++                host.resize(w, h);
++                host.tick(2);
++                std::string where;
++                const funkgui::PrimList& frame = TEE_DRAW(host);
++                // (nor is a word lost for it: SURGE, five letters of amber, stands on every map)
++                if (map && !warned && std::count_if(frame.prims.begin(), frame.prims.end(), [&](const funkgui::Prim& t) {
++                        return static_cast<int>(t.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && t.c0 == amber;
++                    }) < 5)
++                    unnamed.insert(std::to_string(w) + "x" + std::to_string(h));
++                if (mostOver(inkOf(frame), where) > 0.0f && met.insert(std::to_string(w) + "x" + std::to_string(h)).second && first.empty())
++                    first = std::to_string(w) + " x " + std::to_string(h) + ": " + where;
++            };
++            // no operating point yet; two; and with every warning of a mismatched charge system, a line each off the map's height
++            for (const char* with : { "nothing", "points", "warnings" })
++            {
++                if (with[0] == 'p')
++                    for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.flow[1]", 0.13 }, std::pair{ "boost.ratio[1]", 1.8 } })
++                        stage.engine.set(name, v);
++                if (with[0] == 'w')
++                {
++                    stage.engine.set("boost.mismatch", 159.0);
++                    warned = true;
++                }
++                for (int w = 640; w <= 1300; w += 110)
++                    for (const int h : { 440, 470, 520, 600, 700 })
++                        look(w, h);
++            }
++            CHECK_MSG(met.empty(), std::string(file) + ": words meet at " + std::to_string(met.size()) + " sizes, first " + first);
++            CHECK_MSG(unnamed.empty(), std::string(file) + ": no SURGE at " + std::to_string(unnamed.size()) + " sizes, first " + (unnamed.empty() ? "" : *unnamed.begin()));
++        }
++        // and on the simulator's map, whose flow is in finer steps
++        if (load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
++        {
++            Running run;
++            std::string error, warnings, where;
++            run.player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++            tee::EngineBuild b;
++            const bool ok = run.player && tee::parseBuild(*run.player, rig.build->save(), "doc", b, error, warnings, false);
++            CHECK_MSG(ok, error);
++            if (!ok)
++                return 0;
++            tee::applyBuild(*run.player, b);
++            run.player->controls().scopeOn = 1;
++            std::vector<float> l(800), r(800);
++            for (int i = 0; i < 30; ++i)
++                run.player->process(l.data(), r.data(), 800);
++            CHECK(run.find("boostMapRev") >= 0 && run.get("scope.boostMapRev") > 0.0);
++            tee::ui::Selection selection;
++            tee::AppServices app;
++            tee::ui::DemoEngine dyno(rig.doc.get(), false);
++            tee::ui::WorkspaceContext ctx{ *rig.doc, run, run, dyno, rig.units, selection, app };
++            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(ctx));
++            funkgui::HeadlessHost host(window, 0, 1.0f);
++            for (const auto& [w, h] : { std::pair{ 640, 440 }, std::pair{ 640, 560 }, std::pair{ 640, 700 }, std::pair{ 700, 600 }, std::pair{ 1000, 440 } })
++            {
++                host.resize(w, h);
++                host.tick(2);
++                const std::vector<Glyph> ink = inkOf(TEE_DRAW(host));
++                CHECK_MSG(mostOver(ink, where) <= 0.0f, "the simulator's map at " + std::to_string(w) + " x " + std::to_string(h) + ": " + where);
++                if (w == 640)
++                    CHECK_MSG(flowRun(ink, h) == 4, "the flow's numbers at " + std::to_string(h) + " high: " + std::to_string(flowRun(ink, h)) + " signs in one run");
++            }
++        }
++        return 0;
++    }
++
+     // The running simulator into the page: each name within 20 px of its point, always there while its point is on the map, and
+     // seldom moved. (A name once driven far out stayed there, 125 px off, on the page's own map: VER-F.)
+     struct Drive
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 670962c..5cd39a3 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -1063,16 +1063,20 @@ namespace tee::ui
+                 drawShaft(c, p, mapR_);
+                 return;
+             }
+-            const Rect in = look::region(c, p, mapR_, b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP");
++            const char* title = b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP";
++            const Rect in = look::region(c, p, mapR_, title);
+             {
+                 // the simulator's own map, or U3's mirror of an older sizing rule (machine.fm's design point and the
+                 // map's fit have moved past it): said in words, so a sketch is never read as the simulator's
+                 const char* src = mapFromScope_ ? "FROM THE SIMULATOR" : "A SKETCH, NOT THE SIMULATOR'S";
++                // (a narrow card's title leaves no room for the sentence: still said to be a sketch)
++                if (!mapFromScope_ && c.textWidth(title, look::kCaps) + 12.0f + c.textWidth(src, look::kCaps) > mapR_.w - 24.0f)
++                    src = "A SKETCH";
+                 c.text(src, mapR_.right() - 12.0f - c.textWidth(src, look::kCaps), mapR_.y + 9.0f, look::kCaps, p.dim);
+             }
+             // the operating point's numbers in a column at the right; the plot takes the rest
+             const float colW = kMapCol;
+-            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, in.h - 30.0f };
++            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, std::max(1.0f, in.h - 30.0f) };
+             {
+                 const float x = in.right() - colW;
+                 const double r = live(N::ratio[0]), f = live(N::flow[0]), e = live(N::eta), w = live(N::speed[0]);
+@@ -1126,21 +1130,76 @@ namespace tee::ui
+             const auto mid = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
+                 word(s, x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+             };
+-            // the grid and its numbers
++            // The map's own words on a small card (a detached window's), by their ink: each takes the first of its places clear
++            // of the words before it, or is left out. Placed in the order of what is missed most, drawn with what they name.
++            std::vector<Rect> inked{ { mapR_.x, mapR_.y, mapR_.w, 18.0f }, { in.right() - colW, in.y, colW, in.h } };
++            const auto inkBox = [&](const std::string& s, const Point& at, const funkgui::TextStyle& st) {
++                const float k = st.px / look::kNumberS.px;
++                return Rect{ at.x, at.y + kDigitTop * k, c.textWidth(s.c_str(), st), kDigitH * k };
++            };
++            const auto placeWord = [&](const std::string& s, const funkgui::TextStyle& st, const std::vector<Point>& places) -> std::optional<Point> {
++                for (const Point& at : places)
++                {
++                    const Rect r = inkBox(s, at, st);
++                    if (std::none_of(inked.begin(), inked.end(), [&](const Rect& o) {
++                            return r.x < o.right() + 1.0f && r.right() > o.x - 1.0f && r.y < o.bottom() && r.bottom() > o.y;
++                        }))
++                    {
++                        inked.push_back(r);
++                        return at;
++                    }
++                }
++                return std::nullopt;
++            };
++            // the grid and its numbers: every one, or every second, third ... where they would run together
++            const auto every = [](double apart, double need) { return std::max(1, static_cast<int>(std::ceil(need / std::max(apart, 0.01)))); };
+             const double fs = niceStep(fMax);
++            const char* const ff = fs < 0.1 ? "%.2f" : "%.1f";
++            const int fEvery = every(X(fs) - X(0.0), c.textWidth(look::num(fMax, ff).c_str(), look::kUnit) + 3.0f);
++            int nth = 0;
+             for (double f = 0; f <= fMax + 1e-9; f += fs)
+             {
+                 c.hairlineV(X(f), plot.y, plot.h, p.grid);
+-                mid(look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
++                if (nth++ % fEvery != 0)
++                    continue;
++                const std::string t = look::num(f, ff);
++                inked.push_back(inkBox(t, { X(f) - c.textWidth(t.c_str(), look::kUnit) * 0.5f, plot.bottom() + 4.0f }, look::kUnit));
++                mid(t, X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
+             }
+             const double ps = prMax > 3.0 ? 0.5 : 0.25;
++            const int rEvery = every(Y(1.0) - Y(1.0 + ps), 10.0);
++            nth = 0;
+             for (double r = 1.0; r <= prMax + 1e-9; r += ps)
+             {
+                 c.hairlineH(plot.x, Y(r), plot.w, p.grid);
++                if (nth++ % rEvery != 0)
++                    continue;
+                 const std::string t = look::num(r, "%.2f");
++                inked.push_back(inkBox(t, { plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f }, look::kUnit));
+                 word(t, plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
+             }
+             word("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
++            inked.push_back(inkBox("kg/s", { plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f }, look::kUnit));
++            // SURGE by the highest speed line's knee, or a lower one's; CHOKE by the third line's end, or another's; then the
++            // speed lines' numbers, the fastest first
++            std::optional<Point> surgeAt, chokeAt, speedAt[MapLines::kLines];
++            const auto speedName = [&](int l) { return look::num(lines_.speed[static_cast<std::size_t>(l)] * 60.0 / kTwoPi / 1000.0, "%.0fk"); };
++            {
++                const auto on = [&](int l, int i, float dx, float dy) {
++                    const auto li = static_cast<std::size_t>(l), ii = static_cast<std::size_t>(i);
++                    return Point{ X(lines_.flow[li][ii]) + dx, Y(lines_.pr[li][ii]) + dy };
++                };
++                std::vector<Point> surge, choke{ on(2, MapLines::kPoints - 1, 6.0f, 4.0f) };
++                for (int l = MapLines::kLines - 1; l >= 0; --l)
++                    surge.push_back(on(l, 0, -46.0f, -4.0f));
++                for (int l = 0; l < MapLines::kLines; ++l)
++                    choke.push_back(on(l, MapLines::kPoints - 1, 6.0f, 4.0f));
++                surgeAt = placeWord("SURGE", look::kCaps, surge);
++                chokeAt = placeWord("CHOKE", look::kCaps, choke);
++                for (int l = MapLines::kLines - 1; l >= 0; --l)
++                    if (l % 2 == 1 || l == MapLines::kLines - 1)
++                        speedAt[l] = placeWord(speedName(l), look::kUnit, { on(l, MapLines::kPoints - 1, 4.0f, -6.0f) });
++            }
+             // efficiency islands, innermost last
+             for (int v = MapLines::kLevels - 1; v >= 0; --v)
+             {
+@@ -1185,7 +1244,11 @@ namespace tee::ui
+                             top = q.y;
+                             tx = q.x;
+                         }
+-                    mid(look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
++                    // (over the island, or just inside it)
++                    const std::string t = look::num(lines_.islandEta[vi] * 100.0, "%.0f %%");
++                    const float x = tx - c.textWidth(t.c_str(), look::kUnit) * 0.5f;
++                    if (const auto at = placeWord(t, look::kUnit, { { x, top - 14.0f }, { x, top + 3.0f } }))
++                        word(t, at->x, at->y, look::kUnit, p.ok);
+                 }
+             }
+             // the speed lines, numbered in thousands of rpm at their choke ends
+@@ -1196,9 +1259,8 @@ namespace tee::ui
+                 for (int i = 0; i < MapLines::kPoints; ++i)
+                     pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
+                 line(c, pts, 1.25f, p.dim);
+-                if (l % 2 == 1 || l == MapLines::kLines - 1)
+-                    word(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk"), pts.back().x + 4.0f,
+-                           pts.back().y - 6.0f, look::kUnit, p.label);
++                if (speedAt[li])
++                    word(speedName(l), speedAt[li]->x, speedAt[li]->y, look::kUnit, p.label);
+             }
+             // the surge line (the knees) and the choke line (the lines' ends)
+             {
+@@ -1211,8 +1273,10 @@ namespace tee::ui
+                 }
+                 line(c, surge, 2.0f, p.warning);
+                 line(c, choke, 1.25f, p.label);
+-                word("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
+-                word("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
++                if (surgeAt)
++                    word("SURGE", surgeAt->x, surgeAt->y, look::kCaps, p.warning);
++                if (chokeAt)
++                    word("CHOKE", chokeAt->x, chokeAt->y, look::kCaps, p.label);
+             }
+             // the trail, fading with age, and the operating points
+             const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
+@@ -1243,7 +1307,15 @@ namespace tee::ui
+                     c.text("1", one->x, one->y, look::kNumberS, p.selected);
+             }
+             if (!std::isfinite(f1))
+-                centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
++            {
++                const char* const none = "no operating point yet";
++                const float x = plot.centreX() - c.textWidth(none, look::kBody) * 0.5f;
++                std::vector<Point> down;
++                for (float y = plot.y + 8.0f; y + 12.0f < plot.bottom(); y += 6.0f)
++                    down.push_back({ x, y });
++                if (const auto at = placeWord(none, look::kBody, down))
++                    c.text(none, at->x, at->y, look::kBody, p.dim);
++            }
+             c.popClip();
+         }
+ 
+-- 
+2.43.0
+

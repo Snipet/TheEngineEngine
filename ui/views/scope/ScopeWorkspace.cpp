@@ -2,7 +2,7 @@
 #include "views/scope/ScopeWorkspace.h"
 
 #include "app/Look.h"
-#include "views/scope/Layout.h"
+#include "views/engine/EngineOf.h"
 
 #include <algorithm>
 #include <bit>
@@ -67,7 +67,8 @@ namespace tee::ui
                 d += n;
             return d - h;
         }
-        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing); -1 when it
+        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing), of its longest
+        // stretch off the seat: a compression brake's second event and a bounce after landing are not its lobe. -1 when it
         // never does.
         void events(const std::vector<float>& lift, int n, int& open, int& close)
         {
@@ -80,14 +81,21 @@ namespace tee::ui
             if (!(top > 0.0f))
                 return;
             const float thr = top * 0.02f;
+            const auto up = [&](int i) { return lift[static_cast<std::size_t>(i % n)] > thr; };
+            int longest = 0;
             for (int i = 0; i < n; ++i)
             {
-                const bool now = lift[static_cast<std::size_t>(i)] > thr;
-                const bool before = lift[static_cast<std::size_t>((i + n - 1) % n)] > thr;
-                if (now && !before)
+                if (!up(i) || up(i + n - 1))
+                    continue;
+                int k = 1;   // how long it stays open from i, over the cycle's end too
+                while (k < n && up(i + k))
+                    ++k;
+                if (k > longest)
+                {
+                    longest = k;
                     open = i;
-                if (!now && before)
-                    close = i;
+                    close = (i + k) % n;
+                }
             }
         }
     }
@@ -176,37 +184,55 @@ namespace tee::ui
             if (pl.hasData())
             {
                 const Rect a = pl.plotArea();
+                // The words written so far: PEAK, last, takes the first place by its point that is clear of them.
+                std::vector<Rect> words;
+                const auto put = [&](const std::string& t, float x, float y, const funkgui::TextStyle& st, Col ink,
+                                     funkgui::Align at = funkgui::Align::left) {
+                    const float w = cv.textWidth(t.c_str(), st);
+                    words.push_back({ at == funkgui::Align::right ? x - w : x, y, w, 13.0f });
+                    cv.text(t.c_str(), x, y, st, ink, at);
+                };
                 // Top centres: firing at 0, overlap at half the cycle either side.
                 for (const double d : { 0.0, -degrees_ * 0.5, degrees_ * 0.5 })
                 {
                     const float x = cv.snapX(pl.pxX(d));
                     cv.hairlineV(x, pl.plotArea().y, pl.plotArea().h, p.dim);
-                    cv.text(d == 0.0 ? "TDC FIRE" : "TDC", x + 4.0f, pl.plotArea().y + 4.0f, look::kCaps, p.label);
+                    put(d == 0.0 ? "TDC FIRE" : "TDC", x + 4.0f, pl.plotArea().y + 4.0f, look::kCaps, p.label);
                 }
                 if (std::isfinite(f_.sparkDeg))
                 {
                     const float x = cv.snapX(pl.pxX(-f_.sparkDeg));
                     const float xs[2] = { x, x }, ys[2] = { a.y + 18.0f, a.bottom() - 26.0f };
                     dashedPolyline(cv, xs, ys, 2, 1.25f, p.value, 4.0f, 3.0f);
-                    cv.text("SPARK", x - 4.0f, a.y + 18.0f, look::kCaps, p.text, funkgui::Align::right);
+                    put("SPARK", x - 4.0f, a.y + 18.0f, look::kCaps, p.text, funkgui::Align::right);
                 }
                 if (std::isfinite(f_.halfBurn))
                 {
                     const float x = cv.snapX(pl.pxX(f_.halfBurn));
                     const float xs[2] = { x, x }, ys[2] = { a.y + 18.0f, a.bottom() - 26.0f };
                     dashedPolyline(cv, xs, ys, 2, 1.25f, p.label, 2.0f, 3.0f);
-                    cv.text("50% BURNED", x + 4.0f, a.bottom() - 44.0f, look::kCaps, p.text);
+                    put("50% BURNED", x + 4.0f, a.bottom() - 44.0f, look::kCaps, p.text);
                 }
                 // The valves' events in numbers, at the top right (where the expansion has fallen away).
-                cv.text(("EVO " + fmt("%.0f", f_.evo) + "  EVC " + fmt("%.0f", f_.evc)).c_str(), a.right() - 6.0f, a.y + 22.0f,
-                        look::kUnit, p.hot, funkgui::Align::right);
-                cv.text(("IVO " + fmt("%.0f", f_.ivo) + "  IVC " + fmt("%.0f", f_.ivc)).c_str(), a.right() - 6.0f, a.y + 36.0f,
-                        look::kUnit, p.cold, funkgui::Align::right);
+                put("EVO " + fmt("%.0f", f_.evo) + "  EVC " + fmt("%.0f", f_.evc), a.right() - 6.0f, a.y + 22.0f, look::kUnit, p.hot,
+                    funkgui::Align::right);
+                put("IVO " + fmt("%.0f", f_.ivo) + "  IVC " + fmt("%.0f", f_.ivc), a.right() - 6.0f, a.y + 36.0f, look::kUnit, p.cold,
+                    funkgui::Align::right);
                 if (std::isfinite(f_.peakDeg))
                 {
                     const float x = pl.pxX(f_.peakDeg), y = pl.pxY(ctx_.units.toUser(Quantity::pressure, f_.peakPa));
                     cv.disc(x, y, 4.0f, p.value, 1.5f, p.ground);
-                    cv.text("PEAK", x + 8.0f, y - 5.0f, look::kCaps, p.value);
+                    const float w = cv.textWidth("PEAK", look::kCaps);
+                    const Rect places[] = { { x + 8.0f, y - 5.0f, w, 13.0f }, { x - 8.0f - w, y - 5.0f, w, 13.0f },
+                                            { x + 8.0f, y + 9.0f, w, 13.0f }, { x - 8.0f - w, y + 9.0f, w, 13.0f } };
+                    for (const Rect& r : places)
+                        if (std::none_of(words.begin(), words.end(), [&](const Rect& o) {
+                                return r.x < o.right() + 4.0f && o.x < r.right() + 4.0f && r.y < o.bottom() && o.y < r.bottom();
+                            }))
+                        {
+                            cv.text("PEAK", r.x, r.y, look::kCaps, p.value);
+                            break;   // (nowhere clear: the point alone, its value is in the bar above)
+                        }
                 }
             }
         });
@@ -342,7 +368,7 @@ namespace tee::ui
     {
         f_.halfBurn = ctx_.live.get("ecu.halfBurn");
         f_.knocks = ctx_.live.get("ecu.knock");
-        const int n = std::clamp(f_.cylinders > 0 ? f_.cylinders : 0, 0, 16);
+        const int n = std::clamp(engine::engineOf(ctx_.doc).chambers, 0, 16);
         f_.knockRetard.assign(static_cast<std::size_t>(n), kNaN);
         for (int c = 0; c < n; ++c)
             f_.knockRetard[static_cast<std::size_t>(c)] = ctx_.live.get("ecu.knockByCylinder[" + std::to_string(c) + "]");
@@ -418,8 +444,9 @@ namespace tee::ui
         f_ = Facts{};
         f_.degrees = n;
         f_.rpm = rpmNow();
-        f_.cylinders = layout::cylinders(ctx_.doc);
-        f_.firingOrder = layout::firingPerRev(f_.cylinders, n > 0 ? n : 720, layout::isRotary(layout::layoutName(ctx_.doc)));
+        const EngineNamed named = engine::engineOf(ctx_.doc);
+        f_.cylinders = named.count;
+        f_.firingOrder = named.firingsPerTurn;
         f_.firingHz = f_.firingOrder > 0.0 && std::isfinite(f_.rpm) ? f_.rpm / 60.0 * f_.firingOrder : kNaN;
         const double adv = ctx_.live.get("ecu.advance");
         f_.sparkDeg = adv;

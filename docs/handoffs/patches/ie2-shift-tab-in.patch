@@ -1,0 +1,209 @@
+From 60fe56472577d609155bd15eba2e2e993bf95284 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:59:17 +0000
+Subject: [PATCH] ui/kit: Shift+Tab into a stage's handles begins at the last
+ of them (IE-2)
+
+A HandleSet is one item of its board and gave any focus to its first handle, so Shift+Tab from the button after it went past
+all the others. Board says now which way a Tab brought the focus (Item::focusCame, nothing by default), and the set begins at
+its last handle when it is entered backwards. A stage that keeps an order of its own passes the step to Board::focusByKey.
+
+handle.tabways: three handles between two buttons, forwards and backwards.
+
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/CMakeLists.txt    |  2 +-
+ tests/ui/HandleTests.inc   | 64 ++++++++++++++++++++++++++++++++++++++
+ ui/kit/gui/Items.h         |  3 ++
+ ui/kit/handles/Handles.cpp |  9 ++++++
+ ui/kit/handles/Handles.h   |  3 +-
+ ui/kit/widgets/Board.cpp   |  4 ++-
+ ui/kit/widgets/Board.h     |  2 +-
+ 7 files changed, 83 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 402f85de..7e9abb1f 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -54,7 +54,7 @@ set(TEE_UI_TESTS
+   table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+-  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
++  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
+   # FG4: keys
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index 45e5f609..7bc07a32 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -427,6 +427,70 @@
+         return 0;
+     }
+ 
++    // Three handles between two buttons: Tab goes in at the first and out after the last, Shift+Tab in at the last and out
++    // before the first; one that is not shown or fixed is passed over at either end. The part of the handle reached is taken.
++    TEST(testHandleTabWays, "handle.tabways")
++    {
++        tee::ui::MemoryDoc doc{ HandleRig::fields() };
++        tee::ui::Units units;
++        struct Stage final : tee::ui::Board
++        {
++            using Board::Board, Board::focusByKey;
++        } board{ 800, 600 };
++        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
++        funkgui::HeadlessHost host{ watch, 0, 2.0f };
++        auto& before = board.make<tee::ui::Button>("Before");
++        auto& set = board.make<tee::ui::HandleSet>(doc, units);
++        auto& after = board.make<tee::ui::Button>("After");
++        std::string taken;
++        for (const char* path : { "engine.bore", "engine.stroke", "engine.compression" })
++        {
++            tee::ui::HandleDef d;
++            d.name = path;
++            d.x = tee::ui::fieldValue(doc, path);
++            d.taken = [&taken, path] { taken = path; };
++            set.add(d);
++        }
++        const auto place = [&](int i, bool shown, bool fixed) {
++            tee::ui::HandlePlace p;
++            p.grip = { 200.0f + 150.0f * static_cast<float>(i), 200.0f };
++            p.xPerPx = 0.001;
++            p.number = { p.grip.x, 240.0f };
++            p.shown = shown;
++            p.fixed = fixed;
++            set.place(i, p);
++        };
++        for (int i = 0; i < 3; ++i)
++            place(i, true, false);
++        before.setPlace({ 10, 10, 80, 24 }, true);
++        after.setPlace({ 700, 10, 80, 24 }, true);
++        set.setPlace({ 0, 0, 800, 600 }, true);
++        host.tick(2);
++        // the stop the keys are at: 0 the button before, 1 to 3 the handles, 4 the button after
++        const auto at = [&] { return board.focus() == 0 ? 0 : board.focus() == 2 ? 4 : board.focus() == 1 ? set.focused() + 1 : -1; };
++        const auto go = [&](const char* key) {
++            PRESS_KEYS(host, key);
++            host.tick(1);
++            return at();
++        };
++        for (const int want : { 0, 1, 2, 3, 4 })
++            CHECK_MSG(go("tab") == want, "Tab to " + std::to_string(want) + ": " + std::to_string(at()));
++        for (const int want : { 3, 2, 1, 0 })
++        {
++            CHECK_MSG(go("shift+tab") == want, "Shift+Tab to " + std::to_string(want) + ": " + std::to_string(at()));
++            if (want == 3)
++                CHECK_MSG(taken == "engine.compression" && set.takesAllKeys(), taken);
++        }
++        place(0, false, false);
++        place(2, true, true);
++        CHECK(go("tab") == 2 && go("tab") == 4);
++        CHECK(go("shift+tab") == 2 && go("shift+tab") == 0);
++        // a stage that keeps an order of its own says which way too (Board::focusByKey)
++        place(0, true, false);
++        CHECK(board.focusByKey(1, -1) && at() == 2 && board.focusByKey(0) && board.focusByKey(1) && at() == 1);
++        return 0;
++    }
++
+     // What an ink says, on graphite and on paper (a fingerprint and a golden record no colour): a doubt and a stop are amber,
+     // their words and the hatched edge, and nothing else is; what is refused is in the error's ink; a derived size is dim
+     // and a stated one is not; the name is the label's and the number the value's.
+diff --git a/ui/kit/gui/Items.h b/ui/kit/gui/Items.h
+index c845e44c..85e2b5d2 100644
+--- a/ui/kit/gui/Items.h
++++ b/ui/kit/gui/Items.h
+@@ -66,6 +66,9 @@ namespace tee::ui
+         // key made ends at once.
+         virtual void setKeyReleases(bool) {}
+         virtual void keysLost() {}
++        // The focus just given (focusChanged(true)) came from a Tab, step 1, or a Shift+Tab, step -1: an item with stops of
++        // its own begins at its last one when it is entered backwards.
++        virtual void focusCame(int /*step*/) {}
+         virtual void accessibility(std::vector<funkgui::A11yItem>&) const = 0;
+         virtual bool a11yAction(uint32_t id, funkgui::A11yAction, double value, funkgui::GestureController&) = 0;
+         virtual void specLine(char* out, std::size_t n) const = 0;
+diff --git a/ui/kit/handles/Handles.cpp b/ui/kit/handles/Handles.cpp
+index 88c24707..7da3e745 100644
+--- a/ui/kit/handles/Handles.cpp
++++ b/ui/kit/handles/Handles.cpp
+@@ -744,6 +744,15 @@ namespace tee::ui
+         keyed_ = false;
+     }
+ 
++    void HandleSet::focusCame(int step)
++    {
++        if (step > 0 || !tell_)                          // (not new: round to the set that has it already)
++            return;
++        for (int i = 0; i < count(); ++i)
++            if (takes(i))
++                focus_ = i;
++    }
++
+     void HandleSet::keysLost()
+     {
+         closeBurst();
+diff --git a/ui/kit/handles/Handles.h b/ui/kit/handles/Handles.h
+index f7a37224..cf8c8b53 100644
+--- a/ui/kit/handles/Handles.h
++++ b/ui/kit/handles/Handles.h
+@@ -24,7 +24,7 @@
+ // over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
+ // step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
+ //
+-// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
++// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on; Shift+Tab back, entering at the last. Reached by Tab a handle takes the
+ // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
+ // gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
+ // Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
+@@ -195,6 +195,7 @@ namespace tee::ui
+         void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
+                                                           // frame's undo counts on it); a press's end after it is no hand's
+         void focusChanged(bool focused) override;
++        void focusCame(int step) override;                // by Shift+Tab: at its last handle, and on back through them
+         // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
+         // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
+         bool edit(EditCommand cmd, bool fine) override;
+diff --git a/ui/kit/widgets/Board.cpp b/ui/kit/widgets/Board.cpp
+index 71bc92f0..be131aba 100644
+--- a/ui/kit/widgets/Board.cpp
++++ b/ui/kit/widgets/Board.cpp
+@@ -133,6 +133,7 @@ namespace tee::ui
+             if (it.shown() && it.focusable())
+             {
+                 setFocus(at);
++                items_[static_cast<std::size_t>(at)]->focusCame(step);
+                 return true;
+             }
+         }
+@@ -246,12 +247,13 @@ namespace tee::ui
+         return items_[static_cast<std::size_t>(i)]->wheel(e, *gestures_, host_->nowSeconds());
+     }
+ 
+-    bool Board::focusByKey(int item)
++    bool Board::focusByKey(int item, int step)
+     {
+         if (item < 0 || item >= static_cast<int>(items_.size()) || !items_[static_cast<std::size_t>(item)]->shown()
+             || !items_[static_cast<std::size_t>(item)]->focusable())
+             return false;
+         setFocus(item);
++        items_[static_cast<std::size_t>(item)]->focusCame(step);
+         ring_ = true;
+         return true;
+     }
+diff --git a/ui/kit/widgets/Board.h b/ui/kit/widgets/Board.h
+index 0c602856..8784bded 100644
+--- a/ui/kit/widgets/Board.h
++++ b/ui/kit/widgets/Board.h
+@@ -103,7 +103,7 @@ namespace tee::ui
+         void setFocus(int item);
+         // U1 (29 Nov, the owner's report 4.4): the focus on `item` as Tab gives it (its ring shown), for an owner that
+         // chooses where the keys go next (the frame: from the inspector to its own tabs). False: not shown or focusable.
+-        bool focusByKey(int item);
++        bool focusByKey(int item, int step = 1);   // step -1: by a Shift+Tab (Item::focusCame)
+         // A place the hover help never lies over (Tooltip::setAvoid: the frame's inspector header); empty: none.
+         void setHelpAvoid(const funkgui::Rect& r) noexcept { tip_.setAvoid(r); }
+ 
+-- 
+2.43.0
+

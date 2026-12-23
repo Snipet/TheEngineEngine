@@ -1,0 +1,74 @@
+From 25e9e93318a2aa7ff1ee018ba7a726c78b151428 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:53:08 +0000
+Subject: [PATCH 2/7] valvetrain: a free valve stays the free valve it is on
+ the second stage
+
+With two stages the second profile was made from the cam's fields whatever
+the actuation said, so a free valve turned into a cam at the stage's speed.
+It has no second lobe: it goes on as it is, and only a cam changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/lab.fm                      | 11 +++++++++--
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 21 +++++++++++++++++++++
+ 2 files changed, 30 insertions(+), 2 deletions(-)
+
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index 6dfe9aa..4fe640e 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -174,8 +174,15 @@ module ValveLab
+             cam[VT_EX_A].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
+         else
+             cam[VT_EX_A].request(s->exDurSeat, s->exDur1mm, s->exLift, 360.0f - s->exCentre, s->exFat);
+-        cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
+-        cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
++        // (a free valve has no second lobe to change to: with two stages it goes on as it is, whatever the other valve does)
++        if (s->inKind == 1)
++            cam[VT_IN_B].requestFree(s->freeInOpen, s->freeInClose, s->inLift, s->freeFlank);
++        else
++            cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
++        if (s->exKind == 1)
++            cam[VT_EX_B].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
++        else
++            cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
+         cam[VT_AUX].requestFree(s->auxOpen, s->auxOpen + s->auxDur, s->auxLift, fminf(0.4f * s->auxDur, s->freeFlank));
+         phIn.setup(s->inPhaseRange, s->phaseRate);
+         phEx.setup(s->exPhaseRange, s->phaseRate);
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 89c89a1..0b5d4ec 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -680,6 +680,27 @@ TEST_CASE("float: with two stages each lobe floats at its own speed, on the cyli
+         }
+ }
+ 
++TEST_CASE("two stages: a free valve stays the free valve it is on the second", "[valvetrain][stages]")
++{
++    for (const bool intake : {true, false})
++    {
++        V8Lab v;
++        v.spec.set("stages", 1);
++        v.spec.set(intake ? "inKind" : "exKind", 1);
++        v.start();
++        const std::string mine = intake ? "tab[1]" : "tab[3]";      // stage B's of the free valve, and of the cam
++        const std::string cams = intake ? "tab[3]" : "tab[1]";
++        const double span = 240.0;                                       // the free valve's defaults: 350 to 590, 130 to 370
++        INFO((intake ? "a free intake" : "a free exhaust") << ": B opens at " << v.lab.get(mine + ".open") << " for "
++                                                           << v.lab.get(mine + ".span"));
++        CHECK(v.lab.get(mine + ".open") == Catch::Approx(intake ? 350.0 : 130.0).margin(0.01));
++        CHECK(v.lab.get(mine + ".span") == Catch::Approx(span).margin(0.01));
++        CHECK(v.lab.get(mine + ".peak") == v.lab.get(intake ? "tab[0].peak" : "tab[2].peak"));
++        // the other valve's second lobe is the cam asked for (270 at the seat)
++        CHECK(v.lab.get(cams + ".span") > 270.0);
++    }
++}
++
+ TEST_CASE("a cam dragged while the engine floats: each step is taken up within two turns of the cam", "[valvetrain][float][stages]")
+ {
+     // A floating valve leaks where it should be shut, and a cylinder changed its lobe only at no area at all: the first
+-- 
+2.43.0
+

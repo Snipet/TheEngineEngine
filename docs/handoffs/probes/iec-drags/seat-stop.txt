@@ -1,0 +1,70 @@
+0.200 key return down
+0.500 key return up
+4.000 pointer down 741 670
+4.017 pointer move 740.00 670
+4.033 pointer move 739.00 670
+4.050 pointer move 738.00 670
+4.067 pointer move 737.00 670
+4.083 pointer move 736.00 670
+4.100 pointer move 735.00 670
+4.117 pointer move 734.00 670
+4.133 pointer move 733.00 670
+4.150 pointer move 732.00 670
+4.167 pointer move 731.00 670
+4.183 pointer move 730.00 670
+4.200 pointer move 729.00 670
+4.217 pointer move 728.00 670
+4.233 pointer move 727.00 670
+4.250 pointer move 726.00 670
+4.267 pointer move 725.00 670
+4.283 pointer move 724.00 670
+4.300 pointer move 723.00 670
+4.317 pointer move 722.00 670
+4.333 pointer move 721.00 670
+4.350 pointer move 720.00 670
+4.367 pointer move 719.00 670
+4.383 pointer move 718.00 670
+4.400 pointer move 717.00 670
+4.417 pointer move 716.00 670
+4.433 pointer move 715.00 670
+4.450 pointer move 714.00 670
+4.467 pointer move 713.00 670
+4.483 pointer move 712.00 670
+4.500 pointer move 711.00 670
+4.517 pointer move 710.00 670
+4.533 pointer move 709.00 670
+4.550 pointer move 708.00 670
+4.567 pointer move 707.00 670
+4.583 pointer move 706.00 670
+4.600 pointer move 705.00 670
+4.617 pointer move 704.00 670
+4.633 pointer move 703.00 670
+4.650 pointer move 702.00 670
+4.667 pointer move 701.00 670
+4.683 pointer move 700.00 670
+4.700 pointer move 699.00 670
+4.717 pointer move 698.00 670
+4.733 pointer move 697.00 670
+4.750 pointer move 696.00 670
+4.767 pointer move 695.00 670
+4.783 pointer move 694.00 670
+4.800 pointer move 693.00 670
+4.817 pointer move 692.00 670
+4.833 pointer move 691.00 670
+4.850 pointer move 690.00 670
+4.867 pointer move 689.00 670
+4.883 pointer move 688.00 670
+4.900 pointer move 687.00 670
+4.917 pointer move 686.00 670
+4.933 pointer move 685.00 670
+4.950 pointer move 684.00 670
+4.967 pointer move 683.00 670
+4.983 pointer move 682.00 670
+5.000 pointer move 681.00 670
+5.200 expect sent valve.inDurSeat == 187
+5.200 expect sent valve.inDur1mm == 151
+5.500 pointer up 681 670
+5.700 expect sent valve.inDurSeat == 187
+5.700 expect rpm > 400
+9.000 expect rpm > 400
+9.100 end

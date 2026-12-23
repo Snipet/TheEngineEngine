@@ -1,6 +1,7 @@
 // app/Options.h: the application's command line, the same for the window (TheEngineEngine) and for tee-headless.
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -75,6 +76,9 @@ namespace tee::app
         // not from the command line: the units the settings file remembers, for the frame ("quantity=unit" lines)
         std::string unitChoices;
     };
+
+    // Where --workspace all puts a workspace's picture: --shot's name with "-<id>" before a .png.
+    std::filesystem::path workspacePicture(const std::filesystem::path& shot, const std::string& id);
 
     // Reads argv. False, and why, for an option it does not know, a value that is none, a second bare path, or an
     // option that would do nothing beside the others (--detached-shot without --detach, --info with --screenshot,

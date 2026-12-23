@@ -1,0 +1,359 @@
+diff --git a/tests/ui/build/ClickHarness.cpp b/tests/ui/build/ClickHarness.cpp
+new file mode 100644
+index 0000000..3ae2e68
+--- /dev/null
++++ b/tests/ui/build/ClickHarness.cpp
+@@ -0,0 +1,353 @@
++// tests/ui/build/ClickHarness.cpp: IE-X's harness for the exhaust's clicks (docs/handoffs/iex.md, "The pipes' sizes, listened to").
++// NOT FOR LANDING: applied by whoever measures a mend, and run by hand.
++//
++//   build.zstart  every shipped file (or ONEFILE=part of its path) from a cold start, 16 s, each switch of a pipe's wall filters found
++//                 by its own counter and its 3 ms held against the 30 ms on either side. PART=0..3 PARTS=4 shares the files out.
++//                 Needs iex-click-counter.diff in sim/ for the switches; without it, FROM and TO (s) print the corner of every 64
++//                 samples there, which is how a control or an older sim/ is held against it.
++//   build.zbore   the engine's bore written in place, +12 %, the engine idling, over the archetypes (DIR=parts/engines: those). Way 3: out
++//                 over 3 s and left; 2: out over 1 s, held 1.5 s, back in one write; 1 (ALL=1, or ONE=1 alone): out over 1 s and back,
++//                 BACK blocks of 80 samples after the first write (600). Four moments of the cycle (TWELVE=1: twelve). CRANK=0.5 and
++//                 WRITE=4.0: seconds on the starter, and to the first write; the count hangs on them. Heard to 2 s after the last write.
++//                 BORE|file|moment|way|switches|block of the sharpest switch|its sharpest corner within 27 ms (the way to the tail)|the
++//                 30 ms either side|left alone: its corner|its loudest sample|block of the sharpest corner of all|that corner|the
++//                 loudest|remakes|blocks stopped|switches left alone. Blocks are of 80 samples, from the first write. FROM=0 TO=9999:
++//                 every block's corner too, to hold a control's beside it.
++//                 EACH=1: every switch by itself, how many pipes came on and how many went off in it (with iex-click-counter-2.diff,
++//                 which counts them apart, over g-wall-switch.patch).
++//                 (iex-click-counter-order.diff, over the simulator as it is, puts the turns of a pipe's order, filtFirst, in the
++//                 field where the runners' switches and the remakes were: build.zstart prints them as "intake".)
++//   build.zrows   nine rows that write a pipe's size, dragged over 1 s and in one write, FILE1=first.json (no part: all three engines);
++//                 SW=1, with iex-click-counter-order.diff: the frames where a wall is switched or an order turned
++//
++// THE START (build.zstart): the file loaded with BuildPart::Whole over a new Build, so over the defaults; player.reset(), applyBuild;
++// ignition kIgnitionStart for the first 1.0 s, then On; throttle 0; no speed held. Then: 6 to 10 s four blips, full throttle the first
++// 0.4 s of each second; 10 to 13 s full throttle, the speed held from 1500 rpm up by 2500 a second; let go to 16 s. 48 kHz, stereo.
++// Every sample since the start is in the same run: no settling, no second start.
++// THE CORNER: |x[i] - 2 x[i-1] + x[i-2]|, each ear by itself, the louder of the two. There is no band filter in any of it.
++#include "build/BuildKit.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using namespace tee::test::build;
++
++    double env(const char* name, double other)
++    {
++        const char* v = std::getenv(name);
++        return v != nullptr ? std::atof(v) : other;
++    }
++
++    // The sharpest corner of a block, the two samples before it kept.
++    struct Corner
++    {
++        double last[2][2] = {};
++        double of(const float* l, const float* r, int n)
++        {
++            double most = 0.0;
++            const float* ears[2] = { l, r };
++            for (int e = 0; e < 2; ++e)
++                for (int i = 0; i < n; ++i)
++                {
++                    const double x = ears[e][i];
++                    most = std::max(most, std::fabs(x - 2.0 * last[e][0] + last[e][1]));
++                    last[e][1] = last[e][0];
++                    last[e][0] = x;
++                }
++            return most;
++        }
++    };
++
++    BUILD_TEST(clickStart, "build.zstart")
++    {
++        constexpr int kB = 64;
++        std::string error;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        const auto part = static_cast<std::size_t>(env("PART", 0)), parts = static_cast<std::size_t>(env("PARTS", 1));
++        const double from = env("FROM", -1), to = env("TO", -1);
++        const char* only = std::getenv("ONEFILE");
++        const auto exhaust = static_cast<std::size_t>(player->telemetryIndex("engine.latched")), intake = static_cast<std::size_t>(player->telemetryIndex("engine.hysteresis"));
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        for (std::size_t n = part; n < files.size(); n += parts)
++        {
++            const std::string name = std::filesystem::relative(files[n], TEE_UI_BUILDS_DIR).string();
++            if (only != nullptr && name.find(only) == std::string::npos)
++                continue;
++            std::string warnings;
++            std::vector<std::string> notes;
++            tee::Build b(rig.sim->fields());
++            tee::EngineBuild build;
++            if (!b.loadFile(files[n], tee::BuildPart::Whole, notes, error) || !tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false))
++            {
++                std::printf("SKIP|%s\n", name.c_str());
++                continue;
++            }
++            player->reset();
++            tee::applyBuild(*player, build);
++            struct Switch { int at; double by; bool in; };
++            std::vector<Switch> switches;
++            std::vector<double> corners;
++            Corner corner;
++            float buf[2][kB];
++            double was = 0.0, wasIn = 0.0;
++            for (int f = 0; f < 16 * 750; ++f)
++            {
++                const double t = f / 750.0;
++                auto& u = player->controls();
++                u.ignition = t < 1.0 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++                const bool blip = t >= 6.0 && t < 10.0 && std::fmod(t, 1.0) < 0.4, pull = t >= 10.0 && t < 13.0;
++                u.throttle = blip || pull ? 1.0f : 0.0f;
++                u.holdSpeed = pull ? static_cast<float>((1500.0 + 2500.0 * (t - 10.0)) / 9.5493) : 0.0f;
++                player->process(buf[0], buf[1], kB);
++                corners.push_back(corner.of(buf[0], buf[1], kB));
++                if (t >= from && t < to)
++                    std::printf("T|%s|%.4f|%.6f|last %.4f\n", name.c_str(), t, corners.back(), static_cast<double>(buf[0][kB - 1]));
++                const double v = player->telemetry(exhaust), w = player->telemetry(intake);
++                if (f > 75 && from < 0.0 && v != was)
++                    switches.push_back({ f, v - was, false });
++                if (f > 75 && from < 0.0 && w != wasIn)
++                    switches.push_back({ f, w - wasIn, true });
++                was = v;
++                wasIn = w;
++            }
++            for (const Switch& q : switches)
++            {
++                const auto most = [&](int a, int z) { double m = 0.0; for (int g = std::max(a, 0); g < std::min<int>(z, static_cast<int>(corners.size())); ++g) m = std::max(m, corners[static_cast<std::size_t>(g)]); return m; };
++                const double here = most(q.at - 1, q.at + 1), before = most(q.at - 23, q.at - 1), after = most(q.at + 1, q.at + 23);
++                std::printf("SW|%s|%.3f s|%s|here %.5f|before %.5f|after %.5f|x%.2f\n", name.c_str(), q.at / 750.0, q.in ? "intake" : "exhaust", here, before, after, here / std::max(1e-9, std::max(before, after)));
++            }
++            std::printf("RAN|%s|%zu switches\n", name.c_str(), switches.size());
++            std::fflush(stdout);
++        }
++        return 0;
++    }
++
++    struct Pipe { const char* field; int count; double from, to; bool bottle; };
++
++    double idle(Rig& rig, tee::EnginePlayer& player, const std::string& file, const Pipe& p, int writes, double& loudest, double& when)
++    {
++        constexpr int kFrame = 800;
++        std::string error, warnings;
++        std::vector<std::string> notes;
++        tee::Build b(rig.sim->fields());
++        CHECK_MSG(b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, notes, error), error);
++        tee::ui::BuildDoc doc(b);
++        const auto set = [&](const std::string& path, double v) { CHECK_MSG(doc.find(path) >= 0, path); doc.set(doc.find(path), v); };
++        const auto path = [&](const char* field, int k) { return doc.find(field) >= 0 ? std::string(field) : std::string(field) + "[" + std::to_string(k) + "]"; };
++        // the same sizes stated at the start of every run
++        const Pipe stated[] = { { "exhaust.primD", 16, 0.038, 0, false }, { "exhaust.primLen", 16, 0.60, 0, false }, { "exhaust.mainD", 2, 0.050, 0, false }, { "exhaust.mainLen", 2, 1.6, 0, false },
++                                { "exhaust.tailD", 2, 0.045, 0, false }, { "exhaust.tailLen", 2, 0.40, 0, false }, { "intake.runnerBore", 1, 0.040, 0, false }, { "intake.runnerLength", 1, 0.45, 0, false } };
++        for (const Pipe& q : stated)
++            for (int k = 0; k < q.count; ++k)
++                set(path(q.field, k), q.from);
++        for (int k = 0; k < 2 && p.bottle; ++k)
++            set("exhaust.resonator[" + std::to_string(k) + "]", 3.0);
++        for (int k = 0; k < p.count; ++k)
++            set(path(p.field, k), p.from);
++        tee::EngineBuild build;
++        CHECK_MSG(tee::parseBuild(player, b.save(), "doc", build, error, warnings, false), error);
++        player.reset();
++        tee::applyBuild(player, build);
++        const int spec = player.specIndex(p.field);
++        Corner corner;
++        float buf[2][kFrame];
++        double most = 0.0;
++        loudest = 0.0;
++        for (int f = 0; f < 540; ++f)      // 0.5 s of crank, idling from there; written from 4 s; heard to 9 s
++        {
++            player.controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++            if (f > 240 && f <= 240 + writes)
++                for (int k = 0; k < p.count; ++k)
++                    player.setSpec(static_cast<std::size_t>(spec), p.from + (p.to - p.from) * (f - 240) / writes, static_cast<std::size_t>(k));
++            player.process(buf[0], buf[1], kFrame);
++            const double c = corner.of(buf[0], buf[1], kFrame);
++            // SW=1: the frames in which a pipe's filters are switched or their order turned (iex-click-counter-order.diff), and the loud ones
++            if (std::getenv("SW") != nullptr && f >= 239 && writes > 0)
++            {
++                static int wallWas = 0, orderWas = 0;
++                const auto read = [&](const char* n) { return static_cast<int>(player.telemetry(static_cast<std::size_t>(player.telemetryIndex(n)))); };
++                const int wall = read("engine.latched"), order = read("engine.hysteresis");
++                if (f > 239 && (wall != wallWas || order != orderWas || c > 0.004))
++                    std::printf("SW|%s|%s|frame %d, %.3f s|corner %.6f|walls on %d off %d|order: after %d first %d\n", file.c_str(), writes == 1 ? "typed" : "dragged", f, f / 60.0, c, (wall - wallWas) % 1000, (wall - wallWas) / 1000,
++                                (order - orderWas) % 1000, (order - orderWas) / 1000);
++                wallWas = wall;
++                orderWas = order;
++            }
++            if (f < 240)
++                continue;
++            for (int i = 0; i < kFrame; ++i)
++                loudest = std::max({ loudest, std::fabs(static_cast<double>(buf[0][i])), std::fabs(static_cast<double>(buf[1][i])) });
++            if (c > most)
++            {
++                most = c;
++                when = f / 60.0;
++            }
++        }
++        return most;
++    }
++
++    BUILD_TEST(clickRows, "build.zrows")
++    {
++        std::string error;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        const Pipe pipes[] = { { "exhaust.tailLen", 2, 0.40, 0.70, false }, { "exhaust.tailD", 2, 0.045, 0.060, false }, { "exhaust.resLen", 2, 0.40, 0.80, true }, { "exhaust.mainD", 2, 0.050, 0.065, false },
++                               { "exhaust.mainLen", 2, 1.6, 1.1, false }, { "exhaust.primD", 16, 0.038, 0.030, false }, { "exhaust.primLen", 16, 0.60, 0.85, false },
++                               { "intake.runnerBore", 1, 0.040, 0.050, false }, { "intake.runnerLength", 1, 0.45, 0.30, false } };
++        const char* one = std::getenv("FILE1");
++        const char* only = std::getenv("ONLY");
++        for (const char* file : { "archetypes/twin-cam-roadster-18.json", "first.json", "archetypes/twin-turbo-hot-vee-v8-40.json" })
++            for (const Pipe& p : pipes)
++            {
++                if ((one != nullptr && std::string(file) != one) || (only != nullptr && std::string(p.field) != only))
++                    continue;
++                double loud = 0.0, x = 0.0, at = 0.0;
++                const double alone = idle(rig, *player, file, p, 0, loud, at), limit = std::max(3.0 * alone, 0.05 * loud);
++                for (const int writes : { 60, 1 })
++                {
++                    const double c = idle(rig, *player, file, p, writes, x, at);
++                    std::printf("ROW|%s|%s|%s|corner %.6f|alone %.6f|x%.2f|at %.2f s|%s\n", file, p.field, writes == 1 ? "typed" : "dragged", c, alone, c / alone, at, c >= limit ? "TICK" : "");
++                    std::fflush(stdout);
++                }
++            }
++        return 0;
++    }
++
++    BUILD_TEST(clickBore, "build.zbore")
++    {
++        constexpr int kB = 80;                       // blocks of 80 samples, 600 a second
++        const int kWrite = static_cast<int>(env("WRITE", 4.0) * 600.0), kCrank = static_cast<int>(env("CRANK", 0.5) * 600.0);   // s
++        std::string error;
++        auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        if (player == nullptr)
++            return 1;
++        const char* dir = std::getenv("DIR");
++        const char* only = std::getenv("ONEFILE");
++        const auto part = static_cast<std::size_t>(env("PART", 0)), parts = static_cast<std::size_t>(env("PARTS", 1));
++        const auto tel = [&](const char* n) { return static_cast<std::size_t>(player->telemetryIndex(n)); };
++        const std::size_t iSwitch = tel("engine.latched"), iMade = tel("engine.hysteresis"), iState = tel("engine.state");
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_UI_BUILDS_DIR) / (dir != nullptr ? dir : "archetypes")))
++            if (e.path().extension() == ".json" && (only == nullptr || e.path().filename().string().find(only) != std::string::npos))
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        struct Run { std::vector<double> corner, loud; std::vector<int> at, by; int made = 0, stopped = 0; };
++        for (std::size_t n = part; n < files.size(); n += parts)
++        {
++            const std::string name = files[n].stem().string();
++            std::string warnings;
++            std::vector<std::string> notes;
++            tee::Build b(rig.sim->fields());
++            tee::EngineBuild build;
++            if (!b.loadFile(files[n], tee::BuildPart::Whole, notes, error) || !tee::parseBuild(*player, b.save(), "doc", build, error, warnings, false))
++            {
++                std::printf("SKIP|%s\n", name.c_str());
++                continue;
++            }
++            tee::ui::BuildDoc doc(b);
++            const double bore = doc.get(doc.find("engine.bore"));
++            const auto spec = static_cast<std::size_t>(player->specIndex("engine.bore"));
++            for (const int later : env("TWELVE", 0) > 0 ? std::vector<int>{ 0, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 4000, 4800, 5600 } : std::vector<int>{ 0, 1600, 3200, 4800 })
++            {
++                // way 0: left alone; 1: out over 1 s, back at once; 2: out, held 1.5 s, back; 3: out over 3 s, left there
++                const auto run = [&](int way) {
++                    Run r;
++                    player->reset();
++                    tee::applyBuild(*player, build);
++                    float buf[2][kB];
++                    Corner corner;
++                    player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++                    for (int i = 0; i < later; i += kB)
++                        player->process(buf[0], buf[1], kB);
++                    double was = 0.0, made = 0.0;
++                    const int last = way == 3 ? 1800 : way == 2 ? 1510 : static_cast<int>(env("BACK", 600));
++                    for (int f = 0; f < kWrite + last + 1200; ++f)
++                    {
++                        player->controls().ignition = f < kCrank ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++                        const int g = f - kWrite;
++                        if (way > 0 && g >= 0 && g <= last && g % 10 == 0)   // (a write a frame of 800 samples)
++                        {
++                            const double out = way == 3 ? (g + 10) / 1810.0 : g == last ? 0.0 : std::min(1.0, (g + 10) / 600.0);
++                            player->setSpec(spec, bore * (1.0 + 0.12 * std::min(out, 1.0)));
++                        }
++                        player->process(buf[0], buf[1], kB);
++                        const double c = corner.of(buf[0], buf[1], kB), v = player->telemetry(iSwitch), m = player->telemetry(iMade);
++                        if (g >= 0)
++                        {
++                            double l = 0.0;
++                            for (int i = 0; i < kB; ++i)
++                                l = std::max({ l, std::fabs(static_cast<double>(buf[0][i])), std::fabs(static_cast<double>(buf[1][i])) });
++                            r.corner.push_back(c);
++                            r.loud.push_back(l);
++                            if (v != was)
++                            {
++                                r.at.push_back(g);
++                                r.by.push_back(static_cast<int>(v - was));
++                            }
++                            r.made += m >= made + 1000.0 ? 1 : 0;
++                            r.stopped += player->telemetry(iState) != 2.0 ? 1 : 0;
++                        }
++                        was = v;
++                        made = m;
++                    }
++                    return r;
++                };
++                Run alone;
++                for (int way = env("ONE", 0) > 0 ? 1 : 3; way > (env("ALL", 0) + env("ONE", 0) > 0 ? 0 : 1); --way)
++                {
++                    if (alone.corner.empty())
++                        alone = run(0);
++                    // (left alone, the engine is heard as long as the longest drive less a little: 1.8 s and more)
++                    const Run r = run(way);
++                    const auto most = [](const std::vector<double>& x, int a, int z) { double m = 0.0; for (int g = std::max(a, 0); g < std::min<int>(z, static_cast<int>(x.size())); ++g) m = std::max(m, x[static_cast<std::size_t>(g)]); return m; };
++                    double here = 0.0, sides = 0.0;
++                    int at = -1;
++                    for (const int g : r.at)
++                        if (const double h = most(r.corner, g - 1, g + 16); h > here)   // (the click must travel to the tail: 25 ms given)
++                        {
++                            here = h;
++                            at = g;
++                            sides = std::max(most(r.corner, g - 19, g - 1), most(r.corner, g + 16, g + 34));
++                        }
++                    // EACH: every switch, how many came on and how many went off in it, its corner and its surroundings
++                    if (env("EACH", 0) > 0)
++                        for (std::size_t q = 0; q < r.at.size(); ++q)
++                        {
++                            const int g = r.at[q], by = r.by[q];
++                            std::printf("E|%s|%d|%d|%d|on %d|off %d|%.6f|%.6f|%.6f\n", name.c_str(), later, way, g, by % 1000, by / 1000, most(r.corner, g - 1, g + 16), std::max(most(r.corner, g - 19, g - 1), most(r.corner, g + 16, g + 34)), most(alone.loud, 0, 1 << 20));
++                        }
++                    const int far = static_cast<int>(r.corner.size());
++                    int worst = 0;
++                    for (int g = 0; g < far; ++g)
++                        if (r.corner[static_cast<std::size_t>(g)] > r.corner[static_cast<std::size_t>(worst)])
++                            worst = g;
++                    std::printf("BORE|%s|%d|%d|%zu|%d|%.6f|%.6f|%.6f|%.6f|%d|%.6f|%.6f|%d|%d|%d\n", name.c_str(), later, way, r.at.size(), at, here, sides, most(alone.corner, 0, 1 << 20), most(alone.loud, 0, 1 << 20),
++                                worst, r.corner[static_cast<std::size_t>(worst)], most(r.loud, 0, far), r.made, r.stopped, static_cast<int>(alone.at.size()));
++                    // (FROM and TO in blocks after the first write: every block's corner, for the control)
++                    if (env("FROM", -1) >= 0.0)
++                        for (int g = static_cast<int>(env("FROM", 0)); g < static_cast<int>(env("TO", 0)) && g < far; ++g)
++                            std::printf("B|%s|%d|%d|%d|%.6f\n", name.c_str(), later, way, g, r.corner[static_cast<std::size_t>(g)]);
++                    std::fflush(stdout);
++                }
++            }
++        }
++        return 0;
++    }
++}

@@ -1,0 +1,190 @@
+From 4ac100bb7d6c737fb8045f994b28425a69c5da0b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:36:41 +0000
+Subject: [PATCH 1/3] valvetrain: a long-ramped cam floats where its curve
+ says, not where its rounding does
+
+A cam whose 1 mm duration is under some 0.81 of its seat's (at 8.6 mm of
+lift, fatness 0.5) sends the ramp's solver to its floor, k = 0.05. There
+1 - exp(-k^2 s^2) in single precision keeps only its last few digits, the
+lift moves in steps of 2.4e-5 of itself, and the float speed, a second
+difference of it, read the steps as the valve's acceleration: the 1.8 L
+roadster with its intake's seat at 264 degrees over 204 at 1 mm was said to
+float at 5353 rpm (its curve: 6669) and made 5 N m at 5950 rpm against 170.
+
+Under k = 0.5 the ramp's factor is taken from its series. Every shipped cam
+solves to k above 0.8 and keeps the expression it had, bit for bit.
+
+The case: ten cams, shipped, near what the ramp can make and past it, each against its
+own curve worked in double precision (docs/handoffs/s1-seat-duration.md).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/cam.fm                      | 22 +++++-
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 91 ++++++++++++++++++++++
+ 2 files changed, 110 insertions(+), 3 deletions(-)
+
+diff --git a/sim/valvetrain/cam.fm b/sim/valvetrain/cam.fm
+index ed536ff..af97f01 100644
+--- a/sim/valvetrain/cam.fm
++++ b/sim/valvetrain/cam.fm
+@@ -39,6 +39,8 @@ enum { VT_STEPS = 128, VT_POINTS = 129 };
+ // The checking heights (m): the seat's (0.006 in) and the 1 mm of the card
+ const float kVtSeat = 0.0001524f;
+ const float kVtOneMm = 0.001f;
++// Under this ramp sharpness k the ramp's 1 - exp(-x) is taken from its series (CamShape::ramp)
++const float kVtSoftRamp = 0.5f;
+ 
+ // An angle in [0, cyc)
+ float vtWrap(float a, float cyc)
+@@ -100,19 +102,33 @@ module CamShape
+         fat = 1.0f;
+     }
+ 
++    // The ramp's factor, 1 - exp(-kk^2 s^2), at s = sin(pi u). For a soft ramp the exponential is a hair under 1 and the
++    // subtraction keeps only its last few digits (k at the solver's floor, 0.05: steps of 2.4e-5 of the lift), which
++    // the float speed's second difference (float.fm, speedFor) read as the valve's acceleration: a cam whose 1 mm
++    // duration is under some 0.81 of its seat's was said to float a third below its speed. There the series, which
++    // loses nothing (x at most 0.25: what it leaves out is under 1.5e-6 of the sum, and smooth). The cams with k of 0.5 and
++    // more, every shipped one, keep the expression they had, bit for bit.
++    float ramp(float s, float kk)
++    {
++        const float x = kk * kk * s * s;
++        if (kk < kVtSoftRamp)
++            return x * (1.0f - x * (0.5f - x * (0.16666667f - x * (0.041666667f - x * 0.0083333333f))));
++        return 1.0f - expf(-x);
++    }
++
+     // The cam's curve (no normalising) at u in [0, 1]
+     float raw(float u, float kk)
+     {
+         const float s = sinf(3.14159265f * u);
+         if (s <= 0.0f)
+             return 0.0f;
+-        return expf(p * logf(s)) * (1.0f - expf(-kk * kk * s * s));
++        return expf(p * logf(s)) * ramp(s, kk);
+     }
+ 
+     // Where the curve's rising side reaches h (a share of its most), for the power p and ramp kk: u in [0, 0.5]
+     float riseTo(float h, float kk)
+     {
+-        const float top = 1.0f - expf(-kk * kk);
++        const float top = ramp(1.0f, kk);
+         float lo = 0.0f;
+         float hi = 0.5f;
+         for (int it = 0; it < 40; ++it)
+@@ -176,7 +192,7 @@ module CamShape
+             k = expf(0.5f * (lo + hi));
+             const float rMade = (1.0f - 2.0f * riseTo(h1, k)) / (1.0f - 2.0f * riseTo(hs, k));
+             reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
+-            kNorm = 1.0f / (1.0f - expf(-k * k));
++            kNorm = 1.0f / ramp(1.0f, k);
+             span = durSeat / (1.0f - 2.0f * riseTo(hs, k));
+         }
+         open = vtWrap(centre - 0.5f * span, 720.0f);
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 2863839..f906318 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -580,6 +580,97 @@ TEST_CASE("float: the speed rises with the spring, falls with the mass and with
+     CHECK(at(v.lab.data(), 0, static_cast<float>(std::fmod(end + 105.0, 720.0))) == Catch::Approx(leak));
+ }
+ 
++namespace
++{
++    // The float speed (crank rad/s) worked in double precision from a built cam's own p, k and span: the closed form of
++    // cam.fm's curve, its second difference as float.fm takes it (720 steps)
++    double floatSpeedOf(Obj& cam, double rate, double preload, double mass)
++    {
++        const double p = cam.get("p");
++        const double k = cam.get("k");
++        const double span = cam.get("span");
++        const double lift = cam.get("lift");
++        const double pi = 3.14159265358979323846;
++        const auto lift01 = [&](double u) {
++            const double s = std::sin(pi * u);
++            return s <= 0.0 ? 0.0 : std::pow(s, p) * std::expm1(-k * k * s * s) / std::expm1(-k * k);
++        };
++        const int n = 720;
++        const double h = span / n * pi / 180.0;
++        double best = 1.0e12;
++        for (int i = 1; i < n; ++i)
++        {
++            const double l1 = lift01(double(i) / n);
++            const double acc = lift * (lift01(double(i + 1) / n) - 2.0 * l1 + lift01(double(i - 1) / n)) / (h * h);
++            if (acc < 0.0)
++                best = std::min(best, (preload + rate * lift * l1) / (mass * -acc));
++        }
++        return std::sqrt(best);
++    }
++} // namespace
++
++TEST_CASE("float: a cam with long ramps floats where its curve says, not where its rounding does", "[valvetrain][float]")
++{
++    // The 1.8 L roadster's cams, springs and valves (content/builds/archetypes/twin-cam-roadster-18.json), the seat's
++    // duration pulled out over the same 1 mm duration, past what the ramp can make (reached 0 from about 253 degrees):
++    // the intake's float speed fell from 6321 rpm to 5151 between 253 and 254 degrees and the engine made nothing at
++    // 5950 (docs/handoffs/s1-seat-duration.md)
++    struct Ask
++    {
++        const char* name;
++        float durSeat, dur1mm, lift, fat, valve;
++    };
++    const Ask asks[] = {
++        {"as shipped", 240.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"a soft ramp", 252.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"the last the ramp makes", 253.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"just past it", 254.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"the seat's x 1.1", 264.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"far past it", 300.0f, 204.0f, 0.0086f, 0.5f, 0.031f},
++        {"the exhaust's, past it", 255.0f, 200.0f, 0.0083f, 0.5f, 0.026f},
++        {"a pointed lobe", 264.0f, 180.0f, 0.0086f, 0.0f, 0.031f},
++        {"a fat lobe", 264.0f, 204.0f, 0.0086f, 1.0f, 0.031f},
++        {"a high lift", 264.0f, 204.0f, 0.0140f, 0.5f, 0.031f},
++    };
++    // the ramp's factor itself, 1 - exp(-k^2 s^2), from the solver's floor up through the change to the exponential
++    Obj shape(labProgram(), "CamShape");
++    auto* ramp = shape.fn<float(void*, float, float)>("ramp");
++    double worst = 0.0;
++    for (const float k : {0.0498f, 0.1f, 0.2f, 0.35f, 0.4999f})
++        for (int i = 1; i <= 50; ++i)
++        {
++            const float s = 0.02f * static_cast<float>(i);
++            const double should = -std::expm1(-double(k) * k * s * s);
++            worst = std::max(worst, std::fabs(ramp(shape.data(), s, k) - should) / should);
++        }
++    std::printf("[valvetrain] the soft ramp's factor: within %.1e of 1 - exp(-x)\n", worst);
++    CHECK(worst < 3e-6);
++    Obj flt(labProgram(), "ValveFloat");
++    auto* speedFor = flt.fn<float(void*, void*, float, float, float, int)>("speedFor");
++    const float rate = 25900.0f;
++    const float preload = 162.0f;
++    for (const Ask& a : asks)
++    {
++        Obj cam(labProgram(), "CamShape");
++        cam.call<void>("request", a.durSeat, a.dur1mm, a.lift, 470.0f, a.fat);
++        cam.call<void>("build");
++        const float mass = static_cast<float>(flt.call<float>("massOf", a.valve, 0.0f, 2));
++        const double is = speedFor(flt.data(), cam.data(), rate, preload, mass, 2);
++        const double should = floatSpeedOf(cam, rate, preload, mass);
++        const CamMeasured m = measure(cam);
++        std::printf("[valvetrain] %-24s %3.0f/%3.0f: k %.3f reached %.0f, made %.1f/%.1f, floats at %.0f rpm (its curve: %.0f)\n",
++                    a.name, a.durSeat, a.dur1mm, cam.get("k"), cam.get("reached"), m.durSeat, m.dur1mm, is * 9.5492966,
++                    should * 9.5492966);
++        INFO(a.name << ": floats at " << is * 9.5492966 << " rpm, its curve at " << should * 9.5492966);
++        CHECK(is == Catch::Approx(should).epsilon(0.02));
++        // the lift is sound whether or not the 1 mm duration could be made: the seat's as asked, the peak the lift
++        CHECK(std::fabs(m.durSeat - a.durSeat) <= 1.0f);
++        CHECK(cam.fn<float(void*, float)>("lift01")(cam.data(), static_cast<float>(0.5 * cam.get("span"))) ==
++              Catch::Approx(1.0).margin(3e-6));
++        CHECK(m.minLift >= 0.0f);
++    }
++}
++
+ namespace
+ {
+     // The lab's per-sample work for a V8 (each cylinder's two areas, the control every 16 samples), in a loop of the
+-- 
+2.43.0
+

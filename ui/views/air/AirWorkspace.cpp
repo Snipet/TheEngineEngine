@@ -13,6 +13,8 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +51,50 @@ namespace tee::ui
         void centred(Canvas& c, const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink)
         {
             c.text(s.c_str(), x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+        }
+        // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
+        // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
+        // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
+        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
+        constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
+        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
+        {
+            const Point& at = points[self];
+            const auto over = [&](const Point& q, const Rect& r, float gap) {
+                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
+            };
+            const auto free = [&](const Point& q) {
+                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
+                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
+                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
+                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
+                       });
+            };
+            const auto place = [&](int k) {
+                const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
+                const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
+                const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
+                return round[k];
+            };
+            if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
+            {
+                held = -1;
+                return std::nullopt;
+            }
+            if (held >= 0 && free(place(held)))
+                return place(held);
+            // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
+            // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
+            // beside its point would be driven to and fro.
+            const int aside = 2 + self;
+            for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
+                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
+                {
+                    held = at8;
+                    return place(at8);
+                }
+            held = -1;
+            return std::nullopt;
         }
         std::vector<Point> sBend(Point a, Point b, int n = 14)
         {
@@ -285,7 +331,9 @@ namespace tee::ui
             warns_ = warnings();
             // (the outside air's line and each warning's: kWarnLine each)
             const float lines = 1.0f + static_cast<float>(warns_.size());
-            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines);
+            // (and on a stage lower than the frame's lowest, a detached window's, they give the cards beneath some of theirs)
+            const float low = std::max(0.0f, (520.0f - s.h) * 0.3f);
+            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines - low);
             yc_ = s.y + 62.0f + 22.0f + 10.0f + h * 0.5f;
             readY_ = yc_ + h * 0.5f + 12.0f;
             // a third line: the ram; then a line for each mismatch card N2 reports
@@ -379,7 +427,18 @@ namespace tee::ui
             boostBelow_ = colW - 12.0f - 190.0f - 18.0f < 90.0f;   // the boost's bars beside the valves, or under them
             float vh = 34.0f + (b.charger == Charger::none ? 20.0f : 96.0f + (boostBelow_ ? 52.0f : 0.0f)) + (extras ? 44.0f : 0.0f) + 12.0f
                      + (b.antiLag && b.nitrous && colW < 330.0f ? 34.0f : 0.0f);
-            if (boostTrace_ && b.charger != Charger::none && avail - vh >= traceH)
+            // a card with no room for all of that: the lamps' lines closed up (snug), if that is enough; else the valves drawn, and a line of words for each of the rest; or lines alone
+            const int extra = (b.antiLag ? 1 : 0) + (b.nitrous ? 1 : 0), valves = (b.charger == Charger::turbo ? 1 : 0) + (b.blowOff != 0 ? 1 : 0);
+            const float drawn = 30.0f + 78.0f + kLine * static_cast<float>(1 + extra) + 6.0f;
+            const float snug = 34.0f + 96.0f + (boostBelow_ ? 52.0f : 0.0f) + 12.0f + kLampLine * static_cast<float>(extra - 1) + 14.0f;
+            valveCard_ = b.charger == Charger::none || vh <= avail ? ValveCard::whole : extra > 0 && snug <= avail ? ValveCard::snug
+                       : drawn <= avail ? ValveCard::drawn : ValveCard::lines;
+            const bool low = valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines;
+            if (valveCard_ == ValveCard::snug)
+                vh = snug;
+            else if (low)
+                vh = valveCard_ == ValveCard::drawn ? drawn : 30.0f + kLine * static_cast<float>(valves + 1 + extra) + 6.0f;
+            else if (boostTrace_ && b.charger != Charger::none && avail - vh >= traceH)
                 vh += traceH;
             valveR_ = { cx, top, colW, std::min(vh, avail) };
             // the shaft's numbers are the map's right-hand column (MapColumn): a press there selects the shaft
@@ -393,17 +452,45 @@ namespace tee::ui
                                   b.charger == Charger::turbo ? "SHAFT" : "IMPELLER" });
             gateR_ = { valveR_.x + 12.0f, valveR_.y + 30.0f, 84.0f, 82.0f };
             bovR_ = { gateR_.right() + 10.0f, gateR_.y, 84.0f, 82.0f };
+            Rect antiLagR{}, nitrousR{};
+            if (low)
+            {
+                Rect next{ valveR_.x + 12.0f, valveR_.y + (valveCard_ == ValveCard::drawn ? 108.0f : 30.0f), valveR_.w - 24.0f, kLine };
+                const auto take = [&next, this] {
+                    // (none left on the card: an empty one, not drawn)
+                    const Rect at = next.bottom() <= valveR_.bottom() - 2.0f ? next : Rect{};
+                    next.y += kLine;
+                    return at;
+                };
+                if (valveCard_ == ValveCard::lines && b.charger == Charger::turbo)
+                    gateR_ = take();
+                if (valveCard_ == ValveCard::lines && b.blowOff != 0)
+                    bovR_ = take();
+                boostLine_ = take();
+                antiLagR = b.antiLag ? take() : Rect{};
+                nitrousR = b.nitrous ? take() : Rect{};
+            }
+            antiLagLine_ = antiLagR;
+            nitrousLine_ = nitrousR;
             if (b.charger == Charger::turbo)
                 hits_.push_back({ gateR_, "boost.gate", b.externalGate ? "EXTERNAL WASTEGATE" : "WASTEGATE" });
             if (b.blowOff != 0)
                 hits_.push_back({ bovR_, "boost.blowOff", "BLOW-OFF VALVE" });
+            if (low)
+            {
+                if (antiLagR.w > 0.0f)
+                    hits_.push_back({ antiLagR, "boost.antiLag", "ANTI-LAG" });
+                if (nitrousR.w > 0.0f)
+                    hits_.push_back({ nitrousR, "boost.nitrous", "NITROUS" });
+                return;
+            }
             const float ly = lampY();
             if (b.antiLag)
                 hits_.push_back({ { valveR_.x + 10.0f, ly - 8.0f, 120.0f, 18.0f }, "boost.antiLag", "ANTI-LAG" });
             if (b.nitrous)
             {
                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
-                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + 34.0f;
+                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + (valveCard_ == ValveCard::snug ? kLampLine : 34.0f);
                 hits_.push_back({ { nx, ny - 8.0f, std::min(150.0f, valveR_.right() - nx - 4.0f), 18.0f }, "boost.nitrous", "NITROUS" });
             }
         }
@@ -595,10 +682,18 @@ namespace tee::ui
                 const float x0 = a.r.right(), x1 = b.r.x;
                 c.segment(x0 - 4.0f, yc_, x1 + 4.0f, yc_, 12.0f, edge);
                 c.segment(x0 - 4.0f, yc_, x1 + 4.0f, yc_, 10.0f, tint);
+                const bool stub = b.kind == Kind::throttle && build_.blowOff != 0;
+                const float stubX = x0 + (x1 - x0) * 0.22f;
                 if (std::isfinite(k))   // the air's temperature on its pipe, where there is one
-                    centred(c, temp(k), (x0 + x1) * 0.5f, yc_ - 24.0f, look::kUnit, p.text);
-                if (b.kind == Kind::throttle && build_.blowOff != 0)
-                    drawBlowOffStub(c, p, x0 + (x1 - x0) * 0.22f, edge, tint);
+                {
+                    // (on a short pipe the blow-off valve's stub would stand over its first digit, past the px of ground at its left: beside the stub then)
+                    const std::string t = temp(k);
+                    const float half = c.textWidth(t.c_str(), look::kUnit) * 0.5f, clear = stub ? stubX + 4.0f : x0 - 1e3f;
+                    const float mid = (x0 + x1) * 0.5f;
+                    centred(c, t, mid - half < clear - 1.5f ? clear + 3.0f + half : mid, yc_ - 24.0f, look::kUnit, p.text);
+                }
+                if (stub)
+                    drawBlowOffStub(c, p, stubX, edge, tint);
             }
             // the numbers' units once, at the left of their rows: pressure (absolute) over temperature
             const std::string pu = ctx_.units.unit(Quantity::pressure).name, tu = ctx_.units.unit(Quantity::temperature).name;
@@ -887,7 +982,7 @@ namespace tee::ui
                         c.text("BELT", r.centreX() - 12.0f, yc_ + 32.0f, look::kCaps, p.label);
                         break;
                     }
-                    const float h = std::min(r.h, 70.0f), y = yc_ - h * 0.5f;
+                    const float h = std::min(r.h - 6.0f, 70.0f), y = yc_ - h * 0.5f;
                     c.rrect(r.x, y, r.w, h, 12.0f, body, 1.5f, tint);
                     if (b.blower == Blower::roots)   // two lobed rotors
                     {
@@ -1007,6 +1102,51 @@ namespace tee::ui
             c.segment(x - dx, y - dy, x + dx, y + dy, 2.5f, std::isfinite(open) ? p.value : p.dim);
         }
 
+        // A line of a low card: a label at its left, its value at its right.
+        static void pair(Canvas& c, const Palette& p, const Rect& r, const char* label, const std::string& v)
+        {
+            c.text(label, r.x, r.y, look::kCaps, p.label);
+            c.text(v.c_str(), r.right() - c.textWidth(v.c_str(), look::kUnit), r.y, look::kUnit, v == "-" ? p.dim : p.value);
+        }
+        // The map's column of numbers on a low card: a line each, what the simulator flags first, and what the card has no room for
+        // left out from the last.
+        void columnLines(Canvas& c, const Palette& p, const Rect& r) const
+        {
+            const AirBuild& b = build_;
+            float y = r.y;
+            const auto room = [&] { return y + kLine <= r.bottom(); };
+            const auto row = [&](const char* label, const std::string& v) {
+                if (!room())
+                    return;
+                pair(c, p, { r.x, y, r.w, kLine }, label, v);
+                y += kLine;
+            };
+            const auto krpm = [](double w) { return look::num(w * 60.0 / kTwoPi / 1000.0, "%.0f"); };
+            const auto with = [](const std::string& v, const char* unit) { return v == "-" ? v : v + unit; };
+            if (const char* word = flagWord(); word != nullptr && room())
+            {
+                look::lamp(c, p, r.x, y + 5.0f, word, true, p.warning);
+                y += kLine;
+            }
+            row("RATIO", look::num(live(N::ratio[0]), "%.2f"));
+            row("FLOW", with(look::num(live(N::flow[0]), "%.3f"), " kg/s"));
+            row("EFFICIENCY", with(look::num(live(N::eta) * 100.0, "%.0f"), " %"));
+            row(b.charger == Charger::turbo ? "SHAFT" : "IMPELLER", krpm(live(N::speed[0])) + "/" + krpm(b.omegaMax) + "k");
+            if (b.turbos > 1)
+                row("TURBO 2", with(krpm(live(N::speed[1])), "k"));
+            if (b.charger == Charger::turbo)
+                row("DRIVE", look::num(live(N::drive), "%.2f"));
+            if (b.vanes)
+                row("VANES", with(look::num(live(N::vanes) * 100.0, "%.0f"), " %"));
+        }
+        // What the simulator flags of the compressor, in a word: surge, choke, over-speed (nullptr: nothing).
+        const char* flagWord() const
+        {
+            const double fl = live(N::flags);
+            const int bits = std::isfinite(fl) ? static_cast<int>(fl) : 0;
+            return (bits & 1) != 0 ? "SURGING" : (bits & 2) != 0 ? "CHOKED" : (bits & 4) != 0 ? "OVER-SPEED" : nullptr;
+        }
+
         // ---- the compressor's map ----------------------------------------------------------------------------------
         void drawMap(Canvas& c, const Palette& p) const
         {
@@ -1017,74 +1157,151 @@ namespace tee::ui
                 drawShaft(c, p, mapR_);
                 return;
             }
-            const Rect in = look::region(c, p, mapR_, b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP");
+            const char* title = b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP";
+            const Rect in = look::region(c, p, mapR_, title);
             {
                 // the simulator's own map, or U3's mirror of an older sizing rule (machine.fm's design point and the
                 // map's fit have moved past it): said in words, so a sketch is never read as the simulator's
                 const char* src = mapFromScope_ ? "FROM THE SIMULATOR" : "A SKETCH, NOT THE SIMULATOR'S";
+                // (a narrow card's title leaves no room for the sentence: still said to be a sketch)
+                if (!mapFromScope_ && c.textWidth(title, look::kCaps) + 12.0f + c.textWidth(src, look::kCaps) > mapR_.w - 24.0f)
+                    src = "A SKETCH";
                 c.text(src, mapR_.right() - 12.0f - c.textWidth(src, look::kCaps), mapR_.y + 9.0f, look::kCaps, p.dim);
             }
             // the operating point's numbers in a column at the right; the plot takes the rest
             const float colW = kMapCol;
-            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, in.h - 30.0f };
+            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, std::max(1.0f, in.h - 30.0f) };
             {
                 const float x = in.right() - colW;
                 const double r = live(N::ratio[0]), f = live(N::flow[0]), e = live(N::eta), w = live(N::speed[0]);
                 float y = in.y + 4.0f;
-                const auto row = [&](const char* label, const std::string& v, const char* unit) {
-                    look::readout(c, p, x, y, label, v, unit, look::kNumberS, std::isfinite(r) || v != "-" ? kClear : p.dim);
-                    y += 35.0f;
-                };
-                row("PRESSURE RATIO", look::num(r, "%.2f"), "");
-                row("FLOW", look::num(f, "%.3f"), "kg/s");
-                row("EFFICIENCY", look::num(e * 100.0, "%.0f"), "%");
-                row(b.charger == Charger::turbo ? "SHAFT" : "IMPELLER", look::num(w * 60.0 / kTwoPi / 1000.0, "%.0f"), "krpm");
-                // the shaft against its limit
-                const double frac = std::isfinite(w) && b.omegaMax > 0 ? w / b.omegaMax : std::nan("");
-                look::level(c, p, { x, y - 6.0f, colW - 6.0f, 4.0f }, frac, frac > 0.95 ? p.warning : p.text, 1.0);
-                c.text(look::num(b.omegaMax * 60.0 / kTwoPi / 1000.0, "LIMIT %.0f").c_str(), x, y + 2.0f, look::kCaps, p.label);
-                y += 24.0f;
-                if (b.turbos > 1)
+                // the whole column's height; on a card with less, a line each (columnLines)
+                const float need = 4.0f + 4.0f * 35.0f + 24.0f + (b.turbos > 1 ? 35.0f : 0.0f) + (b.charger == Charger::turbo ? 35.0f : 0.0f) - 5.0f;
+                const bool lines = need > in.h + 4.0f;   // (into the card's margin, no further)
+                if (lines)
+                    columnLines(c, p, { x, in.y, colW, mapR_.bottom() - 6.0f - in.y });
+                if (in.h < 48.0f)   // (every warning on the lowest stage: no height for a map, the numbers alone)
+                    return;
+                if (!lines)
                 {
-                    const double w2 = live(N::speed[1]);
-                    row("TURBO 2", look::num(w2 * 60.0 / kTwoPi / 1000.0, "%.0f"), "krpm");
-                }
-                if (b.charger == Charger::turbo)
-                    row("DRIVE", look::num(live(N::drive), "%.2f"), "");
-                // what the simulator flags: surge, choke, over-speed, in words
-                const double fl = live(N::flags);
-                if (std::isfinite(fl))
-                {
-                    const int bits = static_cast<int>(fl);
-                    const char* word = (bits & 1) != 0 ? "SURGING" : (bits & 2) != 0 ? "CHOKED" : (bits & 4) != 0 ? "OVER-SPEED" : nullptr;
-                    if (word != nullptr)
+                    const auto row = [&](const char* label, const std::string& v, const char* unit) {
+                        look::readout(c, p, x, y, label, v, unit, look::kNumberS, std::isfinite(r) || v != "-" ? kClear : p.dim);
+                        y += 35.0f;
+                    };
+                    row("PRESSURE RATIO", look::num(r, "%.2f"), "");
+                    row("FLOW", look::num(f, "%.3f"), "kg/s");
+                    row("EFFICIENCY", look::num(e * 100.0, "%.0f"), "%");
+                    row(b.charger == Charger::turbo ? "SHAFT" : "IMPELLER", look::num(w * 60.0 / kTwoPi / 1000.0, "%.0f"), "krpm");
+                    // the shaft against its limit
+                    const double frac = std::isfinite(w) && b.omegaMax > 0 ? w / b.omegaMax : std::nan("");
+                    look::level(c, p, { x, y - 6.0f, colW - 6.0f, 4.0f }, frac, frac > 0.95 ? p.warning : p.text, 1.0);
+                    c.text(look::num(b.omegaMax * 60.0 / kTwoPi / 1000.0, "LIMIT %.0f").c_str(), x, y + 2.0f, look::kCaps, p.label);
+                    y += 24.0f;
+                    if (b.turbos > 1)
+                    {
+                        const double w2 = live(N::speed[1]);
+                        row("TURBO 2", look::num(w2 * 60.0 / kTwoPi / 1000.0, "%.0f"), "krpm");
+                    }
+                    const float driveY = y;
+                    if (b.charger == Charger::turbo)
+                        row("DRIVE", look::num(live(N::drive), "%.2f"), "");
+                    // what the simulator flags: surge, choke, over-speed, in words
+                    if (const char* word = flagWord(); word != nullptr)
                     {
                         look::lamp(c, p, x, y + 4.0f, word, true, p.warning);
                         y += 22.0f;
                     }
+                    // a variable nozzle: drawn where there is room under the numbers, else said beside the drive
+                    if (b.vanes && y + 56.0f < in.bottom())
+                        drawVanes(c, p, { x, y, colW, 56.0f }, y);
+                    else if (b.vanes)
+                        look::readout(c, p, x + 0.5f * colW, driveY, "VANES", look::num(live(N::vanes) * 100.0, "%.0f"), "%", look::kNumberS);
                 }
-                if (b.vanes && y + 56.0f < in.bottom())
-                    drawVanes(c, p, { x, y, colW, 56.0f }, y);
             }
             const double fMax = lines_.maxFlow * 1.08, prMax = std::max(1.5, lines_.maxPr * 1.06);
             const auto X = [&](double f) { return plot.x + static_cast<float>(f / fMax) * plot.w; };
             const auto Y = [&](double pr) { return plot.bottom() - static_cast<float>((pr - 1.0) / (prMax - 1.0)) * plot.h; };
             c.pushClip({ mapR_.x, mapR_.y, mapR_.w, mapR_.h });
-            // the grid and its numbers
+            // every word on the plot, and where it is: the operating points' names keep clear of them
+            std::vector<Rect> taken{ { mapR_.x, mapR_.y, mapR_.w, in.y - mapR_.y },                  // the card's titles
+                                     { in.right() - colW - 4.0f, in.y, colW + 4.0f, in.h } };         // the column of numbers
+            const auto word = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
+                c.text(s.c_str(), x, y, st, ink);
+                taken.push_back({ x, y, c.textWidth(s.c_str(), st), st.px + 3.0f });
+            };
+            const auto mid = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
+                word(s, x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+            };
+            // The map's own words on a small card (a detached window's), by their ink: each takes the first of its places clear
+            // of the words before it, or is left out. Placed in the order of what is missed most, drawn with what they name.
+            std::vector<Rect> inked{ { mapR_.x, mapR_.y, mapR_.w, 18.0f }, { in.right() - colW, in.y, colW, in.h } };
+            const auto inkBox = [&](const std::string& s, const Point& at, const funkgui::TextStyle& st) {
+                const float k = st.px / look::kNumberS.px;
+                return Rect{ at.x, at.y + kDigitTop * k, c.textWidth(s.c_str(), st), kDigitH * k };
+            };
+            const auto placeWord = [&](const std::string& s, const funkgui::TextStyle& st, const std::vector<Point>& places) -> std::optional<Point> {
+                for (const Point& at : places)
+                {
+                    const Rect r = inkBox(s, at, st);
+                    if (std::none_of(inked.begin(), inked.end(), [&](const Rect& o) {
+                            return r.x < o.right() + 1.0f && r.right() > o.x - 1.0f && r.y < o.bottom() && r.bottom() > o.y;
+                        }))
+                    {
+                        inked.push_back(r);
+                        return at;
+                    }
+                }
+                return std::nullopt;
+            };
+            // the grid and its numbers: every one, or every second, third ... where they would run together
+            const auto every = [](double apart, double need) { return std::max(1, static_cast<int>(std::ceil(need / std::max(apart, 0.01)))); };
             const double fs = niceStep(fMax);
+            const char* const ff = fs < 0.1 ? "%.2f" : "%.1f";
+            const int fEvery = every(X(fs) - X(0.0), c.textWidth(look::num(fMax, ff).c_str(), look::kUnit) + 3.0f);
+            int nth = 0;
             for (double f = 0; f <= fMax + 1e-9; f += fs)
             {
                 c.hairlineV(X(f), plot.y, plot.h, p.grid);
-                centred(c, look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
+                if (nth++ % fEvery != 0)
+                    continue;
+                const std::string t = look::num(f, ff);
+                inked.push_back(inkBox(t, { X(f) - c.textWidth(t.c_str(), look::kUnit) * 0.5f, plot.bottom() + 4.0f }, look::kUnit));
+                mid(t, X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
             }
             const double ps = prMax > 3.0 ? 0.5 : 0.25;
+            const int rEvery = every(Y(1.0) - Y(1.0 + ps), 10.0);
+            nth = 0;
             for (double r = 1.0; r <= prMax + 1e-9; r += ps)
             {
                 c.hairlineH(plot.x, Y(r), plot.w, p.grid);
+                if (nth++ % rEvery != 0)
+                    continue;
                 const std::string t = look::num(r, "%.2f");
-                c.text(t.c_str(), plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
+                inked.push_back(inkBox(t, { plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f }, look::kUnit));
+                word(t, plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
             }
-            c.text("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
+            word("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
+            inked.push_back(inkBox("kg/s", { plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f }, look::kUnit));
+            // SURGE by the highest speed line's knee, or a lower one's; CHOKE by the third line's end, or another's; then the
+            // speed lines' numbers, the fastest first
+            std::optional<Point> surgeAt, chokeAt, speedAt[MapLines::kLines];
+            const auto speedName = [&](int l) { return look::num(lines_.speed[static_cast<std::size_t>(l)] * 60.0 / kTwoPi / 1000.0, "%.0fk"); };
+            {
+                const auto on = [&](int l, int i, float dx, float dy) {
+                    const auto li = static_cast<std::size_t>(l), ii = static_cast<std::size_t>(i);
+                    return Point{ X(lines_.flow[li][ii]) + dx, Y(lines_.pr[li][ii]) + dy };
+                };
+                std::vector<Point> surge, choke{ on(2, MapLines::kPoints - 1, 6.0f, 4.0f) };
+                for (int l = MapLines::kLines - 1; l >= 0; --l)
+                    surge.push_back(on(l, 0, -46.0f, -4.0f));
+                for (int l = 0; l < MapLines::kLines; ++l)
+                    choke.push_back(on(l, MapLines::kPoints - 1, 6.0f, 4.0f));
+                surgeAt = placeWord("SURGE", look::kCaps, surge);
+                chokeAt = placeWord("CHOKE", look::kCaps, choke);
+                for (int l = MapLines::kLines - 1; l >= 0; --l)
+                    if (l % 2 == 1 || l == MapLines::kLines - 1)
+                        speedAt[l] = placeWord(speedName(l), look::kUnit, { on(l, MapLines::kPoints - 1, 4.0f, -6.0f) });
+            }
             // efficiency islands, innermost last
             for (int v = MapLines::kLevels - 1; v >= 0; --v)
             {
@@ -1129,7 +1346,11 @@ namespace tee::ui
                             top = q.y;
                             tx = q.x;
                         }
-                    centred(c, look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
+                    // (over the island, or just inside it)
+                    const std::string t = look::num(lines_.islandEta[vi] * 100.0, "%.0f %%");
+                    const float x = tx - c.textWidth(t.c_str(), look::kUnit) * 0.5f;
+                    if (const auto at = placeWord(t, look::kUnit, { { x, top - 14.0f }, { x, top + 3.0f } }))
+                        word(t, at->x, at->y, look::kUnit, p.ok);
                 }
             }
             // the speed lines, numbered in thousands of rpm at their choke ends
@@ -1140,9 +1361,8 @@ namespace tee::ui
                 for (int i = 0; i < MapLines::kPoints; ++i)
                     pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
                 line(c, pts, 1.25f, p.dim);
-                if (l % 2 == 1 || l == MapLines::kLines - 1)
-                    c.text(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk").c_str(), pts.back().x + 4.0f,
-                           pts.back().y - 6.0f, look::kUnit, p.label);
+                if (speedAt[li])
+                    word(speedName(l), speedAt[li]->x, speedAt[li]->y, look::kUnit, p.label);
             }
             // the surge line (the knees) and the choke line (the lines' ends)
             {
@@ -1155,8 +1375,10 @@ namespace tee::ui
                 }
                 line(c, surge, 2.0f, p.warning);
                 line(c, choke, 1.25f, p.label);
-                c.text("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
-                c.text("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
+                if (surgeAt)
+                    word("SURGE", surgeAt->x, surgeAt->y, look::kCaps, p.warning);
+                if (chokeAt)
+                    word("CHOKE", chokeAt->x, chokeAt->y, look::kCaps, p.label);
             }
             // the trail, fading with age, and the operating points
             const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
@@ -1173,11 +1395,29 @@ namespace tee::ui
             if (b.turbos > 1 && std::isfinite(f2) && std::isfinite(r2))
             {
                 c.disc(X(f2), Y(r2), 5.0f, p.panel, 2.0f, p.value);
-                c.text("2", X(f2) + 8.0f, Y(r2) - 6.0f, look::kNumberS, p.value);
-                c.text("1", X(f1) + 8.0f, Y(r1) - 6.0f, look::kNumberS, p.selected);
+                // their names: to the right of each, or the nearest place round it with no other word nor the other point
+                // in it (the two often work at one place)
+                const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
+                const float w = c.textWidth("1", look::kNumberS);
+                const std::optional<Point> one = placeName(0, w, mapR_, taken, at, nameAt_[0]);
+                if (one)
+                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
+                const std::optional<Point> two = placeName(1, w, mapR_, taken, at, nameAt_[1]);
+                if (two)
+                    c.text("2", two->x, two->y, look::kNumberS, p.value);
+                if (one)
+                    c.text("1", one->x, one->y, look::kNumberS, p.selected);
             }
             if (!std::isfinite(f1))
-                centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
+            {
+                const char* const none = "no operating point yet";
+                const float x = plot.centreX() - c.textWidth(none, look::kBody) * 0.5f;
+                std::vector<Point> down;
+                for (float y = plot.y + 8.0f; y + 12.0f < plot.bottom(); y += 6.0f)
+                    down.push_back({ x, y });
+                if (const auto at = placeWord(none, look::kBody, down))
+                    c.text(none, at->x, at->y, look::kBody, p.dim);
+            }
             c.popClip();
         }
 
@@ -1188,23 +1428,33 @@ namespace tee::ui
             if (b.charger == Charger::none)
             {
                 const Rect in = look::region(c, p, R, "MANIFOLD");
+                if (in.h < 34.0f)   // (no height for a number)
+                    return;
                 const double m = manifold();
                 look::readout(c, p, in.x, in.y, "PRESSURE", pres(m));
                 const double vac = std::isfinite(m) ? b.ambientP - m : std::nan("");
-                look::readout(c, p, in.x, in.y + 52.0f, "VACUUM", pres(vac));
+                // (on a low card, beside the pressure)
+                const bool low = in.h < 128.0f;
+                look::readout(c, p, low ? in.x + in.w * 0.5f : in.x, low ? in.y : in.y + 52.0f, "VACUUM", pres(vac));
                 const double th = live(N::throttle);
-                c.text("THROTTLE", in.x, in.y + 104.0f, look::kCaps, p.label);
-                look::level(c, p, { in.x, in.y + 122.0f, in.w, 6.0f }, th, p.cold);
+                if (in.h < 62.0f)
+                    return;
+                c.text("THROTTLE", in.x, in.y + (low ? 42.0f : 104.0f), look::kCaps, p.label);
+                look::level(c, p, { in.x, in.y + (low ? 56.0f : 122.0f), in.w, 6.0f }, th, p.cold);
                 return;
             }
             if (b.charger == Charger::supercharger && b.blower != Blower::centrifugal)
             {
                 const Rect in = look::region(c, p, R, "DRIVE", ctx_.selection.is("boost.supercharger"));
+                if (in.h < 34.0f)
+                    return;
                 look::readout(c, p, in.x, in.y, "PULLEY RATIO", look::num(b.scRatio, "%.2f"), ": 1");
                 // the bypass as built (the simulator opens it at part throttle; its position is not in the telemetry)
-                c.text(b.scBypass ? "BYPASS AT PART THROTTLE" : "NO BYPASS", in.x, in.y + 56.0f, look::kCaps, p.text);
+                const bool low = in.h < 120.0f;   // (a low card: the power beside the ratio)
+                if (in.h >= 52.0f)
+                    c.text(b.scBypass ? "BYPASS AT PART THROTTLE" : "NO BYPASS", in.x, in.y + (low ? 42.0f : 56.0f), look::kCaps, p.text);
                 const double pw = live(N::scPower);
-                look::readout(c, p, in.x, in.y + 84.0f, "POWER IT TAKES", std::isfinite(pw) ? ctx_.units.format(Quantity::power, pw) : "-");
+                look::readout(c, p, low ? in.x + in.w * 0.5f : in.x, low ? in.y : in.y + 84.0f, "POWER IT TAKES", std::isfinite(pw) ? ctx_.units.format(Quantity::power, pw) : "-");
                 return;
             }
             const Rect in = look::region(c, p, R, b.charger == Charger::turbo ? "SHAFT" : "IMPELLER");
@@ -1253,11 +1503,51 @@ namespace tee::ui
             (void)t;
         }
 
+        // The valves' card where it has no room for its bars (lowerLayout): the valves drawn or said, the rest a line each.
+        void valveLines(Canvas& c, const Palette& p) const
+        {
+            const AirBuild& b = build_;
+            const auto valve = [&](const Rect& r, const char* name, double open, const char* word) {
+                if (valveCard_ == ValveCard::drawn)
+                    poppet(c, p, r, name, open, word);
+                else if (r.w > 0.0f)
+                    pair(c, p, r, name, word + (std::isfinite(open) ? look::num(open * 100.0, " %.0f %%") : std::string(" -")));
+            };
+            if (b.charger == Charger::turbo)
+                valve(gateR_, b.externalGate ? "EXT. GATE" : "WASTEGATE", live(N::gate), "OPEN");
+            if (b.blowOff != 0)
+                valve(bovR_, b.blowOff == 2 ? "RECIRC. BOV" : "BLOW-OFF", live(N::blowOff), "LIFT");
+            const double boost = live(N::boost), target = b.target > 0 ? b.target : b.gateSpring;
+            const Rect& l = boostLine_;
+            if (l.w > 0.0f)
+            {
+                pair(c, p, { l.x, l.y, l.w * 0.44f, l.h }, "BOOST", std::isfinite(boost) ? ctx_.units.number(Quantity::pressure, boost) : "-");
+                pair(c, p, { l.x + l.w * 0.5f, l.y, l.w * 0.5f, l.h }, "TARGET", pres(target));
+            }
+            if (antiLagLine_.w > 0.0f)
+                look::lamp(c, p, antiLagLine_.x, antiLagLine_.y + 5.0f, "ANTI-LAG ARMED", true, p.warning);
+            if (nitrousLine_.w > 0.0f)
+            {
+                const double fl = live(N::flags);
+                const bool on = std::isfinite(fl) && (static_cast<int>(fl) & 32) != 0;
+                const Rect& n = nitrousLine_;
+                const float w = look::lamp(c, p, n.x, n.y + 5.0f, on ? "NITROUS ON" : "NITROUS ARMED", on, p.cold);
+                const std::string t = ctx_.units.format(Quantity::mass, b.nitrousBottle);
+                if (w + 8.0f + c.textWidth(t.c_str(), look::kUnit) <= n.w)
+                    c.text(t.c_str(), n.right() - c.textWidth(t.c_str(), look::kUnit), n.y, look::kUnit, p.label);
+            }
+        }
+
         // ---- the gate, the blow-off valve, boost against target, anti-lag and nitrous -------------------------------
         void drawValves(Canvas& c, const Palette& p) const
         {
             const AirBuild& b = build_;
             const Rect in = look::region(c, p, valveR_, b.charger == Charger::none ? "EXTRAS" : "GATE AND BLOW-OFF");
+            if (valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines)
+            {
+                valveLines(c, p);
+                return;
+            }
             if (b.charger == Charger::turbo)
                 poppet(c, p, gateR_, b.externalGate ? "EXT. GATE" : "WASTEGATE", live(N::gate), "OPEN");
             if (b.blowOff != 0)
@@ -1289,7 +1579,7 @@ namespace tee::ui
                     look::readout(c, p, x, y + 48.0f, "TARGET", pres(target), {}, look::kNumberS);
                 const float ty = std::max(below + 24.0f, (b.antiLag || b.nitrous)
                                                              ? lampY() + (b.antiLag && b.nitrous && valveR_.w < 330.0f ? 68.0f : 34.0f) : 0.0f);
-                if (boostTrace_)
+                if (boostTrace_ && valveCard_ == ValveCard::whole)
                     trace(c, p, { in.x, ty, in.w, valveR_.bottom() - 12.0f - ty }, false, scale, target, p.hot,
                       "BOOST, THE TARGET DOTTED");
             }
@@ -1305,16 +1595,19 @@ namespace tee::ui
                 const double on = std::isfinite(fl) ? ((static_cast<int>(fl) & 32) != 0 ? 1.0 : 0.0) : std::nan("");
                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
                 const float x = own && b.antiLag ? valveR_.x + 142.0f : valveR_.x + 12.0f;
-                const float nly = own ? ly : ly + 34.0f;
+                const bool snug = valveCard_ == ValveCard::snug;
+                const float nly = own ? ly : ly + (snug ? kLampLine : 34.0f);
                 const float w = look::lamp(c, p, x, nly, std::isfinite(on) && on > 0.5 ? "NITROUS ON" : "NITROUS ARMED",
                                            std::isfinite(on) && on > 0.5, p.cold);
                 char t[48];
                 std::snprintf(t, sizeof t, "A %s BOTTLE", ctx_.units.format(Quantity::mass, b.nitrousBottle).c_str());
-                c.text(t, x + 15.0f, nly + 9.0f, look::kUnit, p.label);
+                // (snug: beside its lamp's word, not under it, but where the other lamp has the line too)
+                const bool beside = snug && !(own && b.antiLag);
+                c.text(t, beside ? valveR_.right() - 12.0f - c.textWidth(t, look::kUnit) : x + 15.0f, beside ? nly - 5.0f : nly + 9.0f, look::kUnit, p.label);
                 (void)w;
             }
             if (!b.antiLag && !b.nitrous && b.charger == Charger::none)
-                c.text("no forced induction, anti-lag or nitrous", in.x, in.y + 4.0f, look::kBody, p.dim);
+                c.text("no forced induction, anti-lag or nitrous", in.x, in.h < 12.0f ? in.y - 2.0f : in.y + 4.0f, look::kBody, p.dim);
         }
 
         // A recent history as a small trace in r: values (x or y of history_) against their scale, with a mark line.
@@ -1397,6 +1690,10 @@ namespace tee::ui
         std::uint64_t seenDoc_ = 0;
         std::vector<Warn> warns_;
         static constexpr float kWarnLine = 16.0f;
+        static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
+        static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
+        enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
+        Rect boostLine_{}, antiLagLine_{}, nitrousLine_{};
         double redSeen_ = 0.0;   // the simulator's redline the build was resolved with (rpm; 0: none)
         // tel.engine.redline (rad/s) in rpm, 0 when absent
         double liveRedline() const
@@ -1406,6 +1703,7 @@ namespace tee::ui
         }
         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
         std::vector<Point> trail_;
+        mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
     };
 

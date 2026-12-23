@@ -1,0 +1,958 @@
+From 0907019922c52eb3e05527a36341713982a4b796 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:13:02 +0000
+Subject: [PATCH 1/2] validation: a free rev's level guard reads its loudness
+ over the floored seconds, not its largest sample
+
+The lead's ruling of 22 Dec 19:06, on G's item17-pair-8ea7ca74.md 10.3: item 17's converged exhaust flow moves a free
+rev's single-sample crest by -17 to +40 % at unchanged energy, and the guard (0.08 of full scale) flipped the diesel 2.0
+to a miss with its loudness unchanged. A guard against level lost by accident reads the energy.
+- "Sound: a free rev is loud enough": audio rms over 5 to 9 s (the pedal floored), at least -39.2 dB: about 1 dB under
+  the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0, -38.17 dB), as L set the
+  peak guard 1 dB under its quietest. Through the generator, 31 files.
+- Measured with tee-validate on all 31, the shipped simulator and content against the next simulator window's stack
+  baked (P's rehearsal, 6fcebfc0): the rms over 5 to 9 s moves at most 0.35 dB (economy-four -0.30, rotary-twin -0.35,
+  inline-five -0.31), the diesel 2.0 -38.17 to -38.19 dB; the quietest on the stack keeps 1.0 dB over the guard. The
+  peak it replaces moved 0.0801 to 0.0625 there.
+- "Invariant: within full scale" keeps the peak: it is the contract's (02-contracts.md section 1), not a level guard.
+- Moves no bake key: the validation targets are in no key (Bake.h).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ .../archetypes/air-cooled-flat-six-36.json     | 13 +++++++++----
+ .../archetypes/big-block-74-pushrod-v8.json    | 13 +++++++++----
+ .../archetypes/big-bore-70-pushrod-v8.json     | 13 +++++++++----
+ .../archetypes/boxer-four-turbo-unequal.json   | 13 +++++++++----
+ .../archetypes/diesel-20-common-rail.json      | 13 +++++++++----
+ .../validation/archetypes/economy-four-15.json | 13 +++++++++----
+ .../flat-plane-v8-39-twin-turbo.json           | 13 +++++++++----
+ .../archetypes/flat-plane-v8-45.json           | 13 +++++++++----
+ .../validation/archetypes/four-cam-v8-50.json  | 13 +++++++++----
+ content/validation/archetypes/generate.py      | 18 +++++++++++-------
+ .../archetypes/hot-hatch-16-16v.json           | 13 +++++++++----
+ .../archetypes/inline-five-turbo-rally.json    | 13 +++++++++----
+ .../archetypes/kei-660-triple-turbo.json       | 13 +++++++++----
+ .../pickup-diesel-67-inline-six.json           | 13 +++++++++----
+ .../validation/archetypes/pushrod-v6-38.json   | 13 +++++++++----
+ .../validation/archetypes/rotary-twin-13.json  | 13 +++++++++----
+ .../archetypes/rotary-twin-na-side-port.json   | 13 +++++++++----
+ .../archetypes/small-block-57-carb.json        | 13 +++++++++----
+ .../archetypes/straight-six-32-high-rev.json   | 13 +++++++++----
+ .../archetypes/straight-six-twin-turbo-30.json | 13 +++++++++----
+ .../archetypes/supercharged-v8-62.json         | 13 +++++++++----
+ .../archetypes/three-cylinder-10-turbo.json    | 13 +++++++++----
+ .../archetypes/tractor-15-inline-six.json      | 13 +++++++++----
+ .../archetypes/turbo-four-20-gdi.json          | 13 +++++++++----
+ .../archetypes/twin-cam-roadster-18.json       | 13 +++++++++----
+ .../archetypes/twin-turbo-hot-vee-v8-40.json   | 13 +++++++++----
+ .../archetypes/two-stage-cam-20.json           | 13 +++++++++----
+ content/validation/archetypes/v10-52.json      | 13 +++++++++----
+ content/validation/archetypes/v12-65.json      | 13 +++++++++----
+ content/validation/archetypes/v6-35-na.json    | 13 +++++++++----
+ .../archetypes/v6-35-twin-turbo-pickup.json    | 13 +++++++++----
+ content/validation/archetypes/vr6-28.json      | 13 +++++++++----
+ 32 files changed, 290 insertions(+), 131 deletions(-)
+
+diff --git a/content/validation/archetypes/air-cooled-flat-six-36.json b/content/validation/archetypes/air-cooled-flat-six-36.json
+index c8615587..529bb516 100644
+--- a/content/validation/archetypes/air-cooled-flat-six-36.json
++++ b/content/validation/archetypes/air-cooled-flat-six-36.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/big-block-74-pushrod-v8.json b/content/validation/archetypes/big-block-74-pushrod-v8.json
+index 8c83590e..bf1147d7 100644
+--- a/content/validation/archetypes/big-block-74-pushrod-v8.json
++++ b/content/validation/archetypes/big-block-74-pushrod-v8.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/big-bore-70-pushrod-v8.json b/content/validation/archetypes/big-bore-70-pushrod-v8.json
+index a8924fbf..57085d72 100644
+--- a/content/validation/archetypes/big-bore-70-pushrod-v8.json
++++ b/content/validation/archetypes/big-bore-70-pushrod-v8.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/boxer-four-turbo-unequal.json b/content/validation/archetypes/boxer-four-turbo-unequal.json
+index 888d0cb9..a46c73b9 100644
+--- a/content/validation/archetypes/boxer-four-turbo-unequal.json
++++ b/content/validation/archetypes/boxer-four-turbo-unequal.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/diesel-20-common-rail.json b/content/validation/archetypes/diesel-20-common-rail.json
+index 8bc041d8..7db41262 100644
+--- a/content/validation/archetypes/diesel-20-common-rail.json
++++ b/content/validation/archetypes/diesel-20-common-rail.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/economy-four-15.json b/content/validation/archetypes/economy-four-15.json
+index ee2c91bd..7db4a2f0 100644
+--- a/content/validation/archetypes/economy-four-15.json
++++ b/content/validation/archetypes/economy-four-15.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json b/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
+index d1d335a9..ff40f7c9 100644
+--- a/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
++++ b/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/flat-plane-v8-45.json b/content/validation/archetypes/flat-plane-v8-45.json
+index d2de6c04..9bfd97d4 100644
+--- a/content/validation/archetypes/flat-plane-v8-45.json
++++ b/content/validation/archetypes/flat-plane-v8-45.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/four-cam-v8-50.json b/content/validation/archetypes/four-cam-v8-50.json
+index 0a255c52..f8210400 100644
+--- a/content/validation/archetypes/four-cam-v8-50.json
++++ b/content/validation/archetypes/four-cam-v8-50.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/generate.py b/content/validation/archetypes/generate.py
+index bb81bd97..52821251 100644
+--- a/content/validation/archetypes/generate.py
++++ b/content/validation/archetypes/generate.py
+@@ -294,13 +294,17 @@ def targets(slug, b):
+     # 30 dB under the reference mix, near silent, and no row caught it) --------------------------------------------
+     # the level checks as guards from L's table of 29 Nov (a810e825 and 1ece2054, hand edits of the files, put back
+     # here on 22 Dec: the files are the truth)
+-    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.08, 1],
+-        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
+-               "under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) "
+-               "under true levels with one fixed staging and the owner's choice B; it guards against level lost by "
+-               "accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of "
+-               "full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, "
+-               "then while the limiter held the loud ones down")
++    # the free rev's level as its loudness over the floored seconds, not its largest sample (the lead, 22 Dec 19:06, on
++    # G's item17-pair-8ea7ca74.md 10.3: item 17's converged flow moved single-sample crests by -17 to +40 % at the same
++    # energy; the guard is for a level lost by accident, which the energy shows and a crest does not)
++    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="rms", during=[5, 9],
++        range=[-39.2, 0], unit="dB",
++        source="a guard against level lost by accident, not a statement of how loud an engine should be: the mean square "
++               "of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped "
++               "simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the "
++               "single largest sample (0.08 of full scale, from L's table of 29 Nov, "
++               "docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to "
++               "+40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06")
+     add(name="Sound: the limiter a guard on a floored free rev", scenario=SC + "p-free-rev.json", tel="sound.limiter",
+         measure="mean", during=[5, 9], range=[-13.5, 0], unit="dB",
+         source="the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a "
+diff --git a/content/validation/archetypes/hot-hatch-16-16v.json b/content/validation/archetypes/hot-hatch-16-16v.json
+index 14587e19..dfd02254 100644
+--- a/content/validation/archetypes/hot-hatch-16-16v.json
++++ b/content/validation/archetypes/hot-hatch-16-16v.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/inline-five-turbo-rally.json b/content/validation/archetypes/inline-five-turbo-rally.json
+index 879223f7..1ed3e892 100644
+--- a/content/validation/archetypes/inline-five-turbo-rally.json
++++ b/content/validation/archetypes/inline-five-turbo-rally.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/kei-660-triple-turbo.json b/content/validation/archetypes/kei-660-triple-turbo.json
+index 0fe7b655..78c14270 100644
+--- a/content/validation/archetypes/kei-660-triple-turbo.json
++++ b/content/validation/archetypes/kei-660-triple-turbo.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/pickup-diesel-67-inline-six.json b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+index 97e2bc7d..21ff0670 100644
+--- a/content/validation/archetypes/pickup-diesel-67-inline-six.json
++++ b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/pushrod-v6-38.json b/content/validation/archetypes/pushrod-v6-38.json
+index 15d85721..2624149c 100644
+--- a/content/validation/archetypes/pushrod-v6-38.json
++++ b/content/validation/archetypes/pushrod-v6-38.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/rotary-twin-13.json b/content/validation/archetypes/rotary-twin-13.json
+index 30eeeef6..0ca1aeac 100644
+--- a/content/validation/archetypes/rotary-twin-13.json
++++ b/content/validation/archetypes/rotary-twin-13.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/rotary-twin-na-side-port.json b/content/validation/archetypes/rotary-twin-na-side-port.json
+index 5b34aa95..97318afe 100644
+--- a/content/validation/archetypes/rotary-twin-na-side-port.json
++++ b/content/validation/archetypes/rotary-twin-na-side-port.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/small-block-57-carb.json b/content/validation/archetypes/small-block-57-carb.json
+index 12e31fb3..843afd00 100644
+--- a/content/validation/archetypes/small-block-57-carb.json
++++ b/content/validation/archetypes/small-block-57-carb.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/straight-six-32-high-rev.json b/content/validation/archetypes/straight-six-32-high-rev.json
+index f28884a1..59e31e07 100644
+--- a/content/validation/archetypes/straight-six-32-high-rev.json
++++ b/content/validation/archetypes/straight-six-32-high-rev.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/straight-six-twin-turbo-30.json b/content/validation/archetypes/straight-six-twin-turbo-30.json
+index 9d790ca5..58ea9900 100644
+--- a/content/validation/archetypes/straight-six-twin-turbo-30.json
++++ b/content/validation/archetypes/straight-six-twin-turbo-30.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/supercharged-v8-62.json b/content/validation/archetypes/supercharged-v8-62.json
+index c5cbe9a6..984d6743 100644
+--- a/content/validation/archetypes/supercharged-v8-62.json
++++ b/content/validation/archetypes/supercharged-v8-62.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/three-cylinder-10-turbo.json b/content/validation/archetypes/three-cylinder-10-turbo.json
+index 47b8d750..05ea9206 100644
+--- a/content/validation/archetypes/three-cylinder-10-turbo.json
++++ b/content/validation/archetypes/three-cylinder-10-turbo.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/tractor-15-inline-six.json b/content/validation/archetypes/tractor-15-inline-six.json
+index 8ea0950f..9bcb8a75 100644
+--- a/content/validation/archetypes/tractor-15-inline-six.json
++++ b/content/validation/archetypes/tractor-15-inline-six.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/turbo-four-20-gdi.json b/content/validation/archetypes/turbo-four-20-gdi.json
+index 22a4c51f..fceb4918 100644
+--- a/content/validation/archetypes/turbo-four-20-gdi.json
++++ b/content/validation/archetypes/turbo-four-20-gdi.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/twin-cam-roadster-18.json b/content/validation/archetypes/twin-cam-roadster-18.json
+index abdeb719..128e6c6e 100644
+--- a/content/validation/archetypes/twin-cam-roadster-18.json
++++ b/content/validation/archetypes/twin-cam-roadster-18.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json b/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
+index a6535ffd..be6ffcc6 100644
+--- a/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/two-stage-cam-20.json b/content/validation/archetypes/two-stage-cam-20.json
+index d0c364de..00c3e711 100644
+--- a/content/validation/archetypes/two-stage-cam-20.json
++++ b/content/validation/archetypes/two-stage-cam-20.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v10-52.json b/content/validation/archetypes/v10-52.json
+index db2b5289..10a33fbe 100644
+--- a/content/validation/archetypes/v10-52.json
++++ b/content/validation/archetypes/v10-52.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v12-65.json b/content/validation/archetypes/v12-65.json
+index ead5509c..3eeed516 100644
+--- a/content/validation/archetypes/v12-65.json
++++ b/content/validation/archetypes/v12-65.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v6-35-na.json b/content/validation/archetypes/v6-35-na.json
+index 32c0d3fc..4d5bce8c 100644
+--- a/content/validation/archetypes/v6-35-na.json
++++ b/content/validation/archetypes/v6-35-na.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v6-35-twin-turbo-pickup.json b/content/validation/archetypes/v6-35-twin-turbo-pickup.json
+index 75835e36..2faf3c01 100644
+--- a/content/validation/archetypes/v6-35-twin-turbo-pickup.json
++++ b/content/validation/archetypes/v6-35-twin-turbo-pickup.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/vr6-28.json b/content/validation/archetypes/vr6-28.json
+index 8a88fed2..59fafb85 100644
+--- a/content/validation/archetypes/vr6-28.json
++++ b/content/validation/archetypes/vr6-28.json
+@@ -34,12 +34,17 @@
+     {
+       "name": "Sound: a free rev is loud enough",
+       "scenario": "validation/scenarios/p-free-rev.json",
+-      "audio": "peak",
++      "audio": "rms",
++      "during": [
++        5,
++        9
++      ],
+       "range": [
+-        0.08,
+-        1
++        -39.2,
++        0
+       ],
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "unit": "dB",
++      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
+       "basis": "judgement"
+     },
+     {
+-- 
+2.43.0
+
+
+From 891153e69f5f91cb8ca19000534b0205a3ad0796 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:13:03 +0000
+Subject: [PATCH 2/2] validation: the pickup diesel's idle row says why its
+ level fell, and is left to read as it falls
+
+The lead's ruling of 22 Dec 19:06, on G's item17-pair-8ea7ca74.md 10.2, VER's measure and N2's n2-idle-surge.md: the
+shipped -42.66 dB was the compressor in reversed flow at warm idle, an oscillation through a nearly stopped compressor
+(about 22 % of 8 to 14 s); without it the same idle reads about -53 dB, and the simulator, old and new, lands in either
+state with 0.1 s of the key's release. The guard (-46 dB) stays, the row reads as it falls, and its source says why:
+ROW_NOTES in the generator, this one row. The reversed flow at idle is open with the boost model (N2).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ content/validation/archetypes/generate.py              | 10 ++++++++++
+ .../archetypes/pickup-diesel-67-inline-six.json        |  2 +-
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/content/validation/archetypes/generate.py b/content/validation/archetypes/generate.py
+index 52821251..727c9b8b 100644
+--- a/content/validation/archetypes/generate.py
++++ b/content/validation/archetypes/generate.py
+@@ -54,6 +54,14 @@ SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from
+ PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
+                "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
+                "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
++# a row's reading explained beside it, the row left to read as it falls (the lead, 22 Dec 19:06: no guard re-set to pass
++# on the quiet side by luck)
++ROW_NOTES = {("pickup-diesel-67-inline-six", "Sound: the idle is audible"):
++             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an "
++             "oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle "
++             "reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release "
++             "(docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with "
++             "the boost model (N2); this guard is not re-set to pass on either side of it"}
+ SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
+ # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
+ # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
+@@ -280,6 +288,8 @@ def targets(slug, b):
+         if slug in FITTED and name in FITTED_ROWS:
+             k["basis"] = "judgement"
+             k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
++        if (slug, name) in ROW_NOTES:
++            k["source"] = k["source"] + "; " + ROW_NOTES[(slug, name)]
+         if (slug, name) in PLACE_POINT:
+             k["place"] = "point"
+             k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
+diff --git a/content/validation/archetypes/pickup-diesel-67-inline-six.json b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+index 21ff0670..9a9f8914 100644
+--- a/content/validation/archetypes/pickup-diesel-67-inline-six.json
++++ b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+@@ -77,7 +77,7 @@
+         0
+       ],
+       "unit": "dB",
+-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov); NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release (docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with the boost model (N2); this guard is not re-set to pass on either side of it",
+       "basis": "judgement"
+     },
+     {
+-- 
+2.43.0
+

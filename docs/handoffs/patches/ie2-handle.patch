@@ -1,0 +1,2478 @@
+From 51b37d6efed9341e203c4810bc28b01a2cfec693 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:21:22 +0000
+Subject: [PATCH] ui/kit/handles: a part on a drawing is changed by taking hold
+ of it (package IE-2)
+
+HandleSet is one item over a stage. A view says what each handle changes and where it is; the set does the hit test, the
+drag, round steps, Shift, stops with their reason, typing at the handle ("86 x 86"), the keys, the wheel, undo steps,
+Escape, Delete, "0 means the simulator's own", the number with its dimension line, and the slider a screen reader reads.
+
+The typing is the inspector's, taken out of FieldInspector into kit/inspect/ValueEdit so that both read a value by one
+rule; the rows behave as before.
+
+Nothing uses it yet. Needs ie1-fielddoc-gesture.patch (FieldDoc::abandonGesture).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/CMakeLists.txt           |    4 +-
+ tests/ui/HandleTests.inc          |  510 ++++++++++++++
+ tests/ui/InspectTests.inc         |    3 +
+ tests/ui/Tests.cpp                |    1 +
+ ui/CMakeLists.txt                 |    4 +-
+ ui/kit/handles/Handles.cpp        | 1059 +++++++++++++++++++++++++++++
+ ui/kit/handles/Handles.h          |  240 +++++++
+ ui/kit/inspect/FieldInspector.cpp |  175 +----
+ ui/kit/inspect/FieldInspector.h   |    6 +-
+ ui/kit/inspect/ValueEdit.cpp      |  189 +++++
+ ui/kit/inspect/ValueEdit.h        |   58 ++
+ 11 files changed, 2095 insertions(+), 154 deletions(-)
+ create mode 100644 tests/ui/HandleTests.inc
+ create mode 100644 ui/kit/handles/Handles.cpp
+ create mode 100644 ui/kit/handles/Handles.h
+ create mode 100644 ui/kit/inspect/ValueEdit.cpp
+ create mode 100644 ui/kit/inspect/ValueEdit.h
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 39ec783c..04cd4a85 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -28,7 +28,7 @@ endif()
+ target_link_libraries(tee_ui_test_funkgui PUBLIC tee_ui_funkgui_headers
+                       $<TARGET_PROPERTY:FunkGuiCore,INTERFACE_LINK_LIBRARIES>)
+ 
+-add_executable(tee-ui-tests Tests.cpp MockPlayer.h MockSpec.h RefTests.inc WidgetTests.inc BindTests.inc AppTests.inc InspectTests.inc KeyTests.inc)
++add_executable(tee-ui-tests Tests.cpp MockPlayer.h MockSpec.h RefTests.inc WidgetTests.inc BindTests.inc AppTests.inc InspectTests.inc HandleTests.inc KeyTests.inc)
+ target_link_libraries(tee-ui-tests PRIVATE tee_ui_app tee_ui_ref tee_ui_kit tee_ui_test_funkgui)
+ tee_ui_warnings(tee-ui-tests)
+ target_compile_definitions(tee-ui-tests PRIVATE
+@@ -53,6 +53,8 @@ set(TEE_UI_TESTS
+   gui.element page.array
+   table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
++  # IE-2
++  handle.drag handle.shift handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
+   # FG4: keys
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+new file mode 100644
+index 00000000..b0fb5933
+--- /dev/null
++++ b/tests/ui/HandleTests.inc
+@@ -0,0 +1,510 @@
++// tests/ui/HandleTests.inc: the handles on a drawing (package IE-2; ui/kit/handles/, docs/handoffs/ie2-handle.md) on a
++// Board, with scripted pointer, wheel and keys. Included by InspectTests.inc, inside Tests.cpp's namespace.
++
++    // A made-up cylinder: its fields, a view of it (k px a metre) and four handles as a stage would place them.
++    struct HandleRig
++    {
++        static std::vector<tee::ui::FieldInfo> fields()
++        {
++            using tee::ui::Quantity;
++            std::vector<tee::ui::FieldInfo> out;
++            const auto add = [&out](const char* path, const char* label, double lo, double hi, double def, Quantity q, int decimals) {
++                tee::ui::FieldInfo f;
++                f.path = path;
++                f.label = label;
++                f.min = lo;
++                f.max = hi;
++                f.def = def;
++                f.quantity = q;
++                f.decimals = decimals;
++                f.help = std::string(label) + " of the made-up engine.";
++                out.push_back(f);
++            };
++            add("engine.bore", "Bore", 0.0, 0.25, 0.0833, Quantity::length, 1);
++            add("engine.stroke", "Stroke", 0.0, 0.25, 0.085, Quantity::length, 1);
++            add("valve.centre", "Centreline", 60, 160, 110, Quantity::angle, 0);
++            add("valve.lift", "Lift", 0.002, 0.020, 0.010, Quantity::length, 2);
++            add("intake.runner", "Runner length", 0.0, 1.2, 0.0, Quantity::length, 1);
++            add("engine.compression", "Compression", 6, 25, 10, Quantity::ratio, 1);
++            return out;
++        }
++
++        tee::ui::MemoryDoc doc{ fields() };
++        tee::ui::Units units;
++        tee::ui::Board board{ 800, 600 };
++        funkgui::HeadlessHost host{ board, 0, 2.0f };
++        tee::ui::HandleSet* set = nullptr;
++        int bore = -1, peak = -1, runner = -1, taken = 0;
++        double boreMost = 1.0;                           // a stop that moves (m)
++        std::string doubt;
++
++        explicit HandleRig()
++        {
++            using namespace tee::ui;
++            set = &board.make<HandleSet>(doc, units);
++            HandleDef b;
++            b.name = "Bore";
++            b.x = fieldValue(doc, "engine.bore");
++            b.x.stops = [this] { return Stops{ -1.0, boreMost, "", "the block's end" }; };
++            b.pair = fieldValue(doc, "engine.stroke");
++            b.taken = [this] { ++taken; };
++            b.doubt = [this] { return doubt; };
++            b.readout = [] { return std::vector<std::pair<std::string, std::string>>{ { "Size", "2.00 L" } }; };
++            bore = set->add(b);
++            HandleDef p;
++            p.name = "Intake cam";
++            p.x = fieldValue(doc, "valve.centre");
++            p.y = fieldValue(doc, "valve.lift");
++            p.y.step = 0.0005;
++            p.grip = GripShape::ring;
++            peak = set->add(p);
++            HandleDef r;
++            r.name = "Runner";
++            r.x = fieldValue(doc, "intake.runner");
++            r.x.derived = [] { return 0.333; };
++            runner = set->add(r);
++            set->setPlace({ 0, 0, 800, 600 }, true);
++            place();
++            host.tick(3);
++        }
++        void place()
++        {
++            using tee::ui::HandlePlace;
++            HandlePlace b;
++            b.grip = { 300, 200 };
++            b.xPerPx = 0.001;                            // a millimetre a px
++            b.number = { 230, 260 };
++            b.a = { 160, 260 };
++            b.b = { 300, 260 };
++            b.fromA = { 160, 240 };
++            b.fromB = { 300, 240 };
++            set->place(bore, b);
++            HandlePlace p;
++            p.grip = { 500, 150 };
++            p.xPerPx = 1.0;
++            p.yPerPx = -0.0001;
++            p.number = { 500, 120 };
++            set->place(peak, p);
++            HandlePlace r;
++            r.grip = { 300, 400 };
++            r.xPerPx = 0.001;
++            r.number = { 230, 430 };
++            set->place(runner, r);
++        }
++        double get(const char* path) const { return doc.get(doc.find(path)); }
++        void put(const char* path, double v) { doc.set(doc.find(path), v); }
++    };
++
++    // A drag: the value follows from where it was, on whole steps of the unit; one undo step; the ghost while it is held.
++    TEST(testHandleDrag, "handle.drag")
++    {
++        HandleRig r;
++        const int steps = r.doc.steps();
++        r.host.press(302, 203);                          // off the grip's middle: taking hold moves nothing
++        CHECK(r.taken == 1 && r.set->held() < 0);
++        r.host.moveTo(304, 203);
++        CHECK(r.set->held() < 0 && r.doc.depth() == 0);  // 2 px: not yet a drag
++        r.host.moveTo(307, 203);
++        CHECK(r.set->held() == r.bore && r.doc.depth() == 1);
++        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 83.3 + 5, on the millimetre, to the bit
++        CHECK_NEAR(r.set->before(r.bore), 0.0833, 0.0);
++        r.host.moveTo(305, 203);
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
++        r.host.moveTo(302, 203);
++        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);   // back where it was taken: where it was, not a round 83
++        r.host.moveTo(305, 203);
++        r.host.release();
++        CHECK(r.set->held() < 0 && r.doc.depth() == 0 && std::isnan(r.set->before(r.bore)));
++        CHECK(r.doc.steps() == steps + 1);
++        r.doc.undo();
++        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
++        // in inches the step is a round one there: 0.05 in
++        r.units.choose(tee::ui::Quantity::length, "in");
++        CHECK_NEAR(r.set->stepOf(r.bore, false), 0.05 * 0.0254, 1e-12);
++        CHECK_NEAR(r.set->stepOf(r.bore, true), 0.005 * 0.0254, 1e-12);
++        return 0;
++    }
++
++    // Shift gears the travel ten to one, on tenths; pressed or let go in mid-drag, what is there stays.
++    TEST(testHandleShift, "handle.shift")
++    {
++        HandleRig r;
++        funkgui::Mods shift;
++        shift.shift = true;
++        r.host.drag(300, 200, 327, 200, 9, shift);
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);    // 83.3 + 2.7
++        r.put("engine.bore", 0.080);
++        r.host.press(300, 200);
++        r.host.moveTo(305, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
++        funkgui::PointerEvent e;
++        e.x = 305;
++        e.y = 200;
++        e.mods.shift = true;
++        r.board.pointerDrag(e);                          // (the host's moveTo sends no modifier)
++        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
++        e.x = 312;
++        r.board.pointerDrag(e);
++        CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
++        r.host.release();
++        return 0;
++    }
++
++    // Escape in mid-drag: everything back, no undo step, the redo steps kept, and the rest of that press does nothing.
++    TEST(testHandleEscape, "handle.escape")
++    {
++        HandleRig r;
++        r.put("engine.stroke", 0.090);
++        r.doc.undo();
++        CHECK(r.doc.canRedo());
++        const int steps = r.doc.steps();
++        r.host.press(300, 200);
++        r.host.moveTo(320, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.103, 0.0);
++        PRESS_KEYS(r.host, "escape");
++        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
++        CHECK(r.set->held() < 0 && r.doc.depth() == 0);
++        r.host.moveTo(340, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
++        r.host.release();
++        CHECK(!r.set->typing());                         // nor is it a press that types
++        CHECK(r.doc.steps() == steps && r.doc.depth() == 0);
++        CHECK(r.doc.canRedo());
++        r.host.drag(300, 200, 310, 200);                 // and the next drag is a drag again
++        CHECK_NEAR(r.get("engine.bore"), 0.093, 0.0);
++        return 0;
++    }
++
++    // Typed at the handle: "86 x 86" in one step, units, a refusal that keeps the typing, both values or neither, and
++    // nothing written by a press and an Enter.
++    TEST(testHandleType, "handle.type")
++    {
++        HandleRig r;
++        int steps = r.doc.steps();
++        r.host.click(300, 200);                          // a press that does not move
++        CHECK_MSG(r.set->typing() && r.set->typed() == "83.3", r.set->typed());
++        TYPE_TEXT(r.host, "\n");
++        CHECK(!r.set->typing() && r.doc.steps() == steps);
++        const double odd = 0.0871234567891234;           // more figures than the typing shows: left alone, to the bit
++        r.put("engine.bore", odd);
++        r.host.click(300, 200);
++        TYPE_TEXT(r.host, "\n");
++        CHECK_NEAR(r.get("engine.bore"), odd, 0.0);
++        r.host.click(300, 400);                          // nor does looking at a derived size state it
++        CHECK_MSG(r.set->typed() == "333", r.set->typed());
++        TYPE_TEXT(r.host, "\n");
++        CHECK(r.set->derivedNow(r.runner));
++        steps = r.doc.steps();
++        const funkgui::Rect n = r.set->numberRect(r.bore);
++        r.host.click(n.centreX(), n.centreY());
++        CHECK(r.set->typing());
++        TYPE_TEXT(r.host, "86 x 86\n");
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
++        CHECK_NEAR(r.get("engine.stroke"), 0.086, 0.0);
++        CHECK(!r.set->typing() && r.doc.steps() == steps + 1);
++        steps = r.doc.steps();
++        r.host.click(300, 200);
++        TYPE_TEXT(r.host, "87mmX3.386in\n");
++        CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
++        CHECK_NEAR(r.get("engine.stroke"), 3.386 * 0.0254, 1e-9);
++        // refused: out of the field's range, no number, half a pair, the second out of range: nothing moves
++        for (const char* bad : { "300", "wide", "86 x", "86 x 900" })
++        {
++            const int before = r.doc.steps();
++            r.host.click(300, 200);
++            TYPE_TEXT(r.host, std::string(bad) + "\n");
++            CHECK_MSG(r.set->typing() && !r.set->said().empty(), bad);
++            CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
++            CHECK(r.doc.steps() == before && r.doc.depth() == 0);
++            PRESS_KEYS(r.host, "escape");
++            CHECK(!r.set->typing() && r.set->said().empty());
++        }
++        // a stop refuses with its reason, alone and in a pair (both taken back)
++        r.boreMost = 0.090;
++        for (const char* bad : { "95", "95 x 80" })
++        {
++            const int before = r.doc.steps();
++            r.host.click(300, 200);
++            TYPE_TEXT(r.host, std::string(bad) + "\n");
++            CHECK_MSG(r.set->said() == "Out of range: at most 90.0 mm: the block's end", r.set->said());
++            CHECK_NEAR(r.get("engine.bore"), 0.087, 0.0);
++            CHECK_NEAR(r.get("engine.stroke"), 3.386 * 0.0254, 1e-9);
++            CHECK(r.doc.steps() == before && r.doc.depth() == 0);
++            PRESS_KEYS(r.host, "escape");
++        }
++        return 0;
++    }
++
++    // By keyboard alone: Tab to it, "86 x 86", the arrows, Shift, Delete, the second value, the next handle, Escape. And a
++    // press does not take the driver's keys.
++    TEST(testHandleKeys, "handle.keys")
++    {
++        HandleRig r;
++        r.host.click(300, 200);
++        PRESS_KEYS(r.host, "escape");
++        CHECK(r.set->focused() == r.bore && !r.set->takesAllKeys());
++        const double was = r.get("engine.bore");
++        PRESS_KEYS(r.host, "up,right,5");
++        CHECK_NEAR(r.get("engine.bore"), was, 0.0);
++        CHECK(!r.set->typing());
++
++        HandleRig k;
++        PRESS_KEYS(k.host, "tab");
++        CHECK(k.set->focused() == k.bore && k.set->takesAllKeys() && k.set->hot() == k.bore);
++        const int steps = k.doc.steps();
++        TYPE_TEXT(k.host, "86 x 86\n");                  // a digit begins it
++        CHECK_NEAR(k.get("engine.bore"), 0.086, 0.0);
++        CHECK_NEAR(k.get("engine.stroke"), 0.086, 0.0);
++        CHECK(k.doc.steps() == steps + 1 && k.set->takesAllKeys());
++        PRESS_KEYS(k.host, "right,right,up,shift+left");
++        CHECK_NEAR(k.get("engine.bore"), 0.0889, 0.0);   // either pair of arrows moves a handle of one value
++        k.host.tick(40);                                 // the burst rests: one undo step for the four
++        CHECK(k.doc.steps() == steps + 2 && k.doc.depth() == 0);
++        PRESS_KEYS(k.host, "delete");
++        CHECK_NEAR(k.get("engine.bore"), 0.0833, 0.0);
++        PRESS_KEYS(k.host, "tab");
++        CHECK(k.set->focused() == k.peak);
++        PRESS_KEYS(k.host, "right,up,shift+up");
++        CHECK_NEAR(k.get("valve.centre"), 111.0, 0.0);
++        CHECK_NEAR(k.get("valve.lift"), 0.01055, 1e-12);
++        PRESS_KEYS(k.host, "return");
++        CHECK_MSG(k.set->typing() && k.set->typed() == "111", k.set->typed());
++        TYPE_TEXT(k.host, "105\t");                       // kept, and on to its second value
++        CHECK_NEAR(k.get("valve.centre"), 105.0, 0.0);
++        CHECK_MSG(k.set->typing() && k.set->typed() == "10.55", k.set->typed());
++        TYPE_TEXT(k.host, "9.5\t");                       // and on to the next handle
++        CHECK_NEAR(k.get("valve.lift"), 0.0095, 0.0);
++        CHECK(!k.set->typing() && k.set->focused() == k.runner && k.set->takesAllKeys());
++        PRESS_KEYS(k.host, "shift+tab");
++        CHECK(k.set->focused() == k.peak);
++        PRESS_KEYS(k.host, "escape");
++        CHECK(!k.set->takesAllKeys() && k.board.focus() < 0);
++        return 0;
++    }
++
++    // A stop: the drag, the arrows and the wheel stay on it and say why; the pointer back, it follows at once. A field's
++    // own end is a stop too. A doubt stops nothing.
++    TEST(testHandleStops, "handle.stops")
++    {
++        HandleRig r;
++        r.boreMost = 0.0905;
++        r.host.press(300, 200);
++        r.host.moveTo(340, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.0905, 0.0);
++        CHECK_MSG(r.set->said() == "Bore stops at 90.5 mm: the block's end", r.set->said());
++        r.host.moveTo(305, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);
++        CHECK(r.set->said().empty());
++        r.host.moveTo(340, 200);
++        r.host.release();
++        PRESS_KEYS(r.host, "tab");                       // (from a press Tab leaves the set)
++        r.host.wheel(300, 200, 1.0f);
++        CHECK_NEAR(r.get("engine.bore"), 0.0905, 0.0);
++        r.boreMost = 1.0;
++        r.doubt = "A wide one";
++        r.host.press(300, 200);
++        r.host.moveTo(700, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.25, 0.0);
++        CHECK_MSG(r.set->said() == "Bore stops at 250.0 mm: the most it takes", r.set->said());
++        TEE_DRAW(r.host);                                // the hatched edge, the words and the doubt
++        r.host.release();
++        return 0;
++    }
++
++    // 0 is the simulator's own: shown as derived at the size in use, a drag starts from there and states it, Delete gives it back.
++    TEST(testHandleDerived, "handle.derived")
++    {
++        HandleRig r;
++        CHECK(r.set->derivedNow(r.runner) && r.get("intake.runner") == 0.0);
++        CHECK_MSG(r.set->numberText(r.runner) == "333.0 mm", r.set->numberText(r.runner));
++        r.host.press(300, 400);
++        r.host.moveTo(304, 400);
++        r.host.moveTo(300, 400);
++        r.host.release();
++        CHECK(r.set->derivedNow(r.runner) || r.get("intake.runner") == 0.333);
++        r.host.drag(300, 400, 317, 400);
++        CHECK_NEAR(r.get("intake.runner"), 0.350, 0.0);
++        CHECK(!r.set->derivedNow(r.runner));
++        r.host.drag(300, 400, 0, 400);                   // never dragged down to 0, which would mean the other thing
++        r.host.drag(300, 400, 0, 400);
++        CHECK_NEAR(r.get("intake.runner"), 0.0001, 1e-12);
++        CHECK(!r.set->derivedNow(r.runner));
++        CHECK(!r.set->takesAllKeys());
++        PRESS_KEYS(r.host, "tab");                       // round to the handle last pressed: now it has the keys
++        r.host.tick(1);
++        CHECK(r.set->takesAllKeys() && r.set->focused() == r.runner);
++        const int steps = r.doc.steps();
++        PRESS_KEYS(r.host, "delete");
++        CHECK(r.set->derivedNow(r.runner) && r.doc.steps() == steps + 1);
++        return 0;
++    }
++
++    // Two ways at once; the nearest of two grips close together; the wheel's burst is one step; a value of the view's own
++    // that writes two fields is one step; a pointer read another way.
++    TEST(testHandleWays, "handle.ways")
++    {
++        HandleRig r;
++        r.host.press(500, 150);
++        r.host.moveTo(495, 140);
++        CHECK_NEAR(r.get("valve.centre"), 105.0, 0.0);
++        CHECK_NEAR(r.get("valve.lift"), 0.011, 0.0);
++        CHECK(r.host.cursor() == funkgui::Cursor::resizeAll);
++        r.host.release();
++        CHECK(r.doc.steps() == 1);
++
++        tee::ui::HandlePlace near;
++        near.grip = { 512, 150 };
++        near.xPerPx = 0.001;
++        near.numberShown = false;
++        r.set->place(r.runner, near);
++        r.host.press(504, 150);
++        r.host.release();
++        CHECK(r.set->focused() == r.peak);
++        PRESS_KEYS(r.host, "escape");
++        r.host.press(509, 150);
++        r.host.release();
++        CHECK(r.set->focused() == r.runner);
++        PRESS_KEYS(r.host, "escape");
++        r.place();
++
++        const int steps = r.doc.steps();
++        r.host.wheel(300, 200, 1.0f);
++        r.host.wheel(300, 200, 1.0f);
++        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);    // 83.3: 84, then 85
++        CHECK(r.doc.steps() == steps);
++        r.host.tick(40);
++        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0);
++
++        using namespace tee::ui;
++        HandleDef both;
++        both.name = "Both";
++        both.x = fieldValue(r.doc, "engine.bore");
++        both.x.set = [&r](double v) {
++            r.put("engine.bore", v);
++            r.put("engine.stroke", 2.0 * v);
++        };
++        const int b = r.set->add(both);
++        HandleDef geared;
++        geared.name = "Compression";
++        geared.y = fieldValue(r.doc, "engine.compression");
++        geared.read = [](double from, funkgui::Point a, funkgui::Point now) { return from + (a.y - now.y) / 20.0; };
++        const int g = r.set->add(geared);
++        CHECK(r.set->add({}) < 0);                       // a handle of nothing is none
++        HandlePlace p;
++        p.grip = { 100, 500 };
++        p.xPerPx = 0.001;
++        r.set->place(b, p);
++        p.grip = { 200, 500 };
++        r.set->place(g, p);
++        const int before = r.doc.steps();
++        r.host.drag(100, 500, 105, 500);
++        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
++        CHECK_NEAR(r.get("engine.stroke"), 0.180, 1e-12);
++        CHECK(r.doc.steps() == before + 1);
++        r.host.drag(200, 500, 200, 470);
++        CHECK_NEAR(r.get("engine.compression"), 11.5, 0.0);
++        return 0;
++    }
++
++    // Read aloud: a slider a value, named, with its unit; it steps, takes a value, and opens the typing. Help names it.
++    TEST(testHandleA11y, "handle.a11y")
++    {
++        HandleRig r;
++        std::vector<funkgui::A11yItem> items;
++        r.board.accessibility(items);
++        CHECK(items.size() == 4);
++        if (items.size() != 4)
++            return 0;
++        CHECK_MSG(items[0].title == "Bore" && items[0].value == "83.3 mm", items[0].title + " " + items[0].value);
++        CHECK(items[0].role == funkgui::A11yRole::slider && !items[0].help.empty());
++        CHECK_NEAR(items[0].v, 83.3, 1e-9);
++        CHECK_NEAR(items[0].hi, 250.0, 1e-9);
++        CHECK_NEAR(items[0].step, 1.0, 1e-9);
++        CHECK_MSG(items[2].title == "Intake cam, Lift", items[2].title);
++        CHECK_MSG(items[3].value == "333.0 mm, the simulator's own", items[3].value);
++        r.board.a11yAction(items[0].id, funkgui::A11yAction::increment, 0);
++        CHECK_NEAR(r.get("engine.bore"), 0.084, 0.0);
++        r.board.a11yAction(items[0].id, funkgui::A11yAction::setValue, 86.0);
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 1e-15);
++        PRESS_KEYS(r.host, "tab");
++        r.board.a11yAction(items[2].id, funkgui::A11yAction::press, 0);
++        CHECK(r.set->typing() && r.set->typed() == "10");
++        PRESS_KEYS(r.host, "escape");
++        PRESS_KEYS(r.host, "escape");
++        r.host.move(300, 200);
++        r.host.tick(60);
++        CHECK(r.board.tooltip().shown());
++        return 0;
++    }
++
++    // The states side by side, a picture to look at (out/ui/handles.png; no golden): at rest, held with its words and a doubt
++    // at its stop, typed and refused, reached by the keyboard.
++    TEST(testHandlePicture, "handle.picture")
++    {
++        funkgui::Image sheet;
++        const auto shot = [&sheet](HandleRig& r) {
++            r.host.tick(20);
++            const funkgui::Image one = funkgui::rasterise(TEE_DRAW(r.host), funkgui::FontService::get().atlas(), 1);
++            sheet.w = one.w;
++            sheet.h += one.h;
++            sheet.rgba.insert(sheet.rgba.end(), one.rgba.begin(), one.rgba.end());
++        };
++        HandleRig rest;
++        shot(rest);
++        HandleRig held;
++        held.boreMost = 0.0905;
++        held.doubt = "Stroke over bore under 0.5 to 2: wider than any production engine's";
++        held.host.press(300, 200);
++        held.host.moveTo(340, 200);
++        shot(held);
++        held.host.release();
++        HandleRig typed;
++        typed.host.click(300, 200);
++        TYPE_TEXT(typed.host, "86 x 900\n");
++        shot(typed);
++        HandleRig keys;
++        PRESS_KEYS(keys.host, "tab,tab");
++        shot(keys);
++        std::filesystem::create_directories(kOutDir);
++        CHECK(tee::test::writePng(sheet, (kOutDir / "handles.png").string()));
++        return 0;
++    }
++
++    // Laid over a whole stage, it takes a press on a grip or a number and nowhere else; at rest nothing moves and its key
++    // stands still; every state draws with no call refused; a handle hidden while it is held ends its drag.
++    TEST(testHandleRest, "handle.rest")
++    {
++        HandleRig r;
++        CHECK(!r.set->contains({ 230, 200 }) && !r.set->contains({ 700, 500 }));
++        CHECK(r.set->contains({ 300, 205 }) && r.set->contains({ 230, 260 }));
++        CHECK(!r.set->contains({ 200, 260 }));           // nor on its dimension line
++        r.host.tick(60);
++        const uint64_t key = r.set->drawKey();
++        CHECK(r.set->settled());
++        for (int i = 0; i < 30; ++i)
++        {
++            r.place();
++            r.host.tick(1);
++        }
++        CHECK(r.set->drawKey() == key && r.set->settled());
++        TEE_DRAW(r.host);
++        r.host.move(300, 200);
++        r.host.tick(20);
++        TEE_DRAW(r.host);
++        CHECK(r.set->drawKey() != key);
++        r.host.press(300, 200);
++        r.host.moveTo(310, 200);
++        TEE_DRAW(r.host);
++        CHECK(r.doc.depth() == 1);
++        tee::ui::HandlePlace gone;
++        gone.shown = false;
++        r.set->place(r.bore, gone);
++        r.host.tick(1);
++        CHECK(r.doc.depth() == 0 && r.set->held() < 0);
++        r.host.release();
++        CHECK(r.doc.depth() == 0 && !r.set->typing());
++        r.place();
++        PRESS_KEYS(r.host, "tab,8");
++        TEE_DRAW(r.host);
++        return 0;
++    }
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index ca3bde27..c5b076ec 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1404,3 +1404,6 @@
+                   std::to_string(col.rows().size()) + " of " + std::to_string(before) + " rows, typing " + std::to_string(col.typing()));
+         return 0;
+     }
++
++    // IE-2: the handles on a drawing
++#include "HandleTests.inc"
+diff --git a/tests/ui/Tests.cpp b/tests/ui/Tests.cpp
+index be88ba78..b363dc23 100644
+--- a/tests/ui/Tests.cpp
++++ b/tests/ui/Tests.cpp
+@@ -27,6 +27,7 @@
+ #include "kit/shaders/ShaderText.h"
+ #include <tee/app/MainPanel.h>
+ #include "kit/bind/Binding.h"
++#include "kit/handles/Handles.h"
+ #include "kit/inspect/FieldInspector.h"
+ #include "kit/inspect/Outline.h"
+ #include "kit/inspect/PartCard.h"
+diff --git a/ui/CMakeLists.txt b/ui/CMakeLists.txt
+index 8b28fd2a..4241925f 100644
+--- a/ui/CMakeLists.txt
++++ b/ui/CMakeLists.txt
+@@ -110,7 +110,9 @@ file(GLOB _tee_ui_kit_sources CONFIGURE_DEPENDS "${TEE_UI_DIR}/kit/gui/*.cpp" "$
+                                                 "${TEE_UI_DIR}/kit/widgets/*.cpp" "${TEE_UI_DIR}/kit/widgets/*.h"
+                                                 "${TEE_UI_DIR}/kit/bind/*.cpp" "${TEE_UI_DIR}/kit/bind/*.h"
+                                                 # J2: the inspector's designs (25 Nov)
+-                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h")
++                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h"
++                                                # IE-2: the handles on a drawing
++                                                "${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h")
+ add_library(tee_ui_kit STATIC ${_tee_ui_kit_sources}
+   "${TEE_UI_DIR}/kit/shaders/ShaderText.cpp" "${TEE_UI_DIR}/kit/shaders/ShaderLib.cpp"
+   "${TEE_UI_DIR}/kit/shaders/ShaderFont.cpp" "${TEE_UI_DIR}/kit/shaders/Registry.cpp")
+diff --git a/ui/kit/handles/Handles.cpp b/ui/kit/handles/Handles.cpp
+new file mode 100644
+index 00000000..bb87cf00
+--- /dev/null
++++ b/ui/kit/handles/Handles.cpp
+@@ -0,0 +1,1059 @@
++// ui/kit/handles/Handles.cpp: see Handles.h.
++#include "kit/handles/Handles.h"
++
++#include "kit/bind/Binding.h"
++
++#include <funkgui/text/FontAtlasSdf.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/TextFit.h>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <utility>
++
++namespace tee::ui
++{
++    using funkgui::Align;
++    using funkgui::Canvas;
++    using funkgui::Col;
++    using funkgui::Point;
++    using funkgui::Rect;
++
++    namespace
++    {
++        constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
++        constexpr funkgui::TextStyle kNumber{ 12.0f, 0.0f, 0.0f, false };
++        constexpr float kNumberH = 20.0f, kPad = 6.0f, kTypeW = 92.0f;
++        constexpr float kWordsLine = 16.0f, kWordsPad = 8.0f, kBurstRest = 0.5f;
++        constexpr const char* kDerived = " derived";
++
++        float widthOf(const std::string& s, const funkgui::TextStyle& st)
++        {
++            return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), st);
++        }
++        void textAt(Canvas& c, const std::string& s, float x, float cy, const funkgui::TextStyle& st, Col col, Align a = Align::left)
++        {
++            c.text(s.c_str(), x, c.capCentreTop(cy, st), st, col, a);
++        }
++        // Doubts: amber, as the stages draw theirs (ui/app/Look.h), a deeper one on paper.
++        Col amberOn(const Look& l) noexcept
++        {
++            return l.ground.r + l.ground.g + l.ground.b > 3 * 128 ? Col{ 0x9A, 0x62, 0x00, 0xFF } : Col{ 0xF2, 0xB3, 0x3D, 0xFF };
++        }
++        // 1, 2 or 5 times a power of ten, the nearest at or over `v`; `decimals`: what writes it exactly.
++        double roundStep(double v, int& decimals)
++        {
++            if (!(v > 0.0) || !std::isfinite(v))
++                v = 1.0;
++            int e = static_cast<int>(std::floor(std::log10(v)));
++            double m = v / std::pow(10.0, e);
++            m = m <= 1.0 + 1e-9 ? 1.0 : m <= 2.0 + 1e-9 ? 2.0 : m <= 5.0 + 1e-9 ? 5.0 : 10.0;
++            if (m == 10.0)
++            {
++                m = 1.0;
++                ++e;
++            }
++            decimals = std::max(0, -e);
++            return m * std::pow(10.0, e);
++        }
++        double plainStep(const HandleValue& v)
++        {
++            if (v.step > 0.0)
++                return v.step;
++            switch (v.info.quantity)
++            {
++                case Quantity::length: return 0.001;
++                case Quantity::angle: return 1.0;
++                case Quantity::ratio: return 0.1;
++                default: return std::fabs(v.info.max - v.info.min) * 0.01;
++            }
++        }
++        double scaleOf(const FieldInfo& f, const Units& u) { return f.quantity != Quantity::none ? u.unit(f.quantity).scale : 1.0; }
++        double toUser(const FieldInfo& f, double si, const Units& u) { return f.quantity != Quantity::none ? u.toUser(f.quantity, si) : si; }
++        double toSi(const FieldInfo& f, double user, const Units& u) { return f.quantity != Quantity::none ? u.toSi(f.quantity, user) : user; }
++        bool isPoint(Point a, Point b) noexcept { return a.x == b.x && a.y == b.y; }
++    }
++
++    HandleValue fieldValue(FieldDoc& doc, std::string_view path)
++    {
++        HandleValue v;
++        const int at = doc.find(path);
++        if (at < 0)
++            return v;
++        v.info = doc.info(at);
++        // by index, found again if the document's fields were made anew (a program reloaded)
++        const auto index = [&doc, at, p = std::string(path)] {
++            return at < doc.count() && doc.info(at).path == p ? at : doc.find(p);
++        };
++        v.get = [&doc, index] { const int i = index(); return i >= 0 ? doc.get(i) : kNaN; };
++        v.set = [&doc, index](double si) { if (const int i = index(); i >= 0) doc.set(i, si); };
++        v.accepts = [&doc, index](double si, std::string* why) { const int i = index(); return i >= 0 && doc.accepts(i, si, why); };
++        return v;
++    }
++
++    HandleSet::HandleSet(uint32_t id, FieldDoc& doc, const Units& units) : Widget(id), doc_(doc), units_(units) {}
++
++    // ---- what the view says ------------------------------------------------------------------------------------------
++    int HandleSet::add(HandleDef def)
++    {
++        if (count() >= kMost || (!def.x.valid() && !def.y.valid()))
++            return -1;
++        if (def.pair && !def.pair->valid())
++            def.pair.reset();
++        if (!def.pair && def.x.valid() && def.y.valid())
++            def.pair = def.y;
++        handles_.push_back({ std::move(def), {}, false });
++        return count() - 1;
++    }
++
++    void HandleSet::place(int handle, const HandlePlace& where)
++    {
++        if (handle < 0 || handle >= count())
++            return;
++        Handle& h = handles_[static_cast<std::size_t>(handle)];
++        h.at = where;
++        h.placed = std::isfinite(where.grip.x) && std::isfinite(where.grip.y);
++    }
++
++    int HandleSet::count() const noexcept { return static_cast<int>(handles_.size()); }
++
++    // ---- values --------------------------------------------------------------------------------------------------------
++    const HandleValue& HandleSet::value(int handle, bool y) const
++    {
++        const HandleDef& d = handles_[static_cast<std::size_t>(handle)].def;
++        return y ? d.y : d.x;
++    }
++    bool HandleSet::has(int handle, bool y) const { return handle >= 0 && handle < count() && value(handle, y).valid(); }
++    bool HandleSet::shownNow(int handle) const
++    {
++        if (!shown() || handle < 0 || handle >= count())
++            return false;
++        const Handle& h = handles_[static_cast<std::size_t>(handle)];
++        return h.placed && h.at.shown;
++    }
++
++    double HandleSet::inUse(int handle, bool y) const
++    {
++        const HandleValue& v = value(handle, y);
++        const double s = v.get();
++        if (s == 0.0 && v.derived)
++            if (const double d = v.derived(); std::isfinite(d))
++                return d;
++        return s;
++    }
++    bool HandleSet::derivedNow(int handle, bool y) const
++    {
++        return has(handle, y) && value(handle, y).derived && value(handle, y).get() == 0.0;
++    }
++
++    double HandleSet::stepOf(int handle, bool fine, bool y) const
++    {
++        const HandleValue& v = value(handle, y);
++        if (v.info.kind != FieldKind::number)
++            return 1.0;
++        int decimals = 0;
++        const double k = scaleOf(v.info, units_);
++        return roundStep(plainStep(v) * k, decimals) * (fine ? 0.1 : 1.0) / k;
++    }
++
++    // `si` on the grid of round steps in the unit shown, through the text a person would type: so 86 mm dragged to and 86
++    // typed are the same number to the bit.
++    double HandleSet::onStep(int handle, bool y, double si, bool fine) const
++    {
++        const HandleValue& v = value(handle, y);
++        if (!std::isfinite(si))
++            return si;
++        if (v.info.kind != FieldKind::number)
++            return std::round(si);
++        int decimals = 0;
++        double st = roundStep(plainStep(v) * scaleOf(v.info, units_), decimals);
++        if (fine)
++        {
++            st *= 0.1;
++            ++decimals;
++        }
++        char buf[64];
++        std::snprintf(buf, sizeof buf, "%.*f", std::min(decimals, 12), std::round(toUser(v.info, si, units_) / st) * st);
++        return toSi(v.info, std::strtod(buf, nullptr), units_);
++    }
++
++    bool HandleSet::write(int handle, bool y, double to)
++    {
++        const HandleValue& v = value(handle, y);
++        if (!std::isfinite(to))
++            return false;
++        double lo = v.info.min, hi = v.info.max;
++        std::string loWhy = "the least it takes", hiWhy = "the most it takes";
++        if (v.derived)                                   // 0 is no size: a drag stops a fine step over it
++            lo = std::max(lo, stepOf(handle, true, y));
++        if (v.stops)
++        {
++            Stops s = v.stops();
++            if (s.lo > lo)
++            {
++                lo = s.lo;
++                loWhy = std::move(s.loWhy);
++            }
++            if (s.hi < hi)
++            {
++                hi = s.hi;
++                hiWhy = std::move(s.hiWhy);
++            }
++        }
++        stopped_ = 0;
++        said_.clear();
++        saidOf_ = -1;
++        const auto stop = [&](double at, const std::string& why, int side) {
++            to = at;
++            stopped_ = side;
++            stoppedY_ = y;
++            saidOf_ = handle;
++            const std::string unit = valueUnit(v.info, units_);
++            said_ = (v.info.label.empty() ? handles_[static_cast<std::size_t>(handle)].def.name : v.info.label) + " stops at "
++                  + valueNumber(v.info, at, units_) + (unit.empty() ? "" : " " + unit) + ": " + why;
++        };
++        if (to > hi)
++            stop(hi, hiWhy, 1);
++        if (to < lo)
++            stop(lo, loWhy, -1);
++        if (to == inUse(handle, y))
++            return false;
++        std::string why;
++        if (v.accepts && !v.accepts(to, &why))
++        {
++            said_ = "Out of range: " + why;
++            saidOf_ = handle;
++            return false;
++        }
++        v.set(to);
++        return true;
++    }
++
++    // ---- where a point is ------------------------------------------------------------------------------------------------
++    int HandleSet::held() const noexcept { return mode_ == Mode::held ? held_ : -1; }
++    double HandleSet::before(int handle, bool y) const
++    {
++        return handle >= 0 && held() == handle && has(handle, y) ? from_[y ? 1 : 0] : kNaN;
++    }
++    int HandleSet::hot() const noexcept
++    {
++        return held_ >= 0 && mode_ != Mode::spent ? held_ : typing_ >= 0 ? typing_ : over_ >= 0 ? over_ : keyed_ ? focus_ : -1;
++    }
++    int HandleSet::focused() const noexcept { return focus_; }
++    bool HandleSet::typing() const noexcept { return typing_ >= 0; }
++    const std::string& HandleSet::typed() const noexcept { return edit_.text(); }
++    std::string HandleSet::said() const { return said_; }
++
++    std::string HandleSet::numberText(int handle) const
++    {
++        std::string out;
++        for (const bool y : { false, true })
++            if (has(handle, y))
++            {
++                const HandleValue& v = value(handle, y);
++                const std::string unit = valueUnit(v.info, units_);
++                out += (out.empty() ? "" : "  ") + valueNumber(v.info, inUse(handle, y), units_) + (unit.empty() ? "" : " " + unit);
++            }
++        return out;
++    }
++
++    Rect HandleSet::gripRect(int handle) const
++    {
++        if (!shownNow(handle))
++            return {};
++        const Handle& h = handles_[static_cast<std::size_t>(handle)];
++        const bool x = h.def.x.valid(), y = h.def.y.valid();
++        const Point g = h.at.grip;
++        switch (h.def.grip)
++        {
++            case GripShape::bar: return x && !y ? Rect{ g.x - 3.0f, g.y - 11.0f, 6.0f, 22.0f } : Rect{ g.x - 11.0f, g.y - 3.0f, 22.0f, 6.0f };
++            case GripShape::ring: return { g.x - 6.0f, g.y - 6.0f, 12.0f, 12.0f };
++            case GripShape::tab: return { g.x - 4.0f, g.y - 5.0f, 8.0f, 10.0f };
++            case GripShape::none: break;
++        }
++        return {};
++    }
++
++    Rect HandleSet::numberRect(int handle) const
++    {
++        if (!shownNow(handle))
++            return {};
++        const Handle& h = handles_[static_cast<std::size_t>(handle)];
++        if (!h.at.numberShown)
++            return {};
++        float w = widthOf(numberText(handle), kNumber);
++        if (derivedNow(handle) || derivedNow(handle, true))
++            w += widthOf(kDerived, kWidgetSmall);
++        if (typing_ == handle)
++            w = std::max({ w, kTypeW, widthOf(edit_.text(), kNumber) + 4.0f });
++        w = std::ceil(w + 2.0f * kPad);
++        return { std::round(h.at.number.x - w * 0.5f), std::round(h.at.number.y - kNumberH * 0.5f), w, kNumberH };
++    }
++
++    int HandleSet::at(Point p, bool& onNumber) const
++    {
++        onNumber = false;
++        int best = -1;
++        float least = kReach * kReach;
++        for (int i = 0; i < count(); ++i)
++        {
++            const Rect r = gripRect(i);
++            if (r.isEmpty())
++                continue;
++            // from the grip's nearest point: a bar is taken along its whole length
++            const float dx = std::max({ r.x - p.x, 0.0f, p.x - r.right() }), dy = std::max({ r.y - p.y, 0.0f, p.y - r.bottom() });
++            const float cx = p.x - r.centreX(), cy = p.y - r.centreY();
++            const float d = std::max(dx, dy) > 0.0f ? dx * dx + dy * dy + 1.0f : std::min(1.0f, (cx * cx + cy * cy) * 0.001f);
++            if (d < least)
++            {
++                least = d;
++                best = i;
++            }
++        }
++        if (best >= 0)
++            return best;
++        for (int i = count() - 1; i >= 0; --i)
++            if (numberRect(i).contains(p))
++            {
++                onNumber = true;
++                return i;
++            }
++        return -1;
++    }
++
++    bool HandleSet::contains(Point p) const
++    {
++        bool number = false;
++        return shown() && at(p, number) >= 0;
++    }
++    Point HandleSet::centre() const
++    {
++        const int i = focus_ >= 0 && shownNow(focus_) ? focus_ : -1;
++        return i >= 0 ? handles_[static_cast<std::size_t>(i)].at.grip : Widget::centre();
++    }
++
++    funkgui::Cursor HandleSet::cursorAt(Point p) const
++    {
++        using funkgui::Cursor;
++        bool number = false;
++        const int i = held() >= 0 ? held_ : at(p, number);
++        if (i < 0)
++            return Cursor::normal;
++        if (number)
++            return typing_ == i ? Cursor::text : Cursor::pointingHand;
++        const HandleDef& d = handles_[static_cast<std::size_t>(i)].def;
++        if (d.read)
++            return held() >= 0 ? Cursor::grabbing : Cursor::grab;
++        return d.x.valid() && d.y.valid() ? Cursor::resizeAll : d.x.valid() ? Cursor::leftRight : Cursor::upDown;
++    }
++
++    // ---- the pointer -------------------------------------------------------------------------------------------------------
++    void HandleSet::pointerMove(const funkgui::PointerEvent& e)
++    {
++        bool number = false;
++        over_ = at({ e.x, e.y }, number);
++    }
++    void HandleSet::pointerExit() { over_ = -1; }
++
++    void HandleSet::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&)
++    {
++        closeBurst();
++        const Point p{ e.x, e.y };
++        const int i = at(p, pressNumber_);
++        if (typing_ >= 0)
++        {
++            if (i == typing_ && pressNumber_)
++                return;                                  // in the box being typed
++            if (!keep())
++            {
++                typing_ = -1;                            // refused and left: dropped, as the rows drop it
++                edit_.end();
++            }
++        }
++        said_.clear();
++        saidOf_ = -1;
++        stopped_ = 0;
++        mode_ = Mode::rest;
++        held_ = -1;
++        keyed_ = false;                                  // a press leaves the driver's keys alone
++        if (i < 0 || e.popup || e.button != funkgui::Button::left)
++            return;
++        focus_ = held_ = i;
++        mode_ = Mode::pressed;
++        taken_ = p;
++        Handle& h = handles_[static_cast<std::size_t>(i)];
++        perPx_[0] = h.at.xPerPx;
++        perPx_[1] = h.at.yPerPx;
++        for (const bool y : { false, true })
++            from_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
++        anchor_ = p;
++        fine_ = e.mods.shift;
++        if (h.def.taken)
++            h.def.taken();
++    }
++
++    void HandleSet::pointerDrag(const funkgui::PointerEvent& e, funkgui::GestureController&)
++    {
++        const Point p{ e.x, e.y };
++        if (mode_ == Mode::pressed)
++        {
++            if (std::fabs(p.x - taken_.x) < kTakes && std::fabs(p.y - taken_.y) < kTakes)
++                return;
++            doc_.beginGesture();
++            mode_ = Mode::held;
++        }
++        if (mode_ != Mode::held || held_ < 0)
++            return;
++        const HandleDef& d = handles_[static_cast<std::size_t>(held_)].def;
++        const auto raw = [&](bool y, bool fine) {
++            const int k = y ? 1 : 0;
++            const double to = d.read ? d.read(base_[k], anchor_, p)
++                                     : base_[k] + static_cast<double>(y ? p.y - anchor_.y : p.x - anchor_.x) * perPx_[k];
++            return fine ? base_[k] + 0.1 * (to - base_[k]) : to;
++        };
++        // Shift pressed or let go in mid-drag gears what follows, and what is there stays
++        if (e.mods.shift != fine_)
++        {
++            const double x = has(held_, false) ? raw(false, fine_) : kNaN;
++            const double y = has(held_, true) ? raw(true, fine_) : kNaN;
++            base_[0] = x;
++            base_[1] = y;
++            anchor_ = p;
++            fine_ = e.mods.shift;
++        }
++        std::string told;
++        int toldStop = 0;
++        bool toldY = false;
++        for (const bool y : { false, true })
++        {
++            if (!has(held_, y) || (d.read && y && has(held_, false)))
++                continue;
++            const double to = raw(y, fine_), was = from_[y ? 1 : 0];
++            // taking hold never moves it: within half a step of where it was, it is where it was
++            write(held_, y, std::fabs(to - was) < 0.5 * stepOf(held_, fine_, y) ? was : onStep(held_, y, to, fine_));
++            if (!said_.empty())
++            {
++                told = said_;
++                toldStop = stopped_;
++                toldY = y;
++            }
++        }
++        said_ = told;
++        saidOf_ = told.empty() ? -1 : held_;
++        stopped_ = toldStop;
++        stoppedY_ = toldY;
++    }
++
++    void HandleSet::pointerUp(const funkgui::PointerEvent&, funkgui::GestureController&)
++    {
++        const Mode was = std::exchange(mode_, Mode::rest);
++        const int h = std::exchange(held_, -1);
++        if (was == Mode::held)
++            doc_.endGesture();
++        else if (was == Mode::pressed && shownNow(h))
++        {
++            // a press on the second value's part of the number types that one
++            bool y = !has(h, false);
++            if (pressNumber_ && has(h, false) && has(h, true))
++            {
++                const HandleValue& v = value(h, false);
++                const std::string unit = valueUnit(v.info, units_);
++                const float first = widthOf(valueNumber(v.info, inUse(h, false), units_) + (unit.empty() ? "" : " " + unit), kNumber);
++                y = taken_.x > numberRect(h).x + kPad + first + 3.0f;
++            }
++            beginTyping(h, y);
++        }
++    }
++
++    void HandleSet::takeBack()
++    {
++        doc_.abandonGesture();
++        doc_.endGesture();
++        mode_ = Mode::spent;
++        said_.clear();
++        saidOf_ = -1;
++        stopped_ = 0;
++    }
++
++    bool HandleSet::wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double)
++    {
++        bool number = false;
++        const int i = at({ e.x, e.y }, number);
++        if (i < 0 || e.dy == 0.0f)
++            return false;
++        if (mode_ == Mode::rest && typing_ < 0)
++            nudge(i, !has(i, false), e.dy > 0.0f ? 1 : -1, e.mods.shift);
++        return true;
++    }
++
++    // ---- steps ----------------------------------------------------------------------------------------------------------------
++    void HandleSet::openBurst(int handle)
++    {
++        if (burst_ != handle)
++        {
++            closeBurst();
++            doc_.beginGesture();
++            burst_ = handle;
++        }
++        burstRest_ = 0.0f;
++    }
++    void HandleSet::closeBurst()
++    {
++        if (burst_ < 0)
++            return;
++        burst_ = -1;
++        doc_.endGesture();
++    }
++    void HandleSet::nudge(int handle, bool y, int dir, bool fine)
++    {
++        if (!has(handle, y))
++            y = !y;
++        openBurst(handle);
++        const double st = stepOf(handle, fine, y), at = inUse(handle, y);
++        double to = onStep(handle, y, at + dir * st, fine);
++        if ((to - at) * dir <= 1e-6 * st)                // off the grid, rounded back onto itself
++            to = onStep(handle, y, at + 1.5 * dir * st, fine);
++        write(handle, y, to);
++    }
++
++    void HandleSet::giveBack(int handle, bool y)
++    {
++        const HandleValue& v = value(handle, y);
++        if (v.toDefault)
++            v.toDefault();
++        else
++            v.set(clampTo(v.info, v.info.def));
++    }
++
++    void HandleSet::step(float dt)
++    {
++        // The owner shows the focus ring (it came by Tab): a Tab that came round to the handle last pressed
++        if (focused_ && !keyed_ && focus_ >= 0 && mode_ == Mode::rest)
++            keyed_ = true;
++        if (burst_ >= 0 && (burstRest_ += std::max(dt, 0.0f)) >= kBurstRest)
++            closeBurst();
++        // a handle that went while it was held or typed: what it did is kept
++        if (mode_ == Mode::held && !shownNow(held_))
++        {
++            doc_.endGesture();
++            mode_ = Mode::spent;
++        }
++        if (typing_ >= 0 && !shownNow(typing_))
++        {
++            typing_ = -1;
++            edit_.end();
++        }
++        if (over_ >= 0 && !shownNow(over_))
++            over_ = -1;
++    }
++    bool HandleSet::settled() const { return Widget::settled() && burst_ < 0; }
++
++    // ---- typing ------------------------------------------------------------------------------------------------------------------
++    void HandleSet::beginTyping(int handle, bool y)
++    {
++        closeBurst();
++        focus_ = typing_ = handle;
++        typingY_ = y;
++        said_.clear();
++        saidOf_ = -1;
++        stopped_ = 0;
++        edit_.begin(storedNumber(value(handle, y).info, inUse(handle, y), units_));
++    }
++
++    bool HandleSet::keep()
++    {
++        if (typing_ < 0)
++            return true;
++        const int h = typing_;
++        const HandleDef& d = handles_[static_cast<std::size_t>(h)].def;
++        const auto done = [&] {
++            typing_ = -1;
++            edit_.end();
++            said_.clear();
++            saidOf_ = -1;
++            stopped_ = 0;
++            return true;
++        };
++        if (edit_.untouched())
++            return done();
++        // "86 x 86": the value and its pair. Only where there is a pair, and something on both sides of the x (a unit may be
++        // written x, and a half typed pair is a mistake to say, not a value).
++        std::string first = edit_.text(), second;
++        const HandleValue* other = !typingY_ && d.pair ? &*d.pair : nullptr;
++        if (other != nullptr)
++            if (const std::size_t x = first.find_first_of("xX"); x != std::string::npos && x > 0
++                && first.find_first_not_of(' ', x + 1) != std::string::npos)
++            {
++                second = first.substr(first.find_first_not_of(' ', x + 1));
++                first.resize(x);
++            }
++        const auto refused = [&](std::string why) {
++            said_ = std::move(why);
++            saidOf_ = h;
++            return false;
++        };
++        // a stop refuses a typed value with the reason a drag would say
++        const auto stopped = [&](const HandleValue& v, double si) -> std::string {
++            if (!v.stops)
++                return {};
++            const Stops s = v.stops();
++            const bool low = si < s.lo;
++            if (!low && !(si > s.hi))
++                return {};
++            const std::string unit = valueUnit(v.info, units_);
++            return "Out of range: " + std::string(low ? "at least " : "at most ") + valueNumber(v.info, low ? s.lo : s.hi, units_)
++                 + (unit.empty() ? "" : " " + unit) + ": " + (low ? s.loWhy : s.hiWhy);
++        };
++        const HandleValue& v = value(h, typingY_);
++        double a = 0.0, b = 0.0;
++        std::string why;
++        if (!readValue(v.info, first, units_, v.accepts, a, why))
++            return refused(why);
++        if (!second.empty() && !readValue(other->info, second, units_, other->accepts, b, why))
++            return refused((other->info.label.empty() ? std::string() : other->info.label + ": ") + why);
++        // Written in one gesture; a stop is asked with the other value in place, and one refused takes both back.
++        if (second.empty())
++            if (why = stopped(v, a); !why.empty())
++                return refused(why);                     // before anything is sent
++        doc_.beginGesture();
++        v.set(a);
++        if (!second.empty())
++        {
++            other->set(b);
++            why = stopped(v, a);
++            if (why.empty())
++                if (why = stopped(*other, b); !why.empty() && !other->info.label.empty())
++                    why = other->info.label + ": " + why;
++        }
++        if (!why.empty())
++            doc_.abandonGesture();
++        doc_.endGesture();
++        return why.empty() ? done() : refused(why);
++    }
++
++    // ---- keys ----------------------------------------------------------------------------------------------------------------------
++    bool HandleSet::takesAllKeys() const { return typing_ >= 0 || (keyed_ && focus_ >= 0); }
++
++    bool HandleSet::move(int dir)
++    {
++        closeBurst();
++        for (int i = focus_ + dir; i >= 0 && i < count(); i += dir)
++            if (shownNow(i))
++            {
++                focus_ = i;
++                keyed_ = true;
++                said_.clear();
++                saidOf_ = -1;
++                stopped_ = 0;
++                if (const auto& t = handles_[static_cast<std::size_t>(i)].def.taken)
++                    t();
++                return true;
++            }
++        return false;
++    }
++
++    void HandleSet::focusChanged(bool focused)
++    {
++        if (focused)
++        {
++            // by the keyboard until a press says otherwise (pointerDown comes after this)
++            focus_ = -1;
++            keyed_ = true;
++            for (int i = 0; i < count() && focus_ < 0; ++i)
++                if (shownNow(i))
++                    focus_ = i;
++            return;
++        }
++        if (typing_ >= 0 && !keep())
++        {
++            typing_ = -1;
++            edit_.end();
++            said_.clear();
++            saidOf_ = -1;
++        }
++        closeBurst();
++        keyed_ = false;
++    }
++
++    void HandleSet::keysLost() { closeBurst(); }
++
++    bool HandleSet::key(const funkgui::KeyEvent& e, funkgui::GestureController&)
++    {
++        using funkgui::Key;
++        if (mode_ == Mode::held)
++        {
++            if (e.key != Key::escape)
++                return false;
++            takeBack();
++            return true;
++        }
++        if (typing_ >= 0)
++        {
++            const int h = typing_;
++            if (e.key == Key::enter)
++            {
++                if (!e.repeat)                           // the held Return that opened it does not keep it
++                    keep();
++                return true;
++            }
++            if (e.key == Key::escape)
++            {
++                typing_ = -1;
++                edit_.end();
++                said_.clear();
++                saidOf_ = -1;
++                return true;
++            }
++            if (e.key == Key::tab)
++            {
++                const bool y = typingY_;
++                if (!keep())
++                    return true;
++                keyed_ = true;
++                if (!e.mods.shift && !y && has(h, true))
++                {
++                    beginTyping(h, true);
++                    return true;
++                }
++                if (e.mods.shift && y && has(h, false))
++                {
++                    beginTyping(h, false);
++                    return true;
++                }
++                return move(e.mods.shift ? -1 : 1);
++            }
++            said_.clear();
++            saidOf_ = -1;
++            return edit_.key(e);
++        }
++        if (!keyed_ || focus_ < 0 || !shownNow(focus_))
++            return false;
++        const bool chord = e.mods.cmd || e.mods.ctrl || e.mods.alt;
++        switch (e.key)
++        {
++            case Key::tab: return move(e.mods.shift ? -1 : 1);
++            case Key::left:
++            case Key::right: nudge(focus_, false, e.key == Key::right ? 1 : -1, e.mods.shift); return true;
++            case Key::up:
++            case Key::down: nudge(focus_, true, e.key == Key::up ? 1 : -1, e.mods.shift); return true;
++            case Key::enter:
++                if (!e.repeat)
++                    beginTyping(focus_, !has(focus_, false));
++                return true;
++            case Key::del:
++            case Key::backspace:
++                if (!e.repeat)
++                {
++                    closeBurst();
++                    doc_.beginGesture();
++                    for (const bool y : { false, true })
++                        if (has(focus_, y))
++                            giveBack(focus_, y);
++                    doc_.endGesture();
++                }
++                return true;
++            case Key::character:
++                if (!chord && ((e.ch >= '0' && e.ch <= '9') || e.ch == '-' || e.ch == '.'))
++                {
++                    beginTyping(focus_, !has(focus_, false));
++                    return edit_.key(e);                 // the stored figure is all selected: the digit replaces it
++                }
++                return false;                            // a chord (undo, save) is the frame's; a letter nobody's
++            default: return false;
++        }
++    }
++
++    bool HandleSet::edit(EditCommand cmd, bool fine)
++    {
++        if (typing_ >= 0 && cmd == EditCommand::back)
++        {
++            typing_ = -1;
++            edit_.end();
++            return true;
++        }
++        if (focus_ < 0 || !shownNow(focus_) || mode_ != Mode::rest)
++            return false;
++        const auto steps = [&](int n) {
++            const bool y = !has(focus_, false);
++            for (int i = 0; i < std::abs(n); ++i)
++                nudge(focus_, y, n > 0 ? 1 : -1, fine);
++            return true;
++        };
++        switch (cmd)
++        {
++            case EditCommand::rowUp: return move(-1);
++            case EditCommand::rowDown: return move(1);
++            case EditCommand::valueUp: return steps(1);
++            case EditCommand::valueDown: return steps(-1);
++            case EditCommand::valueUpCoarse: return steps(10);
++            case EditCommand::valueDownCoarse: return steps(-10);
++            case EditCommand::toDefault:
++                closeBurst();
++                doc_.beginGesture();
++                for (const bool y : { false, true })
++                    if (has(focus_, y))
++                        giveBack(focus_, y);
++                doc_.endGesture();
++                return true;
++            default: return false;
++        }
++    }
++
++    // ---- drawing --------------------------------------------------------------------------------------------------------------------
++    void HandleSet::draw(Canvas& c, const funkgui::Theme& th, bool) const
++    {
++        const Look l = Look::of(th);
++        const int now = hot();
++        for (int i = 0; i < count(); ++i)
++            if (i != now)
++                drawHandle(c, l, i, false);
++        if (shownNow(now))                               // over the others
++        {
++            drawHandle(c, l, now, true);
++            drawWords(c, l, now);
++        }
++    }
++
++    void HandleSet::drawHandle(Canvas& c, const Look& l, int i, bool hotNow) const
++    {
++        if (!shownNow(i))
++            return;
++        const Handle& h = handles_[static_cast<std::size_t>(i)];
++        const Col line = hotNow || h.at.lit ? l.accent : l.dim;
++        const Rect n = numberRect(i);
++        if (!isPoint(h.at.a, h.at.b))
++        {
++            const Point a = h.at.a, b = h.at.b;
++            if (!isPoint(h.at.fromA, a) && !isPoint(h.at.fromA, {}))
++                c.segment(h.at.fromA.x, h.at.fromA.y, a.x, a.y, 1.0f, l.edge);
++            if (!isPoint(h.at.fromB, b) && !isPoint(h.at.fromB, {}))
++                c.segment(h.at.fromB.x, h.at.fromB.y, b.x, b.y, 1.0f, l.edge);
++            c.segment(a.x, a.y, b.x, b.y, 1.0f, line);
++            const float len = std::hypot(b.x - a.x, b.y - a.y);
++            const float ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
++            for (const auto& [p, s] : { std::pair{ a, 1.0f }, std::pair{ b, -1.0f } })
++                for (const float side : { 2.5f, -2.5f })
++                    c.segment(p.x, p.y, p.x + s * ux * 6.0f - uy * side, p.y + s * uy * 6.0f + ux * side, 1.0f, line);
++        }
++        if (!n.isEmpty())
++        {
++            const bool typingHere = typing_ == i, refused = typingHere && saidOf_ == i && !said_.empty();
++            c.rrect(n.x, n.y, n.w, n.h, 4.0f, hotNow && !typingHere ? l.face : l.ground, 1.0f,
++                    refused ? l.error : hotNow ? l.accent : l.ground);
++            const Canvas::ClipScope clip(c, n.reduced(1.0f));
++            float x = n.x + kPad;
++            if (typingHere)
++            {
++                const funkgui::text::LineEdit& t = edit_.line();
++                if (t.allSelected && !t.buffer.empty())
++                    c.rrect(x - 2.0f, n.y + 3.0f, c.textWidth(t.buffer.c_str(), kNumber) + 4.0f, n.h - 6.0f, 2.0f, l.accentDim);
++                textAt(c, t.buffer, x, n.centreY(), kNumber, l.value);
++                const std::size_t caret = static_cast<std::size_t>(std::clamp<int>(t.caret, 0, static_cast<int>(t.buffer.size())));
++                const float cx = x + c.textWidth(t.buffer.substr(0, caret).c_str(), kNumber);
++                c.segment(cx, n.y + 4.0f, cx, n.bottom() - 4.0f, 1.5f, l.accent);
++            }
++            else
++            {
++                const bool own = derivedNow(i) || derivedNow(i, true);
++                const std::string t = numberText(i);
++                textAt(c, t, x, n.centreY(), kNumber, own ? l.dim : hotNow ? l.value : l.text);
++                if (own)
++                    textAt(c, kDerived, x + c.textWidth(t.c_str(), kNumber), n.centreY(), kWidgetSmall, l.dim);
++            }
++        }
++        const Rect g = gripRect(i);
++        if (g.isEmpty())
++            return;
++        const bool holding = held() == i;
++        const Col fill = holding || hotNow ? l.accent : l.ground, edge = hotNow || h.at.lit ? l.accent : l.label;
++        if (keyed_ && focus_ == i)
++            ring(c, l, g, std::min(g.w, g.h) * 0.5f);
++        if (h.def.grip == GripShape::ring)
++            c.disc(g.centreX(), g.centreY(), g.w * 0.5f, fill, 2.0f, edge);
++        else
++            c.rrect(g.x, g.y, g.w, g.h, h.def.grip == GripShape::tab ? 1.5f : 3.0f, fill, 1.5f, edge);
++        if (stopped_ != 0 && saidOf_ == i)
++        {
++            // the edge it stands at, hatched on the far side
++            const double per = stoppedY_ ? h.at.yPerPx : h.at.xPerPx;
++            const float out = static_cast<float>(stopped_) * (per < 0.0 ? -1.0f : 1.0f);
++            const Col amber = amberOn(l);
++            for (int k = 0; k < 5; ++k)
++            {
++                const float along = -14.0f + 7.0f * static_cast<float>(k);
++                if (stoppedY_)
++                    c.segment(g.centreX() + along, g.centreY() + out * 7.0f, g.centreX() + along + 4.0f, g.centreY() + out * 13.0f, 1.0f, amber);
++                else
++                    c.segment(g.centreX() + out * 7.0f, g.centreY() + along, g.centreX() + out * 13.0f, g.centreY() + along + 4.0f, 1.0f, amber);
++            }
++            if (stoppedY_)
++                c.segment(g.centreX() - 16.0f, g.centreY() + out * 7.0f, g.centreX() + 20.0f, g.centreY() + out * 7.0f, 1.5f, amber);
++            else
++                c.segment(g.centreX() + out * 7.0f, g.centreY() - 16.0f, g.centreX() + out * 7.0f, g.centreY() + 20.0f, 1.5f, amber);
++        }
++    }
++
++    // While it is held: its name and number, what it was, what else follows. A doubt and what was said, held or not.
++    void HandleSet::drawWords(Canvas& c, const Look& l, int i) const
++    {
++        const Handle& h = handles_[static_cast<std::size_t>(i)];
++        struct Line { std::string left, right; Col ink; };
++        std::vector<Line> lines;
++        const auto text = [&](const HandleValue& v, double si) {
++            const std::string unit = valueUnit(v.info, units_);
++            return valueNumber(v.info, si, units_) + (unit.empty() ? "" : " " + unit);
++        };
++        if (held() == i)
++        {
++            const bool two = has(i, false) && has(i, true);
++            for (const bool y : { false, true })
++                if (has(i, y))
++                {
++                    const HandleValue& v = value(i, y);
++                    lines.push_back({ two && !v.info.label.empty() ? v.info.label : h.def.name, text(v, inUse(i, y)), l.value });
++                    lines.push_back({ "was", text(v, from_[y ? 1 : 0]), l.label });
++                }
++            if (h.def.readout)
++                for (auto& [a, b] : h.def.readout())
++                    lines.push_back({ std::move(a), std::move(b), l.text });
++        }
++        std::vector<std::pair<std::string, Col>> notes;
++        if (saidOf_ == i && !said_.empty())
++            notes.emplace_back(said_, stopped_ != 0 ? amberOn(l) : l.error);
++        if (h.def.doubt)
++            if (std::string d = h.def.doubt(); !d.empty())
++                notes.emplace_back(std::move(d), amberOn(l));
++        if (lines.empty() && notes.empty())
++            return;
++        float w = 0.0f;
++        for (const Line& n : lines)
++            w = std::max(w, widthOf(n.left, kNumber) + 14.0f + widthOf(n.right, kNumber));
++        w = std::clamp(w, notes.empty() ? 120.0f : lines.empty() ? 180.0f : 200.0f, 240.0f);
++        // the notes broken at spaces to the box
++        std::vector<std::pair<std::string, Col>> broken;
++        for (const auto& [s, ink] : notes)
++        {
++            if (lines.empty())
++                w = std::clamp(widthOf(s, kWidgetSmall), w, 240.0f);
++            std::string line;
++            std::size_t k = 0;
++            while (k < s.size())
++            {
++                const std::size_t sp = std::min(s.find(' ', k), s.size());
++                const std::string word = s.substr(k, sp - k), tried = line.empty() ? word : line + " " + word;
++                if (!line.empty() && widthOf(tried, kWidgetSmall) > w)
++                {
++                    broken.emplace_back(line, ink);
++                    line = word;
++                }
++                else
++                    line = tried;
++                k = sp + 1;
++            }
++            broken.emplace_back(line, ink);
++        }
++        const float bw = std::ceil(w + 2.0f * kWordsPad);
++        const float bh = 2.0f * kWordsPad + kWordsLine * static_cast<float>(lines.size()) + 13.0f * static_cast<float>(broken.size());
++        const Point g = h.at.grip;
++        float x = h.at.wordsSide >= 0 ? g.x + 22.0f : g.x - 22.0f - bw;
++        x = std::clamp(x, bounds_.x + 4.0f, std::max(bounds_.x + 4.0f, bounds_.right() - 4.0f - bw));
++        const float y = std::clamp(g.y + 14.0f, bounds_.y + 4.0f, std::max(bounds_.y + 4.0f, bounds_.bottom() - 4.0f - bh));
++        c.rrect(x, y, bw, bh, 5.0f, l.face, 1.0f, l.accent);
++        float cy = y + kWordsPad + kWordsLine * 0.5f;
++        for (const Line& n : lines)
++        {
++            textAt(c, n.left, x + kWordsPad, cy, kNumber, l.label);
++            textAt(c, n.right, x + bw - kWordsPad, cy, kNumber, n.ink, Align::right);
++            cy += kWordsLine;
++        }
++        cy += 6.5f - kWordsLine * 0.5f;
++        for (const auto& [s, ink] : broken)
++        {
++            textAt(c, s, x + kWordsPad, cy, kWidgetSmall, ink);
++            cy += 13.0f;
++        }
++    }
++
++    // ---- what is read aloud, and help ------------------------------------------------------------------------------------------------
++    void HandleSet::accessibility(std::vector<funkgui::A11yItem>& out) const
++    {
++        for (int i = 0; i < count(); ++i)
++            for (const bool y : { false, true })
++            {
++                if (!shownNow(i) || !has(i, y))
++                    continue;
++                const HandleDef& d = handles_[static_cast<std::size_t>(i)].def;
++                const HandleValue& v = value(i, y);
++                funkgui::A11yItem it;
++                it.id = id_ + static_cast<uint32_t>(2 * i + (y ? 1 : 0));
++                it.role = funkgui::A11yRole::slider;
++                it.bounds = gripRect(i).isEmpty() ? numberRect(i) : gripRect(i);
++                it.title = has(i, !y) && !v.info.label.empty() ? d.name + ", " + v.info.label : d.name;
++                const std::string unit = valueUnit(v.info, units_);
++                it.value = valueNumber(v.info, inUse(i, y), units_) + (unit.empty() ? "" : " " + unit)
++                         + (derivedNow(i, y) ? ", the simulator's own" : "");
++                it.help = v.info.help;
++                if (d.doubt)
++                    if (const std::string s = d.doubt(); !s.empty())
++                        it.help += (it.help.empty() ? "" : " ") + s;
++                it.v = toUser(v.info, inUse(i, y), units_);
++                it.lo = toUser(v.info, v.info.min, units_);
++                it.hi = toUser(v.info, v.info.max, units_);
++                it.step = stepOf(i, false, y) * scaleOf(v.info, units_);
++                out.push_back(std::move(it));
++            }
++    }
++
++    bool HandleSet::a11yAction(uint32_t id, funkgui::A11yAction a, double to, funkgui::GestureController&)
++    {
++        using funkgui::A11yAction;
++        const int k = static_cast<int>(id) - static_cast<int>(id_), i = k / 2;
++        const bool y = k % 2 != 0;
++        if (k < 0 || !has(i, y) || !shownNow(i) || mode_ != Mode::rest)
++            return false;
++        switch (a)
++        {
++            case A11yAction::increment: nudge(i, y, 1, false); return true;
++            case A11yAction::decrement: nudge(i, y, -1, false); return true;
++            case A11yAction::setValue:
++                closeBurst();
++                doc_.beginGesture();
++                write(i, y, toSi(value(i, y).info, to, units_));
++                doc_.endGesture();
++                return true;
++            case A11yAction::press: beginTyping(i, y); return true;
++            case A11yAction::focus:
++                focus_ = i;
++                keyed_ = true;
++                return true;
++            default: return false;
++        }
++    }
++
++    bool HandleSet::help(std::string& title, std::string& body, Rect& anchor) const
++    {
++        const int i = hot();
++        if (!shownNow(i) || typing_ >= 0 || mode_ != Mode::rest)
++            return false;
++        const HandleValue& v = value(i, !has(i, false));
++        title = handles_[static_cast<std::size_t>(i)].def.name;
++        body = v.info.help + (v.info.help.empty() ? "" : " ") + "Drag it, or press the number to type. " + valueRange(v.info, units_) + ".";
++        anchor = gripRect(i).isEmpty() ? numberRect(i) : gripRect(i);
++        return true;
++    }
++    int HandleSet::helpPart() const { return hot() + 1; }
++
++    uint64_t HandleSet::drawKey() const
++    {
++        DrawKey k;
++        k.mix(doc_.revision()).mix(units_.revision()).mix(hot()).mix(focus_).mix(keyed_).mix(static_cast<int>(mode_));
++        k.mix(typing_).mix(typingY_).mix(edit_.text()).mix(edit_.line().caret).mix(edit_.line().allSelected);
++        k.mix(said_).mix(saidOf_).mix(stopped_);
++        for (const Handle& h : handles_)
++            k.mix(h.placed && h.at.shown).mix(h.at.lit).mix(h.at.grip).mix(h.at.number).mix(h.at.numberShown).mix(h.at.a).mix(h.at.b)
++                .mix(h.at.fromA).mix(h.at.fromB).mix(h.at.wordsSide);
++        return k.h;
++    }
++}
+diff --git a/ui/kit/handles/Handles.h b/ui/kit/handles/Handles.h
+new file mode 100644
+index 00000000..5ae1ba25
+--- /dev/null
++++ b/ui/kit/handles/Handles.h
+@@ -0,0 +1,240 @@
++// ui/kit/handles/Handles.h: the handles on a drawing (package IE-2; docs/plan/interactive-editing.md section 3): a part
++// is changed by taking hold of it, its number beside it.
++//
++// One HandleSet a stage: an Item (kit/gui/Items.h) the workspace makes and that lies over its whole stage, holding every
++// handle the stage has. It takes a press only on a grip or a number; anywhere else the press is the workspace's, as before.
++//
++//   In the constructor:  handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
++//                        boreH_ = handles_->add({ .name = "Bore", .x = fieldValue(ctx_.doc, bore) , .pair = strokeH });
++//   In layout():         handles_->setPlace(stage, true);
++//   Each step():         handles_->place(boreH_, { .grip = { wallX, y }, .xPerPx = 2.0 / k, .number = {...}, ... });
++//   While drawing:       if (handles_->held() == boreH_)  the scale is kept, and before(boreH_) is the old outline
++//
++// WHAT A VIEW SAYS   what a handle changes (one value, or one along x and another along y), and each frame where it is
++//                    and how much a pixel is worth there. The view draws the part, and the part as it was (the ghost).
++// WHAT THE SET DOES  hit test (the nearest grip), hover, cursor, drag, steps, Shift, limits, the wheel, typing, keys, focus,
++//                    undo steps, Escape, Delete, the number and dimension line, words while it moves, accessibility.
++//
++// THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
++// moves the part. It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
++// ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
++// the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
++// over a grip or its number steps it; a burst is one undo step until it rests half a second.
++//
++// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
++// keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
++// gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
++// Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
++// the typing keeps it and goes to the handle's second value, then to the next handle; Delete puts the default back.
++//
++// TYPING is the inspector's (kit/inspect/ValueEdit.h): in the unit shown or one it names, refused in words and never
++// clamped. "86 x 86" (or "86x86", "86 mm x 3.386 in") sets a handle's value and its pair in one step, both or neither.
++//
++// 0 MEANS THE SIMULATOR'S OWN, where a value says so (HandleValue::derived): the number shown is the size in use, dim, with
++// the word DERIVED; a drag starts from it and states it; Delete gives it back.
++//
++// LIMITS. A stop (Stops) is never passed by a drag, a step or the wheel: the handle stays there, its edge hatched, its reason
++// said. A typed value past a stop is refused with the same reason. A doubt is amber words and stops nothing.
++//
++// Nothing moves that a hand does not move: at rest the set is settled and its draw key stands still. UI thread only.
++#pragma once
++
++#include "kit/bind/Fields.h"
++#include "kit/bind/Units.h"
++#include "kit/inspect/ValueEdit.h"
++#include "kit/widgets/Widget.h"
++
++#include <cstdint>
++#include <functional>
++#include <limits>
++#include <optional>
++#include <string>
++#include <string_view>
++#include <utility>
++#include <vector>
++
++namespace tee::ui
++{
++    // What a value may not pass now, SI, and why ("a valve is used at the bore at most"): beside its field's own range,
++    // which always holds. It is asked at every use, so it may follow other fields.
++    struct Stops
++    {
++        double lo = -std::numeric_limits<double>::infinity(), hi = std::numeric_limits<double>::infinity();
++        std::string loWhy, hiWhy;
++    };
++
++    // One value a handle changes. Usually a field (fieldValue); or one the view works out and writes to several fields (a
++    // listed engine's bore: its displacement and its bore over stroke; a cam's seat duration with its 1 mm duration): then
++    // `info` says how it reads (label, quantity, range, default, decimals) and `set` writes what it must. `set` is called inside
++    // the set's gesture and opens none of its own.
++    struct HandleValue
++    {
++        FieldInfo info;
++        std::function<double()> get;                      // SI, as stored (0 where that means derived)
++        std::function<void(double si)> set;
++        ValueRule accepts;                                // empty: every value in range
++        std::function<Stops()> stops;                     // empty: the range alone
++        std::function<double()> derived;                  // the size in use while the stored value is 0; empty: 0 is a value
++        std::function<void()> toDefault;                  // Delete; empty: set(info.def)
++        double step = 0.0;                                // SI, a plain step before it is made round in the unit shown; 0:
++                                                          // by the quantity (length 1 mm, angle 1 deg, ratio 0.1, else a
++                                                          // hundredth of the range)
++
++        bool valid() const noexcept { return static_cast<bool>(get) && static_cast<bool>(set); }
++    };
++    // The field `path` of the document (its range, rule, default and label); not valid() when the document has none, and a
++    // handle of it is never shown.
++    HandleValue fieldValue(FieldDoc& doc, std::string_view path);
++
++    enum class GripShape : std::uint8_t
++    {
++        bar,      // across the way it goes: a wall, a mark
++        ring,     // both ways: a cam's peak
++        tab,      // a small square: a seat mark
++        none,     // the number alone (its press types, its drag moves)
++    };
++
++    struct HandleDef
++    {
++        std::string name;                                 // "Bore": said while it moves, and to a screen reader
++        HandleValue x, y;                                 // along the screen's x and y; one may be left empty
++        std::optional<HandleValue> pair;                  // the second number of "86 x 86"; empty: y, when both are there
++        GripShape grip = GripShape::bar;
++        // Another way to read the pointer, for a round or a geared drag (a crank pin about its circle; compression by the
++        // clearance): the value (SI) for the pointer now, from the value and the pointer when it was taken. It drives x (y when
++        // x is empty), and xPerPx is not used. Shift, steps and limits hold as for the rest.
++        std::function<double(double from, funkgui::Point taken, funkgui::Point now)> read;
++        std::function<std::string()> doubt;               // amber words now; "" none
++        std::function<void()> taken;                      // a press or a Tab took it (the view selects the part)
++        // Lines under the name and value while it is held: what else follows ({ "Size", "2.00 L" }).
++        std::function<std::vector<std::pair<std::string, std::string>>()> readout;
++    };
++
++    // Where a handle is now, in window px. What a pixel is worth is signed: the wall at the right of a bore that is drawn k px
++    // a metre is 2 / k along x (both walls move), a stroke's bottom mark 1 / k along y.
++    struct HandlePlace
++    {
++        funkgui::Point grip{};
++        double xPerPx = 0.0, yPerPx = 0.0;                // SI a px
++        bool shown = true;
++        bool lit = false;                                 // drawn in the accent though not touched (a selected part's)
++        // The number's place (its box's centre); its box is as wide as its text. No number: numberShown false.
++        funkgui::Point number{};
++        bool numberShown = true;
++        // A dimension: a thin line with arrows between two points, always drawn; the number lies on it. a == b: none. The
++        // witness lines run from `fromA` and `fromB` to its ends (equal to a and b: none).
++        funkgui::Point a{}, b{}, fromA{}, fromB{};
++        // Which way the words while it is held go from the grip: they keep to the stage.
++        int wordsSide = 1;                                // 1 right, -1 left
++    };
++
++    class HandleSet final : public Widget
++    {
++    public:
++        static constexpr int kMost = 31;                  // two accessibility ids each, of an item's 64
++        static constexpr float kReach = 11.0f;            // px from a grip a press still takes it
++        static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
++
++        HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
++
++        // A handle, its index (Tab's order). -1 past kMost, or when neither value is valid.
++        int add(HandleDef def);
++        void place(int handle, const HandlePlace& where); // every step(); a handle never placed is not shown
++        int count() const noexcept;
++
++        // ---- what a view draws by ------------------------------------------------------------------------------------------
++        int held() const noexcept;                        // the handle a drag holds, -1: none. While there is one the view keeps
++                                                          // its scale, whatever the values say
++        double before(int handle, bool y = false) const;  // the value (the size in use) when the drag began: the ghost's; NaN
++                                                          // when it is not held
++        int hot() const noexcept;                         // held, else under the pointer, else focused by the keyboard; -1
++
++        // ---- for tests and probes --------------------------------------------------------------------------------------------
++        int focused() const noexcept;
++        bool typing() const noexcept;
++        const std::string& typed() const noexcept;
++        std::string said() const;                         // the refusal or limit as it is said now, "" none
++        std::string numberText(int handle) const;         // "86.0 mm"; "33.0 mm" with derivedNow() when it is the simulator's
++        bool derivedNow(int handle, bool y = false) const;
++        funkgui::Rect gripRect(int handle) const;
++        funkgui::Rect numberRect(int handle) const;
++        // The plain and the fine step now, SI: round in the unit shown.
++        double stepOf(int handle, bool fine, bool y = false) const;
++
++        // Item
++        bool contains(funkgui::Point p) const override;   // a grip or a number, never the drawing between
++        funkgui::Point centre() const override;
++        void draw(funkgui::Canvas& c, const funkgui::Theme& th, bool focusRing) const override;
++        funkgui::Cursor cursorAt(funkgui::Point p) const override;
++        void pointerMove(const funkgui::PointerEvent& e) override;
++        void pointerExit() override;
++        void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController& g, funkgui::HostServices& h) override;
++        void pointerDrag(const funkgui::PointerEvent& e, funkgui::GestureController& g) override;
++        void pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g) override;
++        bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
++        bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
++        bool takesAllKeys() const override;               // typing, or a handle reached by Tab
++        void keysLost() override;                         // an open burst ends
++        void focusChanged(bool focused) override;
++        bool edit(EditCommand cmd, bool fine) override;   // a game controller's
++        void accessibility(std::vector<funkgui::A11yItem>& out) const override;
++        bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
++        bool help(std::string& title, std::string& body, funkgui::Rect& anchor) const override;
++        int helpPart() const override;
++        uint64_t drawKey() const override;
++        bool settled() const override;
++
++    protected:
++        void step(float dt) override;
++        const char* kind() const override { return "handles"; }
++
++    private:
++        struct Handle
++        {
++            HandleDef def;
++            HandlePlace at;
++            bool placed = false;
++        };
++        enum class Mode : std::uint8_t { rest, pressed, held, spent };   // spent: put back by Escape, the press not over
++
++        const HandleValue& value(int handle, bool y) const;
++        bool has(int handle, bool y) const;
++        bool shownNow(int handle) const;
++        int at(funkgui::Point p, bool& onNumber) const;
++        double inUse(int handle, bool y) const;           // the stored value, or the derived one while it is 0
++        // `to` kept off the stops and on the document's rule; false: nothing to write (said why).
++        bool write(int handle, bool y, double to);
++        double onStep(int handle, bool y, double si, bool fine) const;
++        void nudge(int handle, bool y, int dir, bool fine);
++        void openBurst(int handle);
++        void closeBurst();
++        void giveBack(int handle, bool y);                // Delete
++        void takeBack();                                  // Escape in a drag
++        void beginTyping(int handle, bool y);
++        bool keep();                                      // the typed text written; false: refused, the typing stays
++        void drawHandle(funkgui::Canvas& c, const Look& l, int i, bool hotNow) const;
++        void drawWords(funkgui::Canvas& c, const Look& l, int i) const;
++        bool move(int dir);                               // the focus to the next shown handle; false past the end
++
++        FieldDoc& doc_;
++        const Units& units_;
++        std::vector<Handle> handles_;
++        Mode mode_ = Mode::rest;
++        int held_ = -1, focus_ = -1, over_ = -1;
++        bool keyed_ = false;                              // the focus came by the keyboard
++        bool pressNumber_ = false;
++        funkgui::Point taken_{};
++        double from_[2]{};                                // what the drag began with, the size in use
++        double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
++        funkgui::Point anchor_{};
++        bool fine_ = false;
++        int burst_ = -1;
++        float burstRest_ = 0.0f;
++        ValueEdit edit_;
++        int typing_ = -1;
++        bool typingY_ = false;
++        std::string said_;
++        int saidOf_ = -1, stopped_ = 0;                   // which handle; -1 at its low stop, 1 at its high one
++        bool stoppedY_ = false;
++    };
++}
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 125b2ea6..24a184f4 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -813,57 +813,12 @@ namespace tee::ui
+     }
+ 
+     // ---- values ------------------------------------------------------------------------------------------------------
+-    std::string FieldInspector::numberText(int field, double si) const
+-    {
+-        const FieldInfo& f = doc_.info(field);
+-        if (f.kind == FieldKind::integer)
+-            return formatNumber(si, 0);
+-        if (f.quantity != Quantity::none)
+-            return units_.number(f.quantity, si, f.decimals);
+-        return formatNumber(si, f.decimals);
+-    }
++    std::string FieldInspector::numberText(int field, double si) const { return valueNumber(doc_.info(field), si, units_); }
+ 
+     std::string FieldInspector::storedText(int field) const
+     {
+         const FieldInfo& f = doc_.info(field);
+-        if (f.kind != FieldKind::number)
+-            return valueText(field);
+-        const double si = doc_.get(field);
+-        const bool united = f.quantity != Quantity::none;
+-        // The figure in the unit the row shows (Units::number's, without its rounding).
+-        const double shown = united ? units_.toUser(f.quantity, si) : si;
+-        const auto reads = [&](const std::string& t) {
+-            double back = 0.0;
+-            if (united)
+-                return units_.parse(f.quantity, t, back) && back == si;
+-            char* end = nullptr;
+-            back = std::strtod(t.c_str(), &end);
+-            return end != t.c_str() && back == si;
+-        };
+-        // p significant digits, written as a person types it (no exponent): its decimals from the figure's size.
+-        const auto fixed = [&](int p) {
+-            const int mag = shown == 0.0 ? 0 : static_cast<int>(std::floor(std::log10(std::fabs(shown))));
+-            const int decimals = std::clamp(p - 1 - mag, 0, 12);
+-            char buf[48];
+-            std::snprintf(buf, sizeof buf, "%.*f", decimals, shown);
+-            std::string t = buf;
+-            if (t.find('.') != std::string::npos)   // no trailing zeros, nor a bare point
+-            {
+-                while (t.back() == '0')
+-                    t.pop_back();
+-                if (t.back() == '.')
+-                    t.pop_back();
+-            }
+-            return t == "-0" ? std::string("0") : t;
+-        };
+-        for (int p = 1; p <= 9; ++p)
+-            if (const std::string t = fixed(p); reads(t))
+-                return t;
+-        // No text of nine figures or fewer reads back exactly: the nearest nine. A value typed in another unit ("73 mm"
+-        // into a field shown in inches) therefore begins its next edit as nine figures of inches (2.87401575). That is
+-        // honest and deliberate (the lead, 29 Nov): fewer figures would be the rounding this replaced, and left
+-        // unchanged it writes nothing (commit()), so the stored metres stay bit for bit. Do not round it shorter.
+-        return fixed(9);
++        return f.kind == FieldKind::number ? storedNumber(f, doc_.get(field), units_) : valueText(field);
+     }
+ 
+     std::string FieldInspector::valueText(int field) const
+@@ -875,22 +830,9 @@ namespace tee::ui
+         return fieldText(f, v, units_);
+     }
+ 
+-    std::string FieldInspector::unitText(int field) const
+-    {
+-        const FieldInfo& f = doc_.info(field);
+-        if (!numberKind(f))
+-            return {};
+-        return f.quantity != Quantity::none ? units_.unit(f.quantity).name : f.unit;
+-    }
++    std::string FieldInspector::unitText(int field) const { return valueUnit(doc_.info(field), units_); }
+ 
+-    std::string FieldInspector::rangeText(int field) const
+-    {
+-        const FieldInfo& f = doc_.info(field);
+-        if (f.kind == FieldKind::choice)
+-            return std::to_string(f.choices.size()) + " choices";
+-        const std::string u = unitText(field);
+-        return numberText(field, f.min) + " to " + numberText(field, f.max) + (u.empty() ? "" : " " + u);
+-    }
++    std::string FieldInspector::rangeText(int field) const { return valueRange(doc_.info(field), units_); }
+ 
+     void FieldInspector::setValue(int field, double si)
+     {
+@@ -949,8 +891,7 @@ namespace tee::ui
+                 editing_ = field;
+                 // The stored figure, not the rounded one shown at rest, all of it selected (set() selects it): a
+                 // click and a click away, or Enter, on it untouched writes nothing (commit()).
+-                typedFrom_ = storedText(field);
+-                edit_.set(typedFrom_, 24);
++                edit_.begin(storedText(field));
+                 refusal_.clear();
+                 refusedField_ = -1;
+                 filtering_ = false;
+@@ -968,84 +909,17 @@ namespace tee::ui
+         const FieldInfo& f = doc_.info(field);
+         // Left as it began: nothing is written, no undo step (the owner's report, 29 Nov: a click on a value and a
+         // click away rounded the stored 3.308 to the 3.31 shown).
+-        if (edit_.buffer == typedFrom_)
++        if (!edit_.untouched())
+         {
+-            editing_ = -1;
+-            refusal_.clear();
+-            refusedField_ = -1;
+-            return;
+-        }
+-        std::string t = edit_.buffer;
+-        while (!t.empty() && t.back() == ' ')
+-            t.pop_back();
+-        double si = 0.0;
+-        bool ok = false;
+-        if (f.kind == FieldKind::choice)
+-        {
+-            ok = parseField(f, t, units_, si);
+-            if (!ok)
+-            {
+-                char* end = nullptr;
+-                const long n = std::strtol(t.c_str(), &end, 10);   // a choice by its number, counted from 1
+-                if (end != t.c_str() && *end == '\0' && n >= 1 && n <= static_cast<long>(f.choices.size()))
+-                {
+-                    si = f.min + static_cast<double>(n - 1);
+-                    ok = true;
+-                }
+-            }
+-            if (!ok)
++            double si = 0.0;
++            const ValueRule rule = [this, field](double v, std::string* why) { return doc_.accepts(field, v, why); };
++            if (!readValue(f, edit_.text(), units_, rule, si, refusal_))
+             {
+-                std::string names;
+-                for (std::size_t k = 0; k < f.choices.size() && k < 6; ++k)
+-                    names += (k > 0 ? ", " : "") + f.choices[k];
+-                refusal_ = "One of: " + names + (f.choices.size() > 6 ? ", ..." : "");
+                 refusedField_ = field;
+                 return;
+             }
++            setValue(field, si);
+         }
+-        else if (f.quantity != Quantity::none && f.kind == FieldKind::number)
+-            ok = units_.parse(f.quantity, t, si);
+-        else
+-        {
+-            char* end = nullptr;
+-            si = std::strtod(t.c_str(), &end);
+-            ok = end != t.c_str() && std::isfinite(si);
+-            if (ok)
+-            {
+-                std::string rest(end);
+-                while (!rest.empty() && rest.front() == ' ')
+-                    rest.erase(0, 1);
+-                ok = rest.empty() || lower(rest) == lower(f.unit);
+-            }
+-        }
+-        if (!ok)
+-        {
+-            refusal_ = "Not a number" + std::string(unitText(field).empty() ? "" : " of " + unitText(field)) + ": "
+-                     + rangeText(field);
+-            refusedField_ = field;
+-            return;
+-        }
+-        if (f.kind == FieldKind::integer && std::fabs(si - std::round(si)) > 1e-9)
+-        {
+-            refusal_ = "A whole number: " + rangeText(field);
+-            refusedField_ = field;
+-            return;
+-        }
+-        const double eps = 1e-9 * (1.0 + std::fabs(f.max - f.min));
+-        if (si < f.min - eps || si > f.max + eps)
+-        {
+-            refusal_ = "Out of range: " + rangeText(field);
+-            refusedField_ = field;
+-            return;
+-        }
+-        std::string why;
+-        if (!doc_.accepts(field, std::clamp(si, f.min, f.max), &why))
+-        {
+-            refusal_ = "Out of range: " + why;   // the document's own rule (BuildDoc: the host's least stated bore)
+-            refusedField_ = field;
+-            return;
+-        }
+-        setValue(field, std::clamp(si, f.min, f.max));
+         editing_ = -1;
+         refusal_.clear();
+         refusedField_ = -1;
+@@ -1288,8 +1162,7 @@ namespace tee::ui
+         pressRow_ = -1;                      // the second press's release begins nothing again
+         if (editing_ != r.field)
+             beginTyping(r.field);
+-        edit_.allSelected = !edit_.buffer.empty();
+-        edit_.caret = static_cast<int>(edit_.buffer.size());
++        edit_.selectAll();
+     }
+ 
+     bool FieldInspector::wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double)
+@@ -1346,9 +1219,13 @@ namespace tee::ui
+         }
+         if (selectAll && (filtering_ || editing_ >= 0))
+         {
+-            funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
+-            line.allSelected = !line.buffer.empty();
+-            line.caret = static_cast<int>(line.buffer.size());
++            if (!filtering_)
++            {
++                edit_.selectAll();
++                return true;
++            }
++            filter_.allSelected = !filter_.buffer.empty();
++            filter_.caret = static_cast<int>(filter_.buffer.size());
+             return true;
+         }
+         if (filtering_)
+@@ -1424,7 +1301,7 @@ namespace tee::ui
+                 return false;
+             }
+             refusal_.clear();
+-            edit_.key(e, 24);
++            edit_.key(e);
+             return true;
+         }
+         const int field = focusedField();
+@@ -1526,8 +1403,7 @@ namespace tee::ui
+                 }
+                 if (field >= 0 && ((e.ch >= '0' && e.ch <= '9') || e.ch == '-' || e.ch == '.') && beginTyping(field))
+                 {
+-                    edit_.set("", 24);
+-                    edit_.key(e, 24);
++                    edit_.key(e);            // the stored figure is all selected: the digit replaces it
+                     return true;
+                 }
+                 return false;
+@@ -1807,12 +1683,13 @@ namespace tee::ui
+         const Canvas::ClipScope clip(c, box.reduced(1.0f));
+         if (typing)
+         {
+-            const std::string& s = edit_.buffer;
++            const funkgui::text::LineEdit& line = edit_.line();
++            const std::string& s = line.buffer;
+             const float tx = box.x + 8.0f;
+-            if (edit_.allSelected && !s.empty())
++            if (line.allSelected && !s.empty())
+                 c.rrect(tx - 2.0f, box.y + 4.0f, c.textWidth(s.c_str(), kValueText) + 4.0f, box.h - 8.0f, 2.0f, l.accentDim);
+             textAt(c, s, tx, box.centreY(), kValueText, l.value);
+-            const float cx = tx + c.textWidth(s.substr(0, static_cast<std::size_t>(std::clamp<int>(edit_.caret, 0, static_cast<int>(s.size())))).c_str(), kValueText);
++            const float cx = tx + c.textWidth(s.substr(0, static_cast<std::size_t>(std::clamp<int>(line.caret, 0, static_cast<int>(s.size())))).c_str(), kValueText);
+             c.segment(cx, box.y + 5.0f, cx, box.bottom() - 5.0f, 1.5f, l.accent);
+             return;
+         }
+@@ -2311,7 +2188,7 @@ namespace tee::ui
+ 
+     uint64_t FieldInspector::drawKey() const
+     {
+-        return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
+-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
++        return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.text())
++            .mix(edit_.line().caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
+     }
+ }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 879e9ba7..d94b28f0 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -42,6 +42,7 @@
+ #include "kit/bind/Fields.h"
+ #include "kit/bind/Units.h"
+ #include "kit/inspect/Outline.h"
++#include "kit/inspect/ValueEdit.h"
+ #include "kit/widgets/Widget.h"
+ 
+ #include <funkgui/text/LineEdit.h>
+@@ -128,7 +129,7 @@ namespace tee::ui
+             hoverDot_ = hoverSections_ = false;
+         }
+         bool typing() const noexcept { return editing_ >= 0; }
+-        const std::string& typed() const noexcept { return edit_.buffer; }
++        const std::string& typed() const noexcept { return edit_.text(); }
+         int typedField() const noexcept { return editing_; }   // the field being typed, -1: none
+         const std::string& refusal() const noexcept { return refusal_; }
+         // The refusal's sentence as drawn: wrapped to the row's width, every word kept.
+@@ -249,8 +250,7 @@ namespace tee::ui
+         int hoverRow_ = -1;
+         // typing a value
+         int editing_ = -1;                   // the field typed, -1: none
+-        funkgui::text::LineEdit edit_;
+-        std::string typedFrom_;              // the text typing began with: left unchanged, it writes nothing
++        ValueEdit edit_;                     // left as it began, it writes nothing
+         std::string refusal_;
+         int refusedField_ = -1;
+         // a press: scrub (sideways on a value) or a click
+diff --git a/ui/kit/inspect/ValueEdit.cpp b/ui/kit/inspect/ValueEdit.cpp
+new file mode 100644
+index 00000000..5449d663
+--- /dev/null
++++ b/ui/kit/inspect/ValueEdit.cpp
+@@ -0,0 +1,189 @@
++// ui/kit/inspect/ValueEdit.cpp: see ValueEdit.h. The rules are J2's, moved here from FieldInspector.cpp unchanged.
++#include "kit/inspect/ValueEdit.h"
++
++#include "kit/bind/Binding.h"
++
++#include <algorithm>
++#include <cctype>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++
++namespace tee::ui
++{
++    namespace
++    {
++        bool united(const FieldInfo& f) noexcept { return f.quantity != Quantity::none; }
++        std::string lowered(std::string_view s)
++        {
++            std::string out(s);
++            for (char& c : out)
++                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
++            return out;
++        }
++    }
++
++    std::string valueNumber(const FieldInfo& f, double si, const Units& units)
++    {
++        if (f.kind == FieldKind::integer)
++            return formatNumber(si, 0);
++        if (united(f))
++            return units.number(f.quantity, si, f.decimals);
++        return formatNumber(si, f.decimals);
++    }
++
++    std::string valueUnit(const FieldInfo& f, const Units& units)
++    {
++        if (f.kind != FieldKind::number && f.kind != FieldKind::integer)
++            return {};
++        return united(f) ? units.unit(f.quantity).name : f.unit;
++    }
++
++    std::string valueRange(const FieldInfo& f, const Units& units)
++    {
++        if (f.kind == FieldKind::choice)
++            return std::to_string(f.choices.size()) + " choices";
++        const std::string u = valueUnit(f, units);
++        return valueNumber(f, f.min, units) + " to " + valueNumber(f, f.max, units) + (u.empty() ? "" : " " + u);
++    }
++
++    std::string storedNumber(const FieldInfo& f, double si, const Units& units)
++    {
++        // The figure in the unit shown (Units::number's, without its rounding).
++        const double shown = united(f) ? units.toUser(f.quantity, si) : si;
++        const auto reads = [&](const std::string& t) {
++            double back = 0.0;
++            if (united(f))
++                return units.parse(f.quantity, t, back) && back == si;
++            char* end = nullptr;
++            back = std::strtod(t.c_str(), &end);
++            return end != t.c_str() && back == si;
++        };
++        // p significant digits, written as a person types it (no exponent): its decimals from the figure's size.
++        const auto fixed = [&](int p) {
++            const int mag = shown == 0.0 ? 0 : static_cast<int>(std::floor(std::log10(std::fabs(shown))));
++            const int decimals = std::clamp(p - 1 - mag, 0, 12);
++            char buf[48];
++            std::snprintf(buf, sizeof buf, "%.*f", decimals, shown);
++            std::string t = buf;
++            if (t.find('.') != std::string::npos)   // no trailing zeros, nor a bare point
++            {
++                while (t.back() == '0')
++                    t.pop_back();
++                if (t.back() == '.')
++                    t.pop_back();
++            }
++            return t == "-0" ? std::string("0") : t;
++        };
++        for (int p = 1; p <= 9; ++p)
++            if (const std::string t = fixed(p); reads(t))
++                return t;
++        // No text of nine figures or fewer reads back exactly: the nearest nine. A value typed in another unit ("73 mm"
++        // into a field shown in inches) therefore begins its next edit as nine figures of inches (2.87401575). That is
++        // honest and deliberate (the lead, 29 Nov): fewer figures would be the rounding this replaced, and left
++        // unchanged it writes nothing (ValueEdit::untouched), so the stored metres stay bit for bit. Do not round it
++        // shorter.
++        return fixed(9);
++    }
++
++    bool readValue(const FieldInfo& f, std::string_view text, const Units& units, const ValueRule& rule, double& si,
++                   std::string& refusal)
++    {
++        std::string t(text);
++        while (!t.empty() && t.back() == ' ')
++            t.pop_back();
++        double v = 0.0;
++        bool ok = false;
++        if (f.kind == FieldKind::choice)
++        {
++            ok = parseField(f, t, units, v);
++            if (!ok)
++            {
++                char* end = nullptr;
++                const long n = std::strtol(t.c_str(), &end, 10);   // a choice by its number, counted from 1
++                if (end != t.c_str() && *end == '\0' && n >= 1 && n <= static_cast<long>(f.choices.size()))
++                {
++                    v = f.min + static_cast<double>(n - 1);
++                    ok = true;
++                }
++            }
++            if (!ok)
++            {
++                std::string names;
++                for (std::size_t k = 0; k < f.choices.size() && k < 6; ++k)
++                    names += (k > 0 ? ", " : "") + f.choices[k];
++                refusal = "One of: " + names + (f.choices.size() > 6 ? ", ..." : "");
++                return false;
++            }
++        }
++        else if (united(f) && f.kind == FieldKind::number)
++            ok = units.parse(f.quantity, t, v);
++        else
++        {
++            char* end = nullptr;
++            v = std::strtod(t.c_str(), &end);
++            ok = end != t.c_str() && std::isfinite(v);
++            if (ok)
++            {
++                std::string rest(end);
++                while (!rest.empty() && rest.front() == ' ')
++                    rest.erase(0, 1);
++                ok = rest.empty() || lowered(rest) == lowered(f.unit);
++            }
++        }
++        if (!ok)
++        {
++            const std::string u = valueUnit(f, units);
++            refusal = "Not a number" + (u.empty() ? std::string() : " of " + u) + ": " + valueRange(f, units);
++            return false;
++        }
++        if (f.kind == FieldKind::integer && std::fabs(v - std::round(v)) > 1e-9)
++        {
++            refusal = "A whole number: " + valueRange(f, units);
++            return false;
++        }
++        const double eps = 1e-9 * (1.0 + std::fabs(f.max - f.min));
++        if (v < f.min - eps || v > f.max + eps)
++        {
++            refusal = "Out of range: " + valueRange(f, units);
++            return false;
++        }
++        v = std::clamp(v, f.min, f.max);
++        std::string why;
++        if (rule && !rule(v, &why))
++        {
++            refusal = "Out of range: " + why;   // the document's own rule (BuildDoc: the host's least stated bore)
++            return false;
++        }
++        si = v;
++        return true;
++    }
++
++    void ValueEdit::begin(std::string stored)
++    {
++        line_.set(stored, kMaxChars);
++        from_ = std::move(stored);
++        open_ = true;
++    }
++
++    void ValueEdit::selectAll() noexcept
++    {
++        line_.allSelected = !line_.buffer.empty();
++        line_.caret = static_cast<int>(line_.buffer.size());
++    }
++
++    bool ValueEdit::key(const funkgui::KeyEvent& e)
++    {
++        using funkgui::Key;
++        if (e.key == Key::enter || e.key == Key::escape || e.key == Key::tab)
++            return false;
++        // Cmd or Ctrl + A selects the whole text (funkgui's LineEdit leaves chords to its owner).
++        if (e.key == Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A'))
++        {
++            selectAll();
++            return true;
++        }
++        line_.key(e, kMaxChars);
++        return true;
++    }
++}
+diff --git a/ui/kit/inspect/ValueEdit.h b/ui/kit/inspect/ValueEdit.h
+new file mode 100644
+index 00000000..3a080011
+--- /dev/null
++++ b/ui/kit/inspect/ValueEdit.h
+@@ -0,0 +1,58 @@
++// ui/kit/inspect/ValueEdit.h: a field's value typed (package IE-2, taken out of FieldInspector so that the inspector's
++// rows and the handles on a drawing (kit/handles/) type a value by one rule):
++//
++//   valueNumber, valueUnit, valueRange   the figure as shown ("86.0"), its unit ("mm"), its range ("0.0 to 250.0 mm")
++//   storedNumber                         the shortest text of at most nine figures that reads back to the stored number:
++//                                        what typing begins with, so that Enter on it untouched writes nothing
++//   readValue                            typed text to SI: in the shown unit or one it names ("86", "86 mm", "3.386 in"), a
++//                                        choice by its name or number; refused in words when it is no value of the
++//                                        field's, out of its range, or one `accepts` does not take; never clamped
++//   ValueEdit                            the line being typed: begun with the stored figure all selected, its keys, read
++//
++// Nothing here writes: its owner does, inside its own gesture. UI thread only.
++#pragma once
++
++#include "kit/bind/Fields.h"
++#include "kit/bind/Units.h"
++
++#include <funkgui/text/LineEdit.h>
++
++#include <functional>
++#include <string>
++#include <string_view>
++
++namespace tee::ui
++{
++    std::string valueNumber(const FieldInfo& f, double si, const Units& units);
++    std::string valueUnit(const FieldInfo& f, const Units& units);
++    std::string valueRange(const FieldInfo& f, const Units& units);
++    std::string storedNumber(const FieldInfo& f, double si, const Units& units);
++
++    // The document's own rule beyond the range (FieldDoc::accepts); empty: every value in range is taken.
++    using ValueRule = std::function<bool(double si, std::string* why)>;
++    // False, `si` untouched, with a sentence in `refusal`.
++    bool readValue(const FieldInfo& f, std::string_view text, const Units& units, const ValueRule& rule, double& si,
++                   std::string& refusal);
++
++    class ValueEdit
++    {
++    public:
++        static constexpr int kMaxChars = 24;
++
++        void begin(std::string stored);                  // all of it selected
++        void end() noexcept { open_ = false; }
++        bool open() const noexcept { return open_; }
++        // Left as it began: its owner writes nothing.
++        bool untouched() const noexcept { return line_.buffer == from_; }
++        const std::string& text() const noexcept { return line_.buffer; }
++        const funkgui::text::LineEdit& line() const noexcept { return line_; }
++        void selectAll() noexcept;
++        // A key that edits the line, Cmd or Ctrl + A among them. Enter, Escape and Tab are its owner's: false.
++        bool key(const funkgui::KeyEvent& e);
++
++    private:
++        funkgui::text::LineEdit line_;
++        std::string from_;
++        bool open_ = false;
++    };
++}
+-- 
+2.43.0
+

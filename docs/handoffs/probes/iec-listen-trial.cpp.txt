@@ -1,0 +1,27 @@
+#include "build/Listen.h"
+namespace { using namespace tee::test;
+BUILD_TEST(trialRow, "build.valvesnightly.trialrow")
+{
+    const auto all = [](tee::ui::BuildDoc& d, const char* f, int n, double v) { for (int k = 0; k < n; ++k) d.set(d.find(std::string(f) + "[" + std::to_string(k) + "]"), v); };
+    listen::Stage st; st.prepare = [all](tee::ui::BuildDoc& d) { all(d, "exhaust.primD", 16, 0.038); all(d, "exhaust.mainLen", 2, 1.6); };
+    listen::Hand a{ "primaries out", "exhaust.primD[0]", 0.009, {}, {}, 60, 0.0, false, [all](tee::ui::BuildDoc& d, int s) { all(d, "exhaust.primD", 16, 0.038 + 0.010 * std::min(s + 1, 60) / 60.0); } };
+    listen::Hand b{ "main in", "exhaust.mainLen[0]", -0.4, {}, {}, 60, 0.0, false, [all](tee::ui::BuildDoc& d, int s) { all(d, "exhaust.mainLen", 2, 1.6 - 0.5 * std::min(s + 1, 60) / 60.0); } };
+    listen::Bounds bo{}; bo.tick = 3; bo.tickOfPeak = 0.02; bo.thump = 1.7; bo.silent = 96; bo.there = true; bo.begun = { { 20, 100.0, 100.0 } };
+    listen::play(rig, st, { a, b }, { { "first.json", 0 }, { "first.json", 1040 }, { "first.json", 3680 } }, bo);
+    return 0;
+}
+struct FramePage final : listen::Page {
+    tee::ui::Units units; tee::test::build::NoTelemetry tel; tee::ui::AppFrame f; funkgui::HeadlessHost host; funkgui::Rect v{};
+    FramePage(tee::Build& b, tee::ui::BuildDoc& d) : f(d, units, tel, tee::ui::buildServices(b, TEE_UI_BUILDS_DIR, std::filesystem::path(TEE_UI_OUT_DIR) / "builds", {})), host(f, 0, 2.0f)
+    { host.tick(10); f.show(f.find("engine")); host.tick(10); f.openInspectorValue("engine.bore"); host.tick(2); f.key({ funkgui::Key::escape }); host.tick(30); v = f.inspectorValueRect("engine.bore"); }
+    void step(const listen::Hand& h, int s) override { if (s == 0) host.press(v.centreX(), v.centreY()); else if (s <= h.frames) host.moveTo(v.centreX() + static_cast<float>(s) / 10.0f, v.centreY()); else host.release(); host.tick(1); }
+};
+BUILD_TEST(trialFrame, "build.valvesnightly.trialframe")
+{
+    tee::Build spare(rig.sim->fields());
+    listen::Stage st; st.open = [&](tee::ui::BuildDoc& d) { return std::make_unique<FramePage>(spare, d); };
+    listen::Hand a{ "Bore by its row", "engine.bore", 0.0005, {}, {}, 60 };
+    listen::Bounds bo{}; bo.tick = 0; bo.tickOfPeak = 0.3; bo.thump = 1.7; bo.silent = 96;
+    listen::play(rig, st, { a }, { { "archetypes/twin-cam-roadster-18.json", 0 }, { "archetypes/twin-cam-roadster-18.json", 1040 }, { "archetypes/twin-cam-roadster-18.json", 5040 } }, bo);
+    return 0;
+} }

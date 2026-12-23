@@ -1,21 +1,350 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
+**THE EIGHT ARE ON THE BRANCH since 22 Dec, 14:40 UTC** (`3db2867e..d606f5e4`, on the lead's word): `3ad82bdd`, `bebff816`, `344f2d16`, `23f388c1`, `1e128b50`, `17c3ce97`, `12ff884a`, `36d58d8f`, in the
+order of the table. Sixteen nightly cases on the eight exactly as filed before the push: **16 of 16**.
+
+**THE FOUR AFTER THEM ARE ON THE BRANCH since 22 Dec, 16:42 UTC** (`ae3fe1fb..4b708a1a`, on the lead's word): `0eb51abf`, `d5d9b88a`, `78cc1ae6`, `be7e550e`, in the order of their table. Built once more on the merged tree
+(`865935b5`; only documents between it and the push): no warning, `ui.*` 378 of 378. The whole tier, the application's tree and the nightly cases were not run on that merged tree.
+
+**ALL EIGHT ARE THROUGH, 22 Dec, 14:08 UTC: whole dev tier 773 of 773, the application's window tests 17 of 17.** The eighth, `ie1-table-left`, is as filed at `e8efd614`. The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
+**all eight land in one push** (the lead's ruling, 13:49): none of them was built or tested without those after it. Base `a9f28d6`; all eight applied in order on the tip `246e663d`.
+
+| # | `patches/` | What | sha256 |
+|---|---|---|---|
+| 1 | `ie1-fielddoc-gesture.patch` | A document says whether a gesture is open, and takes one back | `bf25897011d76b0178f9488614c7bf90c716ece9c34c378eb0fa5b6b71aaa3f4` |
+| 2 | `ie1-before-curve.patch` | The curve shown as "before" is the one from when a drag began | `9f3628ed5834e977c9b64f467e8b8652b2e53a7ee5e80523ad9169ffe18bfb34` |
+| 3 | `ie1-handle-keys.patch` | Test cases only: who has the keyboard at a handle | `4c466981527c83003ff4cb2a6764b3efc25cf65a737a6a94f0fb04210f19d5a2` |
+| 4 | `ie1-undo-in-gesture.patch` | Undo and redo do nothing while a control is held; a burst of steps is closed first | `c43b46faeb3e3f334171aa7741a1fec79abca845f7a5c21f547a05dd3a2c6b47` |
+| 5 | `ie1-f6.patch` | F6 moves the keyboard between the inspector and the stage | `ca3523b7da543c3014113adf5a7dc26762ff8c2ac0bae801d7c51eeae6eabefb` |
+| 6 | `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `a1ce298bb23662be2c34903b272314ec08547a47b615ca3b37a122d26ba56fcd` |
+| 7 | `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `527815e72c85bcc3ed4fd6cfef6f15afbacb88c1a3c0e8f12f1ee3dabf632830` |
+| 8 | `ie1-table-left.patch` | A page gone within half a second of a step on it no longer kills undo | `1022e911da4e140f8dc0f2e45d78e23405057c10c023ae78302bb89ca9132196` |
+
+### The eighth, `ie1-table-left`
+
+A burst of steps on a row or a table is a gesture until half a second of rest, and closes in its owner's own tick. When the page goes first, nobody closes it, and undo is broken for the rest
+of the session. **This is in today's application, not from the seven** (VER-E measured the base; the files are the same on `main`): without a guard undo takes back older steps, with one it
+does nothing. The host's guard is on the branch since `fecf6ce0`. The frame now closes the inspector's bursts before it leaves a page or makes the pages again.
+
+| How the page goes | Before (measured) | Case |
+|---|---|---|
+| A notch of the wheel, or a controller's step, on the cylinders, the displacement or the bore: the step itself makes the page again (VER-E's finding) | open for good | `build.row.remade` |
+| A table stepped by a controller, then left: back, another page, another workspace, the settings | open for good | `build.table.left` |
+
+Broken once each: `makeInspector` without the call fails `build.row.remade` and two ways of `build.table.left`; `showInspectorPage` without it, the other two.
+
+**Other ways a page or a panel can go, by reading; no case tries these after a burst:** the units changed, a selection, an action's row: all go through `makeInspector`, covered. The stage's
+own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered by the eighth, cured by `ie1-bursts-chat-window` below:** the
+chat opened without the pointer (by the keyboard, or an accessibility press) within the half second: the row's page is not ticked until the chat closes, and undo waits until then. The window minimised in the
+half second: the same, until it is back. The window's quit: nothing is lost but the step. A stage's item destroyed with its burst open: its owner's (the lead asks IE-2).
+
+**Run so far, on the eight (`15c5cab`, the same tree as filed):** the application's tree built, its window tests **17 of 17**; the whole dev tier **773 of 773**, 1011 s (`host.sim.bakes` and
+`shell.app.window` passed; no golden moved; no warning in our sources; lint ok). The two new cases run inside `ui.build`, so the number is the seven's. The nightly cases on the eight: 16 of 16.
+
+### What was built and run on the seven alone, `ed4d00f` (exactly as filed; Linux)
+
+| Build | What ran | Result |
+|---|---|---|
+| The application's tree: `build-app`, the dev preset with `TEE_BUILD_APP=ON`; targets TheEngineEngine, tee-headless, tee-shell-window-tests, tee-mcp | Its window tests on Xvfb with software Vulkan: `ctest --test-dir build-app -R '^shell\.(window\|probe)\.' -LE '^nightly$'` | **17 of 17**, 142 s |
+| `build-dev`, the dev preset | The whole default tier | **773 of 773**, 1066 s; `host.sim.bakes` and `shell.app.window` passed; no golden moved; no warning in our sources; lint ok |
+| `build-dev` | Sixteen nightly cases, on `753f7f3` (the same but for the shared wiring in `app/` and a comment) | **16 of 16**, 539 s |
+
+**Which build compiled each changed file.** `app/Main.cpp`: **the application's tree only.** The other sources and headers in `app/` and `ui/`: both. The test files: `build-dev`
+only (their targets were not built in the application's tree). **The dev preset never compiles the application**, so no dev tier says anything of `app/Main.cpp`; my earlier filings did
+not say so. Also compiled only there: `app/WindowCommands.cpp`, `app/InputProbe.cpp`, `tests/shell/app/WindowPostTest.cpp`.
+
+**Not run:** a Shift held in a pointer's drag in the running window (no window test drags; the rule is held by `app::frameParts`, which `app/Main.cpp` and `KeysTypingTest.cpp` share);
+macOS; Windows; the seven built on today's tip.
+
+The nightly cases: `ui.frame.pictures`; `ui.dyno.sheet.pictures`, `.framestages.pictures`; `ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`,
+`.rows.focus.pictures`, `.dyno.unsteady.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.app.pilot.bake`; `shell.workspace.engine`, `.valves`, `.dyno`, `.drive`, `.scope`.
+
+**What changed since the filing of 12:09:** a burst of steps (the wheel, the arrows, a controller; a gesture until half a second of rest) swallowed an undo or
+an F6 that came right after it (the reviewer's finding, with IE-2's handle). `AppFrame::closeBursts()` closes it before an undo, a redo, F6, and every press of the
+pointer (else a wheel step and the drag after it were one step; IE-2's finding). It leaves a drag held by the pointer alone. Patch 1 gained a
+test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a window of its own: today only SCOPE has one, and it edits nothing.
+
 *Package IE-1 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 5 and 6): `ui/kit/bind`,
 `ui/app` and their tests. Patches only; no code pushed.*
 
-## State (22 Dec, 10:48 UTC)
+## After the eight: four more, filed 22 Dec, 14:25 UTC, landed 16:42
 
-| Patch (`patches/`) | State |
+In this order over the eight. **Whole dev tier 780 of 780**, 888 s (Linux; `26f5ab2`, exactly as filed; no golden moved; no warning; lint ok). All twelve, then IE-2's six, applied in order on
+the tip `822784c0`, not built there. On `26f5ab2`: **the application's tree built,
+its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 s. They landed in a push of their own, after VER-E's read (GO on each) and the lead's build.
+
+**On the moved tip (15:54 UTC), Linux, both trees built with no warning in our sources, lint ok, the four's changes the same as filed:**
+
+| The four over | Window tests | Whole dev tier |
+|---|---|---|
+| `327926c9` (W's five, M3's three) | 17 of 17 | **818 of 818**, 1028 s |
+| `e20ee31d` (IE-2's four too) | 17 of 17 | **839 of 839**, 955 s |
+
+The sixteen nightly cases on the second (`c251ac8`): **16 of 16**, 608 s.
+
+| `patches/` | What | Tests | sha256 |
+|---|---|---|---|
+| `ie1-bursts-chat-window.patch` | A burst still resting is closed when the chat opens or the window loses the keyboard | `frame.burst.gone`; each line broken once | `62894959ab91cb40a78ac510b2e1331774f370f9bab92f6fec4c8e8864b97b57` |
+| `ie1-frame-cases.patch` | Tests only: the reviewer's six breaks of the seven that failed no case, five of them held | `frame.card.burst`, `frame.chords`, `build.burst.table`; the five breaks fail them | `59e547bc47a5b4af35af0b22989819646521a4f95e05d6c9afd4ac9d6545d8bd` |
+| `ie1-gesture-closed.patch` | Tests only: no scripted interaction leaves a gesture open (`tests/ui/GestureWatch.h`) | `gesture.watch`, `frame.gesture.closed`; two leaks put into the rows fail them | `ef5dbe6230cd90599ebfafd1a8393f6856a01566fe0ff67cf3722f33dfc3b8c8` |
+| `ie1-shift-tab.patch` | Shift+Tab goes back through the stage's stops; Tab does nothing in a drag | `frame.shifttab`, `frame.tab.drag`; three breaks fail them | `053b8d9638177d1b84d9d88f15da25446f622908df61d326fd17e57b513a5a10` |
+
+- **The right Shift** left out of the Shift rule fails no case: nothing is bound to that key today, so nobody could see it.
+- **The inspector and Shift+Tab** (measured): its rows are one Tab stop, the arrows move between them, and Shift+Tab leaves for the frame's buttons. Nothing changed there.
+- **The watch** is in `StageRig` (`ViewKit.h`), the frame's rigs in FrameTests, FrameA11yTests, ViewHostTests and HandleKeysTests, and the real Spec's (`BuildKit.h`). **A case that calls the frame directly,
+  past the host, is not seen.** A leak tided over by input after input is told at the case's end, with the input it began at.
+
+**For a rig of your own** (declare in this order: the watch outlives the host, and `end` runs first of all):
+
+```cpp
+std::unique_ptr<tee::test::GestureWatch> watch;
+std::unique_ptr<funkgui::HeadlessHost> host;
+tee::test::GestureWatch::End end;
+// ... in the constructor, in place of the host over the Panel itself:
+watch = std::make_unique<tee::test::GestureWatch>(*panel, doc, TEE_GESTURE_FAIL);   // under tests/ui/views; elsewhere a lambda that fails the case
+host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+end.of(*watch);
+```
+
+## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, landed 18:32 (`a561c6a7`, `630723a0..a561c6a7`)
+
+`ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. **Whole dev tier 845 of 845**, 1014 s (Linux; `f51aeaf`, exactly as filed; no warning; lint ok). Not run: the application's tree, the nightly cases.
+
+| Case | Fails when (each broken once) |
 |---|---|
-| `ie1-fielddoc-gesture.patch` (base `a9f28d6`; `afb208d` in my tree) | Filed. Built with no warning, lint ok, its two tests pass, every break fails. **The whole default tier is running: no count yet.** |
-| The "before" curve | Written, not compiled |
-| The keys at a handle: cases only | Written, not compiled |
-| Undo and redo ignored while a gesture is open | Written, not compiled |
-| `ie1-page-held.patch`: **not to land before the simulator's cure for the stall** | Written, not compiled |
+| `frame.card.asked` | the stage is asked for a handle on a press on the open card, or on any press |
+| `frame.burst.stage` | the keyboard's loss is told to the stage by neither `closeBursts()` nor `panes_->keysLost()` |
+| `frame.tab.burst` | Tab does nothing within the half second after a wheel's step |
+| `frame.shifttab.elsewhere` | Shift+Tab goes back through the stage's stops from the inspector; from a button of the frame; with the stage in a window of its own (each) |
+| `gesture.watch.keyup` | the watch keeps a key's release to itself |
+
+- **The keyboard's loss** (VER-E's "inspector's bursts only"): that break still fails no case, rightly. `AppFrame::keysLost` reaches the stage by two lines, and with either one gone the burst still closes.
+- **A stage in a window of its own:** the rule matters only for a key that comes before the frame's next tick; after it `Panes::set` has taken the stage's keys away. The case presses at that moment.
+
+## Words over words: four mends, filed 22 Dec, 17:51 UTC, not landed
+
+`ie1-overprints.patch`, four commits, one a stage, over `c5f14d18` (`n-over`, `bea595f`), sha256 `31b30d11791351066a2f422e585b75df361f25593971eeea91def2dd44ebd093`. The rows are VER-G's ([ver-g.md](ver-g.md), section 10); **each was seen
+first, at that page's figure to the hundredth**, and looked at again in a picture after the mend. The cases read the ink of the glyphs (`tests/ui/TextInk.h`) in the frame over the demo, at widths from 1100 to 1920.
+
+| Row | Was | Now | Case |
+|---|---|---|---|
+| T9, the cockpit's bar | LIMITER over X100 RPM, 2.42 px; SHIFT too | Where the unit leaves no room by the lights, the word stands under the digits in RPM's place | `over.limiter` |
+| T3, CAR | the two axles' titles, 3.23 px | The longest of three wordings that fits between the axles | `over.axles` |
+| T10, LISTEN | TUNNEL WALL over itself, 3.11 px | Outside the walls when both have no room inside; the labels keep clear of a place's words | `over.walls` |
+| T11, SCOPE | PEAK over EVO 138, 3.45 px | The first place by its point that no word has | `over.peak` |
+
+**Two more faults, found by the cases and mended in the same commits:**
+- **CAR, all-wheel drive, windows from about 1340 wide:** the centre differential's box lay over the rear one's and hid it. It is drawn in the gearbox, as in a small window, wherever a box of its own does not fit: at all five sizes looked at.
+- **LISTEN, GARAGE:** the garage's name lay over the car's FRONT from the rear and chase cameras.
+
+**One golden moves:** `listen.garage`, which held that second fault. **One thing is lost, and mended in `ie1-overprints-2` below:** the number of one distance ring, TUNNEL from TRACKSIDE at 1280x800, has no room now (the glyphs counted before and after, 160 scenes of LISTEN).
+
+**Breaks, each failing its case:** the word always beside the lights; one wording; the centre's box whether it fits or not; the walls' words always inside; the garage's always in its upper corner; the place's words not kept clear; PEAK whatever stands there.
+
+**Run (Linux, `bea595f`, exactly as filed):** the whole dev tier **863 of 864**, 974 s. **The one red: `assistant.sim`**, by one case, "a load's two jobs wait two jobs and one gesture at most" (`ToolsTest.cpp:588`, `:590`). It is H2's known one, seen on Windows, by VER-G
+and by M3 (READ: [h2.md](h2.md), 5b; its cure is filed as `h2-load-waits-2` and `-3`); nothing here touches `assistant/`. Not run again. The application's tree built, window tests **17 of 17**; fifteen nightly cases **15 of 15**
+(`ui.frame`, `.scope`, `.listen`, `.dyno.sheet`, `.dyno.framestages`, `.build.inspect`, `.build.rows` pictures, `ui.build.reverse`, `shell.app.cases.nightly`, six `shell.workspace`). No warning, lint ok.
+
+Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `ie1-frame-cases-2` each apply over it. `iex-engine-named` does not, and did not apply on the tip without it either.
+
+## Two more over `ie1-overprints`, filed 22 Dec, 18:19 UTC, not landed
+
+**The three together (Linux, `31d37d7`, exactly as filed): whole dev tier 866 of 866**, 1031 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16** (`shell.workspace.tune` among them). No warning, lint ok.
+At 18:50 UTC all three and the check applied in order on the tip, over IE-2's seven and IE-C's two; **not built there.**
+
+| In this order | What | Case; its break | sha256 |
+|---|---|---|---|
+| `ie1-tune-lamp.patch` (`5acc06b`) | TUNE's lamps say the longest words that fit by their measured width | `over.lamps`; the words by the lamps' width alone | `3e095f82f46855cd48d5295e5090051cb711015ec4c6d8b9db9d4d5da9c75a37` |
+| `ie1-overprints-2.patch` (`31d37d7`) | LISTEN's distance rings: a number whose place at the top is taken goes to the ring's foot | `over.walls.ring`; the top alone | `6fe1b983dca38a800599f9e84233dc1f27ce44b1ec43679f02b20c54191c78dc` |
+
+- **TUNE was worse than the check's one row.** "holding the launch speed" lay over LAUNCH in every window from 1340 wide up, 2.94 px (the shipped builds do not launch in the check). The limiter's row was seen before and after in `tee-headless` at 1440x900 with
+  `inline-five-turbo-rally` on its limiter: "spark cut at 7000 rpm" over LIMITER, then "spark cut". `ui/views/tune/` for this one mend on the lead's word.
+- **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
+- No golden moves with either. The interface cases: 403 of 403 with TUNE's.
+
+## ALL OF THE OVERPRINTS' MENDS ARE ON THE BRANCH since 22 Dec, 22:22 UTC; the check alone waits
+
+`ie1-listen-bike` `54178efa` and `ie1-over-cases-2` `4c720f8b` (`a085df1a..935196e9`, on the lead's word). The tree pushed, over M3's: built with no warning, `ui.*` 461 of 461, lint ok; no golden moves.
+
+**On the baked simulator (`f7ad62d5`): the check's six parts 6 of 6, 0 places,** 892 s.
+
+**`ie1-text-over` lands last, after the simulator window's hold, on the lead's word** (refiled `bd85303`, over `935196e9`: its head says what it cannot prove, T14's moving point; no other change). With every package's mends in: **306 builds, 47,171 frames, 0 places**, 672 s, six parts of 316 to 355 s. **Whole dev tier with it 965 of 965**, 909 s, window tests 17 of 17 (`2c5bb16`,
+the tip of 21:50 with these patches; its nightly part was stopped for the push). **Again on the tree as filed (`bd85303`, over the pushed tip): whole dev tier 986 of 986**, 1023 s; every nightly
+case of the interface with `shell.app.cases.nightly` and the `shell.workspace` ones **37 of 37**, the check's six parts among them. The pushed tip `935196e9` itself: the application's tree built with no warning, window tests **17 of 17**.
+
+## FIVE ON THE BRANCH since 22 Dec, 21:06 UTC, and two over them, filed 21:24 UTC, not landed
+
+**Landed** (`2195818e..e571c10b`, on the lead's word, over IE-X's three; nine commits): `ie1-overprints` `c310f662`, `82c026d7`, `97dd1f38` (its message corrected: `listen.garage` moves by the rule's margin, the old picture did not hold the fault), `8b09ab31`; `ie1-tune-lamp` `876228d8`; `ie1-overprints-2` `6caa5a3e`; `ie1-over-cases`
+`c5b48bb2`, `d90b6dd1`; `ie1-tune-lamp-2` `883c4aeb`. The merged tree built before the push: no warning, `ui.*` 424 of 424. All six then filed, on the baked tip: 946 of 946, window tests 17 of 17.
+
+**Over them, in this order. The two together (Linux, `c8b06ba`, exactly as filed): whole dev tier 949 of 949**, 1028 s; window tests **17 of 17**; nightly **16 of 16**; no warning; lint ok:
+
+| `patches/` | What | sha256 |
+|---|---|---|
+| `ie1-listen-bike.patch`, REFILED (`9e5c0e4`) | The listener's word takes the nearest free place, a line to it when that is not beside its point; names whole on the plan; no source loses its label | `c7c172956bbe94471a5b801f8b8912c6d041a23d4abd2dffad88d82f92c74359` |
+| `ie1-over-cases-2.patch` (`c8b06ba`), tests only | VER-F's and VER-E's last breaks: titles exchanged, a stated split starred (both places), TUNE's shorter words never used | `59956773a97557e7404f07d20c349697fca0bca2433354c44810c55fad078322` |
+
+- **LISTEN, every word of 4200 views before and after** (six motorcycles, six cars and trucks, idling and at full throttle, every place, seven cameras, five sizes, the engine following): 64 views with an overprint before, none after; every word gone was a cut one and stands whole ("NGINE, TURBO" is "ENGINE, TURBO"); the listener's word at most 27 px from its point, over 25 in three views.
+- **Known, and as it was:** in the smallest window, STREET from the TAILPIPE, on two of the motorcycles, the engine's dot has no free place and no name; measured the same before the mend.
+- `build.listen.bike` adds about 8 s to `ui.build`. Interface cases 424 of 424, no golden moves. Breaks, each caught: the word put across unasked; the farthest place; names cut; a name lost.
+
+## From VER-E's verdict on the overprints: three more, filed 22 Dec, 19:53 UTC, not landed
+
+**All six together (Linux, `3da78cf`, exactly as filed): whole dev tier 880 of 880**, 771 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16**; no warning, lint ok.
+
+In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e.md](ver-e.md), sections 8 and 9):
+
+| `patches/` | What | sha256 |
+|---|---|---|
+| `ie1-over-cases.patch`, two commits | CAR's split keeps its "*" in the gearbox; the `over.*` cases ask that their words are there, by name, place and ink | `21cc9b6e0decb0d8d786808af9464bbc68fb2aefdafbaa5204d4b92b362a075d` |
+| `ie1-tune-lamp-2.patch` | TUNE's longest words are ones that fit the widest lamp | `d20e7bc7d14bbfad256a56f90c787d4e3daefb7e9c6b55a460d849be8070631f` |
+| `ie1-listen-bike.patch` | LISTEN: the listener's word takes a free place, whole on the plan; `build.listen.bike`, the real engine heard from each camera | `refiled, see below` |
+
+- **The ten breaks that failed no case** (and an eleventh, the missing "*"): each put back, each fails its case now.
+- **My own fault, in `ie1-tune-lamp`:** "spark cut at 7000 rpm", "holding the launch speed" and "fuel off, lift" fit no lamp in any window (190 px at most), so that patch alone never shows them, nor the limiter's speed. The second gives "spark cut 7000", "holding the speed", "fuel off".
+- **LISTEN on a motorcycle, before and after:** 2100 views (six motorcycles, idling and at full throttle, every place, seven cameras, five sizes, the engine running): 64 with an overprint, `LISTENER, DRIVER` over `EXHAUST L` and, not on VER-E's list, `LISTENER, ENGINE BAY` over the engine's name;
+  24 with the listener's word cut by the plan's edge. After: none of either.
+- **`listen.garage`:** the reason in `ie1-overprints`' LISTEN commit is wrong, my error: I said the old picture held the fault and had not measured it. The name was 3.5 px clear of FRONT (VER-E); it moves because the rule keeps a margin. The message is put right when the patch goes on the tip.
+
+## The check over the shipped builds: its history
+
+**Refiled (`940bb73`), over `ie1-listen-bike` and `ie1-over-cases-2`: the engine hears a pressed button before the picture is looked at (VER-E's section 10).** Its run on the tip with every package's mends is going.
+
+**Before that, reworked on VER-E's section 9 (`87064e5`), over the six patches.** Words hidden by something opaque count now; two texts of one style at the seam; LISTEN from seven cameras, the engine heard from each; imperial units; files that are no build are counted (two).
+**Named at its head as not looked at:** a word that is gone; hot oil and coolant, a moving car, a gear in, a launch, a slipping wheel, a stopped engine; an open card, the chat, a tooltip, a held handle; the inspector's other pages; widths between the five; the demo engine's stages; the pilots.
+**Its first whole run (`3da78cf`, before the one exemption):** 306 builds, 47,171 frames; six parts of 320 to 433 s, 761 s together at -j4. It gave the open rows below (T14's was not met: its point moves), nothing in LISTEN, nothing that only imperial units show, and one covered thing: TUNE's notice over a map not baked, opaque, on
+purpose. That is exempt by its words, and only where it does hide the numbers. **CAR's CENTRE box over REAR put back: the check names it.** **The filed version run whole:** 47,171 frames, 710 s; red for AIR, ENGINE, EXHAUST, VALVES alone. The figures under this are of the version before (`7f1b879`).
+
+`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `2694dbbfadaaebd023c58ee14b83f43a09664eb1de0ca83a0e3d3aba0495fc9f`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+
+**Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
+printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
+
+**What it finds:** ten of VER-G's rows, each still open, and none of T3, T9, T10, T11. **One is new.**
+
+| Row | Page | Words | Worst | Sizes |
+|---|---|---|---|---|
+| T1 | ENGINE | "2 S N, at 10500 rpm (redline)" over "the build's ratio" | 2.95 px | 1920x1080 |
+| T2 | VALVES | the two phasers' COLD OIL | 3.48 px | 1100x700 |
+| T4 | EXHAUST | TURBINES over CONVERTER, or over HIGH-FLOW | 3.12 px | 1100x700, 1280x800 |
+| T5 | AIR | "2" over "1" | 4.59 px | all five |
+| T6 | ENGINE | "1" over "2" | 3.41 px | all five |
+| T7, T8 | ENGINE | the banks' names and angles, seven pairs of words | 3.17 px | all five |
+| T12 | ENGINE | INTAKE over EXHAUST | 1.50 px | all but 1920x1080 |
+| T13 | VALVES | EXHAUST over INTAKE | 3.33 px | all five |
+| T14 | AIR | CHOKE over "1" | 1.61 px | 1100x700 |
+| **new** | **TUNE** | **LIMITER over "spark cut at 7000 rpm"**, `inline-five-turbo-rally` at full throttle on its limiter | 0.79 px | 1440x900 |
+
+The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: the lamp's words when on are chosen to fit, but not this longest one. Mended since in `ie1-tune-lamp`.
+
+**Its second run, as filed now (`7f1b879`), whole: 473 s, the same 306 builds and 36,155 frames.** TUNE's row is gone; the ten others are as above, and nothing is new.
+
+**Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
+
+## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E
+
+| In this order | What | sha256 |
+|---|---|---|
+| `ie1-page-scroll.patch` (`f5835296`) | The inspector's list stands as it did when its page is made again | `c74412e6bf7a2ea0c77d308de3d88943c649bed9e52f61945737f4e865b7ea1d` |
+| `ie1-page-held.patch` (`d34cf029`) | The page is not made again while a gesture is open | `342f0d6aeb25d5764cd98e5ab4a941c02f28a11f416d46f124f16e2ef999ebdc` |
+| `ie1-page-gone.patch` (`ec4a9896`) | A page that comes in another's place begins with its wheel waiting | `a3816f47d6f4abfb02fbd929828522bc4d932bff5e658df8f0b336c55a5bfb50` |
+
+**The first two have VER-E's GO (as a7c2668b and 342f0d6a; docs/handoffs/ver-e.md, section 13).** At 02:53 UTC the first is refiled for its MESSAGE alone (the lead's word: its rule holds where the list is made again in its own page's place); no line of code moved.
+**The third, for VER-E:** the page the person is on is gone, by an undo or another's write, and another comes up under a still pointer: a notch wrote to it. Now the list that comes waits until the pointer moves. A change of units did the same (MEASURED, not in VER-E's report: it wrote to Cylinders and to the layout) and is cured with it.
+Case `build.page.stands.other`: BANK, KNOCK LIMIT and the units, up to six values and a heading each, four notches; four breaks, each caught (the remake without it, the units without it, the waiting, the pointer). `ui.*` 468 of 468 on 7dcd069b, lint 0; `ui.build.page` 20 s. The three together on 7dcd069b, Linux, ended by 03:15 UTC: the whole tier 995 of 995; the application's tree built, no warning; window 17 of 17; nightly 16 of 16.
+**Decided (the lead, 02:54):** another workspace or page chosen from the keys with the pointer still is left as it is; a notch there writes to the row it is on (by reading, not run). The person chose that page, so the page did not change behind the hand; to make the wheel wait there would lose them a notch they meant.
+**Breaks of VER-E's that no case of mine catches, LOW:** a refusal's reason lost when the page is made again; and three after which the wheel only waits when it need not: the pointer's row not looked for first, the nearest to the top kept instead, a press that leaves the wheel waiting.
+
+**Run on the two together (`c2f3c90b`, on 6f057b20), Linux, ended 23 Dec 01:50 UTC:** the whole tier 995 of 995; the application's tree built, no warning; window tests 17 of 17; nightly cases 16 of 16; lint 0. **Then the second patch refiled (01:55 UTC; before it 87121005): its listening case has another name, `build.listen.held`, and so another entry; no other line of code moved.** I had said the group took 20 s: that left out the 10 s in which every entry compiles sim/, and a slower hour: MEASURED 38 s in the tier, 43 s alone, the longest of the day's entries. Now `ui.build.page` 33 s and `ui.build.listen` 28 s beside the others (`ui.build.overprint`, there before, had 36). After the renaming, on 77f6068e: `ui.*` 468 of 468, both `ui.build.entries` among them, lint 0; the whole tier, the application and the nightly cases not run again. Not on macOS or Windows, nor by hand in a window.
+
+**And the first patch refiled (02:04 UTC; before it 1854dedd): its tests shorter, nothing else moved.** M3: the slow Windows runner takes 2 to 3.3 times as long as here. So the wheel's case walks 6 views, not 11 (the plain list with Cylinders, and with Bore at two heights; CHANGED, a search and a fold once each; the stroke by the drag's case), and the rests are 33 frames, not 40. Eleven breaks done again on the shorter cases, each caught. `ui.build.page` now 24 s beside the others; by M3's figures 47 to 78 s there (an estimate). On 43a71808: `ui.*` 468 of 468, lint 0.
+
+**The fault (VER-E's find; on `main` too):** a notch on Bore, a second's rest, a notch, the pointer still: Cylinders goes 4 to 5. ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move; the new list began at its top. MEASURED on the branch without the cure, the roadster:
+the second notch missed its row in every view where the list did not stand at its top (68 of 72 views), and wrote to `engine.layout` in 12 and to `engine.cylinders` in 4. With CHANGED, a search or a fold on, these were forgotten as well. A step from the keys lost its row: the next did nothing.
+
+**The rule and its cure:** the new list stands as the old did (scroll, search, CHANGED, folds, focus); where the row is gone or the list too short, the wheel scrolls and writes nothing until the pointer moves. The same where CHANGED drops a row without a new page (an undo from the keys: it wrote to `engine.rough`).
+**The kit's new pair:** `FieldInspector::stand()` and `standAs()`, through `RowsPage::standAs` (the lead's word for the lines in `ui/kit/inspect`).
+**What the first filing missed, each cured with a case that fails without it:** a swipe scrolling the list, the page made again under it: the rest of it stepped the values it passed (IE-2's find). A value being typed: "89" into Bore, the page made again after the 8 by another's write, wrote 9 mm (measured). The search, typed on: its letters lost. A wheel already waiting forgot to wait when the page was made again. A button's focus was lost.
+**Not done, and named in the message:** a table's page; the list, or a value being typed, when the units change or another part is chosen.
+**The 7 px drag at twelve moments of the idle's beat** (the engine 0 to 117 ms older at the press, steps of 512 samples, VER-G's way; each against the same engine left alone): tick 1.13 to 2.17 (bound 3), thump 0.97 to 1.02 (bound 1.7), peak 1.03 at most (bound 2), 1070 to 1126 rpm. All twelve hold; the case plays 2.15.
+
+**Cases:** `build.page.stands.wheel`, `.gone`, `.swipe`, `.typed`, `.hand` (a second drag; three steps from the keys). For the refiling seven broken again, each caught: the swipe, the typed text, the search's keyboard, the button's focus, the waiting not kept; the wheel not waiting; the scroll. Before it twelve breaks, each caught: the scroll, CHANGED, the search, the folds, the focus, the keys, each not put back; the wheel not waiting, waiting for ever, not told to by the remake, nor by CHANGED; and for the held page the hold itself, a write not sent, a sample added.
+**One line outside my paths, granted by the lead (01:11):** `tests/ui/CMakeLists.txt`, the group `build.page` (24 s here with its own compile of sim/): without it `ui.build` nears its 90 s.
+**The held page's wheel:** three quick notches are one step of undo, not three (`build.page.held.wheel`).
+
+## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running
+
+`ie1-page-held.patch` (`fe0511e`, over `4734a564`), sha256 `refiled, see above`. The code is as first filed; the case listens now, and the message no longer says to wait. **The lead's ruling (22 Dec, 23:55): it lands with the tick that is left**, the bound not widened.
+
+- **On the baked simulator `f7ad62d5`, in the application** (the drag below, 45 px in 0.75 s): the loudest sample 0.058 (0.643 before the glide, 0.035 with no hand); 788 to 886 rpm.
+- **What is left is one tick, always at 4.554 s, 0.55 s after the drag begins, however far it goes:** one sample's corner 1.3 times the idle's own at 5 px, 2.6 at 10, 7 at 15, 16 at 25, 23 at 45; 4 for 45 px four times slower. N1 has the script and the meter.
+- **`build.listen.held`** (some 7 s, in `ui.build.listen`): 7 px, VALVES' meters and bounds; tick 2.15 of 3 allowed. **Not 10 px, as first meant:** in the test's own engine, which idles faster, 10 px reads 3.9.
+- **`TEE_HELD_FAR=1`** makes that case drag 10, 25 and 45 px: 3.9, 11.7, 15.7 times; by hand only, until N1's cure. (No case of its own name: M3's `ui.build.entries` holds, rightly, that every case is in an entry.)
+- **N1's `n1-pipes-smooth` cures it** (N1's own run of my script and meter: 45 px 1.2 times, 15 px 1.2, slow 1.2).
+- Breaks, each caught: the page not held; a write not sent; one sample of 0.0035 at each write.
+
+## The held page on the cured simulator: before the glide, for the record (measured 22 Dec, 23:08 UTC)
+
+The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as filed (`d1fb516` locally); `build.page.held` passes. **In the application** (`tee-headless`, Linux, `twin-cam-roadster-18` idling, 1600x1000, V's script: the Bore row dragged 45 px in 0.75 s from 4.0 s; a run with no hand beside it):
+
+| | No hand | Bore dragged by its row, the page held |
+|---|---|---|
+| Bore | 83 mm (nominal) | follows to the end, 126.7 mm in the picture at 4.7 s |
+| Lowest and highest rpm printed, 4 to 9 s | 836 to 886 | 788 to 886; it does not stop |
+| Loudest sample, 4 to 5 s | 0.035 | **0.643** |
+| Sharpest corner over one sample, 4 to 5 s | 0.0011 | **0.782** |
+| The same, 6 to 8.9 s | 0.0010 | 0.0012 |
+
+- **The click is N1's known one** (the tailpipe's diameter in one step; [ie3.md](ie3.md)); that it is this same one is READ, not traced. **This patch brings it within easy reach:** without it the drag stops after 3 px. So it waits for the glide, and this is measured again then.
+- **Seen in the picture:** while the hand is on Bore the page's own line "Displacement 1.84 L" keeps the size from before the drag; the card and DERIVED beside it move (4.29 L). It is right again when the page is made at the release. LOW, my judgement.
+- **The case will listen as well** (the lead's rule of tonight), with `Listen.h` once that has landed.
+
+## Filed, NOT TO LAND before the simulator's cure for the stall
+
+| `patches/` | What | Test | sha256 |
+|---|---|---|---|
+| `ie1-page-held.patch` (over the twelve; filed 22 Dec, 15:11 UTC) | The inspector's page is not made again while a gesture is open | `build.page.held`; its break fails it | `refiled, see above` |
+
+**Whole dev tier 780 of 780**, 1047 s (Linux; `628d4d6`, exactly as filed). The count is the twelve's because `build.page.held` runs inside `ui.build`. **Not run on it:** the application's
+tree, the window tests, the nightly cases. Until the stall (fault 1 of [v-drag-defects.md](v-drag-defects.md)) is cured, this fault hides that one on the bore and the stroke.
+
+**On the tip `327926c9`:** the four, then this one, apply in order; the four's changes are the same as those tested (`git range-diff`); lint ok on the four. The held page itself is not built there.
+
+### Their cures, each broken once
+
+| Broken | Fails |
+|---|---|
+| `BeforeCurve.h`: a build in a pause counts as at rest | `before.rule` |
+| `BeforeCurve.h`: Escape does not bring back the "before" there was | `before.rule` |
+| `Demo.cpp`, `HostSources.cpp`: the gesture is not told to the rule | `before.drag`; `build.dyno.before` |
+| `AppFrame.cpp`, `keysToTextIn`: a focused item's keys do not count | `handle.keys.typing`, `handle.keys.tab` |
+| `Board.cpp`: Escape keeps the focus; a focused item gets no key | `handle.keys.tab`; `handle.keys.drag` |
+| `AppFrame::undoRedo`: not held back in a gesture; bursts not closed first | `frame.undo.gesture` (each) |
+| `AppFrame::closeBursts`: the stage not told; the rows not told; also in a drag | `frame.undo.burst`; `frame.undo.gesture`; `frame.undo.gesture` |
+| `AppFrame::pointerDown`, F6: bursts not closed first | `frame.burst.drag`; `frame.f6` |
+| `MemoryDoc`: `undo()` alone, or the constructor, leaves "just ended" set; a step taken back moves no revision | `fielddoc.abandon.after` (each) |
+| `MemoryDoc::redo()` leaves "just ended" set | nothing, rightly: a gesture that made a step empties the redo stack, so `redo()` returns before that line (the reviewer agrees) |
+| `AppFrame::key`: F6 does nothing; moves in a drag; repeats while held; writes a value | `frame.f6` (each) |
+| `AppFrame::dragOpen`: without the gesture; without the pointer | `frame.dragopen` (each) |
+| `WindowEvents::handle`: without its Shift clause; `app::frameParts`: without `dragOpen` | "keys: a Shift pressed in a drag..." (each) |
+| `MemoryDoc::setMap`, `setCurve`: past `write()` | `fielddoc.abandon.after` |
+| `AppFrame::pointerDown`: the workspace is not asked | `frame.card.handle` |
+| `AppFrame::tick`: the open gesture is not asked (the held page) | `build.page.held`: Bore stops following at 6 px |
+
+### Shift in a drag, today (measured, Linux, the pedal as sent)
+
+A 24 px drag, Left Shift pressed after 10 px: on an inspector row the value goes a tenth as far; on a VALVES cam Shift changes nothing; **on both the
+clutch goes from 0.00 to 1.00.** The files concerned are the same on `main` at `1dbaddde`. What a car in gear does was not measured. On a row, a Shift between the
+press and the first move is covered once `ie2-rows-press.patch` opens the row's gesture at the press.
+
+### With IE-2's three patches
+
+`ie2-handle`, `ie2-handle-2` (`7afa67c2`) and `ie2-rows-press` (`094b1322`) applied over my earlier stack, the held page included, before the F6 mend and the card patch: 130 of 130 of
+the handle, inspector, frame, valves and engine cases, and the key cases with real SDL events. Not a whole tier.
 
 ### The gesture patch: its cures, each broken once
 
-`fielddoc.abandon` (`tests/ui/BindTests.inc`) and `build.gesture` (`tests/ui/build/GestureTests.cpp`, the real Spec).
+`fielddoc.abandon` (`tests/ui/views/FieldDocTests.cpp`) and `build.gesture` (`tests/ui/build/GestureTests.cpp`, the real Spec).
 
 | Broken | Fails |
 |---|---|
@@ -62,3 +391,15 @@ focus). The board gives the focus **before** the press, so `focusChanged(true)` 
 
 The handle is an `Item` on a `Board` only (agreed with IE-2, 22 Dec; its header: [ie2-handle.md](ie2-handle.md)), so the frame needs no new hook.
 One set holds many handles: its `key()` answers true for Tab while it has another handle to go to, and false past its last.
+
+**F6** (the lead's ruling, 22 Dec): with nothing pressed, 400 Tabs and 400 Shift+Tabs never reached a handle on ENGINE's stage (measured, the
+demo's frame, 1280 x 800). F6 gives the keys to the other of the inspector and the stage, Shift+F6 the other way; the next Tab is that pane's own.
+Tab is unchanged.
+
+**The card** (the lead's ruling; the name agreed with IE-2 and IE-C): `virtual bool onHandle(funkgui::Point p) const { return false; }` in
+`ui/app/Workspace.h`, asked before a left press is passed on. A stage with handles answers `handles_->contains(p)`. Without it, today's card.
+
+## For the next package that adds a test
+
+`ui.names` wants every `TEST` of an `.inc` file listed in `tests/ui/CMakeLists.txt`, and fails by name when one is not. A `VIEW_TEST` in a file
+under `tests/ui/views/`, or a `BUILD_TEST` under `tests/ui/build/`, registers itself.

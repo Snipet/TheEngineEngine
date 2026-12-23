@@ -34,6 +34,15 @@ namespace tee::ui::valves
         }
     }
 
+    namespace
+    {
+        // The 1 mm duration over the seat's that the ramp k makes (h1, hs: the two heights as shares of the lift)
+        double shareAt(double h1, double hs, double p, double k)
+        {
+            return (1.0 - 2.0 * riseTo(h1, p, k)) / (1.0 - 2.0 * riseTo(hs, p, k));
+        }
+    }
+
     double fieldValue(const FieldDoc& doc, VF f) { return engine::fieldValue(doc, path(f)); }
 
     // ---- a lobe (cam.fm's generator) ---------------------------------------------------------------------------------
@@ -43,7 +52,7 @@ namespace tee::ui::valves
             return;
         if (free)
         {
-            span = durSeat;
+            span = std::max(durSeat, 2.0 * flank + 1.0);   // (its two flanks and a degree at the least, as cam.fm runs it)
             open = wrap(centre - 0.5 * span, 720.0);
             return;
         }
@@ -61,9 +70,71 @@ namespace tee::ui::valves
             (r < want ? lo : hi) = mid;
         }
         k = std::exp(0.5 * (lo + hi));
+        // Asked for more than the solve could follow, the simulator takes the sharpest ramp worth having (cam.fm build: the
+        // share rises with k only up to a peak), or the k under it that makes what was asked.
+        const auto share = [&](double logK) { return (1.0 - 2.0 * riseTo(h1, p, std::exp(logK))) / (1.0 - 2.0 * riseTo(hs, p, std::exp(logK))); };
+        // (Only where a 1 mm duration is stated: the ramp above for a build without one is the reference's, and stays)
+        if (const double made = share(std::log(k)); std::isfinite(dur1mm) && made < want && want - made >= 0.002)
+        {
+            double top = 0.0;
+            for (double x = 0.0, best = 0.0; x <= 4.0; x += 0.25)   // a coarse look, then thirds about the best
+                if (const double s = share(x); s > best)
+                {
+                    best = s;
+                    top = x;
+                }
+            double a = std::max(top - 0.25, 0.0), b = std::min(top + 0.25, 4.0);
+            for (int i = 0; i < 8; ++i)
+            {
+                const double x = a + (b - a) / 3.0, y = b - (b - a) / 3.0;
+                if (share(x) < share(y))
+                    a = x;
+                else
+                    b = y;
+            }
+            top = 0.5 * (a + b);
+            if (share(top) > want)
+            {
+                a = -3.0;
+                b = top;
+                for (int i = 0; i < 24; ++i)
+                {
+                    const double mid = 0.5 * (a + b);
+                    (share(mid) < want ? a : b) = mid;
+                }
+                top = 0.5 * (a + b);
+            }
+            k = std::exp(top);
+        }
         kNorm = 1.0 / (1.0 - std::exp(-k * k));
         span = durSeat / (1.0 - 2.0 * riseTo(hs, p, k));
+        made1mm = durSeat * shareAt(h1, hs, p, k);
         open = wrap(centre - 0.5 * span, 720.0);
+    }
+
+    RampBand rampBand(double lift, double fat)
+    {
+        const auto made = [&](double asked) {
+            Lobe l;
+            l.durSeat = 240.0;   // any: the band is a share, the same for every seat duration
+            l.dur1mm = 240.0 * asked;
+            l.lift = lift;
+            l.fat = fat;
+            l.centre = 0.0;
+            l.build();
+            return l.made1mm / 240.0;
+        };
+        RampBand b;
+        const double liftUse = std::max(lift, 0.0012);
+        b.least = shareAt(kOneMm / liftUse, kSeat / liftUse, 2.0 - 1.5 * std::clamp(fat, 0.0, 1.0), std::exp(-3.0));   // the solve's floor (Lobe::build)
+        double lo = b.least, hi = 1.0;
+        for (int i = 0; i < 14; ++i)
+        {
+            const double asked = 0.5 * (lo + hi);
+            (std::fabs(made(asked) - asked) < 0.002 ? lo : hi) = asked;
+        }
+        b.most = lo;
+        return b;
     }
 
     double Lobe::lift01(double a) const
@@ -114,6 +185,7 @@ namespace tee::ui::valves
                 const double fl = v(VF::freeFlank);
                 if (std::isfinite(fl))
                     l.flank = fl;
+                l.lift = v(intake ? VF::inLift : VF::exLift);   // (one lift, on either stage)
             }
             l.build();
             return l;
@@ -152,6 +224,9 @@ namespace tee::ui::valves
                 t.aux.durSeat = d;
                 t.aux.centre = wrap(o + 0.5 * d, 720.0);
                 t.aux.lift = v(VF::auxLift);
+                // no cam: the simulator moves it as a free valve, its flanks no more than 0.4 of it (lab.fm apply)
+                t.aux.free = true;
+                t.aux.flank = std::min(0.4 * d, v(VF::freeFlank));
                 t.aux.build();
             }
         }
@@ -159,6 +234,33 @@ namespace tee::ui::valves
         t.exPhaseRange = v(VF::exPhaseRange);
         t.stageSpeed = v(VF::stageSpeed);
         return t;
+    }
+
+    std::vector<VF> unreadByFree(const FieldDoc& doc)
+    {
+        std::vector<VF> out;
+        const bool in = fieldValue(doc, VF::inKind) >= 0.5, ex = fieldValue(doc, VF::exKind) >= 0.5;
+        if (in)
+            out.insert(out.end(), { VF::inDurSeat, VF::inDur1mm, VF::inCentre, VF::inFat, VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB });
+        if (ex)
+            out.insert(out.end(), { VF::exDurSeat, VF::exDur1mm, VF::exCentre, VF::exFat, VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB });
+        if (in && ex)
+            out.insert(out.end(), { VF::stages, VF::stageSpeed, VF::stageHyst });
+        return out;
+    }
+
+    const char* whyUnread(VF f)
+    {
+        switch (f)
+        {
+            case VF::inDurSeat: case VF::inDur1mm: case VF::inCentre: case VF::inFat:
+            case VF::exDurSeat: case VF::exDur1mm: case VF::exCentre: case VF::exFat:
+                return "A free valve has its own events, not a lobe: this does nothing until it is a cam's again.";
+            case VF::stages: case VF::stageSpeed: case VF::stageHyst:
+                return "Both valves are free, and a free valve is the same on both stages: there is no second cam to change to.";
+            default:
+                return "A free valve is the same on both stages: its second cam does nothing until it is a cam's again.";
+        }
     }
 
     Events eventsOf(const Lobe& in, const Lobe& ex)
@@ -204,8 +306,10 @@ namespace tee::ui::valves
         else if (nv == 4) { b.nIn = b.nEx = 2; fi = 0.39; fe = 0.33; }
         else if (nv == 5) { b.nIn = 3; b.nEx = 2; fi = 0.32; fe = 0.33; }
         const double di = fieldValue(doc, VF::dIn), de = fieldValue(doc, VF::dEx);
-        b.dIn = std::isfinite(di) && di > 0.0 ? di : fi * bore;
-        b.dEx = std::isfinite(de) && de > 0.0 ? de : fe * bore;
+        // a stated valve wider than the bore is used at the bore, as the simulator uses it (area.fm, Head::setup)
+        const auto held = [&](double d) { return std::isfinite(bore) ? std::min(d, bore) : d; };
+        b.dIn = std::isfinite(di) && di > 0.0 ? held(di) : fi * bore;
+        b.dEx = std::isfinite(de) && de > 0.0 ? held(de) : fe * bore;
         if (!std::isfinite(b.dIn) || !std::isfinite(b.dEx))
             return b;
         const double qi = fieldValue(doc, VF::portIn), qe = fieldValue(doc, VF::portEx);

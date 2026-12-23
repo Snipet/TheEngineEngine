@@ -1,0 +1,60 @@
+From c9b53cd5c56a579c4c0f26e484edc80f9ef89b38 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:08:00 +0000
+Subject: [PATCH] exhaust pilot: its V16 golden has the engine's new name; the
+ scale in inches held to its places
+
+With the one function that names the engine (iex-engine-named) the pilot's
+title of the V16 says "V16" where it said "16 cylinders", and the pilot's
+own golden of it, exhaust.scale.v16, is made again: its title alone, the
+geometry is the same (VER-F). The drawing's scale in inches is held to a
+thousandth: to one place it failed no test (VER-F).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustScaleTests.cpp        | 4 ++++
+ tests/ui/views/golden/exhaust.scale.v16.txt | 6 +++---
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/views/ExhaustScaleTests.cpp b/tests/ui/views/ExhaustScaleTests.cpp
+index 3355440..887979f 100644
+--- a/tests/ui/views/ExhaustScaleTests.cpp
++++ b/tests/ui/views/ExhaustScaleTests.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include <array>
+ #include <cmath>
++#include <cstdio>
+ #include <cstring>
+ #include <map>
+ #include <string>
+@@ -481,6 +482,9 @@ namespace
+         const std::string inches = texts(dual.scale());
+         CHECK_MSG(inches.find("HEADER, CLOSER   1 px = 0.") != std::string::npos && inches.find(" in. Strong") != std::string::npos
+                       && inches.find("WHOLE SYSTEM   1 px = 0.") != std::string::npos && inches.find(" mm") == std::string::npos, inches);
++        char px[48];   // (to a thousandth of an inch: a pixel of the header is some five hundredths)
++        std::snprintf(px, sizeof px, "HEADER, CLOSER   1 px = %.3f in", 1.0 / static_cast<double>(dual.scale().headerScale) / 0.0254);
++        CHECK_MSG(inches.find(px) != std::string::npos, std::string(px) + " is not in " + inches);
+         dual.demo.units.choose(tee::ui::Quantity::length, "mm");
+         // a turbo of the older boost model stands as a narrowing the drawing does not have: said, and only then
+         const char* const narrow = "The collectors' pipes run narrower than drawn";
+diff --git a/tests/ui/views/golden/exhaust.scale.v16.txt b/tests/ui/views/golden/exhaust.scale.v16.txt
+index bcc2940..7f99585 100644
+--- a/tests/ui/views/golden/exhaust.scale.v16.txt
++++ b/tests/ui/views/golden/exhaust.scale.v16.txt
+@@ -1,8 +1,8 @@
+ geometry b33b11060070ea4e
+-text 24666015b82f9d2e
+-statics 1338
++text 2a18426fd6391741
++statics 1330
+ live 0
+-texts 619
++texts 611
+ rrects 211
+ segments 508
+ areas 0
+-- 
+2.43.0
+

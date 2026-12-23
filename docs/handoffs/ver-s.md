@@ -1,0 +1,369 @@
+# VER-S: S1's fourth to tenth valvetrain patches, the second measurement
+
+*22 Dec, Linux container (4 cores), dev preset. This page only is pushed; no code. MEASURED means by me, here, with my own probes
+unless a case is named; READ and JUDGEMENT are marked. The first half is the stack as refiled (e20ee31, ten patches). The second is the first filing (five), kept because its
+findings are what the refile mends.*
+
+## VERDICTS ON THE REFILED STACK
+
+| # | Patch | Verdict |
+|---|---|---|
+| 4 | `s1-two-stage-float` (028dcf9d) | **GO WITH** 8 in the same step: alone it leaves steps of 52 % |
+| 5 | `s1-free-valve-stage` (c87d7342) | **GO WITH** 9 in the same step (the lead's ruling) |
+| 6 | `s1-scope-lift` (8bd5c3de) | **GO WITH** `iex-scope-events` in the same step (read): SCOPE's `events()` keeps the last opening it finds, which could now be a bounce or a second event |
+| 7 | `s1-free-valve-twice` (0dafb137) | **GO** |
+| 8 | `s1-float-by-lobe` (692c9725) | **GO** |
+| 9 | `s1-free-valve-float` (a9a416cb) | **GO** |
+| 10 | `s1-cases-more` (bd6f4b96), tests only | **GO** |
+
+The ten apply by `git am` on d2ca3a9, sums as filed; `sim` is 31df8e4e. Built with no warning; lint ok (640 sources).
+
+**`s1-cases-last.patch` (403b705b), tests only, after the ten and after the window (16:13 UTC): GO.** It applies, builds with no warning, lint ok. The valvetrain's 46 default cases pass on
+the unbroken simulator, and each of the four breaks marked NONE in the table below now fails one: `ValvetrainLabTest.cpp:1499` (the trains), :1513 (the request), :1541 (stage B's bounce) and
+`IntegratedTest.cpp:632` (the second event). The whole tier with it is S1's; I ran the valvetrain's alone.
+
+## The refile, measured
+
+**The step in a valve's area**, over 366,534 ticks of random edits, springs, speeds and stages (60 lab engines), as a share of the peak area:
+
+| Tree | Worst step in a tick | Ticks over 8 % |
+|---|---|---|
+| Patches 1 to 3 | 59 % | 94 |
+| With 4 alone | 52 % | 53 |
+| With 4 to 9 | **7.8 %** | **0** |
+
+- S1's 5.5 % is its own case's. Where a cylinder changes tables my worst is 5.1 % (S1: 3.0 %).
+- **Why 4 needs 8.** The severities now move by small equal steps, so one lobe's rise and another's fall cancel in the sum, and the bounce is not remade until later, all at once.
+- **The sound:** round 15 edits the sharpest step is 0.041, 0.049 in the steady sound before them and 0.063 after. No click found. Nobody has listened.
+- **Take-up:** 0.76 of a cycle at worst over 300 rests (0.67 on the first filing); none lost, no bounce and no flag wrong 100 ticks after. Inside the two cycles.
+- **Not floating:** the same to the bit as patches 1 to 3, lab and sound. The torque on stage B, the drags and the change-over are as in the first half's tables, within 1 N m.
+- **Exchanged lobes:** the bounce is now on the right valve. **A valve set free twice** opens at 350 both times. **A free intake on the roadster, spring stated:** 168.1 N m at 3000, not -30.
+- **The Scope:** the bounce shows on stage B (the intake shut at 609, not 587); a second event from 380 to 460 shows there; a resting cylinder reads shut, and right when it works again.
+- **LOW, READ:** the severity's step is per tick and not per second, so the bounce grows faster at a higher sample rate.
+
+**The hashes.** 306 lines each on patches 1 to 3, on 4 and on the ten; the 29 cam parts also on 5, 6, 7 and 8. Three move, all cam parts on the default V8:
+
+| Part | Moves at | What moves (N m) |
+|---|---|---|
+| `turbo-four-20-gdi` | 4 | 6400 rpm: 278.6 to 280.3 (+0.6 %) |
+| `tractor-15-inline-six` | 4, and again at 8 | 5100 rpm: 183.7 to 184.1 (+0.2 %) |
+| `pickup-diesel-67-inline-six` | **8** | 4450 rpm: 161.5 to 159.4 (-1.3 %; S1 has -0.6 %) |
+
+Inside the owner's 3 %. Under the float speeds nothing moves, S1's peaks included. Two of S1's peak powers are its grid's and not the engine's: I read the tractor's at 201.4 kW
+at 4150 (S1: 187.9 at 3800) and the pickup's at 175.5 at 3550 (S1: 160.0 at 3150), both unmoved.
+
+**Breaks.** Of the ten that failed no case on the first filing, nine were made again and each fails one now. The tenth, `sevMade` not reset by a build, was not re-run: S1 holds it harmless, and I agree on
+reading. Twelve new ones:
+
+| The break | What fails (`ValvetrainLabTest.cpp` unless named) |
+|---|---|
+| No small steps; steps four times larger | :1118, :1119 (both) |
+| Steps ten times smaller | :573, :577, :579, :1486 |
+| Small steps upward only | :1119 |
+| The built table without its bounce | :1118 |
+| The severities compared by their sum again | :1119 |
+| The Scope's exhaust scaled by stage A alone | `IntegratedTest.cpp:581`, :582 |
+| The bounce's lift as a plain share of the area | :1148 |
+| A free valve spared the spring under the pushrod train only | **NONE. LOW**, worth widening: the shipped roadster has buckets |
+| A second exhaust event added to the main one, not the higher of the two | **NONE. LOW** |
+| The bounce's lift on stage B from A's shape | **NONE. LOW** |
+| A cam's request not asking whether the valve was free | **NONE. LOW** |
+
+**`tel.valve.inDur1mm` under continuous lift** (the lead's question; READ, by search of the branch and the filed patches): no interface code reads it. `ieh.md` proposes it as a check on the
+drawn lobe, which would be wrong on such a build below full lift. VALVES reads `valve.overlap`, which by S1's page leans on the same estimate, before these patches too.
+
+**The tiers on the ten.** The whole default tier, once: **806 of 807**. The one red is the expected `host.sim.bakes`, five cases, all at `EngineTest.cpp:1344`. The valvetrain's nightly
+entry: passed, both its cases (2 of 2).
+
+**Not done:** macOS and Windows; the release preset; the other nightly cases; the CPU cost; a listen; the stack together with the window's other patches.
+
+---
+
+## The first filing: verdicts of 15:11 (replaced by those above)
+
+- **`s1-two-stage-float.patch` (4c81e11d): NO VERDICT YET.** S1 is refiling it with the step at a change mended (finding 2), and the verdict waits for that file (the lead,
+  14:57 UTC). As filed, everything it claims about torque, drags and hashes holds here, and I found no blocker. It should also gain a case for an edit of stage B's lobe on the
+  running engine (finding 1).
+- **`s1-free-valve-stage.patch` (c16716fb): GO WITH.** It keeps a free valve free on stage B and does nothing else. **Before it or in the same window:** the mend of finding 5, or a
+  free valve on a sprung two-stage build goes from running to dead at high speed. If that mend is not ready, hold this patch (judgement). A case for a valve made free on the
+  running engine (finding 4) can follow.
+
+## The trees
+
+- d2ca3a9 and the five by plain `git am`, in order; every sha256 as on S1's page. `git rev-parse HEAD:sim`: 50f42e0e with 1 to 3, 8cacd031 with the fourth, e5131bd1 with all five.
+- Built whole (1115 steps, dev preset): no warning. `scripts/lint.sh`: ok, 640 sources.
+
+## The claims, measured
+
+### The fourth
+
+**A sharp stage A, held on stage B** (`two-stage-cam-20`, N m; one run through 5000, 7000, 8400, 8900 rpm):
+
+| Build | 7000 | 8400 | 8900 |
+|---|---|---|---|
+| Shipped, before and after | 196.9 | 191.3 | 187.1 |
+| Intake A at 224/208, before | 197.1 | **100.4** | **5.0** |
+| the same, after | 197.1 | 191.7 | 186.6 |
+| Exhaust A at 222/206, before | 197.2 | **165.1** | **135.0** |
+| the same, after | 197.2 | 191.2 | 186.7 |
+| Intake B at 240/224 (floats at 8657), before | 204.6 | 197.1 | 192.1 |
+| the same, after | 204.6 | 197.1 | 125.1 |
+
+S1 has 104 against 198 at 8400. My run reaches 8400 after two other speeds; the effect agrees.
+
+**The change-over.** Held at 8400 with the stage's speed moved across it: before, no cylinder ever leaves the floating stage A (72.9 N m, then 95). After, all four
+are on B within the first 512-sample block; the flag drops and torque climbs without a jump from 73 to 191. In the lab (8 cylinders, 8594 rpm) the change takes 0.48
+to 0.51 of a cycle either way, and no cylinder is left on the wrong lobe.
+
+**The drag** (the roadster, 219.5/204 at the start, twelve writes):
+
+| Side, rpm | Ends at | Before: 10/s, 60/s | After: 10/s, 60/s |
+|---|---|---|---|
+| Intake, 5500 | 230, sound | 65.9, 65.8, floating | 169.6, 169.7 |
+| Intake, 5500 | 222, sound there | -20.6, -20.9, floating | 170.2, 171.0 |
+| Intake, 6500 | 230, sound | -40.9, -42.8, floating | 172.1, 172.7 |
+| Intake, 6500 | 222, **floats at 5840** | -44.9, -45.9, floating | 22.3, 22.3, **floating, as it must** |
+| Exhaust, 5500 | 230, sound | 135.5, 136.1, floating | 168.9, 168.8 |
+| Exhaust, 6500 | 230, sound | 62.3, 63.3, floating | 169.3, 169.7 |
+| Exhaust, 6500 | 222, **floats at 6223** | 61.5, 62.8, floating | 149.5, 150.0, **floating, as it must** |
+
+- 50 ms after the last write, the flag is down in every drag that ends on a sound cam.
+- **Take-up:** over 300 rests after random edits (60 lab engines, both stages, 2900 to 9500 rpm), none is lost and the worst is **0.67 of a cycle**. S1's 0.38 is the
+  worst in its own case, and its page says so. Both are right; the bound to rely on is the two cycles its cases hold.
+- **Not floating: the same to the bit.** The lab's areas in 6 runs, and the engine's sound in 7: drags of each side at 900, 2500 and 5000 rpm, and both stages edited through
+  the two-stage's change.
+- **An edit of stage B on the running engine** (8900 rpm on B): B's intake dragged to 240/224 floats (124.6), dragged back it stops (187.7); B's exhaust to 226/212 floats (134.3).
+  Before, neither floats at all.
+
+**No click found.** The sharpest step in the sound (greatest second difference), for 15 edits between roadster cams: at most 0.040 within 60 ms of the edit, 0.049 in the steady
+sound before them and 0.060 after. Before the patch the edits give 0.041. Measured on the signal; nobody has listened.
+
+### The fifth
+
+- **To the bit:** with no spring stated, a free intake, and a free exhaust, on `two-stage-cam-20` at 5000, 6500 and 8000 rpm give the same sound with stages as without. With the
+  fourth alone they do not (201.3 against 202.5 N m at 6500). The lab says the same with both valves free, and through an edit.
+- With a spring stated they differ by 0.1 N m at most. JUDGEMENT on why: the bounce is remade when the four lobes' severities have moved by 0.01 in sum, and stage B's now count in it.
+- **Read, every place that asks for stage B's lobe:** the request (`lab.fm:175` to 182), the phaser's shift (by profile, the same for A and B), the lobe in use, the 1 mm
+  figures, the Scope's lift. All follow the profile's own kind. None is missed.
+
+## The hashes
+
+`[.simhash]` with the parts, one binary, three trees: **306 lines each. The fourth moves one, `parts/cams/turbo-four-20-gdi`. The fifth moves none.** S1's claim holds.
+
+That build, full throttle (N m, kW):
+
+| rpm | Before | After |
+|---|---|---|
+| 2000 (peak torque) | 489.6 | 489.6 |
+| 5300 (peak power) | 374.2, 207.7 kW | the same |
+| 6300 | 290.6 | 290.6 |
+| 6400 | 278.7 | 280.4 (+0.6 %) |
+| 6450 | 274.0 | 275.7 (+0.6 %) |
+
+S1 has 494.1, 209.2 kW and +0.9 %; its sweep differs from mine. Well inside the owner's 3 %. I took the peaks' speeds from S1 and did not search for others.
+
+## Findings
+
+1. **MEDIUM, MEASURED: nothing tests an edit of stage B's lobe on the running engine.** The code is right. But with stage B's float speed worked out once and never again, all 26 cases
+   pass, and the old fault is back for whoever drags B: 192.9 N m and no float where 124.6 is right. *To follow:* a case that drags B's lobe into float and out.
+2. **LOW, MEASURED: the step at a change is not bounded by the leak, as S1's page says.** True of a stage change (3.0 % of the peak area at most). Not of an edit taken up while floating:
+   up to **58 %** in one tick. `buildNext()` leaves the new table with no bounce; a cylinder is judged shut on it and moved; then, in the same tick, the bounce is made and the
+   valve is in the middle of it. LOW because the sound shows no click, and because float beginning or ending under an edit already steps by up to 60 % on both trees.
+   *Mend, tried:* after `tab[t].noTail()`, `if (i < 4) flt.tailFor(&tab[t], flt.sev[i]);`. The step falls to 3.2 %.
+3. **LOW, MEASURED, older than the patch: the bounce can stay on the wrong valve.** The tails are remade when the *sum* of the severities moves. Exchange the intake's and the exhaust's
+   lobes in one edit (equal valves) and the sum does not move: the sound intake goes on bouncing over 61.5 degrees and the floating exhaust never does. The same on both trees;
+   1 of my 300 random rests met it. It takes several fields in one edit. *Mend, tried:* `sevMade = -1.0f;` where the float speeds are worked out. 0 of 300, and the exchange is right.
+4. **MEDIUM, MEASURED: nothing tests a valve made free on the running engine.** With the fifth's lines acting only at the start, every case passes, and a person who picks Free valve
+   while on stage B keeps the cam (opens at 293.5, not 350). The code is right today. *To follow:* one case; let it read the flank too (break f02).
+5. **For the lead's ruling, MEASURED, older than these patches: a free valve is floated by the cam's spring.** The roadster ships with a spring for its cam. Make its intake free and it
+   floats from 1894 rpm: 170.6 N m at 3000 becomes -30. Until now stage B hid this on a two-stage engine by turning back into a cam. With the fifth, `two-stage-cam-20` with a
+   free intake makes **-50.8 N m at 6500 where it made 198.1**. Seven files under `content/builds` state a free valve (two intake-closing cams, two rotaries
+   each as archetype and part, and `combo/findings/x036-random103`) and none a spring (read), so none floats. **The lead has ruled (15:07): a free valve does not float by the cam's
+   spring, in this window, with the fifth.** JUDGEMENT: an actuator has no cam to leave.
+   *Mend, tried:* `speedFor` returns 0 for a cam of `kind` 1. The roadster then makes 168.1, and the two-stage 202.5 at 6500, with stages and without, to the bit.
+6. **MEDIUM, MEASURED, older, not S1's: Free valve picked a second time can stay a cam.** `cam.fm`, `requestFree`: `kind = 1` is set before `kind != 1` is asked, so a change of kind
+   alone is never seen. On the shipped roadster (240 at the seat, 110 centreline: the free valve's own defaults), cam, free, cam, free leaves the cam's table, 329.9 to 610.1, not
+   350 to 590. The fifth gives stage B the same. *Mend, tried:* set `kind` after the comparison; the free valve then opens at 350 the second time too.
+7. **LOW, READ: two texts are out of date.** `docs/models/valvetrain.md:187` ("both give no area at its angle") and `lab.fm`'s header ("So no lift jumps").
+8. **LOW, MEASURED, unchanged by the patch: a cylinder at rest when the engine floats stays at rest**, at full load too, until it stops floating (S1 says so on its page). It needs a deactivation
+   window that reaches the float speed.
+
+## Breaks (mine, one at a time, each on a clean copy of the five's `sim/`)
+
+Run on the valvetrain's 26 default cases, compiled from the tree's own test files with only the simulator's folder made a parameter. The unbroken tree passes.
+
+| # | The break | What fails (`ValvetrainLabTest.cpp` unless named) |
+|---|---|---|
+| m01 | "shut" always true | :380, :381, :450, :664 |
+| m02 | "shut" up to a tenth of the peak | :380, :381, :450, `IntegratedTest.cpp:185` |
+| m03 | the intake's new table not asked | :380, :450 |
+| m04 | the exhaust's old table not asked | :381, :1005 |
+| f03 | B's intake free whenever the exhaust is | :700 |
+| f04 | B's free exhaust given B's lift | :698 |
+| **m05** | B's float speeds worked out once only | **NONE. MEDIUM** (finding 1) |
+| **m12** | the same, by never asking for B's turn again | **NONE. MEDIUM** (finding 1) |
+| **m11** | B's exhaust speed from the intake's mass | **NONE. LOW**: 7528 rpm for 7978, 102.6 N m for 134.3 |
+| **m10** | under continuous lift the exhaust read as on A | **NONE. LOW**: three features at once |
+| **m06** | the bounce on the newest copy alone | **NONE. LOW**: part of one cycle |
+| **m07** | a new table does not ask for its bounce (older line) | **NONE. LOW** |
+| **m08** | the clatter from the intake alone (older line) | **NONE. LOW** |
+| **m09** | the flag misses the last cylinder | **NONE. LOW**: part of one cycle |
+| **f01** | B free only at the start | **NONE. MEDIUM** (finding 4) |
+| **f02** | B's free intake with a flank of its own | **NONE. LOW**: 174.9 N m for 186.4 at 8000 |
+
+Six fail a case, ten do not. For m05, m11, f01 and f02 the figures are measured; the other grades are judgement.
+
+## The tiers
+
+- **The whole default tier on the five, once: 793 of 794.** The one red is `host.sim.bakes`, five cases, all at `EngineTest.cpp:1344` (the baked tables' key): the expected one.
+  S1 has 771 of 772 on an older tip, and :1340 there.
+- **The valvetrain's nightly entry, `valvetrain.integrated.nightly`: passed, both its cases (2 of 2).**
+
+## Not done
+
+macOS and Windows; the release preset; the other nightly cases; the CPU cost; a listen; the mends of findings 2, 3, 5 and 6 against the hashes or the cases.
+
+---
+
+# P's `p-free-rev-measure.patch`: GO, refiled as 9a0588a9 (19:35 UTC)
+
+**The refile, MEASURED:** the first commit is the same to the byte as in 3d10a6fb, which the rest of this section measured; the second changes the pickup's note alone, in the generator and in its file. The
+generator's check passes. The note's new claim holds here on the shipped simulator: the key let go at 1.8 and 1.9 s gives -53.1 dB, at 2.0 (the scenario's), 2.1 and 2.2 gives -42.7. "Old and new" is only
+half mine: I have no stack to run. **LOW, READ, no reason to hold it:** the note says "a nearly stopped compressor"; N2 has it at 2426 rad/s, some 85 m/s at the tip: slow, not stopped.
+
+*22 Dec, 19:22 UTC. Validation targets only: `content/validation/archetypes/`, two commits on 9d437fba. Nothing under `sim/`, `host/` or `tools/`.*
+
+- **MEASURED: it applies by `git am`**, and `generate.py --check` passes on the base and after each commit.
+- **MEASURED, every file compared row by row:** in all 31 the only row changed by the first commit is "Sound: a free rev is loud enough" (`audio`, `during`, `range`, `unit`, `source`). The second changes one
+  row's `source`, the pickup diesel's idle, and no figure.
+- **MEASURED on the shipped simulator (sim 9be9960e, content d294b9bd), all 31 free revs run here:** every rms agrees with P's table to the printed figure, and every peak to its rounding. All 31 pass. The
+  quietest is the diesel 2.0 at -38.17 dB, 1.03 dB over the guard. The pickup's idle is -42.66 dB, a pass.
+- **The break, MEASURED:** with the guard at -38.0 dB the shipped diesel 2.0 is a MISS.
+- **READ:** the window, 5 to 9 s, is the scenario's floored stretch (the pedal goes down at 5.0 with a 0.15 s ramp and up at 9.0). The note's figures (-42.66, about -53, 22 %, 5 Pa) are those of
+  `item17-pair-8ea7ca74.md` 10.2, and N2 has reproduced them (`n2-idle-surge.md`).
+- **It moves no key and no hash, MEASURED:** the bake cases (`[sim][bake]`, 17) pass on 9d437fba and with the patch, so every shipped bake is still current; the 31 archetypes'
+  `[.simhash]` lines are the same with the patched content. Nothing under `sim/` or `content/builds/` is touched.
+- **Does it still catch a level lost by accident? In part, MEASURED.** With the output gain halved (6 dB down) in the simulator, **7 of the 31 miss** the new guard: the diesel 2.0, kei 660, three-cylinder, rotary
+  twin, tractor, pickup diesel and turbo four. The peak guard caught 5 of those (not the rotary, not the tractor). **The other 24 pass at half level**, the loudest by some 16 dB. So it is a better guard than the
+  one it replaces, and not a guard for a loud engine. *For later:* a floor for each archetype, say 3 dB under its own shipped level.
+- **The window, MEASURED:** all 31 use the one scenario, `p-free-rev.json`, and the pedal is floored from 5.15 to 9 s in it. Every engine is on its limiter for most of it. The slow ones climb first: the kei
+  is at 3498 rpm at 6 s, 7446 at 7 and 7952 at 8. Leaving out the first half second moves the level by 0.46 dB at most (the unequal boxer; P says within 0.4).
+- **NOT MEASURED: anything on the next window's stack.** 6fcebfc0 is not in the repository I can reach, so -38.19 dB for the diesel 2.0 and -53.07 dB (a MISS) for the pickup's idle are P's alone.
+- **LOW, READ, mended in the refile: the first note called it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation.
+
+---
+
+# S1's three on a value that is not a number, and on the tick
+
+*22 and 23 Dec, Linux container (4 cores), dev preset. Same words as above: MEASURED is by me, here, unless a case is named.*
+
+| | Patch | Verdict |
+|---|---|---|
+| A | `s1-listen-notanumber.patch` (7eb10097) | **GO** |
+| B | `s1-guard-carriers.patch` (13b3de83) | **GO** |
+| Tick | `s1-reset-paths.patch` (100df788) | **GO** |
+
+They apply in that order by `git am` on 8d69fd6 (sums as filed), build with no warning, and the lint passes (702 sources).
+
+## How it was measured
+
+- **The sweep.** An engine is started and run for 2.75 s, then copied by `fork` for each plant. A not-a-number or an infinity is written into every element of one store, 0.4 s is played, and the output is
+  compared with a null played from the same state. If a fault is told, the key starts the engine again and it plays 2 s more. 3529 stores before, 3531 after, the first of each array of modules.
+- "Moving" is a store that changed in 0.25 s of normal running. The rest are constants, or belong to a model that is not in use.
+- **Not covered:** elements after the first of an array of modules; other speeds and loads; how a value would come to be there.
+
+## Where a clamp hides a bad value from the guard (the lead's question, on `sim` 67b78c96)
+
+| Place | What it hides | Reaches the output? | Cured by |
+|---|---|---|---|
+| `core/crank.fm:35`, `core/inertia.fm:129`, `:131`: floors at 0 | A torque that is not a number. **One sample of it stopped the default V8 dead**, 5439 to 8 rpm in 64 samples, the ECU still saying it runs | As silence, untold | B |
+| `listen.fm:1293`: the resampler's clamp at 0.99 | Anything bad in the listener | **At -0.99 for good, untold** (40 stores at 48 kHz) | A |
+| `listen.fm:1126`: `fmaxf(sC, 1e-12)` | The compressor's level | About 1.4 times as loud for good, untold | A |
+| `listen.fm`, the soft ceiling's `tanhf` | An infinity in the limiter's delay | 0.95 for 2 ms, untold | A |
+| `listen.fm:1031`: `finite()` on every source | A whole exhaust, intake or turbo gone bad | As a missing source, untold | B: told after 0.05 s |
+| `cylinder.fm:505`, `:506`, `:667`, `:669`; `intake.fm:361`; the boost machine's floors | A bad pressure or temperature: that store is healed, its neighbours are not | As a changed sound, untold | B, by the carriers |
+| **Not a clamp:** an index taken from `hall.ph` or `lnD` | | **The process crashed** | A |
+
+**A bad value does arise by itself.** `combo/findings/x039-single-blower-blowoff` (the filed finding X-039) diverges 0.28 s into its start. Before: a fault on every call after. With B: one for each try.
+
+## The sweep, before and after
+
+"Hidden" is a moving engine store left bad, no fault told, the sound changed. "Loud" is above 1.05 times the engine's own largest sample. "Rail" is above 0.9 of full scale.
+
+| Engine, not-a-number in every store | Hidden, before and after | Loud | Rail |
+|---|---|---|---|
+| Turbo four, 48 kHz | 77, **0** | 177, 35 | 49, **0** |
+| Pickup diesel in the car, 48 kHz | 83, **0** | 197, 51 | 54, **0** |
+| Twin rotary, 48 kHz before, 96 after | 81, **0** | 216, 57 | 49, **0** |
+| Two-stroke 125, 48 kHz | 5, **0** | 1, 1 | 1, 1 (its own sample is 0.85) |
+| Default V8, 48 before, 96 after, infinities too (after: on 3f718753) | 33, **0** | 1, 0 | 1, 0 |
+
+Infinities on the turbo four, the pickup, the rotary and the two-stroke were swept on 3f718753 only: the turbo four's 162 hidden, both kinds together, became 1, the wall's, which the final file reads. An infinity in the
+two-stroke pipe's `kr` or `kf` moves its level by 3 % and was untold there.
+
+- **Told once, and it starts again.** After 5 or 11 ms in the middle, 405 ms at most. The restart has no second fault on any engine, at 0.92 to 1.37 of the null's level (the null ran on; the restarted engine is younger).
+- Told on every call: only constants made at setup (21 to 26 stores an engine). Nothing writes them again.
+- **The lead's bar, "never above the engine's own", is not met to the letter.** A dozen of the boost machine's stores (`v1`, `v2`, `house`, `comp[].t2`, `p1`, `t1`, `tBack`) heal at a floor inside one sample and the
+  engine makes one loud pop, up to 0.70 of full scale, untold; `v2.m` also stalls it. Older than these patches and planted only: **LOW**, for the boost machine's owner.
+
+**The listener alone (A), two elements of each array:** 524 plants a run on the turbo four at 44.1, 48, 88.2 and 96 kHz and the V8 at 48 and 96 (on 8c31252e), and from the Driver's seat with auto level and
+the garage (on 7eb10097). On the last nothing but constants is untold and nothing is above 1.15 times the engine's own sample.
+
+**The crank's own fault:** the same one bad sample of torque is now one fault and a stopped engine, on the default V8 and on the turbo four's custom crank.
+
+## Does the guard ever stop a good engine?
+
+- **MEASURED: no.** All 306 builds started, floored, let go, held 5 % past the redline on the dyno, at a third of it, motored, driven in the car through three shifts and switched off, on the final files. Only x039 faults, and it
+  truly diverges. The nearest any carrier came to its bound is 0.16 (a cylinder's temperature).
+- 400 random builds, half of them with fields at the ends of their ranges (on 3f718753): no fault, before or after.
+- The bounds from both sides, 19 stores: three times over is told, either sign, except a compressor's level below zero; a hundredth of the bound is never told.
+
+## The hashes
+
+**0 of 306** on the final three together. On the filing before, 0 of 306 at each step.
+
+## The tick
+
+24 presses 5 ms apart, each against a null from the same state, both channels; the sharpest corner 4 to 20 ms after, as a multiple of the engine's own:
+
+| Build, written | Before | After |
+|---|---|---|
+| `first`, valve model | 48.9 | 3.7 |
+| `first`, layout | 48.9 | 8.0 |
+| `first`, valve model, 96 kHz | 179 | 6.5 |
+| `first`, valve model, from the Driver's seat | 122 | 0.6 |
+| `big-block-74-pushrod-v8`, valve model | 7.9 | 0.6 |
+| the same, Trackside | 7.0 | 0.5 |
+| `twin-cam-roadster-18`, exhaust model | 3.3 | 0.6 |
+| `v10-52`, intake model | 1.2 | 0.7 |
+| `first` at 0.3 throttle; the roadster in the car at 0.3 | 0.7; 0.5 | the same |
+
+What is left on `first` is S1's to explain (its page says the new engine's own first sound); that idle is very quiet. **The loud firing 20 to 500 ms after a remake is unchanged**, up to 32 times. Nobody has listened.
+
+## Findings
+
+1. **MEDIUM, mended before the landing:** in B as first filed, `recover()` did not clean the car. A bad value in the car's road or wind noise filters, which had cost nothing I could measure, became a fault on every call,
+   and the key did not start the engine. The car is now put back; one fault, and it starts.
+2. **MEDIUM, mended:** the engine's warmth was not kept over a fault, though B said so. My break of that line failed no case; S1 looked and found why.
+3. **MEDIUM, a case added:** with `inertia.fm`'s floor put back nothing failed, and the crank's untold stop returned on the custom crank.
+4. **LOW, mended:** carriers not read: the two-stroke's crankcase, the pickup's vane opening, the rotary's sequential transfer (near silent, untold), the wall. In A: an infinity in the limiter's delay, an infinite
+   resampler phase (it hung the process), the sources' places (0.7 of full scale, untold).
+5. **LOW, left:** the boost machine's pops, above. The call that tells a fault takes 4.6 ms against 3.0 for one of 128 samples (2.7 ms long; loaded machine, on 3f718753): one overrun, into silence. After a fault a car on
+   the road stands still with its engine (S1's page says so).
+6. **LOW, not S1's:** `EnginePlayer::setSpec` takes a value that is not a number (READ). Only the tools use it; the application writes through `SimHost`, which refuses one.
+
+## Breaks
+
+- **A** (on 8c31252e): 20 of mine, 9 failed a case. Three of the 11 that passed left an engine that never runs again; S1 added a store for each and a case from the Driver's seat. Not made again on the final file.
+- **B and the tick, on the final files: 14, every one fails a case** (`GuardTest.cpp`, and `EngineTest.cpp:989` for the tick). Among them eight that passed on the filing before: the inertia's floor, the ducts, the extras,
+  the warmth, the Spec, the first dropped sample, a bound in the wrong unit, the two-stroke.
+- The two halves of the tick's cure, taken out one at a time on the filing before (same code): each fails `EngineTest.cpp:924`.
+
+## The tiers
+
+**The whole default tier on the three, once: 993 of 994.** The one red is the expected `host.sim.bakes`, five cases, all at `EngineTest.cpp:1399` (the baked tables' key). The listener's nightlies: 7 of 7. S1 has 992
+of 993 and 7 of 7.
+
+## Not done
+
+macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.

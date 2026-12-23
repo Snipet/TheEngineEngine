@@ -1,0 +1,93 @@
+From 39c6b835aaa64ae7e710e7b0f85d8178f2f48396 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:47:06 +0000
+Subject: [PATCH] tests/ui/views: ENGINE's FrameDoc: what makes it ask again,
+ held call by call; a refusal is the document's own
+
+The reviewer's three breaks of the wrapper that failed no case: a gesture taken back and a gesture's end that left the old
+revision standing, and accepts() answering yes to everything. Tests only.
+
+ui.engine.edit.framedoc.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/EngineEditTests.cpp | 43 ++++++++++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+
+diff --git a/tests/ui/views/EngineEditTests.cpp b/tests/ui/views/EngineEditTests.cpp
+index 0c58b183..44b357e2 100644
+--- a/tests/ui/views/EngineEditTests.cpp
++++ b/tests/ui/views/EngineEditTests.cpp
+@@ -18,6 +18,7 @@
+ //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
+ //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
+ //   ui.engine.edit.figures      the piston speed follows the stroke at once
++//   ui.engine.edit.framedoc     the document a stage sees: what makes it ask again, and that a refusal is the document's own
+ //   ui.engine.edit.asks         the document's revision asked once a frame, once more to draw, both stages; no change missed
+ #include "GestureWatch.h"
+ #include "ViewKit.h"
+@@ -27,6 +28,7 @@
+ #include "views/engine/CylinderEdit.h"
+ #include "views/engine/EngineModel.h"
+ #include "views/engine/EngineWorkspace.h"
++#include "views/engine/FrameDoc.h"
+ 
+ #include "kit/handles/Handles.h"
+ 
+@@ -1077,11 +1079,52 @@ namespace
+         bool gestureOpen() const override { return d_.gestureOpen(); }
+         bool abandonGesture() override { return d_.abandonGesture(); }
+         std::uint64_t revision() const override { ++asked; return d_.revision(); }
++        bool accepts(int i, double si, std::string* why = nullptr) const override
++        {
++            if (si < 1000.0)
++                return d_.accepts(i, si, why);
++            if (why != nullptr)
++                *why = "too much";
++            return false;
++        }
+ 
+     private:
+         MemoryDoc& d_;
+     };
+ 
++    // Fails under: any one of the writes, the gesture's end or its taking back not asking again; a value taken that the
++    // document refuses.
++    VIEW_TEST(testEngineEditFrameDoc, "engine.edit.framedoc")
++    {
++        tee::ui::DemoRig demo;
++        MemoryDoc real(specFields(demo.doc));
++        CountingDoc doc(real);
++        const en::FrameDoc seen(doc);
++        en::FrameDoc writes(doc);
++        CHECK(seen.revision() == real.revision() && seen.revision() == real.revision() && doc.asked == 1);
++        seen.lookAgain();
++        CHECK(seen.revision() == real.revision() && doc.asked == 2);
++        const int bore = real.find("engine.bore");
++        const auto after = [&](const char* what, const auto& act) {
++            (void)writes.revision();
++            doc.asked = 0;
++            act();
++            CHECK_MSG(writes.revision() == real.revision() && doc.asked == 1, std::string(what) + ": " + std::to_string(doc.asked) + " asked");
++        };
++        after("a write", [&] { writes.set(bore, 0.091); });
++        writes.beginGesture();
++        writes.set(bore, 0.095);
++        after("a gesture taken back", [&] { CHECK(writes.abandonGesture()); });
++        CHECK_NEAR(real.get(bore), 0.091, 1e-12);
++        writes.set(bore, 0.097);
++        after("a gesture's end", [&] { writes.endGesture(); });
++        CHECK(!real.gestureOpen());
++        std::string why;
++        CHECK(writes.accepts(bore, 0.09, &why) && why.empty());
++        CHECK_MSG(!writes.accepts(bore, 2000.0, &why) && why == "too much", "a refusal of the document's own: " + why);
++        return 0;
++    }
++
+     // Fails under: a look at the model that asks the document itself; a frame that does not ask again; a write of a handle's
+     // own seen a frame late. (That the stage's document outlives its handles is held by reading alone: gone first, it is
+     // memory that still answers.)
+-- 
+2.43.0
+

@@ -58,6 +58,82 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 16:41 UTC: `main` HAS THE UNDO FAULT'S CURE** (d606f5e4, fast-forwarded at 16:29; three platforms green and
+its own two-hour run of 236 of 236). The owner's Mac and Windows builds of the commit before it exist; this
+commit's are building. Known on `main` and mended on the working branch or about to be: VALVES says "FLOATS AT 0
+rpm" on engines that never float (the mend has its word). On the working branch above `main`: a peak said as its
+place, three app mends, the shared drag handle, Claude's load tool reporting only its own undo step.
+
+**22 Dec 15:05 UTC: `main` HAS THE HOST UPDATE AND FIVE FIXES FOR TODAY'S SCREENS** (456fa9ce, fast-forwarded at
+15:05; three platforms green and a two-hour run of 236 of 236 on the host update). `main` still has the undo fault
+(one wheel notch over the panel's CYLINDERS or DISPLACEMENT row: Undo then does nothing). On the working branch
+above it: that fault's cure, a peak's speed said as its place (GARAGE, DYNO, the ribbon, Claude), and three app
+mends (the parameters page held by a test, a script's drop, recording and picture names on Windows): the next
+checkpoint, when their three platforms and their two-hour run are green.
+
+**22 Dec 14:41 UTC: THE UNDO FAULT'S CURE IS ON THE WORKING BRANCH** (eight commits, read back by the lead; three
+independent full runs and the reviewer's own script in the real application). `main` still has the fault until the
+branch's checkpoint after next. The next simulator update is held by one new finding on the patch that lets bore,
+stroke and rod change while the engine runs (a listed engine's displacement drag at idle dips too far); its author
+is mending it.
+
+**22 Dec 13:51 UTC: A SERIOUS FAULT FOUND IN TODAY'S APPLICATION, ON `main` TOO: one notch of the mouse wheel over the
+right-hand panel's CYLINDERS or DISPLACEMENT row breaks Undo for the rest of the session** (on `main` Undo then takes
+back the wrong step; on the working branch, with the host's new guard, it does nothing). Found by a reviewer's own
+probe and, independently, by a new test watch; the cause read by the lead. The cure is written and lands next, as
+one push with the gesture rules it stands on.
+
+**22 Dec 13:33 UTC: FIVE FIXES FOR TODAY'S SCREENS ARE ON THE WORKING BRANCH**, above the host update: EXHAUST draws
+a custom engine's own pipes (28 shipped builds were drawn with another engine's), places a turbo engine's crossover
+where the simulator has it and names the engine by how it fires; ENGINE's piston speed follows the redline the
+engine really runs to; a VALVES drag keeps a free valve's closing at 720 degrees. `main` moves to that tip when
+its three platforms and the host update's two-hour run (started 13:21 UTC) are green. Found today and being
+mended: SCOPE and TUNE count eight cylinders on eight shipped builds that are not eights, and the truck's engine
+brake lamp reads MEDIUM at HIGH.
+
+**22 Dec 13:15 UTC: THE HOST UPDATE IS COMPLETE ON THE WORKING BRANCH** (five pushes by four sessions, each read back
+by the lead). It holds: the dyno's approach to the rev cut; an edit that fails leaves the build as it was; a
+peak's speed read as its place on a flat top, in one function every reader shares; the validation's generator and
+its report made by the code that landed; undo and redo refused in the middle of a drag (they corrupted the undo
+history); an unknown field with a dot or a bracket in its name kept, not silently dropped. Its three platforms and
+its one two-hour run are next; `main` moves to it when they are green.
+
+**22 Dec 12:38 UTC: `main`'s OWN BUILDS ARE READY TO TRY: run 51049067851 is green on Linux (760), Windows (750) and
+macOS (759), with the application packed for each** (the Mac build 53 MB, the Windows build 47 MB, in the run's
+artefacts). Nobody has run them on a real Mac or Windows machine. On the working branch since: the fixes for
+today's cam editor (a click no longer changes the engine) and the two-stroke silencer fitted by hand, each identical
+to what the lead tested.
+
+**22 Dec 12:34 UTC: three of four host pushes are on the branch (the first is green on Linux, Windows and macOS);
+the first interface patches have an independent GO and the lead's own run (822 of 822 on all 19 filed patches
+together) and are being pushed one at a time, starting with the fixes for today's cam editor.** Found today on
+`main`, each with a fix written: undo in the middle of a drag corrupts the undo history; a fine drag under Left Shift
+presses the clutch; a two-finger scroll of the right-side panel on a trackpad changes the value that slides under
+the pointer; a shortened cam on a boosted build can knock on its old spark table, which is never baked again; a cam
+whose seat duration alone is lengthened loses all its torque at high speed (a rounding fault that reads as valve
+float); 28 builds are drawn with another engine's exhaust.
+
+**22 Dec 11:45 UTC: `main` HOLDS THE SIMULATOR UPDATE (8ea7ca74, moved 11:44 UTC).** Green on that exact commit:
+Linux 760, Windows 750, macOS 759 tests; the lead's own build 760 of 760; all 384 engine combinations. The two-hour
+run was 235 of 236: its one failure is a nightly GARAGE test that was stale before this update (and already on
+`main`); its fix is on the branch and was run both ways by the lead. What the update holds: valves and runners
+capped at the bore; the pipes' ends at the outside's pressure; overrun mends; a governed diesel's real top speed;
+six diesels' reference turbo; the direct injector's fuel cut; two cures for an old intake instability; every stored
+table re-baked. `main`'s own builds for Mac, Windows and Linux are being made now.
+
+**22 Dec 11:20 UTC: the two-hour run on the simulator update ended with one failure (235 of 236), and it is a
+test's own fault, older than the update:** a nightly GARAGE test was not updated when GARAGE's cards began to be
+made only while GARAGE is shown (a change already on `main`). Its author mends the test first; the host changes
+wait behind that. **macOS has a runner at last** (the job that GitHub never started is running since 11:19).
+
+**22 Dec 11:10 UTC: at the owner's word ("freedom to use as many agents as you need") seven more sessions are
+running.** For the editing pilot: ENGINE's cylinder (the goal), an independent reviewer; as groundwork at risk
+behind switches: the exhaust drawn to scale, the head from below. Owed mends: the recordings folder on Windows, the
+test driver's drop, `docs/parameters.md` kept in step; two host faults as patches for the next host window; a
+peak's speed said as its place in the interface's words. Found today in the cam editor on `main`: a click on a cam
+ring can change the engine; a small fix is being written. Nothing of this is pushed yet; `main` still waits for
+macOS and the long run.
+
 **22 Dec 10:28 UTC: the owner has approved the editing pilot ("Yes" to the plan's five recommended answers).** The
 cylinder in ENGINE is the goal, the cam handles first; the sound of a size is to follow the hand, which is the
 simulator fix for the drag stall (designed, being built for the next simulator update). Two packages have started

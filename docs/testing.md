@@ -253,3 +253,23 @@ The first such log (run 46155625398, 73924cf3):
   acts first. Past `s` seconds it fails with the value last read and the wait; held, it prints its wait.
 - `expect` stays for a state that holds whenever it is read (the oil warm, the stage at idle), and is read before any
   later line acts. A bound is a few times the slowest wait on a loaded container. tee-headless refuses `await`.
+
+## A script runs whole, or its run fails (M3, 22 Dec)
+
+- Every run with a `--script` ends with a line such as `script: 8 of 8 lines run, 6 of 6 checks`, whether the script has
+  checks or not, and **fails for each line it never ran**, naming its number. (Before, a window on slow frames could stop at
+  the script's `end` with its last checks never made, and say "0 failed".)
+- So a test's script must be able to finish. tee-headless given `--frames` or `--seconds` runs exactly that long: a script
+  longer than that now FAILS there. In the window, a line after the window has closed fails too.
+- Past its `end` the window's run goes on until the last line is read. If no line is read for 10 s, it stops and fails.
+- `end` is no line: it is not counted.
+- **A line that could not do what it says fails the run, by its number**: a parameter nothing has, a build that does not
+  open, a quality with no simulator, a line that is the other program's (`pointer`, `wheel` and `shot` do nothing in the
+  window; tee-headless has no window). A key or a `windowkey` that does not exist is refused before the run starts.
+  (Before, these were a note or nothing, and the run said ok.)
+- **A new test must read the verdict.** ctest ignores the exit code of a test that has a PASS_REGULAR_EXPRESSION: a pattern
+  that names only what the test is about passes a run that said FAILED. So either give no pattern (the exit code judges), or
+  end the pattern with the verdict: `tee-app: ok` (in the window, with `${_exited}` after it) or `tee-offline: ok`.
+- **A key that must be held is held over frames, not over times alone.** Each `await` lets the script's clock run on for a
+  frame, so on slow frames "key down" and "key up" can come due in one frame. Put a few `print`s between them: the line
+  after a `print` waits for the next frame (tests/shell/scripts/valve-edits.txt, the stop).

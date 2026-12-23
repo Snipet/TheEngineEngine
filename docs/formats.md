@@ -138,7 +138,8 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
   `{"x": [...], "y": [...], "z": [[...], ...]}`, `z[i]` the row at `x[i]`, one value for each `y`.
 - A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all. A
   field the program lacks is kept and written back where it was (a newer build opened by an older application loses
-  nothing), with one warning. A field marked `ui::hidden` is neither read nor written.
+  nothing), with one warning (whatever its name holds: a `.`, a `[` or a backslash in the name itself is shown with a
+  backslash before it, `spec.engine.a\.b`). A field marked `ui::hidden` is neither read nor written.
 - **A part** saved alone carries `"part"`: `"engine"` (the sections engine, valve, intake, boost, exhaust, fuel), `"car"`
   or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
 - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.

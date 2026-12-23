@@ -1,0 +1,510 @@
+From 1850e6660d3d9b44bf15184c6a8a757dc39cf587 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 10:33:53 +0000
+Subject: [PATCH] ui/app: the curve shown as "before" is the one from when a
+ drag began
+
+A drag with a pause in it is answered at the pause (the prediction is asked
+0.25 s after the last change), and each answer pushed the one before it into
+"before": after one pause the ghost was no longer the engine the person had
+taken hold of, but some point on the way (docs/plan/interactive-editing.md,
+section 5).
+
+Now a curve is "before" something only when its build was at rest: outside a
+gesture, as it always was, or where a gesture ended. So a drag keeps the
+curve from when it began, through every pause and after the release; a curve
+predicted at a pause is never the "before" of the next edit; and a drag taken
+back (Escape) has the "before" there was when it began, not the old curve
+ghosted on itself. The rule is a class of its own, ui/app/BeforeCurve.h, kept
+by the application's dyno (ServiceDyno) and by the demo's.
+
+Tests: before.rule, before.drag, build.dyno.before (the real simulator).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/DynoBeforeTests.cpp  |  65 ++++++++++++++
+ tests/ui/views/BeforeCurveTests.cpp | 134 ++++++++++++++++++++++++++++
+ ui/app/BeforeCurve.h                |  86 ++++++++++++++++++
+ ui/app/Demo.cpp                     |  10 ++-
+ ui/app/Demo.h                       |   6 +-
+ ui/app/host/HostSources.cpp         |  17 +---
+ ui/app/host/HostSources.h           |  10 ++-
+ 7 files changed, 306 insertions(+), 22 deletions(-)
+ create mode 100644 tests/ui/build/DynoBeforeTests.cpp
+ create mode 100644 tests/ui/views/BeforeCurveTests.cpp
+ create mode 100644 ui/app/BeforeCurve.h
+
+diff --git a/tests/ui/build/DynoBeforeTests.cpp b/tests/ui/build/DynoBeforeTests.cpp
+new file mode 100644
+index 00000000..7867b2ae
+--- /dev/null
++++ b/tests/ui/build/DynoBeforeTests.cpp
+@@ -0,0 +1,65 @@
++// tests/ui/build/DynoBeforeTests.cpp: the application's dyno (ServiceDyno) over the real simulator: the curve shown as
++// "before" is the one from when a drag began (IE-1; ui/app/BeforeCurve.h, whose rule before.rule has in full).
++#include "BuildKit.h"
++
++#include "app/host/HostSources.h"
++
++#include <chrono>
++#include <thread>
++
++namespace
++{
++    // The compression dragged, a pause long enough for its curve in the middle; let go; dragged again and taken back.
++    BUILD_TEST(dynoBeforeTest, "build.dyno.before")
++    {
++        tee::PredictOptions few;   // three speeds are enough to tell the curves apart
++        few.coarse = 2;
++        few.points = 3;
++        few.from = 250.0;
++        few.to = 400.0;
++        tee::ui::ServiceDyno dyno(rig.sim, *rig.build, {}, few);
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const int comp = doc.find("engine.compression");
++        CHECK(comp >= 0);
++        const auto settled = [&] {   // the refined curve of the build as it now is, up to a minute
++            for (int i = 0; i < 6000 && dyno.error().empty(); ++i)
++            {
++                dyno.tick(0.01f);
++                if (dyno.refined() && dyno.predictedFor() == rig.build->hash())
++                    return true;
++                std::this_thread::sleep_for(std::chrono::milliseconds(10));
++            }
++            return false;
++        };
++        const auto now = [&] { return dyno.predicted().torque; };
++        const auto before = [&] { return dyno.before().torque; };
++        CHECK_MSG(settled(), dyno.error());
++        const std::vector<double> start = now();
++        const double comp0 = doc.get(comp);
++        CHECK(start.size() >= 2 && before().empty());
++
++        doc.beginGesture();
++        doc.set(comp, comp0 - 1.0);
++        CHECK_MSG(settled(), dyno.error());
++        const std::vector<double> paused = now();
++        CHECK(paused != start && before() == start);
++        doc.set(comp, comp0 - 2.0);
++        CHECK_MSG(settled(), dyno.error());
++        CHECK_MSG(before() == start, "a pause in the drag became the curve before it");
++        doc.set(comp, comp0 - 2.5);
++        doc.endGesture();
++        CHECK_MSG(settled(), dyno.error());
++        CHECK_MSG(before() == start, "after the release, not the curve from when the drag began");
++        const std::vector<double> end = now();
++
++        doc.beginGesture();
++        doc.set(comp, comp0);
++        CHECK_MSG(settled(), dyno.error());
++        CHECK(before() == end);
++        doc.abandonGesture();
++        doc.endGesture();
++        CHECK_MSG(settled(), dyno.error());
++        CHECK_MSG(now() == end && before() == start, "taken back, the two curves are not the ones there were");
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/BeforeCurveTests.cpp b/tests/ui/views/BeforeCurveTests.cpp
+new file mode 100644
+index 00000000..92513b39
+--- /dev/null
++++ b/tests/ui/views/BeforeCurveTests.cpp
+@@ -0,0 +1,134 @@
++// tests/ui/views/BeforeCurveTests.cpp: the predicted curve shown as "before" (IE-1; ui/app/BeforeCurve.h): for a drag,
++// the one from when it began, whatever pauses it had. The rule alone, then through the frame's demo dyno with a
++// MemoryDoc; build.dyno.before (tests/ui/build/DynoBeforeTests.cpp) has the application's own dyno.
++#include "ViewKit.h"
++
++#include "app/BeforeCurve.h"
++
++namespace
++{
++    using namespace tee::test::views;
++
++    tee::ui::DynoTrace curve(double torque)
++    {
++        tee::ui::DynoTrace t;
++        t.speed = { 100.0, 200.0 };
++        t.torque = { torque, torque };
++        t.power = { 100.0 * torque, 200.0 * torque };
++        return t;
++    }
++    double torqueOf(const tee::ui::DynoTrace& t) { return t.empty() ? 0.0 : t.torque[0]; }
++
++    // The rule: builds are numbered, a build's curve has ten times its number for torque.
++    VIEW_TEST(testBeforeRule, "before.rule")
++    {
++        tee::ui::BeforeCurve b;
++        const auto torque = [&] { return torqueOf(b.before()); };
++        const auto predict = [&](std::uint64_t build) {   // asked for and answered: coarse, then refined
++            b.asked(build);
++            b.arrived(curve(10.0 * static_cast<double>(build) + 1.0), false);
++            b.arrived(curve(10.0 * static_cast<double>(build)), true);
++        };
++        b.watch(1, false);
++        predict(1);
++        CHECK(b.before().empty());                       // the first build: nothing before it
++        // Edits outside a gesture: the refined curve of the build before each.
++        b.watch(2, false);
++        predict(2);
++        CHECK(torque() == 10.0 && b.before().name == "before");
++        b.watch(3, false);
++        predict(3);
++        CHECK(torque() == 20.0);
++
++        // A drag with two pauses, each answered: "before" is build 3's from first to last, and after the release.
++        b.watch(3, true);
++        b.watch(4, true);
++        predict(4);
++        CHECK(torque() == 30.0);
++        b.watch(5, true);
++        predict(5);
++        CHECK_MSG(torque() == 30.0, "a second pause moved the curve before the drag");
++        b.watch(6, false);                               // the last move and the release within one frame
++        predict(6);
++        CHECK_MSG(torque() == 30.0, "the release moved the curve before the drag");
++        // The next edit's "before" is where the drag ended, never a pause.
++        b.watch(7, false);
++        predict(7);
++        CHECK(torque() == 60.0);
++
++        // A drag let go just where it had paused: no new curve is asked for, and the pause is the build at rest.
++        b.watch(8, true);
++        predict(8);
++        CHECK(torque() == 70.0);
++        b.watch(8, false);
++        CHECK(torque() == 70.0);
++        b.watch(9, false);
++        predict(9);
++        CHECK_MSG(torque() == 80.0, "a drag let go at its pause is not the curve before the next edit");
++
++        // A drag taken back after a pause (Escape): the "before" there was when it began, not the curve on itself.
++        b.watch(10, true);
++        predict(10);
++        CHECK(torque() == 90.0);
++        b.watch(9, true);
++        predict(9);
++        CHECK_MSG(torque() == 80.0, "after Escape, not the curve there was before the drag");
++        b.watch(9, false);
++        b.watch(11, false);
++        predict(11);
++        CHECK(torque() == 90.0);
++
++        // The curve of the build at rest arrives when the hand has already moved: it is still the one before the drag.
++        b.watch(12, false);
++        b.asked(12);
++        b.watch(13, true);
++        b.arrived(curve(120.0), true);
++        predict(13);
++        CHECK_MSG(torque() == 120.0, "the resting build's curve, in during the drag, was not taken");
++        return 0;
++    }
++
++    // Through the demo's dyno and a MemoryDoc, ticked as the frame ticks them: a drag of the compression with a pause of
++    // a second in it, and Escape's taking back.
++    VIEW_TEST(testBeforeDrag, "before.drag")
++    {
++        tee::ui::DemoRig rig;
++        tee::ui::FieldDoc& doc = rig.doc;
++        const int comp = doc.find("engine.compression");
++        CHECK(comp >= 0);
++        const auto run = [&](double seconds) {
++            for (int i = 0; i < static_cast<int>(seconds * 60.0); ++i)
++                rig.engine.tick(1.0f / 60.0f);
++        };
++        const auto peak = [&] { return rig.engine.predicted().peakTorque().value; };
++        run(1.0);
++        const double start = peak(), comp0 = doc.get(comp);
++        const std::uint64_t asked = rig.engine.requests();
++        doc.beginGesture();
++        doc.set(comp, comp0 + 1.0);
++        run(1.0);
++        const double paused = peak();
++        CHECK(paused != start && rig.engine.requests() == asked + 1);
++        CHECK(rig.engine.before().peakTorque().value == start);
++        doc.set(comp, comp0 + 2.0);
++        run(1.0);
++        CHECK(peak() != paused);
++        CHECK_MSG(rig.engine.before().peakTorque().value == start, "a pause in the drag became the curve before it");
++        doc.endGesture();
++        run(1.0);
++        CHECK(rig.engine.before().peakTorque().value == start && rig.engine.requests() == asked + 2);
++        const double end = peak();
++        doc.beginGesture();
++        doc.set(comp, comp0 + 1.0);
++        run(1.0);
++        CHECK(rig.engine.before().peakTorque().value == end);
++        doc.abandonGesture();
++        doc.endGesture();
++        run(1.0);
++        CHECK(peak() == end);
++        doc.set(comp, comp0);
++        run(1.0);
++        CHECK(rig.engine.before().peakTorque().value == end);
++        return 0;
++    }
++}
+diff --git a/ui/app/BeforeCurve.h b/ui/app/BeforeCurve.h
+new file mode 100644
+index 00000000..67bc1d61
+--- /dev/null
++++ b/ui/app/BeforeCurve.h
+@@ -0,0 +1,86 @@
++// ui/app/BeforeCurve.h: which predicted curve is "before" (IE-1; docs/plan/interactive-editing.md, section 5). The
++// frame's dynos keep one each (ServiceDyno, the demo's); it knows no simulator and no document, only what it is told.
++//
++// "Before" is the curve of the build as it RESTED before the edit now shown: outside a gesture, the last refined curve;
++// for a drag, the one from when the drag began, however often the hand pauses and is answered on the way. A build seen
++// while a gesture is open is no resting build (nobody has settled on it): its curve is shown as the prediction and is
++// never "before" anything, unless the gesture ends just there. A drag taken back (Escape), or one that comes back to
++// where it began, has the "before" that was there when it began.
++//
++// Told once a frame, so two gestures that both begin and end between two frames are seen as one.
++#pragma once
++
++#include "app/Workspace.h"
++
++#include <cstdint>
++#include <string_view>
++#include <utility>
++
++namespace tee::ui
++{
++    class BeforeCurve
++    {
++    public:
++        // The document now: its revision (the build's hash) and whether a gesture is open. Every frame, before the rest.
++        void watch(std::uint64_t build, bool gestureOpen)
++        {
++            if (gestureOpen && !open_)
++                under_ = build_;   // as last seen: this frame's change is the gesture's already
++            open_ = gestureOpen;
++            build_ = build;
++            settle();
++        }
++        // A prediction was asked for, of that revision; the curves that follow are its.
++        void asked(std::uint64_t build)
++        {
++            asked_ = build;
++            first_ = true;
++            rests_ = held_ = false;
++            settle();
++        }
++        // A curve for the newest request came.
++        void arrived(const DynoTrace& curve, bool refined)
++        {
++            if (std::exchange(first_, false))
++            {
++                if (has_ && asked_ == restedFor_)
++                    before_ = beforeRested_;   // back where it was
++                else if (has_)
++                    before_ = rested_;
++                if (!before_.empty())
++                {
++                    before_.name = "before";
++                    before_.source = "predicted, before the last edit";
++                }
++            }
++            if (refined)
++            {
++                refined_ = curve;
++                held_ = true;
++                settle();
++            }
++        }
++        const DynoTrace& before() const noexcept { return before_; }
++
++    private:
++        // The curve held is of a build at rest: it is what the next edit's "before" will be.
++        void settle()
++        {
++            rests_ = rests_ || asked_ == (open_ ? under_ : build_);
++            if (!held_ || !rests_)
++                return;
++            held_ = false;
++            has_ = true;
++            rested_ = std::move(refined_);
++            restedFor_ = asked_;
++            beforeRested_ = before_;
++        }
++
++        std::uint64_t build_ = 0, under_ = 0;      // the revision last seen; the one the open gesture began on
++        std::uint64_t asked_ = 0, restedFor_ = 0;
++        bool open_ = false, first_ = false;
++        bool rests_ = false;                       // the newest request is of a build at rest
++        bool held_ = false, has_ = false;          // refined_ waits to be settled; rested_ is there
++        DynoTrace before_, refined_, rested_, beforeRested_;
++    };
++}
+diff --git a/ui/app/Demo.cpp b/ui/app/Demo.cpp
+index eeb9d101..9845710f 100644
+--- a/ui/app/Demo.cpp
++++ b/ui/app/Demo.cpp
+@@ -248,6 +248,9 @@ namespace tee::ui
+         predicted_.source = dynoPredictedSource(predicted_);
+         update();
+         seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
++        before_.watch(seenRevision_, false);
++        before_.asked(seenRevision_);
++        before_.arrived(predicted_, true);
+     }
+ 
+     double DemoEngine::fieldOr(std::string_view path, double fallback) const
+@@ -278,6 +281,8 @@ namespace tee::ui
+         // as a stopped engine's telemetry does).
+         if (const int st = findValue("engine.state"); !frozen_ && (st < 0 || value(st) > 0.5))
+             advance(static_cast<double>(dt));
++        if (doc_ != nullptr)
++            before_.watch(doc_->revision(), doc_->gestureOpen());
+         // The dyno: an edit is noticed, a quiet of 0.3 s waited, then 0.4 s "running" before the new curve is in.
+         if (doc_ != nullptr && doc_->revision() != seenRevision_)
+         {
+@@ -290,6 +295,7 @@ namespace tee::ui
+         {
+             quiet_ = 0.0;
+             waiting_ = 0.4;
++            before_.asked(seenRevision_);
+             ++requests_;
+             ++dynoRevision_;
+         }
+@@ -299,11 +305,9 @@ namespace tee::ui
+             ++dynoRevision_;
+             if (waiting_ < 0.0)
+             {
+-                before_ = predicted_;
+-                before_.name = "before";
+-                before_.source = "predicted, before the last edit";
+                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
+                 predicted_.source = dynoPredictedSource(predicted_);
++                before_.arrived(predicted_, true);
+             }
+         }
+         if (runLeft_ > 0.0)
+diff --git a/ui/app/Demo.h b/ui/app/Demo.h
+index 95ef01e8..605d96fa 100644
+--- a/ui/app/Demo.h
++++ b/ui/app/Demo.h
+@@ -14,6 +14,7 @@
+ // No clock, no randomness: everything follows tick(dt).
+ #pragma once
+ 
++#include "app/BeforeCurve.h"
+ #include "app/Workspace.h"
+ 
+ #include "kit/bind/Fields.h"
+@@ -118,7 +119,7 @@ namespace tee::ui
+ 
+         // DynoSource
+         const DynoTrace& predicted() const override { return predicted_; }
+-        const DynoTrace& before() const override { return before_; }
++        const DynoTrace& before() const override { return before_.before(); }
+         bool busy() const override { return waiting_ >= 0.0; }
+         double progress() const override;
+         std::uint64_t revision() const override { return dynoRevision_; }
+@@ -157,7 +158,8 @@ namespace tee::ui
+         std::uint64_t generation_ = 0;
+         int reads_ = 0;
+         // the dyno
+-        DynoTrace predicted_, before_, partial_;
++        DynoTrace predicted_, partial_;
++        BeforeCurve before_;
+         std::vector<DynoTrace> runs_;
+         DynoRequest runPlan_;
+         std::uint64_t seenRevision_ = 0, dynoRevision_ = 1;
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 45476510..4982dfeb 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -82,6 +82,7 @@ namespace tee::ui
+         // An edit (any change of the build's hash, an undo and a load too): wait for a quiet, then ask. The first
+         // build is asked for at once.
+         const std::uint64_t h = build_.hash();
++        before_.watch(h, build_.gestureOpen());
+         if (h != seen_)
+         {
+             seen_ = h;
+@@ -94,32 +95,22 @@ namespace tee::ui
+             quiet_ = 0.0;
+             request_ = predict_.request(build_);
+             requestedHash_ = build_.hash();
++            before_.asked(requestedHash_);
+             ++requests_;
+             ++revision_;
+         }
+         // Each curve for the newest request: the coarse one at once, then filled in, then refined. The first curve of
+-        // a new build keeps the last refined one before it as the ghost.
++        // a new build brings its ghost with it (BeforeCurve).
+         tee::PredictCurve curve;
+         while (predict_.take(curve))
+         {
+             if (curve.request != request_)
+                 continue;
+-            if (refinedFor_ != request_)   // the first curve of this request
+-            {
+-                if (!lastRefined_.empty())
+-                {
+-                    before_ = lastRefined_;
+-                    before_.name = "before";
+-                    before_.source = "predicted, before the last edit";
+-                }
+-                refinedFor_ = request_;
+-            }
+             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
+             predicted_.source = dynoPredictedSource(predicted_);
+             predictedFor_ = requestedHash_;
+             refined_ = curve.refined;
+-            if (refined_)
+-                lastRefined_ = predicted_;
++            before_.arrived(predicted_, refined_);
+             ++revision_;
+         }
+         if (predict_.revision() != predictRevision_)
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 12892451..4d9de56c 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -8,13 +8,14 @@
+ // ServiceDyno: the predicted curve from card C's tee::PredictService (steady points, warm engine, several workers;
+ // coarse first, then filled in, then refined; a build seen before at once from its cache), asked kQuiet after the build
+ // last changed; predicted() is the newest curve for the build as it stands (coarse, partial or refined), before() the
+-// last refined curve of the build before the edit (the ghost). The runs a person starts on the DYNO workspace go to
++// last refined curve of the build before the edit, for a drag from before it began (the ghost: ui/app/BeforeCurve.h). The runs a person starts on the DYNO workspace go to
+ // tee::DynoService (a real sweep, watched as it draws). SimScope: SimHost::scope() read by name ("pressure", "volume",
+ // ..., the fields of sim/spec/scope.fm), the per-degree arrays cut to `degrees`, the pipe's to `pipePoints`;
+ // generation() itself asks the host for a newer copy, so a reader that waits for it to move gets one. UI thread.
+ #pragma once
+ 
+ #include "app/BakeStatus.h"
++#include "app/BeforeCurve.h"
+ #include "app/Workspace.h"
+ 
+ #include "tee/Bake.h"
+@@ -39,7 +40,7 @@ namespace tee::ui
+ 
+         void tick(float dt) override;
+         const DynoTrace& predicted() const override { return predicted_; }
+-        const DynoTrace& before() const override { return before_; }
++        const DynoTrace& before() const override { return before_.before(); }
+         bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
+         double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
+         std::string error() const override { return predict_.error(); }
+@@ -68,11 +69,12 @@ namespace tee::ui
+         std::shared_ptr<tee::Sim> sim_;
+         tee::PredictService predict_;
+         std::unique_ptr<tee::DynoService> runner_;
+-        DynoTrace predicted_, before_, lastRefined_;
++        DynoTrace predicted_;
++        BeforeCurve before_;
+         std::vector<DynoTrace> runs_;
+         std::string runName_, runSource_;
+         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
+-        std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
++        std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0;
+         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
+         double quiet_ = 0.0;
+         std::uint64_t requests_ = 0;
+-- 
+2.43.0
+

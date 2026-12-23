@@ -1,0 +1,710 @@
+# VER-F: an independent reading of the exhaust, cylinder and head patches (22 Dec 2026)
+
+*Reviewer's page: verdicts and findings, no code. Each patch is taken at the sha256 its section gives, applied with `git am`, built, run through
+the whole default tier, and broken on purpose in ways its author did not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine.
+Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
+
+| Patch | Verdict |
+|---|---|
+| `iex-silencer-by-hand.patch` | **GO** (landed since: `413ce13`) |
+| `iex-custom-engine.patch` | **GO**; two cases to add to its test, which may follow |
+| `iex-crossover-turbo.patch` | **GO** |
+| `iex-title-by-firing.patch` | **GO** |
+| `ie3-derived-redline.patch` (as refiled) | **GO** |
+| `ieh-head-below.patch` | **GO** |
+| `iex-custom-cases.patch` (`aaabacea…`) | **GO** |
+| `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
+| `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
+| `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
+| `w-peak-words.patch` (run as `d4a67ce5…`; now `028495f1…`, tests added) | **GO** |
+| `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. As `5e942291…`, and as rebased `8b387d7e…`: **GO** (sections 14, 15) |
+| `ieh-head-derived.patch` (`a1f609ce…`) | **GO** |
+| `iex-air-two-strokes.patch` (`b87befa0…`) | **GO** |
+| `iex-engine-named.patch` (as refiled, `30077127…`) | **GO** |
+| `m3-names-rest.patch` (`ac4f00ba…`) | **GO** |
+| `m3-review-held.patch` (refiled `2ee794d8…`, three commits) | **GO** |
+| `m3-edits-hold.patch` (`f1b22ca9…`) | **GO** (section 20) |
+| `m3-entries-90s.patch` | first filing (`0a4dbad3…`): **NO-GO**, red on CI's CMake. As refiled, `eee7b943…`: **GO** |
+| `iex-scope-events.patch` (`6ca5ac7a…`) | **GO**, with S1's change as its author asks |
+| `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
+| `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
+| `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
+| `h2-load-waits-3.patch` (`7b7e74f1…`; run as `7cd4c0b4…`, one comment apart) | **GO** |
+| `h2-load-waits-2.patch` (`5ecde629…`) and `c-dyno-wait.patch` (`6c647132…`), landed before I read them | nothing wrong in either (section 27) |
+| `h2-assistant-waits.patch` (`53ef9910…`) | **GO** |
+| `h2-assistant-waits-2.patch` | `e4564c0e…`: held back, it lost two checks. As refiled, `625f8adf…`: **GO** |
+| `m3-clock-waits.patch` (`583c61df…`) | **GO** |
+| `iex-overprints.patch` | first filing (`03c3e3ea…`): GO withdrawn. As it is now, `5d15ed24…`: **GO** (section 26) |
+| `iex-air-small.patch` (`5ed88890…`) with `iex-air-small-2.patch` (`1b79cf0f…`) | **GO** for the two together |
+| `iex-air-mismatch.patch` (`b168e84b…`), `iex-air-vanes.patch` (`d3dabf39…`) | **GO**; their goldens move rightly |
+| `iex-overprint-foot.patch` (`8ffb737b…`), `iex-overprint-group.patch` (`b0fbe177…`) | **GO** |
+| `ie1-over-cases.patch` (`21cc9b6e…`), `ie1-over-cases-2.patch` (`59956773…`) | **GO** |
+| `ie1-listen-bike.patch`, first filing (`2f66626e…`) | my GO was **wrong**: VER-E found a source's name lost (section 30) |
+| `m3-script-says.patch` (`243fc09c…`), `m3-window-inert.patch` (`8957ee58…`) | **GO** |
+| `m3-ui-entries.patch` (`32461db6…`; refiled `072d10a9…` for one line more) | **GO** |
+| `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
+| `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
+| `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
+| the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
+
+**Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
+drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
+
+**For whoever owns AIR: 17 shipped builds are drawn with another engine's cylinders** (MEASURED, not these patches' doing). `resolveAir()` (`ui/views/air/AirModel.cpp`) reads
+`engine.layout` and never `engine.custom`, the fault `iex-custom-engine` cures in EXHAUST: `v16-45`, `w12`, `w16`, `v10-90`, `rotary-3`, `rotary-4`, `vr6`, both `v6-90`, both `v4`, both
+`vtwin`, `twin-180`, `triple-tplane` and a fixture are "V8 crossplane 5.8 L" with 8 runners; `bike-triple` has 4 for 3.
+
+## 1. `iex-silencer-by-hand.patch`: GO
+
+- **Taken:** sha256 `7222d3f65430aae348b46f2b09791ec294b1591808fede9f0a2f0f7b698944c8`, on `76ce208`; clean, no hunk moved. Two files, both IE-X's own.
+- **Build:** no warning. **Lint:** ok (636 sources). **Whole default tier: 768 of 768**, no failure (775 s). No golden moved, none new.
+- **Nightly, run by me:** `shell.workspace.exhaust`, `ui.build.reverse`, `ui.frame.pictures`, `ui.stages.help.pictures`: 4 of 4.
+- **In the real frame (MEASURED),** the mx125 loaded, chamber and straight pipe, silencer on and off: the header's and the stinger's pages have the choice in all four
+  states and never the sizes; the silencer's own page has the choice and all three sizes.
+
+| My break | Fails |
+|---|---|
+| The silencer can be pressed only on a chamber | `ExhaustTests.cpp:768`, `:769` |
+| The stinger's page shows the length of a silencer that is not fitted | `:763` |
+| The silencer's own page loses the choice (it could not be taken off) | `:769` |
+| The silencer's own page loses its packing | **NO TEST FAILS** |
+
+**Findings, none holding it back**
+1. LOW, MEASURED: nothing tests that the silencer's page has `tsSilencerPack`. Older than the patch; one word in its new test would cover it.
+2. LOW, READ: the test fits the silencer by writing the field, not by turning the page's row. The author did turn the row in the application, once, by hand.
+3. The page I first read stated no base and no `[nightly]` case; its author had added both by 12:10.
+
+Findings 1 and 2 are answered in `iex-title-by-firing.patch`: the packing is asked for, and the row itself is turned.
+
+## 2. `iex-custom-engine.patch`: GO
+
+- **Taken:** sha256 `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c`. Clean on its base `055176c`, and clean over the silencer's on `76ce208`, where it was built and run.
+- **Build:** no warning. **Lint:** ok (637). **Whole default tier: 770 of 770**, no failure. No golden moved.
+- **Nightly:** `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.build.reverse`: 3 of 3.
+- **Against the running simulator, by a probe of my own (MEASURED):** each shipped build loaded in the interface and in the engine, started, and compared port by port. **300 of 300 four-strokes agree** in
+  the ports, each port's collector, the sides and the firing. 28 get a new name, as its page says.
+- **Seen:** the V16 at both stages: sixteen primaries in two banks of eight, "16 cylinders, 16 into 2".
+
+| My break | Fails | Shipped builds it would draw wrongly |
+|---|---|---|
+| Two banks on a one-pipe layout stay one pipe | **NO TEST FAILS** | 8: the V-twins, the boxer twin and the V4 bikes |
+| Banks 2 and 3 not folded onto 0 and 1 | **NO TEST FAILS** | 2: `w12`, `w16` |
+| Any even count splits, evenly firing or not | **NO TEST FAILS** | none |
+| Four turbos, two a bank, do not split the header | **NO TEST FAILS** | none |
+| An odd count may split | **NO TEST FAILS** | none |
+| The firing left mirrored; a rotor by its cylinder's index; a rotary's cycle left at 720 | **NO TEST FAILS** (each) | none: only the demo reads them |
+
+**Findings**
+1. MEDIUM, MEASURED: the first two breaks change ten shipped builds and pass every test. The code is right today. **Asked for:** a V-twin listed as a one-pipe twin (`bike-cruiser`: "01", 2 sides) and
+   `w12` ("010101010101") in `ui.exhaust.custom`. It may follow the landing.
+2. MEDIUM, MEASURED: four builds kept the wrong listed name (three even-firing fours "Crossplane I4", a 180-degree twin "Twin 270"). Older than the patch; cured by `iex-title-by-firing.patch`.
+3. LOW, READ: `ExhaustBuild::fire` and `cycle` are worked out for a custom engine and read by nothing but the demo.
+
+## 3. `iex-crossover-turbo.patch`: GO
+
+- **Taken:** sha256 `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1`, over the two above on `76ce208`; clean. `ui/views/exhaust` and its test: the dev tree compiles both.
+- **Built and run as one stack with section 4's patch, not alone:** no warning, lint ok (637), **the whole default tier 772 of 772**, no golden moved. Nightly, the eight the page names and
+  `ui.stages.help.pictures`: 9 of 9.
+- **Against the running simulator (MEASURED):** a crossover drawn after the main pipes exactly where the engine has a pipe there: **300 of 300**.
+- **Breaks:** the field ignored fails `ExhaustCustomTests.cpp:183` and older cases. **NO TEST FAILS** for "only a turbo a bank counts" or for "a supercharger counts too". LOW: the author has both and is adding cases.
+- **Colour:** it says nothing by colour alone.
+
+## 4. `iex-title-by-firing.patch`: GO
+
+- **Taken:** sha256 `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270`. Same stack, tier and nightly cases as section 3.
+- **Read (MEASURED):** the names it gives all 124 custom engines that run, beside their firing and banks: **every one right**. The four wrong names of section 2 are gone; two refused geometries keep the dial's.
+- **It also answers section 1:** the silencer's packing is asked for, and the test turns the row to fit it and to take it off.
+
+| My break | Result |
+|---|---|
+| The banks not compared | `ExhaustCustomTests.cpp:117`, `:145` |
+| A gap 40 degrees off taken as the same; only one way round; the first cylinder fixed | **NO TEST FAILS** (each). MEASURED: none changes a shipped name |
+| A custom twin rotor called "2 rotors"; a crossplane four not found under another layout's dial | **NO TEST FAILS** (each) |
+
+- LOW: those five. The author has the list and is adding cases.
+
+## Seen on the way: more places that name a custom engine by the dial
+
+MEASURED: the frame's top bar calls the V16 "V8 crossplane, 5.8 L". `AppFrame::engineSentence()` (`ui/app/AppFrame.cpp:2038`) reads `engine.layout` and `engine.displacement` whatever
+`engine.custom` says, so the litres may be another engine's as well. READ, not run: GARAGE's sentence and its sort by layout take the same field (`Describe.cpp:99` and `:115`, `Listing.cpp:81`).
+
+## 5. `ie3-derived-redline.patch`: GO
+
+- **Taken:** sha256 `83793c55231b9208bf5aaacfb1fe1063f509e5b45eac5ca8c521f420b3c45f97`, the REFILING. The first filing (`68774a10…`) I read and broke only.
+- **Applied** clean over sections 1 to 4 on `76ce208`, and run as one stack with section 6's patch: no warning, lint ok (640), **the whole default tier 779 of 779**, no golden moved.
+- **Nightly:** `shell.workspace.engine`, `shell.workspace.valves`, `ui.frame.pictures`, `ui.build.reverse`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`: 6 of 6.
+- **Compiled by the dev tree:** all three files. **Colour:** it adds nothing said by colour.
+
+| My break | First filing | Refiled (`EngineTests.cpp`) |
+|---|---|---|
+| Only a higher redline followed (a longer stroke lowers it) | no test failed | `:800`, `:804` |
+| Telemetry that arrives late not waited for | no test failed | `:805` |
+| The numbers worked out again at every look | no test failed | `:813` |
+| Telemetry followed though the document has a limiter of its own | no test failed | `:822` |
+| Only the first redline remembered | - | `:813` |
+| The drawing key moves with telemetry though the document has its own limiter | - | `:822` |
+
+No finding left.
+
+## 6. `ieh-head-below.patch`: GO
+
+- **Taken:** sha256 `fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb`; clean; the same stack, tier and nightly cases as section 5. New files only, and nothing calls them, so no nightly case runs the drawing.
+- **Against the running simulator (MEASURED):** the count, the split and both diameters agree on **all 130 shipped builds that have a head**; the drawing would call none of them touching.
+- **VER-E's part,** by its own script and not repeated here: no wider gap accepted after a refused one, and no rim that goes backwards, by sampling.
+- **Seen, all seven new goldens:** four, two and five valves evenly spaced inside the bore; the touching four amber and whole where they cross; on paper the 60 mm intake filling the bore, with "Intake stated
+  78.0 mm, used at the bore."; the ghost's thin rims; the cam dial's sentence alone. Each is what its page says.
+
+| My break | Result |
+|---|---|
+| 20 m a metre past the bore, not 2 | `HeadBelowTests.cpp:251` |
+| The exhausts' range read from the intake's field; the bore's cap dropped | `:111`; `:115`, `:116` |
+| What is left over put between the intakes; the wall's gap doubled | `:171` and more; `:162` and more |
+| A ghost of another bore drawn | **NO TEST FAILS** |
+| A two-valve head's grips turned upside down | **NO TEST FAILS** |
+| Three intakes gripped by the first and not the middle one | **NO TEST FAILS** |
+| INTAKE and EXHAUST in each other's ink | **NO TEST FAILS** |
+| The doubt's sentence not amber | **NO TEST FAILS** |
+
+- LOW, MEASURED: those five. None is reachable by a person until a stage calls the drawing; they should be held before one does.
+- **Colour:** the amber rims are held by a fact (`rims()`, the pictures' case). The amber words and the two kinds' inks beside the sizes are held by nothing.
+
+## 7. `iex-custom-cases.patch`: GO
+
+- **Taken:** sha256 `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17`; clean. Sections 7, 8 and 9 were built and run as one stack over sections 1 to 6 on `76ce208`: no warning, lint ok (647),
+  **the whole default tier 791 of 791**. No golden that was there before moved; ten new ones, the pilot's.
+- **Nightly for the stack:** `shell.workspace.exhaust`, `shell.workspace.air`, `shell.pilot.none`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`, `ui.build.inspect.pictures`,
+  `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`, `ui.stages.help.pictures`: 10 of 10. The dev tree compiles every file.
+- **Every break that failed no test in sections 2, 3 and 4 fails one now,** each run again. The one exception is the direction of running, which the patch takes out of the code.
+- **Its two claims, tried (MEASURED):** the direction of running can never change a name: right, all 16 listed piston layouts run backwards are themselves. "One bank" cannot either: not so, an in-line four
+  all on bank 1 goes from "4 cylinders" to "Inline 4". The new name is the better one; the author has corrected the words.
+- LOW, MEASURED, as before the patch: a V4 on banks 0 and 2 is titled "Inline 4". No shipped build is like it.
+
+## 8. `iex-air-custom-engine.patch`: GO
+
+- **Taken:** sha256 `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb`; clean; section 7's stack, tier and nightly cases.
+- **Against the running simulator (MEASURED):** the runners, a runner's area and the litres are right on **all 301 builds that do not run as two-strokes**. Before it, 17 had another engine's runners.
+  **The 5 two-strokes I did not check;** their author since has, against the running simulator, and gives all five as right.
+- **Seen in the application:** the V16 with sixteen runners, "16 cylinders 5.8 L".
+
+| My break | Fails (`AirCustomTests.cpp`) |
+|---|---|
+| A rotary's bore; a rotary's litres by its rotors | `:128`; `:129`, `:130` |
+| A refused geometry drawn; the name not taken; the litres left the dial's | `:137`; `:130`; `:137` |
+| A runner sized by the dial's share when the cylinder has no bore; a listed engine sized the old way | **NO TEST FAILS** (each); READ: neither changes a number, the same bore comes out either way |
+
+- **Colour:** it says nothing by colour alone. No finding.
+
+## 9. `iex-pilot-to-scale.patch` and `iex-pilot-second.patch`: GO, the two together
+
+- **Taken:** `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8`, clean on its base `055176c` over the custom engine's; and `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb`.
+- **Without the switch** no golden moved, and a two-stroke's stage is today's to the primitive (its own case).
+- **Against the running simulator (MEASURED):** 5,131 pipes on the 300 four-strokes, length and bore, within 0.2 %, and none in use left undrawn, **but the 24 collector pipes of 12 builds** with the older boost
+  model, drawn up to 1.49 times the engine's bore.
+- **Seen:** the ten goldens, and the application with the V16, the tuned pickup and the default V8. Lengths, bores and the ruler agree; the numbers stand clear of one another at both stages.
+
+| Found on the first patch | In the second |
+|---|---|
+| MEDIUM: an H's 250 mm drawn strong, "stated", which no shipped build states | faint until the build says another; held, `exhaust.scale.numbers` and `.layouts` |
+| MEDIUM: nothing on the stage said the 24 pipes are not to scale | "The collectors' pipes run narrower than drawn: this boost model's turbine."; held, `.numbers` |
+| MEDIUM: strong against faint held by no case where it is drawn | held by the glyphs' own ink in both themes, `exhaust.scale.ink` |
+| Seven of my twelve breaks failed no test | each fails one now |
+
+- LOW, MEASURED: the narrowing said for twins and not for one turbo fails no test, and most of the 12 builds have one turbo. LOW, READ: "1 px = 1.2 mm" stays in millimetres when a person has chosen inches.
+- **Colour:** strong and faint are held (above). The pipes' heat tints are held by nothing here, as on today's stage; the temperatures are also written.
+
+## 10. `iex-cylinder-count.patch`, first filing: NO-GO
+
+- **Read only, not built.** sha256 `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9`.
+- MEDIUM, READ: the simulator keeps knock per combustion face, three a rotor (`sim/engine.fm:2053`, `sim/ecu/knockctl.fm`, `sim/ecu/ecu.fm:415`). The patch gives TUNE a bar a rotor: 2 of a twin rotor's 6, where
+  today shows all six and two empty. Its test has no rotary. The piston engines and the brake's lamp read right. Held by the lead; its author refiles.
+
+## 11. M3's three: GO for each
+
+- **Taken:** `m3-parameters-doc` `1b90604f835fa8872d7111f05bd363da098b9713136b4f6e82648b588c0ed5be`, `m3-script-drop` `f72892542f857bd743453ac6424ccc4015c8ca47427d798561352d138e61ad71`,
+  `m3-recording-names` `e57c57b51d8a0993b3ecad5e632ae0132184750ded3891b96ca9cca084d2928c`; clean.
+- **The recording patch was refiled while I ran it** (`ea159c85d5d62cca63a647c29018ccd52e2aa3a78851369fddf35827b3435f9e`). MEASURED: applied in the same place it gives the identical tree; only its first message differs.
+  The GO is for the refiling too. (From 14:10 until this correction the page gave the new sum as the one I had run. It was not.)
+- **The stack of sections 11 to 13,** built and run together, not each alone: the branch as it was at 13:24 with `ie3-derived-redline`, `iex-custom-cases`, `iex-air-custom-engine`, `ieh-head-below`, `ieh-head-cases`,
+  these three and `w-peak-words`. No warning, lint ok (648), **the whole default tier 807 of 807**. Nightly: the garage library's curves, `shell.app.cases.nightly`, `shell.app.pilot.bake`,
+  `shell.workspace.garage` and `.dyno`, `ui.frame.pictures`, `ui.build.reverse`: 7 of 7.
+- **Only the application's tree compiles `app/Main.cpp` and `app/WindowCommands.cpp`.** Built as CI configures it, with M3's three and without `w-peak-words`: no warning of ours. The window tests: **17 of 17**, and `shell.app.window`.
+  *Said plainly:* the first run had 16; `shell.window.wake` failed because I had not built `tee-mcp`, the program it starts ("No such file" in its log). Built, it ran for the first time and passed.
+
+| My break | Fails |
+|---|---|
+| `drop app` keeps the word "app" as a file; or is taken for a drop on the window | `FilesTest.cpp:240`, `:245` (each) |
+| A file opened to append | `RecorderTest.cpp:84`, `:132`; `FilesTest.cpp:142`, `:176` |
+| The words name the file without its folder | `RecorderTest.cpp:139` |
+| `docs/parameters.md` with a line too many; with one letter wrong | `docs.parameters` (each) |
+| GARAGE's last card asked for kept by its bare file name | **NO TEST FAILS** in the shell's two programs; the application's own cases not run against it |
+
+- LOW: that last one, which its page says has no case. LOW, READ: a script's path with a space in it reads as two files; only a `--script` file meets it.
+- **Not run: Windows,** where alone mend 1 changes anything. Its two cases there have to be read from CI's Windows job on the push.
+- **For the lead:** from this landing a push that adds a Spec field without `docs/parameters.md` made again is red. That is the intent; packages with a field waiting should know.
+
+## 12. `w-peak-words.patch`: GO
+
+- **Run:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases.
+- **Refiled meanwhile** as `b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. MEASURED: over the same tree it differs by 18 added lines of `PeakWordsTests.cpp` and nothing else. I built it, ran its six cases and a
+  DYNO, a GARAGE and a ribbon golden case, and six of my breaks again: the same result. I did not run the whole tier on it; its author gives 788 of 788. The GO is for the refiling.
+- **Refiled again** as `028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. MEASURED, the same way: 37 added lines of that test file over what I ran, and nothing else. The 88 view cases of the
+  peaks, GARAGE, DYNO and the frame pass on it. **The GO covers this filing.** The whole tier on it I did not run.
+- The dev tree compiles every file; the application's tree was not built with it.
+- **Goldens: 34 moved, and they are exactly the 34 the page names,** compared name by name; no other.
+- **Seen, all 34 or their moved part:** the ribbon in its twenty frames says "@ 4750–5500" for power and "@ 4000" for torque; GARAGE's cards say the ranges of the page's table, the V12 still "top of the range"; DYNO's header
+  and its message say the same place. Nothing is cut and nothing overlaps.
+
+| My break | Fails |
+|---|---|
+| Power given torque's place: the ribbon; the folded ribbon; GARAGE; the pilot's card; DYNO's header | goldens; `PeakWordsTests.cpp:259`; `:208`; `:208`; `:226` |
+| Ends to the nearest 100 rpm; to the nearest 50 rad/s | goldens; `:161` |
+| No comma before two tops; one top said as two | `:149`, `:259`; `:178`, `:181` |
+| The ribbon's words, or the pilot card's, given more room than they have | no test on the first two filings; `:296`, and `:228` with `:229`, on the third |
+
+- No finding left.
+- **Colour:** it says nothing by colour.
+
+## 13. `ieh-head-cases.patch`: GO
+
+- **Taken:** sha256 `fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379`; clean; tests only; section 11's stack.
+- The five breaks of section 6 that failed no test each fail one now, run again: `HeadBelowTests.cpp:389`, `:255`, `:259`, `:359`, `:363`. The amber words and both kinds' inks are held by the drawn glyphs.
+
+## 14. `iex-cylinder-count.patch`, as last refiled: GO
+
+- **Taken:** sha256 `5e9422912e5d3c32ba28a0d3934c2502d4502607b59a68fb96bb72c60cb81d9a`; clean over `iex-custom-cases` and `iex-air-custom-engine` on the branch as it was at 14:10. No warning, lint ok (642), **the whole default tier
+  792 of 792**, no golden moved. The dev tree compiles every file.
+- **Nightly:** `shell.workspace.` `scope`, `tune`, `engine`, `air` and `exhaust`, `ui.scope.pictures`, `ui.frame.pictures`, `ui.build.reverse`, `ui.build.tunenightly`: 9 of 9.
+- **Against the running simulator (MEASURED):** the chambers it counts are the engine's on **all 306 shipped builds**, two-strokes included. `engine.cylinders` by itself was wrong on 21.
+
+| My break | Fails (`CylinderCountTests.cpp`) |
+|---|---|
+| Two faces a rotor | `:80`, `:107` |
+| TUNE held to twelve bars; SCOPE's knock figures to eight | `:107`; `:80` |
+| The firing rate by chambers | `:79`, `:81` |
+| The engine brake's lamp by rotors | **NO TEST FAILS** |
+
+- LOW: that last one. It needs an engine brake on a rotary, which no shipped build has.
+- LOW, known to its author: SCOPE's firing rate is half on a custom rotary; `iex-engine-named` mends it.
+- **Colour:** the patch says nothing by colour.
+
+## 15. The next stack, and what ran on it
+
+- **Taken, in this order:** `ieh-head-below`, `ieh-head-cases`, `ieh-head-derived`, `iex-cylinder-count`, `iex-custom-cases`, `iex-air-custom-engine`, `iex-air-two-strokes`, `iex-engine-named`, then M3's five, on `3f901634`.
+- **The count and the one function stopped `git am` there** on one include line of `ui/app/Cockpit.cpp`, W's having landed first; I kept both includes. Both were rebased while I ran (`8b387d7e…`, `30077127…`). The filings of now apply
+  clean on `b2621c64`, and MEASURED: outside `docs/handoffs` and `docs/plan` that tree is, file for file, the one I ran. So the results below are of the filings as they stand.
+- No warning, lint ok (662 sources), **the whole default tier 829 of 829**, no golden moved but the two that `ieh-head-derived` names.
+- **Nightly, 14 of 14:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves`, `garage`; `shell.app.cases.nightly`; the garage library's curves; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`,
+  `ui.stages.help.pictures`, `ui.build.reverse`, `ui.build.tunenightly`.
+- **The application's tree** (alone compiles `app/Main.cpp`), built with no warning. Window tests, the nightly ones among them, with `shell.app.window` and `shell.app.commands`: **25 of 26. ONE FAILED: `shell.window.edits`.**
+  - It failed at line 49 of `valve-edits.txt`: the key held to stop, and the engine still running after 4.07 s where the script allows 4.
+  - It ran beside my own whole tier, four at a time on four cores, at 4 frames a second. That was my doing: a test in real time wants the machine to itself.
+  - Run once more on the idle machine, to read the margin: the same line held after **0.08 s**, 46 checks, none failed. None of these patches touches `sim/`, `host/` or `shell/player`.
+  - JUDGEMENT: the load, and no patch here. Not proved: I did not run the branch without the patches under the same load. The first run stays a failure.
+
+## 16. `ieh-head-derived.patch`: GO
+
+- **Taken:** sha256 `a1f609ced8e8e7e4…`. The dev tree compiles every file. Two goldens move, `valves.head.two` and `.five`, its own patch's and both named; looked at: sizes given are bright, "Drawn evenly spaced" whole, nothing cut.
+
+| My break | Fails (`HeadBelowTests.cpp`) |
+|---|---|
+| A stated size in dim ink | `:384`, `:405` |
+| The words about dim lost where one size alone is the simulator's | `:301` |
+| The other kind not said beside a held one; the wrong kind said | `:302`, `:303` (each) |
+
+- **Colour:** dim against bright is held by those glyph checks, not by the goldens. No finding.
+
+## 17. `iex-air-two-strokes.patch`: GO
+
+- **Taken:** sha256 `b87befa09796af2e…`, tests only. It reads the running simulator, not a copied number.
+
+| My break in `AirModel.cpp` | Fails (`AirRunnersTests.cpp`) |
+|---|---|
+| Runners a tenth wider; the bore not the cylinder's own | `:45` (each) |
+| An unstated runner on a bike as long as a car's | `:46` |
+| A two-stroke's runners counted by the layout dial | **NO TEST FAILS** |
+| A stated runner drawn 1 % long | **NO TEST FAILS** |
+
+- LOW: those two. In all five builds the dial has as many cylinders as the engine, and none states its runner, so this case cannot tell. One build with `tsCylinders` changed and a runner stated would hold both.
+
+## 18. `iex-engine-named.patch`, as refiled: GO
+
+- **Taken:** sha256 `30077127…`. The dev tree compiles every file.
+- **Against the running simulator (MEASURED, on this code):** chambers, firings a turn, litres and kind are the engine's on **all 306 shipped builds**, and on 12 corners: a refused geometry or not, a two-stroke or not, over the
+  Rotary, the V8 and the Single. The fault I found in the first filing (a refused engine over the Rotary said to be a two-stroke) is mended and held. I read every custom build's name: each is sensible.
+- The gap in section 14 (the lamp by rotors) has its case now, by the simulator's rule and not by a measure, as its author says.
+
+| My break | Fails |
+|---|---|
+| A VR up to 50 degrees; flat only from 185 | `EngineNameTests.cpp:82`; `:125` |
+| How the cylinders stand not compared | `EngineNameTests.cpp:125` |
+| A three-rotor's litres not by its rotors; a cylinder not held to 5 L | `EngineNameTests.cpp:83`; `:153` |
+| A two-stroke firing every other turn; a refused engine called custom | `EngineNameTests.cpp:87`; `:82` |
+| AIR's title with the simulator's litres | `AirCustomTests.cpp:130` |
+| Three banks no W | **NO TEST FAILS** |
+| One wrong angle in the copied firing table (the V10's) | **NO TEST FAILS** |
+| Two firings under 40 degrees apart taken as together | **NO TEST FAILS** |
+
+- *Said plainly:* I made these breaks on the first filing (`b901f87d…`), and the last three and the refused engine's again on this one, with the same result. Its code differs by one line.
+- LOW: those three. **The table is the one that matters:** `EngineName.h` holds a second copy of `sim/core/layouts.fm`'s firing angles, and only its names are compared. I compared all sixteen by eye and they are right today.
+  A case that reads each listed layout's angles from the simulator would hold it.
+- The dial asked first is dead code (MEASURED: no two listed engines are alike by its rule). Harmless.
+- **Colour:** it says nothing by colour.
+
+## 19. M3's `m3-names-rest.patch` and `m3-review-held.patch`: GO
+
+- **Taken:** sha256 `ac4f00ba…` and `39a7dfc9…`. `app/Main.cpp` is compiled by the application's tree alone; `WindowCommands.cpp` now by the dev tree too.
+
+| My break | Fails |
+|---|---|
+| A script's `open` in the narrow page | `LaunchTest.cpp:157` |
+| A workspace's picture out of its folder; with another ending | `FilesTest.cpp:405`; `:405`, `:406` |
+| A quote left open taken as a word; a word going on after its quote; the refusal ignored | `FilesTest.cpp:254`; `:256`; `:256` |
+| The recording beside its folder; the folder not made; the stop not stopping; the start not said | `WindowStateTest.cpp:457`; `:445`; `:451`; `:460` |
+| A letter wrong in either `parameters.md` | `docs.parameters`, naming that file's command (each) |
+| The command line's text not made UTF-8 | none here; only Windows can show it, as the page says |
+| A `#` or a tab inside a script's row no longer parting words; the settings' note without the new name | **NO TEST FAILS** (each) |
+| A recording at half the device's rate | **NO TEST FAILS** |
+
+- LOW: the last two rows.
+- LOW, READ, there before: a recording is named to the second and opened to overwrite, so one stopped and begun again within a second takes the first one's place.
+- **Not run: Windows and macOS.** What the names mend shows on Windows alone, and the menu's cases have never run on either. Read them from CI on the push.
+- `m3-review-held` will get a third commit (its author, 15:11). This GO is for the two commits I ran.
+- **Colour:** neither says anything by colour.
+
+## 20. `shell.window.edits` under load: two controls, and `m3-edits-hold.patch`: GO
+
+The lead's question, from section 15's failure: the load, or the patches? `shell.window.edits` run by turns from two builds, at a lower priority beside a whole tier, as in the run that failed.
+
+| Control | The tip, without the five patches | With them |
+|---|---|---|
+| First, the script as it was | failed, passed, failed | failed, failed (a third run passed, but the tier ended during it) |
+| Second, both with `m3-edits-hold` | **5 of 5 passed** | **5 of 5 passed** |
+
+- In the second every run made all its 46 checks. The engine stopped within 0.07 to 0.70 s, 4 allowed, at 2.2 to 8.0 frames a second. **So the five patches are clear.** Runs 5 and 6 crossed the seconds between two tiers.
+- **Why it failed (READ):** the driver does not count the frame that sees the key go down, and counts at most 0.25 s of the one that sees it come up. On slow frames the script's 1.4 s was less than the driver's one second, or no time at all.
+- **I had two things wrong on the way.** I first gave the script's lateness as the only cause. And I told the lead to await the stop before letting the key go: that can never pass, since the driver stops the engine at the release. M3's
+  cure is neither: four prints in the hold, each of which makes the next line wait for a new frame.
+
+## 21. `m3-review-held.patch`'s third commit, and `m3-entries-90s.patch`: GO
+
+- **`dropEvents` (`2ee794d8…`):** the first two commits are those of section 19. `app/Main.cpp` is compiled by the application's tree alone. Built there with no warning; window tests on the idle machine, nightly ones too, 25 of 25.
+
+| My break | Fails (`WindowStateTest.cpp`) |
+|---|---|
+| A drop completed before its files | `:434` |
+| Only the first event on the window | `:438` |
+
+- **`m3-entries-90s`, first filing: NO-GO.** HIGH, MEASURED: `tests/shell/EntriesOnce.cmake` used `if(IN_LIST)` in a `-P` script with no policy set. CMake 3.31.10 refuses it. CI's Linux job runs **3.31.6** (its log; macOS 4.5.1), so two
+  tests would have been red there at every push, and green on this container's 4.1.3. Refiled with `cmake_minimum_required(VERSION 3.30)`: the same answers on 3.31.10 and 4.1.3.
+- A check of coverage has to fail when coverage is lost, so I broke that most, on both versions:
+
+| My break | Says |
+|---|---|
+| An entry left out: Undo's; the nightly one's | `in no entry` (each) |
+| A group's tag no longer left out of the rest | `again in` |
+| The shard's number worked out wrongly; a shard too few | cases lost, and cases twice; 16 lost |
+| The order not declared | `a shard of a shuffled list` |
+| More shards than cases; a misspelt tag | `has no case` |
+
+- It lists 56 cases of the application's program in 25 entries and 83 of the assistant's in 5. One case is outside it, being hidden: `[.][cost]`, GARAGE's.
+- Its longest entries here, beside my own builds: `assistant.sim.4` 77 s, `shell.app.cases.3` 65 s, `.2` 63 s. LOW: on a slower runner those two come near the 90 s.
+
+## 22. `iex-scope-events.patch`: GO
+
+- **Taken:** sha256 `6ca5ac7a…`. The dev tree compiles it. It changes nothing drawn today: no golden moves.
+
+| My break in `events()` | Fails |
+|---|---|
+| The shortest stretch taken; a stretch cut at the cycle's end; the closing a degree early | `ScopeTests.cpp:226`, `:227`; `:226`; both |
+| Off the seat only above a tenth of the lift | a SCOPE golden |
+
+- **Colour:** it says nothing by colour.
+
+## 23. The exhaust pilot's last three: GO
+
+- **Found in the stack (MEASURED):** with `iex-engine-named` and the pilot both in, `ui.exhaust.scale.goldens` failed on `exhaust.scale.v16` alone: the title is "V16", the golden had "16 cylinders". Each patch is green without the other.
+  `iex-pilot-names` makes that golden again: it is the fingerprint I measured, and I looked at the picture. With it the exhaust, SCOPE, gesture and frame cases are 99 of 99.
+- `iex-pilot-gesture` needs `ie1-gesture-closed`, on the branch since.
+
+| My break | Fails (`ExhaustScaleTests.cpp`) |
+|---|---|
+| The scale's inches to one place | none on `-third`; `:487` with `-names` |
+| The scale said half as big; "mm" whatever the unit | all ten goldens; `:483` |
+| A click, or a hover, that opens a gesture and leaves it | `:161` (each) |
+
+- **Nightly** on the stack of sections 21 to 23, 9 of 9: `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`, `ui.build.reverse`, `shell.workspace.scope` and `.exhaust`,
+  `shell.app.cases.nightly`, `shell.app.pilot.bake`.
+- **Colour:** none of the three says anything by colour.
+
+## 24. `m3-script-whole.patch` with `m3-script-held.patch`, and `m3-testing-doc.patch`: GO
+
+- **Taken:** sha256 `40a0ffb9…`, `78214d18…`, `ad206ed9…`, on the tip `5f55224f` with every patch that waited, 21 in all. `m3-script-held` applies only after `m3-names-rest`; M3's order has it so.
+- No warning, lint ok (678 sources), **the whole default tier 892 of 892**. (Run with the testing page as first filed; only its words changed since.)
+- **The application's tree** (alone compiles `app/Main.cpp`): `shell.window`, `shell.headless`, `shell.probe`, `shell.app.window` and `.commands`, nightly ones too, on the idle machine: **42 of 42**. **Nightly in the dev tree,**
+  every one that runs a script: 20 of 20.
+- **Does a run ever go on for ever? Not that I found (MEASURED):** the window closed in mid-script, or on an open await of 30 s; 40 checks a millisecond apart; the same with the window minimised (ended after 21 s). Each run that
+  left lines unrun failed and named them. `tee-headless` whose `end` falls between two frames makes that end's checks.
+
+| My break | With `-whole` alone | With `-held` |
+|---|---|---|
+| The window counts no failure for lines never run | **NO TEST FAILS** | `shell.window.await.minimised` |
+| The same in `tee-headless` | **NO TEST FAILS** | `shell.headless.short` |
+| No two frames after the last line | **NO TEST FAILS** | `shell.window.open` |
+| The window ends at its `end` | `shell.window.fullscreen` | that, and `shell.window.open` |
+| The end's own checks not waited for, or dropped, in `tee-headless` | `shell.headless.tone` (each) | not run again |
+| A check not made is no failure; an await not counted | `FilesTest.cpp:276`; `:268` | not run again |
+| The 10 s not put off by a line read; the 10 s made 0.1 s | **NO TEST FAILS** (each) | not held, as its page says |
+
+- The first two were MEDIUM, that being the patch's promise. The last is LOW and stays.
+- LOW, mended by `-held`: a line written after `end` was dropped in silence, and the run said "0 of 0 lines run … ok". It is refused now.
+- **What changes for others:** `tee-headless` with `--frames` or `--seconds` shorter than its script now fails. Nothing in the repository does that but the new test.
+- `m3-testing-doc` says what I measured. Its new rule, that a pass pattern must end with the verdict, is right: ctest reads no exit code beside a pattern.
+- **Not run:** Windows, macOS. **Colour:** nothing here is drawn.
+
+## 25. H2's load's waits, as filed `7cd4c0b4…`: GO
+
+- **Taken:** sha256 `7cd4c0b4…`, over the 21 of section 24 and `iex-overprints`. No warning, lint ok (681 sources), **the whole default tier 911 of 911**. The dev tree compiles every file.
+- **Not tests only by its files:** five lines of `Tools.cpp` and a hook in `Tools.h`, `Host::jobGiven`, empty in the app. No behaviour changes (READ).
+- **The cause is as its page says.** The old case failed here at `:588` and `:590`: with the drain 20 ms slower after a job; once with no pause, four cases side by side; and in 1 run of 5 beside my tier.
+
+| The two new cases, with | Passed |
+|---|---|
+| 20 ms in the drain after each job | 4 of 4 |
+| The worker 20 ms late to post | 2 of 2 |
+| 60 ms and 30 ms, both | 2 of 2 |
+| My whole tier beside them, at a lower priority | 7 of 7 |
+
+| My break in `Tools.cpp` | Fails (`ToolsTest.cpp`) |
+|---|---|
+| **The second job given a full job and gesture**; the first's time half counted | `:637` (each) |
+| The first job given no gesture | `:633`, `:634` |
+| The first wait forgotten; the wait begun again each frame; the hand not looked at after the answer; never refused | `:510` (each) |
+| Refused in other words | `:552`, `:595` |
+| The second given less than it may have; the first's wait not cancellable | **NO TEST FAILS** (each) |
+
+- LOW: the last row.
+- **Which other cases count on the machine's pace?** I ran all 117 of the assistant's under three pauses: 20 ms in the drain, 20 ms before each post, and 60 with 30. Beside the case above, two fail:
+  - MEDIUM: "get_status waits for the app to settle …, and not while minimised", at `waited < 0.1` (`:1444` before this patch). The figure is rounded to a tenth, so under three of the rig's frames may pass between the call and its
+    job. **A worker 4 ms late fails it in 2 runs of 3, 8 ms in 3 of 3.** It is the next likely red on Windows.
+  - LOW: "a turn's limits hold, and one driver at a time" (`:748`, `:751`): three calls within 1 s of the rig's clock. 30 ms late a call fails it in 2 of 3.
+  - A margin that only a pause somewhere else would cross is not found by this.
+- LOW, READ: in the rig, `get_status` reads the frame's plain `clock` on the worker while the frame's thread writes it. The app's clock is real.
+
+## 26. `iex-overprints.patch`: the first filing's GO withdrawn; GO for `5d15ed24…`
+
+- **A fault I missed:** each compressor's name took its place anew every frame, so at full throttle it jumped, about 100 times in ten seconds (the lead's figure). I swept still points and never a moving one.
+- **Then a finding of mine that was wrong.** On the second filing (`b3997f07…`) I reported names standing up to 125 px from their points. My rig had given the page no map from the simulator, so it drew its own sketch, which the application shows only
+  while the engine gives none. On the simulator's map no name was over 17 px off. Withdrawn the same hour; IE-X's question found it.
+- **The filing of now, `5d15ed24…`:** a name takes one of the eight places by its point, or is not shown. MEASURED: all ten two-compressor builds that are no part file, driven 24 s each by the running simulator on its own map: never a point
+  on the map without its name, never over 20 px off. Ink over ink: none that was not there before the patch, on 73 boosted builds and 11826 frames.
+
+| My break of `5d15ed24…` | Fails (`OverprintTests.cpp`) |
+|---|---|
+| A place never kept; both driven the same way | `:234` (each) |
+| Four places for eight; the right alone | `:375`; `:172`, `:233`, `:234`, `:373`, `:375` |
+| A name 24 px off | `:372` |
+
+**What follows is of the first filing;** what it says of EXHAUST, and of AIR in small windows, holds for this one.
+
+
+- **Taken:** sha256 `03c3e3ea…`, two commits, clean over the 21. The tier of section 25. Nightly 7 of 7: `shell.workspace.air`, `.exhaust` and `.garage`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
+  `ui.build.reverse`. No golden moves.
+- **Its tests try two builds a stage. I swept all 73 boosted ones** by the same rule for ink, at 54 sizes from the smallest detached window's (640 x 440) up, each with three operating points:
+
+| | Frames with ink over ink, before | After |
+|---|---|---|
+| EXHAUST (at 27 sizes from 640 x 520, no point set) | 168 of 1971, on 14 builds | **0**; and 0 of 11826 in the larger sweep |
+| AIR | 5159 of 11826 | 1833, none of them new |
+
+- **AIR's 1833 are older than the patch** and only in a detached window: at 440 px high, or 640 wide. Seen there: the card's title run into "A SKETCH, NOT THE SIMULATOR'S". And with no flow yet, "no operating point yet" lies over SURGE in a stage
+  up to 600 px high. LOW, for whoever takes AIR next.
+- LOW, JUDGEMENT: **a name can stand far from its point.** Over the patch's own sweep of the map 86 % stand at 8 px, but 2.5 % beyond 60 px, and 223 of 16410 at 116 px, with no line to the point. There the number names nothing. Nearer the
+  map's edge than most engines work; a shorter reach, or a thin line, would do.
+
+| My break | Fails (`OverprintTests.cpp`) |
+|---|---|
+| Less room asked for the word; the converter's word measured as a shorter one | `:135` (each) |
+| Names kept to the first ring; the points not kept clear | `:168`; `:162` |
+| The second not told of the first; the column of numbers not kept clear | `:159` (each) |
+| Left before right; 1 and 2 exchanged | AIR's goldens (each) |
+
+- **Colour:** neither commit changes an ink.
+
+## 27. The waits a machine's pace could turn: H2's, C's and M3's
+
+- **`h2-load-waits-2` as landed (after the fact):** 9 of 9 under the pauses of section 25 and beside my tier. The second job given everything again fails `:589`. LOW: it no longer asks that the owner was asked.
+- **`c-dyno-wait` as landed (after the fact):** 12 of 12 beside my tier. An older curve handed back fails `DynoTest.cpp:211`, `:212`; a cache that never answers, `:174`, `:204`.
+- **`h2-assistant-waits`:** the two cases I found and the rig's clock. All 117 of the assistant's cases, each in a process of its own beside a whole tier: **0 failed** with 20 ms in the drain, 0 with 20 ms before each post, 0 with 60 and 30.
+
+| My break in `Tools.cpp` | Fails (`ToolsTest.cpp`) |
+|---|---|
+| A minimised window waited on like any other; the wait never ended by its seconds; `waited` said a tenth long | `:1530`; `:1521` to `:1523`; `:1509`, `:1523`, `:1532` |
+| The load's second job given less than it may have; its first wait not cancellable (my two LOWs) | `:653`; `:510` |
+
+- **`h2-assistant-waits-2`, first filing `e4564c0e…`: held back.** MEDIUM, MEASURED: with minutes given to its tickets, no case saw a `get_status` or a `set_fields` given a plain job's 2 s. In the application a wait of 10 s would then end as a
+  timeout after 2. The cases before it did see it. **Refiled `625f8adf…`:** the seconds given are asked for, and the two breaks fail `:1894`, `:1906`; and `:482`. GO.
+  - Its socket case fails when a call is answered before it is ended (`McpTest.cpp:1027`), and the wake called under the inbox's lock fails `InboxTest.cpp:168`.
+- **`m3-clock-waits`:** beside my tier and the sweep the wake's case failed 0 of 40, the audio's 0 of 10. `settle()` I only read; it is right.
+
+| My break | Fails |
+|---|---|
+| A timer each time it is asked; at once; after 40 ms; never | `AssistantWakeTest.cpp:122`; `:116`, `:119`; `:119`; `:117` |
+| The frames counted 500 times | `AudioDeviceTest.cpp:76` |
+
+## 28. The whole tier over all of it
+
+- On the tip `b225fe10` with the 24 patches of my queue that had not landed, as they are filed now (`iex-overprints` `5d15ed24…` and `h2-assistant-waits-2` `625f8adf…` among them): all clean, no warning, lint ok (682 sources),
+  **the whole default tier 922 of 922** (19:23 to 19:39 UTC, 22 Dec).
+- **Nightly, 13 of 13:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves` and `garage`; `shell.app.cases.nightly`; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
+  `ui.build.reverse`, and the new `ui.build.overprint.near.pictures`.
+- **Not run on this tree:** the application's tree and its window tests (last run in section 24, on M3's seven as they are now), Windows, macOS.
+
+## 29. AIR in a small window, and the overprints' group: GO
+
+- **Run:** `iex-air-small`, `-small-2`, `-mismatch`, IE-1's five and `m3-script-says` as first filed, over what waited on `b225fe10` (before the simulator's window): **the whole default tier 930 of 930**, nightly 12 of 12, no warning, lint ok.
+  `iex-overprint-foot`, `-group`, `iex-air-vanes`, `ie1-over-cases-2` and M3's two as filed now: their own cases and goldens on `33199514`, and the whole tier in section 32.
+- **Words over words, MEASURED:** 45 boosted builds, the page's sketch and the simulator's map, 64 sizes, 5760 frames: 1069 before, **0** after `iex-air-small`. With `-small-2`, and with no, two and all six warnings: 0 of 7560.
+- **It changes the main window too,** which its first message did not say: at 1100 x 700 with all six warnings the map's column of numbers is short lines. Better: the old one ran under the cockpit's bar. The message says it now.
+- **A case that asks only that nothing meets is satisfied by deleting the word** (the lead's question, after VER-E). In `iex-overprints` and `iex-air-small` seven of my eight deletions failed nothing: CHOKE, the speeds' numbers, the
+  efficiency, "A SKETCH", kg/s, the ratio's numbers, TURBINES. With `-small-2` **all eight fail** (`OverprintTests.cpp:255`, `:503`, `:536`, `:538`).
+- **`iex-air-mismatch`: the old golden held the fault.** "NITROUS ON" cut by the card's edge, the bottle's line outside it. The two pictures differ on that card's lower part alone. One shipped build is touched, `inline-five-turbo-rally`.
+- **`iex-air-vanes`:** the four goldens differ, pixel for pixel, in one box each: VANES and its number beside DRIVE. `air.frame.small` does not change at all.
+- **`iex-overprint-foot`:** 0.9 hides nothing I could make: a name lost low on the map, between 0.9 and 1, or high, fails (`:623`, `:625`), and so do four places for eight.
+- **`iex-overprint-group`, counted:** 59 default cases, each in exactly one default entry; none dropped, none twice. Why it was asked for: `ui.build` took 68 s alone here, near 100 s at CI's pace.
+
+| My break that **NO TEST FAILS** | |
+|---|---|
+| A press on NITROUS answered where its lamp used to be (`-mismatch`) | LOW |
+| A name lost on a point that is on the map while the other point is under its foot (`-foot`) | LOW, so before |
+
+- Caught, among others: VANES not said, its closing said for its opening, said of every turbo, or on the wrong line; the sketch's sentence never shortened; every number of an axis kept; NITROUS ON said ARMED; the bottle left where it was.
+
+## 30. IE-1's words: GO for the cases; a miss of mine on LISTEN
+
+- **`ie1-over-cases`** asks for its words by name. Caught: LIMITER not said, or SHIFT said for it, where the scale's unit leaves no room (`TextOverTests.cpp:98`); the split without its star (`:144`); an axle's titles gone; one wall alone with its
+  word (`:190`); PEAK by its first place only (`:224`). Two gaps I found are held by **`ie1-over-cases-2`**: the axles' titles exchanged (`:142`), and a stated split starred, in the gearbox or in its own box (`:203`).
+- **My GO on `ie1-listen-bike` as `2f66626e…` was wrong.** It lost a source's name on `bike-naked-twin`, and VER-E found it. I had broken its cases and never compared which names stand on the page before and after, as I had for AIR. IE-1 has
+  refiled it (`c7c17295…`); VER-E reads that one. From here that comparison is part of every drawing patch I read.
+
+## 31. `m3-script-says.patch` and `m3-window-inert.patch`: GO
+
+- **`m3-script-says`:** the application's tree, window, headless, probe and `shell.app.window` and `.commands`, nightly ones too: 43 of 43 (as first filed; the code is the same). Nothing that CI, ctest or `docs/controls.md` runs relied on a
+  silent line, and every key that page names is known. After a failed line the later checks read the true state.
+- In its first filing no test held the window's `quality` with no simulator, nor its `open` that fails. Refiled: each of the three breaks fails `shell.window.await.minimised`. Caught already: a parameter nothing has and `pointer` in the window; a
+  `windowkey` one off (`shell.window.fullscreen`); `open` in `tee-headless` (`shell.headless.says`).
+- **`m3-window-inert`,** tests only: F9 taken and nothing done fails `WindowStateTest.cpp:552`; F12 writing a field `:556`, `:557`; F4 showing SCOPE `:560`. Its case passed 3 of 3 idle and 3 of 3 with the process stopped 0.35 s in every 0.47;
+  **but the old case passed that too, so my stall shows nothing.** That the old one fails under a stall rests on M3's and VER-G's measures.
+
+## 32. The independent count with the simulator's window and its bake
+
+- **On `33199514`** (the branch's tip at 21:44 UTC, 22 December; nothing waiting on it): **the whole default tier 964 of 964**, none failed, no warning, lint ok (685 sources).
+- The application's tree on the same commit: window, headless, probe, `shell.app.window` and `shell.app.commands`, the nightly ones too: **42 of 42**. The window's cases ran after the tier had ended, on a quiet machine.
+- **On `5a5aeb83`** (ENGINE's pilot and section and IE-X's six landed) **with `iex-air-vanes`, `ie1-over-cases-2`, `m3-window-inert` and `m3-script-says`: 986 of 986**, none failed, no warning, lint ok (695 sources); the same cases of the
+  application's tree **43 of 43**. This is those four's whole tier, which sections 29 to 31 did not have. `ui.build` took 62 s in it, for a limit of 90.
+- **Not in either count:** `ie1-listen-bike` as refiled, which landed after; the rest of the nightly tier; Windows and macOS.
+
+## 33. `m3-ui-entries.patch` (`32461db6…`): GO
+
+- **Run** on `e6766f04`'s code: **the whole default tier 991 of 991**, no warning, lint ok (697 sources); the nightly `ui.build*` 10 of 10, the reverse run with the same 63 cases (229 s).
+- **My count is M3's:** the program lists the same 72 names before and after; each is in exactly one of 17 entries, 63 of them by day. The check says the same under CMake 4.1.3 and 3.31.10. No script of ours reads `--list`.
+- **Alone here:** `ui.build` 25.5 s (51 in the tier), `tune.rows` 28.7 s, the others 14.8 to 22.3 s. What Windows will take is M3's estimate; I measured none.
+- **Caught by `ui.build.entries`, by the case's name:** `--group` that ignores `--except`; a whole name read as a prefix; the pictures run by "all"; the entry of `tune.rows` gone.
+- **NO TEST FAILED, all LOW:** a group misspelt in the list (its cases fall back into `ui.build` in silence); a default group labelled nightly; the reverse run's own list; `tune.rows` without a builds folder of its own. M3's `m3-ui-entries-2` answers them.
+  A case that the program lists and does not run would not be seen either.
+- As first filed it did not apply after `iec-listen-case`, nor that after it: one line. The refile is the same patch over it.
+
+## 34. `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff`: GO
+
+- **Run** on `f29081c5`, the application's tree, on a quiet machine: window, headless, probe, `shell.app.window` and `.commands`, the nightly ones too: **44 of 44**, no warning. Eighteen window tests by day, as `build.yml` now counts. No whole default tier: it changes `app/`, `tests/shell/`, documents and `build.yml`.
+- **A `pointer` line in the window does what it says.** With scripts of my own: a knob dragged 50 px goes to 1.0 to 1.3 L, as in `tee-headless`; at a display scale of 2 `engine-edit.txt` passes 7 of 7; a click at 5000 5000 and one at -1 5 fail by their lines' numbers,
+  one on the last pixel does not. `wheel` and `shot` still fail there. In the first filing the first three did nothing in silence (M3's finding).
+
+| Break | |
+|---|---|
+| A move does not say how far it went; a press has no frame of its own | `shell.window.ref`, **nightly only** |
+| A press outside is silent; `wheel` and `shot` are silent | `shell.window.await.minimised` |
+| The button never let go | `shell.window.edit` |
+| The display's scale ignored | **NO TEST FAILS** (LOW: I ran a scale of 2 by hand) |
+| `pointer click` only presses | **NO TEST FAILS** (LOW) |
+
+- **Not run:** macOS and Windows: no test sends the window's pointer lines there. It asks for `[soak]`.
+
+## 35. `iex-exhaust-listen.patch` (`aa93c458…`): NO GO as filed
+
+- **Run** on `36dab8a1` with the pilot's five: as filed, no failure in 66 listenings (63 with a hand). `ui.build.exhauststill` passes, some 2.5 s inside `ui.build`.
+- Each break is put into what the case hears, at the write; the failures are of 63:
+
+| Break | Fail |
+|---|---|
+| **HIGH: nothing is sent to the engine** | **0** |
+| Only the first pipe of each row is sent | **0** |
+| **HIGH: a bump of 2 ms in both ears, 0.01, 0.02 or 0.05 high** (the idles' loudest samples are 0.032 to 0.046) | **0** each |
+| One sample of 0.0035 or 0.01 in the right ear alone; 0.01 in the left | 63 each |
+| The right ear silent from the write on | 63 |
+
+- **The cures are in `ie3-listen-case`:** the sound differs from the engine left alone, in each ear; and the corner over 48 samples. **The eleven rows are quiet by that meter too:** at most 1.40 times the idle's own (the tail's bore dragged), for a limit of 1.7,
+  and all 63 differ in both ears. Measured before N1's glide landed.
+- **What the meter would not hear:** at 1.7, my bump of 0.01 is heard at every write on `first.json` and at none on the other two, whose idles are rougher. "Only the first pipe sent" passes both checks.
+- LOW: the second limit lets a tick reach 13 times the idle's own on `first.json` and 10 on the V8. `exhauststill` presses each 36 px; a smaller handle can slip between (READ).
+- **The three rows that tick** are named in the file's head with their figures. Enough, I think: nobody can read green there as "EXHAUST is quiet" (JUDGEMENT).
+
+## 36. `m3-ui-entries-2.patch` (`613dab74…`) and `-3` (`ebe1371e…`): GO
+
+- **`-2`** over `iec-listen-case` and the split, on `0dd241d1`: **the whole default tier 994 of 994**, no warning, lint ok (698 sources); the reverse run and two nightly listening entries 3 of 3. CMake 3.31.10 configures it and writes the same two lists to the byte as 4.1.3.
+  A group misspelt, and a nightly group without its label, stop the configure. A group without its last dot and an `--except` that no case has: exit 2.
+- Two breaks passed `-2`, both LOW, and `-3` answers them: the reverse run's check read a copy of its arguments; nothing held that each entry has a folder of its own.
+- **`-3`** on `b177677f`, with the pilot's five of IE-X and `iex-exhaust-listen` as `4ad9f240…`: **the whole default tier 1003 of 1003**, no warning, lint ok (706 sources). A first run of it was cut off by my machine's restart after 51 tests, none failed; this is a new whole run.
+  The reverse run without the default groups fails `ui.build.entries.reverse`; every folder shared, or `tune.rows` in `ui.build`'s, fails `ui.build.entries`. A program that says one folder and uses another passes; contrived.
+
+## 37. `iex-exhaust-listen.patch` again, and a gap in ENGINE's case
+
+- **`4ad9f240…`** hears a hand that sends nothing, and the thump. **I gave it a GO before I had read all my own counts, and withdrew it minutes later:** one of them, an ear silent from the first write on, failed 20 listenings of 60.
+  The sound was kept from the first write's frame on, so a jump between the last sample before the write and the first after it was in no measure.
+- **HIGH, measured:** both ears shifted by 0.01 or 0.03 from that sample on: 0 of 60 fail; the same 0.01 from 300 samples later: 60.
+- **ENGINE's case on the branch had it too** (`82eed94c`), for the typed bore alone: 0 failures, and 10 of 10 hands from 300 samples later. With one frame more kept, today's engine passes, so **no click was hiding there**. IE-3's `ie3-listen-first-write` closes it; VER-G reads that.
+- **`af9aa5ba…`** keeps the frame before the write; nothing else differs. **Twelve starts of the engine** (VER-G's way: the starter held 0 to 5600 samples longer), 720 listenings: none fails.
+  The nearest, all on the V8, as a share of the limit: a thump 0.96, a tick 0.94, the first 20 ms 0.88, the loudest sample 0.60.
+- At one later moment IE-X found a quiet row over its thump limit (1.413 for 1.4), and is refiling with **1.7** for the thump and **0.33** for the first 20 ms. My breaks at those two limits, listenings that fail of 60:
+
+| Break | At 1.7 and 0.33 | As `4ad9f240…` |
+|---|---|---|
+| Nothing sent | 60 | 60 |
+| The first pipe of each row alone (12 have one value) | 48 | 48 |
+| A shift of 0.01 from the write's first sample; 0.005 | 58; 40 | **0**; not run |
+| One ear silent from the first write on | 60 | **20** |
+| A bump of 2 ms, 0.01, at the first write | 60 | 60 |
+| One sample of 0.0035 in the left ear, at each write | 57 | 57 |
+| A bump of 2 ms half a second after the last write: 0.01; 0.02 | 19; 50 | 28; 57 |
+
+- **What it will not hear well:** the late bump of 0.01, which is heard on `first.json` and on one row of the roadster, on none of the V8's. The case is red all the same.
+- **One oddity:** on the V8, at the start held 5600 longer, three different pipes' rows all reach 0.88 of the 20 ms limit, within a thousandth, two of them by a sixtieth of their way. At the start as filed those drags are under 0.01 of it. I take it for one event of the engine's own that any small
+  change tips (JUDGEMENT; IE-X's own run has the same 0.22). It is the limit most likely to need another look.
+- **Not run:** Windows and macOS; `ui.build.exhauststill`'s grid is still 36 px.
+
+## 38. `iex-exhaust-listen.patch` as `f24e7efe…`: GO
+
+- **Against `af9aa5ba…`:** the thump's limit 1.7, the first 20 ms' 0.33, and one new check: for the first 96 samples after the first write the two engines sound the same to the last bit. Nothing else.
+- **Twelve starts, 720 listenings: none fails.** The nearest to a limit: a tick 0.94 of it, a thump 0.79, the first 20 ms 0.67, the loudest sample 0.60. The soonest that any row is heard is **190 samples** after the write, twice the check's 96.
+- **Ten breaks, listenings that fail of 60:** nothing sent 60; the first pipe of each row alone 48 (the other 12 have one value); a shift of the sound from the write's first sample of 0.01, 60, and of 0.0005, 60; the same of 0.01 from 300 samples later, 58; a 2 ms bump of 0.01 at
+  the first write 60; one ear silent 60; one sample of 0.0035 in the left ear at each write 57; a 2 ms bump half a second after the last write, 0.01: 19, 0.02: 50. Each turns the case red.
+- LOW, a comment: "more than 4 ms at every moment tried" is 3.96 ms at one of mine.
+- **On what it stands:** the case on `0cd1f40e`'s simulator, on Linux; the whole default tier of section 36 had its second filing, whose default case is the same. The new check needs two runs that are alike to the last bit until the write. Both come from one program,
+  so I expect it to hold on Windows and macOS (JUDGEMENT); nobody has run it there. **It should be run once more on the simulator of the third window before it lands.**
+
+## 39. The same case on the third window's simulator: the tick's limit has too little room
+
+- **On** `7dcd069b` with `g-valvesolve-default-0` (`ff04e7a1…`; `sim/` is `3c625e09`) and the pilot's five; the bake is not in it. The twelve starts of section 38: 0 of 720 fail, but the tick reads 0.98 of its limit, where it read 0.94.
+- **My twelve starts stepped over the place.** That row alone (the V8's main pipe's bore out, typed), each 80 samples from 0 to 8000: **over at 6 of 101**, from 3440 to 3840, at most 1.08 of the limit: 0.00144, 3.6 times the idle's own, some 6 ms after the write.
+  It climbs smoothly to that and falls, so I take it for what the pipe does and not for a fault (JUDGEMENT). The same is likely on the simulator before it; not measured, so "none of 720" in section 38 says less than it seems to.
+- **Every row, three engines, 41 starts 160 samples apart, a whole cycle: 3 of 2460 listenings fail,** that row each time. No other limit is near: a thump 0.75 of its own, the first 20 ms 0.63. No row is heard sooner than 190 samples.
+- **The figure:** the limit in force there is 0.02 of the idle's loudest sample; the row reaches 0.0216. 0.03 would leave it at 0.72 of the limit, and a single sample of 0.0035 is still over it more than three times on that engine (by arithmetic: not run).
+  What must be read again at a new number: the exhaust's own glide taken away, which stood at 21 of 60.
+- **As filed the case is green and does not waver:** it starts at 0 only, where the row reads 0.70.
+
+## 40. `iex-listen-limit.patch` (`d653b00f…`), over the case: GO for the two together
+
+- One number, the tick's second limit 0.03 for 0.02, and comments. They name the worst figure, the 41 moments and the simulator (`3c625e09`), and ask for a new reading when the idle moves. Read and run as `5c5a8a9d…`; the refile differs in a comment alone, builds without a warning, lint ok (707 sources).
+- **On the third window's simulator, of 60 listenings:** clean 0 fail, at the start as filed and at 3440, 3600, 3680 and 3840, where the row went over. Its worst, 0.0216, is now 0.72 of the limit. The whole cycle was not run again: the change only loosens, and those three were all that failed of 2460.
+- **Breaks:** one sample of 0.0035 in the left ear 58; the exhaust's own glide taken away 19 (20 at the old number, by IE-X); a shift of 0.01 from 300 samples after the write 58; a 2 ms bump of 0.02 half a second after the last write 57. IE-X's two counts are mine.
+- **Not run:** Windows, macOS, a whole tier with these two (section 36's had the case's second filing); the simulator with its bake.

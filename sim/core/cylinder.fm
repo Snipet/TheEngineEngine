@@ -87,6 +87,11 @@ module Cylinder
     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
     float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
     int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
+    int nHeldE;         // the exhaust's, at its pipe's, under the converged solve (item 17's pair; since reset);
+    int nCycHeldE;      // the exhaust events (one a cycle, from the valve's opening) in which it held at least once;
+    int heldCycE;       // 1 once this exhaust event has held (cleared at the valve's opening); and the largest crossing it
+    float dpHeldE;      // took off (Pa: how far past its pipe's face the step would have carried the cylinder). Counters
+                        // only (G, 21 Dec): nothing reads them back
     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
@@ -296,9 +301,18 @@ module Cylinder
         tq = 0.0f;
         vE.r = 1.0f;
         vI.r = 1.0f;
+        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset; its counters
+        vI.wOn = 0;     // count from here)
+        vE.nChat = 0.0f;
+        vE.nFloor = 0.0f;
+        vE.nOut = 0.0f;
         vE.g = 1.0f;
         vI.g = 1.0f;
         nHeldI = 0;
+        nHeldE = 0;
+        nCycHeldE = 0;
+        heldCycE = 0;
+        dpHeldE = 0.0f;
     }
 
     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
@@ -315,14 +329,11 @@ module Cylinder
     // the flow that brings the cylinder to pq within the step, either way: held only where the step would carry it past
     // pq by more than the float's resolution there (1e-5 of it, 1 Pa at an atmosphere: at rest the two dither a few
     // hundredths of a pascal apart). Nothing in it is fitted. Every shipped build is unchanged to the bit ([.simhash] with
-    // the parts, 306 of 306). The exhaust's valve is not held: the same bound there binds at the overlap of most shipped
-    // engines (the clearance volume with the exhaust still open, overshoots of a few to 75 Pa, none diverging; it moved 79
-    // of the 306), which is the lead's and the owner's to take with a bake, not this cure's
-    float heldFlow(float q, float hb)
+    // the parts, 306 of 306). The exhaust's is held the same way under the converged solve only (heldFlowE, below)
+    float holdTo(float q, float pq)
     {
         if (dtStep <= 0.0f || q == 0.0f)
             return q;
-        const float pq = fmaxf(outside() + 2.0f * hb, 8000.0f);
         const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
         const float qs = (p - pq) / k;
         // (held only where the step would carry the cylinder past its pipe's pressure by more than the float's resolution
@@ -330,13 +341,49 @@ module Cylinder
         // there would move a shipped build for nothing)
         if (q * qs < 0.0f || fabsf(q) * k <= fabsf(p - pq) + 1.0e-5f * pq)
             return q;
-        nHeldI += 1;
         return qs;
+    }
+
+    float heldFlow(float q, float hb)
+    {
+        const float h = holdTo(q, fmaxf(outside() + 2.0f * hb, 8000.0f));
+        if (h != q)
+            nHeldI += 1;
+        return h;
+    }
+
+    // The exhaust's flow held the same way, under the converged solve only (item 17's pair, the lead's ruling of 21 Dec
+    // 20:05; docs/handoffs/n1-exhaust-bound.md). The converged flow is the root the valve's equation asks for at the
+    // overlap, with the cylinder near its clearance and the exhaust still open, and that root can carry the small volume
+    // past the pipe's pressure within a sample (the V12's largest 74.5 Pa, at 365 degrees, 44 cc, a -33 kPa wave
+    // arriving): the explicit step's error, as at the intake, not the gas's. pq is the pipe's with nothing flowing at the
+    // converged face, Valve::faceP, as the step books it. The three passes stop short of that root (unheld, it never
+    // binds on a shipped build there, 0 of 306), and with valveSolve 0 it is not asked: they are unchanged to the bit
+    float heldFlowE(float q, float hb)
+    {
+        if (vE.conv == 0)
+            return q;
+        const float pq = vE.faceP(outside() + 2.0f * hb);
+        const float h = holdTo(q, pq);
+        if (h != q)
+        {
+            nHeldE += 1;
+            // the counters (G): the cycles held, and the crossing taken off, |q - h| k (holdTo's k: what the step's
+            // unheld flow would have carried the cylinder past pq)
+            if (heldCycE == 0)
+            {
+                nCycHeldE += 1;
+                heldCycE = 1;
+            }
+            const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
+            dpHeldE = fmaxf(dpHeldE, fabsf(q - h) * k);
+        }
+        return h;
     }
 
     float memoE(float b, float z, float area, float tp)
     {
-        const float q = vE.flow(p, t, b, z, area, tp, 1);
+        const float q = heldFlowE(vE.flow(p, t, b, z, area, tp, 1), b);
         mInE[0] = p;
         mInE[1] = t;
         mInE[2] = b;
@@ -375,7 +422,7 @@ module Cylinder
             vE.r = mOutE[2];
             return mOutE[0];
         }
-        return vE.flow(p, t, b, z, area, tp, 1);
+        return heldFlowE(vE.flow(p, t, b, z, area, tp, 1), b);
     }
 
     float solveI(float b, float z, float area, float ta)
@@ -429,7 +476,10 @@ module Cylinder
             exInert = 0.0f;
         }
         if (evoNow)
+        {
             exUnburnedJ = 0.0f;
+            heldCycE = 0;           // (a new exhaust event: the hold's cycle counter, G's telemetry)
+        }
         if (sparkNow && qTot > 0.0f)
         {
             burnAt = 0.0f;
@@ -451,7 +501,8 @@ module Cylinder
         qEa = le > 0.0f ? qE * vE.g : 0.0f;
         qIa = li > 0.0f ? qI * vI.g : 0.0f;
         // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
-        const float ppE = fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
+        // (G's line for X-060, the integrator's file: the converged exhaust valve's face as its solve has it, Valve::faceP)
+        const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
         const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
         float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
         // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and

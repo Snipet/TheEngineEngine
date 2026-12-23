@@ -46,6 +46,7 @@
 namespace tee
 {
     class SimHost;
+    struct PredictCurve;
     class Sim;
     namespace files
     {
@@ -128,6 +129,9 @@ namespace tee::assistant
         // Tests only (empty in the app): called at named points inside a job ("set_fields: before a change",
         // "save_build_as: before the save"); a test makes it throw to show what a fault part-way leaves behind.
         std::function<void(const char* where)> fault{};
+        // Tests only (empty in the app): told the seconds a job is given to be answered in, on the worker's thread as its
+        // wait begins, so that a case may judge the limits by what was given and not by how long anything took.
+        std::function<void(double seconds)> jobGiven{};
     };
 
     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.
@@ -137,6 +141,12 @@ namespace tee::assistant
         nlohmann::json value;        // the structured answer ({"error": "..."} for an error)
         std::string text() const { return dumpText(value); }
     };
+
+    // What predict_curve says of its curve's peaks: {"peakTorque": {"Nm", "rpm", "places"}, "peakPower": {"kW", "rpm",
+    // "places"}}. `rpm` is the highest point's; `places` where the peak is, the highest top first (tee/PeakPlace.h, as the
+    // cards say it): {"from_rpm", "to_rpm"} a flat top, to the nearest 50, {"rpm"} one no wider than the curve's step. The
+    // limiter's points and invalid ones are no part of it.
+    nlohmann::json peaksOf(const PredictCurve& curve);
 
     // ToolInfo, the table itself: ToolTable.h (one source with tee-mcp).
 

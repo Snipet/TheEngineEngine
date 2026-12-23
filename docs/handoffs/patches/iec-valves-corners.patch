@@ -1,0 +1,125 @@
+From e44959aa394f3466c761339df5ed02e1cd68e582 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:36:42 +0000
+Subject: [PATCH] ui/views/valves: the corners of a drag held by a case; a free
+ valve closing at 720 keeps its 720
+
+The reviewer's four breaks that no case caught on today's cam stage were gaps in
+the tests. Three are held now (valves.handles.corners): a mark pulled past the
+plot's end stops there; an event moved over the cycle's end goes on at its
+start, its length kept; a seat mark pushed past the lobe's middle grows the
+duration again. The fourth, a free valve's ring with stage B engaged, is a state
+this stage draws wrongly, and to hold it would hold the fault; the pilot has its
+own case.
+
+The reviewer also read that a free valve stated to close at exactly 720 degrees
+was written as 0 by a drag straight up: the same place in the cycle under
+another number, a change the hand did not make. An event the hand has not moved
+is now written as it was.
+
+No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 57 ++++++++++++++++++++++++++++
+ ui/views/valves/ValvesWorkspace.cpp  |  6 ++-
+ 2 files changed, 61 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index 7890226..c0999cb 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -12,6 +12,7 @@
+ //                           the hand's travel from the press, with no jump
+ //   valves.handles.release  what is written last is where the hand let go, whether or not a move said so
+ //   valves.handles.axis     what the hand does not move is written to the bit as it was; back where it was taken, all of it
++//   valves.handles.corners  the ends of the cycle and of a lobe: stopped, carried over, or grown again
+ //   valves.handles.closed   a drag the window takes away ends there, one step, and holds no later edit
+ //   valves.handles.ports    a two-stroke's four port marks: the same press, the same travel
+ //   valves.handles.range    a seat mark pulled past either end of its range and back: both durations as they were
+@@ -337,6 +338,62 @@ namespace
+         return 0;
+     }
+ 
++    // The ends of the cycle and of a lobe, where a drag has somewhere odd to go.
++    VIEW_TEST(testValvesHandlesCorners, "valves.handles.corners")
++    {
++        const auto cycleApart = [](double a, double b) { return std::fabs(std::remainder(a - b, 720.0)); };
++        for (const Stage& s : stages())
++        {
++            // a free valve's closing pulled far off the plot's end stops at the end, and does not come in again at the start
++            {
++                Rig rig(s.make, Kind::freeValves);
++                const funkgui::Point p = rig.at(inClose);
++                rig.host->press(p.x, p.y);
++                rig.host->moveTo(p.x + 420.0f, p.y, 20);
++                CHECK_MSG(cycleApart(rig.get("valve.freeInClose"), 720.0) < 1e-3, std::string(s.name) + ": closes at " + std::to_string(rig.get("valve.freeInClose")));
++                CHECK_MSG(rig.get("valve.freeInOpen") == 350.0, s.name);
++                rig.host->release();
++            }
++            // an event moved over the cycle's end goes on at its start: its length is kept
++            {
++                Rig rig(s.make, Kind::freeValves);
++                rig.set("valve.freeInOpen", 460.0);
++                rig.set("valve.freeInClose", 700.0);
++                rig.host->tick(3);
++                const funkgui::Point p = rig.at(inPeak);
++                rig.host->drag(p.x, p.y, p.x + 40.0f, p.y, 5);
++                const double open = rig.get("valve.freeInOpen"), close = rig.get("valve.freeInClose");
++                CHECK_MSG(open > 490.0 && close > 10.0 && close < 40.0, std::string(s.name) + ": " + std::to_string(open) + " to " + std::to_string(close));
++                CHECK_MSG(std::fabs(close + 720.0 - open - 240.0) < 1e-6, s.name);
++            }
++            // stated to close at 720 itself: a drag straight up leaves the 720
++            {
++                Rig rig(s.make, Kind::freeValves);
++                rig.set("valve.freeInOpen", 480.0);
++                rig.set("valve.freeInClose", 720.0);
++                rig.host->tick(3);
++                const funkgui::Point p = rig.at(inPeak);
++                rig.host->drag(p.x, p.y, p.x, p.y - 20.0f, 4);
++                CHECK_MSG(rig.get("valve.freeInClose") == 720.0 && rig.get("valve.freeInOpen") == 480.0, std::string(s.name) + ": " + std::to_string(rig.get("valve.freeInClose")));
++                CHECK_MSG(rig.get("valve.inLift") > 0.0124 + 0.0001, s.name);
++            }
++            // a cam's closing mark pushed in: the shortest duration; on past the lobe's middle the marks have crossed, and the
++            // duration grows again with the hand
++            {
++                Rig rig(s.make);
++                const funkgui::Point p = rig.at(inClose);
++                const double perPx = 268.0 / static_cast<double>(p.x - rig.at(inOpen).x);
++                rig.host->press(p.x, p.y);
++                rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
++                CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
++                rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
++                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - 192.0) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
++                rig.host->release();
++            }
++        }
++        return 0;
++    }
++
+     // The window takes the pointer away in a drag (Panel::closeGestures): the gesture ends there with what was done, and the
+     // next edit is a step of its own.
+     VIEW_TEST(testValvesHandlesClosed, "valves.handles.closed")
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 4914be4..5829651 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -612,10 +612,12 @@ namespace tee::ui
+             {
+                 // a free valve is where it opens and closes: the peak moves both, a seat mark its own
+                 const VF open = intake ? VF::freeInOpen : VF::freeExOpen, close = intake ? VF::freeInClose : VF::freeExClose;
++                // (not moved: as it was, a 720 too, which wrapped would be the same place under another number)
++                const auto turnedOn = [&](double event) { return turned == 0.0 ? event : en::wrap(event + turned, 720.0); };
+                 if (k != 2)
+-                    write(open, en::wrap(kept(open) + turned, 720.0));
++                    write(open, turnedOn(kept(open)));
+                 if (k != 1)
+-                    write(close, en::wrap(kept(close) + turned, 720.0));
++                    write(close, turnedOn(kept(close)));
+             }
+             else if (k == 0)
+             {
+-- 
+2.43.0
+

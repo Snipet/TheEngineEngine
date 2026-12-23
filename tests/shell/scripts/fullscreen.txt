@@ -6,4 +6,9 @@
 1.00 await fullscreen == 1 within 4
 3.50 windowkey f11
 3.50 await fullscreen == 0 within 4
+# Checks closer together than any frame, and the end with them: each needs a frame of its own, so all of them are made only
+# by a run that goes on past its end until every line is read (before, the run ended "ok" with the later ones never run).
+5.997 expect fullscreen == 0
+5.998 expect fullscreen == 0
+5.999 expect fullscreen == 0
 6.00 end

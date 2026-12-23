@@ -1,0 +1,269 @@
+From 37b1ebb204034fc1685a02fb9c2f211b2e134abc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:06:38 +0000
+Subject: [PATCH 7/7] tests: valvetrain: what two readers' breaks passed
+ through
+
+The greatest 1 mm duration on lobes whose ramp peaks at k 13 to 47; the
+durations shown under continuous lift; stage B's lobe dragged into float and
+out; a valve set free while the engine runs; each valve's own mass; the
+exhaust's stage under continuous lift; the flag down to the last cylinder;
+the clatter from the exhaust; the severity counted to 1.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 240 +++++++++++++++++++++
+ 1 file changed, 240 insertions(+)
+
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 14a15e7..ff3b401 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1245,3 +1245,243 @@ TEST_CASE("float: a free valve has no cam to leave: the cam's spring does not fl
+         CHECK(v.lab.get(intake ? "tab[2].tailDeg" : "tab[0].tailDeg") > 0.0);
+     }
+ }
++
++TEST_CASE("cam generator: the greatest 1 mm duration is found however sharp the ramp that makes it", "[valvetrain][cam]")
++{
++    // Where the share peaks goes with the lobe: k = 9 for the roadster's, 27 for a high fat one. The most each can make,
++    // from the law in double precision, a fine look over the solver's whole range
++    struct Lobe
++    {
++        double lift, fat;
++    };
++    for (const Lobe& lobe : {Lobe{0.0086, 0.5}, Lobe{0.0140, 0.5}, Lobe{0.0086, 0.7}, Lobe{0.0140, 0.7}, Lobe{0.0140, 0.8}})
++    {
++        const double p = 2.0 - 1.5 * lobe.fat;
++        const auto width = [&](double h, double k) {
++            double lo = 0.0;
++            double hi = 0.5;
++            for (int i = 0; i < 50; ++i)
++            {
++                const double u = 0.5 * (lo + hi);
++                const double s = std::sin(3.14159265358979323846 * u);
++                (std::pow(s, p) * std::expm1(-k * k * s * s) / std::expm1(-k * k) < h / lobe.lift ? lo : hi) = u;
++            }
++            return 1.0 - 2.0 * lo;
++        };
++        double most = 0.0;
++        double at = 0.0;
++        for (double x = 0.0; x <= 4.0; x += 0.01)
++        {
++            const double share = width(0.001, std::exp(x)) / width(0.0001524, std::exp(x));
++            if (share > most)
++            {
++                most = share;
++                at = std::exp(x);
++            }
++        }
++        Obj cam(labProgram(), "CamShape");
++        cam.call<void>("request", 240.0f, 240.0f, static_cast<float>(lobe.lift), 470.0f, static_cast<float>(lobe.fat));
++        cam.call<void>("build");
++        const CamMeasured m = measure(cam);
++        INFO(1000.0 * lobe.lift << " mm, fatness " << lobe.fat << ": made " << m.dur1mm << " at k " << cam.get("k")
++                                << ", the most " << 240.0 * most << " at " << at);
++        CHECK(m.dur1mm == Catch::Approx(240.0 * most).margin(0.05));
++    }
++}
++
++TEST_CASE("the 1 mm duration shown under continuous lift: the live event's length by the full lobe's share", "[valvetrain][cam]")
++{
++    // An estimate, and long: the live lobe is lower too, so less of it is over 1 mm (docs/handoffs/s1-seat-duration.md)
++    V8Lab v;
++    v.spec.set("liftControl", 1);
++    v.start();
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* live = v.lab.fn<float(void*, float)>("liftLive");
++    const auto at = [&](float command) {
++        for (int i = 0; i < 50; ++i)
++            control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 700.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, command);
++        int over = 0;
++        for (int i = 0; i < 7200; ++i)
++            over += live(v.lab.data(), 0.1f * static_cast<float>(i)) >= 0.001f ? 1 : 0;
++        return 0.1 * over;
++    };
++    // the default lobe, 231/212: full lift, the lobe itself
++    CHECK(at(1.0f) == Catch::Approx(212.0).margin(0.3));
++    CHECK(v.lab.get("showIn1mm") == Catch::Approx(212.0).margin(0.1));
++    // half the command: its event is 0.745 as long and 5.75 mm high, over 1 mm for 149.9; the figure says 157.9
++    CHECK(at(0.5f) == Catch::Approx(149.9).margin(0.3));
++    CHECK(v.lab.get("showIn1mm") == Catch::Approx(212.0 * v.lab.get("inLive.span") / v.lab.get("cam[0].span")).margin(0.1));
++    CHECK(v.lab.get("showIn1mm") == Catch::Approx(157.9).margin(0.3));
++    // the exhaust has no such control: its own lobe's
++    CHECK(v.lab.get("showEx1mm") == Catch::Approx(212.0).margin(0.1));
++}
++
++namespace
++{
++    // A lab on the turn: its ticks at a held speed (rad/s), warm, the oil's pressure and the lift command as said
++    struct Turning
++    {
++        V8Lab v;
++        float pOil = 400000.0f;     // (stage B in; 0: stage A)
++        float lift = -1.0f;
++
++        void run(float omega, int ticks)
++        {
++            auto* control =
++                v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++            for (int i = 0; i < ticks; ++i)
++            {
++                v.theta = std::fmod(v.theta + omega * 16.0f / 96000.0f * 57.2957795f, 720.0f);
++                v.angles();
++                control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, lift);
++            }
++        }
++
++        void apply() { v.lab.call<void>("apply", v.spec.data(), 0); }
++
++        void lobe(const std::string& side, const std::string& stage, bool sharp)
++        {
++            v.spec.set(side + "DurSeat" + stage, sharp ? 224.0 : 285.0);
++            v.spec.set(side + "Dur1mm" + stage, sharp ? 208.0 : 247.0);
++            v.spec.set(side + "Lift" + stage, 0.0100);
++        }
++
++        Turning()
++        {
++            v.spec.set("stages", 1);
++            v.spec.set("stageSpeed", 200.0);
++            v.spec.set("springRate", 60000.0);
++            v.spec.set("springPreload", 500.0);
++            for (const char* side : {"in", "ex"})
++                for (const char* stage : {"", "B"})
++                    lobe(side, stage, false);
++        }
++    };
++} // namespace
++
++TEST_CASE("two stages: the second lobe dragged into float and out while the engine runs on it", "[valvetrain][float][stages]")
++{
++    for (const std::string side : {"in", "ex"})
++    {
++        Turning t;
++        t.v.start();
++        const std::string sev = side == "in" ? "flt.sevIn" : "flt.sevEx";
++        t.run(620.0f, 400);
++        INFO(side);
++        CHECK(t.v.lab.get(sev) == 0.0);
++        for (int turn = 0; turn < 2; ++turn)
++        {
++            t.lobe(side, "B", true);
++            t.apply();
++            t.run(620.0f, 400);
++            CHECK(t.v.lab.get(sev) > 0.1);
++            // the clatter is of the valve that floats, whichever it is
++            CHECK(t.v.lab.get("clatter") == Catch::Approx(t.v.lab.get(sev)).epsilon(1e-6));
++            t.lobe(side, "B", false);
++            t.apply();
++            t.run(620.0f, 400);
++            CHECK(t.v.lab.get(sev) == 0.0);
++        }
++    }
++}
++
++TEST_CASE("two stages: a valve set free while the engine runs is free on the second lobe too", "[valvetrain][stages]")
++{
++    Turning t;
++    t.v.spec.set("freeFlank", 33.0);
++    t.v.start();
++    t.run(300.0f, 400);
++    CHECK(t.v.lab.get("useIn[0]") == 10.0 * t.v.lab.get("front[1]") + 1.0);
++    for (const char* kind : {"inKind", "exKind"})
++    {
++        t.v.spec.set(kind, 1);
++        t.apply();
++        t.run(300.0f, 400);
++        const std::string mine = std::string(kind) == "inKind" ? "useIn[" : "useEx[";
++        const std::string cam = std::string(kind) == "inKind" ? "cam[1]" : "cam[3]";
++        for (int c = 0; c < 8; ++c)
++            CHECK(t.v.lab.get("tab[" + std::to_string(static_cast<int>(t.v.lab.get(mine + std::to_string(c) + "]"))) + "].span") ==
++                  Catch::Approx(240.0).margin(0.01));
++        CHECK(t.v.lab.get(cam + ".flank") == 33.0);
++        t.v.spec.set(kind, 0);
++        t.apply();
++        t.run(300.0f, 400);
++        CHECK(t.v.lab.get(cam + ".kind") == 0.0);
++    }
++}
++
++TEST_CASE("two stages: one lobe in both floats at one speed in both, each valve by its own mass", "[valvetrain][float][stages]")
++{
++    Turning t;
++    t.v.start();
++    t.run(300.0f, 50);
++    CHECK(t.v.lab.get("flt.omega[0]") > 0.0);
++    CHECK(t.v.lab.get("flt.omega[1]") == t.v.lab.get("flt.omega[0]"));
++    CHECK(t.v.lab.get("flt.omega[3]") == t.v.lab.get("flt.omega[2]"));
++    CHECK(t.v.lab.get("flt.omega[2]") > t.v.lab.get("flt.omega[0]"));     // (the same lobe on a smaller, lighter valve)
++}
++
++TEST_CASE("two stages: the exhaust floats by its own stage under continuous lift", "[valvetrain][float][stages]")
++{
++    Turning t;
++    t.v.spec.set("liftControl", 1);
++    t.lift = 1.0f;
++    t.lobe("ex", "B", true);
++    t.v.start();
++    t.run(620.0f, 400);
++    CHECK(t.v.lab.get("flt.omegaEx") == t.v.lab.get("flt.omega[3]"));
++    CHECK(t.v.lab.get("flt.omega[3]") < t.v.lab.get("flt.omega[2]"));
++    CHECK(t.v.lab.get("flt.sevEx") > 0.0);
++}
++
++TEST_CASE("float: the flag stands while any one cylinder is on the floating lobe, the last as the first", "[valvetrain][float][stages]")
++{
++    // The change starts at each eighth of the cycle, so that each cylinder is once the last to leave stage A
++    int alone = 0;
++    for (int start = 0; start < 8; ++start)
++    {
++        Turning t;
++        t.lobe("in", "", true);
++        t.pOil = 0.0f;
++        t.v.theta = 90.0f * static_cast<float>(start);
++        t.v.start();
++        t.run(620.0f, 400);
++        REQUIRE(t.v.lab.get("floating") == 1.0);
++        t.pOil = 400000.0f;
++        for (int i = 0; i < 200; ++i)
++        {
++            t.run(620.0f, 1);
++            int left = 0;
++            int last = 0;
++            for (int c = 0; c < 8; ++c)
++                if (static_cast<int>(t.v.lab.get("useIn[" + std::to_string(c) + "]")) % 10 == 0)
++                {
++                    left += 1;
++                    last = c;
++                }
++            CHECK((t.v.lab.get("floating") == 1.0) == (left > 0));
++            if (left == 1)
++                alone |= 1 << last;
++        }
++    }
++    CHECK(alone == 255);
++}
++
++TEST_CASE("float: far past its speed a valve comes back to its cam as soon as it may", "[valvetrain][float]")
++{
++    // The severity counts to 1, where the bounce has long been at its most, so a cure is not waited for: 80 ticks, 13 ms
++    V8Lab v;
++    v.spec.set("springRate", 52540.0);
++    v.spec.set("springPreload", 534.0);
++    v.start();
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    const auto run = [&](float omega, int ticks) {
++        for (int i = 0; i < ticks; ++i)
++            control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++    };
++    run(300.0f, 4);
++    run(static_cast<float>(3.0 * v.lab.get("flt.omegaIn")), 1000);
++    CHECK(v.lab.get("flt.sevIn") == 1.0);
++    run(300.0f, 82);
++    CHECK(v.lab.get("floating") == 0.0);
++}
+-- 
+2.43.0
+

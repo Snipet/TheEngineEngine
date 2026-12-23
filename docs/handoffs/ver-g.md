@@ -1,0 +1,539 @@
+# VER-G: an independent reading of the pilot stages (22 Dec 2026)
+
+*Reviewer's page: verdicts and findings, no code. Each patch is taken at the sha256 its section gives, applied with `git am`, built in both trees, run, and broken on purpose in ways its author did
+not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux container, 4 cores. No macOS, no Windows, no person's hand, nobody has listened.*
+
+| Patch | Verdict |
+|---|---|
+| `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its four gaps are held now (section 7) |
+| `iec-valves-band.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its gaps are held now (section 7) |
+| `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its gaps are held now (section 7) |
+| `iec-valves-head.patch` | **GO WITH** `ie1-shift-tab.patch`, as the stage it stands on; its three LOW are answered by `iec-valves-head-2`, read next |
+| `iec-second-lobe.patch` | **GO** |
+| `iec-valves-head-2.patch`, `iec-valves-short-free.patch`, `iec-shift-tab.patch`, `iec-bench-words.patch`, `ie3-shift-tab-back.patch` | **GO** |
+| `ie3-section-valves.patch` | **GO WITH** `ie3-section-plug.patch` in the same push: without it the plug stands over the intake's edge |
+| `ie3-section-plug.patch`, `ie3-section-cases.patch` | **GO** |
+| `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
+| `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
+| The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
+| `iec-listen-case.patch` `efa7cc0d` (tests only) | **GO** (section 16) |
+| `ie3-held-edge.patch` `5e787373` | **GO** (section 17); on the branch as `da63d7b7` |
+| `ie3-listen-case.patch` `332da555` (tests only) | GO, **given at one moment of the idle's beat: too little** (section 18); on the branch as `82eed94c` |
+| `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
+| `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
+| `ie3-listen-first-write.patch` `638c2160` (tests only) | **GO**; `7b6822d3` was not (section 18) |
+| `iec-listen-header.patch` `0882d8af`, `iec-listen-header-2.patch` `2b1ab074` (tests only) | **GO** both (section 21) |
+| `ie3-listen-bound.patch` `785fa044` (tests only) | **GO**, on the header, with or after `n1-pipes-smooth-v2-2s`, never before (section 21) |
+| `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
+| `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
+| `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
+| `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
+| `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
+| `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
+| `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
+| `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
+| `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
+| `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
+| `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
+
+## The three stacks
+
+| | First | Second | Third |
+|---|---|---|---|
+| Base | `246e663d` | `358deb78` | `b0c90d13` (IE-1's eight and W's five landed in it) |
+| Under the stages | IE-1's seven, IE-2's four | IE-1's twelve (the eight, then `ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`), IE-2's five and `ie2-tab-case` | IE-1's other four, IE-2's five and `ie2-tab-case` |
+| The stages | `iec-valves-pilot` `d8512991`, `iec-valves-band` `cf63fdb1`, `ie3-engine-pilot` `8e7d5f6f` | the same three | the same three, IE-3's three of tests, IE-H's three, **`iec-valves-head` `dda7b928`, `iec-second-lobe` `960f8e3d`**; also `iec-shift-tab` and `iec-valves-short-free`, not judged |
+| Builds, both trees | no warning from our code | no warning from our code | no warning from our code |
+| Lint | ok (659 sources) | ok (663 sources) | ok (671 sources) |
+| Whole default tier | **851 of 851** | **861 of 861** | **884 of 884** |
+| Window tests | **17 of 17**, and see below | **17 of 17** | **17 of 17** |
+| Nightly | 6 of 6: `shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures` | the same 6 of 6 | the same 6 of 6 |
+
+All MEASURED. The three stages were built together, not each alone. Every hash is on its author's page.
+
+**The window tests' first run was 16 of 17, my own mistake:** I had not built `tee-mcp`, and `shell.window.wake` said so ("bin/tee-mcp: No such file or directory"). With it built all seventeen were run again
+as a set.
+
+**Which build compiled them** (READ from the targets): every file of the three patches is compiled by the dev tree. None is the application's alone.
+
+**No nightly case opens a pilot** (READ): `shell.workspace.engine` and `.valves` open today's stages. What covers the pilots in the application is the authors' scripted runs, by hand.
+
+## The finding that holds them: Escape after a Tab in a drag
+
+MEASURED on the first stack, in the frame, on all six cam handles and all four cylinder handles, with Tab and with Shift+Tab: a handle dragged, Tab, then Escape, and the value stays where the hand left it. The plan's
+rule is that Escape always reaches the handle. MEDIUM. It is VER-E's finding, on the real stages. **On the second stack, with `ie1-shift-tab`, all ten go back,** with no step and no gesture left. The lead's ruling (14:27):
+both pilots GO WITH that patch landed before a person is given them.
+
+## The authors' runs in the application, repeated (first stack, `tee-headless`)
+
+| Run | Checks | Faults | Rpm in the drag | The sound differs from no hand at |
+|---|---|---|---|---|
+| `--pilot valves`, the intake's peak | 9, none failed | 0 | 726 to 774 (no hand: 744 to 774) | 4.214 s |
+| `--pilot valves`, past the band, the roadster | 5, none failed: 187 and 151 | 0 | 827 to 894 | not compared |
+| `--pilot engine`, the compression, ten seconds | 10, none failed | 0 | 736 to 770 (no hand: 743 to 770) | 5.259 s |
+| the two with no hand | 2 and 4, none failed | 0 | | |
+
+Seen in two pictures: the hatched stop with its reason in amber, the ghost, "was 240.0 deg"; in ENGINE the dashed old deck, "was 9.6", and no card over the drawing.
+
+## My probes
+
+- **The band:** 1751 stops, from 30 pairs of lift and fatness and ramps of 4 to 90 degrees. None lands on a lobe the simulator makes otherwise, and the two stops never cross. By the drawing's own `Lobe::build`, not by the running simulator.
+- **Random hands:** 88 sequences a stage on the first stack and 35 on the second (press, move, wheel over a grip, keys, undo and redo, F6, another workspace; the second also presses anywhere on the stage and turns the wheel anywhere over the
+  panel). At rest no gesture was open, and undo gave every value back exactly.
+- **They would not have found the lost undo that `ie1-table-left` cures.** The first 88 never turned the wheel over the panel. The 35 did, and changed something 14 times in VALVES and 5 in ENGINE, but over the demo's document and with that patch
+  in; I did not record which rows. `build.row.remade` is what holds it.
+- **A free valve's peak at the cycle's end** (VER-E's LOW): today's stage and the pilot stop at the same place, 0 and 720. No difference; the pilot also says why.
+
+## 1. `iec-valves-pilot.patch`
+
+- **Read:** without the handle set today's lines run as they did; the two differences I found there are the draw key, which mixes two more numbers (the band's), and the piston's room moved into one function. VER-E's three points are kept in this filing.
+
+| My break (`ValvesWorkspace.cpp`) | Result |
+|---|---|
+| 893, the room's doubt without the phaser | `valves.edit.stage` 1145, 1149; `.look` |
+| 841, the number at the inner marks | `valves.edit.look`, `.band` (goldens) |
+| 337, `closeGestures` not passed on | `valves.handles.closed` 441; `valves.edit.undo` 1180 |
+| 163, the handles left out of the draw key | `valves.edit.rest` 1286 |
+| 750, Delete on a free valve's peak goes to another middle | **NO TEST FAILS** |
+| 942, a free valve's ghost with its ends swapped | **NO TEST FAILS** |
+| 948, the ghost with the new ramps, not the old | **NO TEST FAILS** |
+| 1254, the ghost in the other cam's ink | **NO TEST FAILS** |
+
+LOW, all four: the code is right today. They may follow the landing.
+
+## 2. `iec-valves-band.patch`
+
+| My break | Result |
+|---|---|
+| `ValvesModel.h:169`, no margin at the soft end | `valves.band` 982, 991; `.handles.corners`; `.edit.limits` |
+| `ValvesModel.h:150`, "made otherwise" at ten times the tolerance | `valves.band` 968 |
+| `ValvesWorkspace.cpp:866`, the exhaust's float from the intake's speed | `valves.edit.band` 1076 |
+| 1199, "+N MORE" one too few | `valves.edit.band` (golden) |
+| 703, the exhaust's marks stopped by the intake's lobe | `valves.handles.range` 533 |
+| 703, **stage B's marks stopped by stage A's lobe** | **NO TEST FAILS** |
+| 672, **the band kept by the lift alone, so a new fatness gets the old band** | **NO TEST FAILS** |
+| 875, **stage B's lobes never said to be made otherwise** | **NO TEST FAILS** |
+| 862, a float said only 10 % under the redline | **NO TEST FAILS** |
+| 159, the redline and the exhaust's float out of the draw key | **NO TEST FAILS** |
+| 897, "made otherwise" lost beside the piston's doubt | **NO TEST FAILS** |
+| 711, the stop's sentence with a wrong 1 mm figure | **NO TEST FAILS** |
+| 1202, the page's amber lines in grey | **NO TEST FAILS** |
+
+MEDIUM: the three in bold on the left. Each would give a person a wrong stop, or a silent wrong cam, on a build with two stages or another fatness. The code is right today. **Asked for:** a drag of a stage B mark whose lobe differs from stage
+A's; the fatness changed and the mark dragged again; `INTAKE B RUNS ...`. The other four words and figures are LOW.
+
+## 3. `ie3-engine-pilot.patch`
+
+- **Read:** `CylinderEdit` writes a listed engine's two fields in one gesture and reads them back; the stops are the simulator's. A drag of the bore, the stroke or the rod can stop a running engine: the simulator's fault, said on its page, not measured here.
+
+| My break | Result |
+|---|---|
+| `CylinderEdit.cpp:134`, bore over stroke not written when undersquare | five cases, `engine.edit.arithmetic` 708 among them |
+| `CylinderEdit.cpp:219`, a stop's own value typed back refused | `engine.edit.limits` 824 |
+| `EngineWorkspace.cpp:1181`, the stroke drifting in a bore's drag | `engine.edit.hold` 272, `.drag`, `.keys`, `.a11y` |
+| 1201, 1342, "Size" one cylinder's (the words; the figure) | `engine.edit.hold`; `.stage`, `.said` |
+| 1216, the stroke's doubt another's | `engine.edit.said` 639 |
+| 1308, the ghost following the hand | `engine.edit.hold` (golden) |
+| 1186, **an unset stroke of your own engine shows the bore** | **NO TEST FAILS** |
+| 1346, **the piston speed in ft/min under "m/s"** | **NO TEST FAILS** |
+| 168, the hold left out of the draw key | **NO TEST FAILS** |
+| 1343, 1345, 1347, B/S, ROD / S or PISTON SPEED never amber (each) | **NO TEST FAILS** |
+
+MEDIUM: the first two in bold on the left; each would print a wrong number. The code is right today. **Asked for:** an unset engine whose dials give a bore unlike its stroke, its number read; the figures read once in imperial units. The rest LOW.
+
+## 4. The inks no case holds (MEASURED, each broken)
+
+The lead's rule: an amber, or a strong against a faint, that a person relies on is held by a fact in a case. These are not, on either stage:
+
+| Ink | Where | Who |
+|---|---|---|
+| Every doubt, and every stop's words and hatched edge | `Handles.cpp:41`, `amberOn`: grey passes all 142 handle, frame, VALVES and ENGINE cases | IE-2 |
+| The page's lines: float, and a lobe made otherwise | `ValvesWorkspace.cpp:1202` | IE-C |
+| The ghost of the lobe in its own cam's ink | `ValvesWorkspace.cpp:1254` | IE-C |
+| B / S, ROD / S, PISTON SPEED in amber | `EngineWorkspace.cpp:1343`, `:1345`, `:1347` | IE-3 |
+
+**All of them are held since** (section 7). What was held is the words (`doubted()`, `said()`, `valvesWarnings()`). The three ENGINE figures have no words of their own beside them, only the ink. A derived size is dim **and** says "derived". I did not break the inks of the dimension lines at rest,
+of the parked lobe, or of STAGE B's reason (`EngineWorkspace.cpp`, the cam's `stg.why`).
+
+## 5. `iec-valves-head.patch`
+
+- **Taken:** `dda7b928`, over IE-H's three (`fed244b1`, `fa3f7576`, `a1f609ce`), on the second stack. So `ieh-head-below.patch` is called by a stage here, and by no other.
+- **View cases** (`ui.valves.*`, `ui.engine.*`, without the pictures), unbroken: 81 of 81.
+- **The application, repeated by me** (the 2.0 L turbo four at idle, `--pilot valves`): the intakes' rim 20 px in over 1.5 s: 33.8 to 24.0 mm sent, 740 to 774 rpm in the drag, 739 to 758 after it, no fault: the page's figures. And pulled 150 px out: it stops at
+  80.0 mm, the field's range, not at this engine's bore of 82.5; both stop and "valves touch, seen flat" in amber; 726 to 774 rpm. *Three checks of my two scripts failed, by my own wrong expectations:* a stored 0.028 asked for with `==`, and the bore expected
+  as the stop.
+- **The eleven pictures, each looked at by me** (an agent, not a person). The eight blessed again: the four small ones have the HEAD tab and nothing else new; the four large ones have the HEAD panel, a smaller ring and a shorter bench. The derived sizes are dim, and the words
+  say so. The three new ones show what the page says. In `.head.held` the words cover much of the exhausts and part of the panel's own sentences while a rim is in the hand (LOW: the part in the hand and the sizes stay clear).
+
+| My break (`ValvesWorkspace.cpp`) | Result |
+|---|---|
+| 1563, the ghost on the other kind; 898, the words over the hand; 882, "of the bore" by another number | `valves.edit.head.look` (golden), each |
+| 2158, a panel of its own where it does not fit | `valves.edit.head.place` 109; `.a11y` |
+| 874, touching not said at the handle | `valves.edit.head.touch` 239 |
+| 865, a valve stated over the bore does not come away at once; 2159, dragged to 0 | `valves.edit.head.stops` 218; 187 |
+| 872, taking a rim selects the cam; 1187, the tabs' row selects the head | `valves.edit.head.drag` 158; `.place` 83 |
+| 330, a rim under the pointer lights the intake cam | **NO TEST FAILS** |
+| 848, the field's range on a big bore no longer a stop | **NO TEST FAILS**: the handle's own range stops it there with other words ("the most it takes"), so these lines say nothing a person sees |
+| 897, the exhaust's pixel with the wrong sign | **NO TEST FAILS**: it is read only for which side the hatched edge stands |
+
+LOW, all three.
+
+## 6. `iec-second-lobe.patch` (today's stage)
+
+- **Taken:** `960f8e3d`. **`valves.lab` before and after, looked at and compared pixel by pixel:** nothing differs but the small lobe at the cycle's two ends: steeper, flat at its top, shorter. That is the reason given.
+- **Breaks, 4 of 4 caught:** the greater of the two flanks, and the lobe a cam again (`build.lobe.free` 80, 91, and `valves.lab`); a short free event drawn as asked, and a degree too short (`build.lobe.free` 80, 91). The case compares with the simulator's own shapes.
+
+## 7. The gaps, closed: every break of sections 1 to 4 that failed no test fails one now
+
+MEASURED: the authors filed tests-only patches, and I made my own 19 surviving breaks again over them.
+
+| Patches | My breaks again | Fail |
+|---|---|---|
+| `iec-valves-band-2` (`023da6db`), `iec-valves-inks` (`7b7b4b93`) | twelve, sections 1 and 2 | `valves.edit.band.more` (seven), `valves.edit.ghost.was` (four), `valves.edit.inks` (the page's amber; the ghost's ink too) |
+| `ie3-engine-inks` (`8250e34f`), `ie3-gesture-watch` (`8e8e3c5f`), `ie3-reviewer-cases` (`113bbf5a`) | six, section 3 | `engine.edit.inks` 795 (three), `.units` 746, `.keys` 481, `.hold` 301 |
+| `ie2-handle-inks` (`0f2546c0`, after `ie2-gesture-watch`) | the shared amber made grey | `ui.handle.inks` 469, 484, 485 |
+
+**They were gaps in the cases, not faults in the code:** the pilots' files are the same (`d8512991`, `cf63fdb1`, `8e7d5f6f`), and the new cases pass on them unbroken. The pilots should land with these beside them. `iec-valves-band-2` applies directly after the band; it does not apply after `iec-shift-tab`.
+
+## 8. The fourth and fifth stacks: seven small patches
+
+**Stack four** (dev and application trees): IE-2's nine, IE-1's four, the pilots with their tests, IE-H's three, the head, the second lobe, then `iec-shift-tab` `aa42219c`, `iec-valves-short-free` `14b527bc`, `iec-valves-head-2` `36543801`,
+`ie3-section-valves` `79496e3f`, `iec-bench-words` `6f64b2ad`, `ie3-shift-tab-back` `38b49962`, on the tip that held IE-1's eight, W's five and M3's three. No warning from our code; **tier 894 of 894; window tests 17 of 17; nightly 6 of 6.**
+**Stack five:** the same, `ie3-section-plug` `c2196532` and `ie3-section-cases` `4bc0df66`, the dev tree. No warning, lint ok (676 sources); **tier 894 of 894; nightly 6 of 6** (no application tree of its own: the two patches it adds are compiled by the dev tree). The VALVES and ENGINE view cases pass on both, 90 of 90; the breaks were run over those.
+
+| Patch | Read, and seen | My breaks |
+|---|---|---|
+| `iec-valves-head-2` | The dead branch is out and the words asked for are the ones shown | a rim lighting the cam, the hatched edge's side, the bore's stop gone: `valves.edit.head.place` 114, `.stops` 210, 247 |
+| `iec-valves-short-free` | The words are what the simulator runs: `cam.fm:151` takes the longer of the length asked and two flanks and a degree | the exhaust's line from the intake, no words at the handle, a wrong figure for the flanks: `valves.edit.short` 1144, 1145, 1149; a cam said too: seven cases. **Said only from five degrees over: NO TEST FAILS** (LOW) |
+| `iec-shift-tab`, `ie3-shift-tab-back` | One argument, and tests | without the argument: `valves.edit.keys` 902; IE-2's part taken out: that and `engine.edit.frame` 621 |
+| `iec-bench-words` (today's stage) | The two words stand apart about the middle of their marks | swapped, or only touching: `valves.benchwords` 740, 708. **The marks themselves moved with the words; the pair past the plot's end: NO TEST FAILS** (each LOW) |
+| `ie3-section-valves` (today's stage too) | All eleven pictures seen before and after: every changed pixel is in the section's head. The plug stood over the intake's edge in all of them | one derived said as both, an ink exchanged, the line not lowered: `engine.section.sizes` 94, `.drawn` 183, 190. **NO TEST FAILS** for the five below |
+| `ie3-section-plug` | Seen: the plug stands between the two heads in all eleven, and no other pixel moved | the plug at the exhaust's edge, or on the wrong side: `engine.section.sizes` 110, `.drawn` 244, goldens. **The word SPARK left on the axis: NO TEST FAILS** (LOW) |
+
+**The five below and the word SPARK are held since by `ie3-section-cases`:** I made the six again and each fails (`engine.section.sizes` 123, 126, 149; `.drawn` 279, 296, 320). The five of `ie3-section-valves`, all LOW: the spread with another gap (`SectionValves.cpp:31`); an exhaust held at the bore not said so (:45; the line still says OVERLAPPING in amber); the cam dial's words where a document names no valves (:38); the names' room by the old sizes
+(`EngineWorkspace.cpp:976`); the line's guard for a two-stroke (:1138).
+
+## 9. `iec-never-float.patch` (today's stage)
+
+- **Taken:** `4b4519fc`, on the branch's tip `c0b796bb`.
+- **Run:** no warning from our code in either tree, lint ok (659 sources); **the whole default tier 834 of 834; window tests 17 of 17; nightly 5 of 5** (`shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`,
+  `ui.stages.help.pictures`). No golden moved. Compiled by both trees.
+- **The claim against the running simulator (MEASURED),** a probe of mine over every file under `content/builds` that loads as a build, parts included: of 292 four-strokes, 195 state no spring rate and read a float speed of 0; 97 state one and read a speed, never 0.
+  Among whole builds, counted from the files: 136 of 204 four-strokes state none (IE-C counts 123 of 169, by another list).
+- **0 is "never" (MEASURED on seven, READ for the rest):** seven of the 0s revved to their limiters, up to 16,032 rpm, without floating; an eighth, a large diesel, did not start in my probe. `float.fm`, `speedFor` and `severity`: no rate or air springs gives 0, and 0 never floats.
+- **There is a third way to 0 (READ):** under the cam dial the simulator returns before it writes the speed (`valvetrain.fm`, `telemetry`). 162 of the 195 are such. "never" is true there. The reason said, "SPRING RATE 0", is not the whole of it, and with a rate stated under the dial the
+  page says "never" and no reason. LOW: no shipped build does that.
+- **In the application (MEASURED, seen):** `bike-adventure-twin` at idle, before: "0 rpm", "NEAR FLOAT -1387" in amber, the reason printed over CYLINDERS; after: "never", "SPRING RATE 0: NO FLOAT", nothing amber. The 1.8 L roadster with its own spring: 7651 rpm and a margin. With its spring at
+  0.88: "NEAR FLOAT 213" **in amber**; at 0.70: "FLOATING NOW -546" **in amber**.
+
+| My break (`ValvesWorkspace.cpp`; the 92 VALVES, ENGINE and frame cases) | Result |
+|---|---|
+| 1221, the reason in amber; 1214, valves that float said "never" | `valves.neverfloat` 786; 795 |
+| 1221, **the reason back over CYLINDERS** | **NO TEST FAILS** |
+| 1225, **a real near-float never amber** | **NO TEST FAILS** |
+| 1214, **any speed up to 3820 rpm said "never"** | **NO TEST FAILS** |
+| 1216, near from 100 rpm, not 500; 1192, air springs given the rate's reason; 1218, "never rpm"; 1214, a rate of 0 not said without telemetry | **NO TEST FAILS** (each) |
+
+MEDIUM: the three in bold on the left. The code is right in all seven. The cases may follow the landing.
+
+**`iec-never-float-2.patch` `6df6c889`, GO (MEASURED).** On `bd25dfab` with the first patch: no warning; **the whole tier 841 of 842**, its only red `assistant.sim` (`ToolsTest.cpp:588`, `:590`), known, in the test's own rig and in no file of this patch, not run again; **nightly 5 of 5.** My seven that failed
+no test, made again: each fails `valves.neverfloat.words` (846, 848, 857, 873, 876, 887). The cam dial has its own reason, one letter shorter than the spring's, so it fits where that does (READ).
+
+**`iec-valves-short-free-2.patch` `640a748c`, GO (MEASURED).** Tests only. On the head's stack 146 of 146 view cases; the words said only from five degrees over, my break that failed nothing: `ValvesHandleTests.cpp:1144`.
+
+**`iec-bench-words-2.patch` `89d5187e`, GO (MEASURED).** No warning, lint ok; 27 of 27 VALVES cases. The marks moved with their words: `valves.benchwords` 749; the words only touching: 709. The guard it drops could not act: the fields stop at 70 mm (READ). **The pair of words pushed 30 px to the right: NO TEST FAILS** (LOW).
+
+**For every stage: `textFaults` does not see a small overprint** (corrected at 16:41; I first wrote "about 4 px", reading the glyphs' quads as ink). A quad carries 7 texels of the atlas's padding a side, some 1.5 px on the 10 px type, which its trim of 1.5 px takes off; what it then
+forgives is the 1 px of overlap it allows (`tests/ui/views/EngineTests.cpp:274`, `:305`; READ). On larger type the trim is less than the padding. This fault's overprint passes it (MEASURED: my break puts it back and the case stays green).
+
+## 10. Text over text, every stage
+
+**What was looked for (my choice).** A glyph's ink is its quad less the seven texels of padding the atlas gives it a side. Two glyphs of **different words** may share one texel each (0.4 px on the 10 px type: the antialiased edge) and no more, in both directions at once.
+What something opaque covers, or a panel clips, is not counted. The chat's own face is not looked at.
+
+**How (MEASURED).** A probe of mine in a scratch tree, never pushed: the frame with today's stages on the tip, 306 files under `content/builds` that load as a build (parts included), each with the engine started, half idling and half at full throttle, all eleven pages at five window sizes; on every twelfth build
+each small button on the stage pressed too, at two sizes: 19,048 frames. Then the demo engines' stages, 2,034 frames. Then both again with the two pilots, 19,002 and 2,052. Each row below was looked at in a picture. **A person would see every one.**
+
+| | Page | The two texts | Most ink over ink | Builds (first named) | Sizes |
+|---|---|---|---|---|---|
+| T1 | ENGINE | `2 S N, at 10500 rpm (redline)` over `the build's ratio` | 2.95 px | **all 306** | 1920x1080 only |
+| T2 | VALVES | `INTAKE PHASER SLOWED: COLD OIL` over `EXHAUST PHASER SLOWED: COLD OIL`: neither can be read | 3.48 px, 13 letters | 38 (`v10-52`), while the oil is cold | 1100x700 |
+| T3 | CAR | `FRONT AXLE TORQUE` over `REAR AXLE TORQUE` | 3.23 px | 17, all-wheel drive (`boxer-four-turbo-unequal`) | 1100x700 |
+| T4 | EXHAUST | `TURBINES` over `CONVERTER` or `HIGH-FLOW` | 3.12 px | 14 (`straight-six-twin-turbo-30`, `flat-plane-v8-39-twin-turbo`) | 1100x700, 1280x800 |
+| T5 | AIR | `1` over `2`, the names of two compressors working at one place on the map | 4.59 px | 11 (`twin-turbo-hot-vee-v8-40`) | all five |
+| T6 | ENGINE | `1` over `2`, two cylinders on one crankpin | 3.41 px | 4 (`bike-v4-bigbang`, `bike-v4-screamer`) | all five |
+| T7 | ENGINE | the banks' names and angles over one another: `BANK A` over `BANK B`, `BANK C` over `BANK D`, both pairs of angles | 2.98 px | `w16` at all five, `w12` at two | see left |
+| T8 | ENGINE | `BANK A` or `BANK B` over the next bank's angle | 3.17 px | `vr6-28` (three files), `v16-45` at all five; `v12-65`, `ref-15-v12-60` at three | see left |
+| T9 | the cockpit's bar, under every page | `X100 RPM` over `LIMITER` | 2.42 px | 6 slow diesels on their limiters (`diesel-v8-truck`) | 1100x700, 1280x800 |
+| T10 | LISTEN, TUNNEL pressed | `TUNNEL WALL` over `TUNNEL WALL` | 3.11 px | the demo engine (no build needed) | all five |
+| T11 | SCOPE, PRESSURE pressed | `PEAK` over `EVO 138` | 3.45 px | the demo engine | 1100x700 |
+| T12 | ENGINE | `INTAKE` over `EXHAUST`, in the section | 1.50 px; **3.27 px with the pilot's section** | `x007-heavy-piston`, a finding's build | all but 1920x1080 |
+| T13 | VALVES | `EXHAUST` over `INTAKE`, the lobes' names | 3.33 px | `x036-random103`, a finding's build | all five |
+| T14 | AIR | the compressor's `1` over an axis numeral, or over `CHOKE` | 1.79 px | `rotary-twin-13`, as the point moves | three |
+
+Where they are drawn (READ): T1 `EngineWorkspace.cpp:833`, `:849`; T2 `ValvesModel.cpp:311`; T3 `CarWorkspace.cpp:979`, `:996`; T4 `ExhaustWorkspace.cpp:1031`, `:1077`; T6 `EngineWorkspace.cpp:586`; T7, T8 `:690`; T9 `Cockpit.cpp:116`; T10 `ListenWorkspace.cpp:594`;
+T11 `ScopeWorkspace.cpp:201`, `:209`; T12 `EngineWorkspace.cpp:918`; T13 `ValvesWorkspace.cpp:945`.
+
+**The probe itself:** `patches/verg-text-over.patch`, sha256 `11ea0e28...`, tests only, NOT TO LAND AS IT IS (it prints and fails nothing). Its rule for a word, a cover and an ink is in the head of `VgText.h`. The 306 builds took 6.5 to 8 minutes as three processes on this 4-core
+machine with other work beside them, 11.5 as two with the pilots (MEASURED).
+
+**T1 is older than today (MEASURED):** on `8ea7ca74`, `main` as it was this morning, the same row on all 306 builds, the same 2.95 px. `ie3-derived-redline` did not bring it.
+
+**The pilots** add no row and cure none; T12 is wider with ENGINE's.
+
+**Mended, and swept again by the same probe (MEASURED; no tier or breaks of mine, so not verdicts):** `iex-overprints` `b3997f07` (refiled: at full throttle a name of the first filing jumped, by IE-X's count) on `c5f14d18`, AIR and EXHAUST, all 306 builds at five sizes: T4, T5, T14 gone. `ie3-engine-overprints` `45914ec4` on `c514c344`, ENGINE, the same: T1, T6, T7, T8 and, on
+today's stage, T12 gone. Neither brings a new row; both seen in pictures. T14 rests on IE-X's own case, which moves the points: my sweep sees one moment of each build.
+
+**ENGINE's pilot (MEASURED):** IE-3's whole order with `ie3-pilot-overprint` `90ef8e8f` last, 21 patches on `1039c8e8`, the same sweep: all five of ENGINE's rows gone there too. With `ie3-engine-overprints` first, `ie3-section-plug` needs `git am -3`; it merges without a conflict. Seen there, both LOW: on
+`x007-heavy-piston` GAS's value lies hidden under the compression's chip; on `w16` two dimension chips stand over the section panel's left border.
+
+**The trim is not what hid these (JUDGEMENT, from the figures).** All fourteen reach more than the 1 px that `textFaults` allows today. It passed because no case shows it these builds, these sizes or these states: the demo engine has no second axle, no W, no cold oil. A tighter trim alone would leave them
+all in place; what would hold them is the check run over the shipped builds.
+
+**And measured:** `textFaults` made by this section's rule in a scratch tree, on `bd25dfab` with the two never-float patches: all 380 quick `ui.` cases pass. No case of today's would go red.
+
+**What this does not see:** words that only touch, or stand too close. The springs' reason over CYLINDERS (section 9) was such: it was on this tree's VALVES and made no row (MEASURED), and is plainly wrong to look at. Nor a state my probe did not make: a card open, a handle held, a long name typed.
+
+## 11. The simulator window's four on the pilot's stage
+
+- **Taken:** `iec-lobe-short-ramp` `299adc00`, `iec-lobe-short-ramp-pilot` `b3ca7707`, `iec-free-valve-stage` `624e7b46`, `iec-free-valve-float` `b90dac7f`, on `81a92dae` (the pilot and the band on the branch), with S1's ten and `s1-cases-last`, `iec-never-float-2` and `iec-bench-words-2`. The four `-today` files are not judged.
+- **GO WITH S1's patches in the same push, and the tables baked again after it.** Seventeen patches, plain `git am`. No warning in either tree, lint ok (665 sources).
+- **The whole tier 884 of 885 (MEASURED).** The one red is `host.sim.bakes`: 5 of its 17 cases, each `knockLimitCurrent` false at `EngineTest.cpp:1344`: the tables are keyed to the simulator, which this step changes. I ran that one a second time to read its log, not to clear it. `assistant.sim` passed.
+  **Window tests 17 of 17; nightly 5 of 5.** `build.lobe.law` and `build.lobe.free` pass. `valves.lab` moves once, as IE-C says.
+- **Seen:** a free intake's page has its actuation, opening, closing, flank and lift, and a line, not amber, that says what became of the rest. The springs' panel: "EXHAUST FLOATS AT 8000 rpm" with a free intake, "never, FREE VALVES: NO CAM TO LEAVE" with both free, on the large stage; the smallest has them on a tab I did not open.
+- **What is offered against what is read (READ):** `lab.fm`, `apply()`: a free valve reads its opening, closing, lift and the flank, on both stages; the phaser moves it still. The page offers those and no other.
+
+| My break (107 VALVES and frame cases, and five of `ui.build`) | Result |
+|---|---|
+| Stage B of a free valve at its own lift; the lift called unread; the exhaust's stage B lift still offered; one free valve takes the stages away; the page not made again; the search without a reason | `valves.free.page`, `.free.search`, `.handles.moves`, `.lab`, `build.lobe.free` |
+| The cam dial offered where nothing reads it | `build.valves.camdial` |
+| The exhaust never the first to float; the two speeds changed about | `valves.free.float`, `valves.edit.inks` |
+| The old law for a ramp too short; the sharpest ramp found coarsely; the ramp past the peak | `build.lobe.law`, `valves.band` |
+| **FLANKS gone from a free intake's page** | **NO TEST FAILS** (MEDIUM: a field of a person's out of the page and nothing says so) |
+| "NO CAM TO LEAVE" said with one valve free | **NO TEST FAILS** (LOW: shows only where the other has no spring rate) |
+| The new branch taken by a build that states no 1 mm duration | **NO TEST FAILS** (LOW) |
+
+The three cases may follow the landing: the code is right in each.
+
+## 12. The two overprint patches: ENGINE's and VALVES'
+
+**`ie3-engine-overprints` `45914ec4` and `iec-valves-overprints` `a974fe10`: GO, each.** Taken together on `112c1e17`; they touch no file in common. MEASURED: no warning, lint ok (665 sources), **the whole tier 861 of 861, nightly 5 of 5**, no golden moved. The application's tree was not built with them: every file is compiled by the dev tree (READ).
+
+**ENGINE.** T1, T6, T7, T8, T12 gone (section 10). *Was a label dropped to make room?* No (MEASURED): every word on ENGINE's stage, before and after, 306 builds at five sizes, 1,530 frames: 1,204 the same to the word; 324 only lose the formula or a tail (`2 S N, at 10500 rpm (redline)` is `at 10500 rpm (redline)`,
+`rod 3.3 r, the reference's` is `rod 3.3 r`); 2 say four banks as `A -52.5`. The tabs of a small window were not in this comparison; IE-3's case looks at them for ink.
+
+| My break (71 ENGINE, stage and frame cases, and `build.engine.text`) | Result |
+|---|---|
+| Each of the five mends taken out: the pins, their size, the banks, DERIVED's words, the valves' names; a W's banks not said; the redline unsaid; no shorter wording | `build.engine.text`, each |
+| The banks named on the wrong rows; always the shortest words | ENGINE's goldens |
+| **INTAKE and EXHAUST changed about over a narrow bore** | **NO TEST FAILS** (LOW: one finding's build) |
+| A row let out of its room; a clear row passed through the rule | **NO TEST FAILS** (LOW; no shipped build shows either) |
+
+**`ie3-text-split` `0a51ca81`, tests only: GO (MEASURED),** straight after the patch above, as it would land first. The quick `build.engine.text` looks at 12 engines and takes 11 s by hand, most of it the simulator's compiling (READ); the sweep of all 306 builds is `ui.build.enginenightly`, passes, and CTest lists it for the night alone. Eight of the nine breaks the full case held, made again with the split alone: the quick case fails under every one. No whole tier of its own; it is in the one of the pilot's order.
+
+**VALVES.** T2 and T13 gone, and **the widths between (MEASURED):** every 9 px from 1100 to 2100, at a height of 700 and at one rising with the width, the 45 shipped files with two phasers or a free valve, engines started, waiting for warm oil, for pressure and for nothing, both stages: 60,624 frames, no row. IE-C's ink rule and mine give the same figures on its two builds;
+its word rule is another, and I found no case where that hid one: my sweep, by mine, is as empty as its own. Seen: `v10-52` cold and without pressure, each line whole beside its band.
+
+Of my eleven breaks five fail `valves.wordsapart` or `build.valves.overprint`. **Six failed no case**, among them "COLD OIL" said for no oil pressure and the two cams changed about. `iec-overprints-cases` `f6d08536` (tests only, **GO**) holds all six: made again, each fails `valves.wordsapart.which`.
+LOW, seen: on `x036-random103` INTAKE, a line lower, touches the ring of its own peak.
+
+**`iec-window-cases` `00f53638`, tests only: GO.** Section 11's three breaks made again: `valves.free.page` 74, `valves.free.float` 175, `build.lobe.law`.
+
+## 13. ENGINE's pilot: the last three of its order
+
+**`ie3-pilot-overprint` `f0840383`, `ie3-pilot-numbers` `8d4d2f97`, `ie3-pilot-revision` `d2de1d82`: GO, each, in IE-3's order.** Taken with the whole order, seventeen patches by plain `git am`, on the branch with IE-2's on it (the revision as `a7a1e00e`; refiled since, its message alone). MEASURED: no warning, lint ok (679 sources), nightly 7 of 7
+(`ui.build.enginenightly` among them), **the whole tier 903 of 904.** The one red is `shell.app.window` (`WindowStateTest.cpp:459`): it compares the whole frame before and after ten keys, and meanwhile the bake began on the real clock ("Bakes once your edits rest" became "Baking the spark map 0 of 48", no other line differs). Not of these patches by all I see; not run again.
+The application's tree was not built with them.
+
+- **Seen:** `x007-heavy-piston` with GAS and its figure on one line, `w16` with every number inside the panel. The sweep of section 10 on the pilot: no row of ENGINE's.
+- **Staleness, the revision patch (MEASURED).** One random script on the order without it and with it, both stages, a real `Build`, forty seeds: outside writes, undo, loads, drags, keys, resizes, pages, away and back. Each outside write given a frame of its own: 4,800 steps, 3,996 outside writes, 727 drags, **every picture the same**.
+  Drawn only when `needsDraw()` says: 4,800 more, **no screen left out of date**. An outside write and a press within one frame: in 4 of 4,800 steps the drag ends elsewhere (once a compression of 9.9, not 9.4), because it goes by the drawing the person still saw. No fault (JUDGEMENT).
+- **My breaks:** eleven on the first two, eight on the last. Six fail no case of theirs: the gas's figure or its unit left out, the compression's number not kept inside; a drag taken back, a gesture's end, a refusal not passed on by `FrameDoc` (LOW). `ie3-text-cases` `ffea4920` (tests only, **GO**) holds the first three, and two of section 12's; made again, each fails
+  `build.engine.text`. `ie3-framedoc-cases` `60560038` (tests only, **GO**) holds the last three: made again, each fails `engine.edit.framedoc`.
+
+## 14. The band's soft end, and the bench's pair of words
+
+**`iec-valves-softest` `093e2db3` and `iec-valves-cases` `bb6987b2`: GO, each; `iec-valves-softest-2` `ef820e56`, tests only, GO.** The first two with IE-C's whole wave on `ba279ff6`'s simulator: no warning, lint ok (675 sources), **the whole tier 956 of 956, nightly 5 of 5.** The third came after and is in no whole tier of mine: 67 of 67 VALVES cases. MEASURED.
+
+- **Is the soft end no worse than the rest?** It is the best of it (MEASURED, a probe of mine): 12,000 random cams inside the band, the simulator's own code against the law in double: the float speed's worst error is 0.48 % to k 0.1, 0.56 % to 0.25, 0.66 % to 0.5, 0.85 % to 1, 1.5 % to 2, 2.5 % to 5. All 12,000 are made as asked, and the page and the simulator never differ on that. So 1 % is the right bound at the soft end.
+- **My eight breaks** all fail a case: the margin back, a little margin, a band softer or harder by a thousandth, the fatness left out (`valves.band`, `.edit.limits`, `.handles.corners`, `build.lobe.soft`); the words 30 px right, 3 px left (`valves.benchwords`). With the third patch two ten-thousandths either way fail `valves.band`.
+- I asked for a tighter bound against S1's table (0.0015) and was wrong: a right band fails it at 12 mm. IE-C's exact check is the better answer.
+
+## 15. Does an edit in VALVES tick?
+
+**No drag does (MEASURED, by the samples; nobody has listened).** The meter: the largest second difference of the output, in units of the largest in the second before the write; 1 is the engine itself.
+
+**By field,** on the baked simulator: each trial an exact copy of a running engine, one write or sixty a second for 1.5 s, 6 % of the field's range each way, against the same engine left alone. Four engines (`first`, `twin-cam-roadster-18`, `big-block-74-pushrod-v8`, `v10-52`), four states. Two states I meant as held speeds ran on the limiter instead and are named so. Largest reading:
+
+| Written | Idle | Held at 3,000 rpm | On the limiter, 45 % throttle | On the limiter, full |
+|---|---|---|---|---|
+| **Valve and port sizes** | 1.24 | 1.11 | 1.43 | 1.26 |
+| **Lifts, durations, centrelines of stage A** | 2.26 | 1.15 | 1.35 | 1.30 |
+| All 44 continuous fields of `valve.`, 2,704 trials | 3 trials over 1.5 | 2 trials over 1.5 | none | none |
+| **The bore** (N1's fault) | **5,993** | **565** | **31** | **27** |
+| **The stroke, the same** | **6,075** | **551** | **31** | **26** |
+
+The five, none of them a size: the big block at idle, both 1 mm durations longer (1.6 to 2.3); `first` held at 3,000 with the stage speed moved, or stage B's intake longer (1.6, 1.8). They come tens of milliseconds or more after a write, on engines near a change of stage or a rough idle: the engine's answer, not a step (JUDGEMENT).
+
+**Switches, a click and not a drag:** the valvetrain model, Lab to the cam dial: 28 at idle within 7 ms of the press on `first`, at the end of the fade, a step of 0.0034 of full scale; then the engine lights again. That one ticks (LOW). The second exhaust event turned on: 49 at idle, a brake's loud blowdowns, after which the sound of all four idling engines falls to a fifth or less: by the sound they stall (rpm not read). Five valves for two on the big block: 8.5, half a second later. A valve made free: up to 3.8. Stages, lift control, the train, the resting cylinders: nothing.
+
+**By the hand, in the application:** IE-C's three scripts (`probes/iec-drags`), idling, `tee-headless`, with the band's soft end in (three checks of `seat-stop.txt` name the old stop, as expected). A bore dragged by 6 mm the same way for comparison.
+
+| | While the hand is down | The second after | The same engine, no hand |
+|---|---|---|---|
+| `cam.txt` | 1.14 | 1.43 | 1.00 |
+| `head.txt`, a valve made smaller | 0.99 | 0.96 | 1.00 |
+| `seat-stop.txt` | 1.34 | 1.12 | 1.11 |
+| the bore | **953** at 5.038 s | 4.29 | 1.00 |
+
+**The bore and the stroke with N1's `n1-pipes-glide` `3dc0b05b`** (the same trials, 15 mm either way, idle and held at 3,000; a measure, not a verdict: no tier and no breaks of mine). The largest reading of each engine, today and with it:
+
+| | Idle, today | Idle, glide | 3,000 rpm, today | 3,000 rpm, glide |
+|---|---|---|---|---|
+| `first` | 6,075 | **56.5** (one write of a larger bore), 14 by hand | 565 | 11.4 |
+| `twin-cam-roadster-18` | 555 | 8.2 | 114 | 3.2 |
+| `big-block-74-pushrod-v8` | 379 | 4.5 | 60 | 4.2 |
+| `v10-52` | 106 | 4.4 | 38 | 3.4 |
+
+**A smaller bore or stroke clicks too today,** on the engines larger than the reference: 374 on the big block, 75 to 84 on the V10; N1's page says a smaller one never moves the pipes, which holds for `first` and the roadster only. The glide cures those as well.
+
+The probe: `probes/verg-ticks.cpp.txt`. Not tried: a loaded engine in a car, two fields at once, sizes left at 0 (the build's own rule) changed by a new bore.
+
+## 16. The two stages listened to, nightly
+
+**`iec-listen-case` `efa7cc0d` (tests only): GO (MEASURED).** No warning, lint ok (698 sources), **the whole tier 986 of 986, nightly 7 of 7** with `ui.build.valvesnightly` (35 s) among them. The first form, `aac39392`, let through what it is there to hear; the second holds it:
+
+| My break | `aac39392` | `efa7cc0d` | `ie3-listen-case` `59c1f900`, over N1's glide |
+|---|---|---|---|
+| Nothing the hand writes is sent to the engine | passed | 13 failures | **passes** |
+| A 2 ms thump at each write: 0.01, 0.02 | passed | 13 failures each | 0.03 **passes** |
+| The right ear alone | not tried | 0.01: 21 failures | 0.3 **passes** |
+| One sample at each write | 0.0009 passed | 0.0006 fails; 0.0003 passes | 0.0015 passes; 0.0035 fails on the roadster alone |
+
+**`ie3-listen-case` `59c1f900`: no GO;** its author had the three and refiled it. The thump is heard by the same meter over 1 ms, `|x[n] - 2 x[n-48] + x[n-96]|`: IE-C's three clean drags read at most 1.20 of the engine left alone, a bump of 0.01 reads 2.4 on `first` and 3.4 on the roadster.
+
+**Refiled as `332da555` (MEASURED, over the glide).** It passes as it stands. Eleven failures when nothing is sent, 21 with a sample of 0.01 on the right ear alone, 11 with the 2 ms thump of 0.01, 11 with one sample of 0.003, 19 with the glide taken out. One sample of 0.0015 passes, as its comment says. What the glide leaves reads 3.0 times the engine's own on the roadster and 19.6 on `first`. **GO:** on `f7ad62d5` with `ie3-held-edge` and `ie3-window-edit`, the whole tier 988 of 988, nightly 4 of 4 of those that touch it, no warning, lint ok.
+
+**Its bound, with `n1-pipes-smooth` `e1048d30` (MEASURED).** It passes with VALVES' bound, the larger of 3 times the idle's corner and 0.02 of its peak, and heard to 10.3 s: the largest tick of ten drives 1.36 times the idle's own on `first` and 1.15 on the roadster, the largest thump 1.21. With or after that patch, never before it. One write of the bore, the loudest 10 ms over the untouched idle's, 8 to 16 kHz: `first` +28.3 dB before, +4.0 with it; the roadster +2.5 with it.
+
+**What N1's glide `6bdb86c9` leaves on `first.json` (MEASURED; not a verdict).** One write of the bore at idle, in `tee-headless`: half a second later a faint tick, near -70 to -63 dBFS under an idle of -37 dBFS, where that idle has next to nothing. The loudest 10 ms against the loudest the untouched idle has:
+
+| | 4 to 8 kHz | 8 to 16 kHz |
+|---|---|---|
+| `first`, 82.5 to 92 mm | +18.0 dB | +23.6 dB |
+| `first`, 82.5 to 97.5 mm | +24.6 dB | +29.9 dB |
+| `twin-cam-roadster-18`, 83 to 98 mm | +10.3 dB | +10.8 dB |
+
+None of the other sizes makes it: each line of `sizesInPlace` taken out alone leaves the figure as it is. It is the glide's own staircase, a step every 16 samples (JUDGEMENT); easing it in over 240 steps only spreads it. A person in a quiet room likely hears it (JUDGEMENT; nobody has listened).
+
+## 17. A stated bore is itself on every machine; the window's own pointer
+
+**`ie3-held-edge` `5e787373`: GO (MEASURED).** The whole tier 986 of 986, nightly 6 of 6 of those that touch it, no warning, lint ok. With the cube root moved by one step of a float, as another machine's library may give it, `ui.engine.edit.hold` goes red without the patch, one way of the two; with it all 215 cases pass both ways. Seven breaks of the code each fail a case. The mend alone moves one golden, `ui.engine.edit.held.stroke`, in its text only: 96.0 to 97.0 mm, 2.23 to 2.25 L, B/S 0.90 to 0.89, both pictures looked at. Not shown: macOS and Windows themselves, which are CI's to say.
+
+**`ie3-window-edit`.** The first form, `c74f80ed`, fails with the wrong button and with no pointer motion, and passed with the button never let go. The refiled one, `f42f89e0`, moves the pointer on after the release, says how far each move went, applies the display's scale and refuses a press outside the window (READ). The eighteen window tests pass on both forms (MEASURED). **GO** on the refiled one; seven breaks of it, six fail: the button never let go (the bore comes to 0.139), the wrong button, no motion, moves that do not say how far, a press without a frame of its own, a press outside not refused. LOW: with the display's scale taken out everything passes, as no window test sends a pointer on a scaled display; it touches scripts alone. The fourth and fifth are held by `shell.window.ref` alone, which is nightly. `ie3-window-count.diff` `422daf68` names those eighteen (READ).
+
+## 18. A listening case stands on more than one moment
+
+What a write leaves in the sound depends on where in the idle's beat it falls. **Every listening case is now read at twelve moments before its GO** (the lead's rule of 23 Dec): straight before the case's loop, the starter is played 0, 400, 800, 1200, 1600, 2000, 2400, 2800, 3200, 4000, 4800 and 5600 samples longer, so that the hand comes as much later; the engine left alone gets the same. Beside it: nothing sent, one bump at one write, one ear, and a step on the first write's own sample.
+
+MEASURED, nothing planted:
+
+| Case | Red at | Largest over the twelve, of the bound |
+|---|---|---|
+| `ie3-listen-case` as landed, over N1's glide | **9 of 12** | tick 0.0056 of 0.0039 (`first`'s bore) |
+| `ie3-listen-moments` `488c0fff` | 0 of 12, each over the case's own three: 36 moments | tick 0.202 of 0.3 of the idle's loudest, thump 1.26 of 1.7 |
+| `ie3-listen-first-write` `7b6822d3` | 1 of 12 | thump 0.40 of 0.3 |
+| `iec-listen-first-write` `cc1bbe5f` | 10 of 12 | in 20 ms tick 0.79 of 0.3, thump 0.53 of 0.1; in 50 ms 1.11 of 1.0, 0.77 of 0.4 |
+| VALVES' case as landed | 0 of 12 | |
+| `ie3-listen-bound` over `n1-pipes-smooth` `e1048d30` | 0 of 12 | tick 1.43 times the idle's own on `first`, 1.19 on the roadster (the glide: 15 to 38 on `first`) |
+
+**One bump at one write hides under the idle (IE-X's find).** A smooth 2 ms bump at the first write alone, three places in the frame: of 0.005 neither ENGINE's case nor VALVES' fails (0 of 30, 0 of 36); of 0.01, 20 of 30 and 18 of 36; of 0.02, all. The 20 ms after the write less the engine left alone shows it: 0.64 of the idle's thump or more.
+
+**`ie3-listen-moments`: GO.** Eleven breaks, nine turn it red: nothing sent, a sample or a bump at each write, one bump of 0.02, one of 0.01 in the right ear, one sample of 0.01, the right ear silent, a step at the first write's sample, a bump half a second after the last. A sample of 0.0035 at each write and one bump of 0.005 pass. With the glide taken out all 18 hands on the bore and the stroke fail. The nightly entry 126 s.
+
+**`iec-listen-first-write` `9ecab982`: GO (MEASURED, on `6f057b20`).** Green at all twelve moments: at most 0.02 and 0.001 of the idle's own in the first 10 ms (bounds 0.3 and 0.1), 1.11 and 0.77 in 50 ms (1.5 and 1.0). Thirteen breaks, all red, down to one bump of 0.002 in one ear.
+
+**`ie3-listen-first-write` `638c2160`: GO (MEASURED, on `cf46aea1`).** Green at the twelve moments, each over the case's own three. Thirteen breaks, all red, down to one bump of 0.002 in one ear and a step of 0.003 on the first write's own sample. **`ie3-listen-bound` `4a0e7b5a`** over it and `e1048d30`'s simulator: the same, and a sample of 0.0035 at each write fails all 22 hands.
+
+**With the converged valve solve off (`g-valvesolve-default-0` `ff04e7a1`, on `c2cbdb69`; MEASURED at the twelve moments).** Both landed cases green. ENGINE's: tick 0.210 of 0.3 of the idle's loudest, thump 1.37 of 1.7, the loudest sample 1.42 of 2. VALVES': tick 0.40 of its bound, thump 1.38 of 1.7, the loudest sample 1.27 of 2. Both first-write patches green there too.
+
+**Twelve starts can step over a narrow band (VER-F's find), so a whole cycle in steps of 80 samples (MEASURED, on the third window's simulator `5a71fa80`):** 75 starts from 0 to 5920, both landed cases green at every one. ENGINE's: tick 0.212 of 0.3, thump 1.35 of 1.7. VALVES': tick 0.44 of its bound, thump 1.39 of 1.7. No band the twelve had missed. A listening case is read so before a GO from now on; the twelve are for a first look.
+
+## 19. A golden's words
+
+**`ie3-golden-words` `c5ecced3`: GO (MEASURED).** The whole tier 993 of 993, no warning, no golden moved. A letter added, a weight and a spacing changed move 3, 5 and 3 goldens' text, and exactly those goldens' printed lines. Its first form, `12eb6c43`, printed the same words before and after the last two.
+
+## 20. The sizes in place: a size brought back, and N1's ramp
+
+**A FAULT ON THE BRANCH, MEDIUM: a size brought back leaves the engine at the sizes it passed through.** The bore or the stroke moved for more than half a second with the engine running, then given its old value to the bit without a rest, as Escape does (READ; not driven in the application). MEASURED on `d128e24a`, bore +12 % over a second and back:
+
+| Engine | Before | 13 s after it came back | With the mend |
+|---|---|---|---|
+| `first`, the pipes' bore | 52.0 mm | 54.7 mm | 52.0 |
+| `twin-cam-roadster-18`, the pipes' bore | 52.0 mm | 52.9 mm | 52.0 |
+
+How far off, by the drag (MEASURED on `cf46aea1`: the bore moved for 2 s without a rest and given back; 6 s later full throttle from idle, against the engine left alone):
+
+| Engine, drag | The pipes' bore | Boost, most | Torque, most | Idle to 4000 rpm |
+|---|---|---|---|---|
+| `three-cylinder-10-turbo`, +12 % | +8 % | -3 % | -3 % | +9 % |
+| the same, +25 % | +17 % | -15 % | -6 % | +22 % |
+| the same, +40 % | +27 % | -46 % | -12 % | +33 % |
+| `first`, +40 % | +26 % | -16 % | +8 % | +32 % |
+| `first`, -25 % | 0 | +6 % | -13 % | -16 % |
+
+From +40 to -25 % no engine stalls and the idle comes back to its own. It needs the hand still moving, or moving back, when the size returns: after a second's rest the engine comes back right. The lead's ruling: first in the fourth window, by itself.
+
+**`n1-shape-returned` `ed969728`: GO (MEASURED, after `g-valvesolve-default-0`).** No warning, lint ok, its two cases and the geometry group 16 of 16. The table above is cured on four builds; the stroke comes back too on `first` and the roadster. Both landed listening cases green at twelve moments, the figures as without it. The line taken out, both new cases fail; `shapeSig` in its place, they pass and three older landing cases fail. Not run by me: the whole tier (N1: 988 of 990), a pointer in the real window.
+
+**What the return sounds like (MEASURED: `probes/verg-return.cpp.txt`, bore +12 % over a second and given back at once, twelve moments).** The largest corner after it, over the idle's loudest sample: `first` 0.07, the roadster 0.075, the hot-vee 0.02. **`three-cylinder-10-turbo` clicks loudly, 0.56 to 6.7, its loudest sample up to 3.6 times the idle's.** It is a pipe's wall filter coming on in one sample (`duct.fm`, `wallOn`; IE-X's find): always on, at most 0.15. The branch makes it without this patch: held a second and a half and then given back, 4.4 to 11.4 at four moments of four; a plain 3 s drag, 7.6 at one of four. G has the mend.
+
+**How many builds (MEASURED, a floor):** of 308 files 84 have a bore to move; one engine of them clicks loudly, that one. `small-block-57-carb` reads 0.39, five more 0.10 to 0.18. One size of change, one timing, two moments; IE-X finds the click hangs on how warm the engine is.
+
+**IE-X's caution on that drive (IE-X's measurement):** it gives the bore back 1.000 s after the first write, just on the engine's half-second clock; one frame later the click is gone at all twelve moments, 0.23 at most. So on a quick return it is luck, not a rule. The plain 3 s drag is the common case: twelve of twelve on that engine, up to 10.6. With the wall filter always on, both `three-cylinder-10-turbo` rows go quiet and the other builds' figures stay: theirs is not the switch.
+
+Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
+
+**`n1-pipes-smooth` `e1048d30`: its tick is cured (section 18); one thing is not right yet (MEASURED).** Its author has both and is rebuilding it.
+
+- **The boost: my first finding is withdrawn.** I had read an overshoot (726, 1055, 797) on a closed throttle, in pascals over the outside air: some 0.3 kPa, nothing to a person. Under load (the dyno at 3000 rpm, full throttle, the bore +12 % in a second, means of 0.1 s) N1's ramp is the better one: the hot-vee 122.7 kPa at the most where the glide kicks to 136.1 and dips to 115, left alone 120.5; `three-cylinder-10-turbo` 102.5 against 105.4 and a dip to 91, left alone 101.2.
+- **The pipes scarcely follow a hand.** Each new size starts the 4 s again from rest. On `first`, a drag of 5 s: 17 % of the way at its end, there some 4 s after it.
+
+**`n1-pipes-smooth-v2` `cdffd11c` (a ramp of 4 s that keeps its rate when the size moves again): GO WITH a case for the lag.** MEASURED on `287d4f90` after `g-valvesolve-default-0` and `n1-shape-returned`, with the listening patches over it:
+
+- The whole tier 997 of 999; the two reds, `host.sim.bakes` and `host.sim.cases`, ask for a bake of this simulator. No warning, lint ok. The nightly set not run.
+- `ie3-listen-bound` over it, 75 starts of a whole cycle: none red; the largest tick 1.41 times the idle's own on `first`, 1.34 on the roadster (3 allowed). VALVES' at 13 starts: none red.
+- A drag, a quick return and a held one, twelve moments: quiet on three builds (`first` at most 0.005 of the idle's loudest, 0.07 before). `three-cylinder-10-turbo` clicks still when held and given back, up to 8.6: the wall filter's switch, G's.
+- The boost under load 118.5 to 122.7 kPa on the hot-vee; every size its own again to the bit, four seconds after.
+- The lag: 44 % of the way at the end of a 5 s drag, 63 % a second later (the first form 17 %). At 2 s N1 reads 77 % by N1's reading, which gives 55 here, and a tick of 1.80: under the 3 that is held. JUDGEMENT: 2 s would serve a person better.
+- Six breaks. A ramp of 0.5 s fails the high band's case. Five pass all 20 cases: the ramp begun again from rest (the lag), the rate's clip out, the machine without its ramp, and two that change nothing (JUDGEMENT). LOW.
+
+**`n1-pipes-smooth-v2-2s` `257acbd7`, over v2 (a ramp of 2 s, the machine on the engine's gliding volume): GO.** MEASURED on `ffe2ea89` after `g-valvesolve-default-0` and `n1-shape-returned`, `g-wall-switch` under it:
+
+- The lower bound at 75 starts of a whole cycle: none red, the largest tick 1.63 on `first`, 1.35 on the roadster (3 allowed). VALVES' at 13: none red.
+- Drags, quick and held returns at 75 starts: `first` and the hot-vee at most 0.006 of the idle's loudest; the roadster its own idle's 0.06.
+- The boost under load 119.6 to 120.8 kPa on the hot-vee, as left alone. The lag 70 % at the end of a 5 s drag, home 2 s after. Its 22 cases green; the breaks above that mattered have cases.
+- The whole tier 999 of 1001, no warning; the two reds, `host.sim.bakes` and `host.sim.cases`, are every tree's with the solve off before its bake. Two of the checks in the second, EngineTest.cpp:636 and :637 (the top point's hunting), do not speak of tables: to be looked at again after the bake.
+
+## 21. One listener
+
+**`iec-listen-header` `0882d8af`, `iec-listen-header-2` `2b1ab074`, `ie3-listen-bound` `785fa044`: GO (MEASURED).** ENGINE's and VALVES' cases on one header, with a whole cycle to be had by `TEE_LISTEN_EVERY`. Over a cycle by 240: none red; ENGINE's thump 0.74 of its bound, VALVES' 0.81. Six breaks on each, red at every hand: nothing sent, one bump of 0.002 in one ear, a step of 0.003 at the first write, an ear silent, a sample or a bump at each write. `there`, which no case uses yet, lifts the bound where the new size's own idle is rougher.
+
+**`iec-listen-room` `b15eb000`: GO.** The check of every simulator window: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, red at 0.9 of any bound. MEASURED on the fourth window's stack, a cycle by 480: green, the nearest 0.81 and 0.74; at 0.6 red; 0, 1.5, -1 and a word refused.
+
+**`iec-listen-there` `03ac7055`: GO.** A tick planted in the new size's idle turns it red, and a 2 ms bump there, 9.7 times the old idle's thump; the first form, `9407e696`, let the bump by. Its limit on the thump is 2.5 times: IE-C reads 1.99 on the hot-vee with nothing wrong.
+
+## 22. The wall filter's switch
+
+**`g-wall-switch` `41fe1bba`: the loud click is cured (MEASURED).** `three-cylinder-10-turbo`, bore +12 %, 75 starts, at two warmths: after a return at most 0.27 of the idle's loudest, where it was 11.4.
+
+**A fainter one stays: the filter going OFF, when the bore is made wider.** Up to 0.46, some forty times the engine's own tick once N1's ramp has quieted the rest. With the filter kept from going off again the same drags fall from 0.352 to 0.055 and from 0.266 to 0.038. IE-X finds the same, 0.40 against 0.03. It wants the short fade G had written. (I first called it the glide's: wrong.)
+
+**Five breaks over its 73 cases:** the pipe's own seed out, and the shelves emptied, fail its case. Three pass: the lanes never seeded, the backward wave not seeded, seeded at every step. A bound of 0.2 for the tick, where it is 1.0, would see more (JUDGEMENT).
+
+## 23. Not shown
+
+macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
+
+*How the breaks were run:* on the first stack, each alone, rebuilt, over the `ui.valves.*`, `ui.engine.*` and `ui.frame.*` cases without the pictures; the shared handle's own nineteen were not built in that tree, so they are not in these results, except for `amberOn`, run over all 142.
+The same cases pass unbroken. Three breaks that the compiler refused were made again another way. Those of sections 5 and 6 were run on the second stack with the head's four patches and the second lobe, over the same cases and `build.lobe.free`.

@@ -1,0 +1,56 @@
+From c0aeec596b1ccc3f00ad640b441970c7072ccc24 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 04:24:45 +0000
+Subject: [PATCH] tests/ui/build: the pipes' listening case: a tick's limit in
+ a very smooth idle, 0.03 of its loudest sample for 0.02
+
+Where in the engine's cycle the hand goes down matters. The reviewer heard every row at 41 moments of a whole cycle: 3 of 2460
+listenings were over the limit, all the V8's main pipe with its bore typed, 0.0216 of the idle's loudest sample at the most. It
+climbs to that and falls over 400 samples of the cycle, so it is the pipe and no fault. The case starts at one moment, where the
+row reads 0.70 of the limit: it was green, and is; a change elsewhere that moves the idle could have turned it red for nothing.
+
+At 0.03 the row is at 0.72 of the limit at its worst moment. What the case hears, of 60 listenings, on the same simulator: one
+sample of 0.0035 in one ear 58, by either number; one of 0.01, 60; the exhaust's own glide of its sizes taken away 19, for 20.
+The one given up is the V8's main pipe's length typed without a glide, 0.024.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/ExhaustListenTests.cpp | 14 ++++++++------
+ 1 file changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
+index 2d230a2..4991ef1 100644
+--- a/tests/ui/build/ExhaustListenTests.cpp
++++ b/tests/ui/build/ExhaustListenTests.cpp
+@@ -100,8 +100,8 @@ namespace
+         return sharpest;
+     }
+ 
+-    // The first sample after the first write at which the two engines differ. What is written takes time to reach the tail, more than
+-    // 4 ms at every moment of the cycle tried: a difference sooner is no pipe's, but a jump in the sound at the write.
++    // The first sample after the first write at which the two engines differ. What is written takes time to reach the tail, some
++    // 4 ms (190 samples) at the soonest over a whole cycle: a difference sooner is no pipe's, but a jump in the sound at the write.
+     std::size_t reached(const Heard& h, const Heard& alone)
+     {
+         std::size_t i = kFrame;
+@@ -230,10 +230,12 @@ namespace
+                     std::printf("  %-42s %-28s %-7s peak %.4f (%.2f), tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, start %.5f, %4.0f to %4.0f rpm\n", file, row.name,
+                                 way == Way::typed ? "typed" : "dragged", peak, peak / idle, tick, tick / tickIdle, tickAt, thump, thump / thumpIdle, thumpAt, start, h.least, h.most);
+                     CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; the idles' " + std::to_string(idle));
+-                    // (a tick and a thump as ValvesListenTests.cpp has them: three times the idle's sharpest corner, or a fiftieth of its
+-                    // loudest sample where the idle is very smooth; 1.7 times its sharpest over a millisecond. Where in the engine's cycle
+-                    // the hand goes down matters: at twelve moments of it the quiet rows' thumps reach 1.41, their starts 0.22)
+-                    CHECK_MSG(tick < std::max(3.0 * tickIdle, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; the idles' " + std::to_string(tickIdle));
++                    // (a tick and a thump as ValvesListenTests.cpp has them: three times the idle's sharpest corner, or, where the
++                    // idle is very smooth, 0.03 of its loudest sample; 1.7 times its sharpest over a millisecond. Where in the engine's
++                    // cycle the hand goes down matters: the worst at 41 moments of a whole one, 160 samples apart, is 0.0216 of the
++                    // loudest, the V8's main pipe with its bore typed, on the simulator of sim/ tree 3c625e09 (23 Dec). To be read again
++                    // over a whole cycle whenever the simulator's change moves the idle)
++                    CHECK_MSG(tick < std::max(3.0 * tickIdle, 0.03 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; the idles' " + std::to_string(tickIdle));
+                     CHECK_MSG(thump < 1.7 * thumpIdle, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; the idles' " + std::to_string(thumpIdle));
+                     CHECK_MSG(reached(h, alone) >= 96, what + ": the sound jumps " + std::to_string(reached(h, alone)) + " samples after the hand's first write");
+                     // (a third of the idle's loudest sample; a bump of a hundredth, 2 ms long, is 0.4 of it or more)
+-- 
+2.43.0
+

@@ -795,7 +795,7 @@ namespace tee::ui
         {
             Rect engine, clutch, gearbox, wheels[4];
             std::vector<Rect> diffs;   // front, rear, centre, as used
-            Rect front, rear, centre;  // empty when not used
+            Rect front, rear, centre;  // empty when not used (the centre one also when it is drawn in the gearbox)
             bool compact = false;      // a narrow box: the clutch drawn in the gearbox, all-wheel drive's centre too
             bool bike = false;         // a motorcycle: a chain to the rear wheel, one wheel an axle
         };
@@ -828,7 +828,8 @@ namespace tee::ui
                 l.front = { fx - dw * 0.5f, cy - dh * 0.5f, dw, dh };
             if (d != Drive::front)
                 l.rear = { rx - dw * 0.5f, cy - dh * 0.5f, dw, dh };
-            if (d == Drive::all && !l.compact)
+            // The centre differential in a box of its own only where one fits before the rear's: else in the gearbox.
+            if (d == Drive::all && !l.compact && l.gearbox.right() + gap + dw + gap <= l.rear.x)
                 l.centre = { l.gearbox.right() + gap, cy - dh * 0.5f, dw, dh };
             if (b)
             {
@@ -932,7 +933,7 @@ namespace tee::ui
             }
             else
             {
-                // The centre differential: its own box, or (compact) inside the gearbox as a transfer case.
+                // The centre differential: its own box, or (no room for one) inside the gearbox as a transfer case.
                 const Rect& cd = l.centre.isEmpty() ? l.gearbox : l.centre;
                 if (!l.centre.isEmpty())
                     c.segment(l.gearbox.right(), cy, l.centre.x, cy, 4.0f, shaft);
@@ -963,8 +964,15 @@ namespace tee::ui
             std::string gsub = look::num(gears()) + " GEARS  " + inGear;
             if (l.compact || c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 10.0f)
                 gsub = inGear;
-            if (l.compact && d == Drive::all)
-                gsub = look::num(field(fCentreSplit) * 100.0) + " % FRONT";
+            if (d == Drive::all && l.centre.isEmpty())
+            {
+                // The centre's split, starred as in a box of its own where the build does not say it; closer where that is tight.
+                bool fromS = true;
+                const std::string split = look::num(field(fCentreSplit, &fromS) * 100.0);
+                gsub = split + (fromS ? "" : "*") + " % FRONT";
+                if (c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 6.0f)
+                    gsub = split + (fromS ? "" : "*") + "% FRONT";
+            }
             box(l.gearbox, l.bike ? "GEARBOX" : gbx >= 0 ? upper(gb) : "GEARBOX", gsub, ctx_.selection.is("car.gearbox"));
             const bool dsel = ctx_.selection.is("car.diffs");
             // The torque reaching each axle: the sum of its wheels' drive torque.
@@ -972,11 +980,22 @@ namespace tee::ui
                 const double a = wheelTel(kTel.torque, w0), b = wheelTel(kTel.torque, w0 + 1);
                 return std::isfinite(a) && std::isfinite(b) ? a + b : std::nan("");
             };
+            // Their titles, side by side between the two axles when both are driven: the longest pair that fits there.
+            std::string frontWord = "FRONT AXLE TORQUE", rearWord = l.bike ? "REAR WHEEL TORQUE" : "REAR AXLE TORQUE";
+            if (!l.front.isEmpty() && !l.rear.isEmpty())
+            {
+                const float room = l.rear.x - l.front.right() - 12.0f - 12.0f;
+                const auto fits = [&] { return c.textWidth(frontWord.c_str(), look::kCaps) + c.textWidth(rearWord.c_str(), look::kCaps) <= room; };
+                if (!fits())
+                    frontWord = "FRONT TORQUE", rearWord = "REAR TORQUE";
+                if (!fits())
+                    frontWord = rearWord = "TORQUE";
+            }
             if (!l.front.isEmpty())
             {
                 box(l.front, "FRONT", diffKind("front"), dsel);
                 const double t = axleTorque(0);
-                c.text("FRONT AXLE TORQUE", l.front.right() + 6.0f, l.front.y - 30.0f, look::kCaps, p.label);
+                c.text(frontWord.c_str(), l.front.right() + 6.0f, l.front.y - 30.0f, look::kCaps, p.label);
                 c.text(std::isfinite(t) ? u.format(Quantity::torque, t, 0).c_str() : "- N m", l.front.right() + 6.0f, l.front.y - 16.0f,
                        look::kNumberS, std::isfinite(t) ? p.value : p.dim);
             }
@@ -993,7 +1012,7 @@ namespace tee::ui
                 else
                     box(l.rear, "REAR", diffKind("rear"), dsel);
                 const double t = axleTorque(2);
-                c.text(l.bike ? "REAR WHEEL TORQUE" : "REAR AXLE TORQUE", l.rear.x - 6.0f, l.rear.y - 30.0f, look::kCaps, p.label, funkgui::Align::right);
+                c.text(rearWord.c_str(), l.rear.x - 6.0f, l.rear.y - 30.0f, look::kCaps, p.label, funkgui::Align::right);
                 c.text(std::isfinite(t) ? u.format(Quantity::torque, t, 0).c_str() : "- N m", l.rear.x - 6.0f, l.rear.y - 16.0f,
                        look::kNumberS, std::isfinite(t) ? p.value : p.dim, funkgui::Align::right);
             }

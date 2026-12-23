@@ -569,41 +569,58 @@ namespace tee::ui
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------------
-    void ListenWorkspace::drawPlace(Canvas& c, const look::Palette& p, const Scene& s) const
+    void ListenWorkspace::drawPlace(Canvas& c, const look::Palette& p, const Scene& s, std::vector<Rect>& taken) const
     {
         const Rect a = plan_;
         const Canvas::ClipScope clip(c, a);
-        const auto wallX = [&](double x, const char* word) {
-            const float px = toPx(x, 0.0).x;
-            if (px < a.x || px > a.right())
-                return;
-            c.segment(px, a.y + 30.0f, px, a.bottom() - 6.0f, 4.0f, p.dim);
-            c.text(word, px + (x < 0 ? 8.0f : -8.0f), a.y + 32.0f, look::kCaps, p.label,
-                   x < 0 ? funkgui::Align::left : funkgui::Align::right);
+        // Every word here is kept clear by the labels drawn after it.
+        const auto put = [&](const char* word, float x, float y) {
+            const float w = c.textWidth(word, look::kCaps);
+            c.text(word, x, y, look::kCaps, p.label);
+            taken.push_back({ x - 4.0f, y - 1.0f, w + 8.0f, 14.0f });
+        };
+        // Two walls with the car between them, a word by each: inside, or outside where they stand too close for both; a word
+        // that has no room outside is left out (the other says it, and PLACE does).
+        const auto walls = [&](double left, double right, const char* word) {
+            const float xs[2] = { toPx(left, 0.0).x, toPx(right, 0.0).x }, w = c.textWidth(word, look::kCaps);
+            const bool inside = xs[1] - xs[0] >= 2.0f * (w + 8.0f) + 12.0f;
+            for (const int i : { 0, 1 })
+            {
+                if (xs[i] < a.x || xs[i] > a.right())
+                    continue;
+                c.segment(xs[i], a.y + 30.0f, xs[i], a.bottom() - 6.0f, 4.0f, p.dim);
+                const float x = (i == 0) == inside ? xs[i] + 8.0f : xs[i] - 8.0f - w;
+                if (x >= a.x + 6.0f && x + w <= a.right() - 6.0f)
+                    put(word, x, a.y + 32.0f);
+            }
         };
         switch (s.place)
         {
             case 1:   // field: a tree line 34 m off, said where it is
-                c.text("FIELD: A TREE LINE 34 M AWAY", a.x + look::kPad, a.bottom() - 20.0f, look::kCaps, p.label);
+                put("FIELD: A TREE LINE 34 M AWAY", a.x + look::kPad, a.bottom() - 20.0f);
                 break;
             case 2:   // street: a facade 4 m to the left, the other 14 m across
-                wallX(-s.width / 2 - 4.0, "FACADE");
-                wallX(-s.width / 2 - 4.0 + 14.0, "FACADE");
+                walls(-s.width / 2 - 4.0, -s.width / 2 - 4.0 + 14.0, "FACADE");
                 break;
             case 3:
-                wallX(-4.5, "TUNNEL WALL");
-                wallX(4.5, "TUNNEL WALL");
+                walls(-4.5, 4.5, "TUNNEL WALL");
                 break;
             case 4:
             {
                 const Point t = toPx(-3.0, 5.5), b = toPx(3.0, -1.5);
                 c.rrect(t.x, t.y, b.x - t.x, b.y - t.y, 3.0f, kClear, 3.0f, p.dim);
-                c.text("GARAGE 6 X 7 M", t.x + 8.0f, t.y + 6.0f, look::kCaps, p.label);
+                // In its upper corner; in the lower one where the car's word FRONT stands there; over a garage too small for it.
+                const Point front = toPx(0.0, s.length);
+                const float w = c.textWidth("GARAGE 6 X 7 M", look::kCaps);
+                const bool meets = t.x + 8.0f + w + 6.0f > front.x - 24.0f && t.y + 6.0f < front.y - 3.0f && front.y - 17.0f < t.y + 20.0f;
+                if (t.x + 8.0f + w + 6.0f > b.x)
+                    put("GARAGE 6 X 7 M", t.x, t.y - 18.0f);
+                else
+                    put("GARAGE 6 X 7 M", t.x + 8.0f, meets ? b.y - 20.0f : t.y + 6.0f);
                 break;
             }
             default:
-                c.text(s.model == 0 ? "THE REFERENCE'S ROOM" : "HALL: THE REFERENCE'S ROOM", a.x + look::kPad,
-                       a.bottom() - 20.0f, look::kCaps, p.label);
+                put(s.model == 0 ? "THE REFERENCE'S ROOM" : "HALL: THE REFERENCE'S ROOM", a.x + look::kPad, a.bottom() - 20.0f);
                 break;
         }
         // Trackside: the road along the car's line, the car's place along it.
@@ -614,7 +631,7 @@ namespace tee::ui
             c.hairlineV(c.snapX(r), a.y + 26.0f, a.h - 26.0f, p.label);
             const float xs[2] = { (l + r) * 0.5f, (l + r) * 0.5f }, ys[2] = { a.y + 26.0f, a.bottom() };
             dashedPolyline(c, xs, ys, 2, 1.25f, p.dim, 10.0f, 10.0f);
-            c.text("ROAD", r + 6.0f, a.bottom() - 20.0f, look::kCaps, p.label);
+            put("ROAD", r + 6.0f, a.bottom() - 20.0f);
         }
     }
 
@@ -657,18 +674,34 @@ namespace tee::ui
     void ListenWorkspace::drawPlan(Canvas& c, const look::Palette& p, const Scene& s) const
     {
         look::region(c, p, plan_, "FROM ABOVE");
-        drawPlace(c, p, s);
+        std::vector<Rect> taken;   // where words and marks are: no label is put over them
+        drawPlace(c, p, s, taken);
         const Canvas::ClipScope clip(c, { plan_.x + 1.0f, plan_.y + 24.0f, plan_.w - 2.0f, plan_.h - 25.0f });
         drawCar(c, p, s);
         const Point l = toPx(s.lx, s.ly);
         // The sources: a dot each, its size its level at the listener (dim and hollow when the level is not known),
         // its name and level beside it, placed where it does not cover another's.
-        std::vector<Rect> taken;
         const auto free = [&](const Rect& r) {
             for (const Rect& t : taken)
                 if (r.x < t.right() && t.x < r.right() && r.y < t.bottom() && t.y < r.bottom())
                     return false;
             return true;
+        };
+        // Whether a label there is whole: the plan's edge cuts what goes past it.
+        const auto whole = [&](const Rect& r) { return r.x >= plan_.x + 4.0f && r.right() <= plan_.right() - 4.0f; };
+        const auto good = [&](const Rect& r) { return free(r) && whole(r); };
+        // From a label to what it names, 0 where it touches it.
+        const auto off = [](const Rect& r, const Point& q) {
+            return std::hypot(std::max({ r.x - q.x, q.x - r.right(), 0.0f }), std::max({ r.y - q.y, q.y - r.bottom(), 0.0f }));
+        };
+        // The nearest good place to `q` for a label w by h, on the plan's own ground (under its title, over its scale); empty: none.
+        const auto nearest = [&](const Point& q, float w, float h) {
+            Rect best{};
+            for (float y = plan_.y + 26.0f; y + h < plan_.bottom() - 34.0f; y += 3.0f)
+                for (const float x : { q.x + 12.0f, q.x - 12.0f - w, q.x - 0.5f * w, plan_.x + 6.0f, plan_.right() - 6.0f - w })
+                    if (const Rect r{ x, y, w, h }; good(r) && (best.isEmpty() || off(r, q) < off(best, q)))
+                        best = r;
+            return best;
         };
         for (int i = 0; i < kSources; ++i)
         {
@@ -694,7 +727,7 @@ namespace tee::ui
             const Point front = toPx(0.0, s.length);
             taken.push_back({ front.x - 24.0f, front.y - 17.0f, 48.0f, 14.0f });
         }
-        // Rings of distance round the listener, numbered at their tops where the number has room.
+        // Rings of distance round the listener, numbered at their tops; at the foot where another word stands at the top.
         for (const double d : { 1.0, 2.0, 5.0, 10.0, 20.0, 30.0 })
         {
             const float r = static_cast<float>(d * scale_);
@@ -702,14 +735,26 @@ namespace tee::ui
                 continue;
             c.arcDotted(l, r, 0.0f, 6.2831853f, 6.0f, 1.5f, p.dim);
             const std::string t = fmt("%.0f", d) + " m";
-            const Rect tr{ l.x + 2.0f, l.y - r - 14.0f, c.textWidth(t.c_str(), look::kUnit) + 4.0f, 13.0f };
-            if (free(tr))
-            {
-                taken.push_back(tr);
-                c.text(t.c_str(), tr.x + 1.0f, tr.y, look::kUnit, p.label);
-            }
+            const float w = c.textWidth(t.c_str(), look::kUnit) + 4.0f;
+            for (const float y : { l.y - r - 14.0f, l.y + r + 2.0f })
+                if (const Rect tr{ l.x + 2.0f, y, w, 13.0f }; free(tr))
+                {
+                    taken.push_back(tr);
+                    c.text(t.c_str(), tr.x + 1.0f, tr.y, look::kUnit, p.label);
+                    break;
+                }
         }
         // Sources at one place (within 15 cm) share a label: their names joined, the loudest's level.
+        struct Label
+        {
+            Point q;
+            float r, w;
+            std::string name, level;
+            bool known, said;   // `said`: it has a label (a silent source keeps its hollow dot and none until it sounds)
+            Col ink;
+            std::array<Rect, 10> tries;
+        };
+        std::vector<Label> labels;
         std::array<bool, kSources> done{};
         for (int i = 0; i < kSources; ++i)
         {
@@ -735,31 +780,47 @@ namespace tee::ui
             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;
             const bool known = std::isfinite(loudest) && loudest > -120.0;
             const float r = known ? 3.0f + 8.0f * static_cast<float>(std::clamp((loudest + 60.0) / 60.0, 0.0, 1.0)) : 4.0f;
-            if (known)
-                c.disc(q.x, q.y, r, ink, 1.25f, p.ground);
-            else
-                c.disc(q.x, q.y, r, kClear, 1.25f, p.dim);
-            // A silent source keeps its hollow dot and no label until it sounds (its place is the model's, said once).
-            if (std::isfinite(loudest) && !known)
-                continue;
             const std::string lv = known ? fmt("%.0f dB", loudest) : std::string("-");
             const float w = std::max(c.textWidth(name.c_str(), look::kCaps), c.textWidth(lv.c_str(), look::kUnit)) + 4.0f;
             const float h = 26.0f;
-            const Rect tries[] = { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
+            labels.push_back({ q, r, w, name, lv, known, known || !std::isfinite(loudest), ink,
+                               { { { q.x + r + 4.0f, q.y - 12.0f, w, h }, { q.x - r - 4.0f - w, q.y - 12.0f, w, h },
                                    { q.x - w * 0.5f, q.y - r - 4.0f - h, w, h }, { q.x - w * 0.5f, q.y + r + 4.0f, w, h },
                                    { q.x + r + 4.0f, q.y + 8.0f, w, h }, { q.x - r - 4.0f - w, q.y + 8.0f, w, h },
                                    { q.x + r + 4.0f, q.y - 34.0f, w, h }, { q.x - r - 4.0f - w, q.y - 34.0f, w, h },
-                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } };
-            for (const Rect& t : tries)
-                if (free(t))
+                                   { q.x + r + 30.0f, q.y - 12.0f, w, h }, { q.x - r - 30.0f - w, q.y - 12.0f, w, h } } } });
+        }
+        // Which of them have room by their dots, each in the first free place, the plan's edge or not: these are said. The
+        // rest have none (the crowd's quietest, a dot alone).
+        std::vector<Rect> first(labels.size());
+        const std::size_t before = taken.size();
+        for (std::size_t i = 0; i < labels.size(); ++i)
+            for (const Rect& t : labels[i].tries)
+                if (labels[i].said && free(t))
                 {
-                    taken.push_back(t);
-                    c.segment(q.x, q.y, std::clamp(q.x, t.x, t.right()), std::clamp(q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f,
-                              p.dim);
-                    c.text(name.c_str(), t.x + 2.0f, t.y, look::kCaps, known ? p.text : p.label);
-                    c.text(lv.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, known ? p.value : p.dim);
+                    taken.push_back(first[i] = t);
                     break;
                 }
+        // Then each where it is whole: by its dot, else the nearest place on the plan, a line to it. One that moves may take
+        // another's place: that one looks again, and none is lost.
+        taken.resize(before);
+        for (std::size_t i = 0; i < labels.size(); ++i)
+        {
+            const Label& b = labels[i];
+            if (b.known)
+                c.disc(b.q.x, b.q.y, b.r, b.ink, 1.25f, p.ground);
+            else
+                c.disc(b.q.x, b.q.y, b.r, kClear, 1.25f, p.dim);
+            if (first[i].isEmpty())
+                continue;
+            const auto by = std::find_if(b.tries.begin(), b.tries.end(), good);
+            Rect t = by != b.tries.end() ? *by : nearest(b.q, b.w, 26.0f);
+            if (t.isEmpty())
+                t = first[i];
+            taken.push_back(t);
+            c.segment(b.q.x, b.q.y, std::clamp(b.q.x, t.x, t.right()), std::clamp(b.q.y, t.y + 6.0f, t.bottom() - 6.0f), 1.0f, p.dim);
+            c.text(b.name.c_str(), t.x + 2.0f, t.y, look::kCaps, b.known ? p.text : p.label);
+            c.text(b.level.c_str(), t.x + 2.0f, t.y + 13.0f, look::kUnit, b.known ? p.value : p.dim);
         }
         // The listener: its point, its facing, the handle that turns it; in the accent (and its word).
         const Point h = facingHandlePx();
@@ -768,9 +829,15 @@ namespace tee::ui
         c.disc(l.x, l.y, 7.0f, p.selected, 2.0f, p.ground);
         const std::string who = std::string("LISTENER, ") + (s.model == 0 ? kViewWords[std::clamp(s.camera, 0, 4)]
                                                                           : kCameraWords[std::clamp(s.camera, 0, 7)]);
-        const Rect lt{ l.x + 12.0f, l.y + 6.0f, c.textWidth(who.c_str(), look::kCaps) + 4.0f, 14.0f };
-        const Rect alt{ l.x - 12.0f - lt.w, l.y + 6.0f, lt.w, 14.0f };
-        const Rect& use = free(lt) ? lt : alt;
+        // Beside its point, right or left; where the sources' words stand on both sides (a motorcycle's are close by), the
+        // nearest free place on the plan, with a line to it when that is not beside it. It is always said.
+        const float lw = c.textWidth(who.c_str(), look::kCaps) + 4.0f;
+        const Rect lt{ l.x + 12.0f, l.y + 6.0f, lw, 14.0f }, alt{ l.x - 12.0f - lw, l.y + 6.0f, lw, 14.0f };
+        Rect use = good(lt) ? lt : good(alt) ? alt : nearest(l, lw, 14.0f);
+        if (use.isEmpty())
+            use = whole(lt) ? lt : alt;
+        if (off(use, l) > 16.0f)
+            c.segment(l.x, l.y, std::clamp(l.x, use.x, use.right()), std::clamp(l.y, use.y, use.bottom()), 1.0f, p.selected);
         c.text(who.c_str(), use.x + 2.0f, use.y, look::kCaps, p.selected);
         // The driver's window: a handle on the car's side, down is open.
         if (!windows_.isEmpty())

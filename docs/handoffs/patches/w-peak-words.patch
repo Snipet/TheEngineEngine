@@ -1,0 +1,1687 @@
+From 9aa54ab442eabe354fc56e3ea95c017019a58985 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:13:15 +0000
+Subject: [PATCH 1/5] ui: a peak's speed in words: one function over the host's
+ peakPlace
+
+A flat top has no one speed: "at 7421 rpm" names whichever point the grid put highest, and a small change of the simulator
+moves it by a thousand rpm while the engine is the same. PeakWords.h words the place peakPlace finds (the lead's rulings of
+22 Dec; docs/handoffs/w-peak-words.md): "at 4520 rpm" for a top no wider than the curve's step; "at 5900-6800 rpm" (an en
+dash) for a flat one, its ends to the nearest 50; "6200 or 5160 rpm" for two tops, the highest first, without "at" in every
+place, so that it fits the narrowest card; in the person's unit of rotation; shorter forms, each whole, for less room. The
+limiter's points are no part of the curve. The gap a top may bridge is peakBridge's width (540 rpm), not two points: on the
+interface's 16 points two points are 1000 rpm and hid a second top. Over C's host/include/tee/PeakPlace.h (f58bfcf4), which ui/ takes
+as a header alone, linking nothing of the host. Nothing says it yet; no golden moves.
+Tests: ui.peak.words, .units, .fit.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
+---
+ tests/ui/views/PeakWordsTests.cpp | 125 ++++++++++++++++++++++++++++++
+ ui/CMakeLists.txt                 |   4 +-
+ ui/app/PeakWords.cpp              |  79 +++++++++++++++++++
+ ui/app/PeakWords.h                |  35 +++++++++
+ 4 files changed, 242 insertions(+), 1 deletion(-)
+ create mode 100644 tests/ui/views/PeakWordsTests.cpp
+ create mode 100644 ui/app/PeakWords.cpp
+ create mode 100644 ui/app/PeakWords.h
+
+diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
+new file mode 100644
+index 00000000..ed25c41e
+--- /dev/null
++++ b/tests/ui/views/PeakWordsTests.cpp
+@@ -0,0 +1,125 @@
++// tests/ui/views/PeakWordsTests.cpp: a peak's speed in words (ui/app/PeakWords.h; docs/handoffs/w-peak-words.md): the words
++// themselves on curves made by hand, then GARAGE's cards, DYNO and the ribbon drawing them.
++#include "ViewKit.h"
++
++#include "app/Look.h"
++#include "app/PeakWords.h"
++
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/TextFit.h>
++
++namespace tee::test::views
++{
++    using tee::ui::DynoTrace;
++    using tee::ui::PeakStyle;
++    using tee::ui::Quantity;
++    using tee::ui::Units;
++
++    namespace
++    {
++        constexpr double kRpm = 3.14159265358979323846 / 30.0;
++
++        DynoTrace trace(double first, double step, const std::vector<double>& torque)
++        {
++            DynoTrace t;
++            for (std::size_t i = 0; i < torque.size(); ++i)
++            {
++                t.speed.push_back((first + step * static_cast<double>(i)) * kRpm);
++                t.torque.push_back(torque[i]);
++                t.power.push_back(torque[i] * t.speed.back());
++            }
++            return t;
++        }
++        std::string words(const DynoTrace& t, const Units& u = {}, PeakStyle style = PeakStyle::sentence)
++        {
++            const std::vector<std::string> w = tee::ui::peakSpeedWords(t, t.torque, u, style);
++            return w.empty() ? std::string("(none)") : w.front();
++        }
++
++        // Straight pipes on the default V8 as the predictor measured it on the interface's own grid (tee-dyno --predict,
++        // 22 Dec): torque flat from 2040 to 4120 rpm; two humps of power, 5160 and 6200, a trough 5 % down between.
++        DynoTrace straightPipes()
++        {
++            DynoTrace t;
++            t.name = "predicted";
++            const double rpm[] = { 1000, 1347, 1693, 2040, 2387, 2733, 3080, 3427, 3773, 4120, 4467, 4813, 5160, 5507, 5853, 6200, 6400 };
++            const double nm[] = { 237.1, 469.5, 479.3, 491.2, 490.8, 490.4, 496.0, 496.7, 492.5, 497.5, 485.3, 457.9, 457.1, 410.2,
++                                  392.8, 384.9, 367.7 };
++            for (int i = 0; i < 17; ++i)
++            {
++                t.speed.push_back(rpm[i] * kRpm);
++                t.torque.push_back(nm[i]);
++                t.power.push_back(nm[i] * rpm[i] * kRpm);
++            }
++            return t;
++        }
++    }
++
++    VIEW_TEST(testPeakWords, "peak.words")
++    {
++        // a sharp top: its own speed, unrounded; two points side by side are no wider than a step
++        CHECK_MSG(words(trace(3520, 500, { 200, 250, 300, 250, 200 })) == "at 4520 rpm", words(trace(3520, 500, { 200, 250, 300, 250, 200 })));
++        CHECK(words(trace(3520, 500, { 200, 250, 300, 299, 200 })) == "at 4520 rpm");
++        // a flat one: its ends, to the nearest 50 (5913 and 6807)
++        const std::string flat = words(trace(5466, 447, { 280, 316, 319, 317, 290 }));
++        CHECK_MSG(flat == "at 5900\u20136800 rpm", flat);
++        // two tops: the highest first, without "at"
++        const DynoTrace pipes = straightPipes();
++        const std::vector<std::string> pw = tee::ui::peakSpeedWords(pipes, pipes.power, {});
++        CHECK(!pw.empty() && pw.front() == "6200 or 5160 rpm");
++        // the bridge is a width: the same shape (two points under the share between two tops) is one top 435 rpm wide on
++        // a fine grid, two on the interface's
++        const std::vector<double> dip = { 200, 300, 280, 280, 299, 200 };
++        CHECK_MSG(words(trace(6000, 145, dip)) == "at 6150\u20136600 rpm", words(trace(6000, 145, dip)));
++        CHECK_MSG(words(trace(3000, 350, dip)) == "3350 or 4400 rpm", words(trace(3000, 350, dip)));
++        // the limiter's points are no part of the curve, however high
++        DynoTrace cut = trace(3520, 500, { 200, 250, 300, 250, 400 });
++        cut.limited = { 0, 0, 0, 0, 1 };
++        CHECK_MSG(words(cut) == "at 4520 rpm", words(cut));
++        // no curve, no words
++        CHECK(words(DynoTrace{}) == "(none)");
++        CHECK(tee::ui::peakPhrase("300 kW", "at 7000 rpm") == "300 kW at 7000 rpm");
++        CHECK(tee::ui::peakPhrase("251 kW", pw.front()) == "251 kW, 6200 or 5160 rpm");
++        CHECK(tee::ui::peakPhrase("- kW", "") == "- kW");
++        return 0;
++    }
++
++    VIEW_TEST(testPeakUnits, "peak.units")
++    {
++        // in the person's unit of rotation: 5913 and 6807 rpm are 619.2 and 712.8 rad/s, said to the nearest 5
++        Units u;
++        const DynoTrace flat = trace(5466, 447, { 280, 316, 319, 317, 290 }), sharp = trace(3520, 500, { 200, 250, 300, 250, 200 });
++        CHECK_MSG(words(flat, u, PeakStyle::plot) == "@ 5900\u20136800", words(flat, u, PeakStyle::plot));
++        CHECK(u.choose(Quantity::rotation, "rad/s"));
++        CHECK_MSG(words(flat, u) == "at 620\u2013715 rad/s", words(flat, u));
++        CHECK_MSG(words(sharp, u) == "at 473 rad/s", words(sharp, u));
++        CHECK_MSG(words(sharp, u, PeakStyle::plot) == "@ 473 rad/s", words(sharp, u, PeakStyle::plot));
++        return 0;
++    }
++
++    VIEW_TEST(testPeakFit, "peak.fit")
++    {
++        // less room, shorter words, each whole: 7 px a glyph here
++        const auto px = [](const std::string& s) {
++            float n = 0.0f;
++            for (const char c : s)
++                n += (static_cast<unsigned char>(c) & 0xC0u) != 0x80u ? 7.0f : 0.0f;
++            return n;
++        };
++        const DynoTrace t = trace(3000, 500, { 299, 300, 298, 200, 200, 296, 200 });   // 3000 to 4000, and 5500
++        const std::vector<std::string> w = tee::ui::peakSpeedWords(t, t.torque, {});
++        CHECK(w == std::vector<std::string>({ "3000\u20134000 or 5500 rpm", "3500 or 5500 rpm", "at 3000\u20134000 rpm", "at 3500 rpm" }));
++        CHECK(tee::ui::peakWordsWithin(w, 147.0f, px) == w[0]);
++        CHECK(tee::ui::peakWordsWithin(w, 146.0f, px) == w[1]);
++        CHECK(tee::ui::peakWordsWithin(w, 111.0f, px) == w[3]);
++        CHECK(tee::ui::peakWordsWithin(w, 10.0f, px) == w[3]);   // too narrow for any: the shortest, whole
++        CHECK(tee::ui::peakWordsWithin({}, 100.0f, px).empty());
++        // the narrowest card's half (232 px wide) holds a span and two tops in the real font
++        const auto real = [](const std::string& s) {
++            return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), tee::ui::look::kUnit);
++        };
++        CHECK(real("at 6600\u20137850 rpm") <= 100.0f && real("6200 or 5160 rpm") <= 100.0f);
++        CHECK(real("at 6200 or 5160 rpm") > 100.0f && real("at 6200 / 5160 rpm") > 100.0f);   // (why "at" is left out)
++        return 0;
++    }
++}
+diff --git a/ui/CMakeLists.txt b/ui/CMakeLists.txt
+index 8b28fd2a..b26e6041 100644
+--- a/ui/CMakeLists.txt
++++ b/ui/CMakeLists.txt
+@@ -94,7 +94,9 @@ target_compile_definitions(tee_ui_funkgui_headers INTERFACE
+ # Card B's interfaces (Player, ParamSource, TelemetrySource, AppServices; makeMainPanel's declaration): the shell's
+ # headers, which need nothing of the shell's but themselves.
+ add_library(tee_ui_sources_header INTERFACE)
+-target_include_directories(tee_ui_sources_header INTERFACE "${TEE_UI_REPO}/shell/include")
++# (and the host's, for tee/PeakPlace.h alone: arithmetic in a header, so the views decide a peak's place by the host's
++# function without linking the host; nothing here may include a host header that needs the library)
++target_include_directories(tee_ui_sources_header INTERFACE "${TEE_UI_REPO}/shell/include" "${TEE_UI_REPO}/host/include")
+ 
+ # Whether a GPU layer of FunkGui's is in this build (FunkGui::gpu under JUCE, or card A's FunkGui::desktop): with one,
+ # funkgui::shaders is FunkGui's and panel shaders are built (cmake/TeeShaders.cmake); with none, ShaderLibraryNone.cpp
+diff --git a/ui/app/PeakWords.cpp b/ui/app/PeakWords.cpp
+new file mode 100644
+index 00000000..712cc1d5
+--- /dev/null
++++ b/ui/app/PeakWords.cpp
+@@ -0,0 +1,79 @@
++// ui/app/PeakWords.cpp: see PeakWords.h.
++#include "app/PeakWords.h"
++
++#include <tee/PeakPlace.h>
++
++#include <algorithm>
++#include <cmath>
++#include <string_view>
++
++namespace tee::ui
++{
++    namespace
++    {
++        constexpr const char* kEnDash = "\xE2\x80\x93";   // U+2013
++    }
++
++    std::vector<std::string> peakSpeedWords(const DynoTrace& trace, const std::vector<double>& values, const Units& units,
++                                            PeakStyle style)
++    {
++        std::vector<double> speeds, heights;
++        for (std::size_t i = 0; i < trace.speed.size() && i < values.size(); ++i)
++            if (!trace.limitedAt(i) && std::isfinite(trace.speed[i]) && std::isfinite(values[i]))
++            {
++                speeds.push_back(trace.speed[i]);
++                heights.push_back(values[i]);
++            }
++        const tee::PeakPlace place = tee::peakPlace(speeds, heights, tee::kPeakShare, tee::peakBridge(speeds));
++        if (!place.found)
++            return {};
++
++        const std::string_view unit = units.unit(Quantity::rotation).name;
++        const bool rpm = unit == "rpm";
++        const auto one = [&](double si) { return units.number(Quantity::rotation, si, 0); };
++        const auto rounded = [&](double si) {
++            const double step = rpm ? 50.0 : 5.0;
++            return formatNumber(std::round(units.toUser(Quantity::rotation, si) / step) * step, 0);
++        };
++        // a top: its ends where a point of the curve lies between them (wider than one step), else its highest point
++        const auto top = [&](const tee::PeakSpan& s) {
++            const bool wide = std::any_of(speeds.begin(), speeds.end(), [&](double w) { return w > s.from && w < s.to; });
++            const std::string from = rounded(s.from), to = rounded(s.to);
++            return wide && from != to ? from + kEnDash + to : one(s.speed);
++        };
++        const auto said = [&](const std::string& speed, bool several) {
++            const char* at = several ? "" : style == PeakStyle::plot ? "@ " : "at ";
++            return at + speed + (style == PeakStyle::plot && rpm ? std::string() : " " + std::string(unit));
++        };
++        std::string tops, points;
++        for (const tee::PeakSpan& s : place.spans)
++        {
++            const char* sep = tops.empty() ? "" : " or ";
++            tops += sep + top(s);
++            points += sep + one(s.speed);
++        }
++        const bool several = place.spans.size() > 1;
++        std::vector<std::string> out;
++        for (const std::string& w : { said(tops, several), said(points, several), said(top(place.spans[0]), false),
++                                      said(one(place.speed), false) })
++            if (std::find(out.begin(), out.end(), w) == out.end())
++                out.push_back(w);
++        return out;
++    }
++
++    std::string peakPhrase(const std::string& value, const std::string& words)
++    {
++        if (words.empty())
++            return value;
++        return value + (words[0] >= '0' && words[0] <= '9' ? ", " : " ") + words;
++    }
++
++    std::string peakWordsWithin(const std::vector<std::string>& words, float room,
++                                const std::function<float(const std::string&)>& width)
++    {
++        for (const std::string& w : words)
++            if (width(w) <= room)
++                return w;
++        return words.empty() ? std::string() : words.back();
++    }
++}
+diff --git a/ui/app/PeakWords.h b/ui/app/PeakWords.h
+new file mode 100644
+index 00000000..67ae199d
+--- /dev/null
++++ b/ui/app/PeakWords.h
+@@ -0,0 +1,35 @@
++// ui/app/PeakWords.h: the speed a curve's peak is at, in words: the one place that words it, for every card (the lead's
++// ruling, 22 Dec, docs/handoffs/w-peak-words.md). Where the peak is, is the host's peakPlace (tee/PeakPlace.h); this only
++// says it:
++//   one top no wider than the curve's step   "at 4520 rpm"          its highest point's speed
++//   a flat top                               "at 5900-6800 rpm"     (an en dash) its ends to the nearest 50 rpm, 5 rad/s
++//   several tops, the highest first          "6200 or 5160 rpm"     without "at" everywhere, so that the narrowest card
++//                                                                   says them as every other place does
++// in the person's unit of rotation.
++#pragma once
++
++#include "app/Workspace.h"
++
++#include <functional>
++#include <string>
++#include <vector>
++
++namespace tee::ui
++{
++    enum class PeakStyle
++    {
++        sentence,   // "at 4520 rpm"
++        plot,       // the ribbon's: "@ 4520", its scale already in rpm; another unit is named, "@ 473 rad/s"
++    };
++
++    // How the peak of `values` (the trace's torque or its power) is said, the fullest first, then shorter ones for a
++    // place without the room: each top as its highest point's speed; the first top alone; its highest point alone. The
++    // limiter's points are no part of the curve. Empty: no peak.
++    std::vector<std::string> peakSpeedWords(const DynoTrace& trace, const std::vector<double>& values, const Units& units,
++                                            PeakStyle style = PeakStyle::sentence);
++    // A value and its place in one phrase: "300 kW at 7000 rpm", "251 kW, 6200 or 5160 rpm"; the value alone without one.
++    std::string peakPhrase(const std::string& value, const std::string& words);
++    // The fullest of them no wider than `room`, whole; the shortest when none is. "" for none.
++    std::string peakWordsWithin(const std::vector<std::string>& words, float room,
++                                const std::function<float(const std::string&)>& width);
++}
+-- 
+2.43.0
+
+
+From 896f832c579aa69249ef5970213d7e83d2d9a05d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:13:15 +0000
+Subject: [PATCH 2/5] ui: GARAGE's cards say where a peak is, not its highest
+ point
+
+Both cards (today's and the pilot's) by PeakWords.h, in the chosen unit (they said rpm whatever was chosen). "top of the
+range" stays for a power still rising at its curve's end. Nine goldens move, for that reason and no other: garage.stage,
+garage.large, garage.frame.small, garage.frame.large (each with its .dpi1), garage.paper; the Street V8's power, for one,
+from "at 5500 rpm" to "at 5000-6000 rpm" (each card's words: docs/handoffs/w-peak-words.md).
+Test: ui.peak.garage.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
+---
+ docs/ui/garage.md                             |  8 +-
+ tests/ui/views/PeakWordsTests.cpp             | 86 +++++++++++++++++++
+ .../views/golden/garage.frame.large.dpi1.txt  |  6 +-
+ tests/ui/views/golden/garage.frame.large.txt  |  6 +-
+ .../views/golden/garage.frame.small.dpi1.txt  |  6 +-
+ tests/ui/views/golden/garage.frame.small.txt  |  6 +-
+ tests/ui/views/golden/garage.large.dpi1.txt   |  6 +-
+ tests/ui/views/golden/garage.large.txt        |  6 +-
+ tests/ui/views/golden/garage.paper.txt        |  6 +-
+ tests/ui/views/golden/garage.stage.dpi1.txt   |  6 +-
+ tests/ui/views/golden/garage.stage.txt        |  6 +-
+ ui/views/garage/GarageView.cpp                | 16 ++--
+ ui/views/garage/GarageView.h                  |  1 +
+ ui/views/garage/GarageWorkspace.cpp           | 11 ++-
+ 14 files changed, 139 insertions(+), 37 deletions(-)
+
+diff --git a/docs/ui/garage.md b/docs/ui/garage.md
+index d4634be6..467787d5 100644
+--- a/docs/ui/garage.md
++++ b/docs/ui/garage.md
+@@ -5,10 +5,16 @@
+ **The cards.** Every build and part in the library: its name; what it is (WHOLE BUILD, ENGINE, CAR, TUNE, in a frame);
+ SHIPPED, YOURS or CURRENT (the current also has an accent bar down its edge, and `* UNSAVED` when the document differs);
+ the engine in a sentence ("3.0 L straight six, twin turbo, E85", `Describe.h`), or for a car or tune its first values;
+-peak torque and power with their speeds, in the user's units; a small power curve on a scale common to every card. A
++peak torque and power with their speeds (below), in the user's units; a small power curve on a scale common to every card. A
+ search field (name, sentence, notes; filters as it is typed), SORT by name, power, displacement or layout (cylinders),
+ SHOW all, builds, engines, cars or tunes. The wheel scrolls the cards (eased).
+ 
++**A peak's speed** is its place, not one point of a flat top (`ui/app/PeakWords.h`, over the host's `tee/PeakPlace.h`; DYNO, the
++ribbon and the assistant's predicted curve go by the same function): "at 4520 rpm" where the top is no wider than the curve's step; "at 5900–6800 rpm" for a
++flat one, the speeds within 2 % of the peak, its ends to the nearest 50 rpm; "6200 or 5160 rpm" for two tops, the highest first.
++Where a card has less room it says each top's highest point, then the first top alone, always whole. Power still rising at
++the curve's end is "top of the range". Tests: `ui.peak.words`, `.units`, `.fit`, `.garage`, `.dyno`, `.ribbon`.
++
+ **The card's column** (the stage's right; it stands in for an inspector, since the frame's inspector shows only Spec
+ fields): its name, part, sentence and notes, and what can be done with it:
+ - another whole build: LOAD THIS BUILD; ITS ENGINE (into this car), ITS CAR (under this engine), ITS TUNE (on this
+diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
+index ed25c41e..1bb2b997 100644
+--- a/tests/ui/views/PeakWordsTests.cpp
++++ b/tests/ui/views/PeakWordsTests.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include "app/Look.h"
+ #include "app/PeakWords.h"
++#include "views/garage/GarageView.h"
++#include "views/garage/GarageWorkspace.h"
+ 
+ #include <funkgui/text/FontService.h>
+ #include <funkgui/text/TextFit.h>
+@@ -53,6 +55,49 @@ namespace tee::test::views
+             }
+             return t;
+         }
++
++        // Whether the frame draws `s` in `style`: its glyphs (their places in the font's atlas) in a row, whole.
++        bool draws(const funkgui::PrimList& list, const std::string& s, const funkgui::TextStyle& style)
++        {
++            const auto glyphs = [](const funkgui::PrimList& l) {
++                std::vector<std::pair<float, float>> out;
++                for (const funkgui::Prim& p : l.prims)
++                    if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text))
++                        out.push_back({ p.d0[0], p.d0[1] });
++                return out;
++            };
++            funkgui::Canvas c(funkgui::FontService::get().atlas());
++            funkgui::FrameInfo info;
++            info.logicalW = info.logicalH = 2000;
++            c.begin(info);
++            c.text(s.c_str(), 10.0f, 10.0f, style, funkgui::Col{ 255, 255, 255, 255 });
++            const auto want = glyphs(c.end()), have = glyphs(list);
++            return !want.empty() && std::search(have.begin(), have.end(), want.begin(), want.end()) != have.end();
++        }
++
++        // One build whose curve is given, and nothing else.
++        struct OneBuild final : tee::ui::garage::Library
++        {
++            std::vector<tee::ui::garage::BuildSummary> all;
++            explicit OneBuild(DynoTrace t)
++            {
++                tee::ui::garage::BuildSummary b;
++                b.id = b.name = "Straight pipes";
++                b.curve = std::move(t);
++                all.push_back(std::move(b));
++            }
++            const std::vector<tee::ui::garage::BuildSummary>& builds() const override { return all; }
++            std::uint64_t revision() const override { return 1; }
++            bool load(const std::string&, tee::ui::garage::Part, std::string&) override { return false; }
++            bool save(std::string&) override { return false; }
++            bool saveAs(const std::string&, std::string&) override { return false; }
++            bool duplicate(const std::string&, std::string&, std::string&) override { return false; }
++            bool remove(const std::string&, std::string&) override { return false; }
++            bool revert(std::string&) override { return false; }
++            bool unsaved() const override { return false; }
++            std::string notes() const override { return {}; }
++            void setNotes(const std::string&) override {}
++        };
+     }
+ 
+     VIEW_TEST(testPeakWords, "peak.words")
+@@ -122,4 +167,45 @@ namespace tee::test::views
+         CHECK(real("at 6200 or 5160 rpm") > 100.0f && real("at 6200 / 5160 rpm") > 100.0f);   // (why "at" is left out)
+         return 0;
+     }
++
++    VIEW_TEST(testPeakGarage, "peak.garage")
++    {
++        OneBuild library(straightPipes());
++        for (const bool pilot : { false, true })
++        {
++            StageRig rig(pilot ? tee::ui::WorkspaceFactory(tee::ui::makeGarageViewWorkspace) : tee::ui::WorkspaceFactory(tee::ui::makeGarageWorkspace),
++                         FrameSize::smallest);
++            rig.demo.ctx.library = &library;
++            if (pilot)   // (the View takes its library when it is made: again, its host gone first)
++            {
++                rig.host.reset();
++                rig.open(tee::ui::makeGarageViewWorkspace, 1100, 700, tee::ui::AppFrame::stageFor(1100, 700), 2.0f);
++            }
++            rig.settle();
++            const std::string which = pilot ? "the pilot's card" : "the card";
++            CHECK_MSG(draws(TEE_DRAW(*rig.host), "6200 or 5160 rpm", tee::ui::look::kUnit), which);
++            CHECK_MSG(draws(TEE_DRAW(*rig.host), "at 2050\u20134100 rpm", tee::ui::look::kUnit), which);
++            CHECK_MSG(!draws(TEE_DRAW(*rig.host), "at 6200 rpm", tee::ui::look::kUnit), which);
++            // in the person's unit (a card said rpm whatever was chosen)
++            CHECK(rig.demo.ctx.units.choose(Quantity::rotation, "rad/s"));
++            rig.settle();
++            CHECK_MSG(draws(TEE_DRAW(*rig.host), "649 or 540 rad/s", tee::ui::look::kUnit), which);
++        }
++        // a narrow card (254 px, in a 1280 x 800 window: 111 px for each peak): two long tops, 153 px, take the shorter
++        // words and do not run into the power beside them
++        OneBuild longer(trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 200 }));
++        for (const bool pilot : { false, true })
++        {
++            const tee::ui::WorkspaceFactory make = pilot ? tee::ui::WorkspaceFactory(tee::ui::makeGarageViewWorkspace)
++                                                         : tee::ui::WorkspaceFactory(tee::ui::makeGarageWorkspace);
++            StageRig rig(make, FrameSize::smallest);
++            rig.demo.ctx.library = &longer;
++            rig.host.reset();
++            rig.open(make, 1280, 800, tee::ui::AppFrame::stageFor(1280, 800), 2.0f);
++            const std::string which = pilot ? "the pilot's narrow card" : "the narrow card";
++            CHECK_MSG(draws(TEE_DRAW(*rig.host), "1850 or 3600 rpm", tee::ui::look::kUnit), which);
++            CHECK_MSG(!draws(TEE_DRAW(*rig.host), "1850\u20132550 or", tee::ui::look::kUnit), which);
++        }
++        return 0;
++    }
+ }
+diff --git a/tests/ui/views/golden/garage.frame.large.dpi1.txt b/tests/ui/views/golden/garage.frame.large.dpi1.txt
+index 6a74a213..f9007e48 100644
+--- a/tests/ui/views/golden/garage.frame.large.dpi1.txt
++++ b/tests/ui/views/golden/garage.frame.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 2d0b57798e93766b
+-text 67f263dd3bb020fc
+-statics 1480
++text 1510a9b26fed3f4b
++statics 1545
+ live 0
+-texts 1087
++texts 1152
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.frame.large.txt b/tests/ui/views/golden/garage.frame.large.txt
+index d8c464d6..dcad04ef 100644
+--- a/tests/ui/views/golden/garage.frame.large.txt
++++ b/tests/ui/views/golden/garage.frame.large.txt
+@@ -1,8 +1,8 @@
+ geometry c2dbe82bbd6e3243
+-text 01bb3ec469424e3e
+-statics 1480
++text 310f7f9a6efc2c39
++statics 1545
+ live 0
+-texts 1087
++texts 1152
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.frame.small.dpi1.txt b/tests/ui/views/golden/garage.frame.small.dpi1.txt
+index 8f20cc9d..c2cca941 100644
+--- a/tests/ui/views/golden/garage.frame.small.dpi1.txt
++++ b/tests/ui/views/golden/garage.frame.small.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry f90034754d4ce98d
+-text b4a107542ff39d6d
+-statics 602
++text 2ee5953bd94bb0a8
++statics 627
+ live 0
+-texts 488
++texts 513
+ rrects 26
+ segments 44
+ areas 44
+diff --git a/tests/ui/views/golden/garage.frame.small.txt b/tests/ui/views/golden/garage.frame.small.txt
+index 9bc08f9a..11086fb1 100644
+--- a/tests/ui/views/golden/garage.frame.small.txt
++++ b/tests/ui/views/golden/garage.frame.small.txt
+@@ -1,8 +1,8 @@
+ geometry 2f546ad942fe6525
+-text afe3a266c3a38a14
+-statics 602
++text bbc347d93f1cbaf5
++statics 627
+ live 0
+-texts 488
++texts 513
+ rrects 26
+ segments 44
+ areas 44
+diff --git a/tests/ui/views/golden/garage.large.dpi1.txt b/tests/ui/views/golden/garage.large.dpi1.txt
+index 7130df49..bc4eab0f 100644
+--- a/tests/ui/views/golden/garage.large.dpi1.txt
++++ b/tests/ui/views/golden/garage.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry a87acf7bd5c4e64b
+-text cffe9927c4ac4603
+-statics 1487
++text da693171332994af
++statics 1552
+ live 0
+-texts 1094
++texts 1159
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.large.txt b/tests/ui/views/golden/garage.large.txt
+index 706c577b..33652b14 100644
+--- a/tests/ui/views/golden/garage.large.txt
++++ b/tests/ui/views/golden/garage.large.txt
+@@ -1,8 +1,8 @@
+ geometry fd040748edd1752f
+-text 03b4d92f29e4bab5
+-statics 1487
++text c7ddb95dcc0f14ad
++statics 1552
+ live 0
+-texts 1094
++texts 1159
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.paper.txt b/tests/ui/views/golden/garage.paper.txt
+index c243c4bf..c6dad579 100644
+--- a/tests/ui/views/golden/garage.paper.txt
++++ b/tests/ui/views/golden/garage.paper.txt
+@@ -1,8 +1,8 @@
+ geometry ae69ec701a8b2722
+-text 3ec3411f33ba0ec9
+-statics 1479
++text eab8abd0c61df911
++statics 1544
+ live 0
+-texts 1086
++texts 1151
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.stage.dpi1.txt b/tests/ui/views/golden/garage.stage.dpi1.txt
+index b40cc526..90171b9c 100644
+--- a/tests/ui/views/golden/garage.stage.dpi1.txt
++++ b/tests/ui/views/golden/garage.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry e629a2612dd8563b
+-text e098ff4202853fba
+-statics 1479
++text 01855ac987ee42ea
++statics 1544
+ live 0
+-texts 1086
++texts 1151
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.stage.txt b/tests/ui/views/golden/garage.stage.txt
+index 82469108..f4cbd3f9 100644
+--- a/tests/ui/views/golden/garage.stage.txt
++++ b/tests/ui/views/golden/garage.stage.txt
+@@ -1,8 +1,8 @@
+ geometry 09f80793bf2cfa20
+-text 029a9a9457fb0363
+-statics 1469
++text 2450e092ea01d660
++statics 1534
+ live 0
+-texts 1074
++texts 1139
+ rrects 51
+ segments 172
+ areas 172
+diff --git a/ui/views/garage/GarageView.cpp b/ui/views/garage/GarageView.cpp
+index 5e8998c2..29496f34 100644
+--- a/ui/views/garage/GarageView.cpp
++++ b/ui/views/garage/GarageView.cpp
+@@ -2,12 +2,15 @@
+ #include "views/garage/GarageView.h"
+ 
+ #include "app/Look.h"
++#include "app/PeakWords.h"
+ #include "app/Sheet.h"
+ #include "views/garage/DemoLibrary.h"
+ #include "views/garage/ServicesLibrary.h"
+ #include "views/scope/ScopePlot.h"
+ 
+ #include <funkgui/params/GestureController.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/TextFit.h>
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -395,6 +398,8 @@ namespace tee::ui
+         const float dw = comparing_ ? 0.0f : std::clamp(st.w * 0.28f, 280.0f, 360.0f);
+         const float listW = st.w - 2 * kGap - (comparing_ ? 0.0f : dw + kGap);
+         columns_ = std::max(1, static_cast<int>((listW + kGap) / (kCardW + kGap)));
++        // half a card's inside, less 4 px between its two peaks
++        peakRoom_ = ((listW + kGap) / static_cast<float>(columns_) - kGap - 2 * look::kPad) * 0.5f - 4.0f;
+ 
+         Element body = comparing_ ? compareBody(cx)
+                                   : div().flex().flexRow().gap(kGap).flex1().minH(0)
+@@ -519,7 +524,7 @@ namespace tee::ui
+         if (b.part == Part::whole || b.part == Part::engine)
+         {
+             const Units& u = ctx_.units;
+-            const auto peak = [&](const char* word, Quantity q, const DynoTrace::Peak& pk) {
++            const auto peak = [&](const char* word, Quantity q, const DynoTrace::Peak& pk, const std::vector<double>& v) {
+                 const bool has = std::isfinite(pk.value);
+                 return div().flex1().basis(0).minW(0).flex().flexCol()
+                     .child(text(word).cls(sheet::cls::caps).textColor(ink.label()))
+@@ -527,12 +532,13 @@ namespace tee::ui
+                                .child(text(has ? u.number(q, pk.value, 0) : std::string("-")).cls(sheet::cls::numS)
+                                           .textColor(has ? ink.value() : ink.dim()))
+                                .child(text(u.unit(q).name).cls(sheet::cls::unit).textColor(ink.label())))
+-                    .child(text(std::isfinite(pk.speed) ? "at " + look::num(pk.speed * kRpmPerRad) + " rpm" : std::string())
+-                               .cls(sheet::cls::unit).textColor(ink.label()));
++                    .child(text(peakWordsWithin(peakSpeedWords(b.curve, v, u), peakRoom_, [](const std::string& s) {
++                               return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), look::kUnit);
++                           })).cls(sheet::cls::unit).textColor(ink.label()).nowrap());
+             };
+             e.child(div().flex().flexRow().shrink0()
+-                        .child(peak("TORQUE", Quantity::torque, b.curve.peakTorque()))
+-                        .child(peak("POWER", Quantity::power, b.curve.peakPower())));
++                        .child(peak("TORQUE", Quantity::torque, b.curve.peakTorque(), b.curve.torque))
++                        .child(peak("POWER", Quantity::power, b.curve.peakPower(), b.curve.power)));
+         }
+         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power.
+         const auto speed = std::make_shared<std::vector<double>>(b.curve.speed);
+diff --git a/ui/views/garage/GarageView.h b/ui/views/garage/GarageView.h
+index f0e6d3b8..fe0bf8d2 100644
+--- a/ui/views/garage/GarageView.h
++++ b/ui/views/garage/GarageView.h
+@@ -168,6 +168,7 @@ namespace tee::ui
+         const garage::Library* hayOf_ = nullptr;
+         std::vector<garage::Difference> diffs_;
+         int columns_ = 1;
++        float peakRoom_ = 100.0f;                 // px for one peak's words on a card (buildStage)
+         double mostPower_ = 1.0;
+         std::uint64_t libSeen_ = 0, docSeen_ = 0, unitsSeen_ = 0, paintSeen_ = 0;
+     };
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index ff6047a8..9edea344 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -1,6 +1,7 @@
+ // ui/views/garage/GarageWorkspace.cpp: see GarageWorkspace.h.
+ #include "views/garage/GarageWorkspace.h"
+ 
++#include "app/PeakWords.h"
+ #include "views/garage/DemoLibrary.h"
+ #include "views/garage/ServicesLibrary.h"
+ #include "views/scope/Layout.h"
+@@ -734,20 +735,22 @@ namespace tee::ui
+         // Peak torque and power, with their speeds.
+         const DynoTrace::Peak tq = b.curve.peakTorque(), pw2 = b.curve.peakPower();
+         const Units& u = ctx_.units;
+-        const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk) {
++        const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk, const std::vector<double>& v) {
+             look::readout(c, p, at, y, label, std::isfinite(pk.value) ? u.number(q, pk.value, 0) : "-", u.unit(q).name,
+                           look::kNumberS);
+             const std::string sp = !std::isfinite(pk.speed) ? std::string()
+                                    : q == Quantity::power && garage::peakAtTop(b.curve)
+                                        ? std::string("top of the range")   // the curve cut short, still rising (the
+                                                                             // half card holds no more; the a11y says it whole)
+-                                       : "at " + look::num(pk.speed * kRpmPerRad) + " rpm";
++                                       : peakWordsWithin(peakSpeedWords(b.curve, v, u), w * 0.5f - 4.0f, [&c](const std::string& s) {
++                                             return c.textWidth(s.c_str(), look::kUnit);
++                                         });
+             c.text(fit(c, sp, look::kUnit, w * 0.5f - 4.0f).c_str(), at, y + 32.0f, look::kUnit, p.label);
+         };
+         if (b.part == Part::whole || b.part == Part::engine)
+         {
+-            peak(x, "TORQUE", Quantity::torque, tq);
+-            peak(x + w * 0.5f, "POWER", Quantity::power, pw2);
++            peak(x, "TORQUE", Quantity::torque, tq, b.curve.torque);
++            peak(x + w * 0.5f, "POWER", Quantity::power, pw2, b.curve.power);
+         }
+         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
+         // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
+-- 
+2.43.0
+
+
+From bc0dadec9fb6524f868fa42490c1cf779047ca6b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:13:16 +0000
+Subject: [PATCH 3/5] ui: DYNO says where a peak is, in its header and when a
+ run lands
+
+The header's readouts and the landed run's message by PeakWords.h; the disc stays on the highest point, whose value it
+carries. Two words that are not a peak's change because the places are wider: the title is "TORQUE AND POWER" where the
+readouts leave less than its whole (it was cut through a letter; only at 1100 x 700, with two long places); the message
+leaves out the fuel in the run's name, which the header and the run's row keep, and says the highest points alone when two
+lines hold no more. Five goldens move for the peak's place: dyno.stage, dyno.large (each with its .dpi1), dyno.paper: power
+from "at 5000 rpm" to "at 4750-5500 rpm", the message's comma between the peaks a semicolon.
+Test: ui.peak.dyno.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
+---
+ docs/ui/dyno.md                           |  7 ++-
+ tests/ui/views/PeakWordsTests.cpp         | 59 +++++++++++++++++++++++
+ tests/ui/views/golden/dyno.large.dpi1.txt |  8 +--
+ tests/ui/views/golden/dyno.large.txt      |  8 +--
+ tests/ui/views/golden/dyno.paper.txt      |  8 +--
+ tests/ui/views/golden/dyno.stage.dpi1.txt |  8 +--
+ tests/ui/views/golden/dyno.stage.txt      |  8 +--
+ ui/views/dyno/DynoWorkspace.cpp           | 52 ++++++++++++++------
+ 8 files changed, 121 insertions(+), 37 deletions(-)
+
+diff --git a/docs/ui/dyno.md b/docs/ui/dyno.md
+index 83673d2a..a718179b 100644
+--- a/docs/ui/dyno.md
++++ b/docs/ui/dyno.md
+@@ -7,7 +7,9 @@
+ - **The big plot.** Torque (left axis) and power (right axis) against engine speed, in the user's units, five shared
+   grid divisions, each axis's step the round one that holds its peak. Torque is a heavy stroke, power a light one
+   (the legend says so). The peaks are discs; the lead curve's carry their numbers. The lead curve is the selected
+-  row, else the predicted one; its peaks are also the big readouts at the top right.
++  row, else the predicted one; its peaks are also the big readouts at the top right, each with its place (a speed, a range for a flat top, or two tops:
++  `docs/ui/garage.md`, "A peak's speed"); the disc stays on the highest point, whose value it carries. The stage's title is
++  "TORQUE AND POWER" where the readouts leave less than its whole.
+ - **The cursor.** Over the plot or the band: a line at the pointer's speed and a card reading every shown curve there
+   (torque, power and the third quantity), drawn low in the plot where the curves leave room.
+ - **The third trace.** A band under the plot sharing its speed axis: none, boost, lambda or advance (buttons in its
+@@ -19,7 +21,8 @@
+ - **A run.** The plan (engine or chassis; a sweep at a rate, or steps every 500 rpm each held for a dwell; from, to,
+   pedal; the gear for a chassis run), START RUN and STOP. While a run goes it draws itself from the runner's points
+   (`DynoSource::runSoFar()`) in the stroke it will keep, the span swept so far shaded, and the plan's box says where it
+-  is in words with a bar; when it lands it is chosen and its peaks are said.
++  is in words with a bar; when it lands it is chosen and its peaks are said, with
++  their places.
+ 
+ - **Exhaust walls.** A run says whether its exhaust walls were settled at each step (`DynoTrace::settled`, card C's
+   `DynoCurve::settled`, the lead's ruling 1220ca3): "walls settled" or "cold walls" (amber too) at the right of its
+diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
+index 1bb2b997..996d3c2b 100644
+--- a/tests/ui/views/PeakWordsTests.cpp
++++ b/tests/ui/views/PeakWordsTests.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "app/Look.h"
+ #include "app/PeakWords.h"
++#include "views/dyno/Dyno.h"
+ #include "views/garage/GarageView.h"
+ #include "views/garage/GarageWorkspace.h"
+ 
+@@ -98,6 +99,26 @@ namespace tee::test::views
+             std::string notes() const override { return {}; }
+             void setNotes(const std::string&) override {}
+         };
++
++        // A predicted curve that is given, and runs that land when told.
++        struct Curves final : tee::ui::DynoSource
++        {
++            DynoTrace now, none;
++            std::vector<DynoTrace> runs;
++            void tick(float) override {}
++            const DynoTrace& predicted() const override { return now; }
++            const DynoTrace& before() const override { return none; }
++            bool busy() const override { return false; }
++            double progress() const override { return 0.0; }
++            std::uint64_t revision() const override { return 1 + runs.size(); }
++            int runCount() const override { return static_cast<int>(runs.size()); }
++            const DynoTrace& run(int i) const override { return runs[static_cast<std::size_t>(i)]; }
++        };
++
++        tee::ui::WorkspaceContext over(tee::ui::DemoRig& d, tee::ui::DynoSource& dyno)
++        {
++            return { d.ctx.doc, d.ctx.telemetry, d.ctx.scope, dyno, d.ctx.units, d.ctx.selection, d.ctx.app };
++        }
+     }
+ 
+     VIEW_TEST(testPeakWords, "peak.words")
+@@ -208,4 +229,42 @@ namespace tee::test::views
+         }
+         return 0;
+     }
++
++    VIEW_TEST(testPeakDyno, "peak.dyno")
++    {
++        tee::ui::DemoRig demo(4.6, tee::ui::DemoHooks::of({ "dyno" }));
++        Curves curves;
++        curves.now = straightPipes();
++        tee::ui::WorkspaceContext ctx = over(demo, curves);
++        const auto ws = tee::ui::makeDynoWorkspace(ctx);
++        funkgui::HeadlessHost host(*ws, 0, 2.0f);
++        host.resize(1100, 700);
++        ws->place(tee::ui::AppFrame::stageFor(1100, 700));
++        host.tick(30);
++        CHECK(draws(TEE_DRAW(host), "kW  6200 or 5160 rpm", tee::ui::look::kUnit));
++        CHECK(draws(TEE_DRAW(host), "Nm  at 2050\u20134100 rpm", tee::ui::look::kUnit));
++        // a run lands: said with its places, its fuel left to its row
++        DynoTrace run = straightPipes();
++        run.name = "Engine 1, Regular (87)";
++        curves.runs.push_back(run);
++        host.tick(30);
++        CHECK(draws(TEE_DRAW(host), "Engine 1 is in: 498 Nm", tee::ui::look::kBody));
++        CHECK(!draws(TEE_DRAW(host), "Regular (87) is in", tee::ui::look::kBody));
++        CHECK(draws(TEE_DRAW(host), "6200 or 5160 rpm", tee::ui::look::kBody));
++        // beside both places and the run's name the title is short and whole, not cut through a letter (from its second
++        // letter: the clip trims the first one's soft edge)
++        CHECK(draws(TEE_DRAW(host), "ORQUE AND POWER", tee::ui::look::kTitle));
++        CHECK(!draws(TEE_DRAW(host), "ORQUE AND POWER A", tee::ui::look::kTitle));
++        picture("peak.dyno", host);
++        // two lines hold no more: a run whose places are longer is said by its highest points
++        DynoTrace wide = trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 200 });
++        CHECK_MSG(words(wide) == "1850\u20132550 or 3600\u20134300 rpm", words(wide));
++        for (std::size_t i = 0; i < wide.power.size(); ++i)
++            wide.power[i] = wide.torque[i] * 400.0;   // (power as long to say)
++        wide.name = "Engine 12, Regular (87)";
++        curves.runs.push_back(wide);
++        host.tick(30);
++        CHECK(draws(TEE_DRAW(host), "Engine 12 is in: 301 Nm at 1850 rpm;", tee::ui::look::kBody));
++        return 0;
++    }
+ }
+diff --git a/tests/ui/views/golden/dyno.large.dpi1.txt b/tests/ui/views/golden/dyno.large.dpi1.txt
+index 8a850e1c..2ad48da0 100644
+--- a/tests/ui/views/golden/dyno.large.dpi1.txt
++++ b/tests/ui/views/golden/dyno.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 34559cfde1974c1d
+-text 9c142958ccd094d2
+-statics 1363
++geometry 3bdfe6cb92683a0e
++text ca9a513669b204ea
++statics 1373
+ live 0
+-texts 689
++texts 699
+ rrects 86
+ segments 588
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.large.txt b/tests/ui/views/golden/dyno.large.txt
+index 42e9c668..d8b1b6f8 100644
+--- a/tests/ui/views/golden/dyno.large.txt
++++ b/tests/ui/views/golden/dyno.large.txt
+@@ -1,8 +1,8 @@
+-geometry 75f3696b3a62de2d
+-text e0a2061d03e5c774
+-statics 1363
++geometry b63dbe0786109c0e
++text ee6291eec3198a19
++statics 1373
+ live 0
+-texts 689
++texts 699
+ rrects 86
+ segments 588
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.paper.txt b/tests/ui/views/golden/dyno.paper.txt
+index 12c8e9fb..afe49008 100644
+--- a/tests/ui/views/golden/dyno.paper.txt
++++ b/tests/ui/views/golden/dyno.paper.txt
+@@ -1,8 +1,8 @@
+-geometry 8d3bebd45fbf93df
+-text d8f661596934c6f7
+-statics 1020
++geometry 7b968dc9571eea28
++text 2a9d8c7228339a27
++statics 1030
+ live 0
+-texts 558
++texts 568
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.stage.dpi1.txt b/tests/ui/views/golden/dyno.stage.dpi1.txt
+index 11fff12b..9c7a95d8 100644
+--- a/tests/ui/views/golden/dyno.stage.dpi1.txt
++++ b/tests/ui/views/golden/dyno.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 42782dd192a9883f
+-text ae926f645514d798
+-statics 1020
++geometry 1ee77e006c759a30
++text 3a8c75d8ff53291d
++statics 1030
+ live 0
+-texts 558
++texts 568
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.stage.txt b/tests/ui/views/golden/dyno.stage.txt
+index 12c8e9fb..afe49008 100644
+--- a/tests/ui/views/golden/dyno.stage.txt
++++ b/tests/ui/views/golden/dyno.stage.txt
+@@ -1,8 +1,8 @@
+-geometry 8d3bebd45fbf93df
+-text d8f661596934c6f7
+-statics 1020
++geometry 7b968dc9571eea28
++text 2a9d8c7228339a27
++statics 1030
+ live 0
+-texts 558
++texts 568
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index 18b7a0e7..50e30f70 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -8,6 +8,7 @@
+ // (the curve before the newest edit) and the runs. What a run is planned with is this workspace's own (DynoRequest):
+ // it is not a Spec field, so it is set on the stage, not in the inspector.
+ #include "app/Look.h"
++#include "app/PeakWords.h"
+ #include "app/Workspace.h"
+ #include "kit/widgets/Basic.h"
+ #include "views/dyno/Chart.h"
+@@ -350,7 +351,10 @@ namespace tee::ui
+                 pendingLimit_ = std::nan("");
+                 selected_ = i;
+                 const DynoTrace& t = trace(i);
+-                message_ = rows_.back().name + " is in: " + peakWords(t);
++                // (the fuel in the run's name is said by its row beside this; the shorter words for a narrow plan box)
++                const std::string in = rows_.back().name.substr(0, rows_.back().name.find(',')) + " is in: ";
++                message_ = in + peakWords(t, false);
++                landed_ = { message_, in + peakWords(t, true) };
+             }
+             if (gearStep_->shown() != plan_.chassis)
+                 gearStep_->setPlace(gearStep_->bounds(), plan_.chassis);
+@@ -728,12 +732,15 @@ namespace tee::ui
+             return stepped_ ? plan_.from : std::min(plan_.to, plan_.from + plan_.rate * runTime_);
+         }
+         bool canSave() const { return ctx_.services != nullptr && static_cast<bool>(ctx_.services->saveText); }
+-        std::string peakWords(const DynoTrace& t) const
++        // Both peaks and their places (PeakWords.h) in a sentence; `brief`: the shortest words of each place.
++        std::string peakWords(const DynoTrace& t, bool brief) const
+         {
+-            const auto tq = t.peakTorque(), pw = t.peakPower();
+-            return ctx_.units.format(Quantity::torque, tq.value) + " at " + ctx_.units.format(Quantity::rotation, tq.speed, 0) +
+-                   ", " + ctx_.units.format(Quantity::power, pw.value) + " at " +
+-                   ctx_.units.format(Quantity::rotation, pw.speed, 0);
++            const auto phrase = [&](Quantity q, double value, const std::vector<double>& v) {
++                const std::vector<std::string> words = peakSpeedWords(t, v, ctx_.units);
++                return peakPhrase(ctx_.units.format(q, value), words.empty() ? std::string() : brief ? words.back() : words.front());
++            };
++            return phrase(Quantity::torque, t.peakTorque().value, t.torque) + "; "
++                 + phrase(Quantity::power, t.peakPower().value, t.power);
+         }
+ 
+         // ---- scales ------------------------------------------------------------------------------------------------
+@@ -788,16 +795,18 @@ namespace tee::ui
+             const auto tq = t.peakTorque(), pw = t.peakPower();
+             const Units& u = ctx_.units;
+             float x = header_.right();
+-            const auto block = [&](const char* label, double si, Quantity q, double at) {
++            const auto block = [&](const char* label, double si, Quantity q, const std::vector<double>& v) {
+                 const std::string n = look::num(u.toUser(q, si), u.toUser(q, si) < 10.0 ? "%.2f" : "%.0f");
+-                const std::string unit = std::string(u.unit(q).name) + "  at " + u.format(Quantity::rotation, at, 0);
++                const std::vector<std::string> words = peakSpeedWords(t, v, u);
++                const std::string unit = std::string(u.unit(q).name) + "  "
++                                       + (words.empty() ? "at " + u.format(Quantity::rotation, std::nan(""), 0) : words.front());
+                 const float w = c.textWidth(n.c_str(), look::kNumberL) + 6.0f + c.textWidth(unit.c_str(), look::kUnit);
+                 x -= std::max(w, c.textWidth(label, look::kCaps));
+                 look::readout(c, p, x, header_.y, label, n, unit, look::kNumberL);
+                 x -= 28.0f;
+             };
+-            block("PEAK POWER", pw.value, Quantity::power, pw.speed);
+-            block("PEAK TORQUE", tq.value, Quantity::torque, tq.speed);
++            block("PEAK POWER", pw.value, Quantity::power, t.power);
++            block("PEAK TORQUE", tq.value, Quantity::torque, t.torque);
+             const std::string whose = upper(rowName(lead));
+             const Stroke s = strokeOf(p, lead);
+             float ww = c.textWidth(whose.c_str(), look::kCaps);
+@@ -817,7 +826,10 @@ namespace tee::ui
+             // The title and a sentence in what is left at the left (the sentence only where it fits whole).
+             const float room = x - ww - 20.0f - header_.x;
+             const Canvas::ClipScope clip(c, { header_.x, header_.y - 4.0f, std::max(0.0f, room), header_.h + 8.0f });
+-            c.text("TORQUE AND POWER AT THE CRANK", header_.x, header_.y + 2.0f, look::kTitle, p.text);
++            // (the peaks' places in words may leave less than the whole title: then its first half, whole)
++            const char* title = c.textWidth("TORQUE AND POWER AT THE CRANK", look::kTitle) <= room ? "TORQUE AND POWER AT THE CRANK"
++                                                                                                   : "TORQUE AND POWER";
++            c.text(title, header_.x, header_.y + 2.0f, look::kTitle, p.text);
+             const std::string sub = ctx_.dyno.busy()
+                                         ? "Predicting the build as it stands: " + look::num(ctx_.dyno.progress() * 100.0) + " %"
+                                         : !ctx_.dyno.error().empty() ? "No prediction: " + ctx_.dyno.error()
+@@ -1477,10 +1489,13 @@ namespace tee::ui
+                                                                                  : "An engine run in steps, cold walls (reads low)")
+                                                : "An engine run: the crank held and swept") +
+                         " at " + look::num(plan_.pedal * 100.0) + " % pedal.";
+-            // Two lines at most, cut at a space.
+-            std::string a = words, b;
+-            if (c.textWidth(a.c_str(), look::kBody) > w)
+-            {
++            // Two lines at most, cut at a space; a landed run's shorter words where the whole ones need more.
++            std::string a, b;
++            const auto split = [&] {
++                a = words;
++                b.clear();
++                if (c.textWidth(a.c_str(), look::kBody) <= w)
++                    return;
+                 std::size_t cut = a.size();
+                 while (cut > 0 && (a[cut - 1] != ' ' || c.textWidth(a.substr(0, cut - 1).c_str(), look::kBody) > w))
+                     --cut;
+@@ -1489,6 +1504,12 @@ namespace tee::ui
+                     b = a.substr(cut);
+                     a = a.substr(0, cut - 1);
+                 }
++            };
++            split();
++            if (words == landed_.first && c.textWidth(b.c_str(), look::kBody) > w)
++            {
++                words = landed_.second;
++                split();
+             }
+             c.text(a.c_str(), x, wordsY_, look::kBody, p.text);
+             if (!b.empty())
+@@ -1509,6 +1530,7 @@ namespace tee::ui
+         int selected_ = -2, extra_ = 0, cursorPx_ = -1;
+         float runTime_ = 0.0f;
+         std::string runName_, message_;
++        std::pair<std::string, std::string> landed_;   // the last run's message, whole and brief (drawPlan takes what fits)
+ 
+         std::unique_ptr<PlanPort> fromPort_, toPort_, ratePort_, pedalPort_, gearPort_, dwellPort_;
+         Button *sweepBtn_ = nullptr, *stepsBtn_ = nullptr, *settleBtn_ = nullptr;
+-- 
+2.43.0
+
+
+From 2a64ef6e15981237501c9655913d385207edba64 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:13:16 +0000
+Subject: [PATCH 4/5] ui: the dyno ribbon says where a peak is
+
+By PeakWords.h, open, folded and in the accessible text; it leaves "rpm" out as before and names any other unit. Twenty
+goldens move for that: frame.air, .car, .engine, .exhaust, .help.dial, .listen, .scope, .tune, .valves (each with its
+.dpi1), frame.ribbon, frame.ribbon.unsettled: power from "@ 5000" to "@ 4750-5500".
+Test: ui.peak.ribbon.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
+---
+ tests/ui/views/PeakWordsTests.cpp             | 31 +++++++++++++++++++
+ tests/ui/views/golden/frame.air.dpi1.txt      |  6 ++--
+ tests/ui/views/golden/frame.air.txt           |  6 ++--
+ tests/ui/views/golden/frame.car.dpi1.txt      |  6 ++--
+ tests/ui/views/golden/frame.car.txt           |  6 ++--
+ tests/ui/views/golden/frame.engine.dpi1.txt   |  6 ++--
+ tests/ui/views/golden/frame.engine.txt        |  6 ++--
+ tests/ui/views/golden/frame.exhaust.dpi1.txt  |  6 ++--
+ tests/ui/views/golden/frame.exhaust.txt       |  6 ++--
+ .../ui/views/golden/frame.help.dial.dpi1.txt  |  6 ++--
+ tests/ui/views/golden/frame.help.dial.txt     |  6 ++--
+ tests/ui/views/golden/frame.listen.dpi1.txt   |  6 ++--
+ tests/ui/views/golden/frame.listen.txt        |  6 ++--
+ tests/ui/views/golden/frame.ribbon.txt        |  6 ++--
+ .../views/golden/frame.ribbon.unsettled.txt   |  6 ++--
+ tests/ui/views/golden/frame.scope.dpi1.txt    |  6 ++--
+ tests/ui/views/golden/frame.scope.txt         |  6 ++--
+ tests/ui/views/golden/frame.tune.dpi1.txt     |  6 ++--
+ tests/ui/views/golden/frame.tune.txt          |  6 ++--
+ tests/ui/views/golden/frame.valves.dpi1.txt   |  6 ++--
+ tests/ui/views/golden/frame.valves.txt        |  6 ++--
+ ui/app/Cockpit.cpp                            | 21 +++++++++----
+ 22 files changed, 106 insertions(+), 66 deletions(-)
+
+diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
+index 996d3c2b..414425f9 100644
+--- a/tests/ui/views/PeakWordsTests.cpp
++++ b/tests/ui/views/PeakWordsTests.cpp
+@@ -2,6 +2,7 @@
+ // themselves on curves made by hand, then GARAGE's cards, DYNO and the ribbon drawing them.
+ #include "ViewKit.h"
+ 
++#include "app/Cockpit.h"
+ #include "app/Look.h"
+ #include "app/PeakWords.h"
+ #include "views/dyno/Dyno.h"
+@@ -267,4 +268,34 @@ namespace tee::test::views
+         CHECK(draws(TEE_DRAW(host), "Engine 12 is in: 301 Nm at 1850 rpm;", tee::ui::look::kBody));
+         return 0;
+     }
++
++    VIEW_TEST(testPeakRibbon, "peak.ribbon")
++    {
++        Curves curves;
++        curves.now = straightPipes();
++        Units units;
++        const tee::ui::DynoRibbon ribbon(1u, curves, units);
++        CHECK_MSG(ribbon.peaksText() == "498 Nm @ 2050\u20134100   250 kW, 6200 or 5160", ribbon.peaksText());
++        // open, it draws them: in the frame's column (a ribbon 316 px wide)
++        tee::ui::DynoRibbon open(2u, curves, units);
++        open.setPlace({ 12.0f, 34.0f, 316.0f, 170.0f }, true);
++        const auto drawsOpen = [&](const std::string& s) {
++            funkgui::Canvas c(funkgui::FontService::get().atlas());
++            funkgui::FrameInfo info;
++            info.logicalW = info.logicalH = 400;
++            c.begin(info);
++            open.draw(c, funkgui::Theme::byIndex(0), false);
++            return draws(c.end(), s, tee::ui::look::kUnit);
++        };
++        CHECK(drawsOpen("@ 2050\u20134100") && drawsOpen("6200 or 5160"));
++        CHECK(units.choose(Quantity::rotation, "rad/s"));
++        CHECK(drawsOpen("@ 215\u2013430 rad/s") && drawsOpen("649 or 540 rad/s"));
++        // three long tops are wider than half the ribbon: their highest points, not the ranges over the power beside them
++        CHECK(units.choose(Quantity::rotation, "rpm"));
++        curves.now = trace(1500, 350, { 200, 301, 300, 300, 260, 260, 300, 300, 300, 260, 260, 299, 299, 299, 200 });
++        CHECK(drawsOpen("1850 or 3600 or 5350") && !drawsOpen("1850\u20132550 or"));
++        curves.now = DynoTrace{};
++        CHECK_MSG(ribbon.peaksText() == "no curve yet", ribbon.peaksText());
++        return 0;
++    }
+ }
+diff --git a/tests/ui/views/golden/frame.air.dpi1.txt b/tests/ui/views/golden/frame.air.dpi1.txt
+index 8f4c9208..49ad4737 100644
+--- a/tests/ui/views/golden/frame.air.dpi1.txt
++++ b/tests/ui/views/golden/frame.air.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 694288e4374eff41
+-text c5ba10a6a4392a2d
+-statics 1063
++text 166c99e1fc9849b8
++statics 1068
+ live 0
+-texts 813
++texts 818
+ rrects 95
+ segments 155
+ areas 0
+diff --git a/tests/ui/views/golden/frame.air.txt b/tests/ui/views/golden/frame.air.txt
+index 998aa67a..94122da0 100644
+--- a/tests/ui/views/golden/frame.air.txt
++++ b/tests/ui/views/golden/frame.air.txt
+@@ -1,8 +1,8 @@
+ geometry 7eecaf037f6e7d28
+-text 8c98da9e0519b330
+-statics 1073
++text 3926260e1a81164d
++statics 1078
+ live 0
+-texts 813
++texts 818
+ rrects 95
+ segments 165
+ areas 0
+diff --git a/tests/ui/views/golden/frame.car.dpi1.txt b/tests/ui/views/golden/frame.car.dpi1.txt
+index 41c24c33..157b9256 100644
+--- a/tests/ui/views/golden/frame.car.dpi1.txt
++++ b/tests/ui/views/golden/frame.car.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 408af572c9add51c
+-text e6609cbd6593f430
+-statics 1022
++text fa03cc20ae3f8dfd
++statics 1027
+ live 0
+-texts 754
++texts 759
+ rrects 104
+ segments 164
+ areas 0
+diff --git a/tests/ui/views/golden/frame.car.txt b/tests/ui/views/golden/frame.car.txt
+index ec9d2bb9..7f7d664d 100644
+--- a/tests/ui/views/golden/frame.car.txt
++++ b/tests/ui/views/golden/frame.car.txt
+@@ -1,8 +1,8 @@
+ geometry 3dbffe0f1bc41ed4
+-text b7afff69e9bd6714
+-statics 1032
++text 62e9dd272c85b6e9
++statics 1037
+ live 0
+-texts 754
++texts 759
+ rrects 104
+ segments 174
+ areas 0
+diff --git a/tests/ui/views/golden/frame.engine.dpi1.txt b/tests/ui/views/golden/frame.engine.dpi1.txt
+index 84d34067..ae3e2f67 100644
+--- a/tests/ui/views/golden/frame.engine.dpi1.txt
++++ b/tests/ui/views/golden/frame.engine.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry e132133aa4909cfe
+-text 11cd1056247c268a
+-statics 1130
++text 570626d95273fdd7
++statics 1135
+ live 0
+-texts 857
++texts 862
+ rrects 105
+ segments 168
+ areas 0
+diff --git a/tests/ui/views/golden/frame.engine.txt b/tests/ui/views/golden/frame.engine.txt
+index d5f0815e..3bdce92e 100644
+--- a/tests/ui/views/golden/frame.engine.txt
++++ b/tests/ui/views/golden/frame.engine.txt
+@@ -1,8 +1,8 @@
+ geometry 9704b41216de588a
+-text 1e4ec7a68a407096
+-statics 1140
++text 91b61ce3224e59ff
++statics 1145
+ live 0
+-texts 857
++texts 862
+ rrects 105
+ segments 178
+ areas 0
+diff --git a/tests/ui/views/golden/frame.exhaust.dpi1.txt b/tests/ui/views/golden/frame.exhaust.dpi1.txt
+index f541cbaa..2bdcae0f 100644
+--- a/tests/ui/views/golden/frame.exhaust.dpi1.txt
++++ b/tests/ui/views/golden/frame.exhaust.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry b597c886ba5cd2f0
+-text c13fc2656c2797e7
+-statics 997
++text 4d46868e270041fa
++statics 1002
+ live 0
+-texts 738
++texts 743
+ rrects 100
+ segments 159
+ areas 0
+diff --git a/tests/ui/views/golden/frame.exhaust.txt b/tests/ui/views/golden/frame.exhaust.txt
+index baee959b..31285239 100644
+--- a/tests/ui/views/golden/frame.exhaust.txt
++++ b/tests/ui/views/golden/frame.exhaust.txt
+@@ -1,8 +1,8 @@
+ geometry 26e513ae1bf1fa44
+-text 2da3bb4221b06f96
+-statics 1007
++text 299f2c48963eb8ff
++statics 1012
+ live 0
+-texts 738
++texts 743
+ rrects 100
+ segments 169
+ areas 0
+diff --git a/tests/ui/views/golden/frame.help.dial.dpi1.txt b/tests/ui/views/golden/frame.help.dial.dpi1.txt
+index e99edc88..fc41a09c 100644
+--- a/tests/ui/views/golden/frame.help.dial.dpi1.txt
++++ b/tests/ui/views/golden/frame.help.dial.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 1a22b6678176ff72
+-text 34249871cecf6e1c
+-statics 891
++text b84dada521e9f93e
++statics 896
+ live 0
+-texts 735
++texts 740
+ rrects 81
+ segments 75
+ areas 0
+diff --git a/tests/ui/views/golden/frame.help.dial.txt b/tests/ui/views/golden/frame.help.dial.txt
+index 8c82a2b0..02386da2 100644
+--- a/tests/ui/views/golden/frame.help.dial.txt
++++ b/tests/ui/views/golden/frame.help.dial.txt
+@@ -1,8 +1,8 @@
+ geometry ca38b72f16e12b73
+-text 6d7075540ce09284
+-statics 891
++text f1d7ad277b824ee2
++statics 896
+ live 0
+-texts 735
++texts 740
+ rrects 81
+ segments 75
+ areas 0
+diff --git a/tests/ui/views/golden/frame.listen.dpi1.txt b/tests/ui/views/golden/frame.listen.dpi1.txt
+index 8137ebf1..97f0086e 100644
+--- a/tests/ui/views/golden/frame.listen.dpi1.txt
++++ b/tests/ui/views/golden/frame.listen.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry d4c4b3f4a82c4d33
+-text 4ba54080a63920c6
+-statics 925
++text 6b631999a35589d3
++statics 930
+ live 0
+-texts 680
++texts 685
+ rrects 91
+ segments 154
+ areas 0
+diff --git a/tests/ui/views/golden/frame.listen.txt b/tests/ui/views/golden/frame.listen.txt
+index 86301d21..35d4d65a 100644
+--- a/tests/ui/views/golden/frame.listen.txt
++++ b/tests/ui/views/golden/frame.listen.txt
+@@ -1,8 +1,8 @@
+ geometry 6c49349b4b79d20e
+-text d29c6b55ffeddaee
+-statics 935
++text 73a96563bd6a8347
++statics 940
+ live 0
+-texts 680
++texts 685
+ rrects 91
+ segments 164
+ areas 0
+diff --git a/tests/ui/views/golden/frame.ribbon.txt b/tests/ui/views/golden/frame.ribbon.txt
+index dcc2ef20..6b0a38df 100644
+--- a/tests/ui/views/golden/frame.ribbon.txt
++++ b/tests/ui/views/golden/frame.ribbon.txt
+@@ -1,8 +1,8 @@
+ geometry 0cb939ac42556b06
+-text b3ed4252d5c0fcef
+-statics 1151
++text e967a34e2d0e756e
++statics 1156
+ live 0
+-texts 828
++texts 833
+ rrects 114
+ segments 209
+ areas 0
+diff --git a/tests/ui/views/golden/frame.ribbon.unsettled.txt b/tests/ui/views/golden/frame.ribbon.unsettled.txt
+index cf24acff..6fbf371a 100644
+--- a/tests/ui/views/golden/frame.ribbon.unsettled.txt
++++ b/tests/ui/views/golden/frame.ribbon.unsettled.txt
+@@ -1,8 +1,8 @@
+ geometry 6b24ee6a5ec411d4
+-text 3f19ad32a86fd1e5
+-statics 1173
++text 3504f68cca9ba088
++statics 1178
+ live 0
+-texts 826
++texts 831
+ rrects 127
+ segments 220
+ areas 0
+diff --git a/tests/ui/views/golden/frame.scope.dpi1.txt b/tests/ui/views/golden/frame.scope.dpi1.txt
+index d860c702..c7c005d5 100644
+--- a/tests/ui/views/golden/frame.scope.dpi1.txt
++++ b/tests/ui/views/golden/frame.scope.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 955c19956435324b
+-text fa2c116a0cd4b6d4
+-statics 850
++text a43d2e3429b039f1
++statics 855
+ live 0
+-texts 632
++texts 637
+ rrects 78
+ segments 140
+ areas 0
+diff --git a/tests/ui/views/golden/frame.scope.txt b/tests/ui/views/golden/frame.scope.txt
+index 6064574b..2b2759d7 100644
+--- a/tests/ui/views/golden/frame.scope.txt
++++ b/tests/ui/views/golden/frame.scope.txt
+@@ -1,8 +1,8 @@
+ geometry c72cb5035eb61903
+-text e1936c28437bed49
+-statics 860
++text 9eedc18d36d676e0
++statics 865
+ live 0
+-texts 632
++texts 637
+ rrects 78
+ segments 150
+ areas 0
+diff --git a/tests/ui/views/golden/frame.tune.dpi1.txt b/tests/ui/views/golden/frame.tune.dpi1.txt
+index 9c33e197..116e385b 100644
+--- a/tests/ui/views/golden/frame.tune.dpi1.txt
++++ b/tests/ui/views/golden/frame.tune.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 402213523ee0190b
+-text b5fee7a2624affea
+-statics 928
++text 04a04c7c816eb6b7
++statics 933
+ live 0
+-texts 671
++texts 676
+ rrects 100
+ segments 157
+ areas 0
+diff --git a/tests/ui/views/golden/frame.tune.txt b/tests/ui/views/golden/frame.tune.txt
+index 0e027f6e..156331df 100644
+--- a/tests/ui/views/golden/frame.tune.txt
++++ b/tests/ui/views/golden/frame.tune.txt
+@@ -1,8 +1,8 @@
+ geometry a652b9bd36a0e483
+-text 9ba9901c8616cd4b
+-statics 938
++text 23a99527fe63b29e
++statics 943
+ live 0
+-texts 671
++texts 676
+ rrects 100
+ segments 167
+ areas 0
+diff --git a/tests/ui/views/golden/frame.valves.dpi1.txt b/tests/ui/views/golden/frame.valves.dpi1.txt
+index e66b273c..ee21ed7c 100644
+--- a/tests/ui/views/golden/frame.valves.dpi1.txt
++++ b/tests/ui/views/golden/frame.valves.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 96af209eecd90bcf
+-text 1e6ce9dcf2b13494
+-statics 1072
++text 6f134c345f5985b1
++statics 1077
+ live 0
+-texts 800
++texts 805
+ rrects 106
+ segments 166
+ areas 0
+diff --git a/tests/ui/views/golden/frame.valves.txt b/tests/ui/views/golden/frame.valves.txt
+index 010ecfd7..a11ec02d 100644
+--- a/tests/ui/views/golden/frame.valves.txt
++++ b/tests/ui/views/golden/frame.valves.txt
+@@ -1,8 +1,8 @@
+ geometry 3913b8aa4b76fc7f
+-text 778e28da7ce7d57c
+-statics 1082
++text 5b1e9ae7bca1fb41
++statics 1087
+ live 0
+-texts 800
++texts 805
+ rrects 106
+ segments 176
+ areas 0
+diff --git a/ui/app/Cockpit.cpp b/ui/app/Cockpit.cpp
+index b6e60ad6..c5fefad9 100644
+--- a/ui/app/Cockpit.cpp
++++ b/ui/app/Cockpit.cpp
+@@ -1,6 +1,8 @@
+ // ui/app/Cockpit.cpp: see Cockpit.h.
+ #include "app/Cockpit.h"
+ 
++#include "app/PeakWords.h"
++
+ #include <funkgui/core/Ease.h>
+ 
+ #include <algorithm>
+@@ -340,9 +342,11 @@ namespace tee::ui
+         if (d.empty())
+             return dyno_.error().empty() ? "no curve yet" : dyno_.error();
+         const DynoTrace::Peak t = d.peakTorque(), w = d.peakPower();
+-        const auto rpm = [](double s) { return look::num(s * 30.0 / kPi, "%.0f"); };
+-        return units_.format(Quantity::torque, t.value, 0) + " @ " + rpm(t.speed) + "   "
+-             + units_.format(Quantity::power, w.value, 0) + " @ " + rpm(w.speed);
++        const auto phrase = [&](Quantity q, double value, const std::vector<double>& v) {
++            const std::vector<std::string> words = peakSpeedWords(d, v, units_, PeakStyle::plot);
++            return peakPhrase(units_.format(q, value, 0), words.empty() ? std::string("@ -") : words.front());
++        };
++        return phrase(Quantity::torque, t.value, d.torque) + "   " + phrase(Quantity::power, w.value, d.power);
+     }
+ 
+     void DynoRibbon::draw(funkgui::Canvas& c, const funkgui::Theme& th, bool) const
+@@ -353,13 +357,18 @@ namespace tee::ui
+         const DynoTrace& was = dyno_.before();
+         // The peaks, over the plot: torque in the value's ink, power in the text's, each with its word.
+         const DynoTrace::Peak tq = now.peakTorque(), pw = now.peakPower();
+-        const auto rpm = [](double s) { return look::num(s * 30.0 / kPi, "%.0f"); };
++        const auto place = [&](const std::vector<double>& v) {
++            const std::vector<std::string> words = peakSpeedWords(now, v, units_, PeakStyle::plot);
++            return words.empty() ? std::string("@ -") : peakWordsWithin(words, b.w * 0.5f - 4.0f, [&c](const std::string& t) {
++                return c.textWidth(t.c_str(), look::kUnit);
++            });
++        };
+         look::readout(c, p, b.x, b.y, "TORQUE", units_.number(Quantity::torque, tq.value, 0), units_.unit(Quantity::torque).name,
+                       look::kNumberM);
+-        c.text(("@ " + rpm(tq.speed)).c_str(), b.x, b.y + 37.0f, look::kUnit, p.label);
++        c.text(place(now.torque).c_str(), b.x, b.y + 37.0f, look::kUnit, p.label);
+         look::readout(c, p, b.x + b.w * 0.5f, b.y, "POWER", units_.number(Quantity::power, pw.value, 0), units_.unit(Quantity::power).name,
+                       look::kNumberM, p.text);
+-        c.text(("@ " + rpm(pw.speed)).c_str(), b.x + b.w * 0.5f, b.y + 37.0f, look::kUnit, p.label);
++        c.text(place(now.power).c_str(), b.x + b.w * 0.5f, b.y + 37.0f, look::kUnit, p.label);
+         if (dyno_.busy())
+         {
+             const funkgui::Rect pr{ b.right() - 60.0f, b.y + 2.0f, 60.0f, 4.0f };
+-- 
+2.43.0
+
+
+From a24bd8a8489e11667f1cc48ad1d266e42f802ad3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:13:16 +0000
+Subject: [PATCH 5/5] assistant: predict_curve says where a peak is, and leaves
+ the limiter's points out of it
+
+Its peak was the highest of every point, those the rev limiter acted on among them, where every other reader leaves them
+out: the cut's torque could be read as the engine's. peaksOf goes by the host's peakPlace: the value and `rpm` as before,
+and `places`, the highest top first, a range where the top is flat; the note says to give the range or both tops.
+Test: "assistant: a curve's peaks leave the limiter's points out, and a flat top is said as its places".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
+---
+ assistant/include/tee/assistant/Tools.h |  7 +++++
+ assistant/src/Tools.cpp                 | 38 +++++++++++++++++++------
+ tests/assistant/ToolsTest.cpp           | 37 ++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 9 deletions(-)
+
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 24450275..7df93670 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -46,6 +46,7 @@
+ namespace tee
+ {
+     class SimHost;
++    struct PredictCurve;
+     class Sim;
+     namespace files
+     {
+@@ -138,6 +139,12 @@ namespace tee::assistant
+         std::string text() const { return dumpText(value); }
+     };
+ 
++    // What predict_curve says of its curve's peaks: {"peakTorque": {"Nm", "rpm", "places"}, "peakPower": {"kW", "rpm",
++    // "places"}}. `rpm` is the highest point's; `places` where the peak is, the highest top first (tee/PeakPlace.h, as the
++    // cards say it): {"from_rpm", "to_rpm"} a flat top, to the nearest 50, {"rpm"} one no wider than the curve's step. The
++    // limiter's points and invalid ones are no part of it.
++    nlohmann::json peaksOf(const PredictCurve& curve);
++
+     // ToolInfo, the table itself: ToolTable.h (one source with tee-mcp).
+ 
+     class Tools
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 6a9afcbb..bc582545 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -1199,6 +1199,30 @@ namespace tee::assistant
+         return r;
+     }
+ 
++    json peaksOf(const PredictCurve& curve)
++    {
++        std::vector<double> speeds;   // those peakPlace reads on a predicted curve
++        for (const PredictPoint& p : curve.points)
++            if (p.valid && !p.limited)
++                speeds.push_back(p.speed);
++        const auto peak = [&](PeakOf quantity, const char* unit, double scale) {
++            const PeakPlace place = peakPlace(curve, quantity, kPeakShare, peakBridge(speeds));
++            json places = json::array();
++            for (const PeakSpan& s : place.spans)
++            {
++                const auto fifty = [](double w) { return std::round(w / kRpmToRad / 50.0) * 50.0; };
++                if (std::any_of(speeds.begin(), speeds.end(), [&](double w) { return w > s.from && w < s.to; }))
++                    places.push_back({{"from_rpm", fifty(s.from)}, {"to_rpm", fifty(s.to)}});
++                else
++                    places.push_back({{"rpm", std::round(s.speed / kRpmToRad)}});
++            }
++            return json{{unit, std::round(place.value / scale * 10.0) / 10.0},
++                        {"rpm", std::round(place.speed / kRpmToRad)},
++                        {"places", std::move(places)}};
++        };
++        return {{"peakTorque", peak(PeakOf::torque, "Nm", 1.0)}, {"peakPower", peak(PeakOf::power, "kW", 1000.0)}};
++    }
++
+     Result Tools::predict(const json&, const std::atomic<bool>* cancel)
+     {
+         auto copy = std::make_shared<Copy>();
+@@ -1253,7 +1277,6 @@ namespace tee::assistant
+         if (!okRun)
+             return error("this build cannot be put on the predictor");
+         json points = json::array();
+-        double peakTorque = 0.0, peakTorqueRpm = 0.0, peakPower = 0.0, peakPowerRpm = 0.0;
+         for (const PredictPoint& p : curve.points)
+         {
+             if (!std::isfinite(p.torque) || !std::isfinite(p.power))
+@@ -1261,15 +1284,12 @@ namespace tee::assistant
+             const double rpm = p.speed / kRpmToRad;
+             points.push_back({{"rpm", std::round(rpm)}, {"torqueNm", std::round(p.torque * 10.0) / 10.0},
+                               {"powerKW", std::round(p.power / 100.0) / 10.0}, {"settled", p.settled}});
+-            if (p.torque > peakTorque)
+-                peakTorque = p.torque, peakTorqueRpm = rpm;
+-            if (p.power > peakPower)
+-                peakPower = p.power, peakPowerRpm = rpm;
+         }
+-        return ok({{"points", std::move(points)},
+-                   {"peakTorque", {{"Nm", std::round(peakTorque * 10.0) / 10.0}, {"rpm", std::round(peakTorqueRpm)}}},
+-                   {"peakPower", {{"kW", std::round(peakPower / 100.0) / 10.0}, {"rpm", std::round(peakPowerRpm)}}},
+-                   {"note", "full throttle, a warm engine held at each speed; the build's copy, not the engine playing"}});
++        json out = peaksOf(curve);
++        out["points"] = std::move(points);
++        out["note"] = "full throttle, a warm engine held at each speed; the build's copy, not the engine playing. A peak whose "
++                      "`places` hold a range or more than one place has a flat top: give the range or both, not one speed";
++        return ok(out);
+     }
+ 
+     Result Tools::dyno(const json& a, const std::atomic<bool>* cancel)
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index c05ddef1..91ce5ad3 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -596,6 +596,41 @@ TEST_CASE("assistant: a turn's limits hold, and one driver at a time", "[assista
+     CHECK_FALSE(drivers.held());
+ }
+ 
++TEST_CASE("assistant: a curve's peaks leave the limiter's points out, and a flat top is said as its places", "[assistant]")
++{
++    constexpr double rpm = 3.14159265358979323846 / 30.0;
++    const auto curveOf = [](std::vector<std::pair<double, double>> points) {
++        PredictCurve c;
++        for (const auto& [n, nm] : points)
++        {
++            PredictPoint p;
++            p.speed = n * rpm;
++            p.torque = nm;
++            p.power = p.torque * p.speed;
++            c.points.push_back(p);
++        }
++        return c;
++    };
++    // a point the limiter acted on, and one a fault made invalid, both higher than the engine's own peak: neither is read
++    PredictCurve c = curveOf({{2000, 200}, {3000, 250}, {4000, 300}, {5000, 250}, {6000, 400}, {7000, 500}});
++    c.points[4].limited = true;
++    c.points[5].valid = false;
++    json p = peaksOf(c);
++    INFO(p.dump());
++    CHECK(p["peakTorque"] == json({{"Nm", 300.0}, {"rpm", 4000.0}, {"places", json::array({json({{"rpm", 4000.0}})})}}));
++    CHECK(p["peakPower"]["rpm"] == 5000.0);
++    CHECK(p["peakPower"]["kW"] == 130.9);
++    // a flat top is a range, to the nearest 50 rpm; the highest point's speed stays beside it
++    p = peaksOf(curveOf({{5466, 280}, {5913, 316}, {6360, 319}, {6807, 317}, {7254, 290}}));
++    INFO(p.dump());
++    CHECK(p["peakTorque"]["rpm"] == 6360.0);
++    CHECK(p["peakTorque"]["places"] == json::array({json({{"from_rpm", 5900.0}, {"to_rpm", 6800.0}})}));
++    // two tops, the highest first, on a grid as coarse as the interface's (350 rpm)
++    p = peaksOf(curveOf({{3000, 200}, {3350, 300}, {3700, 280}, {4050, 280}, {4400, 299}, {4750, 200}}));
++    INFO(p.dump());
++    CHECK(p["peakTorque"]["places"] == json::array({json({{"rpm", 3350.0}}), json({{"rpm", 4400.0}})}));
++}
++
+ TEST_CASE("assistant: the curves run on a private copy, and the document and the engine playing are untouched",
+           "[assistant][sharedsim]")
+ {
+@@ -608,6 +643,8 @@ TEST_CASE("assistant: the curves run on a private copy, and the document and the
+     CHECK(r.value["points"].size() >= 4);
+     CHECK(r.value["peakTorque"]["Nm"].get<double>() > 50.0);
+     CHECK(r.value["peakPower"]["kW"].get<double>() > 20.0);
++    CHECK(r.value["peakTorque"]["places"].size() >= 1);
++    CHECK(r.value["peakPower"]["places"].size() >= 1);
+     CHECK(rig.build().hash() == hash);
+     CHECK(rig.build().undoStep() == step);
+     // cancelled: answers at once, nothing made
+-- 
+2.43.0
+

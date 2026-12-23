@@ -99,6 +99,9 @@ namespace tee
         // ---- undo -----------------------------------------------------------------------------------------------
         void beginGesture();
         void endGesture();
+        // Take back the top step, or put back the last one taken back. False, nothing moved, when there is none, and while
+        // a gesture is open (a knob held): its changes are not a step yet, and the values they are to be taken back to
+        // are those of the steps under it. canUndo() and canRedo() say whether there is a step, open gesture or not.
         bool undo();
         bool redo();
         bool canUndo() const noexcept { return !undo_.empty(); }
@@ -125,6 +128,10 @@ namespace tee
         // True when it took something back or a gesture was open (an empty one: nothing to put back); false when there
         // was nothing it may take back (a step made outside a gesture, or one another action followed: undo() is the
         // owner's way to those). Step ids are never reused: the next step's id is past the abandoned one.
+        // What it covers: a throw between changes, and a throw inside one, since each change journals first (its
+        // copies and its room in the gesture or on the undo stack made before the value is set: a failed allocation
+        // there leaves the value, its source and the journal as they were). A throw in the send to the simulator, after
+        // the change is journaled, leaves it made: this takes it back and sends again.
         bool abandonGesture();
 
         // ---- files ----------------------------------------------------------------------------------------------
@@ -135,7 +142,8 @@ namespace tee
                       std::string& error);
         std::string save(BuildPart part = BuildPart::Whole) const;
         bool saveFile(const std::filesystem::path& file, BuildPart part, std::string& error) const;
-        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON.
+        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON (a '.', a '['
+        // or a backslash in a name itself has a backslash before it: "engine.a\.b" is engine's field "a.b").
         const std::map<std::string, std::string>& unknown() const noexcept { return unknown_; }
 
         // ---- each field's source (docs/formats.md, "sources"; docs/handoffs/c-build-sources.md) -------------------

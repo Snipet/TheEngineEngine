@@ -12,6 +12,7 @@
 // rasteriser, which is what a person looks at before blessing. The rasteriser draws no shader: a shader element is its
 // placeholder in every picture here.
 #include "Frames.h"
+#include "GestureWatch.h"
 #include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"
@@ -27,6 +28,7 @@
 #include "kit/shaders/ShaderText.h"
 #include <tee/app/MainPanel.h>
 #include "kit/bind/Binding.h"
+#include "kit/handles/Handles.h"
 #include "kit/inspect/FieldInspector.h"
 #include "kit/inspect/Outline.h"
 #include "kit/inspect/PartCard.h"

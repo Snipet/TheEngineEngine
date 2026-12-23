@@ -1,7 +1,7 @@
 // app/Script.h: a script of inputs for a run with no person at it: what the keyboard, the pointer and the dials do,
 // when, with pictures to take and things that must be true on the way. tee-headless runs one (and the window does,
 // with --script, in its own real time). A line an event: seconds from the start, a verb, its arguments; `#` starts
-// a comment.
+// a comment. A name with a space in it is written in quotes ("my build.json"), else it is two words.
 //
 //   0.20  key return down          a key by Keys.h's name (w, s, up, down, e, q, n, space, return, lshift, 1 to 6)
 //   0.50  key return up
@@ -24,16 +24,24 @@
 //   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
 //                                  (f1 to f12), through the whole order (app/WindowEvents.h, then the frame)
 //   7.00  windowclose              the window only: its close asked as its close button asks it (the close request)
-//   7.00  drop out/a.json          the window only: a file dropped on the window as SDL delivers one (its route:
-//                                  app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`: dropped
-//                                  with no window, as the system's "Open With" sends one (FunkGui's App::openFiles)
+//   7.00  drop out/a.json b.txt    the window only: files dropped on the window as SDL delivers them, a line one drop
+//                                  whatever else the script does at that time: its beginning, each file, its completion
+//                                  (its route: app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`:
+//                                  dropped with no window, as the system's "Open With" sends one
 //   9.00  print                    a line of telemetry on the standard output
-//  10.00  end                      the run ends here
+//  10.00  end                      the run ends here: the file's last line (one after it is refused)
 //
 // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
 // reads the state at its time: no later line acts in the same frame before it is read.
+// A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
+// know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
+// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
+// shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
+// Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
+// first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -48,11 +56,12 @@ namespace tee::app
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message
-        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot, drop: the file;
+        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot: the file;
                                     // expect: what is checked
         std::string op;             // expect: the comparison
+        std::vector<std::string> files;     // drop: the files of the one drop, at least one
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
-                                            // the point, c dy; expect: a the number; drop: a = 1 with no
+                                            // the point, c dy; expect: a the number; windowkey: a its number (11: f11); drop: a = 1 with no
                                             // window; await: a the number, b its bound
     };
 
@@ -61,6 +70,28 @@ namespace tee::app
         std::vector<ScriptEvent> events;    // by time; those of one time in the file's order
         double end = -1.0;                  // the time of its `end`, or of its last event; negative: empty
     };
+
+    // How much of a script a run has done, `read` of its events being read. A line counts as run when all of it was (a
+    // `tap` is two events); its `end` is no line: it says when, not what.
+    struct ScriptCount
+    {
+        int lines = 0, linesRun = 0;
+        int checks = 0;                 // the `expect`s and `await`s it has
+        std::vector<int> unrun;         // the lines not run, by number
+    };
+    ScriptCount countScript(const Script&, std::size_t read);
+
+    // Said when a run ends: each line never run (FAILED, with its number), and "script: 31 of 31 lines run, 24 of 24
+    // checks". Returns the failures: the lines never run, and one when checks were read but not made. A run that did
+    // not do its whole script has proved nothing about the rest of it, so it fails.
+    int sayScriptDone(const Script&, std::size_t read, int checksMade);
+
+    // The verb a line is written with, for a message ("drop"; a tap is two of "key").
+    const char* verbOf(const ScriptEvent& e);
+
+    // A line that could not do what it says: "FAILED: script line 7: no parameter 'sise'" on the standard error. Returns
+    // the failures it adds: one.
+    int failScriptLine(const ScriptEvent& e, const std::string& why);
 
     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
     bool compareScript(double x, const std::string& op, double y);

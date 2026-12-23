@@ -14,6 +14,7 @@
 // acceleration is continuous through the whole event (the reference's has a kink at the nose that its constants hide).
 // The ramp can only move the curve's effective power between p (k large: no ramp) and p + 2 (k small: all ramp), so a
 // 1 mm duration outside what that spans cannot be made: the generator then makes the nearest and says so (reached 0).
+// The greatest share of the seat's duration is not at the sharpest ramp but at a peak under it (sharpest).
 //
 // A free valve (an electro-hydraulic or camless actuator: Fiat's MultiAir, Freevalve) is given outright: it opens
 // and closes where it is told, over flanks of a fixed number of degrees (smootherstep, 6t^5 - 15t^4 + 10t^3, whose
@@ -39,6 +40,8 @@ enum { VT_STEPS = 128, VT_POINTS = 129 };
 // The checking heights (m): the seat's (0.006 in) and the 1 mm of the card
 const float kVtSeat = 0.0001524f;
 const float kVtOneMm = 0.001f;
+// Under this ramp sharpness k the ramp's 1 - exp(-x) is taken from its series (CamShape::ramp)
+const float kVtSoftRamp = 0.5f;
 
 // An angle in [0, cyc)
 float vtWrap(float a, float cyc)
@@ -86,12 +89,12 @@ module CamShape
     // A free valve: open and close where the seat is left and reached (degrees of the cycle), its flanks' degrees
     void requestFree(float openAt, float closeAt, float liftIn, float flankIn)
     {
-        kind = 1;
         float d = closeAt - openAt;
         if (d <= 0.0f)
             d += 720.0f;
         if (kind != 1 || durSeat != d || lift != liftIn || centre != openAt + 0.5f * d || flank != flankIn)
             changed = 1;
+        kind = 1;
         durSeat = d;
         dur1mm = d;
         lift = liftIn;
@@ -100,19 +103,33 @@ module CamShape
         fat = 1.0f;
     }
 
+    // The ramp's factor, 1 - exp(-kk^2 s^2), at s = sin(pi u). For a soft ramp the exponential is a hair under 1 and the
+    // subtraction keeps only its last few digits (k at the solver's floor, 0.05: steps of 2.4e-5 of the lift), which
+    // the float speed's second difference (float.fm, speedFor) read as the valve's acceleration: a cam whose 1 mm
+    // duration is under some 0.81 of its seat's was said to float a third below its speed. There the series, which
+    // loses nothing (x at most 0.25: what it leaves out is under 1.5e-6 of the sum, and smooth). The cams with k of 0.5 and
+    // more, every shipped one, keep the expression they had, bit for bit.
+    float ramp(float s, float kk)
+    {
+        const float x = kk * kk * s * s;
+        if (kk < kVtSoftRamp)
+            return x * (1.0f - x * (0.5f - x * (0.16666667f - x * (0.041666667f - x * 0.0083333333f))));
+        return 1.0f - expf(-x);
+    }
+
     // The cam's curve (no normalising) at u in [0, 1]
     float raw(float u, float kk)
     {
         const float s = sinf(3.14159265f * u);
         if (s <= 0.0f)
             return 0.0f;
-        return expf(p * logf(s)) * (1.0f - expf(-kk * kk * s * s));
+        return expf(p * logf(s)) * ramp(s, kk);
     }
 
     // Where the curve's rising side reaches h (a share of its most), for the power p and ramp kk: u in [0, 0.5]
     float riseTo(float h, float kk)
     {
-        const float top = 1.0f - expf(-kk * kk);
+        const float top = ramp(1.0f, kk);
         float lo = 0.0f;
         float hi = 0.5f;
         for (int it = 0; it < 40; ++it)
@@ -122,6 +139,41 @@ module CamShape
                 lo = mid;
             else
                 hi = mid;
+        }
+        return 0.5f * (lo + hi);
+    }
+
+    // The 1 mm duration over the seat's that the ramp kk makes (h1, hs: the two heights as shares of the lift)
+    float shareAt(float h1, float hs, float kk)
+    {
+        return (1.0f - 2.0f * riseTo(h1, kk)) / (1.0f - 2.0f * riseTo(hs, kk));
+    }
+
+    // log k of the ramp that makes the greatest share: a coarse look from k = 1 to the ceiling, then thirds about the best
+    float sharpest(float h1, float hs)
+    {
+        float at = 0.0f;
+        float best = 0.0f;
+        for (int i = 0; i <= 16; ++i)
+        {
+            const float x = 0.25f * (float)i;
+            const float s = shareAt(h1, hs, expf(x));
+            if (s > best)
+            {
+                best = s;
+                at = x;
+            }
+        }
+        float lo = fmaxf(at - 0.25f, 0.0f);
+        float hi = fminf(at + 0.25f, 4.0f);
+        for (int it = 0; it < 8; ++it)
+        {
+            const float a = lo + (hi - lo) / 3.0f;
+            const float b = hi - (hi - lo) / 3.0f;
+            if (shareAt(h1, hs, expf(a)) < shareAt(h1, hs, expf(b)))
+                lo = a;
+            else
+                hi = b;
         }
         return 0.5f * (lo + hi);
     }
@@ -174,9 +226,35 @@ module CamShape
                     hi = mid;
             }
             k = expf(0.5f * (lo + hi));
-            const float rMade = (1.0f - 2.0f * riseTo(h1, k)) / (1.0f - 2.0f * riseTo(hs, k));
+            float rMade = shareAt(h1, hs, k);
             reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
-            kNorm = 1.0f / (1.0f - expf(-k * k));
+            // The share rises with k only up to a peak (near k = 9 at a fatness of 0.5: past it the 1 mm duration has grown
+            // all it can and the seat's still grows), so asked for more than the bisection could follow it ran to the
+            // ceiling, a step of a ramp that makes less than the peak does and throws the valve from a few thousand rpm.
+            // There: the peak itself, or, when what was asked lies under it, the k on the rising side that makes it. (Only
+            // a cam not reached comes here: every other keeps its k, bit for bit)
+            if (reached == 0 && rMade < want)
+            {
+                const float top = sharpest(h1, hs);
+                k = expf(top);
+                if (shareAt(h1, hs, k) > want)
+                {
+                    lo = -3.0f;
+                    hi = top;
+                    for (int it = 0; it < 24; ++it)
+                    {
+                        const float mid = 0.5f * (lo + hi);
+                        if (shareAt(h1, hs, expf(mid)) < want)
+                            lo = mid;
+                        else
+                            hi = mid;
+                    }
+                    k = expf(0.5f * (lo + hi));
+                }
+                rMade = shareAt(h1, hs, k);
+                reached = fabsf(rMade - want) < 0.002f ? 1 : 0;
+            }
+            kNorm = 1.0f / ramp(1.0f, k);
             span = durSeat / (1.0f - 2.0f * riseTo(hs, k));
         }
         open = vtWrap(centre - 0.5f * span, 720.0f);

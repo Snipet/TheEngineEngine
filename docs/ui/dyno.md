@@ -7,7 +7,9 @@
 - **The big plot.** Torque (left axis) and power (right axis) against engine speed, in the user's units, five shared
   grid divisions, each axis's step the round one that holds its peak. Torque is a heavy stroke, power a light one
   (the legend says so). The peaks are discs; the lead curve's carry their numbers. The lead curve is the selected
-  row, else the predicted one; its peaks are also the big readouts at the top right.
+  row, else the predicted one; its peaks are also the big readouts at the top right, each with its place (a speed, a range for a flat top, or two tops:
+  `docs/ui/garage.md`, "A peak's speed"); the disc stays on the highest point, whose value it carries. The stage's title is
+  "TORQUE AND POWER" where the readouts leave less than its whole.
 - **The cursor.** Over the plot or the band: a line at the pointer's speed and a card reading every shown curve there
   (torque, power and the third quantity), drawn low in the plot where the curves leave room.
 - **The third trace.** A band under the plot sharing its speed axis: none, boost, lambda or advance (buttons in its
@@ -19,7 +21,8 @@
 - **A run.** The plan (engine or chassis; a sweep at a rate, or steps every 500 rpm each held for a dwell; from, to,
   pedal; the gear for a chassis run), START RUN and STOP. While a run goes it draws itself from the runner's points
   (`DynoSource::runSoFar()`) in the stroke it will keep, the span swept so far shaded, and the plan's box says where it
-  is in words with a bar; when it lands it is chosen and its peaks are said.
+  is in words with a bar; when it lands it is chosen and its peaks are said, with
+  their places.
 
 - **Exhaust walls.** A run says whether its exhaust walls were settled at each step (`DynoTrace::settled`, card C's
   `DynoCurve::settled`, the lead's ruling 1220ca3): "walls settled" or "cold walls" (amber too) at the right of its

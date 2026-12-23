@@ -1353,4 +1353,15 @@ namespace tee
             revision_.fetch_add(1);
         }
     }
+    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share, int bridge)
+    {
+        std::vector<double> speeds, values;
+        for (const PredictPoint& p : curve.points)
+            if (p.valid && !p.limited)
+            {
+                speeds.push_back(p.speed);
+                values.push_back(quantity == PeakOf::torque ? p.torque : p.power);
+            }
+        return peakPlace(speeds, values, share, bridge);
+    }
 } // namespace tee

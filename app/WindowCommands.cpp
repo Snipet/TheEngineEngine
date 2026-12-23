@@ -187,6 +187,23 @@ namespace tee::app
             say("file: this window has no file chooser");
     }
 
+    std::vector<SDL_Event> dropEvents(const std::vector<std::string>& files, std::uint32_t window)
+    {
+        std::vector<SDL_Event> events;
+        const auto add = [&events, window](SDL_EventType type, const char* file) {
+            SDL_Event e{};
+            e.type = type;
+            e.drop.windowID = window;
+            e.drop.data = file;
+            events.push_back(e);
+        };
+        add(SDL_EVENT_DROP_BEGIN, nullptr);
+        for (const std::string& file : files)
+            add(SDL_EVENT_DROP_FILE, file.c_str());
+        add(SDL_EVENT_DROP_COMPLETE, nullptr);
+        return events;
+    }
+
     void WindowCommands::openDropped(const std::vector<std::string>& paths, const std::string& refused)
     {
         if (ctx_.document == nullptr || paths.empty())
@@ -589,10 +606,10 @@ namespace tee::app
                         std::strftime(stamp, sizeof stamp, "recording %Y-%m-%d %H%M%S", tm);
                     std::error_code ec;
                     std::filesystem::create_directories(ctx_.recordFolder, ec);
-                    const std::string file = (std::filesystem::path(ctx_.recordFolder) / (std::string(stamp) + ".wav")).string();
+                    const std::filesystem::path file = ctx_.recordFolder / (std::string(stamp) + ".wav");
                     std::string why;
                     if (ctx_.recorder->start(file, ctx_.device->info().rate, why))
-                        say("record: writing " + file);
+                        say("record: writing " + files::utf8(file));
                     else
                         say("record: " + why);
                 }

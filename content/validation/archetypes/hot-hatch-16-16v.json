@@ -34,12 +34,17 @@
     {
       "name": "Sound: a free rev is loud enough",
       "scenario": "validation/scenarios/p-free-rev.json",
-      "audio": "peak",
-      "range": [
-        0.08,
-        1
+      "audio": "rms",
+      "during": [
+        5,
+        9
       ],
-      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
+      "range": [
+        -39.2,
+        0
+      ],
+      "unit": "dB",
+      "source": "a guard against level lost by accident, not a statement of how loud an engine should be: the mean square of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the single largest sample (0.08 of full scale, from L's table of 29 Nov, docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to +40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06",
       "basis": "judgement"
     },
     {
@@ -228,7 +233,7 @@
         628.3
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (the 4A-GE's makers' figures, looked up): 1595 cc: 5200 to 6000 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/Toyota_A_engine (4A-GE 91-103 kW at 6600-7200, 142-147 N m at 5200-6000)",
+      "source": "published figures of its kind (the 4A-GE's makers' figures, looked up): 1595 cc: 5200 to 6000 rpm; looked up: en.wikipedia.org/wiki/Toyota_A_engine (4A-GE 91-103 kW at 6600-7200, 142-147 N m at 5200-6000)",
       "basis": "cited"
     },
     {

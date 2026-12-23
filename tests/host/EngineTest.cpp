@@ -586,8 +586,12 @@ namespace
 } // namespace
 
 // A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
-// 1000 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
-// swings. One point, explicit (no top point).
+// 2100 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
+// swings. One point, explicit (no top point). Restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1): there
+// the swing was 0.2 kPa, on the predictor's own threshold (1 % of the boost, 200 Pa), and item 17's converged exhaust
+// flow, which shrinks a real slow boost swing by about a fifth, moved it under. At 2100 the swing is 2.0 kPa here (2.5 on
+// the default grid), ten times the old point's, and the point settled (its own threshold, 1 % of its higher boost, is not
+// measured here); the case takes some 28 s either way.
 TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
           "swing",
           "[engine][sim][predict]")
@@ -602,13 +606,13 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
     REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
                            BuildPart::Whole, warnings, error));
     PredictOptions options;
-    options.speeds = {1000.0 * 3.14159265358979 / 30.0};
+    options.speeds = {2100.0 * 3.14159265358979 / 30.0};
     PredictCurve curve;
     REQUIRE(predictCurve(sim, build, options, curve, error));
     REQUIRE(curve.points.size() == 1);
     const PredictPoint& p = curve.points[0];
     CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
-    REQUIRE(p.boostHunting);   // tee-dyno --predict, 10 Dec: 1000 rpm hunting, 163.7 to 167.7 N m, 0.2 kPa
+    REQUIRE(p.boostHunting);   // 22 Dec: 2100 rpm hunting, 384.9 to 397.5 N m about 390.3, 2.0 kPa
     CHECK(p.torqueMin <= p.torque);
     CHECK(p.torqueMax >= p.torque);
     CHECK(p.torqueMax > p.torqueMin);
@@ -691,10 +695,65 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
             {
                 CAPTURE(p.settledCycles, p.torqueSe);
                 CHECK(p.settledCycles >= 6);
+                // X-060: the flat-plane V8's grid top (its second point, 8700 rpm: the redline less 300) is over the
+                // floor in a share of draws (11.8 % of 153 nudges with item 17 and its hold, 18.3 % without: X, 21
+                // Dec), so one draw cannot hold it: its rate is the nightly case below's. Here it is printed, not
+                // judged. (A third point, the top at the redline less 100, is judged as any other.)
+                if (std::strcmp(archetype, "flat-plane-v8-45.json") == 0 && &p == &curve.points[1])
+                {
+                    std::printf("X-060 the V8's 8700 rpm point at this draw: standard error %.3f N m against its floor %.3f "
+                                "(the rate is the nightly case's)\n",
+                                p.torqueSe, 0.005 * p.torque);
+                    continue;
+                }
                 CHECK(p.torqueSe < 0.005 * p.torque);
             }
         }
     }
+}
+
+// X-060's own row (X, the lead's ruling of 21 Dec): the flat-plane V8's grid top (8700 rpm) over the predictor's settle
+// floor (its standard error at 0.005 of its torque or more) is a rate, not a draw. Counted over 153 fixed nudges of the
+// outside's temperature (evenly from -0.16 to +0.16 K about the archetype's own), it is 18 of 153 with item 17 and its
+// exhaust hold and 28 of 153 on the stack without them (X, 21 Dec; G's own nudges: 13 and 19). The bound is G's line
+// between a cure and none (g-rarefaction-floor.md 6.1: the midpoint of the tip's and unhealed item 17's rates, 33 of
+// 153): 34 or more fails. A tree at the pair's rate fails it with a chance under 1 in 5000, at the base's about 1 in 8,
+// at unhealed item 17's (16 of 51) about 199 in 200.
+TEST_CASE("X-060: the flat-plane V8's 8700 rpm point is over the settle floor in at most 33 of 153 nudges",
+          "[engine][sim][predict][nightly]")
+{
+    if (!haveSim())
+        SKIP("no simulator");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    int over = 0, settled = 0;
+    for (int k = 0; k < 153; ++k)
+    {
+        Build build(sim->fields());
+        std::vector<std::string> warnings;
+        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/flat-plane-v8-45.json",
+                               BuildPart::Whole, warnings, error));
+        REQUIRE(build.set("env.temperature", build.get("env.temperature") - 0.16 + 0.32 * k / 152.0));
+        PredictOptions options;   // as the case above: the default from and to, two points (and the top, if clear)
+        options.points = options.coarse = 2;
+        PredictCurve curve;
+        REQUIRE(predictCurve(sim, build, options, curve, error));
+        REQUIRE(curve.points.size() >= 2);
+        REQUIRE(curve.points.size() <= 3);
+        const PredictPoint& p = curve.points[1];   // the grid's top, the redline less 300 rpm
+        CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe);
+        CHECK(p.valid);
+        CHECK_FALSE(p.limited);
+        if (p.settled && !p.knockLimited && !p.boostHunting)
+        {
+            ++settled;
+            over += p.torqueSe < 0.005 * p.torque ? 0 : 1;
+        }
+    }
+    std::printf("X-060 the V8's 8700 rpm point: over the settle floor in %d of 153 nudges (%d settled)\n", over, settled);
+    CHECK(settled == 153);
+    CHECK(over <= 33);
 }
 
 TEST_CASE("a predicted point is the stepped dyno's settled torque within 3 %: the economy four at 5439 rpm",
@@ -869,6 +928,56 @@ TEST_CASE("the stepped dyno's held turbo step past the rev limiter is marked lim
         SKIP("sim/engine.fm is not there yet");
     const DynoPoint p = heldTurboStep(5300.0, 5000.0);
     CHECK(p.limited);
+}
+
+// A step near the cut is approached as the predictor's top point is, from close below (VER, 21 Dec: at the redline less
+// 100 rpm a step reached by a big step up overshot into the cut and was held there by the limiter's hysteresis, on three
+// of five builds, where a rising sweep and the predictor's top point read it unlimited): the V12 at 8800 rpm, stepped
+// from the plan's `from` (the warm-up's 150 rad/s: the big step the overshoot needs), its redline 8900. The mark stays right where the cut holds a step (the turbo step past it, above).
+TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads it unlimited as the predictor's top point "
+          "does: the V12 at 8800 rpm",
+          "[engine][sim][dyno]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
+                           BuildPart::Whole, warnings, error));
+    constexpr double kRpm = 3.14159265358979 / 30.0;
+    DynoPlan plan;
+    plan.steps = {8800.0 * kRpm};
+    DynoCurve curve;
+    REQUIRE(runDyno(sim, build, plan, curve, error));
+    INFO(error);
+    REQUIRE(curve.points.size() == 1);
+    const DynoPoint& top = curve.points[0];
+    PredictOptions options;
+    options.speeds = {8800.0 * kRpm};
+    PredictCurve predicted;
+    REQUIRE(predictCurve(sim, build, options, predicted, error));
+    REQUIRE(predicted.points.size() == 1);
+    const PredictPoint& p = predicted.points[0];
+    CAPTURE(top.speed / kRpm, top.torque, top.limited, p.torque, p.limited);
+    REQUIRE_FALSE(p.limited);
+    CHECK_FALSE(top.limited);
+    CHECK(std::fabs(top.torque - p.torque) < 0.03 * p.torque);
+
+    // a step far from the cut is set as before the rule, bit for bit: 6000 rpm with the rule on and off
+    DynoPlan far;
+    far.steps = {6000.0 * kRpm};
+    DynoCurve on, off;
+    REQUIRE(runDyno(sim, build, far, on, error));
+    far.cutApproachRpm = 0.0;
+    REQUIRE(runDyno(sim, build, far, off, error));
+    REQUIRE(on.points.size() == 1);
+    REQUIRE(off.points.size() == 1);
+    CHECK(on.points[0].torque == off.points[0].torque);
+    CHECK(on.points[0].speed == off.points[0].speed);
+    CHECK(on.simulatedSeconds == off.simulatedSeconds);
 }
 
 TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
@@ -1505,6 +1614,84 @@ TEST_CASE("an edit of a table's axes or meaning sets it aside, and says which fi
     }
 }
 
+// The spark table of a build with no phaser, so no cam bake whose map would move the spark's key after it: the key alone
+// says the table is another engine's (H2's find, 22 Dec: the stated bore and stroke and the redline's fields were in no
+// spark key, so the roadster with its stroke edited read "baked", and was never baked again, after a restart either).
+namespace
+{
+    struct KeyEdit
+    {
+        const char* field;
+        double to;
+    };
+
+    // Each edit of the shipped build `file`, one at a time: its spark table stale and a bake asked, and so again when
+    // the application is started on the edited build as it was saved
+    void staleAfterEach(const std::shared_ptr<Sim>& sim, const char* file, const std::vector<KeyEdit>& edits)
+    {
+        INFO(file);
+        std::vector<std::string> warnings;
+        std::string error;
+        Build shipped(sim->fields());
+        REQUIRE(shipped.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes" / file,
+                                 BuildPart::Whole, warnings, error));
+        REQUIRE(shipped.get("valve.inPhaseRange") == 0.0);
+        REQUIRE(shipped.get("ecu.maps.knockLimitAuto") == 0.0);
+        // (its table made current by its key: what is asked is what makes it stale, whatever program it was baked on)
+        shipped.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(shipped, *sim)));
+        for (const KeyEdit& e : edits)
+        {
+            INFO(e.field);
+            Build b(sim->fields());
+            REQUIRE(b.load(shipped.save(), BuildPart::Whole, warnings, error));
+            CalibrationBakeService bakes(sim, slowToStart());
+            REQUIRE(bakes.consider(b) == KnockBakeState::Current);
+            REQUIRE(b.set(e.field, e.to < 0.0 ? shipped.get(e.field) * -e.to : e.to));   // (below 0: a factor)
+            REQUIRE(b.get(e.field) != shipped.get(e.field));
+            CHECK_FALSE(knockLimitCurrent(b, *sim));
+            CHECK(bakes.consider(b) == KnockBakeState::Waiting);   // a bake asked
+            Build again(sim->fields());
+            REQUIRE(again.load(b.save(), BuildPart::Whole, warnings, error));
+            again.set("ecu.maps.knockLimitAuto", 0.0);   // (in use, as the edit left it wherever it played on)
+            CalibrationBakeService restarted(sim, slowToStart());
+            CHECK(restarted.consider(again) == KnockBakeState::Waiting);
+            CHECK(again.get("ecu.maps.knockLimitAuto") == 1.0);
+            CHECK(restarted.status().sparkSetAsideBy == "not seen current here");
+        }
+    }
+} // namespace
+
+TEST_CASE("the spark table of a build with no phaser is stale after an edit of its bore, its stroke or its redline",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    staleAfterEach(sim, "twin-cam-roadster-18.json",
+                   {{"engine.stroke", -1.1}, {"engine.bore", -1.1}, {"engine.redlineSpeed", -1.1},
+                    {"engine.redlineTrim", 500.0}, {"ecu.limiter.speed", -1.1}, {"engine.custom", 0.0}});
+}
+
+// The owner's cam handles stand on this (the lead's ruling, 22 Dec): with its intake durations a tenth shorter the
+// supercharged V8 knocked on its old table, 48 knocks in 38 cycles at 1050 rpm at full throttle, and not at all on one
+// baked for that cam; and the table read "baked". The whole section is in the key; here a field of each kind in it.
+TEST_CASE("the spark table of a build with no phaser is stale after an edit of its valves or its cams", "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    staleAfterEach(sim, "supercharged-v8-62.json",
+                   {{"valve.inDurSeat", -0.9}, {"valve.inDur1mm", -0.9}, {"valve.inLift", -1.1}, {"valve.inCentre", -1.05},
+                    {"valve.exDurSeat", -1.1}, {"valve.dIn", -0.9}, {"valve.portIn", -1.1}, {"valve.springRate", -1.1},
+                    {"valve.inKind", 1.0}, {"valve.freeInClose", -0.95}, {"valve.stages", 1.0},
+                    {"valve.inDurSeatB", -0.95}, {"valve.stageSpeed", -0.9}, {"valve.auxOn", 1.0},
+                    {"valve.liftControl", 1.0}, {"valve.model", 0.0}});
+}
+
 TEST_CASE("a loaded build plays on no table this service did not see current; a first launch as before",
           "[engine][sim][bake]")
 {
@@ -1616,11 +1803,34 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
         o.secondsPerPoint = 100.0;
         CalibrationBakeService bakes(v.sim, o);
         REQUIRE(bakes.consider(v.build) == KnockBakeState::Current);
+        // The debounce runs on the service's real clock (no clock can be put in: host/ is frozen), so "no bake yet" is
+        // judged only where the clock let it be: the time since the edit is taken before the edit and read after the
+        // status, so under 4.0 s by it is under 4.0 s by the service's too; and the edit before's, read after this edit's
+        // consider(), so that its wait cannot have ended unseen (H2, 22 Dec: a pause between a check and the next edit).
+        // A runner that slept past the wait (M3's audit, row 8: 2.4 s of margin a sleep) says so and judges no further:
+        // never a red for a slow machine.
         std::string movedBy;
-        for (int k = 1; k <= 3; ++k)
+        bool judged = true;
+        const auto notJudged = [&](double seconds) {
+            std::printf("debounce: %.2f s since an edit, the wait is 4.0 s: not judged on this machine\n", seconds);
+            judged = false;
+        };
+        std::chrono::steady_clock::time_point before{};   // the edit before this one (H2: the wait it began may end too)
+        for (int k = 1; k <= 3 && judged; ++k)
         {
+            const auto edited = std::chrono::steady_clock::now();
             v.build.set("engine.compression", compression - 0.1 * k);
             bakes.consider(v.build);
+            if (k > 1)
+            {
+                const double gap = std::chrono::duration<double>(std::chrono::steady_clock::now() - before).count();
+                if (gap >= 4.0)   // the wait the edit before began may have ended before this one restarted it
+                {
+                    notJudged(gap);
+                    break;
+                }
+            }
+            before = edited;
             CHECK(bakes.status().waitSeconds == 4.0);
             if (k > 1)
             {
@@ -1628,13 +1838,23 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
                 movedBy = bakes.status().restartedBy;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1600));
-            CHECK(bakes.status().bakesStarted == 0);
+            const int started = bakes.status().bakesStarted;
+            const double since = std::chrono::duration<double>(std::chrono::steady_clock::now() - edited).count();
+            if (since >= 4.0)
+            {
+                notJudged(since);
+                break;
+            }
+            CHECK(started == 0);
         }
-        CHECK(movedBy == "spec.engine.compression");
-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-        while (bakes.status().bakesStarted == 0 && std::chrono::steady_clock::now() < until)
-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        CHECK(bakes.status().bakesStarted == 1);
+        if (judged)
+        {
+            CHECK(movedBy == "spec.engine.compression");
+            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);   // a guard: a state
+            while (bakes.status().bakesStarted == 0 && std::chrono::steady_clock::now() < until)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            CHECK(bakes.status().bakesStarted == 1);
+        }
         // the service goes while it bakes: its cancel ends it (the crash cases of 27 Nov cover what the bake does)
         v.build.set("engine.compression", compression);
     }
@@ -1648,6 +1868,7 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
         bakes.consider(v.build);
         v.build.set("engine.compression", compression);
         CHECK(bakes.consider(v.build) == KnockBakeState::Current);
+        // (one-sided: a sleep longer than asked only waits longer past the 1.0 s debounce; no machine makes it red)
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
         CHECK(bakes.status().bakesStarted == 0);
         CHECK(bakes.state() == KnockBakeState::Current);
@@ -2452,9 +2673,11 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key 
         const auto t0 = std::chrono::steady_clock::now();
         const auto seen = bakeUntilReady(service, again, 60.0);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // "at once" judged by what it did, not by the clock (M3's audit, row 6): no bake's state and no check's, which a
+        // build missing from the cache shows (made to miss by hand: Baking seen, 5.2 s); its time printed
+        std::printf("a cached bake ready in %.3f s\n", seconds);
         CHECK(seen.count(KnockBakeState::Baking) == 0);
         CHECK(seen.count(KnockBakeState::Checking) == 0);
-        CHECK(seconds < 1.0);
         REQUIRE(service.takeAndApply(again, error));
         CHECK_FALSE(service.lastWasChecked());
         BakedFields taken;

@@ -1,0 +1,219 @@
+From ec4a989638565dcac2deedbab456263be22d4bfa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 02:53:42 +0000
+Subject: [PATCH] ui/app: a page that comes in another's place begins with its
+ wheel waiting
+
+ENGINE with a custom engine, the page BANK open, Cmd+Z takes the choice back: the
+page is gone, another comes up under the pointer, which has not moved, and the
+next notch wrote to voices.level. TUNE's KNOCK LIMIT did so to fuel.grade (VER-E's
+find: fifteen such pages, 175 of 600 places; an undo took it back). A change of
+units, which makes the pages again at the first of them, wrote to
+engine.cylinders the same way.
+
+Now such a list writes nothing until the pointer moves; the wheel scrolls it. With
+the two commits before, a notch never changes a row the hand did not go to,
+whatever write, undo or change of units makes the pages again under it.
+
+Left as it was: another workspace or page chosen from the keys, the pointer still.
+That is the person's own act, and a notch there writes to the row it is on.
+
+Tests: build.page.stands.other. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/PageStandsTests.cpp | 77 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                | 20 +++++++-
+ ui/app/AppFrame.h                  |  2 +
+ 3 files changed, 98 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index 0ca81a2e..c7be3590 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -296,6 +296,83 @@ namespace
+         return 0;
+     }
+ 
++    // The page the person is on is gone when the pages are made again (an undo from the keys, the units), and another comes up under a
++    // still pointer: its wheel writes nothing until the pointer moves (VER-E's find: `voices.level`, `fuel.grade`). At each of the new
++    // page's values in sight. Fails under: remakeInspectorKeepingPage, or the units' remake, without listWaits; listWaits without either of its two.
++    BUILD_TEST(pageStandsOther, "build.page.stands.other")
++    {
++        struct Way { const char *workspace, *field, *page; };
++        for (const auto& way : { Way{ "engine", "engine.custom", "BANK" }, Way{ "tune", "ecu.model", "KNOCK LIMIT" }, Way{ "engine", nullptr, nullptr } })
++        {
++            open(rig);
++            tee::ui::AppFrame& f = *rig.frame;
++            f.show(f.find(way.workspace));
++            const std::string what = way.page != nullptr ? way.page : "the units";
++            std::vector<funkgui::Rect> at;   // the values of the page that comes, as they stand
++            bool inches = false;
++            const auto away = [&](bool first) {
++                if (way.page != nullptr)
++                {
++                    const int field = rig.doc->find(way.field);
++                    CHECK(field >= 0);
++                    rig.doc->beginGesture();
++                    rig.doc->set(field, 1.0);
++                    rig.doc->endGesture();
++                    rig.host->tick(3);
++                    int p = 0;
++                    while (p < f.inspectorPageCount() && f.inspectorTitle(p) != way.page)
++                        ++p;
++                    CHECK_MSG(p < f.inspectorPageCount(), "no page " + what);
++                    f.showInspectorPage(p);
++                    rig.host->tick(3);
++                }
++                if (!first)
++                    rig.host->moveTo(at.back().centreX(), at.back().centreY());
++                if (way.page != nullptr)
++                    PRESS_KEYS(*rig.host, "cmd+z");
++                else
++                    rig.units.choose(tee::ui::Quantity::length, (inches = !inches) ? "in" : "mm");
++                rig.host->tick(3);
++                CHECK_MSG(f.inspectorRows() != nullptr && (way.page == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != way.page), what + " is there still");
++            };
++            away(true);
++            for (const auto& r : rowsOf(rig).rows())
++                if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
++                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 6)
++                    at.push_back(value);
++            CHECK_MSG(at.size() > 3, what + ": no values to try");
++            // and a row that is no field's: the first notch scrolls a value under the pointer, the next must not write to it
++            for (const auto& r : rowsOf(rig).rows())
++                if (const float y = rowsOf(rig).contentRect().y + r.rect.centreY() - rowsOf(rig).scroll(); r.field < 0 && y > rowsOf(rig).viewRect().y + 60.0f)
++                {
++                    at.push_back({ at.front().x, y, at.front().w, 0.0f });
++                    break;
++                }
++            int wrote = 0;
++            while (!at.empty())
++            {
++                away(false);
++                std::vector<double> was = values(rig);
++                for (int n = 0; n < 4; ++n)
++                {
++                    rig.host->wheel(at.back().centreX(), at.back().centreY(), -1.0f);
++                    rig.host->tick(4);
++                }
++                CHECK_MSG(changed(rig, was).empty(), what + " gone, a notch changed " + changed(rig, was));
++                // The pointer moves: it writes again.
++                rig.host->moveTo(at.back().centreX() + 2.0f, at.back().centreY());
++                rig.host->wheel(at.back().centreX() + 2.0f, at.back().centreY(), -1.0f);
++                rig.host->tick(33);
++                wrote += changed(rig, was).empty() ? 0 : 1;
++                while (!changed(rig, was).empty() && rig.build->undo())
++                    ;
++                at.pop_back();
++            }
++            CHECK_MSG(wrote > 0, what + ": after a move " + std::to_string(wrote) + " wrote");
++        }
++        return 0;
++    }
++
+     // A second drag at the same place drags the same row; and a step from the keys, a rest, a step: the same row, its focus kept.
+     // Fails under: remakeInspectorKeepingPage without standAs; without the focus and the keys given back.
+     BUILD_TEST(pageStandsHand, "build.page.stands.hand")
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index f947450d..c2ddf23d 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1143,7 +1143,10 @@ namespace tee::ui
+             to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
+         page_ = to;
+         arrange();
+-        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
++        RowsPage* rows = inspectorRows();
++        if (rows == nullptr || !stood || inspectorTitle(page_) != title)
++            listWaits();
++        else
+         {
+             rows->standAs(*stood, focused);
+             if (keys)
+@@ -1151,6 +1154,15 @@ namespace tee::ui
+         }
+     }
+ 
++    void AppFrame::listWaits()
++    {
++        FieldInspector::Stand s;
++        s.pointer = pointer_;
++        s.waits = true;
++        if (RowsPage* rows = inspectorRows())
++            rows->standAs(s, false);
++    }
++
+     bool AppFrame::inspectorAction(const std::string& id)
+     {
+         if (unitsPage_ || chatOpen_ || askOpen() || keyDialogOpen())
+@@ -2115,6 +2127,7 @@ namespace tee::ui
+             unitsSeen_ = units_.revision();
+             makeInspector();
+             arrange();
++            listWaits();
+         }
+         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
+         // pages again, on the page the person was on.
+@@ -2236,6 +2249,7 @@ namespace tee::ui
+         closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
+         // A press on the stage (not on the card itself) may open or close the card on the picture.
+         const funkgui::Point p{ e.x, e.y };
++        pointer_ = p;
+         const std::string before = selection_.path();
+         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
+                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
+@@ -2255,6 +2269,7 @@ namespace tee::ui
+     void AppFrame::pointerDrag(const funkgui::PointerEvent& e)
+     {
+         dirty_ = true;
++        pointer_ = { e.x, e.y };
+         Board::pointerDrag(e);
+     }
+ 
+@@ -2262,18 +2277,21 @@ namespace tee::ui
+     {
+         dirty_ = true;
+         pointerHeld_ = false;
++        pointer_ = { e.x, e.y };
+         Board::pointerUp(e);
+     }
+ 
+     void AppFrame::pointerMove(const funkgui::PointerEvent& e)
+     {
+         dirty_ = true;
++        pointer_ = { e.x, e.y };
+         Board::pointerMove(e);
+     }
+ 
+     bool AppFrame::wheel(const funkgui::WheelEvent& e)
+     {
+         dirty_ = true;
++        pointer_ = { e.x, e.y };
+         // The settings page while it scrolls: by the inspector's own rule (FieldInspector::wheel), a stepper's value box
+         // takes the wheel (its unit) and the page does not move; anywhere else the page scrolls, as every list does
+         // (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small deltas as mended on 26 Nov).
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 15093cb4..4694fad3 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -327,6 +327,7 @@ namespace tee::ui
+         void makeInspector();                                // the pages for the current workspace and selection
+         int inspectorMade_ = 0;
+         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
++        void listWaits();                // a list come in another's place: its wheel writes nothing until the pointer moves
+         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
+         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
+         bool keysLast_ = false;                              // the last input was a key (not a press)
+@@ -382,6 +383,7 @@ namespace tee::ui
+         bool scrollSettings(float to);   // clamped to [0, most]; true: it moved (the page laid out again)
+         bool bringSettingsIn(const Item& it);   // a stop out of the room scrolled in whole; false: it was not out
+         bool pointerHeld_ = false;              // between a press and its release (the page does not scroll under it)
++        funkgui::Point pointer_{ -1.0f, -1.0f };   // where it was last
+         float clutchNoteY_ = -1.0f;
+         float wheelNoteY_ = -1.0f;
+         std::string desktopWhy_;                               // the switch's last refusal (cleared by a change)
+-- 
+2.43.0
+

@@ -1,0 +1,13 @@
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index af471c5..7344f91 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -326,7 +326,7 @@ module Duct
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
+-        wallOn = kap * 100.0f > 0.5f ? 1 : 0;
++        wallOn = 1;
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)

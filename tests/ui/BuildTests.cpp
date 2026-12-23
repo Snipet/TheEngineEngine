@@ -519,38 +519,71 @@ int main(int argc, char** argv)
     using namespace tee::test::build;
     const funkgui::HeadlessGuiScope gui;
     const std::string name = argc > 1 ? argv[1] : "all";
-    if (name == "--list")
-    {
-        for (const auto& t : tests())
-            std::printf("%s\n", t.first.c_str());
-        return 0;
-    }
-    Rig rig;
-    if (!rig.open())
-        return 1;
-    // "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one by name.
-    // A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its time):
-    // "--group build.engine." runs every case whose name starts so; "all --except build.engine." leaves them out
-    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS).
+    // Which cases: "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one
+    // by name. A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its
+    // time): "--group build.engine." runs every case whose name starts so; "--except" leaves cases out of any of these, a
+    // group ("build.engine.", with its last dot) or one case by its whole name ("build.tune.rows")
+    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS and TEE_BUILD_ALONE).
+    // With "--list" the names are printed and nothing is run: those the other arguments choose, or every one.
     const bool reverse = name == "--reverse";
     const std::string group = name == "--group" && argc > 2 ? argv[2] : std::string();
     std::vector<std::string> except;
-    for (int a = 2; a + 1 < argc; ++a)
-        if (std::string(argv[a]) == "--except")
+    bool list = false;
+    for (int a = 1; a < argc; ++a)
+    {
+        list = list || std::string(argv[a]) == "--list";
+        if (std::string(argv[a]) == "--except" && a + 1 < argc)
             except.push_back(argv[++a]);
-    const auto inGroup = [&](const std::string& n, const std::string& g) { return !g.empty() && n.rfind(g, 0) == 0; };
+    }
+    const auto inGroup = [](const std::string& n, const std::string& g) {
+        return !g.empty() && (g.back() == '.' ? n.rfind(g, 0) == 0 : n == g);
+    };
     const auto excepted = [&](const std::string& n) {
         return std::any_of(except.begin(), except.end(), [&](const std::string& g) { return inGroup(n, g); });
     };
+    // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
+    const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
+    const auto chosen = [&](const std::string& n) {
+        return name == n || name == "--list"
+               || ((name == "all" || reverse || inGroup(n, group)) && !pictures(n) && !excepted(n));
+    };
+    // A choice that chooses nothing is a slip of the pen, and is refused, not run as something else: a group without its
+    // last dot, a group or a case to leave out that no case has.
+    if (name == "--group" && (group.empty() || group.back() != '.'))
+    {
+        std::printf("--group takes the start of the cases' names with its last dot (build.engine.), not '%s'\n", group.c_str());
+        return 2;
+    }
+    for (const std::string& g : except)
+        if (std::none_of(tests().begin(), tests().end(), [&](const auto& t) { return inGroup(t.first, g); }))
+        {
+            std::printf("--except %s: no case has that %s (--list)\n", g.c_str(), !g.empty() && g.back() == '.' ? "start" : "name");
+            return 2;
+        }
     std::vector<std::pair<std::string, Test>> order = tests();
     if (reverse)
         std::reverse(order.begin(), order.end());
+    if (list)
+    {
+        for (const auto& t : order)
+            if (chosen(t.first))
+                std::printf("%s\n", t.first.c_str());
+        return 0;
+    }
+    Rig rig;
+    // CTest runs the entries side by side: each has a builds folder of its own (build.files writes and removes a file in
+    // its, which another process's garage would see come and go)
+    if (name != "all")
+        rig.user += "-" + (reverse ? "reverse" : group.empty() ? name : group.substr(0, group.size() - 1));
+    using Clock = std::chrono::steady_clock;
+    const auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
+    const auto opening = Clock::now();
+    if (!rig.open())
+        return 1;
+    std::printf("sim/ compiled and a frame made: %.1f s\n", since(opening));
     bool found = false, first = true;
-    // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
-    const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
     for (const auto& t : order)
-        if (((name == "all" || reverse) && !pictures(t.first) && !excepted(t.first)) || (inGroup(t.first, group) && !pictures(t.first))
-            || name == t.first)
+        if (chosen(t.first))
         {
             found = true;
             if (!first)
@@ -558,8 +591,10 @@ int main(int argc, char** argv)
             first = false;
             const int before = fails();
             std::printf("ui.%s\n", t.first.c_str());
+            const auto from = Clock::now();
             t.second(rig);
-            std::printf("  %s\n", fails() == before ? "ok" : "FAILED");
+            rig.watch->finish();   // the case's scripts left no gesture open
+            std::printf("  %s  %.1f s\n", fails() == before ? "ok" : "FAILED", since(from));   // (the time, for the split)
         }
     if (!found)
         std::printf("no test named %s (--list)\n", name.c_str());

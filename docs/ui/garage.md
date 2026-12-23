@@ -5,9 +5,15 @@
 **The cards.** Every build and part in the library: its name; what it is (WHOLE BUILD, ENGINE, CAR, TUNE, in a frame);
 SHIPPED, YOURS or CURRENT (the current also has an accent bar down its edge, and `* UNSAVED` when the document differs);
 the engine in a sentence ("3.0 L straight six, twin turbo, E85", `Describe.h`), or for a car or tune its first values;
-peak torque and power with their speeds, in the user's units; a small power curve on a scale common to every card. A
+peak torque and power with their speeds (below), in the user's units; a small power curve on a scale common to every card. A
 search field (name, sentence, notes; filters as it is typed), SORT by name, power, displacement or layout (cylinders),
 SHOW all, builds, engines, cars or tunes. The wheel scrolls the cards (eased).
+
+**A peak's speed** is its place, not one point of a flat top (`ui/app/PeakWords.h`, over the host's `tee/PeakPlace.h`; DYNO, the
+ribbon and the assistant's predicted curve go by the same function): "at 4520 rpm" where the top is no wider than the curve's step; "at 5900–6800 rpm" for a
+flat one, the speeds within 2 % of the peak, its ends to the nearest 50 rpm; "6200 or 5160 rpm" for two tops, the highest first.
+Where a card has less room it says each top's highest point, then the first top alone, always whole. Power still rising at
+the curve's end is "top of the range". Tests: `ui.peak.words`, `.units`, `.fit`, `.garage`, `.dyno`, `.ribbon`.
 
 **The card's column** (the stage's right; it stands in for an inspector, since the frame's inspector shows only Spec
 fields): its name, part, sentence and notes, and what can be done with it:

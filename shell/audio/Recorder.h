@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <thread>
@@ -34,7 +35,7 @@ namespace tee::audio
 
         // Starts a file (its folder must exist) and the worker. False, and why, when the file cannot be made. A
         // recording under way is stopped first. Not the audio thread.
-        bool start(const std::string& path, int rate, std::string& why);
+        bool start(const std::filesystem::path& path, int rate, std::string& why);
         // Writes what is still in the ring, closes the file, ends the worker. False when the file is not whole. Not
         // the audio thread.
         bool stop();

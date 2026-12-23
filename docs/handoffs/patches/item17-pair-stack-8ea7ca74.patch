@@ -1763,38 +1763,44 @@ index 1101c687..f39c8dcf 100644
 2.43.0
 
 
-From 0d421b885af4fd4b917de3951a3e69e727cc2821 Mon Sep 17 00:00:00 2001
+From 5d1c32ca762f9767d3272367e34a9f782f811478 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 21:55:27 +0000
-Subject: [PATCH 6/6] tests/host: X-060 as a rate: the V8's top point over the
- settle floor in at most 33 of 153 nudges (nightly); printed by day
+Subject: [PATCH 6/6] tests/host: X-060 as a rate: the V8's 8700 rpm point over
+ the settle floor in at most 33 of 153 nudges (nightly); printed by day
 
-The flat-plane V8's top point (8700 rpm) is over the predictor's settle floor in a share of draws,
-so the default case's one draw (2.090 against 1.956 on item 17's pair) cannot hold X-060. By day it
-is printed, not judged; the case's other checks stand. In the nightly tier X-060's own case counts
-it over 153 fixed nudges of the outside's temperature (-0.16 to +0.16 K): 18 of 153 on the pair
-(e59932bb), 28 on the stack without it (6a4279f7); 34 or more fails (G's line, 33 of 153).
+The flat-plane V8's grid top (8700 rpm, the redline less 300) is over the predictor's settle floor in
+a share of draws, so the default case's one draw (2.090 against 1.956 on item 17's pair, 21 Dec)
+cannot hold X-060. By day it is printed, not judged; the case's other checks stand, a third point
+(the top at the redline less 100, where it is clear of the limiter) judged as any other. In the
+nightly tier X-060's own case counts the 8700 rpm point over 153 fixed nudges of the outside's
+temperature (-0.16 to +0.16 K): 18 of 153 on the pair (e59932bb), 28 on the stack without it
+(6a4279f7) and on 8ea7ca74; 34 or more fails (G's line, 33 of 153).
+
+Refreshed onto 8ea7ca74: the point named by its place in the grid (points[1]), since the curve may
+carry the top point after it.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
- tests/host/EngineTest.cpp | 53 +++++++++++++++++++++++++++++++++++++++
- 1 file changed, 53 insertions(+)
+ tests/host/EngineTest.cpp | 55 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 75891551..2a243e51 100644
+index 75891551..fad8282c 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -691,12 +691,65 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
+@@ -691,12 +691,67 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
              {
                  CAPTURE(p.settledCycles, p.torqueSe);
                  CHECK(p.settledCycles >= 6);
-+                // X-060: the flat-plane V8's top point (8700 rpm) is over the floor in a share of draws (11.8 % of 153
-+                // nudges with item 17 and its hold, 18.3 % without: X, 21 Dec), so one draw cannot hold it: its rate
-+                // is the nightly case below's. Here it is printed, not judged.
-+                if (std::strcmp(archetype, "flat-plane-v8-45.json") == 0 && &p == &curve.points.back())
++                // X-060: the flat-plane V8's grid top (its second point, 8700 rpm: the redline less 300) is over the
++                // floor in a share of draws (11.8 % of 153 nudges with item 17 and its hold, 18.3 % without: X, 21
++                // Dec), so one draw cannot hold it: its rate is the nightly case below's. Here it is printed, not
++                // judged. (A third point, the top at the redline less 100, is judged as any other.)
++                if (std::strcmp(archetype, "flat-plane-v8-45.json") == 0 && &p == &curve.points[1])
 +                {
-+                    std::printf("X-060 the V8's top point at this draw: standard error %.3f N m against its floor %.3f "
++                    std::printf("X-060 the V8's 8700 rpm point at this draw: standard error %.3f N m against its floor %.3f "
 +                                "(the rate is the nightly case's)\n",
 +                                p.torqueSe, 0.005 * p.torque);
 +                    continue;
@@ -1805,14 +1811,14 @@ index 75891551..2a243e51 100644
      }
  }
  
-+// X-060's own row (X, the lead's ruling of 21 Dec): the flat-plane V8's top point (8700 rpm) over the predictor's settle
++// X-060's own row (X, the lead's ruling of 21 Dec): the flat-plane V8's grid top (8700 rpm) over the predictor's settle
 +// floor (its standard error at 0.005 of its torque or more) is a rate, not a draw. Counted over 153 fixed nudges of the
 +// outside's temperature (evenly from -0.16 to +0.16 K about the archetype's own), it is 18 of 153 with item 17 and its
 +// exhaust hold and 28 of 153 on the stack without them (X, 21 Dec; G's own nudges: 13 and 19). The bound is G's line
 +// between a cure and none (g-rarefaction-floor.md 6.1: the midpoint of the tip's and unhealed item 17's rates, 33 of
 +// 153): 34 or more fails. A tree at the pair's rate fails it with a chance under 1 in 5000, at the base's about 1 in 8,
 +// at unhealed item 17's (16 of 51) about 199 in 200.
-+TEST_CASE("X-060: the flat-plane V8's top point is over the settle floor in at most 33 of 153 nudges",
++TEST_CASE("X-060: the flat-plane V8's 8700 rpm point is over the settle floor in at most 33 of 153 nudges",
 +          "[engine][sim][predict][nightly]")
 +{
 +    if (!haveSim())
@@ -1828,12 +1834,13 @@ index 75891551..2a243e51 100644
 +        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/flat-plane-v8-45.json",
 +                               BuildPart::Whole, warnings, error));
 +        REQUIRE(build.set("env.temperature", build.get("env.temperature") - 0.16 + 0.32 * k / 152.0));
-+        PredictOptions options;   // as the case above: the default from and to, two points
++        PredictOptions options;   // as the case above: the default from and to, two points (and the top, if clear)
 +        options.points = options.coarse = 2;
 +        PredictCurve curve;
 +        REQUIRE(predictCurve(sim, build, options, curve, error));
-+        REQUIRE(curve.points.size() == 2);
-+        const PredictPoint& p = curve.points.back();
++        REQUIRE(curve.points.size() >= 2);
++        REQUIRE(curve.points.size() <= 3);
++        const PredictPoint& p = curve.points[1];   // the grid's top, the redline less 300 rpm
 +        CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe);
 +        CHECK(p.valid);
 +        CHECK_FALSE(p.limited);
@@ -1843,7 +1850,7 @@ index 75891551..2a243e51 100644
 +            over += p.torqueSe < 0.005 * p.torque ? 0 : 1;
 +        }
 +    }
-+    std::printf("X-060 the V8's top point: over the settle floor in %d of 153 nudges (%d settled)\n", over, settled);
++    std::printf("X-060 the V8's 8700 rpm point: over the settle floor in %d of 153 nudges (%d settled)\n", over, settled);
 +    CHECK(settled == 153);
 +    CHECK(over <= 33);
 +}

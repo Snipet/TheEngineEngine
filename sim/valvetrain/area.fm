@@ -181,6 +181,12 @@ module AreaTable
         openNow = vtWrap(open + shift, cyc);
     }
 
+    // 1: the valve is on its seat at this angle, or as near it as a floating one gets (its leak)
+    int shut(float ang, float cyc)
+    {
+        return at(ang, cyc) <= leak ? 1 : 0;
+    }
+
     // The area (m^2) at the cylinder's angle (degrees, 0 to cyc)
     float at(float ang, float cyc)
     {

@@ -1,0 +1,145 @@
+From e9980118295f3746c807bf113d25fed94907ced6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:33:10 +0000
+Subject: [PATCH] ui/views/valves: Shift+Tab from the stage's buttons is back
+ to the last handle; no script leaves a gesture open
+
+The stage walks a Tab order of its own (the handles first), and tells the board which way it goes, over IE-2's
+`ie2-shift-tab-in`: Shift+Tab from BENCH gave the keys to the first handle, and the next one left the stage, past five
+handles. It is the last handle now, and on back through them.
+
+Tests: valves.edit.keys, in the frame. The rigs of ValvesHandleTests.cpp have IE-1's GestureWatch (`ie1-gesture-closed`).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 41 ++++++++++++++++++++++------
+ ui/views/valves/ValvesWorkspace.cpp  |  2 +-
+ 2 files changed, 34 insertions(+), 9 deletions(-)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index b21c505..ca01117 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -93,8 +93,10 @@ namespace
+                               [] { return std::string("valves handles"); } };
+         tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
+         std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
+         int steps0 = 0;
++        tee::test::GestureWatch::End end;
+ 
+         static std::vector<tee::ui::FieldInfo> fields()
+         {
+@@ -113,7 +115,9 @@ namespace
+                 set("valve.exKind", 1.0);
+             }
+             ws = make(ctx);
+-            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, 1.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(*ws, doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 1.0f);
++            end.of(*watch);
+             host->resize(1100, 700);
+             ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+             host->tick(30);
+@@ -461,7 +465,10 @@ namespace
+                     tee::ui::DemoRig demo;
+                     tee::test::u2::makeTwoStroke(demo.doc, 1);
+                     auto ws = s.make(demo.ctx);
+-                    funkgui::HeadlessHost host(*ws, 0, 1.0f);
++                    tee::test::GestureWatch watch(*ws, demo.doc, TEE_GESTURE_FAIL);
++                    funkgui::HeadlessHost host(watch, 0, 1.0f);
++                    tee::test::GestureWatch::End end;
++                    end.of(watch);
+                     host.resize(1128, 874);
+                     ws->place({ 0, 0, 1128, 874 });
+                     host.tick(10);
+@@ -583,7 +590,10 @@ namespace
+             tee::ui::FrameServices services;
+             services.app = demo.app;
+             tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
+-            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++            funkgui::HeadlessHost host(watch, 0, 1.0f);
++            tee::test::GestureWatch::End end;
++            end.of(watch);
+             frame.show(frame.find("valves"));
+             host.tick(10);
+             const auto drivers = [&](const char* when) {
+@@ -759,7 +769,10 @@ namespace
+         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+         CHECK_MSG(why.empty(), why);
+-        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost host(watch, 0, 1.0f);
++        tee::test::GestureWatch::End end;
++        end.of(watch);
+         frame.show(frame.find("valves"));
+         host.tick(10);
+         tee::ui::HandleSet* set = tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
+@@ -851,7 +864,10 @@ namespace
+         tee::ui::FrameServices services;
+         services.app = demo.app;
+         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
+-        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost host(watch, 0, 1.0f);
++        tee::test::GestureWatch::End end;
++        end.of(watch);
+         frame.show(frame.find("valves"));
+         host.tick(10);
+         tee::ui::HandleSet& set = *tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
+@@ -881,7 +897,10 @@ namespace
+         funkgui::KeyEvent back;
+         back.key = funkgui::Key::tab;
+         back.mods.shift = true;
+-        CHECK(ws.key(back) && set.takesAllKeys());       // (the stage's own answer: the frame keeps Shift+Tab for its bars)
++        CHECK(frame.key(back) && set.takesAllKeys());    // from the button back to the last handle, and on through them
++        CHECK_MSG(set.focused() == 5 && frame.selection().path() == "valve.exhaust", std::to_string(set.focused()));
++        CHECK(frame.key(back) && set.takesAllKeys());
++        CHECK_MSG(set.focused() == 4, std::to_string(set.focused()));
+         return 0;
+     }
+ 
+@@ -1168,7 +1187,10 @@ namespace
+         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+         CHECK_MSG(why.empty(), why);
+-        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost host(watch, 0, 1.0f);
++        tee::test::GestureWatch::End end;
++        end.of(watch);
+         frame.show(frame.find("valves"));
+         host.tick(10);
+         const int f = demo.doc.find("valve.inCentre");
+@@ -1200,7 +1222,10 @@ namespace
+         tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
+                                 tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
+         CHECK_MSG(why.empty(), why);
+-        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        tee::test::GestureWatch watch(frame, demo.doc, TEE_GESTURE_FAIL);
++        funkgui::HeadlessHost host(watch, 0, 1.0f);
++        tee::test::GestureWatch::End end;
++        end.of(watch);
+         frame.show(frame.find("valves"));
+         host.tick(10);
+         const tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 27c14e4..b8bdc4c 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -149,7 +149,7 @@ namespace tee::ui
+                 return true;   // from handle to handle
+             const int step = e.mods.shift ? -1 : 1, last = static_cast<int>(stops.size()) - 1;
+             for (int at = on == stops.end() ? (step > 0 ? 0 : last) : static_cast<int>(on - stops.begin()) + step; at >= 0 && at <= last; at += step)
+-                if (focusByKey(stops[static_cast<std::size_t>(at)]))
++                if (focusByKey(stops[static_cast<std::size_t>(at)], step))
+                     return true;
+             setFocus(-1);
+             return false;      // past the stage's last: the frame's turn
+-- 
+2.43.0
+

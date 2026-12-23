@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 namespace tee::audio
@@ -18,7 +19,7 @@ namespace tee::audio
         WavWriter& operator=(const WavWriter&) = delete;
 
         // Starts the file (its folder must exist). False, and why, when it cannot be made.
-        bool open(const std::string& path, int rate, std::string& why);
+        bool open(const std::filesystem::path& path, int rate, std::string& why);
         // n frames of both channels. False once a write has failed.
         bool write(const float* left, const float* right, int n);
         // Writes the sizes into the header and closes. False when the file is not whole.

@@ -1,6 +1,7 @@
 // shell/audio/Wav.cpp: Wav.h. The header is the 58-byte one WAVE_FORMAT_IEEE_FLOAT wants (a fact chunk and an
 // 18-byte fmt), little-endian whatever the machine.
 #include "audio/Wav.h"
+#include "audio/WriteFile.h"
 
 #include <algorithm>
 #include <array>
@@ -57,22 +58,22 @@ namespace tee::audio
         close();
     }
 
-    bool WavWriter::open(const std::string& path, int rate, std::string& why)
+    bool WavWriter::open(const std::filesystem::path& path, int rate, std::string& why)
     {
         close();
         frames_ = 0;
         failed_ = false;
         rate_ = rate;
-        file_ = std::fopen(path.c_str(), "wb");
+        file_ = openToWrite(path);
         if (file_ == nullptr)
         {
-            why = "cannot write " + path;
+            why = "cannot write " + inWords(path);
             return false;
         }
         const auto h = header(rate, 0);
         if (std::fwrite(h.data(), 1, h.size(), file_) != h.size())
         {
-            why = "cannot write " + path;
+            why = "cannot write " + inWords(path);
             std::fclose(file_);
             file_ = nullptr;
             return false;

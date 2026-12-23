@@ -46,6 +46,13 @@ namespace tee
             t.fast = j.value("fast", false);
             t.at = j.value("at", 0.0);
             t.relativeTo = j.value("relativeTo", std::string());
+            const std::string place = j.value("place", std::string());
+            if (!place.empty() && place != "point")
+            {
+                error = at + "\"place\": \"point\" or none (a speed at peak is read as its place by default)";
+                return false;
+            }
+            t.placePoint = place == "point";
             if (j.contains("during") && j["during"].is_array() && j["during"].size() == 2)
             {
                 t.from = j["during"][0].get<double>();
@@ -293,10 +300,18 @@ namespace tee
                         row.measured = best(false).torque;
                     else if (t.measure == "maxPower")
                         row.measured = best(true).power;
-                    else if (t.measure == "speedAtMaxTorque")
-                        row.measured = best(false).speed;
-                    else if (t.measure == "speedAtMaxPower")
-                        row.measured = best(true).speed;
+                    else if (t.measure == "speedAtMaxTorque" || t.measure == "speedAtMaxPower")
+                    {
+                        std::vector<double> speeds, values;
+                        for (const DynoPoint& p : c.points)
+                        {
+                            speeds.push_back(p.speed);
+                            values.push_back(t.measure == "speedAtMaxPower" ? p.power : p.torque);
+                        }
+                        readPlace(t, speeds, values, row);
+                        rows.push_back(row);
+                        continue;
+                    }
                     else if (t.measure == "torqueAt")
                     {
                         const DynoPoint* near = &c.points.front();
@@ -425,6 +440,49 @@ namespace tee
                 r.why = r.invariant;
             }
         return true;
+    }
+
+    bool placePasses(const PeakSpan& span, double low, double high)
+    {
+        const double half = 0.5 * (high - low);
+        return span.to >= low && span.from <= high && span.centre >= low - half && span.centre <= high + half;
+    }
+
+    void readPlace(const ValidationTarget& t, const std::vector<double>& speeds, const std::vector<double>& values,
+                   ValidationRow& row)
+    {
+        const PeakPlace place = peakPlace(speeds, values);
+        if (!place.found || place.spans.empty())
+        {
+            row.why = "not measurable: the curve has no point to read";
+            return;
+        }
+        constexpr double kPi = 3.14159265358979323846;   // as Dyno.cpp and Measures.cpp have it
+        const auto rpm = [](double w) { return static_cast<int>(std::lround(w * 30.0 / kPi)); };
+        std::string note = row.how.empty() ? std::string() : row.how + "; ";
+        char text[160];
+        if (t.placePoint)
+        {
+            row.measured = place.speed;
+            row.pass = place.speed >= t.low && place.speed <= t.high;
+            std::snprintf(text, sizeof text, "at the highest point (place: point; its first span %d to %d rpm)",
+                          rpm(place.spans[0].from), rpm(place.spans[0].to));
+            row.how = note + text;
+            return;
+        }
+        const PeakSpan& first = place.spans[0];
+        row.measured = first.centre;
+        row.pass = placePasses(first, t.low, t.high);
+        std::snprintf(text, sizeof text, "place: %d to %d rpm, centre %d (highest point %d)", rpm(first.from),
+                      rpm(first.to), rpm(first.centre), rpm(first.speed));
+        note += text;
+        for (std::size_t i = 1; i < place.spans.size(); ++i)
+        {
+            std::snprintf(text, sizeof text, "%s%d to %d", i == 1 ? "; two tops: " : ", ", rpm(place.spans[i].from),
+                          rpm(place.spans[i].to));
+            note += text;
+        }
+        row.how = note;
     }
 
     std::string validationTable(const std::vector<ValidationRow>& rows)

@@ -225,7 +225,22 @@ TEST_CASE("shell: the garage's library makes each whole build's curve in the bac
     INFO(errors);
     REQUIRE(sim != nullptr);
     files::BuildFile doc(sim->build());
-    // each whole build's curve is made in the background, one at a time (or the dyno says why not)
+    // The cards are made only while GARAGE wants them (GarageLibrary::wanted, which GarageWorkspace::step says each frame
+    // GARAGE is shown; 65f55df5). Never wanted, a library asks for none, however long it ticks.
+    {
+        app::GarageLibrary lib(doc, sim->host().sim(), shipped, user);
+        for (int i = 0; i < 50; ++i)
+        {
+            lib.tick(0.02f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        CHECK(lib.curvesAsked() == 0);
+        CHECK_FALSE(lib.makingCurves());
+        for (const auto& b : lib.builds())
+            CHECK(b.curve.empty());
+    }
+    // Wanted each tick, as GARAGE shown says it each frame: each whole build's curve is made in the background, one at a
+    // time (or the dyno says why not). No card in view (an empty list): the library's own order, the case's meaning.
     {
         app::GarageLibrary lib(doc, sim->host().sim(), shipped, user);
         CHECK(byFile(lib, shipped / "default.json")->curve.empty());           // nothing blocks: empty until made
@@ -237,6 +252,7 @@ TEST_CASE("shell: the garage's library makes each whole build's curve in the bac
         };
         for (int i = 0; i < 3000 && lib.curveError().empty() && !made(); ++i)
         {
+            lib.wanted({});
             lib.tick(0.02f);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
@@ -395,4 +411,35 @@ TEST_CASE("shell: GARAGE made over a file whose name is not text: made, that fil
     CHECK(mine);
     CHECK(userCards == 1);   // "mine" alone of the owner's: the other file not offered
     CHECK(shippedCards > 10);
+}
+
+// The card asked for last is kept by its id (files::utf8). Before, it was kept by path::string(), which throws on this
+// name where the code page is not UTF-8, with nothing to catch it: the application ended when the card's curve was asked
+// for (a Windows runner's to show: this program carries no manifest). Asked for only: no curve is waited for.
+TEST_CASE("shell: GARAGE asks for the curve of a build named outside the code page, and keeps its id",
+          "[shell][files][garage]")
+{
+    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-asked-name";
+    std::error_code ec;
+    fs::remove_all(user, ec);
+    fs::create_directories(user, ec);
+    const fs::path greek = user / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.json");
+    fs::copy_file(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json", greek, ec);
+    REQUIRE_FALSE(ec);
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    files::BuildFile doc(sim->build());
+    app::GarageLibrary lib(doc, sim->host().sim(), fs::path(), user);
+    const std::string id = files::utf8(greek);
+    lib.prefer(id);
+    for (int i = 0; i < 100 && lib.curvesAsked() == 0; ++i)
+    {
+        lib.wanted({});
+        lib.tick(0.02f);
+    }
+    INFO("error: " << lib.curveError());
+    CHECK(lib.curvesAsked() == 1);
+    CHECK(lib.lastAsked() == id);
 }

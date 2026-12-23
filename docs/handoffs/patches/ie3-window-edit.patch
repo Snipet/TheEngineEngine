@@ -1,0 +1,250 @@
+From 4020444e3bb3afed4508cf02af4e818552db7312 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:32:50 +0000
+Subject: [PATCH] app, tests/shell: the window's script moves the pointer;
+ ENGINE's cylinder taken by hand in the real window
+
+A window's --script refused its `pointer` lines (and before 5cda3f81 read them and did nothing), though app/Script.h gives
+the verb and tee-headless has it. The window now gives the pointer's moves and the left button to SDL's queue, as it does a
+windowkey and a drop. The point is the Panel's logical px at any display scale; each move says how far it went, which is all
+a knob's drag reads; a press outside the window fails by its line's number (these three are M3's, from a read of the first
+filing); and a press has a frame to itself, for SDL drops the moves that wait behind one that takes the pointer, as they did
+on a slow machine. `wheel` and `shot` are still refused there: await-minimised.txt's refused line is now a wheel's, and a
+press outside stands beside it.
+
+shell.window.edit: the bore's grip pressed, dragged and let go in the application's window, the engine running: the size
+reaches the simulator while it is held and stays when the pointer goes on without it, and the engine still runs. It is the
+default run's eighteenth window test: build.yml counts them. shell.window.ref, nightly, also drags a knob.
+It fails without the press's own frame, and without how far the moves went.
+
+Known gap: a display at scale 2 is held by no test; engine-edit.txt was run there by hand, 7 of 7 checks.
+
+[soak]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ app/Main.cpp                            | 46 ++++++++++++++++++++++++-
+ app/Script.h                            |  4 +--
+ docs/testing.md                         |  4 +--
+ tests/shell/CMakeLists.txt              | 16 +++++++--
+ tests/shell/scripts/await-minimised.txt |  5 +--
+ tests/shell/scripts/engine-edit.txt     | 25 ++++++++++++++
+ tests/shell/scripts/window-knob.txt     | 15 ++++++++
+ 7 files changed, 106 insertions(+), 9 deletions(-)
+ create mode 100644 tests/shell/scripts/engine-edit.txt
+ create mode 100644 tests/shell/scripts/window-knob.txt
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index b4552422..368ff59c 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -357,6 +357,7 @@ namespace
+             }
+         }
+         std::size_t nextEvent = 0;
++        float scriptPointerX = 0.0f, scriptPointerY = 0.0f;     // where a script's pointer last was, in the window's units
+         std::uint64_t scriptReadAt = 0;         // when a line of it was last read (SDL's ns), and at which frame's work
+         std::uint32_t scriptReadTick = 0;
+         std::vector<const app::ScriptEvent*> scriptChecks;
+@@ -983,6 +984,49 @@ namespace
+                         SDL_PushEvent(&k);
+                     }
+                 }
++                else if (e.kind == app::ScriptEvent::Kind::pointer && window != nullptr)
++                {
++                    // the left button and the pointer as SDL delivers them to the window (a click: down and up). The point
++                    // is in the Panel's logical px, an event's in the window's units: they differ at a display's scale.
++                    // A knob's drag reads the moves alone (SDL's relative mode), so each says how far it went.
++                    SDL_Window* const w = window->sdlWindow();
++                    const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
++                    const float unit = d.scale > 0.0 ? static_cast<float>(d.scale / SDL_GetWindowPixelDensity(w)) : 1.0f;
++                    const float x = static_cast<float>(e.a) * unit, y = static_cast<float>(e.b) * unit;
++                    int ww = 0, wh = 0;
++                    SDL_GetWindowSize(w, &ww, &wh);
++                    const bool presses = e.name == "down" || e.name == "click";
++                    if (presses && (x < 0.0f || y < 0.0f || x >= static_cast<float>(ww) || y >= static_cast<float>(wh)))
++                    {
++                        scriptFailures += app::failScriptLine(e, "pointer " + e.name + " is outside the window");
++                        continue;
++                    }
++                    SDL_Event m{};
++                    m.type = SDL_EVENT_MOUSE_MOTION;
++                    m.motion.windowID = SDL_GetWindowID(w);
++                    m.motion.x = x;
++                    m.motion.y = y;
++                    m.motion.xrel = x - scriptPointerX;
++                    m.motion.yrel = y - scriptPointerY;
++                    scriptPointerX = x;
++                    scriptPointerY = y;
++                    SDL_PushEvent(&m);
++                    for (const bool down : { true, false })
++                        if (e.name == "click" || e.name == (down ? "down" : "up"))
++                        {
++                            SDL_Event b{};
++                            b.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
++                            b.button.windowID = SDL_GetWindowID(w);
++                            b.button.button = SDL_BUTTON_LEFT;
++                            b.button.down = down;
++                            b.button.clicks = 1;
++                            b.button.x = x;
++                            b.button.y = y;
++                            SDL_PushEvent(&b);
++                        }
++                    if (presses)
++                        break;      // SDL drops the moves waiting behind a press that takes the pointer (a knob's): next frame
++                }
+                 else if (e.kind == app::ScriptEvent::Kind::await)
+                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
+                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
+@@ -993,7 +1037,7 @@ namespace
+                         break;
+                 }
+                 else if (e.kind != app::ScriptEvent::Kind::end)
+-                    // pointer, wheel and shot (a window verb comes here only with no window)
++                    // wheel and shot (a window verb, or the pointer, comes here only with no window)
+                     scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
+             }
+             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
+diff --git a/app/Script.h b/app/Script.h
+index 58136b90..b7d506f0 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -35,8 +35,8 @@
+ // reads the state at its time: no later line acts in the same frame before it is read.
+ // A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
+ // know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
+-// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
+-// shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
++// file that does not open, no simulator to ask, a line that is the other program's: the window takes no wheel or
++// shot, tee-headless no window; a press outside the window) is said and counted as it is read (failScriptLine), and the run goes on.
+ // Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
+ // first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
+ #pragma once
+diff --git a/docs/testing.md b/docs/testing.md
+index f1dfb22a..b9501727 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -264,8 +264,8 @@ The first such log (run 46155625398, 73924cf3):
+ - Past its `end` the window's run goes on until the last line is read. If no line is read for 10 s, it stops and fails.
+ - `end` is no line: it is not counted.
+ - **A line that could not do what it says fails the run, by its number**: a parameter nothing has, a build that does not
+-  open, a quality with no simulator, a line that is the other program's (`pointer`, `wheel` and `shot` do nothing in the
+-  window; tee-headless has no window). A key or a `windowkey` that does not exist is refused before the run starts.
++  open, a quality with no simulator, a line that is the other program's (`wheel` and `shot` do nothing in the
++  window; tee-headless has no window), a press outside the window. A key or a `windowkey` that does not exist is refused before the run starts.
+   (Before, these were a note or nothing, and the run said ok.)
+ - **A new test must read the verdict.** ctest ignores the exit code of a test that has a PASS_REGULAR_EXPRESSION: a pattern
+   that names only what the test is about passes a run that said FAILED. So either give no pattern (the exit code judges), or
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 91893220..ba4ce333 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -297,7 +297,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     add_test(NAME shell.window.ref
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --ref-panel
+-              --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
++              --script "${_scripts}/window-knob.txt" --frames 60 --shot "${_out}/window-ref-panel-gpu.png"
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     add_test(NAME shell.window.plain
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --panel plain
+@@ -482,6 +482,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
++    # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
++    # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
++    # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
++    add_test(NAME shell.window.edit
++      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
++              --first-build "${PROJECT_SOURCE_DIR}/content/builds/first.json" --workspace engine --pilot engine
++              --size 1600x1000 --frames 10 --script "${_scripts}/engine-edit.txt"
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.window.edit PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edit-no-settings"
++      PASS_REGULAR_EXPRESSION "script: 16 of 16 lines run, 7 of 7 checks\nchecks: 7, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
++      FAIL_REGULAR_EXPRESSION "tee-app: FAILED")
+     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
+     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
+     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
+@@ -491,7 +503,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: wheel does nothing in the window\nFAILED: script line 6: pointer down is outside the window\nFAILED: script line 7: no simulator [^\n]+\nFAILED: script line 8: no document to open [^\n]+\n.*FAILED: script line 9 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 7 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
+index 2c0b1754..cba3fae1 100644
+--- a/tests/shell/scripts/await-minimised.txt
++++ b/tests/shell/scripts/await-minimised.txt
+@@ -1,8 +1,9 @@
+ # An await begun while the window ticks, then the window minimised with nothing detached (FG2's note, 21 Dec): no
+ # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
+ # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
+-0.00  set nosuch 1                      # before it, four lines this window cannot do: failed by their numbers
+-0.00  pointer move 1 1
++0.00  set nosuch 1                      # before it, five lines this window cannot do: failed by their numbers
++0.00  wheel 1 1 1
++0.00  pointer down 9000 9000             # (outside it: a move there is a drag's and does, a press is not)
+ 0.00  quality economy                   # (the tone: no simulator, and no document)
+ 0.00  open content/builds/v8.json
+ 0.00  await rpm > 100000 within 1
+diff --git a/tests/shell/scripts/engine-edit.txt b/tests/shell/scripts/engine-edit.txt
+new file mode 100644
+index 00000000..9f3a6003
+--- /dev/null
++++ b/tests/shell/scripts/engine-edit.txt
+@@ -0,0 +1,25 @@
++# The cylinder taken by hand in the real window (shell.window.edit; --pilot engine, the first build, 1600x1000): the pointer,
++# as SDL delivers it, presses the bore's grip, goes six px to the right and lets go, the engine running. The size must reach
++# the simulator while it is held and stay after it, and the engine must still run. What it holds is the way from the hand to
++# the engine; what the engine makes of a size is the simulator's tests' and ui.build.enginenightly.listen's.
++# (The first build's TRY FIRST note stands over the stage in the window, so the grip is lower than in tee-headless.)
++0.10 key return down
++0.40 key return up
++0.40 await engine.state == 2 within 20
++0.50 expect sent engine.bore < 0.083
++1.00 pointer move 739 526
++1.20 pointer down 739 526
++1.40 pointer move 741 526
++1.60 pointer move 743 526
++1.80 pointer move 745 526
++# held: what the hand has done so far is sent
++1.80 await sent engine.bore >= 0.088 within 3
++2.00 pointer up 745 526
++# let go: the pointer goes on without the wall
++2.10 pointer move 775 526
++2.60 expect sent engine.bore >= 0.088
++# (the simulator makes its other sizes half a second after the last write)
++4.00 expect sent engine.bore < 0.097
++4.00 expect engine.state == 2
++4.00 expect rpm > 500
++4.50 end
+diff --git a/tests/shell/scripts/window-knob.txt b/tests/shell/scripts/window-knob.txt
+new file mode 100644
+index 00000000..5b6a8d3c
+--- /dev/null
++++ b/tests/shell/scripts/window-knob.txt
+@@ -0,0 +1,15 @@
++# shell.window.ref's: the reference Panel in the real window, a knob dragged by a script's pointer, then window.txt's start and
++# throttle. A knob's drag is SDL's relative mode, which reads how far each move went and not where it is; a handle's is not
++# (engine-edit.txt), so that script cannot see the moves lose their way. (The press and its moves are close together, as in one frame of a slow
++# machine: SDL drops the moves that wait behind such a press, so the window gives it a frame of its own.)
++0.10  expect param size >= 5.75
++0.20  pointer move 157 603                      # SIZE, 5.76 L
++0.20  pointer down 157 603
++0.30  pointer move 157 628
++0.40  pointer move 157 653
++0.50  pointer up 157 653
++0.50  await param size < 5.5 within 3
++0.80  key return down
++1.10  key return up
++3.00  key w down
++5.50  end
+-- 
+2.43.0
+

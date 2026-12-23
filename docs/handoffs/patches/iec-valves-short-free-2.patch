@@ -1,0 +1,30 @@
+From 4dddbaa1fac907dbfbc2a7f48fcdbde4558c8f1b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:10:42 +0000
+Subject: [PATCH] tests/ui/views: a free valve run one degree longer than asked
+ says so
+
+The reviewer's break that failed no test: the amber said only from five degrees over. valves.edit.short holds one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index 45fe54e..5baa8c6 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -1140,6 +1140,8 @@ namespace
+         rig.set("valve.freeInOpen", 400.0);
+         rig.set("valve.freeInClose", 481.0);   // two flanks of 40 and a degree: as asked
+         CHECK_MSG(said().empty() && rig.set_.doubted(12).find("flanks") == std::string::npos, said());
++        rig.set("valve.freeInClose", 480.0);   // one degree short of that is said
++        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 80: ITS FLANKS NEED 40 EACH|", said());
+         rig.set("valve.freeInClose", 460.0);
+         CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH|", said());
+         CHECK_MSG(rig.set_.doubted(12).find("runs 81 deg, not 60: its flanks need 40 each") != std::string::npos, rig.set_.doubted(12));
+-- 
+2.43.0
+

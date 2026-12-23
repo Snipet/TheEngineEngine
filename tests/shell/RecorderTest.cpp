@@ -10,7 +10,10 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 using namespace tee;
@@ -95,4 +98,44 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
 
     CHECK_FALSE(recorder.start((outFile("no-such-folder") / "x.wav").string(), 48000, why));
     CHECK_FALSE(recorder.recording());
+}
+
+// A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
+// std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this
+// program's to show, on a Windows runner (it carries no app/windows/utf8.manifest). In the application no person met it:
+// its folder comes from getenv (Presets::userDirectory), which has already lost what the code page does not hold. On
+// Linux and macOS a narrow name is the file's own bytes: what keeps the rule there is the first two checks.
+TEST_CASE("shell: a recording in a folder named outside the ANSI code page is written there, and said as it is",
+          "[shell][audio]")
+{
+    namespace fs = std::filesystem;
+    STATIC_CHECK(std::is_same_v<decltype(&audio::Recorder::start),
+                                bool (audio::Recorder::*)(const fs::path&, int, std::string&)>);
+    STATIC_CHECK(std::is_same_v<decltype(&audio::WavWriter::open),
+                                bool (audio::WavWriter::*)(const fs::path&, int, std::string&)>);
+
+    const fs::path under = outFile("recorder-names");
+    std::error_code ec;
+    fs::remove_all(under, ec);
+    for (const char8_t* name : { u8"\u0394\u03AD\u03BB\u03C4\u03B1", u8"Jos\u00E9 \u0141uk\u00E1\u0161" })   // "Δέλτα", "José Łukáš"
+    {
+        const fs::path folder = under / fs::path(name) / "recordings";
+        fs::create_directories(folder);
+        const fs::path file = folder / "recording 2026-01-02 030405.wav";
+        audio::Recorder recorder;
+        std::string why;
+        REQUIRE(recorder.start(file, 48000, why));
+        const std::vector<float> l(100, 0.25f), r(100, -0.25f);
+        recorder.push(l.data(), r.data(), 100);
+        CHECK(recorder.stop());
+        CHECK(samplesOf(file).size() == 200);
+        // that file and no other spelling of it
+        CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator()) == 1);
+
+        // refused (no such folder): the words hold the name as it is, in UTF-8
+        CHECK_FALSE(recorder.start(folder / "none" / "x.wav", 48000, why));
+        const std::u8string text(name);
+        CHECK(why.find(std::string(text.begin(), text.end())) != std::string::npos);
+    }
+    CHECK(std::distance(fs::directory_iterator(under), fs::directory_iterator()) == 2);
 }

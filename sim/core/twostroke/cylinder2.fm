@@ -425,6 +425,7 @@ module TwoStrokeCylinder
         vE.pAmb = pAir;     // (item 15: the exhaust valve's pipe pressure over the outside, as ppE below; G's read)
         qE = aE > 0.0f ? vE.flow(p, t, bE, zE, aE, tPipe, 1) : 0.0f;
         qEa = aE > 0.0f ? qE * vE.g : 0.0f;
+        // (X-060: the two-stroke stays on the clamp: its Valve has no converged solve, so no face law; G, 10 Dec)
         const float ppE = fmaxf(pAir + 2.0f * bE + zE * qEa, 8000.0f);
         mE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
         const float kCyl = gammaAt(t) * p / m;

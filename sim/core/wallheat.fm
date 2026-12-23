@@ -53,21 +53,31 @@ module WallHeat
     float pAmb;
     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
 
-    void setup(float boreIn, float swept)
+    // The sizes alone (a shape moved in the running engine): each cylinder's state at its intake's closing stays, as
+    // Woschni's motored pressure is drawn from it until the next closing (reset mid-cycle to the outside's pressure and
+    // the swept volume, the motored pressure stood far above the cylinder's at idle and the combustion's term fell to
+    // nothing: the walls took too little heat while a rod was dragged). The slots past the cylinders in use, which never
+    // close an intake, are set as a fresh start sets them
+    void size(float boreIn, float swept, int nUsed)
     {
         bore = fmaxf(boreIn, 0.02f);
-        rotR = 0.0f;
-        rotE = 0.0f;
-        rotB = 0.0f;
         aCrown = 2.1f * 0.78539816f * bore * bore;
         vd = swept;
-        for (int c = 0; c < MAX_CYL; ++c)
+        for (int c = nUsed < 0 ? 0 : nUsed; c < MAX_CYL; ++c)
         {
             pr[c] = outside();
             vr[c] = swept;
             tr[c] = 330.0f;
             hNow[c] = 0.0f;
         }
+    }
+
+    void setup(float boreIn, float swept)
+    {
+        rotR = 0.0f;
+        rotE = 0.0f;
+        rotB = 0.0f;
+        size(boreIn, swept, 0);
     }
 
     // A rotary's chamber, from one face's swept volume (m^3), a 13B's proportions

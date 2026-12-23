@@ -1,0 +1,200 @@
+From 441cce2e50b04faabf893ebd8bbb4f4f655dffdf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 00:23:33 +0000
+Subject: [PATCH] exhaust: the open end's sound is the wave's change, not the
+ impedance's: a bore typed no longer ticks
+
+The sound out of the open end is its flow's change from sample to sample
+(network.fm solveOpen; exhaust.fm's tail, the older exhaust). A bore typed
+glides, and the pipe's impedance moves with it once in 16 samples, so the flow
+out of the same wave stepped and its change was a spike (IE-X, 22 Dec: a typed
+tail bore 23 and 28 times the listening case's limit). While the end pipe's area
+moves, the last sample's flow is read again at the new impedance before its
+change is radiated. At rest the area does not move (the gas's temperature moves
+the impedance through c, not the area) and nothing new is taken: [.simhash]'s
+list with the parts, 306 of 306 the same to the bit, on the tip and on
+n1-pipes-smooth.
+
+The case (RadiateTest.cpp, [engine][part-2]): first.json, its tail's bore stated
+at 45 mm, typed 60 mm at 4 s; the sharpest corner of the output over the next 5 s
+against the same engine left alone: 3.0 times, bound 6 (IE-X's control, the
+impedance moved every sample, 5.9); with the tip's open ends 23.2 times, failing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/ends.fm               |  6 +++
+ sim/exhaust/exhaust.fm            | 15 +++++++
+ sim/exhaust/network.fm            | 13 ++++++
+ tests/sim/exhaust/RadiateTest.cpp | 71 +++++++++++++++++++++++++++++++
+ 4 files changed, 105 insertions(+)
+ create mode 100644 tests/sim/exhaust/RadiateTest.cpp
+
+diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
+index d196bdf3..f2e01352 100644
+--- a/sim/exhaust/ends.fm
++++ b/sim/exhaust/ends.fm
+@@ -40,6 +40,9 @@ module XEnd
+     float kOut;         // the exit's loss, out and back in (lossKap)
+     float kIn;
+     float radPrev;      // the last sample's flow out, m^3/s
++    float radA;         // the end pipe's area at the last sample (0: none yet), and that sample's wave and loss drive: when
++    float radDq;        // the area moves (a bore edited, gliding), the last flow is read again at the new impedance before
++    float radS;         // its change is radiated (XNet::solveOpen)
+     float qJet;         // the flow out smoothed: the jet's speed
+     OnePole tnHp;       // the jet's noise band
+     OnePole tnLp;
+@@ -58,6 +61,9 @@ module XEnd
+         r.clear();
+         s = 0.0f;
+         radPrev = 0.0f;
++        radA = 0.0f;
++        radDq = 0.0f;
++        radS = 0.0f;
+         sig = 0.0f;
+         q = 0.0f;
+         qSum = 0.0f;
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index a5e9a589..a8a28df9 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -81,6 +81,9 @@ module Exhaust
+     float eSum;
+     float mSum;
+     float radPrev[2];
++    float radA[2];      // the tail's area at the last sample (0: none yet), that sample's wave and loss drive: read again at
++    float radDq[2];     // the new impedance when the area moves (as XNet::solveOpen)
++    float radS[2];
+     Biquad endR[2];     // each tail's open end: the wave it sends back (Silva et al.'s reflection, for its hot gas)
+     float outL;
+     float outR;
+@@ -368,6 +371,9 @@ module Exhaust
+             ch2[i].clear();
+             tail[i].clear();
+             radPrev[i] = 0.0f;
++            radA[i] = 0.0f;
++            radDq[i] = 0.0f;
++            radS[i] = 0.0f;
+             endR[i].clear();
+         }
+         for (int i = 0; i < MAX_PORTS; ++i)
+@@ -1395,6 +1401,15 @@ module Exhaust
+             const float a = tail[k].far;
+             const float dq = a - endR[k].tick(a);
+             const float q = dq / tail[k].z - lossHold(sEx[k], tail[k].z, sEx[k] >= 0.0f ? kExit[0] : kExit[1]);
++            // (a tail bore gliding: the last flow read again at the new impedance, as XNet::solveOpen; at rest untaken)
++            if (tail[k].area != radA[k])
++            {
++                if (radA[k] > 0.0f)
++                    radPrev[k] = radDq[k] / tail[k].z - lossHold(radS[k], tail[k].z, radS[k] >= 0.0f ? kExit[0] : kExit[1]);
++                radA[k] = tail[k].area;
++            }
++            radDq[k] = dq;
++            radS[k] = sEx[k];
+             sEx[k] += tail[k].qsA * (dq - sEx[k]);
+             const float b = a - tail[k].z * q;
+             float rad = (q - radPrev[k]) * rate;
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 6e85aa37..897a5731 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -566,6 +566,19 @@ module XNet
+         const float a = p->far;
+         const float dq = a - e->r.tick(a);
+         const float q = dq / p->z - lossHoldK(e->s, p->z, e->s >= 0.0f ? e->kOut : e->kIn);
++        // The sound out is the flow's change. A bore edited glides, and the pipe's impedance moves once in 16 samples
++        // with it: the flow out of the same wave then steps, and its change was a spike, a tick (IE-X, 22 Dec: a typed
++        // tail bore 23 and 28 times the listening case's limit). While the end pipe's area moves, the last sample's flow
++        // is read again at the new impedance, so only the wave's change is heard. At rest the area does not move (the
++        // gas's temperature moves the impedance, not the area) and this is not taken: the arithmetic is as before
++        if (p->area != e->radA)
++        {
++            if (e->radA > 0.0f)
++                e->radPrev = e->radDq / p->z - lossHoldK(e->radS, p->z, e->radS >= 0.0f ? e->kOut : e->kIn);
++            e->radA = p->area;
++        }
++        e->radDq = dq;
++        e->radS = e->s;
+         e->s += p->qsA * (dq - e->s);
+         const float b = a - p->z * q;
+         float rad = (q - e->radPrev) * rate;
+diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
+new file mode 100644
+index 00000000..424bdbcb
+--- /dev/null
++++ b/tests/sim/exhaust/RadiateTest.cpp
+@@ -0,0 +1,71 @@
++// tests/sim/exhaust/RadiateTest.cpp: the sound out of the open end, the flow's change (sim/exhaust/network.fm solveOpen,
++// exhaust.fm's tail), while a size moves. Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    // The sharpest corner of the output (the largest |x - 2 x1 + x2|, either channel) from 4 s to 9 s of an idle, the tail's
++    // bore stated at `from` from the start and, if typed, written `to` at 4 s
++    double cornerAfter(EnginePlayer& p, double from, double to, bool typed)
++    {
++        EngineBuild b = test::engineBuild(p, "first");
++        b.values["exhaust.tailD"] = {from};
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        std::vector<float> l(512), r(512);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
++        long n = 0;
++        for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
++        {
++            const double t = k * 512.0 / 48000.0;
++            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            c.throttle = 0.0f;
++            if (typed && k == static_cast<int>(4.0 * 48000.0 / 512.0))
++            {
++                std::string error;
++                REQUIRE(p.setSpec("exhaust.tailD", to, error));
++            }
++            p.process(l.data(), r.data(), 512);
++            for (int i = 0; i < 512; ++i, ++n)
++                for (int s = 0; s < 2; ++s)
++                {
++                    const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
++                    if (n >= 2 && t >= 4.0)
++                        most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
++                    last[s][1] = last[s][0];
++                    last[s][0] = x;
++                }
++        }
++        return most;
++    }
++}
++
++// A tail bore typed while the engine idles glides there, and the pipe's impedance moves with it once in 16 samples: the flow
++// out of the same wave stepped, and its change, which is the sound, was a spike each time (IE-X, 22 Dec: 23 and 28 times the
++// listening case's limit on first.json and the twin-turbo V8). Now the last flow is read again at the new impedance while the
++// area moves, and at rest nothing of it is taken (306 of 306 shipped builds' samples the same to the bit, G's page). Measured
++// 23 Dec on this case: before, the corner after the typing 23.2 times the engine's own; with it, 3.0 (IE-X's control, the
++// impedance moved every sample: 5.9). The bound is that control's
++TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][engine][radiate][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const double alone = cornerAfter(*p, 0.045, 0.045, false);
++    const double typed = cornerAfter(*p, 0.045, 0.060, true);
++    std::printf("first.json, the tail's bore typed 45 to 60 mm at 4 s: the sharpest corner after it %.6f, left alone %.6f (%.2f times)\n",
++                typed, alone, typed / alone);
++    CHECK(alone > 0.0);
++    CHECK(typed < 6.0 * alone);
++}
+-- 
+2.43.0
+

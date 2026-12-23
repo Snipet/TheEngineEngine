@@ -1,0 +1,275 @@
+From 074927af2c0557cea4597c5e278a7a81f4b3ff93 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:36:00 +0000
+Subject: [PATCH] engine: the section's spark plug stands in the gap between
+ its two valves
+
+With the valves at their own sizes the intake crosses the bore's axis, and the plug, still on it, was drawn over the
+intake's edge (the reviewer's finding). It stands midway between the two heads now, and its spark with it. Where no valve
+size is known it is on the axis as before, so no golden of today's moves.
+
+ui.engine.section.sizes and .drawn. The pilot's eleven goldens (engine.edit.*) are remade: the plug alone moved in them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/SectionValvesTests.cpp         | 40 ++++++++++++++++---
+ .../ui/views/golden/engine.edit.held.bore.txt |  2 +-
+ .../ui/views/golden/engine.edit.held.stop.txt |  2 +-
+ .../views/golden/engine.edit.held.stroke.txt  |  2 +-
+ .../views/golden/engine.edit.listed.large.txt |  2 +-
+ .../views/golden/engine.edit.listed.small.txt |  2 +-
+ .../ui/views/golden/engine.edit.own.large.txt |  2 +-
+ .../ui/views/golden/engine.edit.own.small.txt |  2 +-
+ .../golden/engine.edit.today.listed.large.txt |  2 +-
+ .../golden/engine.edit.today.listed.small.txt |  2 +-
+ .../golden/engine.edit.today.own.large.txt    |  2 +-
+ .../golden/engine.edit.today.own.small.txt    |  2 +-
+ ui/views/engine/EngineWorkspace.cpp           | 10 ++---
+ ui/views/engine/SectionValves.cpp             |  1 +
+ ui/views/engine/SectionValves.h               |  1 +
+ 15 files changed, 52 insertions(+), 22 deletions(-)
+
+diff --git a/tests/ui/views/SectionValvesTests.cpp b/tests/ui/views/SectionValvesTests.cpp
+index dd153d28..4a83fc04 100644
+--- a/tests/ui/views/SectionValvesTests.cpp
++++ b/tests/ui/views/SectionValvesTests.cpp
+@@ -105,6 +105,9 @@ namespace
+                     const bool fit = std::min(in, bore) + std::min(ex, bore) <= bore + 1e-7;
+                     CHECK_MSG(clear == fit, at + ": over one another though they fit");
+                     CHECK_MSG(fit || s.overlap, at + ": over one another, not said");
++                    // the plug in the gap's middle: as far from one as from the other, and over neither where there is room
++                    const double left = s.plug + (s.xIn - 0.5 * s.dIn), right = (s.xEx - 0.5 * s.dEx) - s.plug;
++                    CHECK_MSG(std::fabs(left - right) < 1e-12 && (left > -1e-9) == fit, at + ": the plug " + std::to_string(s.plug * 1e3));
+                     CHECK_MSG(n > 2 || s.overlap != fit, at + ": said, and they are not");
+                 }
+         // four alike touch in the head at 1 / (1 + sqrt 2) of the bore, clear in this cut as they are: said as the head from below says it
+@@ -122,6 +125,7 @@ namespace
+         CHECK_NEAR(s.xIn, 0.24 * 0.086, 1e-12);
+         CHECK_NEAR(s.xEx, 0.25 * 0.086, 1e-12);
+         CHECK_NEAR(s.dEx, 0.34 * 0.086, 1e-12);
++        CHECK(s.plug == 0.0);   // on the axis, as it was
+         CHECK_MSG(said(s) == "NO VALVE SIZES UNDER THE CAM DIAL" && s.words[0].ink == en::SectionValves::Word::Ink::own, said(s));
+         std::vector<FieldInfo> bare;
+         for (const FieldInfo& f : withValves(demo.doc))
+@@ -132,16 +136,27 @@ namespace
+         return 0;
+     }
+ 
+-    // The width (px) of the filled box in `ink` that a valve's head is, the widest in the section's upper half.
+-    float headWidth(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
++    // The least and the greatest x (px) of what is drawn in `ink` in the section: its widest filled box, which a valve's head
++    // is, or every segment together, as the spark's burst. None: 0, 0.
++    std::pair<float, float> across(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink, funkgui::PrimKind kind)
+     {
+         const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
+                                    | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
+-        float w = 0.0f;
++        std::pair<float, float> x{ 0.0f, 0.0f };
+         for (const funkgui::Prim& p : TEE_DRAW(host).prims)
+-            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 == packed && section.contains({ p.x0, p.y0 }))
+-                w = std::max(w, p.x1 - p.x0);
+-        return w;
++            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(kind) && p.c0 == packed && section.contains({ p.x0, p.y0 }))
++            {
++                if (x.second == 0.0f || (kind == funkgui::PrimKind::rrect && p.x1 - p.x0 > x.second - x.first))
++                    x = { p.x0, p.x1 };
++                else if (kind == funkgui::PrimKind::segment)
++                    x = { std::min(x.first, p.x0), std::max(x.second, p.x1) };
++            }
++        return x;
++    }
++    float headWidth(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
++    {
++        const std::pair<float, float> x = across(host, section, ink, funkgui::PrimKind::rrect);
++        return x.second - x.first;
+     }
+ 
+     VIEW_TEST(testSectionValvesDrawn, "engine.section.drawn")
+@@ -214,6 +229,19 @@ namespace
+                     set("valve.model", 0.0);
+                     set("valve.model", 1.0);
+                     CHECK_MSG(funkgui::fingerprint(TEE_DRAW(host)).text == alone, tag + ": the line stays in the old unit");
++                    // the spark, at its instant: midway between the two heads, where the plug is
++                    set("valve.dIn", 0.045);
++                    set("valve.dEx", 0.030);
++                    std::pair<float, float> burst;
++                    for (int deg = 0; deg < 720 && burst.second == 0.0f; deg += 5)
++                    {
++                        demo.engine.set("engine.crank", deg);
++                        host.tick(1);
++                        burst = across(host, section, p.warning, funkgui::PrimKind::segment);
++                    }
++                    const float gap0 = across(host, section, p.cold, funkgui::PrimKind::rrect).second, gap1 = across(host, section, p.hot, funkgui::PrimKind::rrect).first;
++                    CHECK_MSG(burst.second > 0.0f && std::fabs(0.5f * (burst.first + burst.second) - 0.5f * (gap0 + gap1)) < 0.6f,
++                              tag + ": the spark " + std::to_string(burst.first) + " to " + std::to_string(burst.second) + ", the gap " + std::to_string(gap0) + " to " + std::to_string(gap1));
+                 }
+         return 0;
+     }
+diff --git a/tests/ui/views/golden/engine.edit.held.bore.txt b/tests/ui/views/golden/engine.edit.held.bore.txt
+index 5383aa9f..4852d510 100644
+--- a/tests/ui/views/golden/engine.edit.held.bore.txt
++++ b/tests/ui/views/golden/engine.edit.held.bore.txt
+@@ -1,4 +1,4 @@
+-geometry 53344e77d6756b87
++geometry de6302c0781885b7
+ text 61dc3d8e36a039f0
+ statics 1823
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.held.stop.txt b/tests/ui/views/golden/engine.edit.held.stop.txt
+index 7d6924ff..70660259 100644
+--- a/tests/ui/views/golden/engine.edit.held.stop.txt
++++ b/tests/ui/views/golden/engine.edit.held.stop.txt
+@@ -1,4 +1,4 @@
+-geometry e989b0d6be4ef810
++geometry b074fd9dc7db3706
+ text fed7f429358e64df
+ statics 1854
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.held.stroke.txt b/tests/ui/views/golden/engine.edit.held.stroke.txt
+index 57e8c8ee..7dbbf070 100644
+--- a/tests/ui/views/golden/engine.edit.held.stroke.txt
++++ b/tests/ui/views/golden/engine.edit.held.stroke.txt
+@@ -1,4 +1,4 @@
+-geometry 594f40d2e18fb72b
++geometry 1b1406db7fd86725
+ text b2cfb5b3b7d91328
+ statics 1827
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.listed.large.txt b/tests/ui/views/golden/engine.edit.listed.large.txt
+index c2157ed5..4d40e068 100644
+--- a/tests/ui/views/golden/engine.edit.listed.large.txt
++++ b/tests/ui/views/golden/engine.edit.listed.large.txt
+@@ -1,4 +1,4 @@
+-geometry e6a3d0a45ed6695c
++geometry c034c10ff2f2da42
+ text 0245589cd6c09751
+ statics 1682
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.listed.small.txt b/tests/ui/views/golden/engine.edit.listed.small.txt
+index 4953e6af..394f47f0 100644
+--- a/tests/ui/views/golden/engine.edit.listed.small.txt
++++ b/tests/ui/views/golden/engine.edit.listed.small.txt
+@@ -1,4 +1,4 @@
+-geometry 5c0a33c5e3d30f69
++geometry 131364ee8a07f791
+ text ce4cc62cf90d75e2
+ statics 571
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.own.large.txt b/tests/ui/views/golden/engine.edit.own.large.txt
+index c2e3f7fb..0cb70084 100644
+--- a/tests/ui/views/golden/engine.edit.own.large.txt
++++ b/tests/ui/views/golden/engine.edit.own.large.txt
+@@ -1,4 +1,4 @@
+-geometry fae52bbc38c54f4b
++geometry c06ea4edde733255
+ text 9ab043e55d0e3194
+ statics 1643
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.own.small.txt b/tests/ui/views/golden/engine.edit.own.small.txt
+index 7192bcb9..073ac4db 100644
+--- a/tests/ui/views/golden/engine.edit.own.small.txt
++++ b/tests/ui/views/golden/engine.edit.own.small.txt
+@@ -1,4 +1,4 @@
+-geometry 48749dc78d410b64
++geometry 8df051476f556499
+ text 47d5f4fb94ca5ca4
+ statics 564
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.today.listed.large.txt b/tests/ui/views/golden/engine.edit.today.listed.large.txt
+index 1b7d4045..09ebf530 100644
+--- a/tests/ui/views/golden/engine.edit.today.listed.large.txt
++++ b/tests/ui/views/golden/engine.edit.today.listed.large.txt
+@@ -1,4 +1,4 @@
+-geometry 68cd9f7303316d99
++geometry 70d2d4b8891e71cd
+ text bfcb6facff134736
+ statics 1612
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.today.listed.small.txt b/tests/ui/views/golden/engine.edit.today.listed.small.txt
+index b2a5d471..cc8c0c4e 100644
+--- a/tests/ui/views/golden/engine.edit.today.listed.small.txt
++++ b/tests/ui/views/golden/engine.edit.today.listed.small.txt
+@@ -1,4 +1,4 @@
+-geometry f0f6f58ca993a79d
++geometry a302665ce789efcd
+ text eee07fd99a384bcd
+ statics 499
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.today.own.large.txt b/tests/ui/views/golden/engine.edit.today.own.large.txt
+index fdb75ccb..e4e3a1f1 100644
+--- a/tests/ui/views/golden/engine.edit.today.own.large.txt
++++ b/tests/ui/views/golden/engine.edit.today.own.large.txt
+@@ -1,4 +1,4 @@
+-geometry 4149c5ae5c7d6d0f
++geometry 37c25806c79d44ef
+ text be8bcc0ed43e3331
+ statics 1579
+ live 0
+diff --git a/tests/ui/views/golden/engine.edit.today.own.small.txt b/tests/ui/views/golden/engine.edit.today.own.small.txt
+index 8749e667..974fc3d9 100644
+--- a/tests/ui/views/golden/engine.edit.today.own.small.txt
++++ b/tests/ui/views/golden/engine.edit.today.own.small.txt
+@@ -1,4 +1,4 @@
+-geometry 646f789aa84e2ec9
++geometry bbbfc69e823b834d
+ text 19e201c0e575507e
+ statics 499
+ live 0
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index d166c635..947ad3f0 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -1071,8 +1071,8 @@ namespace tee::ui
+             put(c, "INTAKE", inX, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
+             put(c, "EXHAUST", exX, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
+             // the spark plug, and the spark at the ECU's advance (a burst and a word)
+-            const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k));
+-            c.segment(cx, headTop - static_cast<float>(0.06 * B * k), cx, headBot + 1.0f, plugW, p.label);
++            const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k)), plugX = cx + static_cast<float>(sv.plug * k);
++            c.segment(plugX, headTop - static_cast<float>(0.06 * B * k), plugX, headBot + 1.0f, plugW, p.label);
+             const double adv = ctx_.live.get(kTelAdvance);
+             const double fromSpark = std::isfinite(adv) ? wrap(ca - (l.cyc - adv), l.cyc) : kNaN;
+             if (turning && std::isfinite(fromSpark) && fromSpark < 14.0)
+@@ -1080,11 +1080,11 @@ namespace tee::ui
+                 const float sp = std::max(5.0f, static_cast<float>(0.07 * B * k));
+                 for (int i = 0; i < 6; ++i)
+                 {
+-                    const Point a = polar({ cx, headBot + 3.0f }, 90.0 + i * 36.0, sp * 0.4);
+-                    const Point b = polar({ cx, headBot + 3.0f }, 90.0 + i * 36.0, sp * 1.3);
++                    const Point a = polar({ plugX, headBot + 3.0f }, 90.0 + i * 36.0, sp * 0.4);
++                    const Point b = polar({ plugX, headBot + 3.0f }, 90.0 + i * 36.0, sp * 1.3);
+                     c.segment(a.x, a.y, b.x, b.y, 1.5f, p.warning);
+                 }
+-                put(c, "SPARK", cx + 6.0f, headBot + 4.0f + sp, lk::kCaps, p.warning);
++                put(c, "SPARK", plugX + 6.0f, headBot + 4.0f + sp, lk::kCaps, p.warning);
+             }
+             // TDC and BDC beside the bore: the stroke
+             const float crownBdc = crownTdc + static_cast<float>(2.0 * r * k);
+diff --git a/ui/views/engine/SectionValves.cpp b/ui/views/engine/SectionValves.cpp
+index 5b6e4e51..4ee3ad98 100644
+--- a/ui/views/engine/SectionValves.cpp
++++ b/ui/views/engine/SectionValves.cpp
+@@ -39,6 +39,7 @@ namespace tee::ui::engine
+                 s.words.push_back({ Ink::own, "NO VALVE SIZES UNDER THE CAM DIAL" });
+             return s;
+         }
++        s.plug = 0.5 * ((s.xEx - 0.5 * s.dEx) - (s.xIn - 0.5 * s.dIn));
+         const bool in = h.in.derived(), ex = h.ex.derived();
+         s.words = { { Ink::label, "VALVES " }, { in ? Ink::own : Ink::stated, units.number(Quantity::length, h.in.d) }, { Ink::label, " / " },
+                     { ex ? Ink::own : Ink::stated, units.number(Quantity::length, h.ex.d) }, { Ink::label, std::string(" ") + units.unit(Quantity::length).name } };
+diff --git a/ui/views/engine/SectionValves.h b/ui/views/engine/SectionValves.h
+index adfea2db..c3af66d4 100644
+--- a/ui/views/engine/SectionValves.h
++++ b/ui/views/engine/SectionValves.h
+@@ -25,6 +25,7 @@ namespace tee::ui::engine
+     {
+         double dIn = 0.0, dEx = 0.0;   // m, as drawn
+         double xIn = 0.0, xEx = 0.0;   // m, from the bore's axis: the intake's to the left, the exhaust's to the right
++        double plug = 0.0;             // m, from the bore's axis to the right: the middle of the gap between the two
+         bool overlap = false;
+         struct Word
+         {
+-- 
+2.43.0
+

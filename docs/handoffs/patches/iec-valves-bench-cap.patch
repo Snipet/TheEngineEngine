@@ -1,0 +1,101 @@
+From d8da5d3e652c969e93ae1acc7878434716f99a9a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:19:49 +0000
+Subject: [PATCH] ui/views/valves: the flow bench holds a stated valve at the
+ bore, as the simulator does
+
+The simulator uses a valve stated wider than the cylinder's bore at the bore
+(sim/valvetrain/area.fm, Head::setup; the owner's ruling of 21 Dec: "Cap valves
+and runners at the bore"). VALVES' own flow bench used the stated diameter, so
+with such a valve it drew more flow than the engine has, and its mark at a
+quarter of the diameter stood too far out, even where the curves were the
+simulator's own. Each valve is now held by itself.
+
+Test: valves.benchcap. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesTests.cpp  | 51 +++++++++++++++++++++++++++++++++
+ ui/views/valves/ValvesModel.cpp |  6 ++--
+ 2 files changed, 55 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
+index 30fdae5..0d4a64a 100644
+--- a/tests/ui/views/ValvesTests.cpp
++++ b/tests/ui/views/ValvesTests.cpp
+@@ -634,3 +634,54 @@ namespace
+         return 0;
+     }
+ }
++
++namespace
++{
++    // A valve stated wider than the bore is used at the bore (the owner's ruling of 21 Dec; sim/valvetrain/area.fm,
++    // Head::setup): the bench's flow, its valve and so its mark at a quarter of the diameter are the bore-wide valve's,
++    // each valve held by itself. The stage's drawing is then the same as with the valve stated at the bore.
++    VIEW_TEST(testValvesBenchCap, "valves.benchcap")
++    {
++        constexpr double kBore = 0.060;
++        const auto bench = [&](double dIn, double dEx) {
++            tee::ui::MemoryDoc doc(labFields());
++            doc.set(doc.find("valve.dIn"), dIn);
++            doc.set(doc.find("valve.dEx"), dEx);
++            return vv::benchOf(doc, kBore);
++        };
++        const vv::Bench at = bench(kBore, kBore), in = bench(0.075, 0.030), ex = bench(0.030, 0.068), under = bench(0.059, 0.030);
++        CHECK(at.known && in.known && ex.known);
++        CHECK_NEAR(in.dIn, kBore, 1e-12);
++        CHECK_NEAR(ex.dEx, kBore, 1e-12);
++        CHECK_NEAR(in.dEx, 0.030, 1e-12);      // the other as stated
++        CHECK_NEAR(ex.dIn, 0.030, 1e-12);
++        CHECK_NEAR(under.dIn, 0.059, 1e-12);   // and one that goes in
++        for (std::size_t i = 0; i < at.lift.size(); ++i)
++        {
++            CHECK_NEAR(in.flowIn[i], at.flowIn[i], 1e-12);
++            CHECK_NEAR(ex.flowEx[i], at.flowEx[i], 1e-12);
++        }
++        CHECK(under.flowIn.back() < at.flowIn.back());
++        // only just over it, and well over: the bore all the same
++        for (const double over : { 1.0001, 1.01, 1.05, 1.3 })
++        {
++            const vv::Bench just = bench(kBore * over, kBore * over);
++            CHECK_NEAR(just.dIn, kBore, 1e-12);
++            CHECK_NEAR(just.dEx, kBore, 1e-12);
++            CHECK_NEAR(just.flowIn.back(), at.flowIn.back(), 1e-12);
++            CHECK_NEAR(just.flowEx.back(), at.flowEx.back(), 1e-12);
++        }
++
++        const auto drawn = [&](double dIn) {
++            LabRig rig(1100, 700, 1.0f);
++            rig.doc.set(rig.doc.find("engine.bore"), kBore);
++            rig.doc.set(rig.doc.find("valve.dIn"), dIn);
++            rig.host->tick(5);
++            const funkgui::Fingerprint f = funkgui::fingerprint(TEE_DRAW(*rig.host));
++            return std::pair{ f.geometry, f.text };
++        };
++        CHECK(drawn(0.075) == drawn(kBore));
++        CHECK(drawn(0.050) != drawn(kBore));
++        return 0;
++    }
++}
+diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
+index 6355ea7..f388a6d 100644
+--- a/ui/views/valves/ValvesModel.cpp
++++ b/ui/views/valves/ValvesModel.cpp
+@@ -204,8 +204,10 @@ namespace tee::ui::valves
+         else if (nv == 4) { b.nIn = b.nEx = 2; fi = 0.39; fe = 0.33; }
+         else if (nv == 5) { b.nIn = 3; b.nEx = 2; fi = 0.32; fe = 0.33; }
+         const double di = fieldValue(doc, VF::dIn), de = fieldValue(doc, VF::dEx);
+-        b.dIn = std::isfinite(di) && di > 0.0 ? di : fi * bore;
+-        b.dEx = std::isfinite(de) && de > 0.0 ? de : fe * bore;
++        // a stated valve wider than the bore is used at the bore, as the simulator uses it (area.fm, Head::setup)
++        const auto held = [&](double d) { return std::isfinite(bore) ? std::min(d, bore) : d; };
++        b.dIn = std::isfinite(di) && di > 0.0 ? held(di) : fi * bore;
++        b.dEx = std::isfinite(de) && de > 0.0 ? held(de) : fe * bore;
+         if (!std::isfinite(b.dIn) || !std::isfinite(b.dEx))
+             return b;
+         const double qi = fieldValue(doc, VF::portIn), qe = fieldValue(doc, VF::portEx);
+-- 
+2.43.0
+

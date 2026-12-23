@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 RPM = math.pi / 30.0
 ROW = re.compile(r"\s(\S+)\s+(pass|FAIL|MISS|n/a)(\s|$)")
+# tee-validate's speed at peak, read as its place (Validation.cpp readPlace)
+PLACE_TEXT = re.compile(r"place: (\d+) to (\d+) rpm, centre (\d+) \(highest point (\d+)\)")
 
 
 CONTENT = None
@@ -366,6 +368,16 @@ def parse(text, targets):
         # counts when an earlier run's output is re-read
         if val is not None and st in ("pass", "FAIL") and "range" in t:
             st = "pass" if min(t["range"]) <= val <= max(t["range"]) else "FAIL"
+            # a speed at peak read as its place (tee-validate's row says the span): judged again by the ruled test
+            pl = PLACE_TEXT.search(line)
+            if pl and t.get("place") != "point":
+                span = {"from": float(pl.group(1)) * RPM, "to": float(pl.group(2)) * RPM,
+                        "centre": float(pl.group(3)) * RPM}
+                lo, hi = sorted(t["range"])
+                st = "pass" if place_passes(span, lo, hi) else "FAIL"
+                tops = re.search(r"two tops: ([\d to,]+)", line)
+                t = dict(t, shown="%s to %s rpm, centre %s (highest point %s)" % pl.groups()
+                         + ("; two tops: " + tops.group(1).strip() if tops else ""))
         rows.append((t, val, st))
     return rows
 
@@ -398,6 +410,11 @@ def show(t, v):
     return "%.3g" % v
 
 
+def meas(t, v):
+    """A row's measured value as printed: the peak's place where it has one (smoothed), else show."""
+    return t.get("shown") or show(t, v)
+
+
 def rng(t):
     a, b = t["range"]
     return "%s to %s" % (show(t, a), show(t, b))
@@ -425,6 +442,45 @@ def curve(bin_dir, slug, out_dir, build_path, plan, tag="curve"):
                 pts.append((float(m.group(1)) * RPM, float(m.group(2)), float(m.group(3)) * 1000.0,
                             m.group(4) == "yes"))
     return sorted(pts)
+
+
+PEAK_SHARE, PEAK_BRIDGE = 0.02, 2   # host/include/tee/Predict.h: kPeakShare, kPeakBridge
+
+
+def peak_place(speeds, values, share=PEAK_SHARE, bridge=PEAK_BRIDGE):
+    """Where a peak is (host/src/Predict.cpp's peakPlace, the lead's ruling of 22 Dec 00:25 and 00:40): every span of
+    points within `share` of the curve's highest value, a span contiguous but for runs of at most `bridge` points under
+    the floor. The highest point's span first, the rest by their own highest, higher first. Each: a dict of from, to,
+    centre, speed (its highest point's), value, points (within the share)."""
+    if not values:
+        return []
+    floor = (1.0 - share) * max(values)
+    spans, cur, gap = [], None, 0
+    for s, v in zip(speeds, values):
+        if v >= floor:
+            if cur is None or gap > bridge:
+                if cur is not None:
+                    spans.append(cur)
+                cur = {"from": s, "to": s, "speed": s, "value": v, "points": 0}
+            cur["to"] = s
+            cur["points"] += 1
+            if v > cur["value"]:
+                cur["speed"], cur["value"] = s, v
+            gap = 0
+        elif cur is not None:
+            gap += 1
+    if cur is not None:
+        spans.append(cur)
+    for sp in spans:
+        sp["centre"] = 0.5 * (sp["from"] + sp["to"])
+    return sorted(spans, key=lambda sp: -sp["value"])
+
+
+def place_passes(span, lo, hi):
+    """The ruled test (22 Dec 00:25): the span reaches into the band, and its centre lies within the band widened by
+    half the band's own width."""
+    w = hi - lo
+    return span["to"] >= lo and span["from"] <= hi and lo - 0.5 * w <= span["centre"] <= hi + 0.5 * w
 
 
 def smoothed(rows, pts):
@@ -459,6 +515,21 @@ def smoothed(rows, pts):
         if t["name"] in vals and "dyno" in t and "steps" not in t["dyno"]:
             v = vals[t["name"]]
             st = "pass" if t["range"][0] <= v <= t["range"][1] else "FAIL"
+            if t["name"].startswith("Speed at peak") and t.get("place") != "point":
+                # the peak's place (the lead's ruling, 22 Dec): the span within 2 % of the raw curve's highest point,
+                # judged by place_passes; printed with its centre and the highest point's own speed
+                k = 1 if "torque" in t["name"] else 2
+                spans = peak_place([p[0] for p in pts], [p[k] for p in pts])
+                lo, hi = sorted(t["range"])
+                first = spans[0]
+                v = first["centre"]
+                st = "pass" if place_passes(first, lo, hi) else "FAIL"
+                shown = "%.0f to %.0f rpm, centre %.0f (highest point %.0f)" % (
+                    first["from"] / RPM, first["to"] / RPM, first["centre"] / RPM, first["speed"] / RPM)
+                if len(spans) > 1:
+                    shown += "; two tops: " + ", ".join("%.0f to %.0f" % (sp["from"] / RPM, sp["to"] / RPM)
+                                                       for sp in spans[1:])
+                t = dict(t, shown=shown)
             if ("torque" if "torque" in t["name"] else "power") in loose:
                 st = "unsettled"
         out.append((t, v, st))
@@ -586,7 +657,11 @@ def main():
            "Peak power and torque: naturally aspirated archetypes on the predicted dyno curve (steady full-throttle points, "
            "warm, `tee-dyno --predict` at tee-validate's 48 points), read as its THREE-POINT MEAN (a real dyno's curve is "
            "averaged over hundreds of rpm: one sharp point must not decide a target), with the curve's sharpest point a "
-           "target of its own (a miss over 5 %); boosted ones on the full engine dyno, nine steps held 5 s and measured 1 s "
+           "target of its own (a miss over 5 %). The SPEED at a peak is read as its PLACE: the span of points within 2 % of "
+           "the curve's highest (gaps of up to two points bridged), which passes when it reaches into the band and its "
+           "centre lies within the band widened by half its width; printed as the span, its centre and the highest "
+           "point's own speed, with any second top within 2 % (a row marked \"place\": \"point\" is read as before). "
+           "Boosted ones on the full engine dyno, nine steps held 5 s and measured 1 s "
            "(the predicted curve reads a boosted engine some 10 % high: its slow states do not settle). The rest "
            "on the scenarios of "
            "`content/validation/scenarios/` (`p-*`), in the build's own air (15 C, 101.3 kPa).", ""]
@@ -612,7 +687,7 @@ def main():
             if t["name"] == name:
                 mark = (" (%s)" % OUT[basis(t)] if basis(t) in OUT else
                         "" if st == "pass" else (" **miss**" if st == "FAIL" else " n/a"))
-                return "%s (%s)%s" % (show(t, v), rng(t), mark)
+                return "%s (%s)%s" % (meas(t, v), rng(t), mark)
         return "-"
     for s in slugs:
         rows = results[s]
@@ -668,7 +743,7 @@ def main():
                     worst.append((abs(v - ref) / abs(ref), s, t, v))
     worst.sort(key=lambda w: -w[0])
     out += ["**The worst five** (by how far outside the range, as a share of its nearer edge):", ""]
-    out += ["%d. %s, %s: %s against %s (%.0f %% out; %s)" % (i + 1, builds[s]["name"], t["name"], show(t, v), rng(t),
+    out += ["%d. %s, %s: %s against %s (%.0f %% out; %s)" % (i + 1, builds[s]["name"], t["name"], meas(t, v), rng(t),
                                                             100 * d, basis(t)) for i, (d, s, t, v) in enumerate(worst[:5])]
     out.append("")
     order = sorted(by, key=lambda n: (not n.startswith("Invariant"), -len(by[n])))
@@ -680,7 +755,7 @@ def main():
                ["*Source: each kind's published figures, named in its build's notes and its validation file.*", ""]
         out += ["| Archetype | Measured | Should be |", "|---|---|---|"]
         for s, t, v, st in by[name]:
-            out.append("| %s | %s%s | %s |" % (builds[s]["name"], show(t, v), " (n/a)" if st == "n/a" else "", rng(t)))
+            out.append("| %s | %s%s | %s |" % (builds[s]["name"], meas(t, v), " (n/a)" if st == "n/a" else "", rng(t)))
         out.append("")
     with open(a.out, "w") as f:
         f.write("\n".join(out))
