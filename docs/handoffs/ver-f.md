@@ -720,3 +720,20 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
   engine runs (READ), so it is live code that no test has heard at work.
 - LOW, a comment: a row is heard 181 samples after the write at the soonest now, not 190; the check asks 96.
 - **Not run:** a whole tier with these, Windows, macOS, `g-solve-open`'s own cases: I have not reviewed that patch.
+
+## 42. The nightly entries on the third window's baked tip: one red, the one known
+
+- **On `72d04bea`** (`sim/` `5a71fa80`, `content/builds` `1c0dab3f`), Linux, 23 December, 11:09 to 11:39 UTC. Each entry once, no red run again; no warning in the build.
+- **Every nightly entry that is no combination and no `ui.build`: 100 of the 249. 99 passed, 1 failed,** none skipped, 25 min 42 s at three together. `host.sim.nightly` took 685 s.
+- **The application's tree, its nine nightly window tests: 9 of 9,** one at a time on a quiet machine, 3 min 19 s. No other nightly entry stands in that tree alone.
+- **The red: `exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)`,** `ValveTest.cpp`, five checks on three of its nine engines:
+
+| Engine | Run | Read, for 0 | Line |
+|---|---|---|---|
+| `kei-660-triple-turbo` | pull | chatter 2 | `:466` |
+| `straight-six-twin-turbo-30` | pull | floored 20 | `:468` |
+| `inline-five-turbo-rally` | cold start | floored 10 | `:468` |
+| `inline-five-turbo-rally` | pull | chatter 24, floored 2354 | `:466`, `:468` |
+
+- The cause, READ: the case guards the converged solve and does not state it, and the default is the passes since this window. No other entry of the 109 fails for that. The rally five's 2354 is what that build does under the default that ships: a figure for G, whatever the case comes to state.
+- **Not run here:** the 138 combinations (X's), the 11 `ui.build` ones, Windows, macOS; what landed after `72d04bea`.
