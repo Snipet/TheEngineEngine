@@ -29,7 +29,7 @@
 | `ie1-listen-bike.patch`, first filing | `2f66626e…` | **NO-GO**: a source's label is lost (section 10) |
 | `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
 | `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
-| `ie1-page-held.patch` | `3b94c791…` | the code **GO**; it lands only after `ie1-page-scroll` (section 12) |
+| `ie1-page-scroll.patch`, then `ie1-page-held.patch` | `a7c2668b…`, `342f0d6a…` | **GO**, one push (section 13); one hole left, older than them, MEDIUM |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -464,3 +464,41 @@ The patch's text names the tick alone. The lead has ruled that it may land with 
 | Not caught: the frame's own drags forgotten | LOW | the line followed; it is the older half of the condition, kept |
 | While the hand is on Bore the page's text on the displacement is the one from before the drag | LOW | JUDGEMENT, as IE-1 weighs it: it is put right on letting go |
 | Escape does not take a row's drag back, with the patch or without | as the plan's table says of the rows | MEASURED |
+
+## 13. The list stands as it did, and the held page: `ie1-page-scroll` and `ie1-page-held` (verdict 02:02 UTC, 23 Dec)
+
+**GO for the two, in this order, one push.** The jump of section 12 is cured, and nothing I tried on the row's own page writes to another row. One hole is left where the page itself is gone: older than the pair, for a small patch of its own.
+
+### What was run on which filing
+
+- The pair was refiled four times while I read it. **The whole chain on `1854dedd…` and `87121005…`:** no warning, lint ok (702), no golden changed; the default tier 995 of 995, `host.timing` last and alone; nightly 18 of 18 (those of section 8); the application's tree no warning,
+  window and probe cases 17 of 17.
+- **The last filing, `a7c2668b…` and `342f0d6a…`,** compared with it file by file: `PageStandsTests.cpp` shorter, one case of the held page renamed; every other file the same. On it: the build, the groups `build.page` (7), `.rows`, `.burst`, `.listen` and 117 interface
+  cases. The whole tier, nightly and the application's tree not again.
+- **Not run:** the first patch without the second; macOS, Windows, a real window, a real trackpad.
+
+### The rule on every row (MEASURED)
+
+Two builds (`twin-cam-roadster-18`, `diesel-v8-truck`), every row of every page that has rows, eight workspaces: a notch, a rest, a notch at the same point; and two drags so.
+
+| | With the pair | Without |
+|---|---|---|
+| Tries; the page made again in | 1,672; 26 | ENGINE and VALVES only, 420; 16 |
+| The second wrote to another row | **0** | **3, each to `engine.layout`, the whole engine's layout** (after Bore/stroke, Cycle, Stroke) |
+| My first script, Bore and Stroke at the heights they can have | 0 of 28 | 9 of 24, to Cylinders |
+
+A value half typed when the page is made again by another's write: "8", then "9" and Enter gives 89 mm, Escape gives back 83, a refused text keeps its reason. Without the pair the text is lost. A table's page: a notch writes at none of 816 places. The parts' cards, 14 values: none elsewhere.
+
+### The hole that is left, MEDIUM, MEASURED
+
+**The page the person is on is gone when the pages are made again.** `remakeInspectorKeepingPage` then shows another page, and since its title is not the old one's, neither the old stand nor the waiting is given to it. ENGINE with `engine.custom` on, the page BANK open; Cmd+Z takes the choice back; the pointer still; a notch:
+`voices.level` changes. TUNE with `ecu.model` 1, the page KNOCK LIMIT: `fuel.grade`. Fifteen such pages; a notch wrote to the page that came at 175 of 600 places. READ: older than the pair, which does not touch that path. It needs an undo from the keys, or another's write, with the hand still, and the whole page changes
+under the eye, so it does not hold the pair back. The cure looks like one line: a list that comes in another's place begins waiting.
+
+### Broken by me: 14, on the shortened cases: 9 caught
+
+Caught (`PageStandsTests.cpp`): the waiting forgotten (295), waiting for ever (124), the swipe forgotten (204), the list sliding under the pointer (116), an action's focus (269) and the search's keyboard (257) lost, CHANGED's drop not told (171), the keys not given back (248), the typed text lost (239).
+**Not caught, each line followed:** a refusal's reason lost (IE-1 names it; my probe saw it kept); the pointer's row not first, or the nearest to the top kept instead (then the wheel waits when it need not: safe); a press that leaves the wheel waiting (safe). LOW each. And the old page's stand given to a page of another title:
+the line of the hole above.
+
+**Two runs of mine that were worthless and are not counted:** a chain beside two test runners I had not stopped; an unbroken run that was red because my script named a group without its last dot, which the newer runner refuses.
