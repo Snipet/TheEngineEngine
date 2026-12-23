@@ -82,6 +82,15 @@ re-bake can move a hold-pinned case by most of its bound in silence. A pin that 
 tables it follows, as the comment now does. Then a bake that moves them is a reason to re-read the pin, not a
 surprise in a long run.
 
+**What the patch does not do** (the lead, 06:18). A median within 2 % still passes a bake that moves the hold by
+1.4 % in silence: the pair's tables read 390.5, inside the bound. The median cures the coin, not the silence. For
+the silence, a proposal for P and the lead, not in this patch: every bake's report names the pinned holds it moved,
+and by how much. P's checks already compare tables cell for cell, so that is one more line.
+
+**Landing** (the lead's ruling): after the third window's bake, not during the hold. One commit, no `[soak]`, on VER's
+re-read and the lead's word. The lead built and ran the patch on the next run's tree (median 385.1, 35 assertions).
+Broken by hand (each copy's torque read 3 % high), it gave a median of 396.7 and failed at EngineTest.cpp:1016.
+
 ## 3. Every other row of host.sim.nightly near its bound (on the next run's tree, as the lead asks)
 
 A test binary is being built in the scratch worktree (tip + the two patches, main 56280731's content/builds). The
