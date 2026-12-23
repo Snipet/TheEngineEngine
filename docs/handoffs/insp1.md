@@ -1,8 +1,8 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 15:29 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
-Steps 2 to 5 are filed: 2 is being read by VER-E, who wants one more case. Step 6, the cases that go before it, and step 7 are written; their
-whole-tier runs are going.
+**State, 23 Dec, 16:50 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
+Step 2 has VER-E's GO and the lead's build; it lands with `insp1-tables-case`, filed now, on the lead's word. Steps 3 to 5 are filed. Step 6,
+the cases that go before it, and step 7 are written and running. All apply in order on 94d1a34d, the filed ones with their patch-ids unchanged.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -17,6 +17,7 @@ code) or JUDGEMENT.
 |---|---|---|---|---|---|
 | 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
 | 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
+| 2b | `insp1-tables-case.patch` | `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503` | running | none | two, below |
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
@@ -52,6 +53,23 @@ The frame's generated pages (a section's, a selection's, each table's) carry the
 under them is still made, and a workspace's own page is still read back. `build.outline.generated` now compares the frame's own pages, all of
 them, and the pages of every path selected (706). **Broken on step 5's tree, whose generated pages are made by the same lines, all caught:** the
 notes left out; the absent lines left out; a selection's page with a title.
+
+### 2b, `insp1-tables-case` (tests only; lands in one push with 2, the lead's ruling)
+
+`openTable()` picks a table's page and `makeInspector()` makes it; no case held either.
+
+- `build.outline.tables`: the row of every table on every page of rows, with one's own engine and with TUNE at four selections: 26 rows, 15
+  pages. The page that comes has that table's fields and title, and back returns. **VER-E's break** (any table's page taken) fails 23 checks.
+- `frame.table.own`: a page made for the case, with two arrays of five. Both breaks fail it.
+
+**The lead's break** (a table's page made from its first field alone) fails nothing on the real Spec, because it changes nothing there: over the
+306 builds' pages, 3,392 tables, the page is the same either way (measured). A map or a curve has one field, and a long array is told whole by any
+of its elements. Only a short array shown as a table is not, and no shipped page has one: hence the made page.
+
+### ASan (the `asan` preset, from 23 Dec on every step)
+
+Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
+mended since by 028a81d9. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
