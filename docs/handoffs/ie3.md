@@ -100,7 +100,7 @@ With N1's next patch, `n1-pipes-smooth`, the largest tick is 1.36 times the idle
 | 0.01 | five: one build of the two | (not run; 0.006 and 0.003 fail all ten) |
 | 0.006 | **none** | ten |
 | 0.003 | **none** | ten |
-| 0.006 at a later write of a drag | not run | **none** |
+| 0.006 at a later write of a drag | **none** | **none** |
 | 0.02 at a later write | ten | ten |
 
 The 20 ms after the first new value, less the same engine's left alone, are held by themselves. The change's own sound there is at most 0.30 of what a tick is allowed and 0.6 of what a thump is.
