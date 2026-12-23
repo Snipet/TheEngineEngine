@@ -3093,6 +3093,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 20:38 UTC (the lead, by `date -u`). T2 = b3323aa5 HAS THREE OF ITS FOUR JOBS GREEN; ITS macOS JOB,
+CANCELLED UNACQUIRED WITH NO STEP RUN, WAS STARTED AGAIN BY THE STANDING EXCEPTION, RECORDED HERE.**
+
+- **T2's run 51418722013, attempt 1 (K from the logs, the lead from GitHub):** ASan success 19:40:46 (484 of 484),
+  Linux success 20:16:11 (1036 of 1036), Windows success 20:35:59 (1026 of 1026), `macos-arm64` cancelled
+  19:49:08 with 0 steps (the eighth unacquired of the day). The run ended 20:36:00.
+- **THE RESTART:** `rerun-failed-jobs` at 20:37:41, by the lead: attempt 2: `macos-arm64` queued, past its group
+  (read before any word); the other four carried over as they ended, none run again.
+- **`main` moves to T2 on that job green.** The lead's run of T2's own trees stands: 512 of 512 with the 27
+  nightly-labelled `ui.` entries; 484 of 484 under the sanitizer.
+- **FOR THE ROUND AFTER (filed, not landed):** INSP-1's 6a `insp1-rows-cases` 184988ca, 6 `insp1-no-text` 78e22f08
+  (a loop no break could redden taken out, with a case for what remains), 7 `insp1-five-rows` 836380c8; IE-1's
+  `ie1-settings-lines`; M3's `m3-picture-folder` 4ee73427.
+- **THE GATE (N2), BOTH PATCHES FILED:** `n2-gate-b` 6c001419 (VER: GO) and `n2-gate-a` f910f6c3 (`kFace` 0.17;
+  the poppet's push through 3 ms before the clip; ten springs by rule): the owner's click over nine copies: 1.36 to
+  3.00 (median 2.66) to 1.46 to 1.79 (1.60). At held full load (a) moves nothing over 1.1 %: the predictor's lines
+  that said otherwise were unsettled readings (N2's retraction; the lead had passed them to the owner and took it
+  back). A RULE FROM IT: a figure from the predictor's single reading is not a finding about the engine until a
+  held point confirms it. Content questions for the owner: the kei (its map asks at the top what its gate cannot
+  give; 47 kW not reachable without a smaller turbine); the straight-six twin turbo (in deep surge at its spring's
+  base at 2140 rpm: a taper cannot cure it); the flat-plane gets a boost map (80, 110, 130 kPa).
+- **KEPT TABLES (ruled 19:46 on the integrator's specification):** a window whose mends do not bear on what the
+  bake measures keeps the shipped tables, said and measured: FP's `fp-kept-host-v2` fd288dab (VER-S reading; C
+  after its batch); the judge and the tool wait on P's statistic (seven copies on each simulator, the means
+  compared; a point too wide not judged; the smallest refused plant stated). `g-filter-order` waits for the steady
+  bake (at least 32 of 306 files move); `g-wall-switch` and `g-solve-open` ride only if the measure says so.
+- **THE CAM BAKE MIS-MEASURES FROM ABOUT 3300 rpm UP ON THE TURBO FOUR (P, 19:47):** the engine is not flat where
+  the bake's row is (6500 rpm: 283 / 271 / 241 / 209 N·m at 6 / 20 / 37 / 50 degrees); every form of C1 is set
+  aside; the shipped turbo four gives up about 3 % at 3357 rpm; a census by held steps is to run. Likely the same
+  cause as C's (the exhaust's slow heat unsettled between points): C's v5 of the held steps is running.
+
 **23 Dec, 19:27 UTC (the lead, by `date -u`). THE NEXT TIP FOR `main` IS FIXED: T2 = b3323aa5 (INSP-1's
 `insp1-engine-case`, 19:26:35). `main` = 028a81d9 and moves to T2 when T2's OWN FOUR JOBS are green; it needs no
 long run: its eight counted trees are `main`'s, which are L's (f9bf13ad). NOBODY PUSHES CODE UNTIL T2's FOUR HAVE
