@@ -4,10 +4,12 @@
 # green so, 22 Dec: tests lost, tests run twice).
 #
 #   cmake -DEXE=<the program> -DENTRIES=<file> -DALL=<the spec of what the entries must cover; empty: every case that is
-#         not hidden> [-DLIST=<how the program is asked for the names>] -P EntriesOnce.cmake
+#         not hidden> [-DLIST=<how the program is asked for the names>]
+#         [-DFOLDER=<how it is asked for the folder a run writes in>] -P EntriesOnce.cmake
 #
 # LIST, when not given, is Catch2's; tee-ui-build-tests, which is not Catch2's, takes --list. The program prints the names
-# its other arguments choose, a line each.
+# its other arguments choose, a line each. FOLDER, when given: no two entries may answer the same, as ctest runs them side
+# by side.
 #
 # ENTRIES is written where the entries are registered, a line each with the very arguments ctest gives the program:
 #   entry(<name> <argument>...)
@@ -44,6 +46,8 @@ endfunction()
 
 set(_ran "")
 set(_repeated "")
+set(_folders "")
+set(_shared "")
 set(_count 0)
 macro(entry _name)
   math(EXPR _count "${_count} + 1")
@@ -57,6 +61,17 @@ macro(entry _name)
     endif()
     list(APPEND _ran "${_case}")
   endforeach()
+  if(NOT "${FOLDER}" STREQUAL "")
+    execute_process(COMMAND "${EXE}" ${ARGN} ${FOLDER} OUTPUT_VARIABLE _folder RESULT_VARIABLE _rc
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT _rc EQUAL 0 OR "${_folder}" STREQUAL "")
+      message(FATAL_ERROR "entries: ${EXE} ${ARGN} ${FOLDER}: ${_rc}, '${_folder}'")
+    endif()
+    if(_folder IN_LIST _folders)
+      string(APPEND _shared "  ${_name} writes in another entry's folder: ${_folder}\n")
+    endif()
+    list(APPEND _folders "${_folder}")
+  endif()
 endmacro()
 include("${ENTRIES}")
 
@@ -77,5 +92,8 @@ if(_listed EQUAL 0)
 endif()
 if(NOT "${_lost}${_repeated}" STREQUAL "")
   message(FATAL_ERROR "entries: not every case is in exactly one entry\n${_lost}${_repeated}")
+endif()
+if(NOT _shared STREQUAL "")
+  message(FATAL_ERROR "entries: two entries, one folder\n${_shared}")
 endif()
 message(STATUS "entries: ${_listed} cases, each in one of ${_count} entries")

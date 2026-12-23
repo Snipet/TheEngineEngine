@@ -1,0 +1,85 @@
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 7d152b3..3b84786 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2522,7 +2522,31 @@ module Engine
+         tel.sound.peak = peak;
+         vt.telemetry(&tel.valve);
+         tel.engine.hysteresis = vt.hysteresis();               // (N1, for C's dyno: a held point approached from below)
+-        tel.engine.latched = vt.latched(crank.omega);
++        {
++            // HARNESS: the switches of the running exhaust model's pipes, and of the intake's runners, in two telemetry fields
++            int nf = 0;
++            int ni = 0;
++            if (exh.model != 0)
++            {
++                for (int i = 0; i < 81; ++i)
++                {
++                    nf += exh.b.net.dUse[i] != 0 ? exh.b.net.d[i].wFlips : 0;
++                    ni += exh.b.net.dUse[i] != 0 ? exh.b.net.d[i].fFlips : 0;
++                }
++            }
++            else
++            {
++                for (int i = 0; i < 12; ++i)
++                    nf += exh.prim[i].wFlips;
++                for (int i = 0; i < 2; ++i)
++                    nf += exh.sec[i].wFlips + exh.pipe[i].wFlips + exh.ch1[i].wFlips + exh.mid[i].wFlips + exh.ch2[i].wFlips + exh.tail[i].wFlips;
++                nf += exh.cross.wFlips;
++            }
++            for (int i = 0; i < 12; ++i)
++                ni += 0;
++            tel.engine.latched = (float)nf;
++            tel.engine.hysteresis = (float)ni;
++        }
+         intk.telemetry(&tel.intake);
+         if (cycleUse != 0)
+         {
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index af471c5..3959985 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -64,6 +64,7 @@ module Duct
+     float sa1[3];
+     float wsF[3];
+     float wsB[3];
++    int wFlips;         // HARNESS: how often the walls' filters have been switched
+     int wallOn;         // 0: a pipe short and cool enough to lose under half a dB at 10 kHz (a runner): no shelves
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+@@ -93,6 +94,7 @@ module Duct
+     // (0, the default) takes the steady flow out first: a filter whose phase moves near the tracker's 12 Hz corner then
+     // gives up to some 4 % more than it took there (card T's finding: pack(400, 16, 2000, 8) 1.044 at 24 Hz), passive
+     // only where the pass's gain is under about 0.96. The builder (exhaust.model 1) sets it on such pipes only.
++    int fFlips;
+     int filtFirst;
+     float pgIn[24];     // the passivity check's inputs as last checked (XBuild::filterFirst), and its answer
+     float pgLast;
+@@ -326,7 +328,10 @@ module Duct
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
++        const int wasOn = wallOn;
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
++        if (wasOn != wallOn)
++            wFlips += wallOn != 0 ? 1 : 1000;
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 1f6f58d..43760cc 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1596,7 +1596,12 @@ module XBuild
+         if (tickPass == 0)
+         {
+             for (int i = 0; i < XN_DUCTS; ++i)
++            {
++                const int was = net.d[i].filtFirst;
+                 net.d[i].filtFirst = net.dUse[i] != 0 && passFix != 0 ? filterFirst(&net.d[i]) : 0;
++                if (was != net.d[i].filtFirst)
++                    net.d[i].fFlips += net.d[i].filtFirst != 0 ? 1 : 1000;
++            }
+         }
+         tickPass = tickPass + 1 >= 32 ? 0 : tickPass + 1;
+     }

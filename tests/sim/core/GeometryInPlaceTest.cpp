@@ -118,9 +118,13 @@ const char* differsByDesign(const std::string& p)
     // moments; on CI's AMD EPYC 7763 the masses' landing read exh.b.net.d[55].pgLast a last digit apart, 0.990068 both
     // to six, where this machine reads it equal)
     // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
-    // place at its landing; each holds still between, and moves with the gas over seconds)
+    // place at its landing; each holds still between, and moves with the gas over seconds. dWall with cWall: the bore
+    // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
+    // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
+    // 0.0520081 for 0.052, until the gas next moves)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
-        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast") || starts("exh.b.tickPass"))
+        || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
+        || starts("exh.b.tickPass"))
         return "the pipes' delays and wall losses from the gas's temperature when they were made";
     // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
     // topo and the rest, are compared; VER's nit (iii))
@@ -160,7 +164,10 @@ Snapshots snapshots(Bench& b)
 }
 
 // The engine changed while running (one write, idling), against a fresh start of the changed build, both played the same
-void landsOnFreshStart(const std::string& field, double value, const char* build = kRoadster)
+// With back: dragged there over a second (60 writes, 3 blocks apart), then given its own value back to the bit at once,
+// against a fresh start of the build as it was, both played the same blocks (VER-G, 23 Dec 01:45: the sizes made at the
+// 0.5 s cap were kept, nothing owed at the signature it began from: first's pipes 54.7 mm for 52.0 13 s later)
+void landsOnFreshStart(const std::string& field, double value, const char* build = kRoadster, bool back = false)
 {
     Snapshots changed, fresh;
     const tee::Schema* schema = nullptr;
@@ -172,7 +179,18 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         Ear ear{a};
         ear.listenBefore(0.997);
         std::string error;
-        REQUIRE(a.player().setSpec(field, value, error));
+        if (back)
+        {
+            const double was = a.field("spec." + field);
+            for (int k = 1; k <= 60; ++k)
+            {
+                REQUIRE(a.player().setSpec(field, was + (value - was) * k / 60.0, error));
+                a.play(3.0 * 256.0 / 48000.0, [&] { ear.heard(); });
+            }
+            REQUIRE(a.player().setSpec(field, was, error));
+        }
+        else
+            REQUIRE(a.player().setSpec(field, value, error));
         a.play(2.5, [&] { ear.heard(); });     // (the glide lands in some 0.9 s; what follows it, at rest)
         ear.check(field + " = " + std::to_string(value));
         INFO(field << " = " << value << ": still running");
@@ -181,8 +199,9 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         schema = &a.player().schema();
     }
     {
-        Bench b(build, {{field, value}});
+        Bench b = back ? Bench(build) : Bench(build, {{field, value}});
         b.start(1.5);
+        b.play(back ? 180.0 * 256.0 / 48000.0 : 0.0);
         b.play(2.5);
         fresh = snapshots(b);
     }
@@ -215,6 +234,88 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
                 build, field.c_str(), value, compared, compared - named - differ, named, differ);
     CHECK(differ == 0);
 }
+}
+
+namespace
+{
+// A size dragged out over a second and given back to the bit at once (the drive of landsOnFreshStart's back), then 3 s at
+// idle and 3 s on the engine's dyno at 3000 rpm, full throttle (VER-G's drive, 23 Dec 02:28): the sizes made in place and
+// the most boost (means of 0.1 s over the last 2 s), against the engine left alone through the same blocks
+struct Returned
+{
+    double pipeD = 0.0, tailD = 0.0, machVd = 0.0, vPlenum = 0.0, boost = 0.0;
+};
+Returned returnedAt(const char* build, double factor, bool drag)
+{
+    Bench b(build, true);
+    b.start(1.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    for (int k = 1; k <= 60; ++k)
+    {
+        if (drag)
+            REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + (factor - 1.0) * k / 60.0), error));
+        b.play(3.0 * 256.0 / 48000.0);
+    }
+    if (drag)
+        REQUIRE(b.player().setSpec("engine.bore", was, error));
+    b.play(3.0);
+    Returned r;
+    r.pipeD = b.field("lay.pipeD");
+    r.tailD = b.field("lay.tailD");
+    r.machVd = b.field("boost.mach.vd");
+    r.vPlenum = b.field("intk.vPlenum");
+    b.ctl().mode = 2;
+    b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
+    b.ctl().dynoRate = 0.0f;
+    b.ctl().throttle = 1.0f;
+    b.play(1.0);
+    for (int w = 0; w < 20; ++w)
+    {
+        double sum = 0.0;
+        int n = 0;
+        b.play(0.1, [&] {
+            sum += b.tel("boost.pressure");
+            ++n;
+        });
+        r.boost = std::fmax(r.boost, sum / n);
+    }
+    return r;
+}
+void returnsToItsOwn(const char* build, double factor)
+{
+    const Returned alone = returnedAt(build, factor, false);
+    const Returned back = returnedAt(build, factor, true);
+    std::printf("%s, the bore x%.2f over 1 s and back: the pipes %.6f (alone %.6f), the tail %.6f (%.6f), the machine "
+                "%.6g (%.6g), the plenum %.6g (%.6g) m^3; the most boost %.0f Pa (%.0f)\n",
+                build, factor, back.pipeD, alone.pipeD, back.tailD, alone.tailD, back.machVd, alone.machVd, back.vPlenum,
+                alone.vPlenum, back.boost, alone.boost);
+    INFO(build);
+    CHECK(back.pipeD == alone.pipeD);
+    CHECK(back.tailD == alone.tailD);
+    CHECK(back.machVd == alone.machVd);
+    CHECK(back.vPlenum == alone.vPlenum);
+    if (alone.boost > 0.0)
+        CHECK(std::fabs(back.boost / alone.boost - 1.0) < 0.03);
+    else
+        CHECK(back.boost == alone.boost);  // (a build without a machine: none either way)
+}
+}
+
+// A size brought back to the bit before any rest owes the sizes it began from (VER-G, 23 Dec 01:45; the lead's ruling,
+// 01:53: n1-shape-returned): the engine lands on a fresh start's as it was, and its sizes and boost are its own
+TEST_CASE("geometry in place: a bore dragged out and brought back to the bit lands on the fresh start's engine",
+          "[core][geometry]")
+{
+    landsOnFreshStart("engine.bore", 0.0905, kRoadster, true);
+}
+
+TEST_CASE("geometry in place: a bore dragged out and brought back keeps the engine's own sizes and boost", "[core][geometry]")
+{
+    returnsToItsOwn("first", 1.12);
+    returnsToItsOwn(kRoadster, 1.12);
+    returnsToItsOwn("archetypes/twin-turbo-hot-vee-v8-40", 1.12);
+    returnsToItsOwn("archetypes/three-cylinder-10-turbo", 1.25);
 }
 
 TEST_CASE("geometry in place: a changed bore lands on the fresh start's engine to the bit", "[core][geometry]")

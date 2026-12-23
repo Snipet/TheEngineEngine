@@ -367,3 +367,40 @@ of 993 and 7 of 7.
 ## Not done
 
 macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.
+
+# N1's `n1-remake-speed.patch`: the first filing (396dedbe) is NO AS FILED (23 Dec, 10:20 UTC)
+
+*Superseded: N1 is refiling with a cure (10:33). The refile is not in at the time of writing and is judged separately. Everything here is on
+b1149555 with S1's three, `n1-pipes-smooth-v2`, `-v2-2s` and this file (sim 0814f751). MEASURED unless marked.*
+
+**The mend works out of gear and in the car, and adds a fault on the engine dyno.** Crank speed one block after a remake, over the speed of an identical
+engine not written to:
+
+| Where | Without | With |
+|---|---|---|
+| Idle, layout write, blocks of 64: `first` / the roadster | 0.636 / 0.638 | 0.999 / 1.000 |
+| Lowest after it | 0.523 / 0.545 | 0.938 / 0.945 |
+| The big block, 0.3 throttle, blocks of 512 | 0.643 | 0.997 |
+| In the car | no difference between the trees | |
+| **On the dyno, 3000 rpm, the roadster** (three blocks) | 0.639, 1.002 | 0.999, **1.500**, 1.436 |
+| **On the dyno, 3000 rpm, `first`** | | **1.493** |
+| **On the dyno, 5000 rpm floored, the roadster, blocks of 512** | | **1.217** |
+
+- **Cause (READ).** `mechanicsSetup` sets `dynoOn = 0` and then takes the inertia with the load in it. The next `readControls` turns the dyno on, the load leaves the
+  inertia, and the crank, stepped by its energy, speeds up. The integrator found the same independently. N1's cure is to set `dynoOn` first, as `readControls` does.
+- **There before this patch:** going onto the dyno from idle throws the roadster's crank by 1.547 in one block, on both trees. Carrying the change of `j0` into
+  `jNow` in `mechanics16` ends it but moves one hash of 306 (`x025-two-stroke-rotary-silent`), so it is not for this patch; N1 files it as `n1-dyno-inertia`.
+- **The loud firing after a remake is lowered by 15 to 30 %, not ended.** My corner, 20 to 500 ms after, times the engine's own:
+
+| Engine, write | Without | With |
+|---|---|---|
+| `first`, valve model | 23.0 | 19.0 |
+| `first`, layout | 26.3 | 20.5 |
+| The big block | 20.0 | 17.0 |
+| The roadster | 11.7 | 9.5 |
+| The V10 | 4.8 | 3.4 |
+
+  The corner from 4 to 20 ms does not change.
+- **S1's `recover()` and `resetPaths` need nothing from it.** `recover()` stops the crank before the build, so the 2 rad/s guard keeps the new line out (READ);
+  bad values planted in every `mm` and `crank` store of the roadster give the same results with and without.
+- **Hashes:** 0 of 306 move.

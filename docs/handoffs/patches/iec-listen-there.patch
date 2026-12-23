@@ -1,0 +1,64 @@
+From 1b6096965da9b2991711dfb99d957ee2918b06a4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 09:32:04 +0000
+Subject: [PATCH] tests/ui/build: the one listener: an idle taken as a measure
+ is held itself
+
+With Bounds::there the engine is played stated from the start where the hand
+leaves it, and the greater of the two idles is the measure. An engine that
+ticks or thumps at the new size would have lifted its own bound, and a fault
+of the size itself gone unheard (the reviewer's reading). Its figures are
+printed beside the old idle's now, and it is held: its tick to twice the old
+one's, or to the share of the loudest sample a case allows a tick; its loudest
+sample to the case's `peak`; its thump to 2.5 times. Not to twice: a longer
+exhaust duration on twin-turbo-hot-vee-v8-40 idles at 1.99 with nothing wrong.
+
+No case uses it yet: EXHAUST's is to. Tried with the trial of its rows
+(docs/handoffs/probes/iec-listen-trial.cpp.txt) and with VALVES' hands on the
+hot-vee: green. With one sample of 0.004, or one bump of 2 ms of 0.05 or 0.02,
+added to the new idles alone, every sound of the trial fails; a bump of 0.01
+passes. ENGINE's and VALVES' cases do not play it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/Listen.h | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
+index 7469273..4c9c883 100644
+--- a/tests/ui/build/Listen.h
++++ b/tests/ui/build/Listen.h
+@@ -193,6 +193,9 @@ namespace tee::test::listen
+         double peak = 2.0, speed = 0.15;
+         // Another size is another idle for good, and it may be the louder or the rougher one. With this the engine is played once more
+         // for each hand, stated from the start where the hand leaves it, and what is held is held to the greater of the two idles.
++        // That idle is held too, or a fault of the size itself would raise its own bound: its tick to twice the old one's (or
++        // `tickOfPeak`), its loudest sample to `peak` times, its thump to 2.5 times (a longer exhaust duration on
++        // twin-turbo-hot-vee-v8-40 idles at 1.99 with nothing wrong; one bump of 0.05, 2 ms long, reads 9.7).
+         bool there = false;
+     };
+ 
+@@ -351,9 +354,17 @@ namespace tee::test::listen
+                 if (bounds.there)
+                 {
+                     const Heard there = play(rig, *player, stage, turn, nullptr, h.left);
++                    const auto [tickThere, tickThereAt] = there.corner(1);
++                    const double thumpThere = there.corner(48).first;
++                    std::printf("  %s: stated so from the start, its idle: peak %.4f, tick %.6f (%.2f of the old idle's), thump %.5f (%.2f), %.0f to %.0f rpm\n", what.c_str(), there.peak(), tickThere,
++                                tickThere / tickAlone, thumpThere, thumpThere / thumpAlone, there.least, there.most);
++                    CHECK_MSG(tickThere < std::max(2.0 * tickAlone, bounds.tickOfPeak * idleAlone), what + ": the engine stated so from the start ticks by itself, " + std::to_string(tickThere) + " at "
++                                  + std::to_string(tickThereAt) + " s, for " + std::to_string(tickAlone) + " of the old idle's: no measure for the hand");
++                    CHECK_MSG(thumpThere < 2.5 * thumpAlone && there.peak() < bounds.peak * idleAlone, what + ": the engine stated so from the start thumps by itself, " + std::to_string(thumpThere) + " for "
++                                  + std::to_string(thumpAlone) + " of the old idle's, its loudest sample " + std::to_string(there.peak()) + " for " + std::to_string(idleAlone) + ": no measure for the hand");
+                     idle = std::max(idle, there.peak());
+-                    tickIdle = std::max(tickIdle, there.corner(1).first);
+-                    thumpIdle = std::max(thumpIdle, there.corner(48).first);
++                    tickIdle = std::max(tickIdle, tickThere);
++                    thumpIdle = std::max(thumpIdle, thumpThere);
+                     least = std::min(least, there.least);
+                     fastest = std::max(fastest, there.most);
+                 }
+-- 
+2.43.0
+

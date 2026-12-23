@@ -31,10 +31,54 @@ The whole case is green at 17 moments of 17. Bumps in one ear, at four moments, 
 - **75 moments over a cycle, 1,650 drags, all green.** The most of its bound: VALVES' thump 0.80, tick 0.43, the first write's 50 ms 0.77; ENGINE's thump 0.74, tick 0.68, 50 ms 0.72. Heard after 208 samples at the soonest on VALVES, 191 on ENGINE; held at 96.
 - **Breaks, all 20 and all 22 sounds fail under each:** nothing sent; a lasting step of 0.0005 in one ear; one 2 ms bump of 0.001 in one ear at the first write. A bump of 0.01 at each write was tried before the last changes. A case with two moments fails.
 - **On `twin-turbo-hot-vee-v8-40`** ENGINE's case is green. VALVES' is red there on one drag, the exhaust's seat duration longer: a thump of 1.89 times the old idle's. It is the new cam's idle, not the drag: against the engine stated so from the start (`Bounds::there`) it reads 0.95. Neither case uses `there`; EXHAUST's is to.
-- No warning, lint ok; the two cases, `ui.build` and `ui.build.entries` pass. They take some 60 and 75 s. **The whole tier 994 of 994, the nightly VALVES cases 5 of 5 and the two listening cases** (`bd709f3` with the two first-write patches under it, ended 07:59). **IE-3: GO**; VER-G reads it.
+- No warning, lint ok; the two cases, `ui.build` and `ui.build.entries` pass. They take some 60 and 75 s. **The whole tier 994 of 994, the nightly VALVES cases 5 of 5 and the two listening cases** (`bd709f3` with the two first-write patches under it, ended 07:59). **IE-3: GO. VER-G: GO on it and on its second part (09:18, 23 Dec).**
 
 **THE LEAD'S ORDER (07:28):** `iec-listen-first-write`, `ie3-listen-first-write`, `iec-listen-header`, with the tests-only patches behind the third window's bake; `ie3-listen-bound` is refiled on the header; then EXHAUST's case and the held page's move onto it.
 **`iec-listen-header-2.patch`** (after the header; `Listen.h` alone): what those two need. `Stage::open` (a page the case opens itself), `Hand::write` (a row's value written by the case), `Stage::prepare` (sizes stated before the key), an array's element by its number, and the engine read back for every field the hand moved. ENGINE's and VALVES' cases print the same, line for line; the read-back fails with one pipe of a row sent. Both ways tried: [the trial](probes/iec-listen-trial.cpp.txt), some 25 lines, is the example to begin from. No warning, lint ok. Refiled 08:09 on IE-3's reading: a moment that is no multiple of 80 samples is refused, in a case and in `TEE_LISTEN_EVERY`. The tier above is without this second patch.
+
+**On the third window's simulator (measured, ended 09:00, 23 Dec):** the tip, `g-valvesolve-default-0` and `n1-shape-returned` (sim tree `5a71fa80`), `main`'s `content/builds` of `56280731`, and the four listening patches. 75 moments over a cycle, 1,650 drags, **none red**. The most of its bound:
+
+| | VALVES (900 sounds) | ENGINE (750) |
+|---|---|---|
+| The loudest sample | 0.64 | 0.59 |
+| Tick | 0.40 | 0.71 |
+| Thump | 0.82 | 0.65 |
+| The first write, 10 ms: tick, thump | 0.07, 0.02 | 0.11, 0.01 |
+| The first write, 50 ms: tick, thump | 0.71, 0.45 | 0.61, 0.66 |
+| Heard after, at the soonest (held at 96 samples) | 193 | 191 |
+
+No warning; both cases green at their own moments as well. `host.sim.bakes` is red there, by the tables' key alone, until the bake.
+
+### The check of a simulator window: the room left in every listening case
+
+**The lead's ruling (09:15, 23 Dec):** the room and not a share of the three moments; no nightly entry (its cost is below); a check of every simulator window, run on purpose at every 80 on the window's own simulator and tables, before the bake, its line in the window's record.
+```
+TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9 build-dev/bin/tee-ui-build-tests build.valvesnightly.listen
+TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9 build-dev/bin/tee-ui-build-tests build.enginenightly.listen
+```
+Some 40 minutes each, side by side. Red when any moment of the cycle reaches 0.9 of any bound; the last lines say the most of each bound and where it is. **The tables of the window's bake must be in `content/builds`**, for the idle is theirs too; `host.sim.bakes` need not be green.
+**`iec-listen-room.patch`** (after `iec-listen-header-2`; `Listen.h` alone; filed 23 Dec): the second switch. Without the switches both cases print what they printed, line for line. At 0.75 VALVES' fails at its two readings over it (0.76, 0.77) and ENGINE's (0.71 at the most there) passes; 0, 1.5 and a word are refused. No warning, lint ok; whole tier not run.
+**`iec-listen-there.patch`** (after it; `Listen.h` alone; filed 23 Dec, on VER-G's LOW): with `Bounds::there` the idle taken as a measure is printed and held itself, so a fault of the size cannot lift its own bound: its tick to twice the old idle's, its loudest sample to twice, its thump to 2.5 times (the hot-vee with a longer exhaust duration idles at 1.99 with nothing wrong). **Refiled on VER-G's second reading**, for the thump. No case uses it yet; EXHAUST's is to. Tried with the trial's rows; a sample of 0.004, or one 2 ms bump of 0.02, planted in that idle alone fails every sound; a bump of 0.01 passes.
+
+**The record.** Third window (sim tree `5a71fa80`, `main`'s tables of `56280731`), 23 Dec: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, VALVES' 900 sounds and ENGINE's 750, **none red**; the nearest VALVES' thump 0.82 (the roadster, the intake lobe's top, 5760 samples on), ENGINE's tick 0.71 (the roadster, the bore written at once, 5120 on). The other bounds are in the table above.
+**`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
+
+### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written
+
+**Measured** here, one program on a machine to itself: 2.2 s a drag on VALVES, 2.9 on ENGINE, the engines left alone counted in. What a coarser sweep finds is read off the 3,300 drags already played (75 moments on each of two simulators): the share of the whole cycle's worst it finds, at the worst place of its grid.
+
+| Every | Moments | VALVES | ENGINE | Together | Tick and thump, at the least | The first write's 50 ms, at the least |
+|---|---|---|---|---|---|---|
+| 80 | 75 | 39 min | 43 min | 82 min | 1.00 | 1.00 |
+| **160** | 38 | 20 min | 22 min | **42 min** | 0.94 | 0.88 |
+| 320 | 19 | 10 min | 11 min | 21 min | 0.89 | 0.57 |
+| 640 | 10 | 5 min | 6 min | 11 min | 0.78 | 0.41 |
+| The cases' own three | 3 | 1.2 min | 1.2 min | 2.5 min | 0.93 | 0.49 |
+
+*(The minutes of 160, 320 and 640 are reckoned from the seconds a drag; CI's machines are not measured.)* Playing only the hands a case plays at all three moments would save some VALVES minutes and miss its worst thump by up to 0.23: not worth it.
+
+**A share of the three would be red today, with nothing wrong.** The cycle's worst is 1.5 to 2.0 times the three's in the 50 ms window (ENGINE on `first.json`), and was 1.3 to 1.6 on the simulator the three were chosen on, for they were chosen by tick and thump. **What I would hold instead (JUDGEMENT): the room.** Fail when any moment of the cycle reaches 0.9 of a bound; the nearest is 0.82 today, 0.80 before. A window that moves the worst moment and leaves the room says so in the last lines; one that eats the room is red.
+
 **No drag in VALVES ticks** (VER-G's measure, 21:22, on [my scripts](probes/iec-drags/README.md)): the sharpest corner of the sound is 0.99 to 1.43 times the second before the hand, where a bore dragged the same way is 953; of 2,704 trials of the 44 continuous fields on four engines five passed 1.5, at most 2.3. One switch ticks at idle, low: the model from LAB to the cam dial, 7 ms after the press, at the end of the engine's fade.
 
 **THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).

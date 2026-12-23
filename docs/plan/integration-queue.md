@@ -3093,6 +3093,130 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 10:34 UTC (the lead, by `date -u`). THE THIRD WINDOW IS IN (the owner's word in the integrator's session, "Push
+both commits"): 83c061ff (`g-valvesolve-default-0`) and 7c39e599 (`n1-shape-returned`) at 10:06:58, both equal to
+the filed patches by patch-id; P's bake b458b753 at 10:08:26 with `[soak]`: sim 5a71fa80, content/builds 1c0dab3f,
+tests 5d436b6a; against 77f6068e only content (58 files), sim (2) and tests (2) differ; `app` is 7ccc93ed at both.
+The long run on b458b753 started 10:08:44 (its limit 15:08:44). `main` = 56280731. THE HOLD ON CODE STANDS until the
+lead's own tier on b458b753 ends (started 10:13:21); then, by name, ONLY `ui/` AND `tests/`: IE-1 (three page
+patches), IE-3 (`ie3-golden-words`, `ie3-listen-first-write`), M3 (`m3-ui-entries-3`), N2 (`n2-hold-copies`), then
+IE-C (the listener's five) and IE-X (the pilot's five, `iex-exhaust-listen`, `iex-listen-limit`) after the lead's
+build and break. Nothing under the eight counted trees before `main` moves.**
+
+- **THE FRAME STUTTER IS PARKED AT THE OWNER'S WORD (10:33)** until they can test at 60 Hz: `docs/plan/STATUS.md`,
+  "Blocked, or wanting a decision", has all of it. FP finishes what needs no owner, files, and rests. The owner is
+  not asked again.
+- **`n1-remake-speed` 396dedbe: VER-S: NO AS FILED** (on the engine dyno a layout or a model switch throws the crank
+  to 1.5 times its speed at 3000 rpm; without the patch a dip to 0.64 for one block); the integrator read the same
+  place (`dynoOn = 0` before the call). N1 refiles (`dynoOn = dynoNow()`; `mm.j0` held to the bit across the
+  remake). An older jump found by VER-S, on `main`: ENTERING the dyno from idle, 1.55 times in one block.
+- **`g-solve-open`: enters the fourth window with its residual named.** On that stack, typed tail bore, 75 starts:
+  `first` 21.5 to 2.91 (22 starts at 3 or over), the hot-vee 32.5 to 4.61 (every start over 3); dragged all under
+  1.9. Not the open end, not the wall switch (G withdrew that): the interior junction, untested: item (4) in G's
+  line. Its older-exhaust half's case lands on the DRAGGED drive alone (2.85 against 6; 31.0 without the half); the
+  typed drive read 6.28 against 6 and joins at 6 with the junction's mend. RULED (a); the bound does not move.
+- **`g-wall-switch`: RULED (b):** rebased on the fourth window's stack, both drives at 0.2 there; the fade 2 ms (no
+  difference from 0.5 to 32 ms). G's line: the solve-open case, the wall switch, `g-filter-order`, the junction.
+- **X's three proof runs were lost to a container restart** after 19 of 138 entries; restarted resumable; "about
+  13:30" no longer holds. `x-060-two-paths` e2fab08b goes up when X's tier is green.
+
+**23 Dec, 10:12 UTC (the lead, by `date -u`). A NEW PACKAGE, FP (session_01LFAGgSJQmderVEccUviyW4): FRAME STUTTER. The
+owner, in the lead's session, 23 Dec: "in my testing, I've noticed that there are frame stutters on both Mac and
+Windows, but Windows is more obvious. This is not a new bug, but its worth addressing now." Nothing else changed: the
+third window still waits for the owner's word in the integrator's session (asked there again at 09:17); `main` =
+56280731; the hold on code stands.**
+
+- **FP's TASK:** the cause by measurement, a frame recorder the owner can run in their own builds with no other
+  software, the mends that are this repository's as filed patches behind the hold, and what is FunkGui's as
+  findings in `docs/handoffs/funkgui-0.29-findings.md` (rule 1: nothing here edits FunkGui). Its page:
+  `docs/handoffs/fp.md`.
+- **WHAT THE LEAD READ BEFORE BRIEFING IT (READ, none measured).** The loop is FunkGui's (`HostWindow.cpp`
+  `Group::turn` 460-542, `waitMs`/`due` 881-907; `web/WebClock.h` `kFullMinMs = 12.8`). (A) On a display faster than
+  60 Hz a full-rate frame may not START until 12.8 ms after the last one's start: at 120 Hz that leaves 3.9 ms for
+  tick, draw and submit before the second vsync, at 144 Hz 1.1 ms, or the frame slips a vsync. (B) What is drawn of
+  the running engine comes from the audio thread in blocks (256 frames asked; Windows' shared mode may give 10 ms or
+  more) against frames of 16.7 ms. (C) `dt` is the time between turns' starts. (D) Long frames on the interface's
+  thread. RULED OUT BY READING, and the lead's own first guess: Windows' 15.6 ms timer: SDL 3.4 asks for a 1 ms
+  period by default (`SDL_timer.c:558-590`) and nothing here changes the hint.
+- **ASKED OF THE OWNER (10:12):** what stutters (the whole interface or the engine's moving displays), and the
+  refresh rate of each display.
+
+**23 Dec, 09:55 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW STILL WAITS FOR THE OWNER'S WORD IN
+THE INTEGRATOR'S SESSION (two commits; nothing of it changed since the 06:19 entry below). THE HOLD ON CODE STANDS. The
+branch's code tip is 77f6068e. THE OWNER WAS IN THE LEAD'S SESSION AT ABOUT 08:55 AND ANSWERED ONE QUESTION, in their
+own words: "Follow the hand faster": THE PIPES' RAMP IS 2 s (below). They were told again that the push waits in the
+integrator's session.**
+
+- **THE FOURTH WINDOW, AS IT STANDS (not called; after the third's bake).** In this order: S1's three
+  (`s1-listen-notanumber` 7eb10097, `s1-guard-carriers` 13b3de83, `s1-reset-paths` 100df788; VER-S GO GO GO); N1's
+  smooth pipes, `n1-pipes-smooth-v2` cdffd11c WITH `n1-pipes-smooth-v2-2s` 257acbd7 on top (sim a339947a, tests
+  e510d965 over the third window's two); `n1-remake-speed` when filed (below); `g-solve-open` 1751a3c3 when its two
+  debts are paid (below), with IE-X's row `iex-listen-tail-bore` 98c6cbbe in the same push; `ie3-listen-bound`
+  785fa044 with or after the pipes, never before. The integrator tried N1's two and S1's three in both orders: both
+  apply and give the same sim tree, 818e2b33.
+- **THE 2 s FORM: WHO CHOSE AND WHAT STANDS UNDER IT.** The owner, 23 Dec, shown 55 against 77 % of the way at the
+  last write of a 5 s drag and a tick of 1.2 to 1.4 against 1.6 to 1.8 times the idle's own. VER: GO WITH one LOW
+  (999 of 1001 with the two bake reds; 31 archetypes identical at rest; its three LOWs on v2 closed; its lag 71.3 %;
+  the sharpest corner at worst 2.19 times the null's, some 3e-4 against an idle peak of 0.04: the ramp's own price,
+  not the machine's going straight). VER-G: GO (75 starts over a whole cycle: tick at most 1.63 on `first`; the
+  hot-vee's boost under load 119.6 to 120.8 kPa; its lag 70 %, AT THE CASE'S BOUND ON ITS TREE: the bound is not
+  lowered; whole tier 999 of 1001). The integrator: read, "it sits rightly" (one stepping place now; a remake
+  mid-ramp drops the ramp under the fade's quiet; `recover()` needs nothing; LOW for a later window: `carried()`
+  does not read the ramps). The lead: built on the tip with the three under it: no warning, lint 0, `[geometry]` 22
+  of 22 (10187 assertions), 37 of 37 ENGINE and listening entries; break (`kPipesSettle` back to 4.0): the lag case
+  fails at `GeometryInPlaceTest.cpp:927`, "55 % of the way at the last write, 71 % a second later". OWED: the
+  integrator's whole check and P's rehearsal when the window is called. P IS TO SAY BY NAME whether
+  `EngineTest.cpp:636` and `:637` (the turbo four's top point "hunting") are green after that bake: VER-G read them
+  red beside the tables' reds; red after the bake is a finding and the window does not go.
+- **`n1-remake-speed` (N1; not filed yet).** S1's section 10.1: a remake makes the moving masses again and leaves
+  their inertia at its mean, and the crank, stepped by its energy, keeps the root of the ratio: 0.633 to 0.638 of
+  its speed one block after a layout written at idle on four builds, 0.537 to 0.575 at the lowest. Mend:
+  `crankInertiaHeld()`, called by both paths: 0.988 to 0.999 and 0.92 to 0.96. N1's FIRST CENSUS PREDICTION WAS
+  WRONG AND SAID FIRST: 2 of 306 moved (two two-strokes' starts), because the lines also ran at rest; now guarded to
+  a turning crank (2 rad/s, the energy step's own threshold); the census and tier run again. It lowers the loud
+  first firing after a remake by 10 to 27 % (four builds, N1's meter) and does not end it: the runners at the
+  outside's pressure and the cylinders' cold, clean gas are what is left. Place: after S1's three. VER-S reads it.
+- **`g-solve-open` 1751a3c3 (G): THE TAIL'S BORE.** VER: GO WITH one LOW (306 of 306 at rest; `RadiateTest` 3.26
+  against 6, 26.74 without the builder's branch). IE-X: the tail's bore out and in, typed and dragged, three engines,
+  twelve moments: 0 of 144 fail, the most 0.55 of the tick's limit; without it the typed bore fails every time, 1.7
+  to 4.3 times the limit. VER-F: 0 of 66 at 15 starts, a whole cycle running. TWO DEBTS BEFORE IT ENTERS: (1) THE
+  HALF FOR THE OLDER EXHAUST (`exhaust.fm`) IS LIVE CODE THAT NO CASE EXERCISES (VER and VER-F, each by taking it
+  away: nothing fails): it needs a case on a build that truly runs the older exhaust; (2) its figure over N1's 2 s
+  pipes.
+- **THREE CLICKS ON THE EXHAUST'S ROWS, THREE CAUSES (IE-X's second measure, G's counters by frame).** (a) A pipe's
+  WALL FILTER switching: `g-wall-switch` 41fe1bba cures a filter coming ON (the two cold starts; the tail's length
+  from 50 to 986 times the idle's sharpest corner to at most 4.8) and NOT one going OFF (the three-cylinder's bore
+  +12 %: 0.40 of the idle's loudest, 10.6 before). RULED: it waits for its off side (a fade of the shelves' output
+  into the bare wave, its length chosen on the three-cylinder's bore in both directions: no fade 0.289 and 0.227; 2
+  ms 0.111 and 0.089; the floor 0.03 to 0.07), cases tight enough to fail 0.40, and X's gate. G's sentence that an
+  off switch has nothing to step is taken back. (b) THE OPEN END: `g-solve-open`, above. (c) THE ORDER OF A PIPE'S
+  FILTERS (`filtFirst`, `slots.fm:1599`; `duct.fm:470, 518`) turning in one sample: the packed resonator's length,
+  55 to 114 times on all three engines; no wall switches in the click's frame; with the order held 0.9 to 4.0. THE
+  LEAD'S RULING OF 08:25 THAT THE FADE BE CHOSEN ON THAT ROW WAS WRONG AND IS WITHDRAWN. IE-X first put the row down
+  to a wall going off and corrected it; G's sticky `wallOn` did not move it where IE-X's held order did: the two
+  settle that by one shared run. RULED: worth its mend, `g-filter-order`, third in G's line. Heard in one place of
+  those tried; in the cold starts the order turns in 26 files, never above 1.1 times its surroundings. NOT TRIED BY
+  ANYONE: a size moved while pulling.
+- **BEHIND THE BAKE, EVERY GO IN (they land on the lead's word after the read-back and the lead's tier).** As the
+  06:19 entry lists, and now also: `iec-listen-header` 0882d8af and `iec-listen-header-2` 2b1ab074 (bb4c3d09 void):
+  IE-3 GO on its file's move (22 sounds to the last digit), VER-G GO on both, IE-C's whole tier 994 of 994 and
+  nightly 5 of 5; IE-C's reading ON THE THIRD WINDOW'S SIMULATOR WITH `main`'s TABLES: 75 moments, 1,650 drags, none
+  red, the nearest 0.82 of a bound. THE LISTENING PATCHES' ORDER: `iec-listen-first-write` 9ecab982,
+  `ie3-listen-first-write` 638c2160, the header, its second part; then `iec-listen-room` b15eb000 and
+  `iec-listen-there` 03ac7055 (VER-G GO each; 9407e696 void). `x-060-two-paths` e2fab08b: VER's read and the lead's
+  build and break still owed.
+- **A RULE: THE LISTENING CHECK OF EVERY SIMULATOR WINDOW.** The lead first asked for a nightly whole-cycle entry
+  that fails by a share of a case's three named moments; IE-C showed that rule red today with nothing wrong (the 50
+  ms window's worst is up to twice theirs) and its cost (42 minutes a night at every 160). WITHDRAWN. Instead:
+  before a simulator window's bake, both listening cases are played over a whole cycle on the window's own simulator
+  AND tables with `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`: red when any moment reaches 0.9 of any bound; the worst
+  moment of each bound printed; its line in the window's record. No nightly entry, no group's line. The third window
+  has had it by hand (0.82; VER-G 0.81); VER-G runs it on the fourth when its order is final.
+- **X's GATE.** `x-060-two-paths` filed (the rate judged on what ships and on the pair, two cases). The three proof
+  runs of the judgement-over-copies patch (138 nightly combination entries each: the next run's tree, the pair's
+  tree, `g-wall-switch`'s) started 07:35 and end about 13:30. Nothing that moves an `exhaust.model` build's
+  trajectory enters a window before it.
+
 **23 Dec, 06:19 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW IS NOW TWO COMMITS, CLEARED ON EVERY
 CHECK, AND WAITS FOR THE OWNER'S WORD IN THE INTEGRATOR'S SESSION (first asked 02:11; the ask changed to two commits at
 about 04:17; no answer yet: the owner is away). THE HOLD ON CODE STANDS until P's bake is in. The branch's code tip is

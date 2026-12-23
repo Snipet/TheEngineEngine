@@ -22,10 +22,14 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
 | `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
 | `ie3-listen-first-write.patch` `638c2160` (tests only) | **GO**; `7b6822d3` was not (section 18) |
-| `ie3-listen-bound.patch` `4a0e7b5a` (tests only) | **GO**, with or after `n1-pipes-smooth-v2`, never before (section 20) |
+| `iec-listen-header.patch` `0882d8af`, `iec-listen-header-2.patch` `2b1ab074` (tests only) | **GO** both (section 21) |
+| `ie3-listen-bound.patch` `785fa044` (tests only) | **GO**, on the header, with or after `n1-pipes-smooth-v2-2s`, never before (section 21) |
 | `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
 | `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
-| `n1-pipes-smooth-v2.patch` `cdffd11c` | **GO WITH** a case for the lag, before or after landing (section 20) |
+| `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
+| `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
+| `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
+| `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -504,7 +508,30 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 - The lag: 44 % of the way at the end of a 5 s drag, 63 % a second later (the first form 17 %). At 2 s N1 reads 77 % by N1's reading, which gives 55 here, and a tick of 1.80: under the 3 that is held. JUDGEMENT: 2 s would serve a person better.
 - Six breaks. A ramp of 0.5 s fails the high band's case. Five pass all 20 cases: the ramp begun again from rest (the lag), the rate's clip out, the machine without its ramp, and two that change nothing (JUDGEMENT). LOW.
 
-## 21. Not shown
+**`n1-pipes-smooth-v2-2s` `257acbd7`, over v2 (a ramp of 2 s, the machine on the engine's gliding volume): GO.** MEASURED on `ffe2ea89` after `g-valvesolve-default-0` and `n1-shape-returned`, `g-wall-switch` under it:
+
+- The lower bound at 75 starts of a whole cycle: none red, the largest tick 1.63 on `first`, 1.35 on the roadster (3 allowed). VALVES' at 13: none red.
+- Drags, quick and held returns at 75 starts: `first` and the hot-vee at most 0.006 of the idle's loudest; the roadster its own idle's 0.06.
+- The boost under load 119.6 to 120.8 kPa on the hot-vee, as left alone. The lag 70 % at the end of a 5 s drag, home 2 s after. Its 22 cases green; the breaks above that mattered have cases.
+- The whole tier 999 of 1001, no warning; the two reds, `host.sim.bakes` and `host.sim.cases`, are every tree's with the solve off before its bake. Two of the checks in the second, EngineTest.cpp:636 and :637 (the top point's hunting), do not speak of tables: to be looked at again after the bake.
+
+## 21. One listener
+
+**`iec-listen-header` `0882d8af`, `iec-listen-header-2` `2b1ab074`, `ie3-listen-bound` `785fa044`: GO (MEASURED).** ENGINE's and VALVES' cases on one header, with a whole cycle to be had by `TEE_LISTEN_EVERY`. Over a cycle by 240: none red; ENGINE's thump 0.74 of its bound, VALVES' 0.81. Six breaks on each, red at every hand: nothing sent, one bump of 0.002 in one ear, a step of 0.003 at the first write, an ear silent, a sample or a bump at each write. `there`, which no case uses yet, lifts the bound where the new size's own idle is rougher.
+
+**`iec-listen-room` `b15eb000`: GO.** The check of every simulator window: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, red at 0.9 of any bound. MEASURED on the fourth window's stack, a cycle by 480: green, the nearest 0.81 and 0.74; at 0.6 red; 0, 1.5, -1 and a word refused.
+
+**`iec-listen-there` `03ac7055`: GO.** A tick planted in the new size's idle turns it red, and a 2 ms bump there, 9.7 times the old idle's thump; the first form, `9407e696`, let the bump by. Its limit on the thump is 2.5 times: IE-C reads 1.99 on the hot-vee with nothing wrong.
+
+## 22. The wall filter's switch
+
+**`g-wall-switch` `41fe1bba`: the loud click is cured (MEASURED).** `three-cylinder-10-turbo`, bore +12 %, 75 starts, at two warmths: after a return at most 0.27 of the idle's loudest, where it was 11.4.
+
+**A fainter one stays: the filter going OFF, when the bore is made wider.** Up to 0.46, some forty times the engine's own tick once N1's ramp has quieted the rest. With the filter kept from going off again the same drags fall from 0.352 to 0.055 and from 0.266 to 0.038. IE-X finds the same, 0.40 against 0.03. It wants the short fade G had written. (I first called it the glide's: wrong.)
+
+**Five breaks over its 73 cases:** the pipe's own seed out, and the shelves emptied, fail its case. Three pass: the lanes never seeded, the backward wave not seeded, seeded at every step. A bound of 0.2 for the tick, where it is 1.0, would see more (JUDGEMENT).
+
+## 23. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

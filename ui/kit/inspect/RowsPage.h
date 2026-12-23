@@ -75,6 +75,9 @@ namespace tee::ui
         // `field` (the table's first, from RowsPage::Table); false when none.
         bool focusTable(int field);
 
+        // Made again as `was` (FieldInspector::Stand), once placed; `focused`: the board's focus on the rows, as the old one had.
+        void standAs(const FieldInspector::Stand& was, bool focused);
+
         // Escape is the rows' first (it leaves typing, clears the filter and CHANGED), the board's (the ring) after.
         bool key(const funkgui::KeyEvent& e) override;
 

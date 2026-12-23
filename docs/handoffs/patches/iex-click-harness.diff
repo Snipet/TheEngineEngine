@@ -1,9 +1,9 @@
 diff --git a/tests/ui/build/ClickHarness.cpp b/tests/ui/build/ClickHarness.cpp
 new file mode 100644
-index 0000000..9e0e624
+index 0000000..3ae2e68
 --- /dev/null
 +++ b/tests/ui/build/ClickHarness.cpp
-@@ -0,0 +1,338 @@
+@@ -0,0 +1,353 @@
 +// tests/ui/build/ClickHarness.cpp: IE-X's harness for the exhaust's clicks (docs/handoffs/iex.md, "The pipes' sizes, listened to").
 +// NOT FOR LANDING: applied by whoever measures a mend, and run by hand.
 +//
@@ -21,7 +21,10 @@ index 0000000..9e0e624
 +//                 every block's corner too, to hold a control's beside it.
 +//                 EACH=1: every switch by itself, how many pipes came on and how many went off in it (with iex-click-counter-2.diff,
 +//                 which counts them apart, over g-wall-switch.patch).
-+//   build.zrows   nine rows that write a pipe's size, dragged over 1 s and in one write, FILE1=first.json (no part: all three engines)
++//                 (iex-click-counter-order.diff, over the simulator as it is, puts the turns of a pipe's order, filtFirst, in the
++//                 field where the runners' switches and the remakes were: build.zstart prints them as "intake".)
++//   build.zrows   nine rows that write a pipe's size, dragged over 1 s and in one write, FILE1=first.json (no part: all three engines);
++//                 SW=1, with iex-click-counter-order.diff: the frames where a wall is switched or an order turned
 +//
 +// THE START (build.zstart): the file loaded with BuildPart::Whole over a new Build, so over the defaults; player.reset(), applyBuild;
 +// ignition kIgnitionStart for the first 1.0 s, then On; throttle 0; no speed held. Then: 6 to 10 s four blips, full throttle the first
@@ -178,6 +181,18 @@ index 0000000..9e0e624
 +                    player.setSpec(static_cast<std::size_t>(spec), p.from + (p.to - p.from) * (f - 240) / writes, static_cast<std::size_t>(k));
 +            player.process(buf[0], buf[1], kFrame);
 +            const double c = corner.of(buf[0], buf[1], kFrame);
++            // SW=1: the frames in which a pipe's filters are switched or their order turned (iex-click-counter-order.diff), and the loud ones
++            if (std::getenv("SW") != nullptr && f >= 239 && writes > 0)
++            {
++                static int wallWas = 0, orderWas = 0;
++                const auto read = [&](const char* n) { return static_cast<int>(player.telemetry(static_cast<std::size_t>(player.telemetryIndex(n)))); };
++                const int wall = read("engine.latched"), order = read("engine.hysteresis");
++                if (f > 239 && (wall != wallWas || order != orderWas || c > 0.004))
++                    std::printf("SW|%s|%s|frame %d, %.3f s|corner %.6f|walls on %d off %d|order: after %d first %d\n", file.c_str(), writes == 1 ? "typed" : "dragged", f, f / 60.0, c, (wall - wallWas) % 1000, (wall - wallWas) / 1000,
++                                (order - orderWas) % 1000, (order - orderWas) / 1000);
++                wallWas = wall;
++                orderWas = order;
++            }
 +            if (f < 240)
 +                continue;
 +            for (int i = 0; i < kFrame; ++i)

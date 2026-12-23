@@ -47,6 +47,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
+| `iex-listen-tail-bore.patch` (`98c6cbbe…`) | **GO**, in one push with `g-solve-open` and never before it (section 41) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -708,3 +709,14 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **On the third window's simulator, of 60 listenings:** clean 0 fail, at the start as filed and at 3440, 3600, 3680 and 3840, where the row went over. Its worst, 0.0216, is now 0.72 of the limit. The whole cycle was not run again: the change only loosens, and those three were all that failed of 2460.
 - **Breaks:** one sample of 0.0035 in the left ear 58; the exhaust's own glide taken away 19 (20 at the old number, by IE-X); a shift of 0.01 from 300 samples after the write 58; a 2 ms bump of 0.02 half a second after the last write 57. IE-X's two counts are mine.
 - **Not run:** Windows, macOS, a whole tier with these two (section 36's had the case's second filing); the simulator with its bake.
+
+## 41. `iex-listen-tail-bore.patch` (`98c6cbbe…`): GO, in one push with `g-solve-open`
+
+- One row more in the pipes' listening case, the tail's bore 45 to 60 mm, and the head's words. Run as `389ff0a5…`; the refile differs in comments alone, builds without a warning, lint ok (708 sources).
+- **On what:** `0950240d`, `g-valvesolve-default-0`, `g-solve-open` (`1751a3c3…`), the pilot's five, the case, its limit: all clean, `sim/` is `04bfb68e`. The bake is not in it.
+- **42 starts over a whole cycle, 66 listenings each: none of 2772 fails.** Asked again for every row, since the new one states the tail at 45 mm in all their runs. The nearest: a tick 0.52 of its limit, a thump 0.71, the first 20 ms 0.52. The new row: 0.50, 0.66, 0.07.
+- **Breaks, of 66:** one sample of 0.0035 in the left ear 63; the mend's half for the builder taken away 2, the bore typed on `first.json` and on the V8, as its author says (so without the mend the row is red); the loss left out of the flow read again 6, that row each time.
+- **A gap, in `g-solve-open` and not in this patch, MEASURED: its half for the older exhaust (`exhaust.fm`) taken away, nothing here fails.** The case's three engines use the builder, and so does `first.json`, the mend's own case. `sim/engine.fm` glides the older exhaust's tail bore while the
+  engine runs (READ), so it is live code that no test has heard at work.
+- LOW, a comment: a row is heard 181 samples after the write at the soonest now, not 190; the check asks 96.
+- **Not run:** a whole tier with these, Windows, macOS, `g-solve-open`'s own cases: I have not reviewed that patch.

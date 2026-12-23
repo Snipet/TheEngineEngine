@@ -1,0 +1,141 @@
+From 9c643dea52a2b0b1ee4847f35b732179b5d137b0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 07:31:41 +0000
+Subject: [PATCH] tests/host: X-060 on two paths, two measured bounds: as it
+ ships (the passes, 36) and on item 17's pair stated (33)
+
+With item 17's pair off by default (exhaust.valveSolve 0), the one X-060 case judged the passes
+against the pair's bound (G's cure line, 33 of 153), where the passes sit under it by a few. Now
+two nightly cases: as it ships, failing at 37 or more of 153 (the mean + 3 sd of 15 shifted
+copies on sim 5a71fa80: X's six and N2's nine, mean 24.5, sd 3.9); and the pair with
+valveSolve stated 1, failing at 34 or more as before (21, 25, 22, 17, 21, 17 over six shifts).
+A stated hidden field reaches predictCurve's engine (Predict.cpp:145-154 writes build.values()),
+not the dyno's route (save and load keep no hidden field, Build.cpp:195-200).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/host/EngineTest.cpp | 102 ++++++++++++++++++++++++--------------
+ 1 file changed, 65 insertions(+), 37 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 56c76994..6ae21dd4 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -712,48 +712,76 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
+     }
+ }
+ 
+-// X-060's own row (X, the lead's ruling of 21 Dec): the flat-plane V8's grid top (8700 rpm) over the predictor's settle
+-// floor (its standard error at 0.005 of its torque or more) is a rate, not a draw. Counted over 153 fixed nudges of the
+-// outside's temperature (evenly from -0.16 to +0.16 K about the archetype's own), it is 18 of 153 with item 17 and its
+-// exhaust hold and 28 of 153 on the stack without them (X, 21 Dec; G's own nudges: 13 and 19). The bound is G's line
+-// between a cure and none (g-rarefaction-floor.md 6.1: the midpoint of the tip's and unhealed item 17's rates, 33 of
+-// 153): 34 or more fails. A tree at the pair's rate fails it with a chance under 1 in 5000, at the base's about 1 in 8,
+-// at unhealed item 17's (16 of 51) about 199 in 200.
+-TEST_CASE("X-060: the flat-plane V8's 8700 rpm point is over the settle floor in at most 33 of 153 nudges",
+-          "[engine][sim][predict][nightly]")
++// X-060's own rows (X; the lead's rulings of 21 and 23 Dec): the flat-plane V8's grid top (8700 rpm) over the predictor's
++// settle floor (its standard error at 0.005 of its torque or more) is a rate, not a draw: counted over 153 fixed nudges
++// of the outside's temperature (evenly from -0.16 to +0.16 K about the archetype's own). Two code paths, two measured
++// bounds, each named:
++//   - WHAT SHIPS, the valves' three passes (exhaust.valveSolve 0, the default since the window of 23 Dec): over 15
++//     copies of the grid shifted by fractions of its step on sim 5a71fa80 (X's six: 27, 18, 31, 26, 19, 27; N2's nine,
++//     n2-hold-copies.md section 3: 28, 20, 25, 29, 26, 24, 19, 23, 25), mean 24.5, sd 3.9: the bound is their
++//     mean + 3 sd, 36.3, so 37 or more fails. G's 33 was never this path's bound: it is the pair's.
++//   - THE PAIR, item 17's converged solve and its hold, stated (exhaust.valveSolve 1): kept witnessed while it is off by
++//     default. A stated hidden field reaches this case's engine: predictCurve's instance writes every spec field from
++//     build.values() (host/src/Predict.cpp:145-154), not through save and load, which keep no hidden field
++//     (host/src/Build.cpp:195-200; the dyno's route, runDyno over copy.load(build.save()), does not carry it). On sim
++//     5a71fa80 the pair counts 21, 25, 22, 17, 21, 17 over six shifts (X); 18 of 153 on 8ea7ca74 (X, 22 Dec). Its bound is
++//     G's line between a cure and none (g-rarefaction-floor.md 6.1: 33 of 153): 34 or more fails.
++namespace
+ {
+-    if (!haveSim())
+-        SKIP("no simulator");
+-    std::string error;
+-    const auto sim = compiled(simDir(), {}, error);
+-    REQUIRE(sim != nullptr);
+-    int over = 0, settled = 0;
+-    for (int k = 0; k < 153; ++k)
++    // the V8's 8700 rpm point over the settle floor, counted over the 153 nudges; solve < 0: the build's own
++    int x060Count(double solve)
+     {
+-        Build build(sim->fields());
+-        std::vector<std::string> warnings;
+-        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/flat-plane-v8-45.json",
+-                               BuildPart::Whole, warnings, error));
+-        REQUIRE(build.set("env.temperature", build.get("env.temperature") - 0.16 + 0.32 * k / 152.0));
+-        PredictOptions options;   // as the case above: the default from and to, two points (and the top, if clear)
+-        options.points = options.coarse = 2;
+-        PredictCurve curve;
+-        REQUIRE(predictCurve(sim, build, options, curve, error));
+-        REQUIRE(curve.points.size() >= 2);
+-        REQUIRE(curve.points.size() <= 3);
+-        const PredictPoint& p = curve.points[1];   // the grid's top, the redline less 300 rpm
+-        CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe);
+-        CHECK(p.valid);
+-        CHECK_FALSE(p.limited);
+-        if (p.settled && !p.knockLimited && !p.boostHunting)
++        std::string error;
++        const auto sim = compiled(simDir(), {}, error);
++        REQUIRE(sim != nullptr);
++        int over = 0, settled = 0;
++        for (int k = 0; k < 153; ++k)
+         {
+-            ++settled;
+-            over += p.torqueSe < 0.005 * p.torque ? 0 : 1;
++            Build build(sim->fields());
++            std::vector<std::string> warnings;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/flat-plane-v8-45.json",
++                                   BuildPart::Whole, warnings, error));
++            if (solve >= 0.0)
++                REQUIRE(build.set("spec.exhaust.valveSolve", solve));
++            REQUIRE(build.set("env.temperature", build.get("env.temperature") - 0.16 + 0.32 * k / 152.0));
++            PredictOptions options;   // as the case above: the default from and to, two points (and the top, if clear)
++            options.points = options.coarse = 2;
++            PredictCurve curve;
++            REQUIRE(predictCurve(sim, build, options, curve, error));
++            REQUIRE(curve.points.size() >= 2);
++            REQUIRE(curve.points.size() <= 3);
++            const PredictPoint& p = curve.points[1];   // the grid's top, the redline less 300 rpm
++            CAPTURE(k, p.speed * 30.0 / 3.14159265358979, p.torque, p.torqueSe);
++            CHECK(p.valid);
++            CHECK_FALSE(p.limited);
++            if (p.settled && !p.knockLimited && !p.boostHunting)
++            {
++                ++settled;
++                over += p.torqueSe < 0.005 * p.torque ? 0 : 1;
++            }
+         }
++        std::printf("X-060 the V8's 8700 rpm point (%s): over the settle floor in %d of 153 nudges (%d settled)\n",
++                    solve < 0.0 ? "as it ships" : "valveSolve stated", over, settled);
++        CHECK(settled == 153);
++        return over;
+     }
+-    std::printf("X-060 the V8's 8700 rpm point: over the settle floor in %d of 153 nudges (%d settled)\n", over, settled);
+-    CHECK(settled == 153);
+-    CHECK(over <= 33);
++} // namespace
++
++TEST_CASE("X-060 as it ships: the flat-plane V8's 8700 rpm point is over the settle floor in at most 36 of 153 nudges",
++          "[engine][sim][predict][nightly]")
++{
++    if (!haveSim())
++        SKIP("no simulator");
++    CHECK(x060Count(-1.0) <= 36);
++}
++
++TEST_CASE("X-060 on item 17's pair (valveSolve stated 1): the V8's 8700 rpm point over the settle floor in at most 33 of "
++          "153 nudges",
++          "[engine][sim][predict][nightly]")
++{
++    if (!haveSim())
++        SKIP("no simulator");
++    CHECK(x060Count(1.0) <= 33);
+ }
+ 
+ TEST_CASE("a predicted point is the stepped dyno's settled torque within 3 %: the economy four at 5439 rpm",
+-- 
+2.43.0
+
