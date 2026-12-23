@@ -155,7 +155,62 @@ turbine inlet pressures prior to when it is commanded".
   - Its measure, owed: the model's tailpipe in third octaves, 100 to 400 Hz, shut against open, with the loss compared
     band by band to Tiikoja's. Under 100 Hz, where an idle's firing orders sit, nothing measured exists. That limit is
     stated, not worked around.
-  - **Not measured:** the nozzle law's loss at idle flow.
+  - **Measured (17:xx UTC): the loss band by band**, the lead's ask. Each diesel's warm idle (p-idle-warm, 8 to 14 s)
+    was rendered by tee-render:
+    - **tail only:** a scratch sim that passes only exh.outL/R to listen.mix, every other input 0;
+    - **the whole mix:** the sim as it is.
+
+    Three ways each: as built, with the vanes fixed (content copy, `boost.vanes` Fixed), and with no turbo (content
+    copy, `boost.kind` Natural). Third octaves come from one FFT over the 6 s (Hann window). The loss is the
+    no-turbo tail's band level less the case's.
+
+    ### pickup-diesel-67-inline-six
+    | band (Hz) | 25 | 31.5 | 40 | 50 | 63 | 80 | 100 | 125 | 160 | 200 | 250 | 315 | 400 | 500 | 630 | 800 | 1000 |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | the turbo as built takes at the tail (dB, against no turbo) | 17.9 | 18.9 | 24.6 | 10.2 | 13.6 | 26.9 | 3.8 | 14.5 | 21.7 | 9.5 | 5.7 | -1.8 | 4.9 | 6.9 | 15.3 | 13.6 | 17.3 |
+    | the turbo with its vanes fixed open | 4.2 | 4.7 | 3.5 | 1.5 | 4.4 | 7.4 | 2.6 | 1.7 | 7.5 | -0.9 | 1.4 | -2.2 | 1.5 | -0.7 | 3.8 | 2.3 | 4.4 |
+    
+    - as built: the mix's power under 100 Hz 96 %; the tail's 78 %
+    - vanes fixed: the mix's power under 100 Hz 95 %; the tail's 96 %
+    - no turbo: the mix's power under 100 Hz 97 %; the tail's 97 %
+    
+    ### diesel-20-common-rail
+    | band (Hz) | 25 | 31.5 | 40 | 50 | 63 | 80 | 100 | 125 | 160 | 200 | 250 | 315 | 400 | 500 | 630 | 800 | 1000 |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | the turbo as built takes at the tail (dB, against no turbo) | 15.8 | 17.2 | 15.3 | 12.3 | 16.3 | 32.9 | 21.8 | 14.9 | 11.0 | 9.0 | -7.4 | -0.6 | 7.5 | 5.8 | 13.2 | 7.9 | 17.2 |
+    | the turbo with its vanes fixed open | 2.6 | 2.7 | 6.1 | 1.1 | 4.8 | 7.0 | 2.6 | 0.1 | 2.1 | -1.6 | 2.0 | 1.7 | -0.3 | -1.9 | 3.0 | 1.8 | 3.5 |
+    
+    - as built: the mix's power under 100 Hz 97 %; the tail's 98 %
+    - vanes fixed: the mix's power under 100 Hz 99 %; the tail's 98 %
+    - no turbo: the mix's power under 100 Hz 98 %; the tail's 98 %
+    
+    ### tractor-15-inline-six
+    | band (Hz) | 25 | 31.5 | 40 | 50 | 63 | 80 | 100 | 125 | 160 | 200 | 250 | 315 | 400 | 500 | 630 | 800 | 1000 |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | the turbo as built takes at the tail (dB, against no turbo) | 18.0 | 23.0 | -4.7 | 11.1 | 23.8 | 13.8 | 18.1 | 14.5 | 11.0 | 3.4 | -16.3 | -1.5 | 3.3 | 7.3 | 15.0 | 13.9 | 15.9 |
+    | the turbo with its vanes fixed open | 7.7 | 6.8 | 5.4 | 2.9 | 8.4 | 11.3 | 6.3 | 6.8 | 3.4 | 3.0 | -4.1 | 0.6 | 3.6 | 1.7 | 6.5 | 4.1 | 5.2 |
+    
+    - as built: the mix's power under 100 Hz 92 %; the tail's 96 %
+    - vanes fixed: the mix's power under 100 Hz 97 %; the tail's 97 %
+    - no turbo: the mix's power under 100 Hz 97 %; the tail's 97 %
+
+    **Read (measured):**
+    - **92 to 99 % of an idle's power in the mix, and 78 to 98 % of its tailpipe's, lies under 100 Hz**: the firing
+      orders and their first harmonics. So Tiikoja's 100 to 400 Hz can speak to a few per cent of the level only. The
+      7 to 18 dB of the mix is decided under 100 Hz, where no measurement exists. That limit stands, as the lead
+      allowed.
+    - **Inside 100 to 400 Hz the model's shut turbine is not too lossy.** Its loss scatters by band from −16 to
+      +22 dB, round 5 to 8 dB on the average: the pickup 3.8 to 21.7, the 2.0 CR −7.4 to 21.8, the tractor −16.3 to
+      18.1. Tiikoja's shut vanes, at more flow, read 11 to 13 there. With the vanes open the model takes −2 to +7.5 dB
+      against Tiikoja's 5 to 8.
+    - **Under 100 Hz the model's shut turbine takes 10 to 33 dB** (the pickup 10.2 to 26.9, the 2.0 CR 12.3 to 32.9,
+      the tractor −4.7 to 23.8). Open, it takes 1.1 to 11.3.
+    - **Judgement, not measured:** Tiikoja's low-frequency loss is a flat plateau from the flow's losses ("with flow,
+      the low-frequency transmission loss forms a flat plateau"). If that plateau extends under 100 Hz, as a
+      resistance's would, a real shut turbine there takes some 11 to 13 dB. The model's 10 to 33 is then too much by
+      up to 20 dB at the firing orders, and that is where the idle's level goes. This is the claim the mend has to
+      test, and the next measure is a low-frequency source: a two-port or an engine measure under 100 Hz.
+    - So the mend's target is the shut nozzle's loss at the firing orders, not its loss in the band measured.
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
