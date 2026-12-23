@@ -3093,6 +3093,39 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 21:38 UTC (the lead, by `date -u`). THE FOURTH WINDOW's CONTENTS ARE FIXED BY P's REHEARSAL: STACK (A),
+WITH ITS ORDINARY BAKE AND A KEYS-ONLY DIFF. THE KEPT TABLE IS SHELVED. `g-wall-switch` WAITS FOR THE STEADY BAKE.**
+
+- **P's rehearsal by the kept-table measure (`docs/handoffs/p-kept-tables.md`, 87ae4099):** the spread on all 31
+  builds x 7 copies at the bake's own points (copy 0 against its own spread: 2723 points, 0 failing).
+  - **STACK (A)** (S1's 7eb10097, 13b3de83, 100df788; `n1-pipes-smooth-v2` cdffd11c with `-2s` 257acbd7;
+    `n1-remake-speed` 72e4fb01; `g-solve-open` 1fd397ae with `iex-listen-tail-bore` 9ad422aa; sim 108c8099):
+    BIT-INERT IN THE BAKE: 31 of 31 knock first stages and 14 of 14 cam printouts identical to today's.
+  - **(A) + `g-wall-switch`** (sim fcce5c28): NOT INERT: 21 of 31 knock stages and all 14 cam printouts move; 8
+    builds outside their own spread at 15 points (the pickup diesel's load at 2521 rpm 3.33 atm against 2.98 ±
+    0.01; the twin-turbo six's torque at 3014 rpm -2.7 %).
+- **RULED:** (1) the fourth window is stack (A) with its ordinary bake, under "no value moves": the proof is the
+  window's first act, the integrator's: every build baked on the window's stack, the content's diff showing KEYS
+  ONLY; one value moved and it stops. A control first: today's tip baked on the integrator's machine must give the
+  shipped values to the bit. (2) `g-wall-switch` e8a9d9a4 with `g-wall-rise` 251f60f3 (VER-G: GO on both) and
+  `iex-listen-tail-length` 210ee5b8 wait for the steady bake, beside `g-filter-order`; G explains first why a seed
+  and a 2 ms fade move a held point by percents (a wall toggling every cycle is suspected: a page before code).
+  (3) THE KEPT TABLE HAS NO USER: `fp-kept-host-v2` fd288dab (C: GO; VER-S: GO, 28,762 checks) stays FILED and is
+  NOT landed; its judge and tool are not built. The lead ruled the mechanism at 19:46 before the measure existed.
+- **THE WINDOW IS NOT CALLED:** it waits on `main` at T2 (its macOS job: unacquired four times, 19:49 to 21:27;
+  one start an hour from 22:15), on X's judgement of the combination rows, and on the integrator's control bake.
+- **THE STEADY BAKE's WINDOW (later), as ruled tonight:** P's K1, K3, K4 with C's held steps (v5: cells over a
+  degree apart: turbo four 1, three-cylinder 1, rotary 4; seven cells left, each traced), the predictor's boosted
+  points settled by the shaft (the cam bake's flat rows are the predictor's), `n2-gate-b` with
+  `c-hunt-made-series`. Its cost is seven to ten times the shipped bake's engine time: to the owner with figures.
+- **OPEN BETWEEN TWO HANDS, told to the owner as open:** whether the turbo four at 1733 rpm holds a second level
+  from above (VER: 120 kPa for 60 s after a long hot hold at 4500; C: one level, 42 kPa, with the settles pressed).
+  N2's surge census is unconfirmed: VER does not find the default engine's row at 1973 rpm.
+- **`n2-gate-a` f910f6c3 IS WITHDRAWN BY ITS AUTHOR's OWN CASE:** four of ten builds did not keep their base
+  boost (9 to 11 kPa low on three); refiled with the four springs by measure and the case.
+- **A FINDING WITH AN OWNER (FP), not yet reproduced:** a build with current tables opened soon after the start
+  can leave the frame waiting on the dyno's prediction, never "Settled" (VER-S).
+
 **23 Dec, 21:12 UTC (the lead, by `date -u`). T2's macOS JOB UNACQUIRED A THIRD TIME; STARTED AGAIN A THIRD TIME;
 GITHUB's OWN NOTICE NAMES THE CAUSE. THIS IS THE LAST START UNTIL THE POOL SERVES A JOB.**
 
