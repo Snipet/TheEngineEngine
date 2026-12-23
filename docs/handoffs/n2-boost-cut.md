@@ -53,6 +53,28 @@ onset.
 | the overrun cut disabled (ecu.fm:264) | no cut windows; one copy steps 2.28 at 9.7699 s in the lift's window | the cut makes it likely, but it is not only the cut |
 | the orifice law made smooth (analytic ψ, gas.fm boostPsiT) | 1.65, 1.38, 2.07, and **3.73 at 9.7685** on +0.03 K | inconclusive: the law moves the whole trajectory |
 
+## 2b. The exhaust network's own switches and the turbine's housing (measured, 15:2x to 15:5x UTC)
+
+On G's list (15:20):
+- **Wall switches and filter-order turns.** IE-X's counters (iex-click-counter.diff and -order.diff, in scratch sims)
+  read in tel.engine.latched and .hysteresis. Neither moves from 9.7660 to 9.7703 s on any copy (6 and 8; 6000 and 0
+  throughout). So it is **not a wall switching, nor a filter's order turning**.
+- **The turbine's housing** (exported in a scratch sim at 16-sample blocks): temperature 604.6 to 608.9 K, pressure
+  244 → 231 → 238 kPa, nozzle flow 0.434 → 0.412 → 0.424 kg/s, gate 0.794 to 0.804. All smooth through the step.
+  The downpipe's end runs forward (q > 0), so its reverse branch is not reached.
+- **The pipes' steepening** (duct.fm:453 and :538, `steep > 0`: each written sample of an outgoing wave given its own
+  delay by its pressure, so a strong pulse's front steepens) turned off in a scratch sim. The 9.768 s windows by copy:
+
+  | copy | as is | steepening off |
+  |---|---|---|
+  | 0 | 2.66 | none at 9.77 s (worst 1.48) |
+  | −0.07 | 3.48 | 2.26 |
+  | −0.03 | 3.44 | 2.15 |
+  | +0.03 | (no window) | (none) |
+  | +0.07 | 2.94 | none at 9.77 s (worst 1.47) |
+
+  What remains, 2.15 to 2.26, sits inside the all-off reference's own range (2.02 to 2.54).
+
 ## 3. Read so far
 
 - **What it is.** The step is in the **tailpipe's radiated signal**, only with the boost model on, at the overrun cut's
@@ -60,14 +82,23 @@ onset.
 - **Is it a sound a boosted engine makes?** A blow-off valve venting does have one, but that is the vent's voice,
   ruled out above. A one-sample jump in the tail's signal is a **corner**: a decision or a non-smooth law taking
   effect in one sample. It is the same family as the week's wall switch and open end.
-- **What makes it is not named yet.** Suspected, not measured:
+- **Named, in large part (measured):** the boost model's excess at the cut is a **steepened front in the exhaust's
+  steepening pipes**. With steepening off it falls to the engine's own level on every copy. With the boost model on,
+  the pulses at the cut's onset are stronger: the manifold stands at 70 kPa against 39 kPa unboosted, and the housing
+  at 230 to 240 kPa. The pipes' law steepens such a pulse into a near-shock, whose front arrives at the tail as a step
+  within one sample. Which pipe (the headers before the turbine, or the downpipe and the main pipe after it) is not yet
+  split. Earlier suspects, kept for the record:
   - (a) the first unfired cylinder's cold, dense gas reaching the turbine's housing, whose nozzle flow (∝ 1/√T) or
     the pipes' impedance from the gas's temperature then changes at once;
   - (b) a kink in a flow law (the nozzle's or gate's ψ table, or the exhaust network's), reached at that pressure
     ratio, which a tail radiating dq/dt turns into a step.
 
-  The next measure decides between them: in a scratch sim, export sample by sample the housing's temperature and
-  pressure, the nozzle's and gate's flow, and the tail end's flow (G's tail law: G owns the exhaust's side).
+  §2b rules out the housing's side for (a). The steepening measure answers most of it.
+- **Is it a sound?** A finite-amplitude pulse does steepen in a real pipe, and a blowdown's crack is real. But a front
+  sharp to one sample at the tail, after a muffler and a converter, is the law's limit, not the pipe's: a real front
+  is broadened by dissipation and spreads through the silencer's volumes. That is a judgement, to be sourced before
+  any mend. The law that decides overtaking arrivals (duct.fm:111-114: "none may arrive ... between the last two
+  arrivals") is where a front becomes a step.
 
 ## 4. Breadth, and the limiter's figure (partly measured)
 
@@ -78,7 +109,13 @@ onset.
 
 ## 5. The mend
 
-Not proposed until §3 names the line. The rule it will follow is the lead's: keep the event's sound if it is one;
+The line is in G's file (sim/exhaust/duct.fm, the steepening at :453 and :538), so the mend is G's to write, and mine
+to measure on the boosted builds. Candidates, none measured:
+- give a steepened front a physical thickness, a few samples, so a shock arrives as a fast ramp, not a step;
+- or limit the steepening a pipe applies past a silencer.
+
+Next, before any mend: split the pipes (the headers, the downpipe and the main pipe), and the breadth (§4) on the
+shipped boosted builds. The rule it will follow is the lead's: keep the event's sound if it is one;
 give a decision a physical opening time; make a law smooth where it has a corner. It is a simulator change for a
 window after the fourth, with its census, the nightly entries that build the simulator, the window's listening check,
 and X's like-for-like references drawn again after it.
