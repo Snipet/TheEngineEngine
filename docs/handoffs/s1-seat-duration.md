@@ -722,22 +722,23 @@ block 17.8, V10 4.4, the same with the patch).
 | Part | What it does |
 |---|---|
 | `core/crank.fm`, `core/inertia.fm` | the floors let a value that is not a number pass; `crankStep` notes it and keeps the speed until the call's end, so that no table is read at an angle that is none |
-| `carried()`, once a call | reads the few stores that carry the engine (VER-S's 27, and the shafts, the intercooler's flow, the valve events and some of the idle's), each **not a number or past a bound no engine reaches**: 1e9 Pa, 2e4 K, 1e6 rad/s for a turbo's shaft, 1 kg in a cylinder. The nearest any came at full throttle on four builds was 0.16 of its bound (a cylinder's gas) |
+| `carried()`, once a call | reads the few stores that carry the engine (VER-S's, and the shafts, the intercooler's flow, the valve events, some of the idle's, the sequential pair's valves, the walls' heat, a two-stroke's crankcase, reed and power valve), each **not a number or past a bound no engine reaches**: 1e9 Pa, 2e4 K, 1e6 rad/s for a turbo's shaft, 1 kg in a cylinder. The nearest any came at full throttle on four builds was 0.16 of its bound (a cylinder's gas) |
 | The mix | a source left out for 0.05 s without a pause is told as a fault; the listener tells a level 120 dB over full scale |
-| `recover()` | puts the engine's parts back as they were when first made (`Kept`, copied once at setup), its warmth kept. This goes further than was asked; the integrator has read it and finds the copy right (23 Dec): it rests on every part allocating in its setup and nowhere later, which its comment now says |
+| `recover()` | puts the engine's parts back as they were when first made (`Kept`, copied once at setup), and the car's with them, its warmth kept. **A car on the road stands still with its engine.** This goes further than was asked; the integrator has read it and finds the copy right (23 Dec): it rests on every part allocating in its setup and nowhere later, which its comment now says |
 | Any fault | the call is silent, the listener emptied, and silent for 0.1 s more |
 
 **Why `recover()` had to change:** `configure()` leaves some stores as they are. On the default V8, with section 11's patch alone, one bad cylinder pressure is **50 faults in 50 calls**, and the key does not start it. With this patch: one, and it starts.
 
-**Swept** (3364 numbers of the engine and the listener, the first of each array, `first` and `default` idling, 48 kHz, not a number planted): 558 told once and started again. 121 heal or change nothing for long. 5895 make no difference. Left:
+**Swept.** Mine, on the first version (3364 numbers, `first` and `default` idling, 48 kHz, not a number planted): 558 told once and started again; 121 heal; 5895 make no difference; constants of setup are told on every call; 91 on `first` and 20 on `default` are untold with the sound changed, by name nearly all constants of setup (**judgement**, by name), none loud. **VER-S's, on the same version:** moving engine stores left bad, untold, with a changed sound went from 162 to 1 on the turbo four, 33 to 0 on the V8, 83 to 4 on the pickup in the car, 81 to 4 on the twin rotary; no fault on 400 random builds or on a healthy shipped build driven hard; the bounds hold from both sides. The stores it found left are in the version filed now, which is not swept yet.
 
-- told on every call, silent: constants of setup (`rate`, `dt`, the listener's gains);
-- **untold, the sound changed for good:** 91 on `first` and 20 on `default`. By name nearly all are constants (cam tables, resonators' coefficients, a turbine's sizes): nothing writes them in a running engine (**judgement**, by name; not each read). None is loud. A few on `default` (`cyl[].burnDur`, `sparkAt`, `cBurn`, `qTot`) are made again within a second (measured).
+**What its reading mended:** the car was not put back, so a bad value in its road's or wind's filters was told on every call and the engine never ran again; the engine's **warmth was not kept** though I had said so (`heat.stood()` took the outside air as moved and cooled it to that); four carriers; a custom crank's case, and cases for the Spec read again, one dropped sample, a rotary at full throttle.
 
-**Cost:** 0.16 to 0.29 microseconds a call, whatever its length, by calls of one sample, the two versions side by side on three builds (`first`, `default`, a V12). A call of 512 takes 2400 to 4600. `tee-bench` on `first` cannot tell them apart (1.88 to 1.92 times the reference, both).
+**It does arise by itself:** `combo/findings/x039-single-blower-blowoff` diverges 0.28 s into its start (VER-S). Today it faults on every call; with this, once at each attempt.
+
+**Cost:** 0.5 to 1.0 microseconds a call, whatever its length, by calls of one sample, the two versions side by side on three builds; a call of 512 took 4400 to 4500 for the fours and eights on the same machine, where the two cannot be told apart. (The first version read 0.16 to 0.29 on a machine some 1.8 times as fast; the rest is the stores added since, not measured apart.) **The call that tells a fault** takes 4.6 ms against 3.0 before, for 128 samples or 2.7 ms (VER-S, a loaded machine): it overruns once, into silence.
 
 **A mistake on the way, caught by the hashes:** one bound was given in the wrong unit, and 14 of 306 good builds were stopped as faults. The bounds are only as good as that check.
 
 **Not cured, and not new:** an engine stalled by an emptied plenum needs the key off before it starts again; today's simulator does the same.
 
-**Counts, 23 Dec 00:27 UTC:** 306 builds hashed, 0 differ; four cases; eleven breaks, a case fails for each. The tier: section 11's last lines.
+**Counts of the version filed now, 23 Dec 02:15 UTC:** nine cases pass. Sixteen lines broken: a case fails for thirteen. The three others are told or mended by another way too: the walls' heat put back (`configure()` makes it again), the shafts (a second carrier tells), the crankcase (so does the reed). **Running, no count yet: the 306 hashes and the full tier**, with the tick's patch on top. The version before it had 0 of 306 and the tier in section 11.

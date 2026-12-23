@@ -1,4 +1,4 @@
-From 11498c603a3ceb5c6ffad74ca8bbc61831b20cd0 Mon Sep 17 00:00:00 2001
+From bd8b8a326b7b819cf9c19a8aa7315bc9f1c27c6d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:56:48 +0000
 Subject: [PATCH] engine: the guard sees a value that is not a number, or
@@ -11,18 +11,18 @@ the speed kept until the call's end; and once a call the guard reads a few store
 sample, each against a bound far past any engine. A source left out of the mix for 0.05 s without a pause is told too.
 
 recover() put back only the crank: configure() left the value standing in the exhaust and elsewhere, and on the
-default V8 every call after was a fault. The engine's parts are now put back as they were when first made (Kept), its
-warmth kept. The listener is emptied and silent for 0.1 s after every fault, and tells a level 120 dB over full scale.
+default V8 every call after was a fault. The engine's parts and the car's are now put back as they were when first made
+(Kept), the warmth kept; a car on the road stands still with its engine. The listener is emptied and silent for 0.1 s after every fault, and tells a level 120 dB over full scale.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  sim/core/crank.fm            |   4 +-
  sim/core/inertia.fm          |   8 +-
- sim/engine.fm                | 155 ++++++++++++++++++++++++++++++++---
+ sim/engine.fm                | 166 +++++++++++++++++++++++++++++++---
  sim/listen/listen.fm         |   8 +-
- tests/sim/core/GuardTest.cpp | 107 ++++++++++++++++++++++++
- 5 files changed, 265 insertions(+), 17 deletions(-)
+ tests/sim/core/GuardTest.cpp | 169 +++++++++++++++++++++++++++++++++++
+ 5 files changed, 338 insertions(+), 17 deletions(-)
  create mode 100644 tests/sim/core/GuardTest.cpp
 
 diff --git a/sim/core/crank.fm b/sim/core/crank.fm
@@ -61,10 +61,10 @@ index d9abf9d..63f6d68 100644
      }
  };
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 7d152b3..ea673c9 100644
+index 7d152b3..269c5e2 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -100,6 +100,31 @@ enum
+@@ -100,6 +100,32 @@ enum
      START_NOTE = 36,       // the reference's start key (C2: the idle speed, so the key's driver asks for nothing)
  };
  
@@ -91,12 +91,13 @@ index 7d152b3..ea673c9 100644
 +    TwoStroke two;
 +    Extras ex;
 +    Boost boost;
++    Car car;
 +};
 +
  module Engine
  {
      Spec spec [[ui::label("Build")]];
-@@ -202,6 +227,8 @@ module Engine
+@@ -202,6 +228,8 @@ module Engine
      int modelUse[11];    // each package's model switch in use (valve, intake, boost, exhaust, fuel, ecu, car, voices; the wall
      int modelWant[11];  // heat; the listener; the engine's cycle, card T's), and the one the host asked for: a change waits
      int modelRev[11];    // for the fade (holdModel); each one's section's rev as holdModel last saw it
@@ -105,7 +106,7 @@ index 7d152b3..ea673c9 100644
      int faults;         // the crank's state found absurd and the engine put at rest afresh (guard), since init
      int faultNow;       // in this call
      int lastVoices;     // spec.voices.model at the last call (its rise with the key on renders the key's sounds too)
-@@ -274,6 +301,7 @@ module Engine
+@@ -274,6 +302,7 @@ module Engine
      // the exhaust's heat: the gas's temperature (K) in each part of the system (the headers, the collectors' pipes, the
      // main pipe, the muffler, the tail), each part's wall, and what the pipes are set to (the gas's, a third of a second
      // behind)
@@ -113,7 +114,7 @@ index 7d152b3..ea673c9 100644
      float quiet;
      int prime;          // the standing engine renders for its voices alone (the key's sounds before a start): the
                          // engine's ticks rest, the voices run on their own (X-028: a sound switch leaves the engine)
-@@ -395,12 +423,32 @@ module Engine
+@@ -395,12 +424,33 @@ module Engine
          configure();
          showGear = -2.0f;
          ready = 1;
@@ -136,6 +137,7 @@ index 7d152b3..ea673c9 100644
 +        kept->two = two;
 +        kept->ex = ex;
 +        kept->boost = boost;
++        kept->car = car;
      }
  
      void releaseAll()
@@ -146,7 +148,7 @@ index 7d152b3..ea673c9 100644
              exh.release();
              intk.release();
              listen.release();
-@@ -1788,6 +1836,7 @@ module Engine
+@@ -1788,6 +1838,7 @@ module Engine
      // into the car (jCrank 0: the flywheel dial's). The dyno's absorber (tqAbs) is this sample's
      void crankStep(float torque, float tf, float tsc)
      {
@@ -154,7 +156,7 @@ index 7d152b3..ea673c9 100644
          if (customUse != 0)
          {
              const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
-@@ -1802,6 +1851,13 @@ module Engine
+@@ -1802,6 +1853,13 @@ module Engine
              crank.bench(torque, tf, tsc, dynoOn != 0 ? tqAbs : mech.tl, mech.ts, dynoOn != 0 ? jFly : mech.inertia(set.inertia, set.load), dt);
          else
              crank.omega = car.step(crank.omega, torque - tf - tsc + mech.ts, dt, 0.0f);   // (the car is the load: the load dial rests)
@@ -168,7 +170,7 @@ index 7d152b3..ea673c9 100644
      }
  
      // Cylinder c's exhaust valve's open area at its angle a (m^2, its discharge coefficient in): the valvetrain's (the
-@@ -2136,6 +2192,8 @@ module Engine
+@@ -2136,6 +2194,8 @@ module Engine
          clickRpm = -1.0f;
          faults = 0;
          faultNow = 0;
@@ -177,7 +179,7 @@ index 7d152b3..ea673c9 100644
          modelUse[0] = spec.valve.model;
          modelUse[1] = spec.intake.model;
          modelUse[2] = spec.boost.model;
-@@ -2590,23 +2648,90 @@ module Engine
+@@ -2590,23 +2650,99 @@ module Engine
      void guard()
      {
          const float bound = fmaxf(5.0f * ecu.redRpm * 0.10471976f, 3000.0f);
@@ -209,13 +211,16 @@ index 7d152b3..ea673c9 100644
 +                + off(exh.mdotSlow, 1.0e3f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
 +                + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e6f)
 +                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.idle.integral, 1.0e6f) + off(burnK, 1.0e3f)
-+                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f);
++                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
++                + off(boost.mach.seqXfer, 1.0e3f) + off(boost.mach.seqOpen, 1.0e3f) + off(two.valve, 1.0e3f) + off(two.cSet, 1.0e5f);
 +        for (int t = 0; t < BOOST_TURBOS; ++t)
-+            n += off(boost.mach.shaft[t].omega, 1.0e6f);
++            n += off(boost.mach.shaft[t].omega, 1.0e6f) + off(boost.mach.bpOpen[t], 1.0e3f);
 +        for (int c = 0; c < lay.n; ++c)
 +            n += off(cyl[c].p, 1.0e9f) + off(cyl[c].t, 2.0e4f) + off(cyl[c].m, 1.0f) + off(cyl[c].rvMass, 1.0f)
 +                 + off(cyl[c].bias, 1.0e3f) + off(cyl[c].evo, 1.0e5f) + off(cyl[c].edur, 1.0e5f) + off(cyl[c].ivo, 1.0e5f)
-+                 + off(cyl[c].idur, 1.0e5f);
++                 + off(cyl[c].idur, 1.0e5f) + off(wall.pr[c], 1.0e9f) + off(wall.vr[c], 1.0e3f) + off(wall.tr[c], 2.0e4f);
++        for (int c = 0; c < TS_MAX_CYL; ++c)
++            n += off(two.cy[c].pc, 1.0e9f) + off(two.cy[c].reed, 1.0e3f) + off(two.cy[c].reedV, 1.0e9f);
 +        for (int i = 0; i < MAX_PORTS; ++i)
 +            n += off(intk.run[i].qAbs, 1.0e9f) + off(exh.prim[i].mInF, 1.0e9f);
 +        for (int i = 0; i < 2; ++i)
@@ -247,6 +252,8 @@ index 7d152b3..ea673c9 100644
 +        const float tCool = heat.tCool;
 +        const float tOil = heat.tOil;
 +        const float tSurf = heat.tSurf;
++        const float ambSeen = heat.ambSeen;
++        const float ambSm = heat.ambSm;
 +        for (int c = 0; c < MAX_CYL; ++c)
 +            cyl[c] = kept->cyl[c];
 +        ecu = kept->ecu;
@@ -265,8 +272,12 @@ index 7d152b3..ea673c9 100644
 +        two = kept->two;
 +        ex = kept->ex;
 +        boost = kept->boost;
-+        if (tCool * 0.0f == 0.0f && tOil * 0.0f == 0.0f && tSurf * 0.0f == 0.0f)
++        car = kept->car;        // (a car on the road stands still with its engine: what drives and sounds it is as new)
++        if (off(tCool, 2.0e4f) + off(tOil, 2.0e4f) + off(tSurf, 2.0e4f) + off(ambSeen, 2.0e4f) + off(ambSm, 2.0e4f) == 0)
 +        {
++            // (with the outside air it stood in, or configure takes that as moved and makes it as cold as the air)
++            heat.ambSeen = ambSeen;
++            heat.ambSm = ambSm;
 +            heat.tCool = tCool;
 +            heat.tOil = tOil;
 +            heat.tSurf = tSurf;
@@ -276,7 +287,7 @@ index 7d152b3..ea673c9 100644
          car.reset();
          configure();
      }
-@@ -2633,20 +2758,28 @@ module Engine
+@@ -2633,20 +2769,28 @@ module Engine
          guard();
          if (sounding != 0 && n > 0)
          {
@@ -336,10 +347,10 @@ index 00dda49..d556747 100644
          return 0.0f;
 diff --git a/tests/sim/core/GuardTest.cpp b/tests/sim/core/GuardTest.cpp
 new file mode 100644
-index 0000000..817e6fc
+index 0000000..f1909ab
 --- /dev/null
 +++ b/tests/sim/core/GuardTest.cpp
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,169 @@
 +// GuardTest.cpp: a value that is not a number, or is absurd, planted for one sample in a store that carries the engine's
 +// state while it idles. Engine::guard reads a few such stores once a call: the fault is told once, the output silent from
 +// there, and the key starts the engine again. Before this most of them changed the sound for good with nobody told, and
@@ -361,9 +372,11 @@ index 0000000..817e6fc
 +        double value;
 +    };
 +
-+    void each(const char* build, const std::vector<Plant>& plants)
++    // mode: as Controls has it (0 the bench, 1 the car)
++    void each(const char* build, const std::vector<Plant>& plants, int mode = 0)
 +    {
 +        Bench b(build);
++        b.ctl().mode = mode;
 +        b.start(0.3);
 +        double loudest = 0.0;
 +        const auto hear = [&]
@@ -403,7 +416,8 @@ index 0000000..817e6fc
 +    each("first", {{"cyl[0].p", nan}, {"cyl[1].t", 1e18}, {"cyl[0].p", 1e18}, {"heat.tSurf", nan}, {"vt.lab.dpOverlap", nan},
 +                   {"boost.turbo", nan}, {"boost.mach.telIcOut", nan}, {"exh.prim[0].mInF", 1e18}, {"exh.mdotSlow", nan},
 +                   {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
-+                   {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan}});
++                   {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
++                   {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan}});
 +}
 +
 +TEST_CASE("the guard: the default V8's fault is not told again on every call", "[core][engine][guard]")
@@ -446,6 +460,65 @@ index 0000000..817e6fc
 +        CHECK(b.field("faults") == 1.0);
 +        CHECK(loudest == 0.0);
 +    }
++}
++
++TEST_CASE("the guard: a car's own stores and a two-stroke's are put back too", "[core][engine][guard]")
++{
++    const double nan = std::nan("");
++    each("archetypes/v6-35-twin-turbo-pickup", {{"car.m1.snd.rdHp.z", nan}, {"car.m1.wt", nan}, {"boost.mach.bpOpen[0]", nan}}, 1);
++    each("engines/two-stroke-mx125", {{"two.cy[0].pc", nan}, {"two.cy[0].reed", nan}, {"two.valve", nan}, {"two.ch[0].rate", nan}});
++}
++
++TEST_CASE("the guard: a custom crank's step that is not a number is told, not taken for a standing crank", "[core][engine][guard]")
++{
++    // (the inertia it was last given: the crank's energy is not a number at the next step, and nothing else is)
++    Bench b("first");
++    b.start(0.3);
++    REQUIRE(b.field("crank.omega") > 30.0);
++    b.write("mm.jNow", std::nan(""));
++    b.play(0.05);
++    CHECK(b.field("faults") == 1.0);
++    CHECK(b.field("ecu.state") == 0.0);
++}
++
++TEST_CASE("the guard: after a fault the engine is the Spec's, and as warm as it was", "[core][engine][guard]")
++{
++    Bench b("first");
++    b.start(0.3);
++    b.warm();
++    b.play(0.05);
++    const double open = b.field("cyl[0].idur");      // (the build's cam: the simulator's own, before a Spec, is 250.6)
++    REQUIRE(open > 280.0);
++    const double cool = b.field("heat.tCool");
++    REQUIRE(cool > 360.0);
++    b.write("crank.omega", std::nan(""));
++    b.play(0.05);
++    REQUIRE(b.field("faults") == 1.0);
++    CHECK(std::fabs(b.field("heat.tCool") - cool) < 1.0);
++    CHECK(std::fabs(b.field("cyl[0].idur") - open) < 1.0);
++}
++
++TEST_CASE("the guard: one bad sample of a source is left out, not told as a fault", "[core][engine][guard]")
++{
++    Bench b("first");
++    b.start(0.3);
++    b.write("listen.extraIn[0]", std::nan(""));
++    b.play(0.1);
++    CHECK(b.tel("sound.dropped") == 1.0);
++    CHECK(b.field("faults") == 0.0);
++    CHECK(b.field("ecu.state") == 2.0);
++}
++
++TEST_CASE("the guard: full throttle is no fault, whose waves pass 1e5 Pa", "[core][engine][guard]")
++{
++    Bench b("engines/rotary-3");
++    b.start(0.5);
++    b.ctl().throttle = 1.0f;
++    double most = 0.0;
++    b.play(1.0, [&] { most = std::max(most, std::fabs(b.field("exh.prim[0].mInF"))); });
++    INFO("the largest wave seen " << most << " Pa");
++    CHECK(most > 1.0e5);
++    CHECK(b.field("faults") == 0.0);
 +}
 -- 
 2.43.0
