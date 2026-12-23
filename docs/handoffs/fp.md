@@ -140,6 +140,10 @@ and the window test's page (`shell.window.gpu`).
 
 C read both host patches (23 Dec 11:06, read, not run): GO for `fp-hash-kept`; GO for `fp-scope-pace` with the measure above asked.
 
+VER-G (23 Dec 11:49): GO for `fp-garage-looks` with `fp-garage-held` (its run with a file that really could not be read passes:
+back one look later) and for `fp-hash-kept`. OWED AFTER THE PUSH, LOW: three breaks pass the garage's cases: `f.size` never
+read, `out.fields` never set, `docNotes_` not compared. A line in a case for each.
+
 To read closely: whether `values_` has a writer that does not forget the hash; and whether anything counted on GARAGE being
 read again every three seconds. A file rewritten with the same size and the same time is not seen.
 
