@@ -159,13 +159,13 @@ read yet): acceptable, on two conditions, both in it: a save writes only the rec
 |---|---|
 | 1, 3, 15: `for` not compared with the running program | 123, 124 |
 | 2: the record's `key` not compared with the table's | 141, 160, 161, 216 |
-| 2, 8, and an edit: the key not worked out again on `from` | 135, 136, 144, 164, 165, 172, 173, 270, 271 |
+| 2, 8, and an edit: the key not worked out again on `from` | 135, 136, 144, 164, 165, 172, 173, 271, 272 |
 | 4: the cam honoured and not the spark | 121 and 12 more |
 | 4: the spark honoured and not the cam | 122 and 10 more |
 | 6: the record judged before the table's own key | 152 |
 | the cam's key on `from` without the spark's base key on it too | 115 and 9 more |
 | every record saved, not the table's own | 217 |
-| a tune part's record not read | 236, 237 |
+| a tune part's record not read | 237, 238 |
 
 5 is 1's: the running program is the loaded `Sim`. 13 is `GarageLoadTest.cpp`'s new case: the application on `sim/` with a comment more
 opens a kept build clean, both tables in use and no bake waited on; the same file without the records has its spark set aside.
