@@ -3093,6 +3093,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 10:12 UTC (the lead, by `date -u`). A NEW PACKAGE, FP (session_01LFAGgSJQmderVEccUviyW4): FRAME STUTTER. The
+owner, in the lead's session, 23 Dec: "in my testing, I've noticed that there are frame stutters on both Mac and
+Windows, but Windows is more obvious. This is not a new bug, but its worth addressing now." Nothing else changed: the
+third window still waits for the owner's word in the integrator's session (asked there again at 09:17); `main` =
+56280731; the hold on code stands.**
+
+- **FP's TASK:** the cause by measurement, a frame recorder the owner can run in their own builds with no other
+  software, the mends that are this repository's as filed patches behind the hold, and what is FunkGui's as
+  findings in `docs/handoffs/funkgui-0.29-findings.md` (rule 1: nothing here edits FunkGui). Its page:
+  `docs/handoffs/fp.md`.
+- **WHAT THE LEAD READ BEFORE BRIEFING IT (READ, none measured).** The loop is FunkGui's (`HostWindow.cpp`
+  `Group::turn` 460-542, `waitMs`/`due` 881-907; `web/WebClock.h` `kFullMinMs = 12.8`). (A) On a display faster than
+  60 Hz a full-rate frame may not START until 12.8 ms after the last one's start: at 120 Hz that leaves 3.9 ms for
+  tick, draw and submit before the second vsync, at 144 Hz 1.1 ms, or the frame slips a vsync. (B) What is drawn of
+  the running engine comes from the audio thread in blocks (256 frames asked; Windows' shared mode may give 10 ms or
+  more) against frames of 16.7 ms. (C) `dt` is the time between turns' starts. (D) Long frames on the interface's
+  thread. RULED OUT BY READING, and the lead's own first guess: Windows' 15.6 ms timer: SDL 3.4 asks for a 1 ms
+  period by default (`SDL_timer.c:558-590`) and nothing here changes the hint.
+- **ASKED OF THE OWNER (10:12):** what stutters (the whole interface or the engine's moving displays), and the
+  refresh rate of each display.
+
 **23 Dec, 09:55 UTC (the lead, by `date -u`). `main` = 56280731. THE THIRD WINDOW STILL WAITS FOR THE OWNER'S WORD IN
 THE INTEGRATOR'S SESSION (two commits; nothing of it changed since the 06:19 entry below). THE HOLD ON CODE STANDS. The
 branch's code tip is 77f6068e. THE OWNER WAS IN THE LEAD'S SESSION AT ABOUT 08:55 AND ANSWERED ONE QUESTION, in their
