@@ -74,16 +74,33 @@ namespace tee::app
         predict_.reset();   // its workers joined here, before the program they hold a share of is let go
     }
 
-    void GarageLibrary::rescan()
+    GarageLibrary::Listing GarageLibrary::list()
     {
-        sinceScan_ = 0.0;
-        std::vector<Entry> found;
-        const Fields& fields = document_.build().fields();
-        const auto scan = [&](const fs::path& dir, bool user) {
+        Listing out;
+        // The program's Spec, field by field: each program has a generation of its own, also the one compiled from what the
+        // preview read and a QUALITY change's, whose fields are the same and read every file the same.
+        if (const Fields& fields = document_.build().fields(); fieldsText_.empty() || fields.generation() != fieldsSeen_)
+        {
+            fieldsSeen_ = fields.generation();
+            fieldsText_.clear();
+            for (const FieldInfo& f : fields.all())
+            {
+                if (f.block != "spec")
+                    continue;
+                fieldsText_ += f.path + '|' + f.type + '|' + std::to_string(f.section) + '|' + std::to_string(f.fallback());
+                if (f.hasRange())
+                    fieldsText_ += '|' + std::to_string(*f.minimum) + '|' + std::to_string(*f.maximum);
+                for (const std::string& c : f.choices)
+                    fieldsText_ += '|' + c;
+                fieldsText_ += f.hidden ? "|hidden\n" : "\n";
+            }
+        }
+        out.fields = fieldsText_;
+        const auto look = [&out](const fs::path& dir, bool user) {
             std::error_code ec;
             if (dir.empty() || !fs::is_directory(dir, ec))
                 return;
-            std::vector<fs::path> files;
+            const std::size_t first = out.files.size();
             for (auto it = fs::recursive_directory_iterator(dir, ec); !ec && it != fs::recursive_directory_iterator();
                  it.increment(ec))
             {
@@ -94,38 +111,69 @@ namespace tee::app
                     continue;
                 }
                 if (it->is_regular_file(ec) && it->path().extension() == ".json")
-                    files.push_back(it->path());
-            }
-            std::sort(files.begin(), files.end());
-            for (const fs::path& f : files)
-            {
-                std::string name;
-                if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
                 {
-                    files::notTextOnce(f.parent_path());
-                    continue;
+                    // (the directory's own entry: on Windows it holds both, and the file is not opened)
+                    Listed f{ it->path(), user, 0, {} };
+                    std::error_code none;
+                    f.size = it->file_size(none);
+                    f.written = it->last_write_time(none);
+                    out.files.push_back(std::move(f));
                 }
-                Entry e;
-                std::string error;
-                if (!files::readContents(f, fields, e.contents, error))
-                    continue;
-                e.file = f;
-                e.user = user;
-                // its values, read once a scan (a summary made again on every edit of the document reuses them)
-                tee::Build scratch(fields);
-                std::vector<std::string> warnings;
-                if (scratch.loadFile(f, BuildPart::Whole, warnings, error))
-                {
-                    for (const int i : e.contents.fields)
-                        e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
-                    if (e.contents.part == BuildPart::Whole)
-                        e.hash = scratch.hash();
-                }
-                found.push_back(std::move(e));
             }
+            std::sort(out.files.begin() + static_cast<std::ptrdiff_t>(first), out.files.end(),
+                      [](const Listed& a, const Listed& b) { return a.path < b.path; });
         };
-        scan(shipped_, false);
-        scan(user_, true);
+        look(shipped_, false);
+        look(user_, true);
+        return out;
+    }
+
+    void GarageLibrary::rescan()
+    {
+        read(list());
+    }
+
+    void GarageLibrary::rescanIfChanged()
+    {
+        sinceScan_ = 0.0;
+        if (Listing now = list(); now != listed_)
+            read(std::move(now));
+    }
+
+    void GarageLibrary::read(Listing listing)
+    {
+        sinceScan_ = 0.0;
+        ++reads_;
+        listed_ = std::move(listing);       // (listed before the files are read: one written meanwhile is read again)
+        std::vector<Entry> found;
+        const Fields& fields = document_.build().fields();
+        for (const Listed& listed : listed_.files)
+        {
+            const fs::path& f = listed.path;
+            std::string name;
+            if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
+            {
+                files::notTextOnce(f.parent_path());
+                continue;
+            }
+            Entry e;
+            std::string error;
+            if (!files::readContents(f, fields, e.contents, error))
+                continue;
+            e.file = f;
+            e.user = listed.user;
+            // its values, read once a scan (a summary made again on every edit of the document reuses them)
+            tee::Build scratch(fields);
+            std::vector<std::string> warnings;
+            if (scratch.loadFile(f, BuildPart::Whole, warnings, error))
+            {
+                for (const int i : e.contents.fields)
+                    e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
+                if (e.contents.part == BuildPart::Whole)
+                    e.hash = scratch.hash();
+            }
+            found.push_back(std::move(e));
+        }
         entries_ = std::move(found);
         summarise();
     }
@@ -137,6 +185,8 @@ namespace tee::app
         docHash_ = doc.hash();
         docFile_ = document_.file();
         docDirty_ = document_.dirty();
+        docName_ = doc.name;
+        docNotes_ = doc.notes;
         currentSeen_ = current_.revision ? current_.revision() : 0;
         builds_.clear();
         for (const Entry& e : entries_)
@@ -281,8 +331,9 @@ namespace tee::app
         takeProgram();
         sinceScan_ += std::max(0.0f, dt);
         if (sinceScan_ >= kRescanSeconds)
-            rescan();
-        else if (document_.build().hash() != docHash_ || document_.file() != docFile_ || document_.dirty() != docDirty_)
+            rescanIfChanged();
+        if (document_.build().hash() != docHash_ || document_.file() != docFile_ || document_.dirty() != docDirty_
+            || document_.build().name != docName_ || document_.build().notes != docNotes_)
             summarise();
         else if (current_.revision && current_.revision() != currentSeen_)
             summarise();   // DYNO's curve for the current build moved

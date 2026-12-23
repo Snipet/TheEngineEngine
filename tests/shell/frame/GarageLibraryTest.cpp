@@ -11,6 +11,7 @@
 #include "tee/Fields.h"
 #include "tee/Program.h"
 #include "tee/Schema.h"
+#include "tee/Sim.h"
 #include "tee/SimHost.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -160,6 +161,80 @@ TEST_CASE("shell: the garage's library over the builds on disk", "[shell][files]
         lib.tick(0.1f);
         CHECK(byFile(lib, shipped / "v8.json")->curve.empty());
     }
+}
+
+// The folders are looked at every three seconds, on the interface's thread whatever workspace is shown; reading every
+// file each time held a frame for some 120 ms (package FP, 23 Dec: a hitch every three seconds).
+TEST_CASE("shell: the garage's library reads its files again only when a folder changed", "[shell][files][garage]")
+{
+    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-looks";
+    std::error_code ec;
+    fs::remove_all(user, ec);
+    REQUIRE(fs::create_directories(user));
+    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
+    player::SimAdapter::Options o;
+    o.directory = fs::path(TEE_SOURCE_SIM_DIR);
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    files::BuildFile doc(sim->build());
+    app::GarageLibrary lib(doc, std::shared_ptr<Sim>(), shipped, user);
+    const auto seconds = [&lib](int s) {
+        for (int i = 0; i < 10 * s; ++i)
+            lib.tick(0.1f);
+    };
+    const std::uint64_t reads = lib.reads(), revision = lib.revision();
+    const std::size_t count = lib.builds().size();
+    seconds(20);
+    CHECK(lib.reads() == reads);
+    CHECK(lib.revision() == revision);      // (each reading made GARAGE's cards again too)
+
+    // the engine's program made again from the same source (the background compile, a QUALITY change): the same fields,
+    // and every file reads the same
+    const std::shared_ptr<Sim> again = Sim::compile(fs::path(TEE_SOURCE_SIM_DIR), Sim::Options{}, errors);
+    INFO(errors);
+    REQUIRE(again != nullptr);
+    const Fields& first = sim->build().fields();
+    REQUIRE(again->fields().generation() != first.generation());
+    sim->build().rebind(again->fields());
+    seconds(4);
+    CHECK(lib.reads() == reads);
+    sim->build().rebind(first);
+    seconds(4);
+    CHECK(lib.reads() == reads);
+
+    // another program's file comes, changes and goes: each seen within a look
+    const fs::path file = user / "from-elsewhere.json";
+    fs::copy_file(shipped / "v8.json", file);
+    seconds(4);
+    CHECK(lib.reads() == reads + 1);
+    REQUIRE(lib.builds().size() == count + 1);
+    REQUIRE(byFile(lib, file) != nullptr);
+    fs::copy_file(shipped / "engines" / "ref-10-inline-6.json", file, fs::copy_options::overwrite_existing);
+    seconds(4);
+    CHECK(lib.reads() == reads + 2);
+    REQUIRE(byFile(lib, file) != nullptr);
+    CHECK(byFile(lib, file)->part == Part::engine);
+    // the same size, another time
+    fs::last_write_time(file, fs::last_write_time(file) + std::chrono::seconds(2));
+    seconds(4);
+    CHECK(lib.reads() == reads + 3);
+    REQUIRE(fs::remove(file));
+    seconds(4);
+    CHECK(lib.reads() == reads + 4);
+    CHECK(lib.builds().size() == count);
+
+    // the current card follows the document's own words with no file read
+    std::string error;
+    REQUIRE(lib.load(byFile(lib, shipped / "v8.json")->id, Part::whole, error));
+    sim->build().name = "one name";
+    lib.tick(0.1f);
+    CHECK(byFile(lib, shipped / "v8.json")->name == "one name");
+    sim->build().name = "another name";     // (unsaved already: neither the hash nor the star moves)
+    lib.tick(0.1f);
+    CHECK(byFile(lib, shipped / "v8.json")->name == "another name");
+    CHECK(lib.reads() == reads + 4);
 }
 
 // The test suite's fixtures under content/builds (kFixtureFolders: combo/, the combination archetypes and the fuzzer's
