@@ -30,6 +30,10 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
 | `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
 | `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
+| `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
+| `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
+| `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
+| `fp-frame-times.patch` `552d0efe` (a tool) | **GO WITH** the renderer's stamps held to their own frame, before or soon after (section 23) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -531,7 +535,33 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 
 **Five breaks over its 73 cases:** the pipe's own seed out, and the shelves emptied, fail its case. Three pass: the lanes never seeded, the backward wave not seeded, seeded at every step. A bound of 0.2 for the tick, where it is 1.0, would see more (JUDGEMENT).
 
-## 23. Not shown
+## 23. The frame stutter: FP's five
+
+All five on `72d04bea`: shell cases 32 of 32, window tests 17 of 17, host cases 63 of 63, lint ok (707). A turn of the window's loop (MEASURED, no real display): median 9.5 to 15 ms before, 0.24 to 0.89 after; every 3 s one of 84 to 225 ms before, none over 18 after.
+
+**`fp-garage-looks` `7d907703` with `fp-garage-held` `00b3ff5b`: GO, together.** Alone, the first loses a file that could not be opened at the moment it was read: it stays missing. The second mends it, and a case of mine with an unreadable file passes. One look 0.7 ms. LOW: a file changed with its size and its time both the same is not seen; three breaks pass (the size not looked at, the fields not looked at, the notes not watched).
+
+**`fp-hash-kept` `9ab28fb4`: GO.** 6,126 random checks of the kept hash against one worked out anew: 0 wrong. Each of five places where it is forgotten, taken out, fails a case. LOW: a Build moved from keeps its hash.
+
+**`fp-scope-pace` `15732411`: GO.** MEASURED, real simulator, the scope asked 60 times a second, two runs of 12 s, `first` and the V12:
+
+| | Before | After |
+|---|---|---|
+| Frames that found no new copy, blocks of 256 | 105 of 479 | 0 |
+| The same, blocks of 480 | 79 of 479 | 0 |
+| The host's own work a block, mean, 256 | 4 to 10 us | 8 to 18 us |
+| The same, 480 | 6 to 12 us | 12 to 29 us |
+
+At most 0.35 % of a block's time. No allocation on the audio side; it does not wait (READ). LOW: three breaks pass its cases (what is owed since long ago paid in a row, the pace taken from the block again, a copy at every block).
+
+**`fp-frame-times` `552d0efe`: GO WITH one mend.**
+
+- Its figures are right: 17 pages worked out again from their rows by my own code, 0 differ. Each turn's end against a clock of mine: 0.0005 ms median, 0.4 at the most.
+- Its cost when on: no allocation in its part of a turn, 0.0005 ms a turn. Off: one test of a null pointer at each place (READ).
+- **The find, LOW to MEDIUM:** submission, renderer and present are split by bgfx's stamps, which on macOS and Linux are the wall clock (`bx/src/timer.cpp`, `gettimeofday`), set against the steady clock once at the start. If the machine's clock is put right while it records, the split is wrong and nothing says so. With a second's step: "present -971 ms", and `shell.window.gpu` passes. The mend: the difference taken anew each turn, and stamps outside their frame refused. The rest of the page does not hang on it.
+- LOW: two more breaks pass (the empty turns never set back, the percentiles one place off).
+
+## 24. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
