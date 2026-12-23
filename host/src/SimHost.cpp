@@ -968,9 +968,14 @@ namespace tee
 
         const std::int64_t asked = scopeAskedAt_.load(std::memory_order_relaxed);
         const bool wanted = asked >= 0 && static_cast<double>(stats_.samples - asked) < 0.5 * rate_;
-        if (wanted && static_cast<double>(stats_.samples - lastScopeSample_) >= rate_ / 60.0)
+        // A copy is due 120 times a second, and made by the first block at or past its time; the next is due from that
+        // time, not from the block, or the blocks round the pace down (due 60 times a second from the block, blocks of
+        // 480 at 48 kHz made 50 copies, and a window of 60 frames a second showed one of them twice every sixth frame).
+        // Twice the frame's rate, so that each frame of 60 a second finds a new one, where the blocks are no longer.
+        const double every = rate_ / 120.0;
+        if (wanted && static_cast<double>(stats_.samples) >= scopeDue_)
         {
-            lastScopeSample_ = stats_.samples;
+            scopeDue_ = std::max(scopeDue_ + every, static_cast<double>(stats_.samples));   // (long unasked, or long blocks: from now)
             const std::uint32_t scopeSize = static_cast<std::uint32_t>(std::min(live.scopeSize, scopeRoom_));
             std::memcpy(out, &stats_.block, 8);
             std::memcpy(out + 8, &generation, 4);

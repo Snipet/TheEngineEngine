@@ -286,7 +286,7 @@ index 8e1ad08a..17e1369c 100644
 2.43.0
 
 
-From 870551f0c62a282cdea4535818f33e3a1ca68921 Mon Sep 17 00:00:00 2001
+From e18725ed8dd50676d5a3c9e4aa63dc4b3ab49496 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 11:43:26 +0000
 Subject: [PATCH 3/3] tests: exhaust: the older exhaust's half of the open
@@ -311,18 +311,42 @@ frozen: fails at :175); and the dragged sound's energy not within 1 % of the
 engine left alone (245.8 against 202.7). Named for what it holds: the dragged
 drive under six times the engine's own corner.
 
+The builder's case reads the field back too (VER-F: under the builder it was
+read by no case): tel.exhaust.tailD at 45.00 mm left alone and 60.00 mm after
+the typed bore, within 0.1 mm (XNet::openD made 0: fails at :144). The older
+tail lands at 1.1035, 0.35 % under (1.12^2)^0.45: by reading, the swept
+volume's clamp at the layout's (kPipe = max(scale, 1)^0.45), the stated 82.5 x
+92.8 mm some 0.8 % under first's own.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
- tests/sim/exhaust/RadiateTest.cpp | 110 ++++++++++++++++++++++++++++++
- 1 file changed, 110 insertions(+)
+ tests/sim/exhaust/RadiateTest.cpp | 127 +++++++++++++++++++++++++++++-
+ 1 file changed, 124 insertions(+), 3 deletions(-)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 424bdbcb..21f66272 100644
+index 424bdbcb..fb759e85 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
-@@ -51,6 +51,74 @@ namespace
+@@ -16,7 +16,7 @@ namespace
+ {
+     // The sharpest corner of the output (the largest |x - 2 x1 + x2|, either channel) from 4 s to 9 s of an idle, the tail's
+     // bore stated at `from` from the start and, if typed, written `to` at 4 s
+-    double cornerAfter(EnginePlayer& p, double from, double to, bool typed)
++    double cornerAfter(EnginePlayer& p, double from, double to, bool typed, double* tailEnd = nullptr)
+     {
+         EngineBuild b = test::engineBuild(p, "first");
+         b.values["exhaust.tailD"] = {from};
+@@ -49,8 +49,82 @@ namespace
+                     last[s][0] = x;
+                 }
          }
++        if (tailEnd != nullptr)   // (the open end's bore as it runs, tel.exhaust.tailD: the builder's first open end's pipe)
++        {
++            const int ft = p.telemetryIndex("exhaust.tailD");
++            REQUIRE(ft >= 0);
++            *tailEnd = p.telemetry(static_cast<std::size_t>(ft));
++        }
          return most;
      }
 +
@@ -396,7 +420,21 @@ index 424bdbcb..21f66272 100644
  }
  
  // A tail bore typed while the engine idles glides there, and the pipe's impedance moves with it once in 16 samples: the flow
-@@ -69,3 +137,45 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
+@@ -62,10 +136,57 @@ namespace
+ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][engine][radiate][part-2]")
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+-    const double alone = cornerAfter(*p, 0.045, 0.045, false);
+-    const double typed = cornerAfter(*p, 0.045, 0.060, true);
++    double tailAlone = 0.0, tailTyped = 0.0;
++    const double alone = cornerAfter(*p, 0.045, 0.045, false, &tailAlone);
++    const double typed = cornerAfter(*p, 0.045, 0.060, true, &tailTyped);
++    std::printf("first.json, the tail's bore as it runs (tel.exhaust.tailD): left alone %.5f m, typed %.5f m\n", tailAlone, tailTyped);
++    // (the bore read back as it ran, VER-F: under the builder the field was read by no case)
++    REQUIRE(std::fabs(tailAlone - 0.045) <= 1.0e-4);
++    REQUIRE(std::fabs(tailTyped - 0.060) <= 1.0e-4);
+     std::printf("first.json, the tail's bore typed 45 to 60 mm at 4 s: the sharpest corner after it %.6f, left alone %.6f (%.2f times)\n",
+                 typed, alone, typed / alone);
      CHECK(alone > 0.0);
      CHECK(typed < 6.0 * alone);
  }

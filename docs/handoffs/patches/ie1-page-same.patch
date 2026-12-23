@@ -1,0 +1,67 @@
+From 920538224891bb0b1af8e8d3b422eb8c7b30341a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:33:09 +0000
+Subject: [PATCH] tests/ui/build: a list that is the same one does not wait,
+ and keeps its keyboard's row
+
+Two lines of the wheel's rule that no test held (VER-E's breaks). The frame lays
+itself out again by itself, as a bake begins or the limiter's bar comes; were the
+list taken for another one then, the wheel would go dead over a value until the
+pointer moved. And a page left and come back to keeps the row the keys were on.
+
+Tests: build.page.stands.same.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/PageStandsTests.cpp | 34 ++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index 672fee21..d2c544bb 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -621,6 +621,40 @@ namespace
+         return 0;
+     }
+ 
++    // The frame lays itself out again by itself (a bake begins, the limiter's bar comes, the window is another size): the list is the same
++    // one, and its wheel does not wait. And a list left and come back to has its keyboard's row still (VER-E's two missing cases).
++    // Fails under: listWaits without its `listSeen_`; its stand with no focus.
++    BUILD_TEST(pageStandsSame, "build.page.stands.same")
++    {
++        for (const char* path : { "engine.bore", "engine.stroke", "engine.cylinders" })
++        {
++            open(rig);
++            const funkgui::Rect v = stand(rig, rig.doc->find(path), 0.6f);
++            CHECK(!v.isEmpty());
++            rig.host->moveTo(v.centreX(), v.centreY());
++            notch(rig, v, 1.0f);
++            rig.host->resize(rig.frame->width() + 2, rig.frame->height());
++            rig.host->tick(2);
++            funkgui::Rect row, now;
++            CHECK_MSG(rowsOf(rig).fieldRect(rig.doc->find(path), row, now) && now.contains({ v.centreX(), v.centreY() }), std::string(path) + " went from under the pointer: nothing is tried here");
++            const std::vector<double> was = values(rig);
++            notch(rig, v, 1.0f);
++            CHECK_MSG(changed(rig, was) == path, std::string(path) + ": the frame laid out again, a notch changed " + changed(rig, was));
++        }
++        open(rig);
++        CHECK(rig.frame->openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "escape");
++        rest(rig);
++        const int bore = rig.doc->find("engine.bore");
++        CHECK(rowsOf(rig).focusedField() == bore);
++        rig.frame->showInspectorPage(1);
++        rig.host->tick(3);
++        rig.frame->showInspectorPage(0);
++        rig.host->tick(3);
++        CHECK_MSG(rowsOf(rig).focusedField() == bore, "the page left and come back to: the keyboard's row is lost");
++        return 0;
++    }
++
+     // A second drag at the same place drags the same row; and a step from the keys, a rest, a step: the same row, its focus kept.
+     // Fails under: remakeInspectorKeepingPage without standAs; without the focus and the keys given back.
+     BUILD_TEST(pageStandsHand, "build.page.stands.hand")
+-- 
+2.43.0
+

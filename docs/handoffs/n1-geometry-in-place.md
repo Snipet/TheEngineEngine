@@ -962,11 +962,12 @@ sha256 `257acbd7187ad3de1fb447d00f31742197faa07f9f7c3999e33325b229069add`. One c
 
 ## (20) `n1-remake-speed.patch`: a remake keeps the crank's speed (S1's section 10.1; the fourth window, after S1's three)
 
-**REFILED 23 Dec** (the integrator's finding (4) and VER-S's NO on the first filing, `396dedbe`): sha256
-`1ca970df958af85f0fe787a2c28a118372253ba1de92fa8f6442e9d1f8737c09`. With `git am` on the tip (`40220d34`, which carries
-`g-valvesolve-default-0` and `n1-shape-returned`; its sim `5a71fa80`) after `n1-pipes-smooth-v2`, `n1-pipes-smooth-v2-2s`
-and S1's three in S1's order (`s1-listen-notanumber`, `s1-guard-carriers`, `s1-reset-paths`): sim `f3fde9d4`, tests
-`a3259381` (measured on tests `422f2478`, the same but for the tip's own test commits since). Files: `sim/engine.fm`
+**REFILED 23 Dec, second time, tests only** (VER-S's 11:27 finding on the dyno case; the sim is unchanged): sha256
+`1cf97da22eb43ba3e15c18cc331f3f93dd644e0270d18170bb6a3bac6eba99ff`. It replaces `1ca970df…` (the refile after the
+integrator's finding (4) and VER-S's NO on the first filing, `396dedbe`). With `git am` on the tip (`bea411b9`; its sim
+`5a71fa80`) after `n1-pipes-smooth-v2`, `n1-pipes-smooth-v2-2s` and S1's three in S1's order (`s1-listen-notanumber`,
+`s1-guard-carriers`, `s1-reset-paths`): sim `f3fde9d4`, tests `b740b33e` (on S1's three alone, without the tip's own test
+commits since `40220d34`: tests `d5187c6e`). Files: `sim/engine.fm`
 and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 - **The fault (S1, measured):** `mechanicsSetup()`, which a remake runs, makes the moving masses again (`mm.setup`)
@@ -981,25 +982,58 @@ and `tests/sim/core/GeometryInPlaceTest.cpp`.
   shipped builds on the dyno hit it: VER-S 1.5 times the speed at 3000 rpm. Now `dynoOn = dynoNow()`, the expression
   `readControls` uses, in one function (the integrator's option (b)). A first try that passed the state to the
   inertia while leaving `dynoOn = 0` was wrong (the step put the load back: 0.517 in the block).
-- **Its cases** (bounds stated before the runs):
+- **Its cases, restated 23 Dec afternoon (VER-S's finding: the core bench plays whole blocks of 512 and rounds what
+  it is asked to, so `play(256/48000)` played 512; my cases' "blocks of 256" were 512, "calls of 512" were 1024, and
+  "0.1 s", "0.5 s", "the second after" were twice that).** Every case now plays `Bench::kBlock` and counts its windows
+  in it. No bound was moved; one new check has a bound stated from a measured spread (the 5000 rpm next block, below).
 
-| Case | Without the mend | With it | Bound |
+| Case (blocks of 512) | Without the mend | With it | Bound |
 |---|---|---|---|
-| idle, a layout: one block after (`first`, roadster, big block, V10) | 0.633 to 0.638 | 0.988 to 0.999 | at least 0.98 |
-| idle, at the lowest in the second after | 0.537 to 0.575 | 0.92 to 0.96 | at least 0.85 |
-| the dyno, 3000 rpm, pedal 0.5, the builds' bench load; roadster and `first`; a layout and `valve.model`: `mm.j0` the same to the bit for 0.1 s | apart in 1 block | apart in 0 | 0 |
-| the same, the remake's block's speed | 0.991 to 1.020 | 0.986 to 1.017 | 0.97 to 1.03 |
-| the dyno, 5000 rpm floored, calls of 512: the call after | 1.222 | 1.014 | 0.97 to 1.03 |
+| idle, a layout: the block after (`first`, roadster, big block, V10) | 0.633 to 0.638 | 0.988 to 0.999 | at least 0.98 |
+| idle, at the lowest in the second after | 0.537 to 0.575 | 0.924 to 0.956 | at least 0.85 |
+| the dyno, 3000 rpm, pedal 0.5, the builds' bench load; roadster and `first`; a layout and `valve.model`: `mm.j0` the same to the bit for 0.1 s (9 blocks) | apart in 1 | apart in 0 | 0 |
+| the dyno, 5000 rpm floored, the roadster: `mm.j0` | apart in 1 | apart in 0 | 0 |
+| the same, the remake's block, ten starts | 0.993 to 1.002 | 0.9845 to 1.0059 | 0.97 to 1.03 |
+| the same, the next block, ten starts | 1.216 to 1.223 | 1.013 to 1.0225 | 0.90 to 1.10 (new; stated from these) |
 
-  At 3000 rpm the filed version's jump comes a block after the remake's (1.24 and 1.30), where the absorber's own rise
-  is too, so a speed bound cannot tell the two apart there: the inertia decides.
+- **No speed bound at 3000 rpm, on either build (VER-S's 11:27 and 12:16; the lead's 11:27):** there the fault shows only
+  in `mm.j0`. The filed version's remake block read 0.992 to 0.997 on the roadster and 1.019 to 1.020 on `first`, so it
+  passed any speed bound. The remade block's own spread on VER-S's machine, in blocks of 512 at 60 points: `first` 0.949
+  to 1.034 (30 of 60 outside 0.97 to 1.03; with no remake, 2 of 60); the roadster 0.971 to 1.016, within 0.001 of the
+  bound. So a speed bound there catches nothing and can turn a machine red; `mm.j0` to the bit decides. VER-S reads that
+  spread, there before this patch too, as the absorber made again with no torque plus the engine's own lost firings
+  (its judgement; not separated).
+- **At 5000 rpm floored the speed decides, but in the next block, not the remake's** (my prediction was the remake's
+  block, about 1.2: wrong, it read 0.9936). So the remake's block keeps 0.97 to 1.03 (VER-S 0.983 to 1.008 at 60
+  points), and the next block is checked within 0.90 to 1.10. That bound is stated from the ten starts, between the mend's
+  1.013 to 1.0225 (where the absorber's rise begins) and the fault's 1.216 to 1.223, with room on both sides for
+  another machine. The no-remake swing there, block to block over 40 blocks after each of ten starts: 0.9945 to 1.0044
+  (VER-S 0.9944 to 1.0045); at 3000 the roadster 0.994 to 1.007 (VER-S 0.9954 to 1.0072). On the same probe `first` at
+  3000 read 0.990 to 1.015 here and 0.9717 to 1.0267 on VER-S's machine: the machines differ on `first`.
+- **`dynoNow`'s `ecu.state == 2` now held (VER-S's sixth break; the lead's 11:27):** the case "the engine dyno lets go of
+  an engine switched off and remade as it coasts". The roadster and `first` on the dyno at 3000 rpm; the key off;
+  valve.model switched (a remake) or a layout written (in place) 0.05 s after. Bounds stated before the run, over the
+  0.5 s (47 blocks) after the write: every block at most 1.01 of the write's speed, at 0.5 s below 0.95 of it, `mm.j0`
+  the same to the bit, the state not 2.
+
+| On `n1-remake-speed` alone (blocks of 512, 0.5 s) | highest | at 0.5 s | `mm.j0` apart |
+|---|---|---|---|
+| as filed (passes) | 0.987 to 0.9995 | 0.65 to 0.69 | 0 |
+| the check out of both calls | 1.052 to 1.081 | 1.04 to 1.08 (the dyno holds the dead crank) | 0 |
+| out of `readControls` only | 1.24 to 1.28 | 1.04 to 1.08 | 1 |
+| out of the remake's call only | 1.09 to 1.19 | 0.46 to 0.50 | 1 |
+
+  With `n1-dyno-inertia` on top it passes too (at 0.5 s 0.73 to 0.77 there: the key off takes the dyno away, the
+  bench's load comes onto the inertia, and that mend carries it).
 - **Not this patch's, measured before it too:** some 40 ms after a remake on the dyno the crank rises 5 to 12 %
   (`first` 1.123 with the mend, 1.125 before it; the roadster 1.057 and 1.058): the dyno's absorber is made again at a
   remake (`dyno.setup` zeroes its integral). My 0.1 s window bound (0.90 to 1.10) is withdrawn from this patch for that
   reason. It is `n1-dyno-absorber`'s, to come.
-- **Run, one binary:** the census `[.simhash]` with its parts, the head's sim and this one: 0 of 306; the whole default
-  tier 995 of 997 (the base's two reds, `host.sim.bakes`, `host.sim.cases`); geometry 24 of 24, with S1's three under it
-  and without.
+- **Run, one binary:** the census `[.simhash]` with its parts, the head's sim and this one: 0 of 306 (on `f3fde9d4`,
+  which this refile does not touch); the whole default tier on the restated tests, with `n1-dyno-inertia` on top, 997 of
+  999 (the base's two reds, `host.sim.bakes`, `host.sim.cases`; 999 entries, as each geometry case is one, two new);
+  geometry 26 of 26 on my sim and on `3d2ee69c` (S1's three under it); on `f3fde9d4` 25 of 26, the one red being
+  `n1-dyno-inertia`'s own case (1.215), as it should without that mend.
 - **The order with S1's three:** they touch other lines (`s1-reset-paths` one call in configure), and `recover()`
   needs nothing from this (it puts the engine back at rest). So this sits last.
 - **The loud firing after a remake (VER-S's question), with S1's three under both:** my peak meter (the 0.4 s after
@@ -1012,10 +1046,20 @@ and `tests/sim/core/GeometryInPlaceTest.cpp`.
 
 ## (21) `n1-dyno-inertia.patch`: DRAFT, not filed for any window (VER-S's mend; the lead's ruling of 23 Dec 10:39)
 
-sha256 `e56de370509779de7b95288bf2375586f69a097626da591aa3d0163c69dd41ea`. On top of `n1-remake-speed` ((20)): sim
-`f3fde9d4` to `3d2ee69c`, tests `9cc57055`. **Waiting on:** its census (VER-S's prediction and mine: 1 of 306 moves,
-`combo/findings/x025-two-stroke-rotary-silent`), its tier, and P's check five on the bake's values and the pinned holds
-(P runs it). It does not go in the fourth window unless that check is clean and both readers pass it in time.
+sha256 `b7b79c68658ec05bc17e7672975a92aa5ef08847cb06260913969a4f9fc68d25` (regenerated on the refiled (20); the
+change itself the same as `e56de370…`'s). On top of `n1-remake-speed` ((20)): sim `f3fde9d4` to `3d2ee69c`, tests
+`e0b47f28` on the tip (`b4ee8229` on S1's three alone). **Its census, one binary, both sides passed:** 1 of 306 moved, as
+VER-S and I predicted: `combo/findings/x025-two-stroke-rotary-silent`, its hash `5f88a387fc404c8e` at 107.35 rad/s to
+`51027cacf6773948` at 164.05 rad/s (a two-stroke rotary's silent finding: wants a look at what it holds before this
+goes in). **P's check five (P, 12:04; head `f3fde9d4` against `3d2ee69c`, one binary):** the bake MOVES. Gates "31 archetypes
+idle within their bands" on all four; keys 44 of 44 and values 43 of 44 moved (only `four-cam-v8-50`'s camIn not);
+every knock table's load axis moves (the NA engines' in the 4th digit, the turbos' more: `twin-turbo-hot-vee` 2.19 to
+2.24); the largest cells camIn 10 deg (three builds), knockLimit 7.21 deg (`first` and `turbo-four-20-gdi`, a cell 12.36
+to 5.15). P's reading: the bake enters the dyno and moves the bench load at every point, so it sees the changed inertia
+at every step; the census's 1 of 306 counts no baked table. The held turbo step (`first.json` 1796 rpm, EngineTest.cpp:993)
+385.16 to 390.05, +4.90, 64 % of its bound 7.68 (inside, 1.83 to spare; the knock limit alone +4.39): FLAGGED by P. If
+this goes in a window, the bake goes with it, and its message carries that hold. Whether that is fit is the lead's.
+**Waiting on:** its tier, and the lead's ruling on the bake's move. It does not go in the fourth window unless that check is clean and both readers pass it in time.
 
 - **The fault (VER-S, measured; on `main` today):** the 16 samples' step set the turning inertia (`mm.j0`: the bench's
   load on it, or not on the dyno) without carrying the change into the inertia the crank's energy step last held

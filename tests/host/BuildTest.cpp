@@ -965,6 +965,75 @@ TEST_CASE("the diff names what differs; the hash moves with any value and not wi
     CHECK(a.hash() != b.hash());
 }
 
+TEST_CASE("the kept hash is the values' after every way they are written", "[build][hash]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    // asked before and after each write; `fresh`, a document that never kept one, reads the same values from the file
+    std::uint64_t before = b.hash();
+    const auto check = [&](const char* where, bool moves = true) {
+        INFO(where);
+        Build fresh(sim->fields());
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(fresh.load(b.save(), BuildPart::Whole, warnings, error));
+        REQUIRE(Build::diff(b, fresh).empty());
+        CHECK(b.hash() == fresh.hash());
+        CHECK((b.hash() != before) == moves);
+        before = b.hash();
+    };
+    b.set("engine.idle", 90);
+    check("a value");
+    b.set("engine.idle", 90);
+    check("the same value again", false);
+    b.setCurve("engine.torqueShape", {0, 300}, {0.6, 1.0});
+    check("a curve");
+    b.setMap("ecu.spark", {100, 400}, {0, 1}, {{0, 0.02}, {0.03, 0.05}});
+    check("a map");
+    REQUIRE(b.undo());
+    check("an undo");
+    REQUIRE(b.redo());
+    check("a redo");
+    REQUIRE(b.setValuesOutside(b.fieldOf("engine.idle"), {95}));
+    check("a write outside the journal");
+    b.beginGesture();
+    b.set("engine.idle", 100);
+    check("a write in a gesture");
+    REQUIRE(b.abandonGesture());
+    check("the gesture abandoned");
+    b.endGesture();
+    const Build copy = b;
+    CHECK(copy.hash() == b.hash());
+    b.set("engine.idle", 101);
+    CHECK(copy.hash() != b.hash());
+    check("a write after a copy was taken");
+    b = copy;
+    check("the copy put back");
+    b.rebind(sim->fields());
+    check("bound again: every value kept", false);
+    b.reset(BuildPart::Whole);
+    check("reset");
+}
+
+TEST_CASE("the hash is worked out once a change, however often it is asked", "[build][hash]")
+{
+    if (!AllocationCounter::available())
+        SKIP("allocations are not counted in this build");
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    b.set("engine.idle", 90);
+    const std::uint64_t h = b.hash();
+    AllocationCounter::countThisThread(true);
+    const long before = AllocationCounter::count();
+    bool same = true;
+    for (int i = 0; i < 1000; ++i)
+        same = same && b.hash() == h;
+    const long after = AllocationCounter::count();
+    AllocationCounter::countThisThread(false);
+    CHECK(same);
+    CHECK(after == before);        // (working it out makes a text of every value)
+}
+
 TEST_CASE("an attached build sends each change, and an undo, to the simulator", "[build][simhost]")
 {
     const auto sim = standinSim();

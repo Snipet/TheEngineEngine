@@ -1,4 +1,4 @@
-From 45eef2836b40b82ed0abd759e64dc7190b6acb1b Mon Sep 17 00:00:00 2001
+From 8e876e3249d1d409781c34de623cf53e7b8c9436 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 11:14:17 +0000
 Subject: [PATCH] engine: a change of the crank's turning inertia carried into
@@ -13,8 +13,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
  sim/engine.fm                          |  8 +++++++-
- tests/sim/core/GeometryInPlaceTest.cpp | 27 ++++++++++++++++++++++++++
- 2 files changed, 34 insertions(+), 1 deletion(-)
+ tests/sim/core/GeometryInPlaceTest.cpp | 28 ++++++++++++++++++++++++++
+ 2 files changed, 35 insertions(+), 1 deletion(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index 307e3c7e..d1700264 100644
@@ -36,19 +36,19 @@ index 307e3c7e..d1700264 100644
          shake.update((crank.theta + geo.tdc[0]) * 0.01745329252f, crank.omega);
          if (dynoOn == 0 && dyno.on != 0)
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index d8987c91..b810e888 100644
+index dfaa360f..5dbe4aa7 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1075,3 +1075,30 @@ TEST_CASE("geometry in place: a remake on the engine dyno keeps the crank's spee
-     }
-     remakeOnDyno(kRoadster, 5000.0, 1.0f, 512, false);
+@@ -1140,3 +1140,31 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+             CHECK(apart == 0);
+         }
  }
 +
 +// Entering the engine dyno from idle, the dyno held at the speed the crank turns (so that what moves is the inertia,
 +// not the dyno's pull): the bench's load came off the turning inertia and nothing carried it into the inertia last
 +// held, and the crank, stepped by its energy, rose by their ratio's root in one block (the roadster at its bench load
-+// of 0.3: 1.215; VER-S, 23 Dec: 1.547 in calls of 64). Bound stated before the run: each block of the 0.05 s after within
-+// 0.85 to 1.15 of the speed before
++// of 0.3: 1.215; VER-S, 23 Dec: 1.547 in calls of 64). Bound stated before the run: each block (of 512) of the 0.05 s
++// after within 0.85 to 1.15 of the speed before
 +TEST_CASE("geometry in place: entering the engine dyno keeps the crank's speed", "[core][geometry]")
 +{
 +    Bench b(kRoadster);
@@ -59,9 +59,10 @@ index d8987c91..b810e888 100644
 +    b.ctl().dynoSpeed = float(w0);
 +    b.ctl().dynoRate = 0.0f;
 +    double lo = 1.0e9, hi = 0.0;
-+    for (int k = 0; k < int(0.05 * 48000.0 / 256.0); ++k)
++    const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
++    for (int k = 0; k < int(0.05 / block + 0.5); ++k)
 +    {
-+        b.play(256.0 / 48000.0);
++        b.play(block);
 +        lo = std::fmin(lo, b.tel("engine.speed") / w0);
 +        hi = std::fmax(hi, b.tel("engine.speed") / w0);
 +    }

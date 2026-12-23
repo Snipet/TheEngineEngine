@@ -18,6 +18,9 @@
 // shell.tickhook.guard (tests/shell/TickHookGuard.cmake) fails then, naming it.
 #pragma once
 
+#include "FrameTimes.h"
+#include "SteadyNs.h"
+
 #include <funkgui/panel/Panel.h>
 
 #include <functional>
@@ -30,24 +33,44 @@ namespace tee::app
     class TickHook final : public funkgui::Panel
     {
     public:
-        TickHook(funkgui::Panel& inner, std::function<void()> beforeTick)
-            : inner_(inner), beforeTick_(std::move(beforeTick))
+        // `times`: the frame recorder (app/FrameTimes.h), told when the tick and the draw begin and end; none: null.
+        TickHook(funkgui::Panel& inner, std::function<void()> beforeTick, FrameTimes* times = nullptr)
+            : inner_(inner), beforeTick_(std::move(beforeTick)), times_(times)
         {
         }
 
         void tick(float dt) override
         {
+            if (times_ != nullptr)
+                times_->tickBegins(steadyNs(), dt);
             if (beforeTick_)
                 beforeTick_();
+            if (times_ != nullptr)
+                times_->workEnds(steadyNs());
             inner_.tick(dt);
+            if (times_ != nullptr)
+                times_->tickEnds(steadyNs());
         }
 
         void attach(funkgui::HostServices& h) override { inner_.attach(h); }
         int width() const override { return inner_.width(); }
         int height() const override { return inner_.height(); }
         void idle(double now) override { inner_.idle(now); }
-        void draw(funkgui::Canvas& c, const funkgui::Theme& t) override { inner_.draw(c, t); }
-        bool wantsFullRate() const override { return inner_.wantsFullRate(); }
+        void draw(funkgui::Canvas& c, const funkgui::Theme& t) override
+        {
+            if (times_ != nullptr)
+                times_->drawBegins(steadyNs());
+            inner_.draw(c, t);
+            if (times_ != nullptr)
+                times_->drawEnds(steadyNs());
+        }
+        bool wantsFullRate() const override
+        {
+            const bool full = inner_.wantsFullRate();
+            if (times_ != nullptr)
+                times_->askedFullRate(full);        // (FunkGui asks once a frame, at its end)
+            return full;
+        }
         void pointerMove(const funkgui::PointerEvent& e) override { inner_.pointerMove(e); }
         void pointerExit() override { inner_.pointerExit(); }
         void pointerDown(const funkgui::PointerEvent& e) override { inner_.pointerDown(e); }
@@ -82,5 +105,6 @@ namespace tee::app
     private:
         funkgui::Panel& inner_;
         std::function<void()> beforeTick_;
+        FrameTimes* times_ = nullptr;
     };
 }

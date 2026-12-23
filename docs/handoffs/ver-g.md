@@ -33,7 +33,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
 | `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
-| `fp-frame-times.patch` `552d0efe` (a tool) | **GO WITH** the renderer's stamps held to their own frame, before or soon after (section 23) |
+| `fp-frame-times.patch` `552d0efe` with `fp-frame-clock.patch` `324e3ae3` (a tool) | **GO**, the two together (section 23) |
+| `fp-telemetry-whole-v2.patch` `113a8a85` | **GO** (section 23) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -554,12 +555,21 @@ All five on `72d04bea`: shell cases 32 of 32, window tests 17 of 17, host cases 
 
 At most 0.35 % of a block's time. No allocation on the audio side; it does not wait (READ). LOW: three breaks pass its cases (what is owed since long ago paid in a row, the pace taken from the block again, a copy at every block).
 
-**`fp-frame-times` `552d0efe`: GO WITH one mend.**
+**`fp-frame-times` `552d0efe`: GO WITH one mend, which is `fp-frame-clock` `324e3ae3`: GO.**
 
 - Its figures are right: 17 pages worked out again from their rows by my own code, 0 differ. Each turn's end against a clock of mine: 0.0005 ms median, 0.4 at the most.
 - Its cost when on: no allocation in its part of a turn, 0.0005 ms a turn. Off: one test of a null pointer at each place (READ).
 - **The find, LOW to MEDIUM:** submission, renderer and present are split by bgfx's stamps, which on macOS and Linux are the wall clock (`bx/src/timer.cpp`, `gettimeofday`), set against the steady clock once at the start. If the machine's clock is put right while it records, the split is wrong and nothing says so. With a second's step: "present -971 ms", and `shell.window.gpu` passes. The mend: the difference taken anew each turn, and stamps outside their frame refused. The rest of the page does not hang on it.
-- LOW: two more breaks pass (the empty turns never set back, the percentiles one place off).
+- LOW: two more breaks passed (the empty turns never set back, the percentiles one place off); they have cases now.
+- **The mend, MEASURED:** the wall clock stepped under the running application by 1 s, -1 s and 3 ms. Before: "present -956 ms". After: present as in a run left alone, 1 or 2 frames said to have no split. 4 pages worked out again, 0 differ.
+
+**Two window tests were red once in one run with all of FP's in. Neither is FP's fault.**
+
+- `shell.window.resize.edge`, "NOT RUN, probe asked 1164x700, got 1100x700": its `settle()` ends on three still turns, before the window manager has answered. Red 2 of 44 without FP's patches, 8 of 44 with them (their turns are shorter), 0 of 24 with a settle of at least 150 ms. `m3-resize-settle` mends it.
+- `shell.window.first`, "try-first: no card", 1 of 39: **MEDIUM, older than the batch.** `SimHost::telemetry` reads into the caller's own frame; when a write meets the copy it returns false with the caller's bytes written over, and `SimAdapter::refresh` shows them: state 2 becomes 289, the speed 0, and the frame closes the TRY FIRST card for good. A read made to fail gives the red's own line. On two threads 453,366 of 595,238 failed reads changed the caller's frame; read into bytes of its own and swapped in when whole, 0 of 2,727,912. The probe: `probes/verg-torn.cpp.txt`. That the one natural red was this is my judgement: it was not caught in the act. For a person: every gauge wrong for one frame every minute or two (JUDGEMENT of the rate).
+- The count, on `e19e17c3` with `m3-resize-settle`: each of the two tests 0 red of 20 quiet and 0 of 20 under load (six busy loops on 4 cores).
+
+**`fp-telemetry-whole-v2` `113a8a85`: GO.** It reads into spare bytes of the caller's own frame and swaps them in when whole, the scope's too. MEASURED on `bea411b9`: its two cases 10 times of 10, `[simhost]` 24 of 24, the shell's 87, window tests 18 of 18, lint ok. In the application, every 7th and 13th read made to fail: "the card is wanted" (before: "no card"). Of my seven breaks five fail a case. LOW: `SimAdapter::refresh` letting go of the last whole frame passes the shell's cases; so does one spare shared by all readers, which today's one reader does not meet.
 
 ## 24. Not shown
 
