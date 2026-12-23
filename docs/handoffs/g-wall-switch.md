@@ -36,12 +36,18 @@ The moved files: under the gate, the seed alone moves the 36 tabled at the end, 
   - exhaust X-051: the stack predates a5f688d9 (g-chatter-states-solve, on the tip). It runs the old case, which judged the passes.
   - combo.nightly triples, shards 3, 5, 6, 9, 13, 15: the same 13 rows as the first filing's nightly (below), every excess equal to the digit.
   - host.sim.nightly is green.
-- **The 13 rows over nine copies on the stack** (the nightly's own judge, `[.boundproof]`; env.temperature 293.15 + 0, ±0.01, ±0.03, ±0.05, ±0.07 K). The wall switch on is compared with `BOUNDPROOF_SET exhaust.wallSeed=0`, which gates the seed and the fade both: the stack without it. Prediction written first: own-event reds within 2 of 104. Over the eight nudged copies, the nominal left out:
+- **The 13 rows over nine copies on the stack** (the nightly's own judge, `[.boundproof]`; env.temperature 293.15 + 0, ±0.01, ±0.03, ±0.05, ±0.07 K). The wall switch on is compared with `BOUNDPROOF_SET exhaust.wallSeed=0`, which gates the seed and the fade both: the stack without it. **Prediction written first: own-event reds within 2 of 104 between on and off. It read 4 apart: a MISS by its own words**, on the kind side (fewer reds with the switch). The spread explains it: the rows' mean worst differs by −0.003 with sd 0.196, so 2 against 6 is inside what the copies throw. Over the eight nudged copies, the nominal left out:
   - own-event red: 2 of 104 on, 6 of 104 off;
   - any-event red: 14 against 19;
   - mean worst on − off: −0.003, sd 0.196, higher on 7 rows of 13.
   - The 11 files with the switch off are identical, window for window, to this morning's off files on the plain tree: N1's ramp and solveOpen leave these rows unmoved. Eight of the 11 files with the switch on differ in 2–10 windows (the fade), with the same totals.
-  - Coins, not the wall switch's: the table below stands as it is.
+  - No difference the copies can see.
+
+## Owed before a window
+
+- The 36 moved files table (at the end) is the first filing's, the seed alone. It is swept again on this stack, with the fade, before the patch enters a window.
+- X-051's red on the stack is the stack predating a5f688d9. When the fourth window is called, the refile's base note is rebased onto the tip that window makes.
+- It waits for two things that are not G's: the fourth window landing under it, and X's judgement over copies (being reworked with like-for-like references).
 
 ## The first filing (07:15Z, 41fe1bba: the seed alone, on `g-valvesolve-default-0.patch` 0b92f624), kept for its figures
 
