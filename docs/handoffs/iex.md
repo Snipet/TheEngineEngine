@@ -28,7 +28,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`) | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
 | `iex-listen-limit.patch` (one number and two comments in that case; the lead agrees to 0.03) | `iex-exhaust-listen.patch`, whose GO stands; VER-F's GO | `d653b00f2b64bcfd21fb10ad992d9ef7f0bb7ae99a9108b2eceddffc10da7b27` |
-| `iex-listen-tail-bore.patch` (one row in that case) | `iex-listen-limit.patch`; **only in the same push as `g-solve-open`**: without it two listenings are red; not yet reviewed | `389ff0a52bc18c3022e2c1d75a86d02d7c445a8c8d82bb8c49af28c0ab374550` |
+| `iex-listen-tail-bore.patch` (one row in that case) | `iex-listen-limit.patch`; **only in the same push as `g-solve-open`**: without it two listenings are red; not yet reviewed | `98c6cbbe7420e8b4e806af375780fce73b9a4a1a6b1eeaa2238727f9c61fc4fc` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -340,12 +340,15 @@ The V8's 7.3 is a tick by the finer limit the reviewers use, a fiftieth of the l
 
 **Quiet:** the primaries' bore, length, spread and step; the collectors' length, bore and volume; the main pipe's bore and length; the muffler's length and dial; the resonators' note and bore; the post and link lengths; the crossover's and the bypass's; the runners' bore and length. The muffler made smaller passes the limit on the roadster (6 times), seconds after the change: the sound is brighter, not a tick. `v12-65` idles too roughly to show any of this.
 
-**Two causes,** each tested by changing that one thing in a copy of `sim/`, never here:
+**Three causes,** each tested by changing that one thing in a copy of `sim/`, never here:
 
-1. **The walls' filters come on, and go off, in one sample** (`sim/exhaust/duct.fm:329`, `wallOn`): a pipe that loses under half a dB has none; one lengthened past it (the tail) gets them with the state they were left in, and one shortened under it (the pipe beside a resonator that grows) loses them at once. With them always on, the two lengths fall to 3.2 times at most.
+1. **The walls' filters come on, and go off, in one sample** (the tail's length; a cold start; the engine's bore) (`sim/exhaust/duct.fm:329`, `wallOn`): a pipe that loses under half a dB has none; one lengthened past it (the tail) gets them with the state they were left in, and one that falls under it loses them at once. With them always on, the two lengths fall to 3.2 times at most.
 2. **The tail's impedance steps once in 16 samples** as its bore glides, and the sound that leaves the tail is its flow's change from sample to sample (`network.fm`, `solveOpen`). With it moved every sample: 5.9 times at most, no tick.
+3. **A pipe's order of filtering turns in one sample** (`filtFirst`; `slots.fm:1599`, `filterFirst`; `duct.fm:470`, `:518`): the packed resonator's length. **G's find that it was no wall switch; I had put it down to one, twice, and wrongly.** Counted by frame on `3c625e09`, all three engines: no wall goes off in that row; the order turns in the click's frame or the one before.
+   With the order held and the walls left as they are, dragged / typed: roadster 0.89 / 0.89, `first.json` 4.0 / 3.4, the V8 2.0 / 2.9, all under the limit. With the walls always on the pipe loses more a pass, so its order never turns: that is why the controls cured it. Holding the order is a test and no mend: it is there to keep the pipe passive.
+   Elsewhere it is not heard: the bore +12 % moves only the three-cylinder and the kei by it, and the cold starts have 68 turns in 26 files, none over 1.1 times its surroundings. Heard on: the bore at idle and the cold start; not under a pull with a size moving.
 
-Ruled out on the way: `slots.fm`'s `filtFirst`; the open end's filter.
+Ruled out on the way, for the tail's two rows: `slots.fm`'s `filtFirst`; the open end's filter.
 
 **The first cause needs no edit.** The half dB moves with the gas's temperature. 306 of the 308 shipped files, a cold start, 6 s idling, four blips, a pull and letting go: 64 engines switch, 273 times, and **two click, once each, as they catch,** on `main` too:
 
@@ -376,18 +379,18 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 |---|---|---|
 | Cold starts, 306 files (2 not loaded): switches over 3 times their surroundings | 3: 22.08, 8.86, 7.87 | 1: 8.86, the common-rail diesel's knock. 36 files move, as G has it |
 | Tail length, dragged / typed: roadster; `first.json`; V8 | 82* / 50*; 499* / 580*; 986* / 97* | 1.1 / 1.0; 2.2 / 2.7; 3.6 / 4.8 |
-| **Packed resonator's length** | 55* / 61*; 74* / 93*; 68* / 114* | **the same to every figure** |
+| Packed resonator's length (**not this cause:** the third, above) | 55* / 61*; 74* / 93*; 68* / 114* | the same to every figure |
 | Tail bore typed (the other cause) | 3.7*; 20*; 30* | the same |
 | **The bore +12 %, `three-cylinder-10-turbo`,** twelve moments, the worst corner over the idle's loudest: dragged | 10.6 | **0.40** (12 of 12 over 0.03) |
 | held 1.5 s and given back | 6.3 | **0.40** (11 of 12) |
 | the engine part, dragged; held | 0.20; 1.3 | **0.20; 0.19** (10 and 9 of 12) |
 
 - **It is the switch off.** Counted by direction over all 62 files at four moments: none that comes on is over 0.03 of the loudest and twice its surroundings, but where another goes off a block later. Of those that go off, the three-cylinder's are, up to 47 times their surroundings, and 0.38 of the loudest where the filters held on throughout give 0.03.
-- **Tested:** the seed kept and no filter let go off again (`iex-click-control-neveroff.diff`): the resonator's row 0.25 to 0.85 of the idle on all three engines; the three-cylinder dragged, at most 0.07 (the part 0.035). A trial, not a proposal: it keeps a cooled pipe's losses on.
-- **Why the resonator's length is an off:** the pipe beside it is shortened by as much as it grows (`slots.fm:1033`, by the reading). I had put it down to a filter coming on; it was wrong above.
+- **Tested:** the seed kept and no filter let go off again (`iex-click-control-neveroff.diff`): the three-cylinder dragged, at most 0.07 (the part 0.035). A trial, not a proposal: it keeps a cooled pipe's losses on. That it is not the order (the third cause) was tried too: with the seed and the order held, 0.39 and 0.40 as before (the part 0.20 and 0.21).
+- **The resonator's row** went silent in that trial for another reason (the third cause, above). It cannot judge a mend of the walls.
 - **No other engine:** of the seven archetypes and eight parts that switch, `v6-35-twin-turbo-pickup` and `pushrod-v6-38` have a sharp corner at a switch, and the same one with the filters held on. `boxer-four-turbo-unequal`, one moment of four, 0.034 for 0.015: at the limit.
 - **The field:** with the seed at 0 all 496 runs of the bore are the figures of before the patch, to the last digit.
-- `iex-click-counter-2.diff` is the counter over G's patch, the two directions apart; `EACH=1` prints every switch.
+- `iex-click-counter-2.diff` is the counter over G's patch, the two directions apart; `EACH=1` prints every switch. `iex-click-counter-order.diff`, over the simulator as it is, counts the turns of the order too; `SW=1` prints them by frame in `build.zrows`.
 
 **The second measure of G's open end** (`g-solve-open.patch` `1751a3c3…`, over `g-valvesolve-default-0`; `sim/` `04bfb68e`; 08:53 to 09:12, 23 Dec). **The tail's bore is quiet.**
 
