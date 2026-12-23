@@ -1,0 +1,735 @@
+From b3662cc69164e771ff7ea0afdc2432bf7c376822 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 20:07:28 +0000
+Subject: [PATCH] host: a baked table may be kept for a program it was not
+ baked on (Build::KeptTable; the record and the currency test)
+
+A file's "kept" names, for a table, its key, the program it was baked on and the one it is kept for. The two currency
+tests take it only where the key is what the first program gives this build's fields as they are: an edit, other bake
+rules, another build or the next change under sim/ make the table stale. No file has one yet: the tool that measures and
+writes them follows. Nothing under sim/.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ host/include/tee/Bake.h            |   7 +-
+ host/include/tee/Build.h           |  19 ++
+ host/src/Bake.cpp                  |  51 +++--
+ host/src/Build.cpp                 |  80 ++++++++
+ tests/host/KeptTableTest.cpp       | 296 +++++++++++++++++++++++++++++
+ tests/shell/app/GarageLoadTest.cpp |  59 +++++-
+ 6 files changed, 491 insertions(+), 21 deletions(-)
+ create mode 100644 tests/host/KeptTableTest.cpp
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index bcf72aa..4371bb5 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -117,7 +117,8 @@ namespace tee
+     // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
+     // another program, a candidate to be checked, never current by itself)
+     std::int64_t intakeCamFieldsKey(const Build& build);
+-    // Whether the build's cam map is baked and current: camInAuto off and camInKey this build's key
++    // Whether the build's cam map is baked and current: camInAuto off and camInKey this build's key, or the key it has on
++    // the program it was baked on while the build holds a record that it is kept for this one (Build::KeptTable)
+     bool intakeCamCurrent(const Build& build, const Sim& sim);
+ 
+     // The idle gate (P's, content/builds/archetypes/generate.py idle_check, the same windows and limits, so that the
+@@ -239,8 +240,8 @@ namespace tee
+     // Both without the program (Sim::sourceHash): the verified reuse's keys (CalibrationBakeService), never "current"
+     std::int64_t knockLimitFieldsKey(const Build& build);
+     std::int64_t knockLimitBaseFieldsKey(const Build& build);
+-    // Whether the build's bake is in use and current: knockLimitAuto off and its key this build's (false when the
+-    // program has no knock-limit table).
++    // Whether the build's bake is in use and current: knockLimitAuto off and its key this build's, or kept for this
++    // program (as intakeCamCurrent); false when the program has no knock-limit table.
+     bool knockLimitCurrent(const Build& build, const Sim& sim);
+ 
+     // Bakes `build`'s knock limit (above). False, with `error`, when a sweep fails or is cancelled.
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 661da43..246af89 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -227,6 +227,24 @@ namespace tee
+         // The object as save writes it (its JSON, compact; "" when there are none): for a file's clean mark.
+         std::string sourcesText() const;
+ 
++        // ---- kept tables (docs/handoffs/fp-kept-tables.md) ----------------------------------------------------------
++        // A baked table (Bake.h) that stands on a program it was not baked on, because the bake's own readings were
++        // measured the same there (tee-dyno --keep, which alone writes these, into files). The file's "kept":
++        //   { "ecu.maps.knockLimit": { "key": 584825748, "from": "64f5c7defe784363", "for": "<16 hex digits>" } }
++        // the key the table has, the program it was baked on and the one it is kept for (Sim::sourceHash). It makes
++        // nothing current by itself: knockLimitCurrent and intakeCamCurrent check the key against `from` and this build's
++        // fields. Never part of hash(), no undo step: a record speaks of its key alone, so a Build remembers every one it
++        // has read (an undone load finds its own again), and save writes those whose key the table now has.
++        struct KeptTable
++        {
++            std::int64_t key = 0;
++            std::uint64_t from = 0, forProgram = 0;
++        };
++        // The record of the table at `path` ("ecu.maps.knockLimit") with that key, for that program; false when none.
++        bool keptTable(std::string_view path, std::int64_t key, std::uint64_t forProgram, KeptTable& out) const;
++        // Remembers one (the newest, of those with one key, is the one save writes).
++        void rememberKept(std::string_view path, const KeptTable& kept);
++
+         // ---- comparing ------------------------------------------------------------------------------------------
+         struct Difference
+         {
+@@ -301,6 +319,7 @@ namespace tee
+         const Fields* fields_;
+         std::vector<std::vector<double>> values_;   // a Spec field's, by its index in Fields::all(); empty otherwise
+         KeptHash keptHash_;
++        std::map<std::string, std::vector<KeptTable>> keptTables_;   // by the table's path without "spec."
+         std::map<std::string, std::string> unknown_;
+         std::map<std::string, std::string> sources_;   // a field's path without "spec." -> its entry's JSON, as written
+         std::vector<std::vector<Change>> undo_, redo_;
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index aa8e207..71a10f8 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -14,6 +14,7 @@
+ #include <fstream>
+ #include <cstring>
+ #include <limits>
++#include <optional>
+ 
+ namespace tee
+ {
+@@ -127,8 +128,24 @@ namespace tee
+ 
+     namespace
+     {
+-        // intakeCamKey, or with no program (`sim` null) intakeCamFieldsKey: the same fields, the program left out
+-        std::int64_t camKeyOf(const Build& build, const Sim* sim)
++        std::int64_t knockKeyOf(const Build& build, std::optional<std::uint64_t> on, bool withCams);
++
++        // Whether a table's stored key makes it current: it is this program's, or the build holds a record that the table
++        // is kept for this program (Build::KeptTable) and the key is the one the program it was baked on gives this
++        // build's fields as they are now. The record's word is not taken for the second: a field edited since, other rules
++        // of the bake's (their version is in the key) or a record put on another build give another key.
++        template <class KeyOn>
++        bool tableStands(const Build& build, const Sim& sim, const char* table, const char* keyField, const KeyOn& keyOn)
++        {
++            const auto stored = static_cast<std::int64_t>(build.get(keyField));
++            if (stored == keyOn(sim.sourceHash()))
++                return true;
++            Build::KeptTable kept;
++            return build.keptTable(table, stored, sim.sourceHash(), kept) && stored == keyOn(kept.from);
++        }
++
++        // intakeCamKey on the program of that hash, or with none intakeCamFieldsKey: the same fields, the program left out
++        std::int64_t camKeyOf(const Build& build, std::optional<std::uint64_t> on)
+         {
+         std::uint64_t h = 1469598103934665603ull;
+         const auto mixIn = [&h](const void* data, std::size_t n) {
+@@ -139,7 +156,7 @@ namespace tee
+                 h *= 1099511628211ull;
+             }
+         };
+-        const std::uint64_t program = sim != nullptr ? sim->sourceHash() : 0x6669656c64730000ull;   // ("fields")
++        const std::uint64_t program = on.value_or(0x6669656c64730000ull);   // ("fields")
+         mixIn(&program, sizeof program);
+         const int version = kCamBakeVersion;   // (the bake's own rules: a map baked by older rules reads stale)
+         mixIn(&version, sizeof version);
+@@ -154,7 +171,7 @@ namespace tee
+         }
+         // the spark the cam was chosen on (C's: the knock key without the cam maps, so a re-spark after the cam leaves
+         // the cam current and the two bakes end)
+-        const std::int64_t spark = sim != nullptr ? knockLimitBaseKey(build, *sim) : knockLimitBaseFieldsKey(build);
++        const std::int64_t spark = knockKeyOf(build, on, false);
+         mixIn(&spark, sizeof spark);
+         return static_cast<std::int64_t>(h & 0x7fffffffull);
+         }
+@@ -162,12 +179,12 @@ namespace tee
+ 
+     std::int64_t intakeCamKey(const Build& build, const Sim& sim)
+     {
+-        return camKeyOf(build, &sim);
++        return camKeyOf(build, sim.sourceHash());
+     }
+ 
+     std::int64_t intakeCamFieldsKey(const Build& build)
+     {
+-        return camKeyOf(build, nullptr);
++        return camKeyOf(build, std::nullopt);
+     }
+ 
+     bool intakeCamCurrent(const Build& build, const Sim& sim)
+@@ -176,7 +193,8 @@ namespace tee
+             || build.fieldOf("ecu.maps.camInKey") < 0)
+             return false;
+         return build.get("ecu.maps.camInAuto") == 0.0
+-               && static_cast<std::int64_t>(build.get("ecu.maps.camInKey")) == intakeCamKey(build, sim);
++               && tableStands(build, sim, "ecu.maps.camIn", "ecu.maps.camInKey",
++                              [&](std::uint64_t program) { return camKeyOf(build, program); });
+     }
+ 
+     namespace
+@@ -919,8 +937,8 @@ namespace tee
+ 
+     namespace
+     {
+-        // knockLimitKey (with the cams) or knockLimitBaseKey; with no program (`sim` null) their fields keys
+-        std::int64_t knockKeyOf(const Build& build, const Sim* sim, bool withCams)
++        // knockLimitKey (with the cams) or knockLimitBaseKey on the program of that hash; with none their fields keys
++        std::int64_t knockKeyOf(const Build& build, std::optional<std::uint64_t> on, bool withCams)
+         {
+             std::uint64_t h = 1469598103934665603ull;
+             const auto mixIn = [&h](const void* data, std::size_t n) {
+@@ -931,7 +949,7 @@ namespace tee
+                     h *= 1099511628211ull;
+                 }
+             };
+-            const std::uint64_t program = sim != nullptr ? sim->sourceHash() : 0x6669656c64730000ull;   // ("fields")
++            const std::uint64_t program = on.value_or(0x6669656c64730000ull);   // ("fields")
+             mixIn(&program, sizeof program);
+             const int version = kKnockBakeVersion;
+             mixIn(&version, sizeof version);
+@@ -944,7 +962,7 @@ namespace tee
+                 mixIn(all[i].path.data(), all[i].path.size());
+                 // the fields key leaves out a cam map whose Auto switch is on: unused, and the service sets a baked map
+                 // aside so (its values stay), where its first spark stage was keyed on the map it then had
+-                if (sim == nullptr && (all[i].path == "spec.ecu.maps.camIn" || all[i].path == "spec.ecu.maps.camEx")
++                if (!on && (all[i].path == "spec.ecu.maps.camIn" || all[i].path == "spec.ecu.maps.camEx")
+                     && build.fieldOf(all[i].path.substr(5) + "Auto") >= 0
+                     && build.get(all[i].path.substr(5) + "Auto") != 0.0)
+                     continue;
+@@ -957,22 +975,22 @@ namespace tee
+ 
+     std::int64_t knockLimitKey(const Build& build, const Sim& sim)
+     {
+-        return knockKeyOf(build, &sim, true);
++        return knockKeyOf(build, sim.sourceHash(), true);
+     }
+ 
+     std::int64_t knockLimitBaseKey(const Build& build, const Sim& sim)
+     {
+-        return knockKeyOf(build, &sim, false);
++        return knockKeyOf(build, sim.sourceHash(), false);
+     }
+ 
+     std::int64_t knockLimitFieldsKey(const Build& build)
+     {
+-        return knockKeyOf(build, nullptr, true);
++        return knockKeyOf(build, std::nullopt, true);
+     }
+ 
+     std::int64_t knockLimitBaseFieldsKey(const Build& build)
+     {
+-        return knockKeyOf(build, nullptr, false);
++        return knockKeyOf(build, std::nullopt, false);
+     }
+ 
+     bool knockLimitCurrent(const Build& build, const Sim& sim)
+@@ -981,7 +999,8 @@ namespace tee
+             || build.fieldOf("ecu.maps.knockLimitKey") < 0)
+             return false;
+         return build.get("ecu.maps.knockLimitAuto") == 0.0
+-               && static_cast<std::int64_t>(build.get("ecu.maps.knockLimitKey")) == knockLimitKey(build, sim);
++               && tableStands(build, sim, "ecu.maps.knockLimit", "ecu.maps.knockLimitKey",
++                              [&](std::uint64_t program) { return knockKeyOf(build, program, true); });
+     }
+ 
+     namespace
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index fb2eed2..9de9166 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -1038,6 +1038,52 @@ namespace tee
+         attach(host_);
+     }
+ 
++    // ---- kept tables ------------------------------------------------------------------------------------------------
++
++    bool Build::keptTable(std::string_view path, std::int64_t key, std::uint64_t forProgram, KeptTable& out) const
++    {
++        const auto at = keptTables_.find(std::string(path));
++        if (at == keptTables_.end())
++            return false;
++        for (const KeptTable& k : at->second)
++            if (k.key == key && k.forProgram == forProgram)
++            {
++                out = k;
++                return true;
++            }
++        return false;
++    }
++
++    void Build::rememberKept(std::string_view path, const KeptTable& kept)
++    {
++        std::vector<KeptTable>& all = keptTables_[std::string(path)];
++        std::erase_if(all, [&](const KeptTable& k) { return k.key == kept.key && k.forProgram == kept.forProgram; });
++        all.push_back(kept);
++    }
++
++    namespace
++    {
++        // A program's hash (Sim::sourceHash) in a file: 16 hex digits (a JSON number would lose its last bits)
++        std::string programText(std::uint64_t program)
++        {
++            char text[17];
++            std::snprintf(text, sizeof text, "%016llx", static_cast<unsigned long long>(program));
++            return text;
++        }
++
++        bool programOf(const ordered_json& entry, const char* name, std::uint64_t& out)
++        {
++            const auto at = entry.find(name);
++            if (at == entry.end() || !at->is_string())
++                return false;
++            const std::string text = at->get<std::string>();
++            if (text.size() != 16 || text.find_first_not_of("0123456789abcdef") != std::string::npos)
++                return false;
++            out = std::strtoull(text.c_str(), nullptr, 16);
++            return true;
++        }
++    } // namespace
++
+     // ---- files ------------------------------------------------------------------------------------------------------
+ 
+     std::string Build::save(BuildPart part) const
+@@ -1063,6 +1109,21 @@ namespace tee
+             if (!src.empty())
+                 root["sources"] = src;
+         }
++        // the records of the tables as they stand (each table's key is the field beside it: knockLimit, knockLimitKey)
++        {
++            ordered_json kept = ordered_json::object();
++            for (const auto& [path, records] : keptTables_)
++            {
++                if (!inPart(split(path).front(), part) || fieldOf(path + "Key") < 0)
++                    continue;
++                const auto key = static_cast<std::int64_t>(get(path + "Key"));
++                for (const KeptTable& k : records)
++                    if (k.key == key)
++                        kept[path] = {{"key", k.key}, {"from", programText(k.from)}, {"for", programText(k.forProgram)}};
++            }
++            if (!kept.empty())
++                root["kept"] = kept;
++        }
+         ordered_json spec = ordered_json::object();
+         for (const Section& s : fields_->sections())
+             if (inPart(s.name, part))
+@@ -1201,6 +1262,25 @@ namespace tee
+                     if (!path.empty() && inPart(split(path).front(), part))
+                         fileSources[path] = entry.dump();
+         }
++        if (const auto it = root.find("kept"); it != root.end())
++        {
++            if (!it->is_object())
++                warnings.push_back("its \"kept\" is not an object: not read");
++            else
++                for (const auto& [path, entry] : it->items())
++                {
++                    KeptTable k;
++                    if (path.empty() || !entry.is_object() || !entry.contains("key") || !entry["key"].is_number_integer()
++                        || !programOf(entry, "from", k.from) || !programOf(entry, "for", k.forProgram))
++                    {
++                        warnings.push_back("its \"kept\" entry for \"" + path + "\" is not one: not read");
++                        continue;
++                    }
++                    k.key = entry["key"].get<std::int64_t>();
++                    if (inPart(split(path).front(), part))
++                        rememberKept(path, k);
++                }
++        }
+ 
+         beginGesture();
+         if (part == BuildPart::Whole)
+diff --git a/tests/host/KeptTableTest.cpp b/tests/host/KeptTableTest.cpp
+new file mode 100644
+index 0000000..e451064
+--- /dev/null
++++ b/tests/host/KeptTableTest.cpp
+@@ -0,0 +1,296 @@
++// tests/host/KeptTableTest.cpp: a baked table kept for a program it was not baked on (docs/handoffs/fp-kept-tables.md;
++// Build::KeptTable, knockLimitCurrent, intakeCamCurrent). The program here is sim/ with a comment more: another program to a
++// key, the same engine. Nothing is baked and nothing plays. The numbers in the names are the integrator's breaks (23 Dec).
++#include "Support.h"
++
++#include "tee/Bake.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <fstream>
++#include <memory>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++namespace fs = std::filesystem;
++
++namespace
++{
++    constexpr const char* kSpark = "ecu.maps.knockLimit";
++    constexpr const char* kCam = "ecu.maps.camIn";
++
++    // sim/ as it is, and with one and with two comments at an end of a file: the next program and the one after it. Compiled
++    // once a process (compiled() keeps them; the folders are gone by then), and not optimised: nothing here plays them.
++    struct Programs
++    {
++        std::shared_ptr<Sim> baked, now, next;
++
++        Programs()
++        {
++            static const fs::path scratch = fs::temp_directory_path()
++                / ("tee-kept-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
++            static bool made = false;
++            const fs::path sim = fs::path(TEE_SOURCE_DIR) / "sim";
++            const auto plant = [&](const char* name, const char* comment) {
++                const fs::path dir = scratch / name;
++                if (!made)
++                {
++                    fs::create_directories(scratch);
++                    fs::copy(sim, dir, fs::copy_options::recursive);
++                    std::ofstream(dir / "engine.fm", std::ios::binary | std::ios::app) << comment;
++                }
++                return program(dir);
++            };
++            baked = program(sim);
++            now = plant("now", "//\n");
++            next = plant("next", "//\n//\n");
++            made = true;
++            std::error_code ec;
++            fs::remove_all(scratch, ec);
++            REQUIRE(baked->sourceHash() != now->sourceHash());
++            REQUIRE(baked->sourceHash() != next->sourceHash());
++            REQUIRE(now->sourceHash() != next->sourceHash());
++        }
++
++        static std::shared_ptr<Sim> program(const fs::path& dir)
++        {
++            Sim::Options options;
++            options.optimisation = 0;
++            std::string error;
++            auto made = compiled(dir, options, error);
++            INFO(error);
++            REQUIRE(made != nullptr);
++            return made;
++        }
++    };
++
++    std::string textOf(const char* file)
++    {
++        std::ifstream in(fs::path(TEE_SOURCE_DIR) / "content/builds/archetypes" / file, std::ios::binary);
++        REQUIRE(in);
++        return { std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
++    }
++
++    void read(Build& b, const std::string& text, BuildPart part = BuildPart::Whole)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(b.load(text, part, warnings, error));
++        CHECK(warnings.empty());
++    }
++
++    std::int64_t keyOf(const Build& b, const char* table)
++    {
++        return static_cast<std::int64_t>(b.get(std::string(table) + "Key"));
++    }
++
++    void keep(Build& b, const char* table, const Sim& from, const Sim& to)
++    {
++        b.rememberKept(table, { keyOf(b, table), from.sourceHash(), to.sourceHash() });
++    }
++
++    CalibrationBakeOptions slow()
++    {
++        CalibrationBakeOptions o;
++        o.debounceSeconds = 600.0;      // no bake starts here
++        return o;
++    }
++}
++
++TEST_CASE("a kept table is current on the program it is kept for, by its key on the one it was baked on, and on no other",
++          "[engine][sim][bake][kept]")
++{
++    const Programs p;
++    const std::string shipped = textOf("turbo-four-20-gdi.json");
++    Build b(p.now->fields());
++    read(b, shipped);
++    // stale on the new program with no record; and as shipped, on its own
++    CHECK_FALSE(knockLimitCurrent(b, *p.now));
++    CHECK_FALSE(intakeCamCurrent(b, *p.now));
++    REQUIRE(knockLimitCurrent(b, *p.baked));
++    REQUIRE(intakeCamCurrent(b, *p.baked));
++
++    SECTION("1, 3, 5, 15: for the program that runs, and no other; the next change makes it stale")
++    {
++        keep(b, kSpark, *p.baked, *p.now);
++        keep(b, kCam, *p.baked, *p.now);
++        CHECK(knockLimitCurrent(b, *p.now));
++        CHECK(intakeCamCurrent(b, *p.now));
++        CHECK_FALSE(knockLimitCurrent(b, *p.next));
++        CHECK_FALSE(intakeCamCurrent(b, *p.next));
++        CHECK(knockLimitCurrent(b, *p.baked));          // (its own program still)
++        // kept again, from the program that baked it, for the next: both stand
++        keep(b, kSpark, *p.baked, *p.next);
++        CHECK(knockLimitCurrent(b, *p.next));
++        CHECK(knockLimitCurrent(b, *p.now));
++        // kept from a program that did not bake it: never
++        Build wrong(p.now->fields());
++        read(wrong, shipped);
++        keep(wrong, kSpark, *p.next, *p.now);
++        keep(wrong, kCam, *p.next, *p.now);
++        CHECK_FALSE(knockLimitCurrent(wrong, *p.now));
++        CHECK_FALSE(intakeCamCurrent(wrong, *p.now));
++    }
++    SECTION("2: the record's key is not the table's")
++    {
++        b.rememberKept(kSpark, { keyOf(b, kSpark) + 1, p.baked->sourceHash(), p.now->sourceHash() });
++        CHECK_FALSE(knockLimitCurrent(b, *p.now));
++        // nor both made to agree on a key the program that baked it does not give
++        REQUIRE(b.set("ecu.maps.knockLimitKey", static_cast<double>(keyOf(b, kSpark) + 1)));
++        CHECK_FALSE(knockLimitCurrent(b, *p.now));
++    }
++    SECTION("6: a table baked on the running program is current whatever an old record says")
++    {
++        keep(b, kSpark, *p.baked, *p.next);
++        REQUIRE(b.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(b, *p.now))));
++        CHECK(knockLimitCurrent(b, *p.now));
++        b.rememberKept(kSpark, { keyOf(b, kSpark), p.next->sourceHash(), p.now->sourceHash() });
++        CHECK(knockLimitCurrent(b, *p.now));
++    }
++    SECTION("8: one build's record is worth nothing on another")
++    {
++        Build other(p.now->fields());
++        read(other, textOf("v12-65.json"));
++        for (const char* table : { kSpark, kCam })
++            other.rememberKept(table, { keyOf(b, table), p.baked->sourceHash(), p.now->sourceHash() });
++        CHECK_FALSE(knockLimitCurrent(other, *p.now));
++        CHECK_FALSE(intakeCamCurrent(other, *p.now));
++        for (const char* table : { kSpark, kCam })      // nor with the other's own key taken over
++            REQUIRE(other.set(std::string(table) + "Key", static_cast<double>(keyOf(b, table))));
++        CHECK_FALSE(knockLimitCurrent(other, *p.now));
++        CHECK_FALSE(intakeCamCurrent(other, *p.now));
++    }
++    SECTION("an edit of what the key holds makes it stale, and undone it is current")
++    {
++        keep(b, kSpark, *p.baked, *p.now);
++        keep(b, kCam, *p.baked, *p.now);
++        REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
++        CHECK_FALSE(knockLimitCurrent(b, *p.now));
++        CHECK_FALSE(intakeCamCurrent(b, *p.now));
++        REQUIRE(b.undo());
++        CHECK(knockLimitCurrent(b, *p.now));
++        CHECK(intakeCamCurrent(b, *p.now));
++    }
++}
++
++TEST_CASE("a kept table's record goes with its build: a save and a load, a copy, an undone load, a tune part",
++          "[engine][sim][bake][kept]")
++{
++    const Programs p;
++    const std::string shipped = textOf("turbo-four-20-gdi.json");
++    Build b(p.now->fields());
++    read(b, shipped);
++    const std::uint64_t hash = b.hash();
++    const std::string before = b.save();
++    CHECK(before.find("\"kept\"") == std::string::npos);
++    keep(b, kSpark, *p.baked, *p.now);
++    keep(b, kCam, *p.baked, *p.now);
++    CHECK(b.hash() == hash);
++    CHECK(b.undoStep() == Build(b).undoStep());
++
++    // no byte of the file moves but the entry
++    const std::string text = b.save();
++    const std::size_t at = text.find("  \"kept\": {"), end = text.find("  \"spec\": {");
++    REQUIRE(at != std::string::npos);
++    REQUIRE(end != std::string::npos);
++    REQUIRE(at < end);
++    CHECK(text.substr(0, at) + text.substr(end) == before);
++
++    Build again(p.now->fields());
++    read(again, text);
++    CHECK(knockLimitCurrent(again, *p.now));
++    CHECK(intakeCamCurrent(again, *p.now));
++    CHECK(again.save() == text);
++    CHECK(knockLimitCurrent(Build(again), *p.now));
++
++    // another build loaded over it and undone: its tables current again; and that build's file has no record of its own
++    read(again, textOf("v12-65.json"));
++    CHECK_FALSE(knockLimitCurrent(again, *p.now));
++    CHECK(again.save().find("\"kept\"") == std::string::npos);
++    REQUIRE(again.undo());
++    CHECK(knockLimitCurrent(again, *p.now));
++    again.name = b.name;                                // (the name and the notes are no undo step, now as before)
++    again.notes = b.notes;
++    CHECK(again.save() == text);
++
++    // the tune alone, put on its own engine with no tables
++    const std::string tune = b.save(BuildPart::Tune);
++    CHECK(tune.find("\"kept\"") != std::string::npos);
++    CHECK(b.save(BuildPart::Engine).find("\"kept\"") == std::string::npos);
++    Build bare(p.now->fields());
++    read(bare, shipped);
++    for (const char* table : { kSpark, kCam })
++    {
++        REQUIRE(bare.set(std::string(table) + "Auto", 1.0));
++        REQUIRE(bare.set(std::string(table) + "Key", 0.0));
++    }
++    read(bare, tune, BuildPart::Tune);
++    CHECK(knockLimitCurrent(bare, *p.now));
++    CHECK(intakeCamCurrent(bare, *p.now));
++
++    // an entry that is none is said and not read
++    for (const char* bad : { R"("kept": 3)", R"("kept": {"ecu.maps.knockLimit": 1})",
++                             R"("kept": {"ecu.maps.knockLimit": {"key": 1, "from": "xyz", "for": "0000000000000001"}})",
++                             R"("kept": {"ecu.maps.knockLimit": {"key": 1, "from": "0000000000000001"}})" })
++    {
++        INFO(bad);
++        Build c(p.now->fields());
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(c.load(std::string(R"({"format": "tee-build", "version": 1, )") + bad + R"(, "spec": {}})", BuildPart::Whole,
++                       warnings, error));
++        CHECK(warnings.size() == 1);
++    }
++}
++
++TEST_CASE("the calibration service takes a kept build as baked, and asks for the table that is not kept (4)",
++          "[engine][sim][bake][kept]")
++{
++    const Programs p;
++    const std::string shipped = textOf("turbo-four-20-gdi.json");
++    {
++        Build b(p.now->fields());
++        read(b, shipped);
++        keep(b, kSpark, *p.baked, *p.now);
++        keep(b, kCam, *p.baked, *p.now);
++        const std::string was = b.save();
++        CalibrationBakeService service(p.now, slow());
++        CHECK(service.consider(b) == KnockBakeState::Current);
++        CHECK(b.save() == was);                         // nothing set aside, nothing written
++        // an edit, then taken back: it plays on meanwhile and is current again, as a table baked here is
++        REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
++        CHECK(service.consider(b) == KnockBakeState::Waiting);
++        CHECK(service.status().sparkStale);
++        REQUIRE(b.undo());
++        CHECK(service.consider(b) == KnockBakeState::Current);
++    }
++    {
++        // the spark alone kept: the cam is set aside, which is in the spark's key, so both are asked for
++        Build b(p.now->fields());
++        read(b, shipped);
++        keep(b, kSpark, *p.baked, *p.now);
++        CHECK(knockLimitCurrent(b, *p.now));
++        CalibrationBakeService service(p.now, slow());
++        CHECK(service.consider(b) == KnockBakeState::Waiting);
++        CHECK(b.get("ecu.maps.camInAuto") == 1.0);
++    }
++    {
++        // the cam alone kept: it stays in use, the spark is set aside and asked for
++        Build b(p.now->fields());
++        read(b, shipped);
++        keep(b, kCam, *p.baked, *p.now);
++        CalibrationBakeService service(p.now, slow());
++        CHECK(service.consider(b) == KnockBakeState::Waiting);
++        CHECK(b.get("ecu.maps.camInAuto") == 0.0);
++        CHECK(intakeCamCurrent(b, *p.now));
++        CHECK(b.get("ecu.maps.knockLimitAuto") == 1.0);
++        // and with a spark baked here beside it, the build is whole
++        REQUIRE(b.set("ecu.maps.knockLimitAuto", 0.0));
++        REQUIRE(b.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(b, *p.now))));
++        CHECK(service.consider(b) == KnockBakeState::Current);
++    }
++}
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index cc17f34..b498cac 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -17,6 +17,8 @@
+ #include "views/garage/GarageView.h"
+ #include "views/garage/GarageWorkspace.h"
+ #include "tee/Build.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
+ 
+ #include <funkgui/panel/HeadlessHost.h>
+ 
+@@ -24,6 +26,7 @@
+ 
+ #include <chrono>
+ #include <filesystem>
++#include <fstream>
+ #include <memory>
+ #include <thread>
+ #include <string>
+@@ -56,12 +59,12 @@ namespace
+         ui::GarageWorkspace* garage = nullptr;
+         ui::GarageView* view = nullptr;
+ 
+-        explicit Rig(bool pilot = false)
++        explicit Rig(bool pilot = false, const std::filesystem::path& sim = TEE_SOURCE_SIM_DIR)
+         {
+             if (pilot)
+                 options.pilots = { "garage" };
+             options.engine = "sim";
+-            options.sim = TEE_SOURCE_SIM_DIR;
++            options.sim = sim.string();
+             engine = app::loadEngine(options, 48000.0);
+             REQUIRE(engine.error.empty());
+             REQUIRE(engine.sim != nullptr);
+@@ -380,3 +383,55 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
+     CHECK(build.sourcesText() == rig.markedSources);
+     CHECK(rig.shown.document->dirty());
+ }
++
++// A shipped build whose tables are kept for this simulator (docs/handoffs/fp-kept-tables.md; the integrator's break 13):
++// the application on sim/ with a comment more, another program to a table's key. With the record the build is as baked: clean,
++// its tables in use, nothing waited on; the same file without it is what a change under sim/ makes of it today.
++TEST_CASE("a shipped build kept for this simulator opens as baked: no bake, no table set aside, the build clean",
++          "[shell][app][garage][kept]")
++{
++    namespace fs = std::filesystem;
++    const fs::path scratch = fs::temp_directory_path()
++        / ("tee-app-kept-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
++    fs::create_directories(scratch);
++    fs::copy(TEE_SOURCE_SIM_DIR, scratch / "sim", fs::copy_options::recursive);
++    std::ofstream(scratch / "sim" / "engine.fm", std::ios::binary | std::ios::app) << "//\n";
++    std::string error;
++    Sim::Options plain;
++    plain.optimisation = 0;                 // (for its hash alone)
++    const std::shared_ptr<Sim> baked = Sim::compile(TEE_SOURCE_SIM_DIR, plain, error);
++    INFO(error);
++    REQUIRE(baked != nullptr);
++
++    Rig rig(false, scratch / "sim");
++    REQUIRE(rig.settle());
++    const Sim& now = *rig.engine.sim->host().sim();
++    REQUIRE(now.sourceHash() != baked->sourceHash());
++
++    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "turbo-four-20-gdi.json";
++    Build b(now.fields());
++    std::vector<std::string> warnings;
++    REQUIRE(b.loadFile(shipped, BuildPart::Whole, warnings, error));
++    REQUIRE(b.saveFile(scratch / "not-kept.json", BuildPart::Whole, error));
++    for (const std::string table : { "ecu.maps.knockLimit", "ecu.maps.camIn" })
++        b.rememberKept(table, { static_cast<std::int64_t>(b.get(table + "Key")), baked->sourceHash(), now.sourceHash() });
++    REQUIRE(b.saveFile(scratch / "kept.json", BuildPart::Whole, error));
++
++    Build& open = rig.shown.document->build();
++    // (first: a document remembers a record it has read for as long as it lives, and the tables here are the same)
++    REQUIRE(rig.shown.document->open(scratch / "not-kept.json", BuildPart::Whole, warnings, error));
++    rig.tick(20);
++    CHECK(open.get("ecu.maps.knockLimitAuto") == 1.0);
++    CHECK(rig.frame()->waitingOn().find("bake") != std::string::npos);
++
++    REQUIRE(rig.shown.document->open(scratch / "kept.json", BuildPart::Whole, warnings, error));
++    rig.tick(20);
++    CHECK(open.get("ecu.maps.knockLimitAuto") == 0.0);
++    CHECK(open.get("ecu.maps.camInAuto") == 0.0);
++    CHECK_FALSE(rig.shown.document->dirty());
++    INFO(rig.frame()->waitingOn());
++    CHECK(rig.frame()->waitingOn().find("bake") == std::string::npos);
++
++    std::error_code ec;
++    fs::remove_all(scratch, ec);
++}
+-- 
+2.43.0
+

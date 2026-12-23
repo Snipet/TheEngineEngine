@@ -1,7 +1,7 @@
 # FP: a kept table
 
 *Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:51 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
-specification. Nothing is built. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for
+specification. THE HOST'S HALF IS BUILT AND FILED (section 8); the judge and the tool wait for P's answer. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for
 the lead, C and P to rule on.*
 
 **The need.** A baked table's key holds a hash of the simulator's source, so any change under `sim/` makes every shipped table
@@ -110,6 +110,9 @@ planted change the tool refused. `tee-dyno --keep-check BUILD` measures one buil
 | mine | an edit in the key, undone; a save and a load; a tune part put on its own engine; a shipped record not in the report, or the report for another program | `host.sim.bakes` |
 
 **Three of the fifteen I would settle otherwise:**
+(The integrator, 19:52: AGREED on all three, and on 4 as the table has it. In 10's place: the tool writes the records and the report in
+one commit. Its three builds: turbo-four-20-gdi or first, one with a cam phaser, twin-cam-roadster-18.)
+
 - **10 (one undo step removes the record):** the application never writes a record; the tool writes files. So there is no step to undo.
 - **11 (P's rod nudge of 1e-5 as the change that must be refused):** that nudge is one of the seven copies, so it lies within the spread by
   definition, and it changes the build, not the simulator. The octane index's K is the plant instead.
@@ -132,12 +135,41 @@ planted change the tool refused. `tee-dyno --keep-check BUILD` measures one buil
 6. **A mixed build.** The spark kept and the cam baked, or the reverse, is right by construction: each table has its own record,
    and the cam map's values are in the knock's key.
 
-## 7. To rule on
+## 7. Ruled
 
-- **For the lead:** at most 57 content files change by one entry each. The other way is one file of records in `content/`, looked up
-  by key: no build file moves, but the host must then find and trust a second file, and the currency test needs more than the
-  build and the program. I propose the entry in the build, as ruled.
-- **For P:** seven copies on both and 3 pooled s; the caps over which a point is not judged; the null.
-- **For the integrator:** the three points under section 5.
-- **For the lead:** TUNE's words.
-- **For C, once the first two are answered:** the record's place in `Build`, and the two currency functions.
+- **The lead, 19:52:** seven copies on both programs and 3 pooled s, at the price of a second run at each window; a point too wide is not
+  judged, a table with too many is refused, and the report states the smallest planted change the tool refused; TUNE's word stays
+  "baked"; the host's half may start.
+- **Open, for P:** the statistic confirmed, the caps over which a point is not judged, the null.
+
+## 8. The host's half: `fp-kept-host.patch`
+
+sha256 287efed0cf8f7d97151d641bb62caede19e20882ab65934f73a925d06e7eb5bd, base 0734c7f. `Build::KeptTable`, `keptTable`, `rememberKept`, the file's
+"kept"; `tableStands` behind `knockLimitCurrent` and `intakeCamCurrent`. No shipped file has a record, so nothing a person or a test reads
+changes yet.
+
+**One thing to know, for C:** a Build remembers every record it has read for as long as it lives. So a file with no record, opened after one
+of the same tables that had it, reads current in that session, and a save writes the record into it. The record is true of that key, so I
+think it right; the other way is to journal records with the undo steps, as the sources are.
+
+**The breaks, each made and seen red** (`KeptTableTest.cpp`, 3 cases, 177 assertions):
+
+| the break | red at |
+|---|---|
+| 1, 3, 15: `for` not compared with the running program | 123, 124 |
+| 2: the record's `key` not compared with the table's | 141, 160, 161, 212 |
+| 2, 8, and an edit: the key not worked out again on `from` | 135, 136, 144, 164, 165, 172, 173, 266, 267 |
+| 4: the cam honoured and not the spark | 121 and 12 more |
+| 4: the spark honoured and not the cam | 122 and 10 more |
+| 6: the record judged before the table's own key | 152 |
+| the cam's key on `from` without the spark's base key on it too | 115 and 9 more |
+| every record saved, not the table's own | 213 |
+| a tune part's record not read | 232, 233 |
+
+5 is 1's: the running program is the loaded `Sim`. 13 is `GarageLoadTest.cpp`'s new case: the application on `sim/` with a comment more
+opens a kept build clean, both tables in use and no bake waited on; the same file without the records has its spark set aside.
+7, 9, 11, 12 and 14, and the shipped records against the report, come with the tool.
+
+**Run (Linux, Release):** `host.sim.bakes`, `host.sim.cases`, `host.timing`, `shell.app` garage, undo, bake, commands and entries, the headless
+runs, `docs.parameters`: 20 of 20; `tee-host-tests` less the simulator's 95 cases; `tee-shell-tests` 70; lint. Not the whole tier, nightly,
+tsan, macOS or Windows.
