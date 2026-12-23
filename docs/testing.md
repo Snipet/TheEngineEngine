@@ -273,3 +273,26 @@ The first such log (run 46155625398, 73924cf3):
 - **A key that must be held is held over frames, not over times alone.** Each `await` lets the script's clock run on for a
   frame, so on slow frames "key down" and "key up" can come due in one frame. Put a few `print`s between them: the line
   after a `print` waits for the next frame (tests/shell/scripts/valve-edits.txt, the stop).
+
+## A long run: keep the turn alive, or make the run resumable (K, 23 Dec; X's finding)
+
+- **A session's container is reclaimed when the session is idle, and a background job does not count as activity.** X
+  lost its container four times on 23 Dec: at about 00:56, after 07:37, at about 11:40 and at about 12:30. It was not
+  memory: X's sampler read 919 MiB of 16 GiB and a load of 3 at its last sample before the fourth. Each time, X's session
+  had ended its turn and was waiting on a background job. K's container went the same way between about 02:25 and 03:29
+  the same night, idle on two background watchers.
+- **What a restart takes:** every process of the session (background jobs, watchers, a build or a ctest run in flight),
+  the shell's state, and anything only in memory.
+- **What it left, in the restarts seen so far:** the files on disk: the repository's working tree and its worktrees,
+  the scratchpad, a build tree as far as it got (ninja picks up where it stopped), and unpushed commits. That is what was
+  seen, not a promise: a container that is replaced rather than restarted keeps none of it, so push what matters.
+  Always kept, outside the container: what is pushed, CI's jobs on GitHub, and a reminder scheduled with send_later or a
+  scheduled task.
+- **So, for a run longer than a few minutes, either:**
+  - keep the turn alive: wait on it in the foreground, in steps of at most ten minutes (each step a command that returns),
+    with a check-in about every 20 minutes as the backstop (send_later), so that a lost container is noticed; or
+  - make the run resumable: its results written to disk as it goes, so that the same command after a restart carries on
+    from the last entry done (ctest's `--rerun-failed`, or a script that skips what it has), and say in the run's line
+    that it was resumed.
+- **After a restart, check before carrying on:** what was running (its output file says how far it got), what was
+  pushed since (`git fetch`, the branch's log), and the CI runs since; then start again only what was lost.
