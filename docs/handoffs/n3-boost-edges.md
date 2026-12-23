@@ -1,0 +1,195 @@
+# N3: the boosted points that read two values, traced
+
+23 Dec, 22:03 to 22:50 UTC (`date -u`). Asked by the lead. Measuring and tracing only: no code is proposed, and
+nothing but this page is pushed.
+
+## 0. The answers
+
+| point | answer | whose |
+|---|---|---|
+| 1. pickup diesel, 2521 and 2774 rpm | **One level, 200 kPa.** The high cell is the boost's overshoot, accepted at its crest | the predictor's stop (host: P, C); the overshoot is the vanes' loop (N2) |
+| 2. V6 pickup, near 3009 rpm | **Not a boost edge.** Whole charges are lost while the intake cam's phase moves (section 2) | the valvetrain's and cylinder's events: the lead to name |
+| 3. flat-plane-v8-45, 3203 rpm | **The same fault.** This engine is naturally aspirated: it has no surge line | the same |
+| 4. rotary's pair | Its second turbo's gate is never given the duty: it opens at its 50 kPa spring under a 70 kPa target | the boost model: N2 |
+| 5a. straight-six, 2600 rpm | **The surge at 60 to 100 kPa is the lost charges.** With the phase still there is none at any target | as point 2 |
+| 5b. straight-six, 1817 rpm | The 4.4 % is the lost charges, not the map. With the phase still, **two levels** (section 5) | as point 2; the two levels: N2 |
+
+## 1. The tree and the tools
+
+- Tree 9cbbbd2: sim 5a71fa80, content 4d3f86f4, host 5ee0c2b2, tools b953fe4a. The simulator is unmodified; the tip has
+  moved since in documents only.
+- **"The rig"** below is a scratch program that includes host/src/Predict.cpp whole and drives its own Rig class (the
+  bake's drive). It reads the instance's memory and writes only what the predictor writes, except where a shaft's speed
+  is said to be set.
+- **Its control:** at the bake's eight speeds it gives `tee-dyno --bake-spark`'s loads and torques to every printed
+  digit. A copy of Predict.cpp with one print line added gives the same points as the untouched one.
+- `tee-dyno`'s stepped figures are marked. They are not compared with the rig's.
+- "From below" is from idle or 1000 rpm, warm; "from above" is after 90 to 180 s at a higher speed. No settle is pressed
+  unless said. phi/phiK is the compressor's flow over its surge line's; under 0 the flow reverses.
+- All builds are in content/builds/archetypes. All figures are MEASURED unless marked READ.
+
+## 2. The fault behind points 2, 3 and 5: a charge is lost when the intake closing moves past the crank
+
+**READ:**
+- `Valvetrain::place()` rewrites each cylinder's `ivo` every 16 samples from the phaser (valvetrain.fm:147, :200).
+- The intake closing is found by `passed(before, a, ivc)` (cylinder.fm:458), with `ivc` as it stands at that sample.
+- If the closing moves earlier past the crank between two samples, the test is false on both. `ivcNow` never comes, so
+  `comb.charge` is never called (engine.fm:1917): that cylinder has no fuel and no heat for the cycle.
+
+**One loss, traced** (V6 pickup, 3014 rpm, the rig): cylinder 3's closing due at t = 1.915 s made no charge. The cycle's
+torque went from 632 to 511 N m. The boost then dipped to 98.7 kPa and recovered. Other losses took it to 88 to 96 kPa.
+
+**Counted** (the rig, 30 s; "still" is a content copy whose cam map holds the shipped run's mean phase at every cell):
+
+| build, rpm | shipped: charges lost | N m | still: lost | N m |
+|---|---|---|---|---|
+| v6-35-twin-turbo-pickup 3009 | 48 of 4515 (1.06 %) | 617.7 | 1 | 626.3 |
+| v6-35-twin-turbo-pickup 3014 | 46 of 4521 (1.02 %) | 617.8 | 1 | 626.2 |
+| v6-35-twin-turbo-pickup 3686 | 44 of 5528 (0.80 %) | 603.2 | 0 | 609.0 |
+| straight-six-twin-turbo-30 1814 | 49 of 2721 (1.80 %) | 472.7 | 0 | 482.8 |
+| flat-plane-v8-45 3200 | 44 of 6404 (0.69 %) | 405.9 | 0 | 410.6 |
+| turbo-four-20-gdi 3356, 4144 | 0 | 347.7, 357.8 | 0 | 347.6, 357.7 |
+
+- The phase dithers wherever the map slopes with speed, by the crank's own ripple. At the V6's 3014 rpm it moves
+  between 48.4 and 50.0 deg.
+- The turbo four's phase moves as fast and loses none. Why is not traced.
+- The single loss in each still V6 run is not traced (it may be the count's own edge).
+
+**By tee-dyno** (`--measure 10`), shipped then still: V6 3014 622.5, 629.6; flat-plane-v8-45 3200 408.4, 410.7;
+straight-six 1814 483.2, 507.8.
+
+### Point 2, the V6
+- At tee-dyno's default 0.25 s measure, the shipped build's step at 3010 to 3016 rpm reads 601.8, 600.1 and 629.2 N m on
+  three air copies, at 98 to 100 kPa. The window catches a lost charge or it does not.
+- P's change (the next row at 50 deg) stops the phase moving there: 627.5, 628.9, 630.6.
+- **One level:** five minutes from below and from above end at 616.2 and 618.4 N m, 100.0 kPa. Thermal settles pressed:
+  617.4, 617.5. After a 3 s lift: 618.6, 615.4.
+
+### Point 3, flat-plane-v8-45
+- READ: its boost kind is "Natural". The engine with a 130 kPa target is flat-plane-v8-39-twin-turbo.
+- Its 0.25 s reading is 403.5 shipped and 410.7 still, 1.8 % apart (tee-dyno).
+
+### What it touches
+- **P's census** (p-bake-steady.md 3i) compares a moving shipped phase with fixed ones. Where charges are lost, the loss
+  is counted against the map. The straight-six's 4.42 % is this: the shipped 64.7 deg held still makes 507.8 N m
+  against 496.2 at 60 deg (tee-dyno, 10 s). The turbo four's cells at 3356 and 4144 rpm lose no charges.
+- **The bakes are not touched:** they hold the phase with no range.
+- **Not measured:** the other phased builds; driving; the exhaust phasers, whose events use the same test.
+
+## 3. Point 1: the pickup diesel's high cell is a crest
+
+pickup-diesel-67-inline-six, target 200 kPa, full pedal, the rig.
+
+| rpm | from below, 5 min | from above, 5 min | settles pressed | after a 3 s lift |
+|---|---|---|---|---|
+| 2267 | 200.0 kPa, 1017.7 N m, vanes 0.729 | 200.0, 1018.1, 0.731 | 1018.1, 1017.4 | 1018.6, 1016.8 |
+| 2521 | 200.0, 1020.7, 0.839 | 200.0, 1021.2, 0.842 | 1020.5, 1020.8 | 1021.0, 1020.3 |
+| 2774 | 200.0, 1015.1, 0.941 | 200.0, 1016.1, 0.943 | 1015.8, 1016.7 | 1016.2, 1015.1 |
+
+- From below, the boost arrives within 40 s. The torque and the walls stop moving at about 180 s.
+- **17 copies nudged by the rod's length** (relative, to 1e-5). Every high cell stopped at 1.4 to 2.2 s with the
+  hunting flag off. Every low one ran 5.0 to 8.1 s with it on.
+
+| rpm | high cells | their load, atm |
+|---|---|---|
+| 2014 | 7 of 17 | 3.08 to 3.11 |
+| 2267 | 15 of 17 | 3.23 to 3.30 |
+| 2521 | 1 of 17 | 3.27 |
+| 2774 | 0 of 45 | |
+
+- **Why:** the predictor calls the boost steady when it moves under 1 % a cycle. At an overshoot's crest that is true and
+  the torque is flat, so the point is accepted. The hunting test runs only after 1.5 s. The last digits decide which
+  comes first.
+- **The high level does not persist:** the 2521 copy that read 3.27 atm, held on from that instant, was at 200.7 kPa in
+  the second second and at 200.0 kPa, 1020.9 N m five minutes later.
+- **The shipped copy's own 2267 rpm cell is a crest:** 3.28 atm and 991 N m, against 2.97 and 1018 settled.
+- **Not reproduced:** 3.33 atm at 2774 rpm on this tree. Reached from 2267 or 2521 rpm that point does stop early (0.7 to
+  1.5 s), at 2.95 to 3.13 atm.
+- The overshoot is large, up to 252 kPa on a 200 kPa target after the bake's step from 2014 to 2774 rpm. That is the
+  vanes' loop: N2's to judge.
+- Also: at 1507 rpm the cell runs out its 8 s still arriving, 2.02 to 2.58 atm over the 17 copies.
+
+## 4. Point 4: the rotary's second gate
+
+rotary-twin-13, the rig.
+
+- **The pair (READ):** "Sequential", joining at 4500 rpm. The two turbos are the same size (inducer, wheel, nozzle, speed
+  limit). The second turbine is fed from the first's housing through a transfer valve of one nozzle's area.
+- **One level, uneven:**
+
+| 5573 rpm | boost kPa | N m | shafts, krpm | gates | before the turbines, kPa | phi/phiK, mean |
+|---|---|---|---|---|---|---|
+| from below, 5 min | 51.3 | 288.1 | 118.4, 100.3 | 0.00, 0.62 | 239, 160 | 3.01, 0.42 |
+| from above, 5 min | 51.4 | 288.2 | 118.6, 100.4 | 0.00, 0.63 | 240, 160 | 3.00, 0.42 |
+
+- It comes back after a lift, and does not move with the thermal settles. At 7318 rpm: 47.9 kPa, gates 0.00 and 0.75.
+- **An even start does not hold:** both shafts set to 109 krpm were 15 krpm apart 0.2 s later and near the level
+  again in 40 s (117.8 and 100.1).
+- **Why (READ):** the first gate's signal is the boost bled by the duty. For a sequential pair's second turbo the code
+  takes the boost unbled (machine.fm:1373-1374). So its gate opens as the boost passes the 50 kPa spring, while the loop
+  asks for 70 and holds the first gate shut. The second turbine is starved, and its compressor cannot push into the pipe.
+- **Tested by content copies, the spring alone changed:**
+
+| spring | 5573 rpm: boost, N m | gates | second's phi/phiK, mean | surge flag | 7318 rpm: boost, N m |
+|---|---|---|---|---|---|
+| 50 (shipped) | 51.3, 288 | 0.00, 0.62 | 0.42 | 0.73 | 47.9, 251 |
+| 70 | 57.2, 304 | 0.06, 0.22 | 1.02 | 0 | 51.6, 274 |
+| 90 | 70.0, 331 | 0.09, 0.09 | 1.18 | 0 | 62.3, 297 |
+
+- At 90 kPa it holds its target with no surge. The shafts are still 10 krpm apart at 5573 rpm: the transfer valve's drop
+  (251 against 196 kPa), not the gate.
+- This shows the cause. It does not propose 90 kPa.
+
+## 5. Point 5: the straight-six
+
+straight-six-twin-turbo-30, the rig.
+
+### 2600 rpm: the surge is the lost charges
+Held 40 s from below at each target. "Swing" is the boost's cycle means over 10 s.
+
+| target kPa | shipped map: swing kPa, least phi/phiK | charges lost in 20 s | phase still: swing, least phi/phiK | lost |
+|---|---|---|---|---|
+| 60 | 9.7, -0.29 | 33 | 1.0, 1.66 | 0 |
+| 70 | 8.2, -0.26 | 42 | 0.8, 1.62 | 0 |
+| 80 | 16.6, -0.30 | 29 | 1.0, 1.47 | 0 |
+| 90 | 11.8, -0.32 | 30 | 1.0, 1.36 | 0 |
+| 100 | 12.4, -0.35 | 32 | 1.2, 1.25 | 0 |
+
+- A lost charge knocks the flow back for a moment. Whether a short window sees it explains N2's order (60 and 90, not
+  70 and 80); that link is judgement, N2's own runs were not repeated.
+- Five minutes at 100 kPa, below and above: shipped 554.5 and 554.8 N m; still 567.6 and 567.6. One level each.
+
+### 1814 rpm: with the phase still, two levels
+| | boost kPa | N m | surge flag | phi/phiK, mean and least |
+|---|---|---|---|---|
+| from below, 300 s | 69.1 | 496.9 | 0.79 | 1.31, -0.34 |
+| from above, 660 s | 100.0 | 558.7 | 0 | 1.15, 0.94 |
+
+- Neither moves in its last windows: 68.9 to 69.1 kPa below, 100.0 above from 120 s on. Thermal settles: 70.1 and 100.0.
+- **What separates them is the compressors' surge, not the walls' heat.** With only the shafts' speed set to 113.8 krpm
+  the lower point went to 100.0 kPa in 10 s, its pipe wall still at the lower level's 770 K, and stayed there 250 s.
+- The upper is not fragile to its shafts alone: set to 99.2 krpm it was back at 100 kPa in 4 s.
+- **A lift ends the upper.** After 0.5 s or 3 s off the pedal it comes back on the lower (71.5 and 69.5 kPa). So by the
+  lead's test (d) only the lower comes back by itself; the upper is reached from a higher speed only.
+- **What ships has one level there:** from above it falls from 79 to about 64 kPa in 200 s and ends at 63.9, against 62.7
+  from below. The lost charges are the likely reason (judgement). Mending them would bring the second level out.
+- N2 finds this build's second scroll is never fed (n2-the-gate.md, 2e part 4c). Whether the two levels survive that
+  mend is not known.
+
+## 6. N2's surge census, read again with the phase still
+One run each: 14 s held, 20 s counted, then a 6 s window (swing kPa, least phi/phiK, surge flag's share).
+
+| build, rpm | shipped | phase still | read |
+|---|---|---|---|
+| flat-plane-v8-39-twin-turbo 2787 | 21.0, -0.52, 0.50 | 20.8, -0.52, 0.50 | true surge; no charge lost |
+| flat-plane-v8-39-twin-turbo 3000 | 26.5, -0.52, 0.48 | 26.3, -0.52, 0.48 | true surge |
+| twin-turbo-hot-vee-v8-40 2445 | 13.3, -0.51, 0.50 | 13.1, -0.51, 0.50 | true surge; no charge lost |
+| straight-six-twin-turbo-30 2140 | 16.5, -0.44, 0.72 | 2.1, -0.33, 0.72 | the flow does reverse; the swing is 33 lost charges |
+| turbo-four-20-gdi 1973 | 1.6, 1.08, 0 | 1.9, 1.08, 0 | no surge found (as VER) |
+
+- So by the ruled test (a swing over 5 kPa) the straight-six at 2140 rpm is not in deep surge once no charge is lost.
+
+## 7. Owed, if wanted
+- The count of lost charges on every phased build, and on a drive.
+- Why the turbo four loses none.
+- The straight-six's two levels after the scroll's and the charges' mends.
