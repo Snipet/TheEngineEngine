@@ -1,5 +1,12 @@
 # FP: a kept table
 
+**SHELVED, 23 Dec 21:36 UTC, by the lead.** No simulator change that waits needs it: by P's rehearsal the fourth window's stack is identical in the bake (31 of 31
+knock first stages, 14 of 14 cam printouts) and goes with an ordinary bake, and `g-wall-switch`, the one hoped for, is refused on 8 builds. `fp-kept-host-v2.patch`
+stays filed with its two GOs and is not landed; the judge and the tool are not built. **If a mend arrives that the measure would keep, owed:** the tool (section 4) and the
+cases at the end of section 8, and the whole tier again on the tip of that day. **Ruled for the tool:** P agrees to seven copies on each program and means within max(3 pooled s,
+floor); a point is NOT JUDGED over a pooled s of 0.25 deg, 0.02 atm or 1.5 % of the torque, and a build is refused with over 10 % of its points not judged; the null (X against X on seven
+other nudges) sets it and has not been run for this; the tool reads the results at full precision, not the bake's printout.
+
 *Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:51 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
 specification. THE HOST'S HALF IS BUILT AND FILED (section 8); the judge and the tool wait for P's answer. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for
 the lead, C and P to rule on.*
@@ -181,10 +188,13 @@ bake patch goes first. VER-S: GO, 21:30 (`ver-s.md`: the tier 1036 of 1036 and a
 **Taken for the tool's patch**, from the two reviews (none is written yet):
 
 1. A right record remembered under the other table's path makes neither table current, both ways round.
-2. A right record with `knockLimitAuto` or `camInAuto` at 1: not current. The gap is older than this patch.
+2. A right record with `knockLimitAuto` or `camInAuto` at 1: not current. The gap is older than this patch, and it is a case's, not the code's:
+   both currency functions test the switch (READ), and VER-S's probe reads a switched-off table as stale.
 3. LOW: a newer record with the same key and `for` takes the older's place (a wrong `from`, then the right one: current).
 4. LOW, code: among the records with the table's key a save writes the one for the attached program, else the newest. Today it is the newest
    always, so a build kept for Y that then reads a file kept for Z is current on Y in memory and, saved and opened again on Y, bakes. Its case with it.
+
+VER-S's sixth break that passes, the record handed back with its key at 0, changes nothing: no caller reads that key.
 
 **The whole default tier (MEASURED, Linux, Release, ctest -j3, 23 Dec 21:33 UTC):** on c010f85 with this patch, 1054 of 1054 in 1506 s. No bake patch
 was under it, so it does not meet C's condition: that run is still owed.
