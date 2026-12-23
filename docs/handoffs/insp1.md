@@ -1,6 +1,6 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 15:31 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
+**State, 23 Dec, 15:29 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
 Steps 2 to 5 are filed: 2 is being read by VER-E, who wants one more case. Step 6, the cases that go before it, and step 7 are written; their
 whole-tier runs are going.
 
