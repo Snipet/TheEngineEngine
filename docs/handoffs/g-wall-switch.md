@@ -3,7 +3,7 @@
 **REFILED ON THE FOURTH WINDOW'S STACK (14:15Z, 23 Dec): the seed, its field, the off fade, and three cases.** The first filing (41fe1bba, the seed alone, on the plain tree) is replaced. It is read in the sections below that one, which keep their first figures.
 
 Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 e8a9d9a4f9eb2c5722340c70cfb8653cbdb0ceb2d61159a0cef3cf77c37643f8) holds five commits. They go on the stack: the tip bb196ea1 (sim 5a71fa80, unmoved on the tip through 62de26f0) + `n1-pipes-smooth-v2.patch` + `n1-pipes-smooth-v2-2s.patch` + `g-solve-open.patch`.
-- **As it lands, CORRECTED 14:35Z (IE-X's catch).** The patches as filed now (g-solve-open 1fd397ae) give sim 9f3b4980, tests 8ba4641f, checked by `git am` of all four on a fresh worktree of bb196ea1.
+- **As it lands, CORRECTED 14:33Z (IE-X's catch).** The patches as filed now (g-solve-open 1fd397ae) give sim 9f3b4980, tests 8ba4641f, checked by `git am` of all four on a fresh worktree of bb196ea1.
 - **What was measured.** Every figure below was measured on sim 3f594a4d, tests 9327560c. That tree carries g-solve-open's 12:09 filing (384095ae; b1d39282 in my tree, no filed version under that id). The two trees differ only by g-solve-open's later commits: `tel.exhaust.tailD` (exhaust.fm, network.fm `openD()`, telemetry.fm) and its RadiateTest case. Those write telemetry, not the sound. I have not re-measured on 9f3b4980; IE-X's second measure runs on it.
 
 1. 9f3ddaba, the seed: a wall coming on takes up its shelves at the wave's steady state, s = (1 − b0)·x.
