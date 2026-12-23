@@ -28,7 +28,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
 | `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
-| `iec-listen-there.patch` `9407e696` (tests only) | **GO WITH** a limit on the thump, before a case uses it (section 21) |
+| `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
 | `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -521,7 +521,7 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 
 **`iec-listen-room` `b15eb000`: GO.** The check of every simulator window: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, red at 0.9 of any bound. MEASURED on the fourth window's stack, a cycle by 480: green, the nearest 0.81 and 0.74; at 0.6 red; 0, 1.5, -1 and a word refused.
 
-**`iec-listen-there` `9407e696`: GO WITH a limit on the thump.** A tick planted in the new size's idle turns it red; a 2 ms bump there, 9.7 times the old idle's thump, does not.
+**`iec-listen-there` `03ac7055`: GO.** A tick planted in the new size's idle turns it red, and a 2 ms bump there, 9.7 times the old idle's thump; the first form, `9407e696`, let the bump by. Its limit on the thump is 2.5 times: IE-C reads 1.99 on the hot-vee with nothing wrong.
 
 ## 22. The wall filter's switch
 
