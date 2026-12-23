@@ -29,6 +29,7 @@
 | `ie1-listen-bike.patch`, first filing | `2f66626e…` | **NO-GO**: a source's label is lost (section 10) |
 | `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
 | `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
+| `ie1-page-held.patch` | `3b94c791…` | the code **GO**; it lands only after `ie1-page-scroll` (section 12) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -427,3 +428,39 @@ Caught: a label moved aside is lost; a label cut where it has no whole place by 
 `ie1-over-cases-2` answers two of section 10's gaps (the `*` on a split the build states; TUNE's shorter word). READ; its own breaks are IE-1's, not repeated by me.
 
 **A red run of mine that was not the patches':** the first unbroken run beside the breaks failed 11 cases. My view tests were a program of the evening's older base. Built from this commit: 108 of 108.
+
+## 12. The inspector's page held under the hand: `ie1-page-held` (as code, 00:36 UTC, 23 Dec)
+
+**The code is GO. It lands only with `ie1-page-scroll`, that one first** (the lead's ruling, 00:20 UTC); I judge the two together when the scroll's is filed.
+
+- **Applied** on the tip `0be0dd71`, no conflict; `ui/app/AppFrame.cpp`, two conditions, and one test file. **Run:** no warning, lint ok (699), no golden changed; the default tier 993 of 993, `host.timing` last and alone;
+  nightly 18 of 18 (those of section 8); the application's tree no warning, window and probe cases 17 of 17. **Not run:** macOS, Windows, a real window, a person's ear.
+- **What it does, MEASURED on `twin-cam-roadster-18`:** Bore follows the hand to the end, one undo step (0.0830 to 0.1142; without it 0.0861, and the page goes from under the hand). Let go, another part chosen, another workspace, the window's focus lost, each in
+  mid-drag: no gesture left open, one step. The undo fault of section 2 stays cured.
+- **What it does and does not say:** the wheel's half second is held too. Three quick notches on CYLINDERS are one undo step, not three; on DISPLACEMENT, Bore and Stroke the second and third are no longer lost.
+
+### A fault older than it, MEDIUM: the list jumps, and the next notch writes to another row
+
+MEASURED, the same on `main` (`56280731`), on the tip, and with the patch. When the page is made again (half a second after a notch, or on letting go) the list goes back to its top while the pointer stays. On the roadster, ENGINE: a notch on Bore, a second's rest, a notch at the
+same point: Cylinders goes from 4 to 5. So at three of the six heights at which I put the row (467, 477 and 487 px down, where the Cylinders row then stands), and at the same three for Stroke; a second drag at the same point does it for Bore. Undo takes it back.
+READ: `remakeInspectorKeepingPage` keeps the page and not its scroll. With the patch the drag works at last, so everyone would meet it: hence the ruling.
+
+### The sound, MEASURED by the patch's own case (times the idle's own)
+
+| Bore dragged | The loudest sample (bound 2) | The tick (3) | The thump (1.7) |
+|---|---|---|---|
+| 7 px, the case that runs | 1.02 | 2.15 | 0.98 |
+| 10 px, by hand | 1.08 | **3.87** | 1.04 |
+| 25 px, by hand | 1.41 | **11.7** | **1.74** |
+| 45 px, by hand | 1.74 | **15.7** | **2.32** |
+
+The patch's text names the tick alone. The lead has ruled that it may land with both, no bound moved, both named at the head of the tests; the cure is the simulator's (N1).
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| My six breaks: four caught (`PageHeldTests.cpp` 69; `FrameTests.cpp` 2429). Not caught: the page held only while the pointer is down, which loses the wheel's cure | MEDIUM | MEASURED: the cure has no case; IE-1 has my steps for one |
+| Not caught: the frame's own drags forgotten | LOW | the line followed; it is the older half of the condition, kept |
+| While the hand is on Bore the page's text on the displacement is the one from before the drag | LOW | JUDGEMENT, as IE-1 weighs it: it is put right on letting go |
+| Escape does not take a row's drag back, with the patch or without | as the plan's table says of the rows | MEASURED |

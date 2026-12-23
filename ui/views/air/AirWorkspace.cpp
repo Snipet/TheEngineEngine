@@ -1176,7 +1176,7 @@ namespace tee::ui
                 const double r = live(N::ratio[0]), f = live(N::flow[0]), e = live(N::eta), w = live(N::speed[0]);
                 float y = in.y + 4.0f;
                 // the whole column's height; on a card with less, a line each (columnLines)
-                const float need = 4.0f + 4.0f * 35.0f + 24.0f + (b.turbos > 1 ? 35.0f : 0.0f) + (b.charger == Charger::turbo ? 35.0f : 0.0f) - 5.0f + (b.vanes && stage_.h < kFrameLow ? 56.0f : 0.0f);
+                const float need = 4.0f + 4.0f * 35.0f + 24.0f + (b.turbos > 1 ? 35.0f : 0.0f) + (b.charger == Charger::turbo ? 35.0f : 0.0f) - 5.0f;
                 const bool lines = need > in.h + 4.0f;   // (into the card's margin, no further)
                 if (lines)
                     columnLines(c, p, { x, in.y, colW, mapR_.bottom() - 6.0f - in.y });
@@ -1202,6 +1202,7 @@ namespace tee::ui
                         const double w2 = live(N::speed[1]);
                         row("TURBO 2", look::num(w2 * 60.0 / kTwoPi / 1000.0, "%.0f"), "krpm");
                     }
+                    const float driveY = y;
                     if (b.charger == Charger::turbo)
                         row("DRIVE", look::num(live(N::drive), "%.2f"), "");
                     // what the simulator flags: surge, choke, over-speed, in words
@@ -1210,8 +1211,11 @@ namespace tee::ui
                         look::lamp(c, p, x, y + 4.0f, word, true, p.warning);
                         y += 22.0f;
                     }
+                    // a variable nozzle: drawn where there is room under the numbers, else said beside the drive
                     if (b.vanes && y + 56.0f < in.bottom())
                         drawVanes(c, p, { x, y, colW, 56.0f }, y);
+                    else if (b.vanes)
+                        look::readout(c, p, x + 0.5f * colW, driveY, "VANES", look::num(live(N::vanes) * 100.0, "%.0f"), "%", look::kNumberS);
                 }
             }
             const double fMax = lines_.maxFlow * 1.08, prMax = std::max(1.5, lines_.maxPr * 1.06);
@@ -1686,7 +1690,6 @@ namespace tee::ui
         std::uint64_t seenDoc_ = 0;
         std::vector<Warn> warns_;
         static constexpr float kWarnLine = 16.0f;
-        static constexpr float kFrameLow = 574.0f;   // the frame's lowest stage: only a detached window's is lower
         static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
         static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
         enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
