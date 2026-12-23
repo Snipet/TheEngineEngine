@@ -1,4 +1,4 @@
-From a55f2dc79967d434cc4b1cccb8e879fd6b8cd266 Mon Sep 17 00:00:00 2001
+From 06a91a7a79ab316c0877a5ed611d5fdf841d6c43 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:42:54 +0000
 Subject: [PATCH] listen: a value that is not a number is told as a fault and

@@ -1,4 +1,4 @@
-From 96fb7d309fc53d9356dadc6d9ec72900271ef878 Mon Sep 17 00:00:00 2001
+From 0d704ee6c6b9aac319819e1237c40612d0346903 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:10:36 +0000
 Subject: [PATCH] listen: a remake made while the engine runs leaves the old
@@ -22,10 +22,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  4 files changed, 124 insertions(+), 8 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 85ffb0d..f96f1ea 100644
+index ea673c9..bc76463 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -618,7 +618,7 @@ module Engine
+@@ -629,7 +629,7 @@ module Engine
          }
          exh.clear();
          intk.clear();
