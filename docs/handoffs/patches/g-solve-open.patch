@@ -199,7 +199,7 @@ index 00000000..424bdbcb
 2.43.0
 
 
-From f00e7f9f1fdafebc1bbc6899454bca1f5fa88e14 Mon Sep 17 00:00:00 2001
+From 5d268b663a985d3adc80ba58f80db7c4d91982b7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 11:43:26 +0000
 Subject: [PATCH 2/2] tests: exhaust: the older exhaust's half of the open
@@ -211,22 +211,28 @@ non-custom build has no bore to move in place and the custom V8 among them
 idles too rough to hear the end. So first.json is stated with exhaust.model 0
 and boost.model 0 (checked), its custom bore and stroke stated, the bore +12 %
 at 4 s. On the tip (sim 5a71fa80), over the engine's own corner: dragged over
-1 s 2.28 with the half, 24.0 without it (caught at RadiateTest.cpp:143); typed
+1 s 2.28 with the half, 24.0 without it (caught at RadiateTest.cpp:165); typed
 5.31 and 58.6. The bound, stated before the run: under 6. The dragged drive is
 judged; the typed drive is printed (the lead's ruling: it read 6.28 on
 0b92f624, and it meets the 6 with the junction's patch).
 
+The case also holds that something happened (VER-F's breaks): the bore read
+back at its new size (the write taken out: fails at :161) and the dragged
+sound's energy not within 1 % of the engine left alone. Nothing reads the
+older tail's own bore back, so its glide frozen still passes (2.54). Named for
+what it holds: the dragged drive under six times the engine's own corner.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
- tests/sim/exhaust/RadiateTest.cpp | 75 +++++++++++++++++++++++++++++++
- 1 file changed, 75 insertions(+)
+ tests/sim/exhaust/RadiateTest.cpp | 95 +++++++++++++++++++++++++++++++
+ 1 file changed, 95 insertions(+)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 424bdbcb..ae7fdd78 100644
+index 424bdbcb..e1a5a7b7 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
-@@ -51,6 +51,57 @@ namespace
+@@ -51,6 +51,67 @@ namespace
          }
          return most;
      }
@@ -235,7 +241,14 @@ index 424bdbcb..ae7fdd78 100644
 +    // 0), its engine's bore moved by `by` at 4 s in `writes` writes, one a block of 512 (0: left alone). The layout's
 +    // pipe and tail bores follow the engine's bore in place (engine.fm, pipeDWant and tailDWant), so the older exhaust's
 +    // tail glides
-+    double boreCornerOlder(EnginePlayer& p, double by, int writes)
++    struct Older
++    {
++        double corner = 0.0;   // the sharpest corner from 4 s
++        double energy = 0.0;   // the output's energy from 4 s (both ears)
++        double bore = 0.0;     // the engine's bore read back after the drive, and as stated before it
++        double bore0 = 0.0;
++    };
++    Older boreCornerOlder(EnginePlayer& p, double by, int writes)
 +    {
 +        EngineBuild b = test::engineBuild(p, "first");
 +        b.values["exhaust.model"] = {0.0};
@@ -260,6 +273,7 @@ index 424bdbcb..ae7fdd78 100644
 +        c.mode = EnginePlayer::kModeBench;
 +        double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
 +        long n = 0;
++        double energy = 0.0;
 +        const int k4 = static_cast<int>(4.0 * 48000.0 / 512.0);
 +        for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
 +        {
@@ -275,16 +289,18 @@ index 424bdbcb..ae7fdd78 100644
 +                    const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
 +                    if (n >= 2 && t >= 4.0)
 +                        most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
++                    if (t >= 4.0)
++                        energy += x * x;
 +                    last[s][1] = last[s][0];
 +                    last[s][0] = x;
 +                }
 +        }
-+        return most;
++        return {most, energy, p.spec(static_cast<std::size_t>(fb)), v0};
 +    }
  }
  
  // A tail bore typed while the engine idles glides there, and the pipe's impedance moves with it once in 16 samples: the flow
-@@ -69,3 +120,27 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
+@@ -69,3 +130,37 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
      CHECK(alone > 0.0);
      CHECK(typed < 6.0 * alone);
  }
@@ -295,22 +311,32 @@ index 424bdbcb..ae7fdd78 100644
 +// than first, which buries the end's tick. So the build is made for it: first.json with both models stated 0, its custom
 +// bore and stroke stated, the bore +12 % at 4 s. Measured 23 Dec, the corner over the engine's own: on 0b92f624 dragged
 +// over 1 s 2.85 with this half and 31.0 without it, typed in one write 6.28 and 66.5; on the third window's tip
-+// (07ed2611, sim 5a71fa80) dragged 2.28 and 24.0, typed 5.31 and 58.6.
++// (07ed2611, sim 5a71fa80) dragged 2.28 and 24.0 (VER-F: 1.40 to 2.70 over 24 starts), typed 5.31 and 58.6 (2.44
++// to 5.73; with the tail's glide frozen 4.89: what is left on the typed drive is not the tail's).
 +// The bound, stated before the run: under 6 times, the builder case's. The DRAGGED drive is judged by it. The TYPED drive
 +// is printed, not judged (the lead's ruling, 23 Dec): it read 6.28 against that 6 on the first tree, and it meets it as
 +// a check with the junction's patch, which takes the pipe before the tail (an engine bore glides lay.pipeD with
 +// lay.tailD, and that pipe's impedance steps once in 16 samples too)
-+TEST_CASE("an engine bore moved on the older exhaust is not heard as a tick at its open end", "[exhaust][engine][radiate][part-2]")
++TEST_CASE("an engine bore dragged on the older exhaust stays under six times the engine's own corner at its open end",
++          "[exhaust][engine][radiate][part-2]")
 +{
 +    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    const double alone = boreCornerOlder(*p, 0.0, 0);
-+    const double dragged = boreCornerOlder(*p, 0.12, static_cast<int>(48000.0 / 512.0));
-+    const double typed = boreCornerOlder(*p, 0.12, 1);
-+    std::printf("first.json on the older exhaust, the engine's bore +12 %% at 4 s: the sharpest corner after it dragged over 1 s "
-+                "%.6f (%.2f times the engine's own); typed %.6f (%.2f times: printed, not judged); left alone %.6f\n",
-+                dragged, dragged / alone, typed, typed / alone, alone);
-+    CHECK(alone > 0.0);
-+    CHECK(dragged < 6.0 * alone);
++    const Older alone = boreCornerOlder(*p, 0.0, 0);
++    const Older dragged = boreCornerOlder(*p, 0.12, static_cast<int>(48000.0 / 512.0));
++    const Older typed = boreCornerOlder(*p, 0.12, 1);
++    std::printf("first.json on the older exhaust, the engine's bore %.4f to %.4f m at 4 s: the sharpest corner after it dragged "
++                "over 1 s %.6f (%.2f times the engine's own); typed %.6f (%.2f times: printed, not judged); left alone %.6f; "
++                "the energy from 4 s dragged %.2f, left alone %.2f\n",
++                dragged.bore0, dragged.bore, dragged.corner, dragged.corner / alone.corner, typed.corner,
++                typed.corner / alone.corner, alone.corner, dragged.energy, alone.energy);
++    // (VER-F's breaks, 23 Dec: the case must hold that something happened. The bore read back at its new size; the
++    // dragged sound not the engine left alone. Nothing reads the older tail's own bore back, so its glide is held only
++    // through the sound: with the glide frozen the case reads 2.54 and passes, VER-F)
++    REQUIRE(std::fabs(dragged.bore - 1.12 * dragged.bore0) <= 1.0e-6 * dragged.bore0);
++    REQUIRE(std::fabs(typed.bore - 1.12 * typed.bore0) <= 1.0e-6 * typed.bore0);
++    CHECK(std::fabs(dragged.energy - alone.energy) > 0.01 * alone.energy);
++    CHECK(alone.corner > 0.0);
++    CHECK(dragged.corner < 6.0 * alone.corner);
 +}
 -- 
 2.43.0
