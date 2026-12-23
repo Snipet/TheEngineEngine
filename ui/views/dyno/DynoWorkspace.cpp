@@ -204,6 +204,8 @@ namespace tee::ui
                                   "under the plot");
         }
 
+        const std::string& message() const noexcept { return message_; }
+
         const char* id() const override { return "dyno"; }
         const char* title() const override { return "DYNO"; }
         std::vector<std::string> sections() const override { return {}; }
@@ -355,6 +357,17 @@ namespace tee::ui
                 const std::string in = rows_.back().name.substr(0, rows_.back().name.find(',')) + " is in: ";
                 message_ = in + peakWords(t, false);
                 landed_ = { message_, in + peakWords(t, true) };
+            }
+            // A run that failed gives no row: said, with why where there is room for it.
+            if (const std::string why = ctx_.dyno.runError(); why != runErrorSeen_)
+            {
+                runErrorSeen_ = why;
+                if (!why.empty())
+                {
+                    const std::string run = runName_.substr(0, runName_.find(','));
+                    message_ = run + " gave no curve: " + why + ".";
+                    landed_ = { message_, run + " gave no curve: it failed on the dyno." };
+                }
             }
             if (gearStep_->shown() != plan_.chassis)
                 gearStep_->setPlace(gearStep_->bounds(), plan_.chassis);
@@ -661,6 +674,7 @@ namespace tee::ui
                 pendingName_ = r.name;
                 runName_ = r.name;
                 message_.clear();
+                runErrorSeen_.clear();
             }
             else
                 message_ = "This engine cannot run the dyno yet: no runner is connected.";
@@ -1529,7 +1543,7 @@ namespace tee::ui
         std::string predictedFuel_, beforeFuel_;
         int selected_ = -2, extra_ = 0, cursorPx_ = -1;
         float runTime_ = 0.0f;
-        std::string runName_, message_;
+        std::string runName_, message_, runErrorSeen_;
         std::pair<std::string, std::string> landed_;   // the last run's message, whole and brief (drawPlan takes what fits)
 
         std::unique_ptr<PlanPort> fromPort_, toPort_, ratePort_, pedalPort_, gearPort_, dwellPort_;
@@ -1574,6 +1588,11 @@ namespace tee::ui
     {
         auto* d = dynamic_cast<DynoWorkspace*>(&w);
         return d != nullptr ? d->unsteadyDrawn() : 0;
+    }
+    std::string dynoMessage(Workspace& w)
+    {
+        auto* d = dynamic_cast<DynoWorkspace*>(&w);
+        return d != nullptr ? d->message() : std::string();
     }
     std::string dynoLimitedWords(Workspace& w)
     {

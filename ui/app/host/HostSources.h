@@ -52,6 +52,7 @@ namespace tee::ui
         bool startRun(const DynoRequest& r) override;
         bool running() const override { return running_; }
         void stopRun() override;
+        std::string runError() const override { return runError_; }
         bool refined() const noexcept { return refined_; }   // predicted() is the refined curve
         // The build's hash predicted() is of (0: none yet): GARAGE's card shows this curve for the current build while
         // the document's hash is this one (the one source for a build's power, the owner's 5.1).
@@ -74,7 +75,7 @@ namespace tee::ui
         DynoTrace predicted_;
         BeforeCurve before_;
         std::vector<DynoTrace> runs_;
-        std::string runName_, runSource_;
+        std::string runName_, runSource_, runError_;
         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0;
         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s

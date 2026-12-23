@@ -133,11 +133,22 @@ namespace tee::ui
                 }
                 ++revision_;
             }
+            else if (running_)
+                if (std::string why = runner_->error(); !why.empty())
+                {
+                    // It failed: no curve comes of it. The service goes too, the next run's own then with no error of
+                    // this one's to say (it keeps its last until a run succeeds).
+                    runError_ = std::move(why);
+                    runner_.reset();
+                    running_ = false;
+                    ++revision_;
+                }
         }
     }
 
     bool ServiceDyno::startRun(const DynoRequest& r)
     {
+        runError_.clear();
         if (runner_ == nullptr)
             runner_ = std::make_unique<tee::DynoService>(sim_);
         tee::DynoPlan p = plan_;
@@ -175,6 +186,7 @@ namespace tee::ui
     {
         // A request for nothing new cancels the one running; its curve, cancelled, is not kept.
         runner_.reset();
+        runError_.clear();
         running_ = false;
         ++revision_;
     }

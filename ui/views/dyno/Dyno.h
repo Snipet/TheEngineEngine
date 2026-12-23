@@ -32,6 +32,8 @@ namespace tee::ui
     // dashed rings (points the program distrusts) the last draw made on the plot.
     std::string dynoWordsAt(Workspace& w, int row, double si);
     int dynoUnsteadyDrawn(Workspace& w);
+    // What the page last said of a run, a name or a copy, whole ("" : nothing).
+    std::string dynoMessage(Workspace& w);
     float dynoPlotX(Workspace& w, double si);   // where a speed (SI) is across the plot, px (NaN: not DYNO)
     // Whether a curve's knock is its state (three quarters of its measured points knock-limited, four measured at the
     // least; a limiter's point is not measured): then the ticks under the plot say it, no ring on each point.

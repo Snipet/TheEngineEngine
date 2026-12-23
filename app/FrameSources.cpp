@@ -19,14 +19,14 @@
 
 namespace tee::app
 {
-    LateDyno::LateDyno(player::SimAdapter& player) : player_(player) {}
+    LateDyno::LateDyno(player::SimAdapter& player, tee::DynoPlan plan) : player_(player), plan_(std::move(plan)) {}
     LateDyno::~LateDyno() = default;
 
     void LateDyno::tick(float dt)
     {
         if (!inner_ && player_.ready() && player_.host().sim())
         {
-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build());
+            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
             service_ = made.get();
             inner_ = std::move(made);
             made_ = 1000;                         // a revision past the ones said before

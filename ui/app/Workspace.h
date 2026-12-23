@@ -285,6 +285,9 @@ namespace tee::ui
         virtual bool startRun(const DynoRequest&) { return false; }
         virtual bool running() const { return false; }
         virtual void stopRun() {}
+        // Why the last run started gave no curve ("": it gave one, was stopped, or is still running). A run that fails is
+        // over: running() is false with this said.
+        virtual std::string runError() const { return {}; }
         // The run being made, so far (its points as they come), while running(); nullptr when there is none or the
         // source cannot say. A curve that refines (coarse first) comes again in predicted() each time: revision() moves.
         virtual const DynoTrace* runSoFar() const { return nullptr; }
