@@ -298,6 +298,30 @@ turbine inlet pressures prior to when it is commanded".
     boxer 28 to 33 of 100 kPa at 0.95 of the redline, the flat-plane 48 to 72 of 130). The held points at those
     speeds make their target, so it is the sweep's (the shaft's speed, the ceiling, or the sweep rate). Not traced.
 
+  **The two costs traced** (17:17 UTC; kFace 0.17 alone on today's tree, no low-pass; content copies in the scratchpad
+  with only `boost.gateSpring` changed):
+
+  | case | shipped (kFace 0.03) | kFace 0.17 | 0.17, spring × 1.5 | 0.17, spring × 2 |
+  |---|---|---|---|---|
+  | kei tip-in: s to target / end kPa (target 64.2) | 0.45 / 67.6 | never / 55.1 | 0.48 / 67.3 | 0.45 / 67.1 |
+  | rotary tip-in: end kPa (target 70) | 72.5 | 62.0 | 55.8 | 70.5 |
+  | rotary shift: end kPa (target 70) | 56.6 | 46.9 | 65.6 | 75.6 |
+
+  - **Measured: both are kFace's alone,** the same with and without the low-pass.
+  - **Measured: both are the spring against the poppet's push.** A stiffer spring restores the target; the kei's
+    10 kPa is P's judgement spring.
+  - **The arithmetic** (house pressures are the 0.2 s smoothed telemetry, abs):
+    - the kei holds its housing at 145 kPa, so the push at 0.17 is about 7.5 kPa against a 10 kPa spring. Near the
+      duty's cap the push alone holds the gate 0.11 open;
+    - the rotary holds 230 to 290 kPa, so the push is 22 to 32 kPa against 50.
+  - **The rotary's shift falls short already as shipped** (56.6 of 70), so part of its cost is old, and not this
+    change's.
+  - **So (a) is not a constant alone.** Every build's spring was chosen (judgement) while the poppet pushed at 0.03;
+    at 0.17 the springs that sit low against their housing's pressure open early.
+  - Filing (a) needs, with it, the springs re-read against the push at each build's own target. That touches content
+    and baked values, so it is for the lead's ruling. Those are the builds where the push at target is a large share
+    of the spring: the kei and the rotary measured; the others not yet listed. The listing is the next measure.
+
   **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
