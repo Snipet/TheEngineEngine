@@ -80,8 +80,37 @@ turbine inlet pressures prior to when it is commanded".
     window.
   - The three low top points are not the gate's hunt (swings under 1 kPa). They are boost the turbine cannot make at
     the redline: their own trace, not done.
-- **Mend design:** gains from each point's measured plant (the boost's gain and lag to a held step of duty), by a
-  published rule read before use. It is proved by the held census.
+- **Which part of the loop hunts** (measured 16:5x to 17:1x UTC; C's held meter, three copies; scratch sims, one change
+  each):
+
+  | point | as shipped | kFace 0.17 | 0.17, proportional gains ×0.5 | 0.17, gains ×0.25 | loop open (duty = feed-forward only), kFace 0.03 | loop open, kFace 0.17 |
+  |---|---|---|---|---|---|---|
+  | turbo four, 6700 rpm | 24.7 kPa (boost 77) | 37.4 (80) | 39.8 (81) | 41.5 (81) | **1.5 (91)** | **1.0 (162)** |
+  | rotary, 4127 rpm | 15.3 (67) | 21.9 (68) | 18.5 (69) | 14.7 (69) | **2.0 (67)** | 2.6 (71) |
+  | flat-plane twin-turbo V8, 2787 rpm | 21.0 (118) | 20.8 (118) | 20.9 (118) | 20.9 (118) | **20.7 (118)** | 20.9 (118) |
+  | 2.0 CR, 3940 rpm (VGT) | 10.6 (167) | 10.6 (167) | 10.7 (167) | 10.9 (166) | not run (VGT loop) | |
+
+  **Read (measured):**
+  - **The turbo four's and the rotary's hunts are the loop's,** since they go with the loop opened. They are **not its
+    proportional gain's**: a half and a quarter of it leave the turbo four's hunt as large or larger. What remains is
+    the integral. It acts only within 10 % of the target and is bled over 0.3 s outside that window
+    (machine.fm:1342-1345). That is a switched law: a decision taken as the boost crosses a line, the week's family of
+    corner. **Suspected, not yet isolated:** the window's switch, not the integral's rate.
+  - **The flat-plane twin-turbo V8's hunt is the plant's own:** 20.7 kPa with the loop open. The gate's mechanical loop
+    (spring, span, poppet push, 40 ms lag) and the shaft ring by themselves, as machine.fm:644's comment records of an
+    earlier gate. Or its two turbos interact. Not traced.
+  - **The feed-forward reads `kFace` too** (:1340-1341). With 0.17 and the loop open, the turbo four's boost runs to
+    162 kPa against 91. The feed-forward adds duty to cancel the push it now sees, so the push and the feed-forward
+    must change together, and the feed-forward's law be checked against the actuator's.
+  - The 2.0 CR's VGT hunt (10.6 kPa) does not move with the proportional gain either. Its loop opened is not run yet.
+
+- **Mend design, in this order** (each a measure before a line):
+  1. the turbo four's and the rotary's: isolate the integral's window switch, then replace it with a continuous law
+     (an anti-windup that does not switch on a line), the gains then read from each point's plant by a published rule;
+  2. the flat-plane's: trace the open-loop ring (the gate's own loop against the shaft, or the pair);
+  3. the 2.0 CR's VGT: the same open-loop test on its loop;
+  4. `kFace` from the geometry with the feed-forward made consistent with it;
+  5. the held census.
 
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
