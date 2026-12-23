@@ -143,6 +143,11 @@ const char* differsByDesign(const std::string& p)
     if (starts("comb.one.mix.coolCyl") || starts("comb.one.mix.coolPort") || starts("comb.one.outAir")
         || (starts("comb.gas[") && has("].ticks")))
         return "the last charge's quantities, made each charge: round-off and phase at the snapshot";
+    // (one bit from the crank's place alone while the cams hold still: 1 from half a cycle short of the event to the event,
+    // 0 for the half after it (core/event.fm). The two runs' cranks stand elsewhere at the snapshot, and half a second on
+    // the bit can read the same in both, so it is not always seen to move)
+    if (starts("cyl[") && has("At.armed"))
+        return "a valve event to come or come: the crank's place at the snapshot";
     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
     if (starts("boost.mach.comp[") && has(".mc"))
         return "the compressor's choke flow at its last sizing";
