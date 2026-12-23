@@ -19,6 +19,9 @@ the arithmetic is as before.
 
 ## Evidence (on 0b92f624)
 
+- **A lower bound (23 Dec, the lead's ruling on g-filter-order's census):** "306 of 306 identical" below means
+  nothing moved in the hash's 3 s (a start, 1 s idle, 1 s full pedal, 1 s off, free). IE-X's longer drives were not
+  run against this patch for a census, so far as I know.
 - **At rest:** [.simhash] with the parts (TEE_SIMHASH_PARTS=1; a start, 1 s idle, 1 s full pedal, 1 s off),
   306 of 306 identical to the base, read through `TEE_CORE_SIM` against the base's own sim/. Check that the
   variable bites: the held wall-switch tree, through the same variable, differs on 33 of 306.

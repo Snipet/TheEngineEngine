@@ -57,7 +57,8 @@ click is the 0→1 turn, which that probe never touched.
   sizes and a bottle (3, length 0.40 m), built in code. Bound stated before the run: under 3 (IE-X's windowed meter).
   - The length typed 0.40 → 0.80 m at 4 s while idling: 1.81. Without the mend: 79.27, at 4.023 s, fails at :116.
   - Held at 3000 rpm, a 0.15 throttle: 1.53. Without the mend: 76.75, at 6.545 s, fails at :126.
-- **[.simhash]** with the parts, against 08b8b33f: 288 of 306 identical; 18 move (below).
+- **The census: at least 32 of 306 files move** (below). [.simhash] with the parts, against 08b8b33f: 18 move;
+  IE-X's longer drives: 32, my 18 among them. Its number was read after its run, not written before: from now it is.
 - **Exhaust** default entries 4/4; `ref.*` 41/41.
 - **Dev tier:** 995 of 996. Red: `host.sim.bakes` alone (the shipped bakes are keyed on the program: red under any
   sim change).
@@ -115,12 +116,35 @@ All five breaks red. I had predicted the mend under 1e-5: **a miss**, ten times 
 the bound). I take the residue for the steady flow's tracker, which follows the wave after the filters in one order and
 before them in the other; that is not measured. `[order]` 3 of 3; lint ok.
 
-## The 18 moved files
+## The moved files: at least 32 of 306 (corrected 23 Dec, IE-X's second measure and the lead)
+
+**A census is a lower bound** for a mend that acts only at an event the drive may not reach: an order's turn, a
+wall's switch, a remake. The hash's drive (`[.simhash]`, tests/sim/core/EngineExplore.cpp) plays each shipped build
+from its start, 1 s at idle, 1 s at full pedal and 1 s off it, free (mode 0): 3 s in all. A pipe whose order turns
+later than that hashes the same with the mend and without it. IE-X's drives are longer: a cold start of 16 s (four
+blips and a full-throttle run-up) and 20 s on the dyno. By them 32 files move, all 18 of the hash's among them
+(`docs/handoffs/probes/iex-filter-order-moved.txt`). None clicks (IE-X). What the owner is told moves when this lands
+is the 32. "0 of 306" from the hash means only "nothing moved in the hash's 3 s".
+
+The 18 by the hash's drive:
 
 archetypes: boxer-four-turbo-unequal, economy-four-15, hot-hatch-16-16v, kei-660-triple-turbo, pushrod-v6-38,
 three-cylinder-10-turbo, twin-cam-roadster-18, v6-35-na, v6-35-twin-turbo-pickup; combo/pack/small-four-all;
 exhausts/dual-x-resonated-valved; parts/engines: boxer-four-turbo-unequal, kei-660-triple-turbo, pushrod-v6-38,
 three-cylinder-10-turbo, turbo-four-20-gdi, v6-35-na, v6-35-twin-turbo-pickup.
+
+The 14 more by IE-X's drives: archetypes: air-cooled-flat-six-36, diesel-20-common-rail, flat-plane-v8-39-twin-turbo,
+straight-six-twin-turbo-30, turbo-four-20-gdi, vr6-28; `first` (the default engine); combo/findings/x004-six-launch;
+combo/pack/turbo-six-all; parts/engines: air-cooled-flat-six-36, economy-four-15, hot-hatch-16-16v,
+twin-cam-roadster-18, vr6-28.
+
+The same holds for my other two counts:
+
+- `g-wall-switch`, 36 of 306 by the hash (the seed alone, its first filing). IE-X's cold starts were run against it:
+  36 move, on the seed alone and again with the fade (`iex.md`, its second measure and "36 files move on a cold
+  start"). The count agrees; I have not compared the names.
+- `g-solve-open`, 306 of 306 identical by the hash. IE-X's drives were not run against it for a census, so far as I
+  know; its "0 of 306" means nothing moved in the hash's 3 s, and nothing more.
 
 ## The copies' table, as printed
 

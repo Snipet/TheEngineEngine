@@ -152,6 +152,12 @@ tests: exhaust.engine-1 measured −0.03 to −1.6 dB against ≥ 60, and exhaus
 
 ## The 36 moved files (tip → mended)
 
+**A lower bound (23 Dec, the lead's ruling on g-filter-order's census).** The hash's drive is 3 s (a start, 1 s idle,
+1 s full pedal, 1 s off, free), and a wall's switch may fall later. IE-X's cold starts (16 s) were run against this
+patch: 36 files move, on the seed alone and again with the fade (`iex.md`, the second measure). The count agrees; the
+names were not compared. So: at least 36.
+
+
 | file | switches | worst ON switch, times its surroundings | worst OFF switch | sharpest corner at a switch |
 |---|---|---|---|---|
 | archetypes/air-cooled-flat-six-36.json | 8 → 8 | 1.02 → 0.77 | 1.06 → 1.06 | 0.05268 → 0.04600 |
