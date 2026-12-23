@@ -1,0 +1,281 @@
+From c56da1f05626a1842180fb91cc34c634ecd90d46 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:47:25 +0000
+Subject: [PATCH] ui: ENGINE's page of a two-stroke shows all its fields
+
+The page of a two-stroke has 69 fields. While it was read back from a .gui text it
+had room for 64, so engine.wallHeat and the silencer's four (tsSilencer, its length,
+diameter and packing) had no row, and the search did not find them there: on the
+five shipped two-stroke engines, measured, and on no other shipped build. The page
+is no text now, so the limit goes with the line that kept it (asTheTextHadRoom).
+
+build.outline.room holds the opposite of what it held: every field the page names
+has its row, the five come into view, take the keyboard and are found by the search.
+The comparison with the text (tests/ui/OutlineSame.h) allows for the text's room.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/OutlineSame.h              | 20 ++++++++++-
+ tests/ui/build/EnginePagesTests.cpp | 24 ++++++-------
+ tests/ui/build/OutlineTests.cpp     | 52 +++++++++++++++++++----------
+ ui/views/engine/PageText.h          | 20 +----------
+ 4 files changed, 67 insertions(+), 49 deletions(-)
+
+diff --git a/tests/ui/OutlineSame.h b/tests/ui/OutlineSame.h
+index 9d40dd2..ca2ecb9 100644
+--- a/tests/ui/OutlineSame.h
++++ b/tests/ui/OutlineSame.h
+@@ -5,6 +5,7 @@
+ 
+ #include "app/Workspace.h"
+ #include "kit/bind/Binding.h"
++#include "kit/gui/Controls.h"
+ #include "kit/inspect/Outline.h"
+ 
+ #include <algorithm>
+@@ -55,6 +56,23 @@ namespace tee::test
+         return outlineOf(page, doc);
+     }
+ 
++    // The page as its text reads back: a page of text has room for 64 fields (kMaxControls), the first in the document's order.
++    // ENGINE's page of a two-stroke has 69 (build.outline.room).
++    inline tee::ui::Outline withRoomFor64(tee::ui::Outline page)
++    {
++        std::vector<int> named;
++        for (const tee::ui::OutlineEntry& e : page)
++            if (e.kind == tee::ui::OutlineEntry::Kind::field)
++                named.push_back(e.field);
++        std::sort(named.begin(), named.end());
++        const std::size_t room = static_cast<std::size_t>(tee::ui::kMaxControls);
++        if (named.size() > room)
++            std::erase_if(page, [last = named[room - 1]](const tee::ui::OutlineEntry& e) {
++                return e.kind == tee::ui::OutlineEntry::Kind::field && e.field > last;
++            });
++        return page;
++    }
++
+     // A workspace's own page as it is now, against its text read back (each text once: what it holds is the text's and the
+     // document's fields', never their values).
+     class OwnPages
+@@ -74,7 +92,7 @@ namespace tee::test
+             if (fresh)
+                 at->second = readBack(doc_, gui);
+             ++compared;
+-            return parts(direct, at->second);
++            return parts(withRoomFor64(direct), at->second);
+         }
+         std::size_t different() const { return read_.size(); }
+         int asked = 0, compared = 0;
+diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
+index 3d7e379..89a631f 100644
+--- a/tests/ui/build/EnginePagesTests.cpp
++++ b/tests/ui/build/EnginePagesTests.cpp
+@@ -44,7 +44,7 @@ namespace
+             const std::string why = tee::test::build::partsAt(have, want);
+             CHECK_MSG(why.empty(), std::string(state) + " / " + selected + ": " + why);
+         };
+-        const auto everyField = [&](const char* state, const std::set<std::string>& neither) {
++        const auto everyField = [&](const char* state) {
+             const tee::ui::Outline page = outlineOfPage("");
+             const std::vector<int> held = fieldsOf(page);
+             std::set<int> shown(held.begin(), held.end()), absent;
+@@ -55,7 +55,7 @@ namespace
+             {
+                 const std::string& path = rig.doc->info(i).path;
+                 const int times = static_cast<int>(shown.count(i) + absent.count(i));
+-                CHECK_MSG(times == (neither.count(path) != 0 ? 0 : 1), std::string(state) + ": " + path + " is shown or absent " + std::to_string(times) + " times");
++                CHECK_MSG(times == 1, std::string(state) + ": " + path + " is shown or absent " + std::to_string(times) + " times");
+             }
+         };
+         const std::string kinds = "THE ENGINE: >toPreset* >toCustom =words", own = "THE ENGINE: >toPreset >toCustom* =words";
+@@ -69,10 +69,10 @@ namespace
+         holds("listed", "engine.layout", { kinds, "LAYOUT: layout" });
+         holds("listed", "engine.bore", { size, "CYLINDER: compression" });
+         holds("listed", "engine.cylinder[2]", { "CYLINDER 3: =words" });
+-        everyField("listed", {});
++        everyField("listed");
+         set({ { "fuel.model", 1.0 } });
+         holds("listed, the physical burn", "", { kinds, "LAYOUT: layout", size, "CYLINDER: compression", running + redline, "FRICTION BY PART: =words" + friction });
+-        everyField("listed, the physical burn", {});
++        everyField("listed, the physical burn");
+         set({ { "fuel.model", 0.0 } });
+ 
+         // one's own, sized by its displacement, then by its bore and stroke
+@@ -85,27 +85,27 @@ namespace
+         holds("own", "engine.layout", { own, "BASED ON: layout", cylinders });
+         holds("own", "engine.bore", { byDials, rod });
+         holds("own", "engine.cylinder[2]", { "CYLINDER 3: bank[2] pin[2] fireRev[2] place[2]" });
+-        everyField("own", {});
++        everyField("own");
+         set({ { "engine.bore", 0.086 }, { "engine.stroke", 0.086 } });
+         holds("own, by its bore", "", { own, "BASED ON: layout", cylinders, byBore, rod, ownRunning, parts, "FRICTION BY PART:" + friction });
+         holds("own, by its bore", "engine.bore", { byBore, rod });
+-        everyField("own, by its bore", {});
++        everyField("own, by its bore");
+ 
+-        // one's own two-stroke (the five with neither: the page of text had no room for them, build.outline.room)
++        // one's own two-stroke
+         set({ { "engine.cycle", 1.0 } });
+         const std::string tsCylinders = "CYLINDERS: =words cycle rotors tsCylinders tsFiring", tsSize = "SIZE: =words bore stroke =Displacement =The cylinder";
+         holds("a two-stroke", "", { own, "BASED ON: layout", tsCylinders, tsSize, rod,
+-                                    "RUNNING: flywheel idleTrim redlineTrim rough benchLoad redlineSpeed flywheelInertia" + redline, parts, "FRICTION BY PART:" + friction,
++                                    ownRunning, parts, "FRICTION BY PART:" + friction,
+                                     "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
+                                     "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
+                                     "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
+                                     "SCAVENGING: tsMixing tsShortCircuit", "BURN: tsSpark tsBurnDur tsAfr",
+                                     "EXPANSION CHAMBER: tsHeaderLen tsDiffuserLen tsBellyLen tsBaffleLen tsStingerLen tsHeaderDiam tsBellyDiam tsStingerDiam"
+-                                    " tsConeSteps tsChamber" });
++                                    " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" });
+         holds("a two-stroke", "engine.layout", { own, "BASED ON: layout", tsCylinders });
+         holds("a two-stroke", "engine.bore", { tsSize, rod });
+         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
+-        everyField("a two-stroke", { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam", "engine.tsSilencerPack" });
++        everyField("a two-stroke");
+         set({ { "engine.cycle", 0.0 }, { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
+ 
+         // a rotary: one's own, then the list's
+@@ -115,10 +115,10 @@ namespace
+                                         "FRICTION BY PART:" + friction, "ROTARY PORTS: portExOpen portExDur portInOpen portInDur" });
+         holds("one's own rotary", "engine.layout", { own, "BASED ON: layout", "ROTORS: rotors bankAngle[0] [pin] [place]" });
+         holds("one's own rotary", "engine.cylinder[1]", { "CYLINDER 2: =words" });
+-        everyField("one's own rotary", {});
++        everyField("one's own rotary");
+         set({ { "engine.custom", 0.0 }, { "engine.layout", 16.0 } });
+         holds("the list's rotary", "", { kinds, "LAYOUT: layout", rotarySize, "CYLINDER: compression", running + redline });
+-        everyField("the list's rotary", {});
++        everyField("the list's rotary");
+         return 0;
+     }
+ }
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 931ffab..192714c 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -5,7 +5,7 @@
+ //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
+ //   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
+ //   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
+-//   build.outline.room         the five fields a two-stroke's ENGINE page names and has no row for
++//   build.outline.room         a two-stroke's ENGINE page, of more fields than a page of text has room for
+ //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
+ #include "OutlineSame.h"
+ #include "build/BuildKit.h"
+@@ -283,34 +283,52 @@ namespace
+         return 0;
+     }
+ 
+-    // ENGINE's page of the five shipped two-strokes names 69 fields, and a page of text has room for 64: the five at the
+-    // Spec's end have no row, as when the page was read back from its text (docs/handoffs/insp1.md, ruling 1), and no other
+-    // shipped build's page lacks one.
+-    // Fails under: asTheTextHadRoom letting them through, or keeping 63.
++    // ENGINE's page of a two-stroke has 69 fields. Read back from its text it had room for 64, and the five at the Spec's end
++    // had no row and no answer from the search, on each of the five shipped two-strokes (docs/handoffs/insp1.md, ruling 1).
++    // Every field the page names has its row, the five come into view and take a value, and the search finds them.
++    // Fails under: the 64 kept (each of the five without a row).
+     BUILD_TEST(outlineRoomTest, "build.outline.room")
+     {
+         const std::set<std::string> five = { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam",
+                                              "engine.tsSilencerPack" };
+         tee::ui::AppFrame& f = *rig.frame;
+-        const tee::ui::Workspace& engine = f.workspace(f.find("engine"));
+-        int two = 0;
+         for (const char* name : { "kart", "mx125", "road-twin", "triple", "utility" })
+         {
+             std::vector<std::string> warnings;
+             std::string error;
+             const std::string file = std::string("engines/two-stroke-") + name + ".json";
+             CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error), file);
+-            f.selection().select({});
+-            const std::vector<int> all = tee::ui::fieldsOfGui(*rig.doc, engine.inspectorPage());
+-            const std::vector<int> rows = fieldsOf(engine.inspectorOutline());
+-            std::set<std::string> lacks;
+-            for (const int i : all)
+-                if (std::find(rows.begin(), rows.end(), i) == rows.end())
+-                    lacks.insert(rig.doc->info(i).path);
+-            CHECK_MSG(all.size() == 69 && lacks == five, file + ": " + std::to_string(all.size()) + " named, " + std::to_string(lacks.size()) + " without a row");
+-            ++two;
++            f.select({});
++            f.show(f.find("garage"));
++            f.show(f.find("engine"));
++            rig.host->tick(5);
++            tee::ui::RowsPage* rows = f.inspectorRows();
++            CHECK_MSG(rows != nullptr && f.inspectorPageIndex() == 0, file);
++            if (rows == nullptr)
++                continue;
++            const std::string gui = f.inspectorGui(0);
++            const std::vector<int> named = tee::ui::fieldsOfGui(*rig.doc, gui);
++            const std::vector<int> shown = rows->fields();
++            for (const int i : named)
++                CHECK_MSG(std::find(shown.begin(), shown.end(), i) != shown.end(), file + ": " + rig.doc->info(i).path + " has no row");
++            CHECK_MSG(named.size() == 69, file + ": " + std::to_string(named.size()) + " fields named");
++            for (const std::string& path : five)
++            {
++                const tee::ui::AppFrame::Opened opened = f.openInspectorValue(path);
++                CHECK_MSG(opened != tee::ui::AppFrame::Opened::none && opened != tee::ui::AppFrame::Opened::outOfView,
++                          file + ": " + path + ": " + tee::ui::AppFrame::openedWords(opened));
++                PRESS_KEYS(*rig.host, "escape");
++                PRESS_KEYS(*rig.host, "escape");
++                rig.host->tick(5);
++                f.inspectorRows()->rows().setFilter(rig.doc->info(rig.doc->find(path)).label);
++                rig.host->tick(5);
++                funkgui::Rect row, value;
++                CHECK_MSG(f.inspectorRows()->rows().fieldRect(rig.doc->find(path), row, value), file + ": the search does not find " + path);
++                f.inspectorRows()->rows().setFilter("");
++                rig.host->tick(5);
++            }
+         }
+-        std::printf("  %d two-strokes: 69 fields named, 64 with a row, the five without the same on each\n", two);
++        std::printf("  five two-strokes: 69 fields named, 69 with a row; the five in view, taken and found\n");
+         return 0;
+     }
+ 
+diff --git a/ui/views/engine/PageText.h b/ui/views/engine/PageText.h
+index 7e796bd..24a02f3 100644
+--- a/ui/views/engine/PageText.h
++++ b/ui/views/engine/PageText.h
+@@ -5,7 +5,6 @@
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
+-#include "kit/gui/Controls.h"
+ #include "kit/inspect/Outline.h"
+ 
+ #include <algorithm>
+@@ -81,23 +80,6 @@ namespace tee::ui::pages
+ 
+     inline constexpr const char* kNothing = "NOTHING TO SET HERE IN THIS BUILD YET";
+ 
+-    // A page of text has room for 64 fields (kMaxControls), the first in the Spec's order, and the Rows showed what was read
+-    // back: ENGINE's page of a two-stroke names 69 and lacks engine.wallHeat and the silencer's four. Kept so until
+-    // insp1-five-rows takes this out (docs/handoffs/insp1.md, ruling 1).
+-    inline Outline asTheTextHadRoom(Outline page)
+-    {
+-        std::vector<int> named;
+-        for (const OutlineEntry& e : page)
+-            if (e.kind == OutlineEntry::Kind::field)
+-                named.push_back(e.field);
+-        std::sort(named.begin(), named.end());
+-        if (named.size() > static_cast<std::size_t>(kMaxControls))
+-            std::erase_if(page, [last = named[static_cast<std::size_t>(kMaxControls) - 1]](const OutlineEntry& e) {
+-                return e.kind == OutlineEntry::Kind::field && e.field > last;
+-            });
+-        return page;
+-    }
+-
+     // The page as the inspector shows it; empty for none.
+     inline Outline outline(const FieldDoc& doc, const Page& of)
+     {
+@@ -135,7 +117,7 @@ namespace tee::ui::pages
+         if (!any)
+             out.push_back(outline::note(kNothing));
+         add(out, of.absent);
+-        return outline::page(asTheTextHadRoom(std::move(out)));
++        return outline::page(std::move(out));
+     }
+ 
+     // ---- the page as a .gui text ------------------------------------------------------------------------------------
+-- 
+2.43.0
+
