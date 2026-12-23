@@ -1,0 +1,674 @@
+From 36d6253c39b4fedf758878db1c5cf735ae9f1df5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:54:20 +0000
+Subject: [PATCH] ui/app: the settings page's wheel keeps the list's rule, and
+ closing it gives the list back
+
+Where the settings page is taller than its room, a notch over a unit's stepper
+stepped that unit, whatever had brought it under the pointer: 13 units over twenty
+rolls down the page, 7 of them from rolls begun beside a stepper. And every small
+event of a trackpad was a whole step. Now a unit is the wheel's only where the
+pointer moved to it or pressed it; what began by scrolling the page goes on
+scrolling it until it has rested half a second; and a trackpad's events add up to
+a step, as over the inspector's values. A page that fits does not scroll, so there
+nothing has to rest.
+
+The settings opened and closed lost the page, the list's place and the keyboard's
+row (VER-E: 24 of 24). They are given back; the list's wheel waits for the
+pointer, as for any list that comes. A value half typed is left as the settings
+open, as before.
+
+What it costs, as in the list: one who scrolls to a unit and wants to wheel it
+waits half a second first.
+
+Tests: frame.settings.roll (beside a stepper 0 units, on one that one alone),
+frame.settings.wheel, build.page.stands.settings; frame.clutch rests after its
+scroll. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ docs/manual/controls.md               |   3 +-
+ tests/ui/build/PageStandsTests.cpp    |  53 ++++++
+ tests/ui/views/FrameTests.cpp         |   3 +-
+ tests/ui/views/SettingsWheelTests.cpp | 264 ++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                   | 138 +++++++++++---
+ ui/app/AppFrame.h                     |  23 +++
+ 6 files changed, 451 insertions(+), 33 deletions(-)
+ create mode 100644 tests/ui/views/SettingsWheelTests.cpp
+
+diff --git a/docs/manual/controls.md b/docs/manual/controls.md
+index 9ddd57a7..a1c8e244 100644
+--- a/docs/manual/controls.md
++++ b/docs/manual/controls.md
+@@ -65,7 +65,8 @@ default.
+ In the inspector the wheel over a value changes that value, and anywhere else it scrolls the list. Once it scrolls, it
+ goes on scrolling over the values too, until it has rested for half a second: to change a value you have scrolled to,
+ wait that half second first. When the list has changed under a pointer that lay still (a search typed, another page
+-opened from the keys), move the pointer a little first; until then the wheel scrolls.
++opened from the keys), move the pointer a little first; until then the wheel scrolls. The settings page and its units keep
++the same rule.
+ 
+ ## Gamepad
+ 
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index bf8b7ba2..144a7f7a 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -694,6 +694,59 @@ namespace
+         return 0;
+     }
+ 
++    // The settings opened and closed from the keys, or by a press: the page is the one that was left, its list where it stood, the keyboard on
++    // the row it was on, and the next arrow steps that row (VER-E: lost 24 times of 24). Fails under: showUnits without `beforeSettings_`;
++    // givePage without the keys.
++    BUILD_TEST(pageStandsSettings, "build.page.stands.settings")
++    {
++        using C = tee::ui::EditCommand;
++        for (const char* path : { "engine.bore", "engine.compression" })
++        {
++            open(rig);
++            tee::ui::AppFrame& f = *rig.frame;
++            const int field = rig.doc->find(path);
++            CHECK(field >= 0 && f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing);
++            PRESS_KEYS(*rig.host, "escape");
++            rest(rig);
++            CHECK(rowsOf(rig).focusedField() == field && f.inspectorHasKeys());
++            const float scroll = rowsOf(rig).scroll();
++            f.showUnits(true);
++            rig.host->tick(3);
++            CHECK(f.edit(C::back, false));
++            rig.host->tick(3);
++            CHECK_MSG(rowsOf(rig).focusedField() == field && f.inspectorHasKeys(), std::string(path) + ": the settings closed, and the keyboard's row is lost");
++            CHECK_MSG(std::fabs(rowsOf(rig).scroll() - scroll) < 1.0f, std::string(path) + ": the list stood at " + std::to_string(scroll) + ", and stands at " + std::to_string(rowsOf(rig).scroll()));
++            const std::vector<double> was = values(rig);
++            PRESS_KEYS(*rig.host, "right");
++            rest(rig);
++            CHECK_MSG(changed(rig, was) == path, std::string(path) + ": the settings closed, a step from the keys changed " + changed(rig, was));
++        }
++        // A page that is not the first; and another workspace in between: its own page, not this one's.
++        open(rig);
++        tee::ui::AppFrame& f = *rig.frame;
++        f.showInspectorPage(1);
++        rig.host->tick(3);
++        const std::string title = f.inspectorTitle(1);
++        f.showUnits(true);
++        f.showUnits(false);
++        CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == title, "the settings closed on " + f.inspectorTitle(f.inspectorPageIndex()) + ", not on " + title);
++        f.showUnits(true);
++        f.show(f.find("tune"));
++        rig.host->tick(3);
++        CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
++        // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
++        open(rig);
++        const std::vector<double> was = values(rig);
++        CHECK(f.openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "9");
++        rig.frame->showUnits(true);
++        rig.host->tick(3);
++        rig.frame->showUnits(false);
++        rig.host->tick(3);
++        CHECK_MSG(!rowsOf(rig).typing() && changed(rig, was).empty(), "typed on after the settings, or written: " + changed(rig, was));
++        return 0;
++    }
++
+     // The frame lays itself out again by itself (a bake begins, the limiter's bar comes, the window is another size): the list is the same
+     // one, and its wheel does not wait. And a list left and come back to has its keyboard's row still (VER-E's two missing cases).
+     // Fails under: listWaits without its `listSeen_`; its stand with no focus.
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 03382c26..516e2907 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1428,7 +1428,8 @@ namespace
+                 CHECK(last->shown() && last->bounds().bottom() <= room.bottom() + 0.5f);
+                 CHECK_MSG(allInRoom(rig), sfx + " at the bottom");
+                 picture("frame.clutch.bottom" + sfx, *rig.host);
+-                // One notch over the last stepper's value box: its unit changes, the page does not move.
++                // One notch over the last stepper's value box, once the scroll has rested: its unit changes, the page does not move.
++                rig.host->tick(32);
+                 const std::string unitsBefore = rig.demo.units.save();
+                 const float atBottom = f.settingsScroll();
+                 const funkgui::Rect vb{ last->minusRect().right(), last->minusRect().y, last->plusRect().x - last->minusRect().right(),
+diff --git a/tests/ui/views/SettingsWheelTests.cpp b/tests/ui/views/SettingsWheelTests.cpp
+new file mode 100644
+index 00000000..a397b859
+--- /dev/null
++++ b/tests/ui/views/SettingsWheelTests.cpp
+@@ -0,0 +1,264 @@
++// tests/ui/views/SettingsWheelTests.cpp: the settings page's wheel by the inspector list's rule, and the list as it was when the
++// settings close (IE-1; the lead, 23 Dec).
++#include "views/ViewKit.h"
++
++#include "GestureWatch.h"
++
++#include "app/AppFrame.h"
++#include "app/Demo.h"
++#include "kit/inspect/FieldInspector.h"
++#include "kit/inspect/RowsPage.h"
++
++#include <funkgui/widgets/Scroll.h>
++
++namespace
++{
++    using namespace tee::test::views;
++    using tee::ui::AppFrame;
++    using tee::ui::Stepper;
++
++    // The frame at the smallest window with every row of the settings served: the page scrolls. `rows` false: it fits.
++    struct SettingsRig
++    {
++        tee::ui::DemoRig demo;
++        std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
++
++        explicit SettingsRig(bool rows = true) : demo(4.6, false)
++        {
++            demo.engine.hold(true);
++            tee::ui::FrameServices s;
++            s.app = demo.app;
++            if (rows)
++            {
++                s.coldStart = [] { return false; };
++                s.setColdStart = [](bool) {};
++                s.desktopAllowed = [] { return false; };
++                s.allowDesktop = [](bool, std::string&) { return true; };
++                s.wheelOn = [] { return true; };
++                s.setWheelOn = [](bool) {};
++                s.wheelStatus = [] { return std::string("wheel: none"); };
++                s.clutchMode = [] { return 0; };
++                s.setClutchMode = [](int) {};
++                s.autoClutchSays = [] { return std::string("Manual."); };
++            }
++            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine, tee::ui::defaultSlots(), 1100, rows ? 700 : 1000);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 1.0f);
++            end.of(*watch);
++            host->tick(10);
++        }
++        // Straight to the frame: the host's own wheel sends a move of its own first.
++        void move(float x, float y)
++        {
++            funkgui::PointerEvent e;
++            e.x = x;
++            e.y = y;
++            watch->pointerMove(e);
++        }
++        void wheel(float x, float y, float dy, bool smooth = false)
++        {
++            funkgui::WheelEvent w;
++            w.x = x;
++            w.y = y;
++            w.dy = dy;
++            w.smooth = smooth;
++            watch->wheel(w);
++        }
++        void rest()
++        {
++            for (int i = 0; i < 6; ++i)
++                watch->tick(0.1f);
++            host->tick(1);
++        }
++        // Each quantity at its last unit: a roll down the page can step every one (at its first none would move, and nothing be tried).
++        void lastUnits()
++        {
++            for (int q = 0; q < tee::ui::kQuantities; ++q)
++            {
++                const auto quantity = static_cast<tee::ui::Quantity>(q);
++                demo.units.choose(quantity, static_cast<int>(tee::ui::unitsOf(quantity).size()) - 1);
++            }
++            host->tick(3);
++        }
++        // The unit chosen of each quantity.
++        std::vector<int> units() const
++        {
++            std::vector<int> out;
++            for (int q = 0; q < tee::ui::kQuantities; ++q)
++                out.push_back(demo.units.chosen(static_cast<tee::ui::Quantity>(q)));
++            return out;
++        }
++    };
++
++    // Which stepper's signs or value is there, -1: none.
++    int stepperAt(const AppFrame& f, float x, float y)
++    {
++        for (std::size_t i = 0; i < f.unitSteppers().size(); ++i)
++            if (const Stepper* st = f.unitSteppers()[i]; st->shown() && st->bounds().contains({ x, y }) && x >= st->minusRect().x && x <= st->plusRect().right())
++                return static_cast<int>(i);
++        return -1;
++    }
++    int differ(const std::vector<int>& a, const std::vector<int>& b)
++    {
++        int n = 0;
++        for (std::size_t i = 0; i < a.size(); ++i)
++            n += a[i] != b[i] ? 1 : 0;
++        return n;
++    }
++
++    // THE BOUNDS, stated before the cure (23 Dec; before it 13 units changed over twenty rolls, 7 of them from rolls begun beside a
++    // stepper, the hand still or trembling, by notches or a trackpad alike): a roll down the page begun beside the steppers changes 0
++    // units, whatever passes under it; one begun on a stepper that stepper's alone. After half a second's rest a stepper takes the wheel.
++    // Fails under: AppFrame::settingsWheel without its rest, or without `settingsUnder_`.
++    VIEW_TEST(testSettingsRoll, "frame.settings.roll")
++    {
++        for (const bool trembling : { false, true })
++            for (const bool smooth : { false, true })
++            {
++                const std::string how = std::string(trembling ? "the hand trembling, " : "the hand still, ") + (smooth ? "a trackpad" : "notches");
++                int beside = 0, on = 0, passed = 0;
++                for (int k = 0; k < 20; ++k)
++                {
++                    SettingsRig rig;
++                    AppFrame& f = *rig.frame;
++                    rig.lastUnits();
++                    f.showUnits(true);
++                    rig.host->tick(3);
++                    CHECK(f.settingsScrollMax() > 100.0f);
++                    const funkgui::Rect room = f.inspectorRect();
++                    const Stepper* first = f.unitSteppers().front();
++                    const float x = (first->minusRect().x + first->plusRect().right()) * 0.5f, y = room.y + 5.0f + (room.h - 10.0f) * static_cast<float>(k) / 20.0f;
++                    const std::vector<int> was = rig.units();
++                    rig.move(x, y);
++                    const int at = stepperAt(f, x, y);
++                    for (int n = 0; n < (smooth ? 60 : 12); ++n)
++                    {
++                        const float dx = trembling ? static_cast<float>(n % 2) : 0.0f;
++                        if (trembling)
++                            rig.move(x + dx, y);
++                        rig.wheel(x + dx, y, smooth ? -0.1f * funkgui::scroll::kWheelNotch : -0.34f, smooth);
++                        rig.host->tick(3);
++                        passed += at < 0 && stepperAt(f, x, y) >= 0 ? 1 : 0;
++                    }
++                    const int changed = differ(was, rig.units());
++                    CHECK_MSG(changed <= (at < 0 ? 0 : 1), how + ", a roll from " + std::to_string(static_cast<int>(y)) + " px, " + (at < 0 ? "beside" : "on") + " a stepper, changed "
++                                                               + std::to_string(changed) + " units");
++                    CHECK_MSG(at < 0 || f.settingsScroll() == 0.0f, how + ": the page moved under a stepper's wheel");
++                    (at < 0 ? beside : on) += at < 0 ? 1 : changed;
++                    if (at >= 0)
++                        continue;
++                    // Rested: the stepper the pointer goes to takes it.
++                    rig.rest();
++                    for (std::size_t i = 0; i < f.unitSteppers().size(); ++i)
++                        if (const Stepper* st = f.unitSteppers()[i]; st->shown())
++                        {
++                            const float cy = st->bounds().centreY();
++                            rig.move(x, cy);
++                            rig.wheel(x, cy, -1.0f);
++                            rig.host->tick(2);
++                            CHECK_MSG(differ(was, rig.units()) == 1, how + ": after the rest a stepper did not take the wheel");
++                            break;
++                        }
++                    rig.rest();
++                }
++                CHECK_MSG(beside > 5 && on > 2 && passed > 20, how + ": " + std::to_string(beside) + " beside, " + std::to_string(on) + " on, " + std::to_string(passed) + " passed: nothing is tried here");
++            }
++        return 0;
++    }
++
++    // The settings come under a pointer that lies where a stepper will be (opened from the keys): the wheel steps none until it moves.
++    // A trackpad's small events add up to a step, as over the inspector's values (each was a step). Where the page fits it does not
++    // scroll, and a stepper takes the wheel at once. Fails under: the settings' coming not seen in listWaits; steps by the event;
++    // what is left over kept; the stepper come back; the rest asked of a page that fits.
++    VIEW_TEST(testSettingsWheel, "frame.settings.wheel")
++    {
++        for (const bool scrolls : { true, false })
++        {
++            SettingsRig rig(scrolls);
++            AppFrame& f = *rig.frame;
++            rig.lastUnits();
++            f.showUnits(true);
++            rig.host->tick(3);
++            CHECK((f.settingsScrollMax() > 0.0f) == scrolls);
++            const Stepper* st = f.unitSteppers().front();
++            CHECK(st->shown());
++            const float x = (st->minusRect().x + st->plusRect().right()) * 0.5f, y = st->bounds().centreY();
++            rig.move(x, y);
++            for (const bool again : { false, true })
++            {
++                f.showUnits(false);
++                rig.host->tick(3);
++                if (again)
++                    rig.move(x + 1.0f, y);
++                f.showUnits(true);
++                rig.host->tick(3);
++                const std::vector<int> was = rig.units();
++                rig.wheel(x + (again ? 1.0f : 0.0f), y, -1.0f);
++                rig.host->tick(2);
++                CHECK_MSG(differ(was, rig.units()) == 0, "the settings came under a still pointer, and a notch changed a unit");
++                rig.rest();
++            }
++            f.showUnits(true);   // (at its top)
++            rig.host->tick(3);
++            rig.rest();
++            rig.move(x, y);
++            std::vector<int> was = rig.units();
++            for (int n = 0; n < 9; ++n)
++                rig.wheel(x, y, -0.1f * funkgui::scroll::kWheelNotch, true);
++            CHECK_MSG(differ(was, rig.units()) == 0, "nine tenths of a notch stepped a unit");
++            rig.wheel(x, y, -0.1f * funkgui::scroll::kWheelNotch, true);
++            CHECK_MSG(differ(was, rig.units()) == 1, "a trackpad's notch did not step the unit");
++            rig.rest();
++            // What is left over of a turn does not count after a rest.
++            was = rig.units();
++            for (int n = 0; n < 9; ++n)
++                rig.wheel(x, y, -0.1f * funkgui::scroll::kWheelNotch, true);
++            rig.rest();
++            rig.wheel(x, y, -0.1f * funkgui::scroll::kWheelNotch, true);
++            CHECK_MSG(differ(was, rig.units()) == 0, "nine tenths of a notch, a rest and a tenth stepped a unit");
++            rig.rest();
++            // Nor over the next stepper.
++            const float next = f.unitSteppers()[1]->bounds().centreY();
++            CHECK(f.unitSteppers()[1]->shown());
++            for (int n = 0; n < 9; ++n)
++                rig.wheel(x, y, -0.1f * funkgui::scroll::kWheelNotch, true);
++            rig.move(x, next);
++            rig.wheel(x, next, -0.1f * funkgui::scroll::kWheelNotch, true);
++            CHECK_MSG(differ(was, rig.units()) == 0, "nine tenths over one stepper counted for the next");
++            rig.rest();
++            rig.move(x, y);
++            if (scrolls)
++            {
++                // Tab scrolls the page under the still pointer; notches up, each after a rest, bring the first stepper back under it: the
++                // list brought it, not the hand.
++                const int first = stepperAt(f, x, y);
++                for (int k = 0; k < 60 && stepperAt(f, x, y) == first; ++k)
++                {
++                    PRESS_KEYS(*rig.host, "tab");
++                    rig.host->tick(1);
++                }
++                CHECK_MSG(f.settingsScroll() > 0.0f && stepperAt(f, x, y) != first, "Tab did not scroll the page: nothing is tried here");
++                was = rig.units();
++                for (int n = 0, more = 0; n < 12 && more < 2; ++n)
++                {
++                    more += f.settingsScroll() <= 0.0f ? 1 : 0;
++                    rig.wheel(x, y, 1.0f);
++                    rig.rest();
++                }
++                CHECK_MSG(f.settingsScroll() == 0.0f && stepperAt(f, x, y) == first && differ(was, rig.units()) == 0, "a stepper came back under the still pointer, and a notch changed "
++                                                                                                                         + std::to_string(differ(was, rig.units())) + " units");
++                continue;
++            }
++            was = rig.units();
++            rig.wheel(f.inspectorRect().x + 4.0f, y, -1.0f);   // beside it: nothing scrolls here
++            rig.move(x + 2.0f, y);
++            rig.wheel(x + 2.0f, y, 1.0f);
++            CHECK_MSG(differ(was, rig.units()) == 1, "a page that fits: a stepper did not take the wheel at once");
++            rig.rest();
++        }
++        return 0;
++    }
++}
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 120b3069..bda2f665 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1126,33 +1126,54 @@ namespace tee::ui
+         return keysToTextIn(this);
+     }
+ 
+-    void AppFrame::remakeInspectorKeepingPage()
++    AppFrame::Kept AppFrame::keepPage() const
+     {
+-        const std::string title = inspectorTitle(page_);
+-        const int was = page_;
+         // The list as it stands under the hand (its search, its folds, its place, its focus): the new one stands so again.
+-        RowsPage* old = inspectorRows();
+-        const std::optional<FieldInspector::Stand> stood = old != nullptr ? std::optional(old->rows().stand()) : std::nullopt;
+-        const bool focused = old != nullptr && old->focus() >= 0, keys = old != nullptr && panes_->hasKeys(old);
+-        makeInspector();
++        Kept k;
++        k.title = inspectorTitle(page_);
++        k.page = page_;
++        if (const RowsPage* rows = inspectorRows())
++        {
++            k.list = rows->rows().stand();
++            k.focused = rows->focus() >= 0;
++            k.keys = panes_->hasKeys(rows);
++        }
++        return k;
++    }
++
++    void AppFrame::givePage(const Kept& was)
++    {
+         int to = -1;
+         for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
+-            if (pages_[static_cast<std::size_t>(p)].title == title)
++            if (pages_[static_cast<std::size_t>(p)].title == was.title)
+                 to = p;
+         if (to < 0)
+-            to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
++            to = std::clamp(was.page, 0, std::max(0, inspectorPageCount() - 1));
+         page_ = to;
+         arrange();
+-        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
++        if (RowsPage* rows = inspectorRows(); rows != nullptr && was.list && inspectorTitle(page_) == was.title)
+         {
+-            rows->standAs(*stood, focused);
+-            if (keys)
++            rows->standAs(*was.list, was.focused);
++            if (was.keys)
+                 panes_->giveKeys(rows);
+         }
+     }
+ 
++    void AppFrame::remakeInspectorKeepingPage()
++    {
++        const Kept was = keepPage();
++        makeInspector();
++        givePage(was);
++    }
++
+     void AppFrame::listWaits()
+     {
++        // The settings come, or go: no stepper is the wheel's until the pointer moves.
++        if (const bool settings = unitsPage_ && !chatOpen_; std::exchange(settingsSeen_, settings) != settings)
++        {
++            settingsUnder_ = nullptr;
++            settingsRest_ = 1.0f;
++        }
+         // (the settings and the chat cover the list: it comes again when they close)
+         const std::pair<int, int> now{ inspectorMade_, unitsPage_ || chatOpen_ ? -1 : page_ };
+         if (std::exchange(listSeen_, now) == now)
+@@ -1472,9 +1493,26 @@ namespace tee::ui
+             arrange();
+             return;
+         }
++        if (on)
++            beforeSettings_ = keepPage();
+         unitsPage_ = on;
+         makeInspector();
+-        arrange();
++        if (const std::optional<Kept> was = on ? std::nullopt : std::exchange(beforeSettings_, std::nullopt); was)
++        {
++            Kept k = *was;
++            if (k.list)
++            {
++                // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
++                k.list->pointer = pointer_;
++                k.list->under = -1;
++                k.list->swipeRest = 1.0f;
++                k.list->typed = -1;
++                k.list->searching = false;
++            }
++            givePage(k);
++        }
++        else
++            arrange();
+     }
+ 
+     void AppFrame::foldRibbon(bool folded)
+@@ -2090,6 +2128,9 @@ namespace tee::ui
+     // ---- time, input, unchanged frames ------------------------------------------------------------------------------
+     void AppFrame::tick(float dt)
+     {
++        settingsRest_ = std::min(settingsRest_ + std::max(dt, 0.0f), 1.0f);
++        if ((settingsStepped_ = std::min(settingsStepped_ + std::max(dt, 0.0f), 1.0f)) >= 0.5f)
++            settingsSteps_.rest();               // what is left over of a turn counts on only within it
+         nextQuestion();   // the assistant's next question, once nothing else is asking
+         // An action row was pressed (inspectorAction): the inspector again, on the same page, before anything is drawn;
+         // pressed from the keys, the keys back on that action's row.
+@@ -2252,7 +2293,7 @@ namespace tee::ui
+         closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
+         // A press on the stage (not on the card itself) may open or close the card on the picture.
+         const funkgui::Point p{ e.x, e.y };
+-        pointer_ = p;
++        pointerAt(p, true);
+         const std::string before = selection_.path();
+         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
+                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
+@@ -2272,7 +2313,7 @@ namespace tee::ui
+     void AppFrame::pointerDrag(const funkgui::PointerEvent& e)
+     {
+         dirty_ = true;
+-        pointer_ = { e.x, e.y };
++        pointerAt({ e.x, e.y });
+         Board::pointerDrag(e);
+     }
+ 
+@@ -2280,36 +2321,71 @@ namespace tee::ui
+     {
+         dirty_ = true;
+         pointerHeld_ = false;
+-        pointer_ = { e.x, e.y };
++        pointerAt({ e.x, e.y });
+         Board::pointerUp(e);
+     }
+ 
+     void AppFrame::pointerMove(const funkgui::PointerEvent& e)
+     {
+         dirty_ = true;
+-        pointer_ = { e.x, e.y };
++        pointerAt({ e.x, e.y });
+         Board::pointerMove(e);
+     }
+ 
+     bool AppFrame::wheel(const funkgui::WheelEvent& e)
+     {
+         dirty_ = true;
+-        pointer_ = { e.x, e.y };
+-        // The settings page while it scrolls: by the inspector's own rule (FieldInspector::wheel), a stepper's value box
+-        // takes the wheel (its unit) and the page does not move; anywhere else the page scrolls, as every list does
+-        // (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small deltas as mended on 26 Nov).
+-        if (unitsPage_ && !chatOpen_ && settingsMax_ > 0.0f && e.dy != 0.0f && inspectorRect().contains({ e.x, e.y }))
+-        {
+-            // While a press holds, the page does not move under it (the press ends as a click where it began).
+-            if (pointerHeld_)
+-                return true;
+-            for (const Stepper* st : unitSteppers_)
+-                if (st->shown() && st->bounds().contains({ e.x, e.y }) && e.x >= st->minusRect().x && e.x <= st->plusRect().right())
+-                    return Board::wheel(e);
+-            scrollSettings(settingsScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, FieldInspector::kWheelRowH));
++        pointerAt({ e.x, e.y });
++        if (unitsPage_ && !chatOpen_ && !askOpen() && !keyDialogOpen() && e.dy != 0.0f && inspectorRect().contains({ e.x, e.y }))
++            return settingsWheel(e);
++        return Board::wheel(e);
++    }
++
++    void AppFrame::pointerAt(funkgui::Point p, bool pressed)
++    {
++        if (pressed || p.x != pointer_.x || p.y != pointer_.y)
++            if (Stepper* at = stepperAt(p); std::exchange(settingsUnder_, at) != at)
++                settingsSteps_.rest();
++        pointer_ = p;
++    }
++
++    Stepper* AppFrame::stepperAt(funkgui::Point p) const
++    {
++        if (unitsPage_ && !chatOpen_)
++            for (Stepper* st : unitSteppers_)
++                if (st->shown() && st->bounds().contains(p) && p.x >= st->minusRect().x && p.x <= st->plusRect().right())
++                    return st;
++        return nullptr;
++    }
++
++    // By the inspector list's rule: the stepper the pointer went to takes the wheel (its unit) and the page does not move;
++    // anywhere else the page scrolls, as every list does (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small
++    // deltas as mended on 26 Nov), and goes on until it has rested. Where the page fits it does not move, and nothing has to rest.
++    bool AppFrame::settingsWheel(const funkgui::WheelEvent& e)
++    {
++        const bool scrolls = settingsMax_ > 0.0f;
++        // While a press holds, the page does not move under it (the press ends as a click where it began).
++        if (scrolls && pointerHeld_)
++            return true;
++        Stepper* at = stepperAt({ e.x, e.y });
++        if (at != settingsUnder_)
++            settingsUnder_ = nullptr;            // (another came under a still pointer: none is the wheel's until it moves)
++        if (at != nullptr && at == settingsUnder_ && settingsRest_ >= 0.5f)
++        {
++            settingsStepped_ = 0.0f;
++            const int k = settingsSteps_.take(e);
++            funkgui::WheelEvent step = e;
++            step.smooth = false;
++            step.dy = k > 0 ? 1.0f : -1.0f;
++            for (int n = 0; n < std::abs(k); ++n)
++                Board::wheel(step);
+             return true;
+         }
+-        return Board::wheel(e);
++        if (!scrolls)
++            return at != nullptr || Board::wheel(e);
++        settingsRest_ = 0.0f;
++        scrollSettings(settingsScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, FieldInspector::kWheelRowH));
++        return true;
+     }
+ 
+     void AppFrame::setKeyReleases(bool on)
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 2db06afb..07a3e5bb 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -44,6 +44,7 @@
+ #include "kit/bind/Units.h"
+ #include "kit/inspect/PartCard.h"
+ #include "kit/inspect/RowsPage.h"
++#include "kit/inspect/WheelSteps.h"
+ #include "kit/widgets/Basic.h"
+ #include "kit/widgets/Board.h"
+ 
+@@ -55,6 +56,7 @@
+ #include <future>
+ #include <memory>
+ #include <mutex>
++#include <optional>
+ #include <string>
+ #include <vector>
+ 
+@@ -328,6 +330,18 @@ namespace tee::ui
+         int inspectorMade_ = 0;
+         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
+         void listWaits();                // the list shown is another: its wheel writes nothing until the pointer moves
++        // The page and its list as they stand, for one made again in their place. The settings take the page's place: `beforeSettings_`
++        // is what it was, given back as they close (the keyboard's row among it). Another workspace or part closes them by itself.
++        struct Kept
++        {
++            std::string title;
++            int page = 0;
++            std::optional<FieldInspector::Stand> list;
++            bool focused = false, keys = false;
++        };
++        Kept keepPage() const;
++        void givePage(const Kept& was);         // after makeInspector(): its page chosen, the frame laid out, its list as it was
++        std::optional<Kept> beforeSettings_;
+         std::pair<int, int> listSeen_{ -1, -1 };   // the list shown at the last arrange(): the making of its pages, its page
+         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
+         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
+@@ -385,6 +399,15 @@ namespace tee::ui
+         bool bringSettingsIn(const Item& it);   // a stop out of the room scrolled in whole; false: it was not out
+         bool pointerHeld_ = false;              // between a press and its release (the page does not scroll under it)
+         funkgui::Point pointer_{ -1.0f, -1.0f };   // where it was last
++        void pointerAt(funkgui::Point p, bool pressed = false);
++        // The settings page's wheel, by the inspector list's rule (FieldInspector::wheel): a unit is stepped only where the pointer went
++        // to it or pressed it, and what began by scrolling the page goes on scrolling it until it has rested half a second.
++        Stepper* stepperAt(funkgui::Point p) const;   // the stepper whose signs or value is there, nullptr: none
++        bool settingsWheel(const funkgui::WheelEvent& e);
++        Stepper* settingsUnder_ = nullptr;      // the one the pointer went to
++        WheelSteps settingsSteps_;              // a trackpad's small events add up to a step
++        float settingsRest_ = 1.0f, settingsStepped_ = 1.0f;   // s since the page was scrolled, and since a stepper took the wheel
++        bool settingsSeen_ = false;             // the page was shown at the last arrange()
+         float clutchNoteY_ = -1.0f;
+         float wheelNoteY_ = -1.0f;
+         std::string desktopWhy_;                               // the switch's last refusal (cleared by a change)
+-- 
+2.43.0
+
