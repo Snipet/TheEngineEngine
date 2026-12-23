@@ -711,6 +711,49 @@ step is 0.0037 at 5.5043 s against the idle's 0.00033.
     pressure. They are in S1's page, section 10.
   - **S1's tick** (the remake emptying the reflections and the limiter's look-ahead) is S1's `s1-reset-paths.patch`.
 
+## (14) `n1-pipes-smooth.patch` (the next window's second item, filed 23 Dec)
+
+sha256 `e1048d307e214c82bbcfb2d91934c104727d09827d6fcef324ade9344426767b`. It applies on the branch head (`2e71c0b0`)
+with `git am`: sim `f66ac8fc`, tests `fe29f0b1`. Files: `sim/engine.fm` and `tests/sim/core/GeometryInPlaceTest.cpp`.
+
+- **What it cures:**
+  - **The glide's staircase.** The pipes' diameters glided at the dials' 80 ms, re-sizing every duct, junction and the
+    open end each control step. Its first steps are its largest. On first.json one write of the bore +18 % read 24 to
+    30 dB over its null in 4–16 kHz (VER-G).
+  - **The turbo re-sized in one step** at the sizes' 0.5 s cap (`boost.applyMachine`): the 0.0016 that was not the
+    pipes.
+  - **IE-1's corner:** 0.55 s after a Bore row drag begins, growing with the size reached; on the baked tip up to 23×
+    the idle's. It is that same cap.
+- **The design:**
+  - Each move of the targets starts a smoothstep ramp over 4 s from where the pipes stand, made once each control step
+    and landing exactly.
+  - The boost machine's sizing volume rides the same ramp.
+  - The pipes are made once in a control step.
+- **The cost:** a person changing the bore hears the exhaust's note and the turbo arrive over four seconds, not at once.
+  The engine's own shape still glides at 80 ms.
+- **Measured** against a NULL drive (the 4–16 kHz band in 10 ms frames; the largest sample-to-sample step):
+  - **first.json:** +18 % +24.1/+28.3 dB ×9.8 → +3.9/+2.7 ×1.2.
+  - **Every cell:** the roadster, the V10, the twin-turbo V8; +11 % and +18 %, 0.3 s and 4 s drags. Each is within 4 dB
+    of its null, every step ×1.3 or under.
+  - **IE-1's drag**, emulated by 45 bore writes over 0.75 s on the roadster: the baked tip 0.00647 at 4.5504 s (×6.0,
+    +18/+19 dB) → nothing at 4.55 s (×1.2, −0.2/+2.0 dB).
+- **The case:** one listener against a null, with the bound stated before the run (within 5 dB; the step within 1.5×).
+  - On the filed glide it fails: first +15.6 dB ×11.9; the roadster +11.8 dB ×3.5.
+  - On the design it passes everywhere. The one exception, the twin-turbo V8's one write, is held by the band (+3.5 dB),
+    its step (×1.66, the shape's own glide 0.05–0.09 s after the write) named with its reason. No bound moved.
+- **Checks on the final tree:**
+  - The census, on the same binary as the head's: 0 of 306.
+  - The geometry cases: 16 of 16, every landing 0 unexplained after the 5.5 s wait. `pgLast` is named with `pgIn`
+    (the builder's landing rebuild now comes after the ramp).
+  - At rest, three big engines' pipes stay at the tip's figures to the bit.
+  - The whole default tier: 936 of 937 (`host.sim.bakes`, the keys).
+- **Kept out, on measurement:** the open end's `z` slid per sample (IE-X's diagnosis) makes no consistent difference
+  under the ramp. It and the duct wall switch (`duct.fm:329`) are G's, for the next window.
+- **Still mine:**
+  - `mechanicsSetup()`'s speed drop at a remake (S1, (13));
+  - the shape's own 80 ms glide (a page first: what a 0.2, 0.5 and 1 s ramp does to the step, and to the delay a
+    person hears between the hand and the engine).
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
