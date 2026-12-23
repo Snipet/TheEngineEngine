@@ -66,8 +66,8 @@ namespace tee::app
         void drawBegins(std::int64_t ns) noexcept;
         void drawEnds(std::int64_t ns) noexcept;
         void askedFullRate(bool on) noexcept;
-        // bgfx's stamps of the submission it finished last, on this clock. Whichever row they fall in gets them (they
-        // are the turn's before when read at a turn's end).
+        // bgfx's stamps of the submission it finished last, on this clock: told after turnEnds. The row they fall in gets them
+        // (the turn's before, as bgfx gives them); stamps that fall in none are let go, and that frame has no split.
         void rendered(std::int64_t begin, std::int64_t end) noexcept;
         // `submitted`: the window's count of frames drawn moved. `callbacks`, `audioFrames`: the device's counts so far.
         void turnEnds(std::int64_t ns, bool submitted, std::uint64_t callbacks, std::uint64_t audioFrames) noexcept;
@@ -96,6 +96,7 @@ namespace tee::app
             std::size_t stood[8] = {};
             double uneven = 0.0;                // the share that stood another number of refreshes than the commonest
             std::size_t blocks[8] = {};         // the audio callbacks between two frames: how many had 0, 1, ... 7 or more
+            std::size_t unsplit = 0;            // those whose frame has no stamps of bgfx's: all of its end is kSubmit's
             double blocksMean = 0.0;            // ... on average
             double blockFrames = 0.0;           // the sample frames of one callback, their mean
         };

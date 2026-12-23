@@ -111,21 +111,17 @@ namespace tee::app
 
     void FrameTimes::rendered(std::int64_t begin, std::int64_t end) noexcept
     {
+        // (the stamps are to the microsecond and the clocks are read one after the other: a few of play)
+        constexpr std::int64_t kPlay = 5000;
         if (end < begin)
             return;
-        if (open_ && now_.drawn != 0 && begin >= now_.drawn)
-        {
-            now_.render = begin;
-            now_.rendered = end;
-            return;
-        }
         for (std::size_t back = 1; back <= 4 && back <= count_; ++back)
         {
             Row& r = rows_[(head_ + rows_.size() - back) % rows_.size()];
-            if (r.drawn != 0 && begin >= r.drawn && end <= r.end)
+            if (r.drawn != 0 && begin >= r.drawn - kPlay && end <= r.end + kPlay)
             {
-                r.render = begin;
-                r.rendered = end;
+                r.render = std::clamp(begin, r.drawn, r.end);
+                r.rendered = std::clamp(end, r.render, r.end);
                 return;
             }
         }
@@ -195,6 +191,8 @@ namespace tee::app
             parts(i, p);
             for (int k = 0; k < kParts; ++k)
                 part[k].push_back(p[k]);
+            // (the newest row's stamps would have come with the next turn)
+            s.unsplit += row(i).render == 0 && i + 1 < count_ ? 1 : 0;
             ++s.blocks[std::min<std::uint32_t>(row(i).callbacks, 7)];
             callbacks += row(i).callbacks;
             audio += row(i).audioFrames;
@@ -326,6 +324,9 @@ namespace tee::app
             line(out, "  %-16s %7.2f / %7.2f / %7.2f   %zu", partName(k), s.partMedian[k], s.partP99[k], s.partLongest[k],
                  s.lateBy[k]);
         line(out, "  late: %zu (%.1f %%), over one and a half times the usual", s.late, share(s.late, s.intervals));
+        if (s.unsplit != 0)
+            line(out, "  %zu frames have no split of their end (the system's clock was set, or bgfx gave no times): their renderer "
+                      "and present are counted under submission", s.unsplit);
         out += "audio callbacks from one frame to the next:";
         for (int k = 0; k < 8; ++k)
             if (s.blocks[k] != 0)

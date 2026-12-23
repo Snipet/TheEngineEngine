@@ -1288,9 +1288,6 @@ namespace
         // A turn of the App's loop, and the end of that turn's frames seen (the once-a-moment rule: tickHook)
         // (with --frame-times, its times read around it: nothing FunkGui gives says when bgfx::frame() begins, so the
         // submission and the present are split by bgfx's own stamps, on bx's clock)
-        const std::int64_t bxAhead = times == nullptr ? 0
-            : static_cast<std::int64_t>(static_cast<double>(bx::getHPCounter()) * 1e9
-                                        / static_cast<double>(bx::getHPFrequency())) - app::steadyNs();
         std::uint32_t drawnSeen = 0;
         bool factsWanted = times != nullptr;    // read outside any frame: once drawn, and when the display changes
         int displaysSeen = 0;
@@ -1337,16 +1334,19 @@ namespace
                 const std::int64_t end = app::steadyNs();
                 const bool open = window != nullptr && window->isOpen();
                 const std::uint32_t drawn = open ? window->diagnostics().frames : drawnSeen;
+                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
                 if (drawn != drawnSeen)
                     if (const bgfx::Stats* s = bgfx::getStats(); s != nullptr && s->cpuTimerFreq > 0)
                     {
+                        // How long ago each stamp was, on bx's clock, taken from now on ours. The two are read together at
+                        // each turn: bx's is the wall clock on macOS and Linux (gettimeofday), which the system may set.
+                        const std::int64_t bxNow = bx::getHPCounter(), ours = app::steadyNs();
                         const auto ns = [&](std::int64_t t) {
-                            return static_cast<std::int64_t>(static_cast<double>(t) * 1e9 / static_cast<double>(s->cpuTimerFreq))
-                                   - bxAhead;
+                            return ours - static_cast<std::int64_t>(static_cast<double>(bxNow - t) * 1e9
+                                                                    / static_cast<double>(s->cpuTimerFreq));
                         };
                         times->rendered(ns(s->cpuTimeBegin), ns(s->cpuTimeEnd));
                     }
-                times->turnEnds(end, drawn != drawnSeen, device.callbacks(), device.frames());
                 if (open && drawn != 0 && factsWanted)
                 {
                     factsWanted = false;

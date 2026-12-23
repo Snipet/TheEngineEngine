@@ -26,6 +26,7 @@ namespace
         FrameTimes times;
         double now = 1000.0;            // ms
         std::uint64_t callbacks = 0, audio = 0;
+        double clockSet = 0.0;          // ms: the renderer's clock off from the loop's
 
         explicit Loop(double hz, std::size_t capacity = 8192) : times(capacity)
         {
@@ -53,15 +54,16 @@ namespace
                 times.drawEnds(ns(now += p.draw));
             }
             times.askedFullRate(p.full);
+            const double begin = now + p.submit;
             if (p.drawn)
-            {
-                const double begin = now += p.submit;
-                times.rendered(ns(begin), ns(now += p.render));
-            }
+                now = begin + p.render;
+            const double done = now;
             now += p.present;
             callbacks += static_cast<std::uint64_t>(p.blocks);
             audio += static_cast<std::uint64_t>(p.blocks) * 480;
             times.turnEnds(ns(now), p.drawn, callbacks, audio);
+            if (p.drawn)
+                times.rendered(ns(begin + clockSet), ns(done + clockSet));
         }
     };
 
@@ -192,6 +194,8 @@ TEST_CASE("frame times: an idle window's pace, a frame not drawn and a tick outs
     // and a turn of events alone is counted in the next row
     loop.frame(idle);
     CHECK(loop.times.row(51).emptyTurns == 1);
+    loop.frame(idle);
+    CHECK(loop.times.row(52).emptyTurns == 0);
 }
 
 TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they fall in", "[shell][frametimes]")
@@ -209,12 +213,66 @@ TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they
     };
     turn(100);
     t.turnEnds(120, true, 0, 0);
-    turn(200);
+    turn(200'000);
+    t.turnEnds(200'020, true, 0, 0);
     t.rendered(108, 112);           // the turn's before
-    t.turnEnds(220, true, 0, 0);
     CHECK(t.row(0).render == 108);
     CHECK(t.row(0).rendered == 112);
     CHECK(t.row(1).render == 0);
+}
+
+// bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
+// they came, a clock set forward made present negative and late frames its fault)
+TEST_CASE("frame times: a renderer's clock that was set splits no frame, and the page says how many", "[shell][frametimes]")
+{
+    for (const double off : { 1000.0, -1000.0, 14.0, -2.0 })
+    {
+        CAPTURE(off);
+        Loop loop(60.0);
+        for (int i = 0; i < 300; ++i)
+        {
+            Loop::Parts p;
+            p.present = 1000.0 / 60.0 - (p.work + p.tick + p.draw + p.submit + p.render);
+            loop.clockSet = i >= 100 && i < 110 ? off : 0.0;
+            loop.frame(p);
+        }
+        const FrameTimes::Sums s = loop.times.sums();
+        CHECK(s.unsplit == 10);
+        CHECK(s.partMedian[FrameTimes::kPresent] == Catch::Approx(12.867).margin(0.01));
+        for (std::size_t i = 0; i < loop.times.size(); ++i)
+        {
+            const FrameTimes::Row& r = loop.times.row(i);
+            if (r.render != 0)
+                REQUIRE((r.render >= r.drawn && r.rendered >= r.render && r.end >= r.rendered));
+        }
+        CHECK(says(loop.times.summary(), "10 frames have no split"));
+    }
+    Loop loop(60.0);
+    for (int i = 0; i < 300; ++i)
+        loop.frame({});
+    CHECK(loop.times.sums().unsplit == 0);
+    CHECK_FALSE(says(loop.times.summary(), "no split"));
+}
+
+TEST_CASE("frame times: the shares are the value that share is at or under", "[shell][frametimes]")
+{
+    // a hundred intervals of 11, 12, ... 110 ms, in a mixed order
+    Loop loop(0.0);
+    loop.frame({});
+    for (int i = 0; i < 100; ++i)
+    {
+        Loop::Parts p;
+        p.present = 0.0;
+        p.wait = 11.0 + (i * 37) % 100 - (p.work + p.tick + p.draw + p.submit + p.render);
+        loop.frame(p);
+    }
+    const FrameTimes::Sums s = loop.times.sums();
+    REQUIRE(s.intervals == 100);
+    CHECK(s.p1 == Catch::Approx(11.0).margin(0.001));
+    CHECK(s.median == Catch::Approx(60.0).margin(0.001));
+    CHECK(s.p95 == Catch::Approx(105.0).margin(0.001));
+    CHECK(s.p99 == Catch::Approx(109.0).margin(0.001));
+    CHECK(s.longest == Catch::Approx(110.0).margin(0.001));
 }
 
 TEST_CASE("frame times: the newest rows are kept, and written one a line", "[shell][frametimes]")

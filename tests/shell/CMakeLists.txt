@@ -572,10 +572,12 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
     # and the frame recorder over that run (--frame-rows: app/FrameTimes.h): frames that moved, bgfx's stamps found their
     # frames (a renderer's time that is not 0), the page kept and the rows written. Its numbers are judged by nothing here:
-    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's)
+    # they are a software Vulkan's (its page beside a settings folder of the test's own, not the machine's).
+    # No part of a frame is less than nothing.
     set_tests_properties(shell.window.gpu PROPERTIES
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/window-gpu-settings"
-      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}")
+      PASS_REGULAR_EXPRESSION "while something moved: [1-9][0-9]* intervals.*  renderer +[0-9.]+ / +[0-9.]+ / +(0\\.[0-9]*[1-9]|[1-9]).*---- end ----\nframe times: kept in [^\n]*frame-times\\.txt\nframe times: [1-9][0-9]* rows in .*tee-app: ok${_exited}"
+      FAIL_REGULAR_EXPRESSION "(submission|renderer|present) +[^\n]*-[0-9]")
     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
     # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with
