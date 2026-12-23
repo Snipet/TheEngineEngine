@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 11:57 UTC (the lead, by `date -u`). `main` = 56280731 AND WILL NOT MOVE ON THE LONG RUN NOW GOING: that run
+(b458b753, since 10:08:44) will end red at about 13:40 by one nightly entry, `exhaust.the shipped boosted builds read
+no valve chatter on a start, a pull and a lug (X-051)` (`ValveTest.cpp:466`, `:468`): the third window made the
+passes the default and that case was not given `valveSolve 1`; nobody had run the exhaust's nightly entries on that
+tree. `main` MOVES ON A SECOND LONG RUN, started by the last commit of TODAY'S APPLICATION BATCH, which must be on the
+branch before the first run ends. The branch's code tip is 7aa2c502.**
+
+- **A DECISION OF THE OWNER'S (about 11:56): `.gui` FOR THE SIMULATOR'S PANELS ONLY, AND `INSP-1` STARTS.** The words
+  and what they do and do not start are in `docs/plan/fg-phase2-proposal.md`, section 10. Questions 2 to 5 remain.
+- **THE TESTS-AND-UI ROUND IS IN** (all on the lead's word after the lead's tier on the bake, 996 of 996 and 17 window
+  tests): N2 06611004; IE-3 8663917c, 3f2895cd; M3 7042eb36; IE-1 78aa6806, c401a90f, 29fd3251; IE-X's pilot five to
+  949bec3d; IE-C's listener five to 88031f2a. The tip's `ui` 2b04ea30 and `tests` e8ea4055 were the lead's stack's,
+  tree for tree (484 of 484, both nightly listening entries, a break of each set). THEN WINDOWS REFUSED THE BUILD: a
+  range-for over a member of a returned temporary in IE-X's `ExhaustScaleTests.cpp` (a use after free on every
+  platform; only Windows' library marks it); mended by IE-X as 7aa2c502, which has built on Windows. THE LEAD HAD
+  CALLED THE ROUND COMPLETE ON LINUX ALONE: from now a round is complete when a Windows job has BUILT the tip.
+- **A RULE WIDENED:** before a simulator patch is filed, EVERY nightly entry that builds the simulator is run on
+  purpose (it said the host's and the combinations'). VER-F swept the rest on the tip: 108 of 109; X-051 the only red,
+  on three engines (the kei's pull chatter 2; the straight six's pull floored 20; the rally five's cold start floored
+  10, pull chatter 24 and floored 2354): what ships with the solve off, as `main` has today.
+- **TODAY'S APPLICATION BATCH, IN ORDER, each pushed by its author on the lead's word by name; ONLY THE LAST COMMIT
+  CARRIES `[soak]`:** IE-3 `ie3-window-edit` ff69e13c with `ie3-window-count.diff`; M3 `m3-resize-settle` 1d40e57b; C
+  `h2-empty-gesture` 7818e8ae, `c-gesture-scope` 010383b7; FP `fp-hash-kept` 9ab28fb4, `fp-scope-pace` 15732411,
+  `fp-garage-looks` 7d907703 WITH `fp-garage-held` 00b3ff5b, `fp-frame-times` 552d0efe; G `g-chatter-states-solve`
+  5297f5c7 last, with `[soak]`. GOs: C on the two host patches of FP's; VER-G on hash-kept and on garage-looks with
+  garage-held (never the first alone); VER on G's (the stated field reaches the engine; stated 0 the case is red on
+  the passes' rows). Owed at 11:57: VER-G on scope-pace and frame-times; the lead's tier on all ten (running) and a
+  break of each (scripted).
+- **THE STUTTER'S THREE CAUSES IN THIS REPOSITORY (FP, measured on Linux; VER-G measured them again):** GARAGE's
+  library parsing every build file every 3 s on the interface's thread (ticks of 84 to 225 ms; none over 18 after);
+  `Build::hash()` 14 to 23 times a frame (the frame's work 9.5 to 15 ms before, 0.24 to 0.89 after); the scope at 47
+  to 50 copies a second (94 to 120 after). The 60 Hz theory stays parked for the owner's test (`STATUS.md`).
+- **FOR LATER WINDOWS, found today:** the turbo four hunts at 6700 rpm on 9 of 9 copies (25 to 28 kPa) and the
+  predictor's flag catches it on 3 (C: `c-hunting-copies` now, tests only; `c-predict-hunt` in the host; N2: the
+  gate's loop); `n1-remake-speed` 1ca970df GO WITH its dyno case mended (VER-S); `n1-dyno-inertia` and
+  `n1-dyno-absorber` to come; `g-solve-open` fd920df4 gets `tel.exhaust.tailD` and two REQUIREs (VER-F's MEDIUM);
+  `g-wall-switch` on the fourth window's stack: both drives 0 of 75 over 0.2 with the 2 ms fade; IE-X: with other
+  sizes on the pipes a wall clicks on in steady running (up to 168 times its surroundings); `ie1-page-keys` e9d02157
+  GO (VER-E), `ie1-wheel-rest` 60fc4e90 with one fault to mend (a list too short to scroll); `x-060-two-paths`
+  a921e8cb; X's proof runs now about 14:15 to 15:00, 17:00 to 18:30, 19:45 to 22:00; K: an ASan run of the `ui`
+  entries finds IE-X's fault and nothing else (476 of 477), a job proposed for after `main` moves.
+
 **23 Dec, 10:34 UTC (the lead, by `date -u`). THE THIRD WINDOW IS IN (the owner's word in the integrator's session, "Push
 both commits"): 83c061ff (`g-valvesolve-default-0`) and 7c39e599 (`n1-shape-returned`) at 10:06:58, both equal to
 the filed patches by patch-id; P's bake b458b753 at 10:08:26 with `[soak]`: sim 5a71fa80, content/builds 1c0dab3f,
