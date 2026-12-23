@@ -150,7 +150,48 @@ allows without folding" is one sample wide. That is the design's limit, and the 
     The click is the undersized turbo's. At size 0.5 the collectors stand at 185 kPa over the air as the cut comes, so
     the headers' pulses run into that and steepen to the limit. At 0.75 (110 kPa) it is already gone, back inside the
     all-off spread. The threshold lies between 110 and 185 kPa of collector pressure on this build; not narrowed.
-  - The 31 archetypes need X's corpus route (BOUNDPROOF="corpus <stem> tour"). Not run yet.
+- **The 14 boosted archetypes** (16:xx UTC; the lead's ask). Each build is run as built and with `boost.model` 0,
+  tour and pull, five copies (kBoundNudges). The excess is X's meter (judge(), against the corpus reference). A scratch
+  sim counts the exhaust pipes' samples at the one-sample limit: duct.fm's `df` held at `dPrevF − 0.5`, summed over
+  the builder network into tel.engine.hysteresis. Probe: scratchpad/cut/n2corpus-probe.patch; the run's lines are in
+  scratchpad/cut/census/all.txt.
+
+  | build | tour cut, boost on | tour cut, off | pull cut, on | pull cut, off | pull worst (any event), on | off | samples at the limit a second, tour, on / off | at the worst cut (±50 ms), on / off |
+  |---|---|---|---|---|---|---|---|---|
+  | boxer-four-turbo-unequal | 1.12-1.49 | 1.14-1.44 | 1.35-1.61 | 1.46-1.73 | 1.47-1.61 | 1.68-2.04 | 20k / 42k | 7106 / 7179 |
+  | diesel-20-common-rail | 1.20-1.51 | 1.42-1.88 | 1.29-1.46 | 1.32-1.53 | 1.43-1.55 | 2.82-3.88 | 10k / 51k | 2130 / 8229 |
+  | flat-plane-v8-39-twin-turbo | 1.30-2.25 | 1.32-1.68 | 1.11-1.29 | 1.32-1.68 | 3.07-3.18 | 2.01-2.28 | 39k / 137k | 11072 / 17623 |
+  | inline-five-turbo-rally | 1.51-1.87 | 1.13-1.63 | 1.71-2.60 | 1.41-1.74 | 2.24-3.33 | 1.66-1.92 | 41k / 94k | 6778 / 12717 |
+  | kei-660-triple-turbo | 1.13-1.35 | 1.57-1.75 | 1.52-1.98 | 1.26-1.43 | 1.82-2.19 | 1.66-2.34 | 24k / 52k | 5996 / 8326 |
+  | pickup-diesel-67-inline-six | 1.24-5.67 | 1.37-1.46 | 1.07-1.40 | 1.25-1.44 | 1.63-2.00 | 1.71-2.26 | 13k / 51k | 601 / 6264 |
+  | rotary-twin-13 | 1.13-1.51 | 1.15-1.45 | 1.60-1.85 | 1.42-1.72 | 1.70-1.88 | 1.52-1.76 | 80k / 123k | 15987 / 22643 |
+  | straight-six-twin-turbo-30 | 1.28-1.70 | 1.44-1.52 | 1.29-1.71 | 1.21-1.48 | 1.53-2.14 | 2.09-2.33 | 27k / 99k | 9528 / 25201 |
+  | supercharged-v8-62 | 1.44-1.75 | 1.44-1.74 | 1.18-1.81 | 1.46-2.03 | 2.55-3.66 | 2.03-2.70 | 137k / 146k | 21118 / 16324 |
+  | three-cylinder-10-turbo | 1.42-1.78 | 1.25-1.79 | 1.41-1.66 | 1.38-1.66 | 1.52-2.31 | 1.79-2.13 | 17k / 41k | 5142 / 6164 |
+  | tractor-15-inline-six | 1.21-1.48 | 1.23-2.05 | 1.29-1.78 | 1.10-1.15 | 1.29-1.78 | 1.56-1.98 | 9k / 56k | 205 / 9345 |
+  | turbo-four-20-gdi | 1.39-1.65 | 1.35-1.69 | 1.44-1.72 | 1.25-1.62 | 1.55-1.72 | 1.55-2.67 | 21k / 50k | 4964 / 10874 |
+  | twin-turbo-hot-vee-v8-40 | 1.29-2.11 | 1.55-1.76 | 1.16-1.40 | 1.29-1.52 | 3.01-4.17 | 1.93-2.13 | 41k / 117k | 14749 / 15148 |
+  | v6-35-twin-turbo-pickup | 1.32-1.72 | 1.38-1.90 | 1.50-1.81 | 1.46-1.64 | 3.45-3.88 | 1.86-2.13 | 27k / 83k | 10362 / 19836 |
+
+  **Read (measured):**
+  - **The cut's excess with boost is not a fleet trait.** On 12 of the 14 the boosted cut lies within or under its
+    unboosted spread. The exceptions:
+    - the **pickup diesel's tour cut**, 5.54 and 5.67 at 10.96 s on two copies and 1.98 to 2.11 on two more, against
+      1.37 to 1.46 unboosted;
+    - the **twin-turbo V8s'**, up to 2.25 and 2.11 against 1.68 and 1.76.
+
+    The pickup's is not traced. Its pipes are seldom at the limit at that cut (601 samples within ±50 ms, against
+    6,264 unboosted), so it may be another mechanism: its VGT, or the idle surge's family (n2-idle-surge.md).
+  - **Other boosted rises the census shows**, not the owner's question and recorded for the lead. In the pull, the
+    hot-vee V8 and the V6 pickup read 3.0 to 4.2 at their **start** on every copy (1.9 to 2.1 unboosted). The
+    flat-plane twin-turbo V8 reads 3.07 to 3.18 at its **limiter** (2.0 to 2.3). The rally five is mixed (2.2 to 3.3,
+    against 1.7 to 1.9).
+  - **For G's mend: the limit is reached all the time, on every build, more without boost than with it.** In a tour
+    the pipes spend 9,000 to 137,000 samples a second at the limit as built, and 41,000 to 146,000 with boost off.
+    The turbine smooths the pulses it passes, so the boosted builds have fewer; the supercharged V8, which has no
+    turbine, is the same either way. Summed over some 10 to 30 pipes, that is a few per cent of every pipe's samples.
+    So a least rise at the limit changes every exhaust's sound, not only the clicks. Its effect on the clicks can be
+    predicted only from the few fronts that arrive at a tail as a step; this count does not single those out.
 
 ## 5. The mend
 
