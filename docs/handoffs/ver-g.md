@@ -24,6 +24,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-first-write.patch` `638c2160` (tests only) | **GO**; `7b6822d3` was not (section 18) |
 | `ie3-listen-bound.patch` `4a0e7b5a` (tests only) | Green over `n1-pipes-smooth` `e1048d30`; its verdict waits for N1's rebuild (section 18) |
 | `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
+| `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
 | `n1-pipes-smooth.patch` `e1048d30` | Not a verdict: the pipes lag behind a hand, and N1 is rebuilding it (section 20) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -476,6 +477,12 @@ How far off, by the drag (MEASURED on `cf46aea1`: the bore moved for 2 s without
 | `first`, -25 % | 0 | +6 % | -13 % | -16 % |
 
 From +40 to -25 % no engine stalls and the idle comes back to its own. It needs the hand still moving, or moving back, when the size returns: after a second's rest the engine comes back right. The lead's ruling: first in the fourth window, by itself.
+
+**`n1-shape-returned` `ed969728`: GO (MEASURED, after `g-valvesolve-default-0`).** No warning, lint ok, its two cases and the geometry group 16 of 16. The table above is cured on four builds; the stroke comes back too on `first` and the roadster. Both landed listening cases green at twelve moments, the figures as without it. The line taken out, both new cases fail; `shapeSig` in its place, they pass and three older landing cases fail. Not run by me: the whole tier (N1: 988 of 990), a pointer in the real window.
+
+**What the return sounds like (MEASURED: `probes/verg-return.cpp.txt`, bore +12 % over a second and given back at once, twelve moments).** The largest corner after it, over the idle's loudest sample: `first` 0.07, the roadster 0.075, the hot-vee 0.02. **`three-cylinder-10-turbo` clicks loudly, 0.56 to 6.7, its loudest sample up to 3.6 times the idle's.** It is a pipe's wall filter coming on in one sample (`duct.fm`, `wallOn`; IE-X's find): always on, at most 0.15. The branch makes it without this patch: held a second and a half and then given back, 4.4 to 11.4 at four moments of four; a plain 3 s drag, 7.6 at one of four. G has the mend.
+
+**How many builds (MEASURED, a floor):** of 308 files 84 have a bore to move; one engine of them clicks loudly, that one. `small-block-57-carb` reads 0.39, five more 0.10 to 0.18. One size of change, one timing, two moments; IE-X finds the click hangs on how warm the engine is.
 
 Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
 
