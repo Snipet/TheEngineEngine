@@ -29,7 +29,7 @@
 | `ie1-listen-bike.patch`, first filing | `2f66626e…` | **NO-GO**: a source's label is lost (section 10) |
 | `ie1-listen-bike.patch`, refiled | `c7c17295…` | **GO** (section 11) |
 | `ie1-over-cases-2.patch` | `59956773…` | **GO** (section 11) |
-| `ie1-page-scroll.patch`, then `ie1-page-held.patch` | `a7c2668b…`, `342f0d6a…` | **GO**, one push (section 13); one hole left, older than them, MEDIUM |
+| `ie1-page-scroll.patch`, `ie1-page-held.patch`, `ie1-page-gone.patch`, in this order | `c74412e6…`, `342f0d6a…`, `a3816f47…` | **GO**, one push (sections 13 and 14) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -502,3 +502,33 @@ Caught (`PageStandsTests.cpp`): the waiting forgotten (295), waiting for ever (1
 the line of the hole above.
 
 **Two runs of mine that were worthless and are not counted:** a chain beside two test runners I had not stopped; an unbroken run that was red because my script named a group without its last dot, which the newer runner refuses.
+
+## 14. A page that comes in another's place: `ie1-page-gone` (verdict 03:36 UTC, 23 Dec)
+
+**GO, on the pair of section 13, in the same push.** The hole named there is closed. `ie1-page-scroll` is `c74412e6…` now: its diff is the one I judged, the message alone is another.
+
+- **Run, the three on the tip `9c24afd1`:** no conflict, no warning, lint ok (702), no golden changed; the default tier 995 of 995, `host.timing` last and alone; nightly 18 of 18 (those of section 8); the application's tree no warning, window and probe cases 17 of 17.
+  **Not run:** macOS, Windows, a real window, a real trackpad.
+- **What it does (READ):** when the pages are made again and the list shown is not the old one's successor, its wheel waits until the pointer moves. The frame keeps the pointer's place, since a table's page has no list to ask. A change of units makes the pages again too: IE-1 found that path, I had not.
+
+### The sweep (MEASURED): three notches with the pointer still, the places at which something was written
+
+| The page was changed by | Pages; places | Without the patch | With it |
+|---|---|---|---|
+| An undo from the keys | 15; 600 | 294 | **0** |
+| Another's write | 15; 600 | 294 | **0** |
+| A choice set by another | 21; 840 | 430 | **0** |
+| The units | 46; 460 | 187 | **0** |
+
+After a move of 3 px the wheel writes again (at 175, 175, 267 and 88 of those places a value is under the pointer). The scripts of sections 12 and 13: 0 of 28, 0 of 600. Section 13's fifteen pages have ENGINE's four, TUNE's ten (`ecu.model` eight, `fuel.kind` ECU 1 and ECU 2) and VALVES'.
+**Not counted:** 480 more places with Escape after a part was chosen. Escape does not change the list, so they tested nothing.
+
+### What is left, LOW
+
+A workspace or a page chosen from the keys while the pointer is still, a notch then writing to the row it is on: IE-1 leaves it as the person's own act; I agree. A PART chosen from the keys (Tab on a stage's handles, the All button) is the same and the message does not name it: MEASURED through the frame's own call, 19 of 120 places, once
+`engine.layout`. The same call would close all three.
+
+### Broken by me: 8, 3 caught
+
+Caught (`PageStandsTests.cpp` 361): a table's page not asked for; the units not told; the pointer not followed as it moves. **Not caught, each line followed, the code right, LOW:** the pointer's place not taken from the wheel, a press, a drag, a release (a move comes before each, but for a hand that jumps); the title not asked, so that a list page
+which goes gives its stand to another. The case has tables' pages and the units, and no list page that goes; my sweep has (VALVES, TUNE's ECU 1), nothing written.
