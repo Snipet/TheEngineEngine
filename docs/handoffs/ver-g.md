@@ -484,6 +484,8 @@ From +40 to -25 % no engine stalls and the idle comes back to its own. It needs 
 
 **How many builds (MEASURED, a floor):** of 308 files 84 have a bore to move; one engine of them clicks loudly, that one. `small-block-57-carb` reads 0.39, five more 0.10 to 0.18. One size of change, one timing, two moments; IE-X finds the click hangs on how warm the engine is.
 
+**IE-X's caution on that drive (IE-X's measurement):** it gives the bore back 1.000 s after the first write, just on the engine's half-second clock; one frame later the click is gone at all twelve moments, 0.23 at most. So on a quick return it is luck, not a rule. The plain 3 s drag is the common case: twelve of twelve on that engine, up to 10.6. With the wall filter always on, both `three-cylinder-10-turbo` rows go quiet and the other builds' figures stay: theirs is not the switch.
+
 Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
 
 **`n1-pipes-smooth` `e1048d30`: its tick is cured (section 18); one thing is not right yet (MEASURED).** Its author has both and is rebuilding it.
