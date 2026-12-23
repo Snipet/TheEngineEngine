@@ -1,6 +1,7 @@
 # N3: the boosted points that read two values, traced
 
-23 Dec, 22:03 to 22:50 UTC (`date -u`). Asked by the lead. Measuring and tracing only: no code is proposed, and
+23 Dec, 22:03 to 22:50 UTC (`date -u`). Asked by the lead. The air is 288.15 K in every
+run, unless said. Measuring and tracing only: no code is proposed, and
 nothing but this page is pushed.
 
 ## 0. The answers
@@ -52,7 +53,7 @@ torque went from 632 to 511 N m. The boost then dipped to 98.7 kPa and recovered
 
 - The phase dithers wherever the map slopes with speed, by the crank's own ripple. At the V6's 3014 rpm it moves
   between 48.4 and 50.0 deg.
-- The turbo four's phase moves as fast and loses none. Why is not traced.
+- The turbo four's phase moves as fast and loses none: section 2b says why.
 - The single loss in each still V6 run is not traced (it may be the count's own edge).
 
 **By tee-dyno** (`--measure 10`), shipped then still: V6 3014 622.5, 629.6; flat-plane-v8-45 3200 408.4, 410.7;
@@ -74,7 +75,42 @@ straight-six 1814 483.2, 507.8.
   is counted against the map. The straight-six's 4.42 % is this: the shipped 64.7 deg held still makes 507.8 N m
   against 496.2 at 60 deg (tee-dyno, 10 s). The turbo four's cells at 3356 and 4144 rpm lose no charges.
 - **The bakes are not touched:** they hold the phase with no range.
-- **Not measured:** the other phased builds; driving; the exhaust phasers, whose events use the same test.
+- **Not measured:** the other phased builds; the exhaust phasers, whose events use the same test.
+
+## 2b. Why the phase moves at a held speed, and what a person meets (the lead's 22:29; 22:51 to 22:56 UTC)
+
+**The map is read at the crank's instantaneous speed (READ: ecu1.fm:161, :204), and the crank ripples with each firing.**
+Traced every 16 samples for 0.4 s (the rig, 288.15 K). Both builds are custom layouts, held by the program's dyno.
+
+| | V6 pickup, 3014 rpm | turbo four, 3356 rpm |
+|---|---|---|
+| crank speed within the trace, rad/s | 292 to 324 (lost charges in it) | 344 to 356 |
+| phase asked, deg | 48.1 to 50.0 | 29.1 to 30.8 |
+| most the phase moves in 16 samples | 0.0334 deg (its slew limit, 200 deg/s) | the same |
+| intake closing, in the firing period | 105 deg of 120 | 43 deg of 180 |
+| the phase advances there | 84 % of steps | none: it is always retarding |
+
+- So it is not a hunt and not the two-stage switch. The phaser chases the ripple at its slew limit, once a firing, always
+  at the same crank angles. **A build loses charges when its closing falls where the phase is advancing.** That is why the
+  turbo four escapes.
+- The size fits: a step of 0.0334 deg against the crank's 3.0 deg in the same 16 samples is 1.1 % of closings, against
+  1.0 % counted.
+
+**Driving, the V6 in its car** (its automatic in D, from rest, `ctl` as p-pull-auto, warm, 288.15 K; the closings
+counted by the engine's own nIvc):
+
+| pedal | time | closings | lost | fired twice |
+|---|---|---|---|---|
+| full, 13 s pull | 13 s | 2232 | 0 | 0 |
+| full | 45 s | 9765 | 0 | 0 |
+| 0.7 | 45 s | 8800 | 3 | 0 |
+| 0.5 | 45 s | 7532 | 29 | 0 |
+| 0.3 | 45 s | 6424 | 26 | 0 |
+
+- A hard pull runs through the map's slope (3014 to 3686 rpm) in under a second, in first gear, and stays above it.
+- At a third to half pedal the box holds the engine on that slope. There one to four cylinders miss in a bad second, and
+  about one every 1.5 s over the whole drive: a random single miss at a steady road speed.
+- One run each. The same 13 s pull with the phasers fixed loses none.
 
 ## 3. Point 1: the pickup diesel's high cell is a crest
 
@@ -173,6 +209,9 @@ Held 40 s from below at each target. "Swing" is the boost's cycle means over 10 
   lead's test (d) only the lower comes back by itself; the upper is reached from a higher speed only.
 - **What ships has one level there:** from above it falls from 79 to about 64 kPa in 200 s and ends at 63.9, against 62.7
   from below. The lost charges are the likely reason (judgement). Mending them would bring the second level out.
+- **At 300 K the two levels stand too** (420 s each): 69.8 kPa, 479.8 N m from below; 100.0 kPa, 535.9 N m from above.
+- Knock, at 288.15 K: the retard is 8.6 deg on the lower and 12.7 on the upper, neither at its 15 deg ceiling. The knock
+  count rises 7.8 a second on both. Whether the retard's heat helps hold the upper is not tested.
 - N2 finds this build's second scroll is never fed (n2-the-gate.md, 2e part 4c). Whether the two levels survive that
   mend is not known.
 
@@ -189,7 +228,27 @@ One run each: 14 s held, 20 s counted, then a 6 s window (swing kPa, least phi/p
 
 - So by the ruled test (a swing over 5 kPa) the straight-six at 2140 rpm is not in deep surge once no charge is lost.
 
-## 7. Owed, if wanted
-- The count of lost charges on every phased build, and on a drive.
-- Why the turbo four loses none.
+## 7. The twin-scroll turbines: the third reading (the lead's 22:20)
+The rig, 288.15 K, unmodified simulator: BoostHousing's own pressure, mean of the last 20 s of a 40 s hold, kPa absolute.
+
+| build | rpm | turbo 0: scroll 0, scroll 1 | turbo 1: scroll 0, scroll 1 |
+|---|---|---|---|
+| turbo-four-20-gdi | 2500 | 225.5, 82.6 | |
+| | 6700 | 296.9, 91.4 | |
+| flat-plane-v8-39-twin-turbo | 3300 | 231.9, 60.9 | 233.4, 60.2 |
+| | 7000 | 344.1, 40.8 | 346.4, 40.6 |
+| straight-six-twin-turbo-30 | 2600 | 206.7, 78.3 | 207.4, 78.0 |
+| | 6000 | 280.3, 60.7 | 282.8, 59.8 |
+| twin-turbo-hot-vee-v8-40 | 3500 | 246.5, 68.9 | 247.6, 68.6 |
+| | 6500 | 352.2, 58.2 | 354.2, 57.7 |
+
+- **N2's finding holds on all four:** the second scroll stands under the outside air.
+- `houseSeen` is 1 on the turbo four and 5 on the other three: only each turbo's scroll 0 is ever fed.
+- READ: the straight-six's two collectors go to 2 x group, so to each turbo's scroll 0 (machine.fm:681). The two V8s and
+  the four take their scroll from the group, and by `houseSeen` only group 0 of a bank arrives.
+- **The figures differ from N2's** (271.7 and 87.8 on the four at 6700; 248.8 and 60.5 on the flat-plane at 7000). N2's
+  were on a scratch simulator. Which change makes the difference is not traced.
+
+## 8. Owed, if wanted
+- The count of lost charges on every phased build.
 - The straight-six's two levels after the scroll's and the charges' mends.
