@@ -26,7 +26,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-bound.patch` `785fa044` (tests only) | **GO**, on the header, with or after `n1-pipes-smooth-v2-2s`, never before (section 21) |
 | `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
 | `n1-shape-returned.patch` `ed969728` | **GO** (section 20) |
-| `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20); the whole tier still to run |
+| `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
+| `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
+| `iec-listen-there.patch` `9407e696` (tests only) | **GO WITH** a limit on the thump, before a case uses it (section 21) |
 | `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -511,10 +513,15 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 - The lower bound at 75 starts of a whole cycle: none red, the largest tick 1.63 on `first`, 1.35 on the roadster (3 allowed). VALVES' at 13: none red.
 - Drags, quick and held returns at 75 starts: `first` and the hot-vee at most 0.006 of the idle's loudest; the roadster its own idle's 0.06.
 - The boost under load 119.6 to 120.8 kPa on the hot-vee, as left alone. The lag 70 % at the end of a 5 s drag, home 2 s after. Its 22 cases green; the breaks above that mattered have cases.
+- The whole tier 999 of 1001, no warning; the two reds, `host.sim.bakes` and `host.sim.cases`, are every tree's with the solve off before its bake. Two of the checks in the second, EngineTest.cpp:636 and :637 (the top point's hunting), do not speak of tables: to be looked at again after the bake.
 
 ## 21. One listener
 
-**`iec-listen-header` `0882d8af`, `iec-listen-header-2` `2b1ab074`, `ie3-listen-bound` `785fa044`: GO (MEASURED).** ENGINE's and VALVES' cases on one header, with a whole cycle to be had by `TEE_LISTEN_EVERY`. Over a cycle by 240: none red; ENGINE's thump 0.74 of its bound, VALVES' 0.81. Six breaks on each, red at every hand: nothing sent, one bump of 0.002 in one ear, a step of 0.003 at the first write, an ear silent, a sample or a bump at each write. LOW: `there`, which no case uses yet, lifts the bound where the new size itself ticks; it should say so.
+**`iec-listen-header` `0882d8af`, `iec-listen-header-2` `2b1ab074`, `ie3-listen-bound` `785fa044`: GO (MEASURED).** ENGINE's and VALVES' cases on one header, with a whole cycle to be had by `TEE_LISTEN_EVERY`. Over a cycle by 240: none red; ENGINE's thump 0.74 of its bound, VALVES' 0.81. Six breaks on each, red at every hand: nothing sent, one bump of 0.002 in one ear, a step of 0.003 at the first write, an ear silent, a sample or a bump at each write. `there`, which no case uses yet, lifts the bound where the new size's own idle is rougher.
+
+**`iec-listen-room` `b15eb000`: GO.** The check of every simulator window: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, red at 0.9 of any bound. MEASURED on the fourth window's stack, a cycle by 480: green, the nearest 0.81 and 0.74; at 0.6 red; 0, 1.5, -1 and a word refused.
+
+**`iec-listen-there` `9407e696`: GO WITH a limit on the thump.** A tick planted in the new size's idle turns it red; a 2 ms bump there, 9.7 times the old idle's thump, does not.
 
 ## 22. The wall filter's switch
 
