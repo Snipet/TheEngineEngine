@@ -11,6 +11,8 @@
 
 #include <funkgui/widgets/Scroll.h>
 
+#include <future>
+
 namespace
 {
     using namespace tee::test::views;
@@ -223,6 +225,68 @@ namespace
             rig.rest();
         }
         CHECK_MSG(rolls > 5 && passed > 20, std::to_string(rolls) + " rolls, over a stepper " + std::to_string(passed) + " times: nothing is tried here");
+        return 0;
+    }
+
+    // Three more a person can see (VER-E's breaks that failed nothing). A notch up at the page's top moves nothing and counts as a scroll:
+    // a stepper gone to within the half second is not stepped. A press on a stepper makes it the wheel's where the pointer lay still. And with a
+    // question open over the settings a notch changes no unit and the page does not move under it. Fails under: AppFrame::scrollSettings'
+    // answer asked before the rest begins; pointerAt without `pressed`; the wheel taken by the page with askOpen().
+    VIEW_TEST(testSettingsTop, "frame.settings.over")
+    {
+        SettingsRig rig;
+        AppFrame& f = *rig.frame;
+        rig.lastUnits();
+        const auto open = [&] {
+            f.showUnits(true);
+            rig.host->tick(3);
+            rig.rest();
+        };
+        open();
+        const Stepper* st = f.unitSteppers().front();
+        CHECK(st->shown() && f.settingsScrollMax() > 0.0f);
+        const funkgui::Rect room = f.inspectorRect();
+        const float x = (st->minusRect().right() + st->plusRect().x) * 0.5f, y = st->bounds().centreY();   // on its value, between the signs
+        std::vector<int> was = rig.units();
+        rig.move(room.x + 4.0f, y);
+        rig.wheel(room.x + 4.0f, y, 1.0f);
+        CHECK(f.settingsScroll() == 0.0f);
+        rig.move(x, y);
+        rig.wheel(x, y, -0.01f);
+        CHECK_MSG(differ(was, rig.units()) == 0, "straight after a notch up at the page's top a stepper took the wheel");
+        rig.rest();
+
+        // The settings opened from the keys, the pointer still on the value: a press there, and it is the wheel's.
+        f.showUnits(false);
+        rig.host->tick(3);
+        rig.move(x, y);
+        open();
+        was = rig.units();
+        funkgui::PointerEvent e;
+        e.x = x;
+        e.y = y;
+        rig.watch->pointerDown(e);
+        rig.watch->pointerUp(e);
+        rig.host->tick(1);
+        CHECK_MSG(differ(was, rig.units()) == 0, "a press on the value stepped the unit: nothing is tried here");
+        rig.wheel(x, y, -1.0f);
+        CHECK_MSG(differ(was, rig.units()) == 1, "a stepper pressed did not take the wheel");
+        rig.rest();
+
+        // A question over them.
+        rig.move(x, y + 1.0f);
+        was = rig.units();
+        std::future<bool> answer = f.ask("A question", "YES", "NO");
+        rig.host->tick(2);
+        CHECK(f.askOpen());
+        rig.wheel(x, y + 1.0f, -1.0f);
+        rig.move(room.x + 4.0f, y);
+        rig.wheel(room.x + 4.0f, y, -1.0f);
+        CHECK_MSG(differ(was, rig.units()) == 0 && f.settingsScroll() == 0.0f, "under a question the settings' page took the wheel: at " + std::to_string(f.settingsScroll()));
+        PRESS_KEYS(*rig.host, "escape");
+        rig.host->tick(2);
+        CHECK(!f.askOpen());
+        rig.rest();
         return 0;
     }
 

@@ -734,6 +734,57 @@ namespace
         f.show(f.find("tune"));
         rig.host->tick(3);
         CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
+        // The page is found again by its title: made again with other pages before it (TUNE's, as an undo brings its maps back), it is
+        // the one the person was on, not the one that has come to its place. The same with the settings open meanwhile.
+        for (const bool settings : { false, true })
+        {
+            open(rig);
+            tee::ui::AppFrame& t = *rig.frame;
+            t.show(t.find("tune"));
+            rig.host->tick(3);
+            const auto titles = [&] {
+                std::vector<std::string> all;
+                for (int p = 0; p < t.inspectorPageCount(); ++p)
+                    all.push_back(t.inspectorTitle(p));
+                return all;
+            };
+            const std::vector<std::string> then = titles();
+            const int model = rig.doc->find("ecu.model");
+            CHECK(model >= 0 && rig.doc->get(model) == 1.0);
+            rig.doc->beginGesture();
+            rig.doc->set(model, 0.0);
+            rig.doc->endGesture();
+            rig.host->tick(3);
+            const std::vector<std::string> now = titles();
+            std::string name;
+            for (std::size_t p = 0; p < now.size() && name.empty(); ++p)
+                if (const auto it = std::find(then.begin(), then.end(), now[p]); it != then.end() && it - then.begin() != static_cast<std::ptrdiff_t>(p) && p < then.size())
+                {
+                    name = now[p];
+                    t.showInspectorPage(static_cast<int>(p));
+                }
+            CHECK_MSG(!name.empty(), "no page of TUNE moves: nothing is tried here");
+            if (settings)
+                t.showUnits(true);
+            rig.host->tick(3);
+            PRESS_KEYS(*rig.host, "cmd+z");
+            rig.host->tick(3);
+            if (settings)
+                t.showUnits(false);
+            rig.host->tick(3);
+            CHECK_MSG(t.inspectorTitle(t.inspectorPageIndex()) == name, "on " + name + " with other pages before it, and now on " + t.inspectorTitle(t.inspectorPageIndex()));
+        }
+        // The search left as the settings open: its words stand, the keys are not in it.
+        open(rig);
+        PRESS_KEYS(*rig.host, "escape");
+        CHECK(rig.frame->openInspectorSearch() == tee::ui::AppFrame::Opened::typing);
+        PRESS_KEYS(*rig.host, "s");
+        rig.frame->showUnits(true);
+        rig.host->tick(3);
+        rig.frame->showUnits(false);
+        rig.host->tick(3);
+        CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
+        rowsOf(rig).setFilter("");
         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
         open(rig);
         const std::vector<double> was = values(rig);
