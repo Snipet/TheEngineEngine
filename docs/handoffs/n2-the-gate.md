@@ -1827,6 +1827,15 @@ gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotar
   - **Not measured:** the spool from idle (t90) with the floor opened; the bake's low points; N3's low-speed surge on
     the 2.0 CR (the window's list, item 6), which a more open floor may move either way.
   - Nothing is proposed until those are read. It is a content value (vaneMin, each build's) for P and the boost window.
+  - **The link to N3's 2.0 diesel at 2014 rpm** (23:40 UTC; the lead's 23:39; one run each): my held probe, a fresh
+    engine from rest, the settles pressed at 3 and 5 s, held 130 s, read 120 to 130 s, 288.15 K, the shipped simulator.
+    - Shipped (vaneMin 0.30): 140.0 kPa, the halves 139.96 and 140.07; swing 4.1 kPa; the flow at least +0.065 (no
+      reversal); the flag 0; 319.7 N m.
+    - vaneMin 0.45: 140.0 kPa; swing 4.4; the flow at least +0.065; the flag 0; 319.9 N m.
+    - **So the floor does not move this point. But my set-up does not reproduce N3's cycle** (65 kPa every 2.1 s,
+      for good). N3 read the unmodified simulator, each cell held until quiet or 130 s. The difference is the set-up
+      (the presses, the start, the order of cells), asked of N3. The link stays open until one set-up shows both.
+    - **Not measured,** kept in this one place: the spool from idle with the floor opened; the bake's low points.
 
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
