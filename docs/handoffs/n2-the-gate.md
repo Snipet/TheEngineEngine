@@ -652,6 +652,38 @@ duty read from a scratch telemetry field; the tip-in and the shift by the transi
 - **The boxer at 3280** hunts more with the stiffer spring (7.8 kPa). Its swing scattered across copies already
   (0.9 to 6.3 shipped), so one copy here proves little; nine copies are owed before it is called.
 
+### 2c''. The springs by the lead's reading of 18:43 (no clamp; "at most double" a check)
+
+18:45 UTC. New spring = shipped + 0.14 × (the build's own housing − ambient) at its base point; no clamp. The lowest and
+highest targets are the ECU's boost map's where the build has one (the turbo four 70 to 120, the kei 10 to 65), the
+spec target otherwise.
+
+  | build | base b0 kPa (read at rpm) | lowest target | highest target | highest / base (check: 2 at most) | base over lowest target | spring shipped | spring new |
+  |---|---|---|---|---|---|---|---|
+  | boxer-four-turbo-unequal | 69.8 (6900) | 100.0 | 100.0 | 1.43 | 0.70 | 70 | 90.7 |
+  | flat-plane-v8-39-twin-turbo | 69.9 (2787) | 130.0 | 130.0 | 1.86 | 0.54 | 70 | 73.4 |
+  | inline-five-turbo-rally | 77.1 (2900) | 130.0 | 130.0 | 1.69 | 0.59 | 80 | 88.9 |
+  | kei-660-triple-turbo | 20.1 (7700) | 10.0 | 65.0 | 3.23 FAILS | 2.01 over | 10 | 19.4 |
+  | rotary-twin-13 | 30.6 (7700) | 70.0 | 70.0 | 2.28 FAILS | 0.44 | 50 | 68.5 |
+  | straight-six-twin-turbo-30 | 68.0 (2140) | 100.0 | 100.0 | 1.47 | 0.68 | 70 | 74.0 |
+  | three-cylinder-10-turbo | 62.3 (6200) | 100.0 | 100.0 | 1.61 | 0.62 | 60 | 77.2 |
+  | turbo-four-20-gdi | 68.4 (6700) | 70.0 | 120.0 | 1.75 | 0.98 | 60 | 70.9 |
+  | twin-turbo-hot-vee-v8-40 | 61.5 (2833) | 120.0 | 120.0 | 1.95 | 0.51 | 60 | 64.1 |
+  | v6-35-twin-turbo-pickup | 61.3 (3507) | 100.0 | 100.0 | 1.63 | 0.61 | 60 | 71.2 |
+
+- **The check fails on two:**
+  - **the kei:** its highest target is 3.2 times its base, and its base (20.1 kPa, today) already stands at twice its
+    own lowest target (10 at 7700 rpm and over). Today's kei cannot come down to its own map at the top, with any
+    kFace: a content question (below).
+  - **the rotary:** 2.28, its base read at 7700, the surge-flagged mismatch point of §2b, where its gate is most open
+    (0.21). At 4127 (gate 0.16) its base reads 44.6, which gives 1.57. Which point reads a build's base is the rule's
+    weak place. A twin with a steady surge flag at its top gives a base its spring does not set alone.
+- **Predictions before the run** (kFace 0.17 plus (b), these springs; only the kei and the rotary differ from the run
+  above):
+  - kei: tip-in within 0.6 s; 3233 at 50 kPa or more; 7700 near today's 20 (over its 10.6 by the build, as today);
+  - rotary: shift ending at 56 or more; tip-in within 0.45 s (shipped 0.35); 7700 at 44 or more;
+  - the other eight as in the run above (the flat-plane's 7900 still about 100: its spring is unchanged).
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
