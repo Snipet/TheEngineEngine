@@ -484,6 +484,20 @@ full pedal, the cam row set to each phase; the median of three air nudges):
 to one phase at every cell (0 to 60 deg by 10, within the build's range) or the shipped map. Each is stepped through the
 map's speeds at full pedal on the stepped dyno, with three air nudges each; the medians are compared.
 
+**A correction, 23:07 (`date -u`): the figures below mix two faults.** N3 found (22:28) that on several shipped builds
+cylinders lose whole charges while the intake phase MOVES (the closing stepped over between two samples). The census
+compared the shipped map (whose phase moves) with constant phases, so where charges are missed it charged the map
+with that loss. The straight-six twin turbo's 4.42 % at 1817 rpm is that, not the map: held constant, the shipped
+64.7 deg beats 60. The two "hypersensitive" cells are a dropped charge caught or missed. The turbo four's three cells
+are not touched (0 missed); they are C's lobe bug. The shipped rows are to be run again with the shipped phase held
+constant, and the twelve restated by kind.
+
+**How each run holds its phase:** through the cam map (spec.ecu.maps.camIn, every cell the one phase), so the ECU's
+phaser applies it to the cam as the running engine does, both lobes where the engine has two. Not through a spec
+field. **Its direction:** each run is a fresh engine stepped upward through the speeds, so it reads a step's state as
+reached from below. A state reached only from above after a long hot hold (C's and VER's turbo four at 1733 rpm) is
+not measured.
+
 **How each step is known to have settled.** The stepped dyno holds a turbo's step until the shaft's speed over its last
 second is within 0.5 % of its mean (DynoPlan::shaftDrift), with the exhaust's heat settled, and flags a step still
 spooling. **No step in the 282 runs was flagged.** And a sample (4 builds, 18 runs) stepped in reverse order reads the
