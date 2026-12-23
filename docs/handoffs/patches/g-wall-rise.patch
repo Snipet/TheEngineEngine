@@ -1,0 +1,409 @@
+From 4c9e59fbaefae2d8f3c23cccc8c13d84caf41762 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:58:00 +0000
+Subject: [PATCH 1/3] exhaust: a wall on again inside its fade slides back up
+ from where the fade stood, at the fade's pace
+
+It went from the half-faded wave to its shelves' output whole in one sample (VER-G's
+LOW, 23 Dec: 0.23 of the idle's loudest, forced at a quarter of the fade). Now it
+rises from the weight the fade had reached by 1/N a sample; going off again inside
+that rise, it fades from where the rise stood (Duct::wallRise).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm | 23 +++++++++++++++++++++--
+ 1 file changed, 21 insertions(+), 2 deletions(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 6e9aee7b..db0fb0ca 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -70,6 +70,8 @@ module Duct
+     int wallSeed;       // 1: the wall has just come on; the next wave read seeds its shelves at rest on it (Duct::wall)
+     int wallFade;       // samples left of a wall going off: its shelves run on and the wave slides from their output to
+     int wallFadeN;      // its own over wallFadeN samples (Duct::wall), so what they hold back is not dropped in one sample
++    int wallRise;       // samples left of a wall come on again inside its fade: the wave slides back up to the shelves'
++                        // output from where the fade stood, at the fade's pace
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+     float pb0[2];
+@@ -218,6 +220,7 @@ module Duct
+         wallSeed = 0;
+         wallFade = 0;
+         wallFadeN = 1;
++        wallRise = 0;
+         lp = 0.0f;
+         keep = 1.0f;
+         gain = 1.0f;
+@@ -347,16 +350,23 @@ module Duct
+         // Going off is the mirror (IE-X and VER-G, 23 Dec: a bore made wider, a resonator lengthened, the pipe beside
+         // it shortened): the shelves' output differs from the wave by what they hold back, and dropped in one sample
+         // that difference is a step. They run on for kWallFadeS while the wave slides from their output to its own.
+-        // A wall that comes on again before the fade ends has shelves that never stopped: nothing to seed
++        // A wall that comes on again before the fade ends has shelves that never stopped: nothing to seed. Its wave
++        // slides back up to their output from where the fade stood, as fast as it went (in one sample it stepped by
++        // what the fade had let through: 0.23 of the idle's loudest, forced at a quarter of the fade, VER-G, 23 Dec);
++        // going off again inside that rise, it fades from where the rise stood
+         // (the builder's pipes only, spec.exhaust.wallSeed 1: under model 0, or with it 0, the reference's, to the bit)
+         wallFadeN = (int)(kWallFadeS * rate) + 1;
+         if (wallOn != 0 && wasOn == 0 && wallSeedOn != 0)
+         {
+             wallSeed = wallFade > 0 ? 0 : 1;
++            wallRise = wallFade > 0 ? wallFadeN - wallFade : 0;
+             wallFade = 0;
+         }
+         if (wallOn == 0 && wasOn != 0 && wallSeedOn != 0)
+-            wallFade = wallFadeN;
++        {
++            wallFade = wallRise > 0 ? wallFadeN - wallRise : wallFadeN;
++            wallRise = 0;
++        }
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)
+@@ -514,6 +524,8 @@ module Duct
+                 wsB[i] = (1.0f - sb0[i]) * b;
+             }
+         }
++        const float fBare = f;
++        const float bBare = b;
+         for (int i = 0; i < 3 * wallOn; ++i)
+         {
+             const float yf = sb0[i] * f + wsF[i];
+@@ -523,6 +535,13 @@ module Duct
+             wsB[i] = sb1[i] * b - sa1[i] * yb;
+             b = yb;
+         }
++        if (wallOn != 0 && wallRise > 0)
++        {
++            const float w = 1.0f - (float)wallRise / (float)wallFadeN;   // where the fade stood, rising to 1
++            f = fBare + w * (f - fBare);
++            b = bBare + w * (b - bBare);
++            wallRise = wallRise - 1;
++        }
+         if (wallOn == 0 && wallFade > 0)
+         {
+             float gf = f;
+-- 
+2.43.0
+
+
+From a1d1b25ac56d286c39fd3781f815b7815c854194 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:58:01 +0000
+Subject: [PATCH 2/3] exhaust: telemetry: tel.exhaust.walls, how many of the
+ builder's pipes have their wall's shelves on
+
+Written every 16 samples with the section's other fields (XNet::wallsOn; 0 under the
+older exhaust). It reads, it changes nothing. For the wall switch's steady case,
+which prints where the walls switched.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/models/exhaust.md |  2 ++
+ sim/exhaust/exhaust.fm |  1 +
+ sim/exhaust/network.fm | 12 ++++++++++++
+ sim/spec/telemetry.fm  |  2 ++
+ 4 files changed, 17 insertions(+)
+
+diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
+index e89f3697..a049c903 100644
+--- a/docs/models/exhaust.md
++++ b/docs/models/exhaust.md
+@@ -329,6 +329,8 @@ from the builder's network, which is built at every configure, in model 0 too as
+ is the source of the per-element costs; the R figures are this machine's, and the host's measured R scales them.
+ `tailD` (tel.exhaust.tailD, 23 Dec) is the bore of the tail's open end as it runs: the older exhaust's first tail, or
+ the builder's first open end's pipe. A size moved in place glides it, so a case can read back that the tail moved.
++`walls` (tel.exhaust.walls, 23 Dec) is how many of the builder's pipes have their wall's shelves on (a loss over half
++a dB at 10 kHz; 0 under the older exhaust), so a case can say where the walls switched.
+ 
+ Exact savings taken, each proven by comparing the rendered WAV byte for byte before and after (identical), together
+ 1.749 to 1.708 of the reference (about 120 ns):
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index eec37114..918ecf3b 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -1806,6 +1806,7 @@ module Exhaust
+         t->portPressure = outside() + pPortMean;
+         t->portHeat = qPort;
+         t->tailD = model != 0 ? b.net.openD() : tail[0].diam;
++        t->walls = model != 0 ? b.net.wallsOn() : 0;
+         if (tcN > 0)
+         {
+             const float tb = tcWT / fmaxf(tcW, 1.0e-9f);
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 4148fd04..21d87d0b 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -569,6 +569,18 @@ module XNet
+         return 0.0f;
+     }
+ 
++    // How many of the build's pipes have their wall's shelves on (Duct::wallOn): tel.exhaust.walls under the builder
++    int wallsOn()
++    {
++        int n = 0;
++        for (int i = 0; i < XN_DUCTS; ++i)
++        {
++            if (dUse[i] != 0 && d[i].wallOn != 0)
++                n = n + 1;
++        }
++        return n;
++    }
++
+     void solveOpen(int j)
+     {
+         const int k = j * XN_BR;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 17e1369c..8972777b 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -207,6 +207,8 @@ module ExhaustTel
+     int openEnds [[ui::label("Open ends")]] [[ui::help("Its radiating ends (some 46 ns each); the fixed part some 330 ns")]];
+     float tailD [[ui::label("Tail bore")]] [[ui::quantity("length")]]
+         [[ui::help("The bore of the tail's open end now: the older exhaust's first tail, or the builder's first open end's pipe (a size moved in place glides it)")]];
++    int walls [[ui::label("Walls on")]]
++        [[ui::help("How many of the builder's pipes lose enough at their wall to filter it (over half a dB at 10 kHz); 0 under the older exhaust")]];
+ };
+ 
+ module EcuTel
+-- 
+2.43.0
+
+
+From af386965b0bfa740643bc9b4c86e1e4bb987c664 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:58:01 +0000
+Subject: [PATCH 3/3] tests: exhaust: a wall on again inside its fade, forced
+ on one pipe; the whole cycle's bound drawn from its spread; the steady case
+ says what it guards
+
+- The forced case (harness.fm probeWall): an 8 kHz tone through a pipe whose bore
+  crosses its wall's line and back, the return at 1/4, 1/2 and 3/4 of the fade;
+  the tone's notch from the switch on, under 1.5 times the plain fade's (stated
+  before the run). The mend 1.00 at each; without it 1.75, 3.59, 5.36.
+- The whole cycle's tick bound 0.021: VER-G's 450 starts with 150 here, the larger
+  of mean + 6 sd and 1.5 times the highest. VER-G's passing breaks read against it
+  and the forced case: 1, 3 and 5 of six now fail; 2, 4 and 6 still pass.
+- The steady case prints tel.exhaust.walls as it moves and says it guards the seed,
+  through its field, not the fade.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/WallSwitchTest.cpp | 101 ++++++++++++++++++++++++---
+ tests/sim/exhaust/harness.fm         |  31 ++++++++
+ 2 files changed, 122 insertions(+), 10 deletions(-)
+
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+index 1c3a494d..3978a262 100644
+--- a/tests/sim/exhaust/WallSwitchTest.cpp
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -101,7 +101,7 @@ namespace
+ // come on by themselves as the pipes warm (4.5 s on sim 3c625e09). The meter, IE-X's: from 2.5 s the sharpest corner
+ // |x - 2 x1 + x2| (the louder ear), its window from 3 ms before it to 27 ms after, over the sharpest in the 30 ms on
+ // either side of that window
+-static double steadyClick(EnginePlayer& p, double seed, double& at)
++static double steadyClick(EnginePlayer& p, double seed, double& at, std::string& walls)
+ {
+     EngineBuild b = test::engineBuild(p, "archetypes/twin-turbo-hot-vee-v8-40");
+     b.values["exhaust.primD"] = std::vector<double>(16, 0.038);
+@@ -120,6 +120,10 @@ static double steadyClick(EnginePlayer& p, double seed, double& at)
+     float l[80], r[80];
+     std::vector<double> corner;
+     double last[2][2] = {{0, 0}, {0, 0}};
++    const int fw = p.telemetryIndex("exhaust.walls");
++    REQUIRE(fw >= 0);
++    int wallsWere = -1;
++    walls.clear();
+     for (int k = 0; k < static_cast<int>(6.0 * 600.0); ++k)
+     {
+         const double t = k / 600.0;
+@@ -134,6 +138,14 @@ static double steadyClick(EnginePlayer& p, double seed, double& at)
+         else
+             c.throttle = 0.0f;
+         p.process(l, r, 80);
++        const int on = static_cast<int>(p.telemetry(static_cast<std::size_t>(fw)));
++        if (on != wallsWere)
++        {
++            char w[48];
++            std::snprintf(w, sizeof w, "%s%d at %.3f s", walls.empty() ? "" : ", ", on, (k + 1) / 600.0);
++            walls += w;
++            wallsWere = on;
++        }
+         for (int i = 0; i < 80; ++i)
+         {
+             double m = 0.0;
+@@ -167,25 +179,25 @@ static double steadyClick(EnginePlayer& p, double seed, double& at)
+     return here / std::max(sides, 1.0e-12);
+ }
+ 
+-static void wallSwitchMoments(const std::vector<int>& dragged, const std::vector<int>& held)
++static void wallSwitchMoments(const std::vector<int>& dragged, const std::vector<int>& held, double tickBound = 0.2)
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+     for (const int pre : held)
+     {
+         const Heard h = edited(*p, pre, 0.12, 60, 150, true);
+-        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, held 1.5 s and given back: the tick %.3f, "
++        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, held 1.5 s and given back: the tick %.4f, "
+                     "the loudest sample %.2f times the idle's loudest\n", pre, h.tick, h.peak);
+         INFO("held and given back, " << pre << " samples into the beat");
+-        CHECK(h.tick < 0.2);
++        CHECK(h.tick < tickBound);
+         CHECK(h.peak < 1.5);
+     }
+     for (const int pre : dragged)
+     {
+         const Heard h = edited(*p, pre, 0.12, 180, 180, false);
+-        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, dragged out over 3 s: the tick %.3f, "
++        std::printf("the three-cylinder's bore +12 %%, %d samples into the beat, dragged out over 3 s: the tick %.4f, "
+                     "the loudest sample %.2f times the idle's loudest\n", pre, h.tick, h.peak);
+         INFO("dragged, " << pre << " samples into the beat");
+-        CHECK(h.tick < 0.2);
++        CHECK(h.tick < tickBound);
+         CHECK(h.peak < 1.5);
+     }
+ }
+@@ -201,7 +213,13 @@ TEST_CASE("a bore edited while idling carries a pipe across its wall's switch wi
+     std::vector<int> every;
+     for (int pre = 0; pre < 75 * 80; pre += 80)
+         every.push_back(pre);
+-    wallSwitchMoments(every, every);
++    // the tick's bound drawn from its own spread (23 Dec): VER-G's 450 starts (docs/handoffs/probes/verg-wall-starts.txt,
++    // the larger of out and back) with G's 150 here on the mend, 600: mean 0.0112, sd 0.0011, the highest 0.0140; the
++    // larger of mean + 6 sd (0.0177) and 1.5 times the highest (0.0210). VER-G's breaks that passed under 0.2, read
++    // here: the backward wave not seeded 0.130 (61 of 150 over) and a fade of 0.1 ms 0.046 (99 over) fail; the
++    // backward wave not faded 0.0137 and the shelves standing still in the fade 0.0190 pass (not held by this bound);
++    // the two inside-the-fade breaks are the forced case's (seeded again fails it, 7.05; the fade not ended passes)
++    wallSwitchMoments(every, every, 0.021);
+ }
+ 
+ // A wall coming on by itself in steady running, nobody touching anything (IE-X's load sweep, 23 Dec: with other sizes
+@@ -209,13 +227,76 @@ TEST_CASE("a bore edited while idling carries a pipe across its wall's switch wi
+ // bound, stated before the run: the sharpest corner from 2.5 s under 3 times its surroundings (IE-X's click is 3 times
+ // and 0.03 of the loudest sample: this holds the first alone). Measured 23 Dec on the fourth window's stack (sim
+ // 3f594a4d): 1.42 (its sharpest corner at 3.10 s, no switch near it); with exhaust.wallSeed 0, the reference's take-up,
+-// 23.4 at 4.52 s, where the walls come on
++// 23.4 at 4.52 s, where the walls come on.
++// What it guards: the seed at a wall coming on, through its field (VER, 23 Dec: the seed taken out of duct.fm reads 23.38
++// at 4.520 s here and fails). Not the fade at going off: on this drive the count of the builder's pipes with their
++// walls on (tel.exhaust.walls, printed each time it moves) only rises: 11 from the start, 13 at 4.517 s, 15 at 5.998 s
++// (23 Dec; read every 80 samples, so a pipe off and another on inside one read would not show)
+ TEST_CASE("a wall coming on in steady running at 2000 rpm makes no click", "[exhaust][engine][wall][part-2]")
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+     double at = 0.0;
+-    const double on = steadyClick(*p, 1.0, at);
++    std::string walls;
++    const double on = steadyClick(*p, 1.0, at, walls);
+     std::printf("the twin-turbo V8 with other sizes, 2000 rpm at a quarter throttle: its sharpest corner from 2.5 s %.2f times "
+-                "its surroundings, at %.3f s\n", on, at);
++                "its surroundings, at %.3f s; its pipes with their walls on: %s\n", on, at, walls.c_str());
+     CHECK(on < 3.0);
+ }
++
++// A wall coming on again INSIDE its 2 ms fade (VER-G's LOW, 23 Dec): it went from the half-faded wave to its shelves'
++// output whole in one sample, 0.23 of the idle's loudest when forced at a quarter of the fade; by itself not once in 94
++// drives. Now it slides back up from where the fade stood. Forced here on one pipe alone (harness.fm probeWall): an
++// 8 kHz tone through a pipe whose bore crosses its wall's line and back. The meter: the tone's own notch,
++// |y - 2 cos(w) y1 + y2|, which a steady tone of any size or phase leaves at nought, a slow change of its size near it,
++// and a step at its full size; its largest from the switch to 4 fades after, against the same with no return (the
++// plain fade, the slide the patch already makes). The bound, stated before the run: under 1.5 times the plain fade's,
++// at a quarter, a half and three quarters of the fade. Measured 23 Dec on 08b8b33f with this mend: 1.00 at each (the
++// largest is the switch off itself, the shelves taking the open bore's coefficients; the return's own corner 0.78, 0.51
++// and 0.29 of it); without it, 1.75, 3.59 and 5.36, the return's own step
++TEST_CASE("a wall coming on again inside its fade slides back up without a step", "[exhaust][wall]")
++{
++    namespace x = tee::test::exhaust;
++    x::Rig rig(0);
++    std::string error;
++    auto* drive = x::program().function<void(void*, float*, int, int, int, float)>("XTest::probeWall", error);
++    INFO(error);
++    REQUIRE(drive != nullptr);
++    const double hz = 8000.0, c2 = 2.0 * std::cos(2.0 * 3.14159265358979 * hz / x::kRate);
++    const int t0 = 6000, n = 8000;
++    std::vector<float> y(n);
++    double own = 0.0;   // the notch's largest from the return on (the return's own corner)
++    auto notch = [&](int onAt, int& fade) {
++        tee::ScopedFlushDenormals flush;
++        drive(rig.instance(), y.data(), n, t0, onAt, static_cast<float>(hz));
++        fade = static_cast<int>(rig.callf("XTest::probeFadeN"));
++        double m = 0.0;
++        own = 0.0;
++        for (int t = t0 - 8; t < std::min(n, t0 + 4 * fade); ++t)
++        {
++            const double r = std::fabs(y[t] - c2 * y[t - 1] + y[t - 2]);
++            m = std::max(m, r);
++            if (onAt >= 0 && t >= onAt - 2)
++                own = std::max(own, r);
++        }
++        return m;
++    };
++    int fade = 0;
++    const double plain = notch(-1, fade);
++    CHECK(rig.callf("XTest::probeWallOn") == 0.0);
++    double steady = 0.0;
++    for (int t = 2000; t < t0 - 8; ++t)
++        steady = std::max(steady, std::fabs(y[t] - c2 * y[t - 1] + y[t - 2]));
++    std::printf("a wall's fade forced on one pipe, an 8 kHz tone: %d samples; the notch before the switch %.2e, over the "
++                "plain fade %.2e\n", fade, steady, plain);
++    REQUIRE(fade > 8);
++    for (const int q : {1, 2, 3})
++    {
++        int f2 = 0;
++        const double back = notch(t0 + q * fade / 4, f2);
++        std::printf("  on again at %d/4 of the fade: %.2e, %.2f times the plain fade's (its own corner %.2e, %.2f)\n", q, back,
++                    back / plain, own, own / plain);
++        INFO("on again at " << q << "/4 of the fade");
++        CHECK(rig.callf("XTest::probeWallOn") == 1.0);
++        CHECK(back < 1.5 * plain);
++    }
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 37a2a8b9..87783afa 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -383,6 +383,37 @@ module XTest
+         }
+     }
+ 
++    // The probe's wall switched by hand (WallSwitchTest.cpp): the pipe 1 m long, gas at 500 m/s, its wall keyed on the
++    // whole (wallWhole 1) so its bore alone moves it, across its line at 130 mm: 125 mm, 0.52 dB at 10 kHz (on); 137 mm,
++    // 0.48 dB (off), as a pipe crosses it in the engine.
++    // A tone of hz in at the near end; out[t] the far end. At offAt the bore opens, at onAt it closes again (-1: never)
++    void probeWall(float* out, int n, int offAt, int onAt, float hz)
++    {
++        probe.wallWhole = 1;
++        probe.wallSeedOn = 1;
++        probe.set(1.0f, 0.125f, 0.012272f, 500.0f, rate);
++        probe.extra(0.0f, 1.0f, rate);
++        probe.pack(400.0f, 0.0f, 2000.0f, 0.0f, rate);
++        probe.steep = 0.0f;
++        probe.gain = 1.0f;
++        probe.filtFirst = 0;
++        probe.clear();
++        for (int t = 0; t < n; ++t)
++        {
++            if (t == offAt)
++                probe.set(1.0f, 0.137f, 0.014741f, 500.0f, rate);
++            if (t == onAt)
++                probe.set(1.0f, 0.125f, 0.012272f, 500.0f, rate);
++            probe.read();
++            out[t] = probe.far;
++            probe.write(sinf(6.2831853f * hz * (float)t / rate), 0.0f);
++        }
++    }
++
++    // The probe's wall: on (1) or off, and its fade's length in samples
++    float probeWallOn() { return (float)probe.wallOn; }
++    float probeFadeN() { return (float)probe.wallFadeN; }
++
+     // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
+     void rebuild()
+     {
+-- 
+2.43.0
+
