@@ -592,4 +592,4 @@ After a rest and a move a notch writes, at 87 of 101 and 275 of 282 places; not 
 
 ### Left, LOW
 
-`ie1-held-listen`'s worst tick is 2.68 for 3 by IE-1's count of 75 moments: 0.89 of its bound, where the check of a simulator window (`Listen.h`) goes red at 0.9. A window that moves the idle's beat a little may turn it red with nothing wrong in the interface. `Listen.h` still says the nearest is 0.82.
+`ie1-held-listen`'s worst tick is 2.68 for 3 by IE-1's count of 75 moments: 0.89 of its bound, and 0.89 by my own play of the 75 (the thump 0.64, the next nearest), where the check of a simulator window (`Listen.h`) goes red at 0.9. A window that moves the idle's beat a little may turn it red with nothing wrong in the interface. `Listen.h` still says the nearest is 0.82.
