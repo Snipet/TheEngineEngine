@@ -58,6 +58,20 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**23 Dec 15:29 UTC: `main` HAS THE THIRD SIMULATOR UPDATE, THE PARAMETER PAGE'S FIXES AND THE STUTTER'S THREE MENDS**
+(2e729b92, fast-forwarded from 56280731 at 15:27; its own three platforms green, a Windows job having built it, and
+a long run of 249 of 249 on a5f688d9 under it with the same eight trees). Over 56280731 it holds: the third
+simulator window with the valve pair off (the limiter's edge; no valve chatter on the three turbo engines that had
+it); the parameter page's fixes (the wheel writes only to a row the pointer went to; a roll that began as a scroll
+goes on scrolling; the page keeps its place); GARAGE's library off the interface's thread, `Build::hash()` kept, the
+scope at its pace; the frame recorder (`--frame-times`; `frame-times.txt` beside the settings); the resize's settle
+and the empty gesture. KNOWN ON `main` AND MENDED ON THE WORKING BRANCH OR ABOUT TO BE: about one frame in a minute
+or two with every gauge wrong (`fp-telemetry-whole-v2`, pushed next with its own long run); the settings page closes
+on a different page than it opened from and its wheel can change a unit (`ie1-settings-wheel`). KNOWN AND NOT YET
+MENDED: the exhaust's clicks (the tail's bore: in the fourth simulator window; the wall switch, the filters' order
+and the boosted overrun cut's front: behind it); a remake's loud first firing and lost block; the baked tables are
+one draw of several (`docs/handoffs/p-bake-coin.md`); the ENGINE page lacks five rows on the two-strokes (INSP-1).
+
 **22 Dec 16:41 UTC: `main` HAS THE UNDO FAULT'S CURE** (d606f5e4, fast-forwarded at 16:29; three platforms green and
 its own two-hour run of 236 of 236). The owner's Mac and Windows builds of the commit before it exist; this
 commit's are building. Known on `main` and mended on the working branch or about to be: VALVES says "FLOATS AT 0
