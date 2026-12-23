@@ -524,14 +524,16 @@ int main(int argc, char** argv)
     // time): "--group build.engine." runs every case whose name starts so; "--except" leaves cases out of any of these, a
     // group ("build.engine.", with its last dot) or one case by its whole name ("build.tune.rows")
     // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS and TEE_BUILD_ALONE).
-    // With "--list" the names are printed and nothing is run: those the other arguments choose, or every one.
+    // With "--list" the names are printed and nothing is run: those the other arguments choose, or every one. With
+    // "--folder", the builds folder such a run has.
     const bool reverse = name == "--reverse";
     const std::string group = name == "--group" && argc > 2 ? argv[2] : std::string();
     std::vector<std::string> except;
-    bool list = false;
+    bool list = false, folder = false;
     for (int a = 1; a < argc; ++a)
     {
         list = list || std::string(argv[a]) == "--list";
+        folder = folder || std::string(argv[a]) == "--folder";
         if (std::string(argv[a]) == "--except" && a + 1 < argc)
             except.push_back(argv[++a]);
     }
@@ -575,6 +577,11 @@ int main(int argc, char** argv)
     // its, which another process's garage would see come and go)
     if (name != "all")
         rig.user += "-" + (reverse ? "reverse" : group.empty() ? name : group.substr(0, group.size() - 1));
+    if (folder)
+    {
+        std::printf("%s\n", rig.user.filename().string().c_str());
+        return 0;
+    }
     using Clock = std::chrono::steady_clock;
     const auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
     const auto opening = Clock::now();
