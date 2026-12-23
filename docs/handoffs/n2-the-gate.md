@@ -699,6 +699,43 @@ spec target otherwise.
     either size; with kFace 0.17 and its shipped 50 kPa spring the reach was 0.35 s but short of the target (62.0 of
     70 at 6 s). Not traced.
 
+### 2c, part 3. The flat-plane at 7900: what the model's poppet is made of (18:54 UTC)
+
+**The housing through a cycle, measured** (a scratch sim exposing the housing's pressure and the gate's balance each
+control step; the flat-plane at 7900 rpm, kFace 0.17 plus (b), the ruled spring 73.4 kPa):
+- the housing swings 264 to 422 kPa absolute at about 260 Hz (period 3.9 ms, a pulse each turbine's four cylinders);
+- at each peak over about 405 kPa the gate's clipped balance, `open = clamp((signal (1 − duty) + push − spring) /
+  span, 0, 1)`, reads 0.03 to 0.13 for one step, and 0 for the rest of the cycle;
+- the lift's 40 ms lag (machine.fm, `turb[t].lift`) averages that clipped series into a steady 0.019.
+
+**So the model's poppet rectifies the pulse: it clips before it lags.** A real poppet and diaphragm have mass and
+damping, so the force is filtered by the mechanism before the seat can open; the gate cannot answer a 260 Hz pulse
+it never moves for. The mend this points at is the poppet's dynamics, not a stiffer spring for one build.
+
+**Measured: the push in the gate's balance low-passed before the clip** (the lift's 40 ms lag kept; the ruled
+springs; kFace 0.17 plus (b)):
+
+| force filter | flat-plane 7900 boost (shipped 123.1) | rotary 4127 swing | rotary 7700 swing (shipped 3.9) | boxer 3280 swing (shipped 5.1 to 6.3) | V6 3507 swing (shipped 4.8 to 5.6) | turbo four 6700 swing |
+|---|---|---|---|---|---|---|
+| none | 100.5 | 0.74 | 0.83 | 7.8 | 3.9 | 0.55 |
+| 5 ms | **123.1** | 0.78 | 3.9 | 4.7 | 4.2 | 0.60 |
+| 10 ms | 123.1 | 0.91 | 3.9 | 4.2 | 4.4 | 0.70 |
+| 20 ms | 123.1 | 1.13 | 4.1 | 4.9 | 4.7 | 0.73 |
+| 40 ms (the actuator's own lag) | 123.1 | **6.2** | 4.2 | 4.8 | 4.1 | 0.93 |
+
+- Any filter of 5 ms or more gives the flat-plane its shipped boost back. Its gates then stand shut (0.000) with the
+  duty at its stop (0.95): at 7900 it is the pair's capacity under a 130 kPa target. Its 6.7 kPa swing is shipped's,
+  from that capacity, not the loop.
+- 40 ms brings back the rotary's hunt (6.2 kPa): a lag inside the gate's own pneumatic loop.
+- 5 to 10 ms leave every other point at or under its shipped swing.
+- The rotary's 7700 rises from 0.83 to 3.9 with any filter, back to its shipped 3.9. The filterless 0.83 was itself
+  the rectifying gate's relief of its steady surge-flag point (§2b).
+- **The constant wants a source:** the actuator's mechanical bandwidth (a diaphragm-and-poppet's natural frequency,
+  or a maker's response time for the poppet itself, as against the 40 ms pneumatic lag already held). 5 to 10 ms
+  is what serves, measured; it is not chosen.
+- Without the filter, (a) loses the flat-plane's boost at 7900; with it, (a) and its springs give back every held
+  loss measured. (a) is not filed until the constant is sourced and the census rerun.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
