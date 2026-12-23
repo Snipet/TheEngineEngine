@@ -2106,8 +2106,11 @@ namespace tee::ui
         if (ctx_->library != nullptr)
             ctx_->library->tick(dt);
 #endif
+        // While a control is held the page it is on is not made again under the hand: the frame's own items' drag, and
+        // any gesture open on the document (a row's drag is its own: it never tells the frame's controller).
+        const bool held = doc_.gestureOpen() || (gestures() != nullptr && gestures()->dragging());
         // The units changed: the pages again, with the new units' texts.
-        if (units_.revision() != unitsSeen_ && !(gestures() != nullptr && gestures()->dragging()))
+        if (units_.revision() != unitsSeen_ && !held)
         {
             unitsSeen_ = units_.revision();
             makeInspector();
@@ -2115,7 +2118,7 @@ namespace tee::ui
         }
         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
         // pages again, on the page the person was on.
-        if (current().inspectorKey() != inspectorKeySeen_ && !(gestures() != nullptr && gestures()->dragging()))
+        if (current().inspectorKey() != inspectorKeySeen_ && !held)
             remakeInspectorKeepingPage();
         // The selection moved (a part clicked on the stage, ALL): the inspector shows the new one.
         if (selection_.revision() != selectionSeen_)
