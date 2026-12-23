@@ -25,6 +25,14 @@
 //
 // plays every hand at every moment of a cycle, 0 to 123 ms on in steps of so many samples (a multiple of 80; 75 moments at 80), in place of the case's
 // own. The last lines say the most of each meter and where it was, as a share of its bound.
+//
+// A CHECK OF EVERY SIMULATOR WINDOW (the lead's ruling of 23 Dec), run on purpose on the window's own simulator and tables, before
+// the bake, for each listening case; no nightly entry, for only such a window moves the idle's beat:
+//
+//     TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9 tee-ui-build-tests build.valvesnightly.listen
+//
+// is red when any moment of the cycle reaches 0.9 of any bound: the room is gone before the bound is. A window that moves the worst
+// moment and leaves the room says where it is now in the last lines. (The nearest was 0.82, on the third window's.)
 #pragma once
 
 #include "build/BuildKit.h"
@@ -297,6 +305,13 @@ namespace tee::test::listen
             BUILD_CHECK_FAIL(std::string("TEE_LISTEN_EVERY=") + every + ": the starter is held by blocks of 80 samples, so 80, 160 and so on");
             return;
         }
+        const char* some = std::getenv("TEE_LISTEN_ROOM");
+        const double room = some != nullptr ? std::atof(some) : 1.0;   // the share of a bound that may be reached
+        if (!(room > 0.0 && room <= 1.0))
+        {
+            BUILD_CHECK_FAIL(std::string("TEE_LISTEN_ROOM=") + some + ": a share of every bound, over 0 and 1 at the most");
+            return;
+        }
         for (const Turn& t : turns)
             CHECK_MSG(t.later >= 0 && t.later % 80 == 0, std::string(t.file) + ": " + std::to_string(t.later) + " samples on is no whole number of blocks of 80");
         if (apart >= 80)
@@ -328,7 +343,8 @@ namespace tee::test::listen
                 const auto hold = [&](const std::string& meter, double read, double bound, const std::string& where) {
                     if (auto& m = most[meter]; m.second.empty() || read / bound > m.first)
                         m = { read / bound, what };
-                    CHECK_MSG(read < bound, what + ": " + meter + " " + std::to_string(read) + where + ", for " + std::to_string(bound) + " at the most");
+                    CHECK_MSG(read < room * bound, what + ": " + meter + " " + std::to_string(read) + where + ", for " + std::to_string(room * bound) + " at the most"
+                                  + (room < 1.0 ? ", which is " + std::to_string(room) + " of its bound" : ""));
                 };
                 CHECK_MSG(h.written && h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
                 double idle = idleAlone, tickIdle = tickAlone, thumpIdle = thumpAlone, least = alone.least, fastest = alone.most;
@@ -347,20 +363,26 @@ namespace tee::test::listen
                 soonest = std::min(soonest, reached);
                 std::printf("  %s: peak %.4f, tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, %.0f to %.0f rpm; the first write: heard after %zu samples", what.c_str(), h.peak(), tick,
                             tick / tickIdle, tickAt, thump, thump / thumpIdle, thumpAt, h.least, h.most, reached);
+                std::vector<std::pair<double, double>> begun;   // each window's tick and thump, of the idle's own
                 for (const Window& w : bounds.begun)
                 {
-                    const Heard begun = h.begun(alone, w.ms);
-                    const double t = begun.corner(1).first / tickAlone, slow = begun.corner(48).first / thumpAlone;
-                    std::printf(", in %zu ms %.2f and %.2f", w.ms, t, slow);
-                    hold("the first write's tick in " + std::to_string(w.ms) + " ms, of the idle's own,", t, w.tick, "");
-                    hold("the first write's thump in " + std::to_string(w.ms) + " ms, of the idle's own,", slow, w.thump, "");
+                    const Heard d = h.begun(alone, w.ms);
+                    begun.emplace_back(d.corner(1).first / tickAlone, d.corner(48).first / thumpAlone);
+                    std::printf(", in %zu ms %.2f and %.2f", w.ms, begun.back().first, begun.back().second);
                 }
                 std::printf("\n");
+                for (std::size_t k = 0; k < begun.size(); ++k)
+                {
+                    const Window& w = bounds.begun[k];
+                    hold("the first write's tick in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].first, w.tick, "");
+                    hold("the first write's thump in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].second, w.thump, "");
+                }
                 hold("a sample of", h.peak(), bounds.peak * idle, "");
                 hold("a tick of", tick, std::max(bounds.tick * tickIdle, bounds.tickOfPeak * idle), " at " + std::to_string(tickAt) + " s");
                 hold("a thump of", thump, bounds.thump * thumpIdle, " at " + std::to_string(thumpAt) + " s");
-                CHECK_MSG(reached >= bounds.silent, what + ": the sound jumps " + std::to_string(reached) + " samples after the first write, where nothing of it can be yet");
-                CHECK_MSG(h.least > (1.0 - bounds.speed) * least && h.most < (1.0 + bounds.speed) * fastest, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
+                CHECK_MSG(room * static_cast<double>(reached) >= static_cast<double>(bounds.silent),
+                          what + ": the sound jumps " + std::to_string(reached) + " samples after the first write, where nothing of it can be yet");
+                hold("the idle's speed off by a share of", std::max({ 0.0, 1.0 - h.least / least, h.most / fastest - 1.0 }), bounds.speed, ", " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
             }
         }
         std::printf("  a first write is heard after %zu samples at the soonest\n", soonest);
