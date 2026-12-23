@@ -159,9 +159,10 @@ read again every three seconds. A file rewritten with the same size and the same
 d73fc2d `fp-hash-kept`, 675c67f `fp-scope-pace`, b79aab4 `fp-garage-looks`, e19e17c `fp-garage-held` (12:33); 8fc9cef
 `fp-frame-times`, bea411b `fp-frame-clock` (12:49).
 
-## A read of the telemetry that fails: `fp-telemetry-whole.patch`, for the next application batch
+## A read of the telemetry that fails: `fp-telemetry-whole-v2.patch`, for the next application batch
 
-sha256 95bbfba93d2707432f4b5e1ae5d158d6b3fb7e54d6278d1689d3ee44864e1ce5, base bea411b. VER-G's find, the lead's order.
+sha256 113a8a85d74892a49537bdda2bee19d2a8c26ec9a9770db0ca1aa96910d49bee, base bea411b. VER-G's find, the lead's order. (The first filing,
+95bbfba9, was withdrawn for this one: the same mend, C's change to its case.)
 `SimHost::telemetry` read straight into the caller's frame. When the audio thread's writes spoiled all eight tries, it said
 false over bytes already written, and the interface showed them for one frame.
 - **The mend:** `telemetry()` and `scope()` read into spare bytes and swap them in once the read is whole.
@@ -169,11 +170,13 @@ false over bytes already written, and the interface showed them for one frame.
   threads share nothing. They are allocated at a frame's first read and kept. The audio thread's side is not touched.
   `SimScope::poll` makes a new `ScopeFrame` at each call, so it allocates each time, as it did before.
 - **`SimAdapter::refresh`** needs no change of code: the frame it holds stays the last whole one.
-- **The case:** a thread plays blocks of one sample without a pause while another reads. MEASURED: 0.1 s a run; 6 runs gave 872
+- **The case that needs no race (C's):** a frame filled from a host that has played, read again from one that has not: that read
+  fails every time, and every member stays. With either read put back it fails at once.
+- **The case under contention:** a thread plays blocks of one sample without a pause while another reads. MEASURED: 0.1 s a run; 6 runs gave 872
   to 1882 failed reads of the telemetry and 10 of the scope, none changing the frame. With either read put back as it was, it
-  failed 8 runs of 8.
+  failed 8 runs of 8. Where a machine's reads never fail it says "not judged on this machine" and passes.
 - **Run (Linux):** `tee-host-tests` less `[sim]`, `[timing]`, nightly; 27 entries of host, shell, window and `ui.build`; under
-  ThreadSanitizer the case three times and `[simhost]`, 22 cases, no report; lint. Not macOS, not Windows, not the whole tier.
+  ThreadSanitizer both cases, and `[simhost]` as first filed, no report; lint. Not macOS, not Windows, not the whole tier.
 
 ## How to take this up again
 

@@ -1,4 +1,4 @@
-From 0d2cd48fdd746ea38f9bae277985cda5fc4e5dbb Mon Sep 17 00:00:00 2001
+From f1e043e5345f5bb8255af050aedb8731c2df63c3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 13:04:01 +0000
 Subject: [PATCH] host: a read of the telemetry or the scope that fails leaves
@@ -11,11 +11,11 @@ read into the frame's own spare bytes now, swapped in once whole. VER-G's find.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- host/include/tee/Telemetry.h |  6 +++-
- host/src/SimHost.cpp         |  8 +++--
+ host/include/tee/Telemetry.h |  6 ++-
+ host/src/SimHost.cpp         |  8 ++-
  shell/player/SimAdapter.cpp  |  1 +
- tests/host/SimHostTest.cpp   | 61 ++++++++++++++++++++++++++++++++++++
- 4 files changed, 73 insertions(+), 3 deletions(-)
+ tests/host/SimHostTest.cpp   | 97 ++++++++++++++++++++++++++++++++++++
+ 4 files changed, 109 insertions(+), 3 deletions(-)
 
 diff --git a/host/include/tee/Telemetry.h b/host/include/tee/Telemetry.h
 index ff3a357..b2971ed 100644
@@ -101,7 +101,7 @@ index 95c0474..181214a 100644
      }
  
 diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
-index b295276..a57e385 100644
+index b295276..56a3dda 100644
 --- a/tests/host/SimHostTest.cpp
 +++ b/tests/host/SimHostTest.cpp
 @@ -5,6 +5,7 @@
@@ -112,10 +112,42 @@ index b295276..a57e385 100644
  #include <chrono>
  #include <cmath>
  #include <cstring>
-@@ -345,6 +346,66 @@ TEST_CASE("each frame of 60 a second finds a new copy of the scope, whatever the
+@@ -345,6 +346,102 @@ TEST_CASE("each frame of 60 a second finds a new copy of the scope, whatever the
      }
  }
  
++TEST_CASE("a read of a host that has played nothing fails, and leaves the reader's frame as it was", "[simhost]")
++{
++    const auto sim = standinSim();
++    std::string errors;
++    SimHost played, silent;
++    REQUIRE(played.attach(sim, offline(), errors));
++    REQUIRE(silent.attach(sim, offline(), errors));
++    played.setControls(running());
++    ScopeFrame s;
++    static_cast<void>(played.scope(s));
++    Blocks b(512);
++    b.play(played, 100);
++    TelemetryFrame t;
++    REQUIRE(played.telemetry(t));
++    REQUIRE(played.scope(s));
++    REQUIRE(t.host.block > 0);
++    REQUIRE(tel(played, t, "tel.engine.speed") > 0.0);
++
++    const TelemetryFrame had = t;
++    CHECK_FALSE(silent.telemetry(t));
++    CHECK(t.tel == had.tel);
++    CHECK(std::memcmp(&t.host, &had.host, sizeof t.host) == 0);
++    CHECK(t.generation == had.generation);
++    CHECK(t.telOffset == had.telOffset);
++    const ScopeFrame scopeHad = s;
++    CHECK_FALSE(silent.scope(s));
++    CHECK(s.bytes == scopeHad.bytes);
++    CHECK(s.block == scopeHad.block);
++    CHECK(s.generation == scopeHad.generation);
++    CHECK(s.scopeOffset == scopeHad.scopeOffset);
++}
++
 +// The audio thread plays blocks of a few samples without a pause, so it is nearly always writing: many reads find it so at
 +// every try and fail. What the reader had must be there still (VER-G's find, 23 Dec: the needles at nought for one frame).
 +TEST_CASE("a read of the telemetry or the scope that fails leaves the reader's frame as it was", "[simhost][threads]")
@@ -169,8 +201,12 @@ index b295276..a57e385 100644
 +    stop.store(true);
 +    audio.join();
 +    INFO("reads that failed: telemetry " << failed << ", scope " << scopeFailed);
-+    CHECK(failed > 0);          // (else this has shown nothing)
-+    CHECK(scopeFailed > 0);
++    // (whether a read ever loses every try is the machine's: where none did, this has shown nothing and says so; the case
++    // above judges on every machine)
++    if (failed == 0)
++        WARN("the telemetry's failed reads: not judged on this machine (none in 20 s)");
++    if (scopeFailed == 0)
++        WARN("the scope's failed reads: not judged on this machine (none in 20 s)");
 +    CHECK(changed == 0);
 +    CHECK(scopeChanged == 0);
 +    CHECK(backwards == 0);
