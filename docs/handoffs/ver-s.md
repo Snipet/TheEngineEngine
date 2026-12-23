@@ -250,3 +250,120 @@ half mine: I have no stack to run. **LOW, READ, no reason to hold it:** the note
   is at 3498 rpm at 6 s, 7446 at 7 and 7952 at 8. Leaving out the first half second moves the level by 0.46 dB at most (the unequal boxer; P says within 0.4).
 - **NOT MEASURED: anything on the next window's stack.** 6fcebfc0 is not in the repository I can reach, so -38.19 dB for the diesel 2.0 and -53.07 dB (a MISS) for the pickup's idle are P's alone.
 - **LOW, READ, mended in the refile: the first note called it "the surge line at idle".** N2 finds the flag there is not the map's surge line but moments of reversed flow in an oscillation.
+
+---
+
+# S1's three on a value that is not a number, and on the tick
+
+*22 and 23 Dec, Linux container (4 cores), dev preset. Same words as above: MEASURED is by me, here, unless a case is named.*
+
+| | Patch | Verdict |
+|---|---|---|
+| A | `s1-listen-notanumber.patch` (7eb10097) | **GO** |
+| B | `s1-guard-carriers.patch` (13b3de83) | **GO** |
+| Tick | `s1-reset-paths.patch` (100df788) | **GO** |
+
+They apply in that order by `git am` on 8d69fd6 (sums as filed), build with no warning, and the lint passes (702 sources).
+
+## How it was measured
+
+- **The sweep.** An engine is started and run for 2.75 s, then copied by `fork` for each plant. A not-a-number or an infinity is written into every element of one store, 0.4 s is played, and the output is
+  compared with a null played from the same state. If a fault is told, the key starts the engine again and it plays 2 s more. 3529 stores before, 3531 after, the first of each array of modules.
+- "Moving" is a store that changed in 0.25 s of normal running. The rest are constants, or belong to a model that is not in use.
+- **Not covered:** elements after the first of an array of modules; other speeds and loads; how a value would come to be there.
+
+## Where a clamp hides a bad value from the guard (the lead's question, on `sim` 67b78c96)
+
+| Place | What it hides | Reaches the output? | Cured by |
+|---|---|---|---|
+| `core/crank.fm:35`, `core/inertia.fm:129`, `:131`: floors at 0 | A torque that is not a number. **One sample of it stopped the default V8 dead**, 5439 to 8 rpm in 64 samples, the ECU still saying it runs | As silence, untold | B |
+| `listen.fm:1293`: the resampler's clamp at 0.99 | Anything bad in the listener | **At -0.99 for good, untold** (40 stores at 48 kHz) | A |
+| `listen.fm:1126`: `fmaxf(sC, 1e-12)` | The compressor's level | About 1.4 times as loud for good, untold | A |
+| `listen.fm`, the soft ceiling's `tanhf` | An infinity in the limiter's delay | 0.95 for 2 ms, untold | A |
+| `listen.fm:1031`: `finite()` on every source | A whole exhaust, intake or turbo gone bad | As a missing source, untold | B: told after 0.05 s |
+| `cylinder.fm:505`, `:506`, `:667`, `:669`; `intake.fm:361`; the boost machine's floors | A bad pressure or temperature: that store is healed, its neighbours are not | As a changed sound, untold | B, by the carriers |
+| **Not a clamp:** an index taken from `hall.ph` or `lnD` | | **The process crashed** | A |
+
+**A bad value does arise by itself.** `combo/findings/x039-single-blower-blowoff` (the filed finding X-039) diverges 0.28 s into its start. Before: a fault on every call after. With B: one for each try.
+
+## The sweep, before and after
+
+"Hidden" is a moving engine store left bad, no fault told, the sound changed. "Loud" is above 1.05 times the engine's own largest sample. "Rail" is above 0.9 of full scale.
+
+| Engine, not-a-number in every store | Hidden, before and after | Loud | Rail |
+|---|---|---|---|
+| Turbo four, 48 kHz | 77, **0** | 177, 35 | 49, **0** |
+| Pickup diesel in the car, 48 kHz | 83, **0** | 197, 51 | 54, **0** |
+| Twin rotary, 48 kHz before, 96 after | 81, **0** | 216, 57 | 49, **0** |
+| Two-stroke 125, 48 kHz | 5, **0** | 1, 1 | 1, 1 (its own sample is 0.85) |
+| Default V8, 48 before, 96 after, infinities too (after: on 3f718753) | 33, **0** | 1, 0 | 1, 0 |
+
+Infinities on the turbo four, the pickup, the rotary and the two-stroke were swept on 3f718753 only: the turbo four's 162 hidden, both kinds together, became 1, the wall's, which the final file reads. An infinity in the
+two-stroke pipe's `kr` or `kf` moves its level by 3 % and was untold there.
+
+- **Told once, and it starts again.** After 5 or 11 ms in the middle, 405 ms at most. The restart has no second fault on any engine, at 0.92 to 1.37 of the null's level (the null ran on; the restarted engine is younger).
+- Told on every call: only constants made at setup (21 to 26 stores an engine). Nothing writes them again.
+- **The lead's bar, "never above the engine's own", is not met to the letter.** A dozen of the boost machine's stores (`v1`, `v2`, `house`, `comp[].t2`, `p1`, `t1`, `tBack`) heal at a floor inside one sample and the
+  engine makes one loud pop, up to 0.70 of full scale, untold; `v2.m` also stalls it. Older than these patches and planted only: **LOW**, for the boost machine's owner.
+
+**The listener alone (A), two elements of each array:** 524 plants a run on the turbo four at 44.1, 48, 88.2 and 96 kHz and the V8 at 48 and 96 (on 8c31252e), and from the Driver's seat with auto level and
+the garage (on 7eb10097). On the last nothing but constants is untold and nothing is above 1.15 times the engine's own sample.
+
+**The crank's own fault:** the same one bad sample of torque is now one fault and a stopped engine, on the default V8 and on the turbo four's custom crank.
+
+## Does the guard ever stop a good engine?
+
+- **MEASURED: no.** All 306 builds started, floored, let go, held 5 % past the redline on the dyno, at a third of it, motored, driven in the car through three shifts and switched off, on the final files. Only x039 faults, and it
+  truly diverges. The nearest any carrier came to its bound is 0.16 (a cylinder's temperature).
+- 400 random builds, half of them with fields at the ends of their ranges (on 3f718753): no fault, before or after.
+- The bounds from both sides, 19 stores: three times over is told, either sign, except a compressor's level below zero; a hundredth of the bound is never told.
+
+## The hashes
+
+**0 of 306** on the final three together. On the filing before, 0 of 306 at each step.
+
+## The tick
+
+24 presses 5 ms apart, each against a null from the same state, both channels; the sharpest corner 4 to 20 ms after, as a multiple of the engine's own:
+
+| Build, written | Before | After |
+|---|---|---|
+| `first`, valve model | 48.9 | 3.7 |
+| `first`, layout | 48.9 | 8.0 |
+| `first`, valve model, 96 kHz | 179 | 6.5 |
+| `first`, valve model, from the Driver's seat | 122 | 0.6 |
+| `big-block-74-pushrod-v8`, valve model | 7.9 | 0.6 |
+| the same, Trackside | 7.0 | 0.5 |
+| `twin-cam-roadster-18`, exhaust model | 3.3 | 0.6 |
+| `v10-52`, intake model | 1.2 | 0.7 |
+| `first` at 0.3 throttle; the roadster in the car at 0.3 | 0.7; 0.5 | the same |
+
+What is left on `first` is S1's to explain (its page says the new engine's own first sound); that idle is very quiet. **The loud firing 20 to 500 ms after a remake is unchanged**, up to 32 times. Nobody has listened.
+
+## Findings
+
+1. **MEDIUM, mended before the landing:** in B as first filed, `recover()` did not clean the car. A bad value in the car's road or wind noise filters, which had cost nothing I could measure, became a fault on every call,
+   and the key did not start the engine. The car is now put back; one fault, and it starts.
+2. **MEDIUM, mended:** the engine's warmth was not kept over a fault, though B said so. My break of that line failed no case; S1 looked and found why.
+3. **MEDIUM, a case added:** with `inertia.fm`'s floor put back nothing failed, and the crank's untold stop returned on the custom crank.
+4. **LOW, mended:** carriers not read: the two-stroke's crankcase, the pickup's vane opening, the rotary's sequential transfer (near silent, untold), the wall. In A: an infinity in the limiter's delay, an infinite
+   resampler phase (it hung the process), the sources' places (0.7 of full scale, untold).
+5. **LOW, left:** the boost machine's pops, above. The call that tells a fault takes 4.6 ms against 3.0 for one of 128 samples (2.7 ms long; loaded machine, on 3f718753): one overrun, into silence. After a fault a car on
+   the road stands still with its engine (S1's page says so).
+6. **LOW, not S1's:** `EnginePlayer::setSpec` takes a value that is not a number (READ). Only the tools use it; the application writes through `SimHost`, which refuses one.
+
+## Breaks
+
+- **A** (on 8c31252e): 20 of mine, 9 failed a case. Three of the 11 that passed left an engine that never runs again; S1 added a store for each and a case from the Driver's seat. Not made again on the final file.
+- **B and the tick, on the final files: 14, every one fails a case** (`GuardTest.cpp`, and `EngineTest.cpp:989` for the tick). Among them eight that passed on the filing before: the inertia's floor, the ducts, the extras,
+  the warmth, the Spec, the first dropped sample, a bound in the wrong unit, the two-stroke.
+- The two halves of the tick's cure, taken out one at a time on the filing before (same code): each fails `EngineTest.cpp:924`.
+
+## The tiers
+
+**The whole default tier on the three, once: 993 of 994.** The one red is the expected `host.sim.bakes`, five cases, all at `EngineTest.cpp:1399` (the baked tables' key). The listener's nightlies: 7 of 7. S1 has 992
+of 993 and 7 of 7.
+
+## Not done
+
+macOS and Windows; the release preset; `tee-bench` (S1 has 0.5 to 1.0 microseconds a call for B); a listen; the three together with the window's other patches.

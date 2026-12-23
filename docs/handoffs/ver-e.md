@@ -492,7 +492,7 @@ A value half typed when the page is made again by another's write: "8", then "9"
 ### The hole that is left, MEDIUM, MEASURED
 
 **The page the person is on is gone when the pages are made again.** `remakeInspectorKeepingPage` then shows another page, and since its title is not the old one's, neither the old stand nor the waiting is given to it. ENGINE with `engine.custom` on, the page BANK open; Cmd+Z takes the choice back; the pointer still; a notch:
-`voices.level` changes. TUNE with `ecu.model` 1, the page KNOCK LIMIT: `fuel.grade`. Fifteen such pages; a notch wrote to the page that came at 175 of 600 places. READ: older than the pair, which does not touch that path. It needs an undo from the keys, or another's write, with the hand still, and the whole page changes
+`voices.level` changes. TUNE with `ecu.model` 1, the page KNOCK LIMIT: `fuel.grade`. Fifteen such pages; a notch wrote to the page that came at 175 of 600 places. VALVES has one too, when `engine.cycle` is undone: `valve.valves`. MEASURED on `main` (`56280731`): the same pages, fields and places, so it is older than the pair, which does not touch that path (READ). It needs an undo from the keys, or another's write, with the hand still, and the whole page changes
 under the eye, so it does not hold the pair back. The cure looks like one line: a list that comes in another's place begins waiting.
 
 ### Broken by me: 14, on the shortened cases: 9 caught
