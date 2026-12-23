@@ -1256,7 +1256,11 @@ hold with nothing written. All on `f3fde9d4` (S1's three under it), ten starts e
 | `first` | 0.98 to 1.83 | 0.770 to 1.176 | 0.743 to 1.196 |
 
 Open, by start: the V10 at 1.9 s reads 1.132 and at 1.6 s 1.036, the other eight within its control; `first`'s lost
-block reads 0.967 at its lowest, 0.019 under its control's lowest. Not yet traced. `first`'s peak cannot be bounded: its
+block reads 0.967 at its lowest, 0.019 under its control's lowest. **The V10 over thirty starts** (1.50 to 2.95 s): the
+carry 0.914 to 1.132 (mean 1.006, sd 0.046), 4 of 30 over 1.05 and 2 over 1.10; the control 0.959 to 1.032 (mean 0.989,
+sd 0.028), none over 1.05. So a rare residue, real. A trace stepped in calls of 16 at the start of 1.9 s does not
+reproduce it (each cylinder's peak within 5 % of before, the output's per-cycle peak 0.042 to 0.046 against 0.047
+before): the stepping moves the remake's moment. Not found. `first`'s peak cannot be bounded: its
 control alone spreads 0.74 to 1.20.
 
 ### What (23) got wrong, and the residue list withdrawn
