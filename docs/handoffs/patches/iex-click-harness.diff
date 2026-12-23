@@ -1,9 +1,9 @@
 diff --git a/tests/ui/build/ClickHarness.cpp b/tests/ui/build/ClickHarness.cpp
 new file mode 100644
-index 0000000..ab6a00b
+index 0000000..9e0e624
 --- /dev/null
 +++ b/tests/ui/build/ClickHarness.cpp
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,338 @@
 +// tests/ui/build/ClickHarness.cpp: IE-X's harness for the exhaust's clicks (docs/handoffs/iex.md, "The pipes' sizes, listened to").
 +// NOT FOR LANDING: applied by whoever measures a mend, and run by hand.
 +//
@@ -19,6 +19,8 @@ index 0000000..ab6a00b
 +//                 30 ms either side|left alone: its corner|its loudest sample|block of the sharpest corner of all|that corner|the
 +//                 loudest|remakes|blocks stopped|switches left alone. Blocks are of 80 samples, from the first write. FROM=0 TO=9999:
 +//                 every block's corner too, to hold a control's beside it.
++//                 EACH=1: every switch by itself, how many pipes came on and how many went off in it (with iex-click-counter-2.diff,
++//                 which counts them apart, over g-wall-switch.patch).
 +//   build.zrows   nine rows that write a pipe's size, dragged over 1 s and in one write, FILE1=first.json (no part: all three engines)
 +//
 +// THE START (build.zstart): the file loaded with BuildPart::Whole over a new Build, so over the defaults; player.reset(), applyBuild;
@@ -237,7 +239,7 @@ index 0000000..ab6a00b
 +            if (e.path().extension() == ".json" && (only == nullptr || e.path().filename().string().find(only) != std::string::npos))
 +                files.push_back(e.path());
 +        std::sort(files.begin(), files.end());
-+        struct Run { std::vector<double> corner, loud; std::vector<int> at; int made = 0, stopped = 0; };
++        struct Run { std::vector<double> corner, loud; std::vector<int> at, by; int made = 0, stopped = 0; };
 +        for (std::size_t n = part; n < files.size(); n += parts)
 +        {
 +            const std::string name = files[n].stem().string();
@@ -286,7 +288,10 @@ index 0000000..ab6a00b
 +                            r.corner.push_back(c);
 +                            r.loud.push_back(l);
 +                            if (v != was)
++                            {
 +                                r.at.push_back(g);
++                                r.by.push_back(static_cast<int>(v - was));
++                            }
 +                            r.made += m >= made + 1000.0 ? 1 : 0;
 +                            r.stopped += player->telemetry(iState) != 2.0 ? 1 : 0;
 +                        }
@@ -311,6 +316,13 @@ index 0000000..ab6a00b
 +                            here = h;
 +                            at = g;
 +                            sides = std::max(most(r.corner, g - 19, g - 1), most(r.corner, g + 16, g + 34));
++                        }
++                    // EACH: every switch, how many came on and how many went off in it, its corner and its surroundings
++                    if (env("EACH", 0) > 0)
++                        for (std::size_t q = 0; q < r.at.size(); ++q)
++                        {
++                            const int g = r.at[q], by = r.by[q];
++                            std::printf("E|%s|%d|%d|%d|on %d|off %d|%.6f|%.6f|%.6f\n", name.c_str(), later, way, g, by % 1000, by / 1000, most(r.corner, g - 1, g + 16), std::max(most(r.corner, g - 19, g - 1), most(r.corner, g + 16, g + 34)), most(alone.loud, 0, 1 << 20));
 +                        }
 +                    const int far = static_cast<int>(r.corner.size());
 +                    int worst = 0;

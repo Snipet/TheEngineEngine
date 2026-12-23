@@ -904,6 +904,57 @@ The bounds were stated before the runs: the lag at least 70 % at the drag's end,
   2 and 4 s is to be found to fit both.
 - The glide alone reads 15 to 38 on the same listening drive; v1 reads 17 to 31 % on the lag.
 
+## (19) `n1-pipes-smooth-v2-2s.patch`: the 2 s form (the lead's ruling of 23 Dec 05:15, unless the owner says otherwise)
+
+sha256 `257acbd7187ad3de1fb447d00f31742197faa07f9f7c3999e33325b229069add`. One commit ON TOP OF
+`n1-pipes-smooth-v2.patch` ((17), the 4 s form, kept as filed so that either can be taken on the owner's word). With
+`git am` on the tip (`8cdc8867`; sim and tests as `d6cbdc21`) after `g-valvesolve-default-0`, `n1-shape-returned` and
+`n1-pipes-smooth-v2`: sim `a339947a`, tests `e510d965`. Files: `sim/engine.fm` and
+`tests/sim/core/GeometryInPlaceTest.cpp`.
+
+- **What changes from the 4 s form:**
+  - the pipes' ramp over 2 s (`kPipesSettle`);
+  - the boost machine sized straight at the engine's gliding volume each control step it moves: no ramp of its own,
+    and no `machOwed` (the lead's rule of 06:02: no code stays that nothing measured needs and no case can hold);
+  - the long comment put back above `pipesGlide` and `sizesInPlace` (VER-G's nit).
+- **Its new cases** (bounds stated before the runs):
+  - *a long drag's pipes follow the hand*: `first`, +12 % over 5 s, one write every 800 samples; at the last write the
+    pipes at least 70 % of the way to the size that write asks. 77 % here (92 % a second later); the 4 s form 55 %;
+    with the ramp's rate not carried (VER-G's break), 54 %: it fails;
+  - *a size given back turns the pipes home*: `first`, +25 % over 1 s and given back; from the moment the sizes ask
+    for the size given back the pipes move only toward it, never short of it, and land on it exactly. With the rate
+    not clipped toward its target (VER-G's break) a step goes back out 5.3e-5 m after the turn: it fails. (A first
+    form, "never further out than at the return", was wrong: the sizes turn only at the next rest or cap, and until
+    then the pipes rightly go on toward the last size asked.)
+- **Run on that tree, one binary:**
+  - the whole default tier: 993 of 995; the reds are the base's, `host.sim.bakes` and `host.sim.cases`;
+  - the census `[.simhash]` with its parts against `n1-shape-returned`'s sim: 0 of 306 differ;
+  - geometry 22 of 22;
+  - VER-G's dyno bound on the hot-vee: 0.993 to 1.003 of the engine left alone's (the 4 s form 0.993 to 1.018; the glide
+    0.908 to 1.058).
+- **Listening over a whole cycle of the idle** (ENGINE's case, IE-3's meter; the starter held 0 to 8800 samples longer
+  in steps of 80, 111 moments; the window to 10.3 s; the lead's bounds: the tick 3, the thump 1.7, over the engine left
+  alone at the same moment):
+
+| Build | Tick, the bore dragged / written / the stroke | Thump, most |
+|---|---|---|
+| `first` | 1.56-1.80 / 1.53-1.77 / 1.17-1.55 | 1.25 |
+| `twin-turbo-hot-vee-v8-40` | 0.74-1.30 / 0.72-1.10 / 0.94-1.52 | 1.15 |
+| the roadster (the 2 s form with the machine's ramp: it has no machine) | 0.95-1.11 / 0.98-1.14 / 1.21-1.36 | 1.11 |
+| the 3 s ramp, `first`, for the table | 1.33-1.59 / 1.29-1.56 / 1.12-1.34 | 1.22 |
+
+  - `three-cylinder-10-turbo` clicks at 5.30 s, some 1.3 s after the write, up to 44.9 times the idle's corner and a
+    thump of 3.2. It is the same with the machine's ramp kept (43.8 at 5.305 s), so it is the pipes crossing the wall
+    filter's switch (`wallOn` in duct.fm, half a dB): G's duct mend (1), not this patch. Its rows are apart until that
+    mend is under it.
+  - The hot-vee run's one red is the harness's hand-travel check on the compression drag (the hand came to 12.9 on that
+    build's drawing), not the sound: IE-3's, who agrees (23 Dec 06:17).
+- **The machine stepped at the 0.5 s cap** (VER's mutation of 22 Dec, the thing heard) is held by the existing cases:
+  the hot-vee's step 5.12 times the null's and `first`'s 1.86 (bound 1.5), the dyno bound 0.912 to 1.067: they fail.
+- **Named, as VER-G judges them:** `x = to` at a ramp's end is its exact landing (the landing cases compare to the bit);
+  `machOwed` is gone, since nothing the sizes set at rest (the redline, the design and peak speeds) moves with a bore or
+  a stroke: without it all 22 cases passed, against my prediction that a landing case would fail.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

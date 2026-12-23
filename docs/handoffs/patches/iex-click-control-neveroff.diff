@@ -1,0 +1,13 @@
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index b7ab7de..c72ad43 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -333,7 +333,7 @@ module Duct
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
+         const int wasOn = wallOn;
+-        wallOn = kap * 100.0f > 0.5f ? 1 : 0;
++        wallOn = kap * 100.0f > 0.5f || wasOn != 0 ? 1 : 0;
+         if (wasOn != wallOn)
+             wFlips += wallOn != 0 ? 1 : 1000;
+         // A pipe whose wall comes on (its loss crossing half a dB, with the gas's temperature or a length edited) takes
