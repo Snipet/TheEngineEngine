@@ -635,6 +635,32 @@ Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 2
     - The mend this points at: the floor's area, by the idle's back pressure (a source for the pressure, not the
       position). That is where the vanes stand in area, not candidate (a).
     - It is to be measured before it is proposed. Not done.
+- **The idle's back pressure by class, from tables** (the lead's ruling, 17:02: more than one source, not by eye
+  where a table exists; a reader, 17:55 UTC). The pickup class only has printed figures: Ford's workshop manuals' "Typical
+  Diagnostic Reference Values", "Hot Idle" column, scanned tables hosted at charm.li. I read the 6.7 L row myself off
+  the scan; the others are the reader's transcription. The pages say "Reference values may vary 20% depending on
+  operating conditions, engine load, temperature, altitude, vehicle speed and other factors".
+
+  | engine (Ford Power Stroke) | rpm | EBP abs | MAP abs | BARO | exhaust over intake | VGT duty | page |
+  |---|---|---|---|---|---|---|---|
+  | 6.7 L, 2011 F-Super Duty | 599 | 105 kPa (15.22 psi) | 99.31 kPa | 14.35 psi (98.9 kPa) | about 5.7 kPa | 53.72 % | PC/ED, table "6.7L 4V F-Super Duty", Sensors/Inputs; EGR_A_ACT 44.01 % |
+  | 6.4 L, 2008 F-Super Duty (two-stage) | 688 | 16 psi (110.3 kPa) | 14.5 psi (100.0 kPa) | 14.35 psi | about 10 kPa | 95 % | the same page's 6.4L table |
+  | 6.0 L, 2007 F-Super Duty | 726 | 117 kPa (17 psi) | 103 kPa (15 psi) | 96.5 kPa | about 14 kPa | 67 % | the same page's 6.0L table; its KOEO EBP 103 against BARO 96.5 shows a few kPa of slop |
+
+  - **The pickup class, sourced: a warm idle's housing at 105 to 117 kPa absolute, 6 to 14 kPa over the intake.**
+    The model's pickup stands at 174.7 kPa, 49 kPa over.
+  - All three run EGR at idle (the 6.7 L's valve at 44 %), which takes flow off the turbine. So a turbine passing the
+    whole flow would stand somewhat higher at the same area. That is unquantified here.
+  - **The light 2.0 class and the heavy and tractor class: nothing printed found.**
+    - The VW 2.0 TDI's manual gives the sensor's resistances only.
+    - The GM Duramax LML's idle scan list has no exhaust pressure.
+    - Castillo et al. (SAE 2013-01-1752) would not download.
+    - The heavy class has Vos 2019's plot only (about 8 kPa over the intake, by eye).
+  - So the floor's area can be set from a table for the pickup alone. For the 2.0 CR and the tractor the same handle
+    would rest on the pickup class's figures and Vos's plot. That is the lead's to allow or not.
+  - By the quasi-steady reckoning above, 105 to 117 kPa puts the pickup's loss at some 7 to 13 dB: Tiikoja's
+    plateau.
+
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
