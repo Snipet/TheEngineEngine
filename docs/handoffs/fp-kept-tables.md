@@ -1,6 +1,6 @@
 # FP: a kept table
 
-*Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:55 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
+*Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:51 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
 specification. Nothing is built. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for
 the lead, C and P to rule on.*
 
