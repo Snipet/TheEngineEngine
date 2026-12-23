@@ -1202,6 +1202,56 @@ simulator and springs, the flat-plane's map in; the flag's share of rows, the le
 - So the owner's question is wider than two builds: four ship deep surge at low-speed full load, and the turbo four
   (first.json's engine) is one.
 
+### 2b, part 4. The owner's table: the four builds in deep surge, today and mended (20:53 UTC)
+
+Measured on (a)'s simulator and springs (C's held meter, 20 to 26 s at full load, one copy each; a scratch sim exposing
+each compressor's flow over its line, phi/phiK, both turbos of a twin). The swing's rate: the boost's up-crossings of
+its mean (10 ms means, 1 kPa of hysteresis), a second: what is heard or felt as a beat. "On the line": the least
+phi/phiK at or over 1.0. Top-point torques within 100 rpm of the redline read the limiter's cut, so the top is
+judged by its boost.
+
+**First, a taper is not a loss everywhere:** the flat-plane at 2787 rpm in surge, 118.3 kPa and 654 N m; on its line,
+110.0 kPa and 701 N m: 7 % more torque on 8 kPa less boost.
+
+| build, rpm | today: boost, swing, rate, torque | on the line (a target) | the difference |
+|---|---|---|---|
+| **turbo four 1973** (first.json's engine) | 120 kPa; 21.0 kPa at 0.5 Hz (a slow two-second surge cycle); 387.3 N m | 100 kPa (phi/phiK 1.18): 365.7 N m | −5.6 % torque; the 21 kPa cycle gone |
+| flat-plane 2787 | 118 kPa; 21.2 kPa at ~14 Hz; 654.4 N m | 110 kPa (1.02): 700.8 N m | **+7.1 %** |
+| flat-plane 3000 | 127 kPa; 27.9 kPa; 713.1 N m | 118 kPa (1.01): 711.2 N m | −0.3 % |
+| flat-plane 2664 | 97 kPa; 17.0 kPa (census) | between the map's points: not measured | owed: a map point there |
+| hot vee 2445 | 110 kPa; 13.7 kPa at 13.7 Hz; 663.4 N m | 70 kPa (1.06): 606.7 N m; or 80 kPa (0.93, flag 0): 636.1 N m | −8.5 %, or −4.1 % at 80 |
+| straight-six 2140 | 100 kPa; 5.6 kPa at 21 Hz (a buzz: the flow reversing 21 times a second); 559.8 N m | no target reaches it at its base (69 kPa) | the two roads below |
+| flat-plane 2400 | 55.6 kPa on its spool, the gate shut; 2.5 kPa at 20 Hz (flag 0.47, the flow reversing); 524.6 N m | no target reaches it | the two roads below |
+
+- **By the ruled definition the flat-plane's 2400 is not deep surge:** its flow reverses (−0.42) but its swing is
+  2.5 kPa, under 5. The straight-six's 2140 is just over, at 5.6. The check reads them so.
+
+**The two that no target reaches: the roads, measured:**
+
+| | road 1: the base lowered (spring and target at 2140) | road 2: the compressor matched smaller (the turbine kept) | left as it is |
+|---|---|---|---|
+| straight-six 2140 | on the line only near a 40 kPa target with a spring of 40 or less (phi/phiK 0.85 to 0.92): 424 N m (−24 %); 50 and 60 kPa still reverse briefly (4 to 5.6 kPa swings); a 40 kPa base under its 100 kPa target is 2.5 times: **fails "at most double"** | inducer 0.9 of matched (26.8 mm): 2140 out of surge (2.29), 570.4 N m (+1.9 %); **but at 6900 the boost falls to −21.8 kPa** (the small wheel chokes, a restriction); at 0.8: −42.1 | 100 kPa, 559.8 N m, a 21 Hz buzz of 5.6 kPa |
+| flat-plane 2400 | not open to it: its gate is already shut there | inducer 0.9 (33.7 mm): out of surge, it spools to 130 kPa at 2400, 793.7 N m (+51 %); **but at 7900 the boost falls to −2.1 kPa**; at 0.8: −28.8 | 55.6 kPa on its spool, 524.6 N m, the flow reversing at 20 Hz, 2.5 kPa |
+
+- **Measured: a uniformly smaller compressor cannot serve both ends** of either build. The low end comes out of
+  surge, and the top chokes into a restriction.
+- **Road 1 costs the straight-six a quarter of its torque at 2140** and fails the sources' "at most double".
+- So for these two, "left as it is" is a real candidate: a big twin-turbo engine lugged at full load near 2100 to
+  2400 rpm, its compressors in surge. Judgement: a buzz a person might expect from such an engine there.
+- The honest mend for either is the match (task 20's): a compressor with a wider map, or a twin's turbos staged. That
+  is beyond this window.
+
+**The rotary's second compressor, read** (the check's need): at 5573 and 7318 rpm its flow reverses (phi/phiK −0.26
+and −0.24) while its first stands at +2.9 and +2.2; the boost swings 3.4 to 3.9 kPa at 25 to 33 Hz.
+- By the ruled definition (a swing over 5 kPa) it is not deep surge, though one of its two compressors runs with
+  its flow reversing on two thirds of the rows, all the way from 4991 to 7318.
+- The check reads both turbos, so it prints it. Whether the swing rule should hold for a twin whose other wheel
+  carries the boost is for the lead.
+
+**The turbo four's 1973 for the case:** today a 0.5 Hz cycle of 21 kPa, a slow surge the person feels as boost
+coming and going every two seconds at 2000 rpm, full load; its map's 100 kPa there takes it away for 5.6 % of
+torque.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
