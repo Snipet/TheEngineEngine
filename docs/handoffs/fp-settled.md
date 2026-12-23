@@ -1,5 +1,8 @@
 # The status that never says Settled: `fp-settled-v2.patch` (FP, 23 Dec)
 
+**`fp-settled` alone does not close "never settles".** The bake's worker can leave the state on Checking after its bake was given up, rarely, and the status then never says Settled either
+(`fp-stamps.md`, row 3). That is closed by `fp-stamps-given-up.patch`, in `host`, C's to read. Only with both in is it closed as far as I know.
+
 **v2, 23:00 UTC, in place of `fp-settled.patch` (9c4c200e).** VER-S found that the first mend said Settled early in a new way: 22 of its 62 Settled came with the coarse curve in and the whole one
 ready but not yet taken, for one frame (the old code: 1 of 28 that way). The coarse curve carried the build's hash too. **The cure, VER-S's:** a curve that is not refined is not current.
 **The case:** `build.dyno.current`, in `ui.build`: the real predictor, stopped being ticked after its coarse curve until it is done. It comes every time (8 of 8). VER-S measures the application again.
@@ -79,7 +82,7 @@ diesel opened during the start's prediction, then an edit no frame has seen; 16 
 sha256 `5933b16687aca0df5940252b67c694f258c35b02e3bdc3a2644dcf4f73d3c7ed`, base 09fb971. It applies to the tip, to `main` 028a81d9, and with `fp-kept-host-v2` in either order
 (one tree both ways).
 
-**Run of v2:** `ui.build`, `ui.frame.settled` and `askedTwice`, `shell.app.settled`: pass; lint ok. The whole tier and `asan`: running at the time of writing.
+**Run of v2:** `ui.build`, `ui.frame.settled` and `askedTwice`, `shell.app.settled`: pass; lint ok. The whole default tier 1056 of 1056 (23:33 UTC) and the `asan` preset 485 of 485, on this commit.
 
 **Run of v1:** `asan` preset 485 of 485, and the whole default tier 1056 of 1056 in 1377 s (22:41 UTC), both on the same code with the application's case at the end of
 `GarageLoadTest.cpp`; it was moved up in the file afterwards, so that the two patches do not meet. The filed commit itself, on its base: built, lint ok, and both cases with the

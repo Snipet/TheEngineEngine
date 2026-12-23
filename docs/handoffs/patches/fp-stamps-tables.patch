@@ -1,0 +1,267 @@
+From 43dddf100a67f20c7dd7b349f5f6157ce526c46c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:07:36 +0000
+Subject: [PATCH] ui/app/host: what the bake says of its tables is said of
+ those tables only
+
+The service keeps its last bake's cells still knocking, and whether it was
+checked, whatever build the document has held since: a build opened with its own
+shipped tables read "N still knock" in TUNE, with the rings, and "calibration
+checked". ServiceBake answers only while the build has the very tables applied.
+(docs/handoffs/fp-stamps.md, rows 1 and 2)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/BakeTablesTests.cpp | 139 +++++++++++++++++++++++++++++
+ ui/app/host/HostSources.cpp        |  31 ++++++-
+ ui/app/host/HostSources.h          |  13 ++-
+ 3 files changed, 177 insertions(+), 6 deletions(-)
+ create mode 100644 tests/ui/build/BakeTablesTests.cpp
+
+diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
+new file mode 100644
+index 0000000..dcc36f1
+--- /dev/null
++++ b/tests/ui/build/BakeTablesTests.cpp
+@@ -0,0 +1,139 @@
++// tests/ui/build/BakeTablesTests.cpp: what the bake says of the tables it made is said of those tables only
++// (docs/handoffs/fp-stamps.md, rows 1 and 2; FP, 23 Dec). The service keeps the last bake it applied, whatever build is
++// opened after it: TUNE said "N still knock", with its rings, and the status line "calibration checked", of a build
++// opened with its own shipped tables. No bake is made here: its result waits in a cache of the case's own.
++#include "BuildKit.h"
++
++#include "app/host/HostSources.h"
++#include "views/tune/Tune.h"
++
++#include <chrono>
++#include <fstream>
++#include <limits>
++#include <thread>
++
++namespace
++{
++    namespace fs = std::filesystem;
++
++    bool open(tee::Build& build, const char* name)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        return build.loadFile(fs::path(TEE_UI_BUILDS_DIR) / "archetypes" / (std::string(name) + ".json"),
++                              tee::BuildPart::Whole, warnings, error);
++    }
++
++    // The bake's cache with one spark table in it for `build` (its own values), every one of its first 3 x 2 cells still
++    // knocking: under `key`, or (key 1: no program's) as one baked for these fields under another program, to check.
++    fs::path cacheWith(const tee::Build& build, std::int64_t key, std::int64_t fieldsKey, const char* folder)
++    {
++        const fs::path dir = fs::path(TEE_UI_OUT_DIR) / "bake-tables" / folder;
++        std::error_code ec;
++        fs::remove_all(dir, ec);
++        fs::create_directories(dir);
++        std::ofstream out(dir / ("spark-" + std::to_string(key) + ".json"), std::ios::binary);
++        out.precision(std::numeric_limits<double>::max_digits10);
++        out << R"({"format":"tee-bake-cache","key":)" << key << R"(,"fields":[["ecu.maps.knockLimit",[)";
++        const std::vector<double>& table = build.values(build.fieldOf("ecu.maps.knockLimit"));
++        for (std::size_t i = 0; i < table.size(); ++i)
++            out << (i > 0 ? "," : "") << table[i];
++        out << R"(]],["ecu.maps.knockLimitAuto",[0]],["ecu.maps.knockLimitKey",[)" << key
++            << R"(]]],"stillKnocking":[[true,true],[true,true],[true,true]],"fieldsKey":)" << fieldsKey
++            << R"(,"check":{"speeds":[300],"torque":[300],"retard":[0],"valid":[true]}})";
++        return dir;
++    }
++
++    BUILD_TEST(bakeCellsTest, "build.bake.cells")
++    {
++        // a build with no cam map and its compression moved: its spark table is the cache's
++        CHECK(open(*rig.build, "small-block-57-carb"));
++        CHECK(rig.build->set("engine.compression", rig.build->get("engine.compression") - 0.5));
++        tee::Build aside = *rig.build;
++        aside.set("ecu.maps.knockLimitAuto", 1.0);
++        tee::CalibrationBakeOptions options;
++        options.debounceSeconds = 0.0;
++        options.cacheDirectory = cacheWith(*rig.build, tee::knockLimitKey(aside, *rig.sim), tee::knockLimitFieldsKey(aside), "cells");
++        tee::ui::ServiceBake bake(rig.sim, *rig.build, options);
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        services.sparkMap = [&bake] { return bake.state(); };
++        services.bakeStatus = [&bake] { return bake.status(); };
++        services.stillKnocking = [&bake] { return bake.stillKnocking(); };
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services, nullptr, nullptr, tee::ui::defaultSlots(), 1280, 800);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("tune"));
++        tee::ui::Workspace& tune = frame.workspace(frame.find("tune"));
++        tee::ui::tuneChoose(tune, 7);   // the knock limit's map
++        const auto says = [&] {         // "6 still knock" of TUNE's words over the map
++            const std::string words = tee::ui::tuneBakeWords(tune);
++            const auto at = words.find(" still knock");
++            return at == std::string::npos ? std::string() : words.substr(words.rfind("; ", at) + 2);
++        };
++        const auto until = [&](const std::string& state) {
++            for (int i = 0; i < 6000 && bake.state() != state; ++i)
++            {
++                bake.tick();
++                std::this_thread::sleep_for(std::chrono::milliseconds(5));
++            }
++            host.tick(3);
++            return bake.state() == state;
++        };
++        CHECK_MSG(until("baked"), bake.state() + " " + bake.error());
++        CHECK(bake.stillKnockingCells() == 6);
++        CHECK_MSG(says() == "6 still knock", "TUNE over the build baked: '" + says() + "'");
++
++        // another build opened, its shipped table current: nothing is baked, and nothing is said of it
++        const tee::Build baked = *rig.build;
++        CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
++        bake.tick();
++        host.tick(3);
++        CHECK(bake.state() == "baked");
++        CHECK_MSG(bake.stillKnockingCells() == 0 && bake.stillKnocking().empty(), "another build's cells");
++        CHECK_MSG(says().empty(), "TUNE over a build nothing was baked for: '" + says() + "'");
++
++        // the first again, with the table made for it: its cells are its own
++        std::vector<std::string> warnings;
++        std::string error;
++        CHECK(rig.build->load(baked.save(), tee::BuildPart::Whole, warnings, error));
++        bake.tick();
++        host.tick(3);
++        CHECK(bake.stillKnockingCells() == 6 && says() == "6 still knock");
++        // its table set by hand: not the table the bake measured
++        std::vector<double> table = rig.build->values(rig.build->fieldOf("ecu.maps.knockLimit"));
++        table.back() += 1.0;
++        CHECK(rig.build->setValues(rig.build->fieldOf("ecu.maps.knockLimit"), table));
++        CHECK(bake.stillKnockingCells() == 0);
++        return 0;
++    }
++
++    BUILD_TEST(bakeCheckedTest, "build.bake.checked")
++    {
++        CHECK(open(*rig.build, "small-block-57-carb"));
++        CHECK(rig.build->set("engine.compression", rig.build->get("engine.compression") - 0.5));
++        tee::Build aside = *rig.build;
++        aside.set("ecu.maps.knockLimitAuto", 1.0);
++        tee::CalibrationBakeOptions options;
++        options.debounceSeconds = 0.0;
++        options.checkTorque = options.checkRetard = 1.0e6;   // any reading agrees: the check is not what is tried here
++        options.cacheDirectory = cacheWith(*rig.build, 1, tee::knockLimitFieldsKey(aside), "checked");
++        tee::ui::ServiceBake bake(rig.sim, *rig.build, options);
++        for (int i = 0; i < 12000 && bake.state() != "calibration checked" && bake.state() != "bake failed"; ++i)
++        {
++            bake.tick();
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++        CHECK_MSG(bake.state() == "calibration checked", bake.state() + " " + bake.error());
++        CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::checked);
++        const tee::Build baked = *rig.build;
++        CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
++        bake.tick();
++        CHECK_MSG(bake.state() == "baked", "of a build nobody checked: " + bake.state());
++        CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::baked);
++        std::vector<std::string> warnings;
++        std::string error;
++        CHECK(rig.build->load(baked.save(), tee::BuildPart::Whole, warnings, error));
++        bake.tick();
++        CHECK(bake.state() == "calibration checked");
++        return 0;
++    }
++}
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 4982dfe..fc9be55 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -275,6 +275,8 @@ namespace tee::ui
+         {
+             applyError_ = applied ? std::string() : error;
+             ++applied_;
++            if (applied)
++                appliedTables_ = tables();
+         }
+         if (build_.hash() != before)
+         {
+@@ -295,7 +297,7 @@ namespace tee::ui
+         // Done: "calibration checked" when the tables taken were a cached bake checked on this program (card C's
+         // verified reuse), else "baked".
+         if (s == "baked")
+-            return bakes_.lastWasChecked() ? "calibration checked" : s;
++            return checked() ? "calibration checked" : s;
+         const bool checking = s == "checking calibration";
+         if (s != "baking" && !checking)
+             return s;
+@@ -334,7 +336,7 @@ namespace tee::ui
+             return b;
+         }
+         const tee::BakeStatus h = bakes_.status();
+-        b.phase = bakePhaseOf(h.state, bakes_.lastWasChecked());
++        b.phase = bakePhaseOf(h.state, checked());
+         if (b.phase == BakeStatus::Phase::failed)
+             b.error = bakes_.error();
+         if (h.waiting)
+@@ -367,7 +369,30 @@ namespace tee::ui
+     std::vector<std::vector<bool>> ServiceBake::stillKnocking() const
+     {
+         tee::BakedFields last;
+-        return bakes_.lastSpark(last) ? last.stillKnocking : std::vector<std::vector<bool>>{};
++        if (!bakes_.lastSpark(last))
++            return {};
++        // the build has that table now (its values, its key, not set aside), not another build's or one of its own
++        for (const auto& [path, values] : last.fields)
++            if (const int f = build_.fieldOf(path); f < 0 || build_.values(f) != values)
++                return {};
++        return last.stillKnocking;
++    }
++
++    int ServiceBake::stillKnockingCells() const
++    {
++        int n = 0;
++        for (const auto& speed : stillKnocking())
++            n += static_cast<int>(std::count(speed.begin(), speed.end(), true));
++        return n;
++    }
++
++    std::vector<std::vector<double>> ServiceBake::tables() const
++    {
++        std::vector<std::vector<double>> out;
++        for (const char* path : { "ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey" })
++            if (const int f = build_.fieldOf(path); f >= 0)
++                out.push_back(build_.values(f));
++        return out;
+     }
+ 
+     std::string ServiceBake::error() const { return applyError_.empty() ? bakes_.error() : applyError_; }
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 4d9de56..7b5a89b 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -127,10 +127,11 @@ namespace tee::ui
+         // The same as fields, for the words (app/BakeStatus.h; card C's tee::BakeStatus mapped: the stale tables in play,
+         // the rest, a restart's field by its label, the stages kept). FrameServices::bakeStatus serves it.
+         BakeStatus status() const;
+-        // The knock-limit table last applied: its cells still knocking after the corrections, [speed][load] on its grid
+-        // (empty: none applied); and how many.
++        // The build's knock-limit table, while it is the one last applied here: its cells still knocking after the
++        // corrections, [speed][load] on its grid (empty: none, or a table this service did not make, whose cells it does
++        // not know); and how many.
+         std::vector<std::vector<bool>> stillKnocking() const;
+-        int stillKnockingCells() const { return bakes_.stillKnockingCells(); }
++        int stillKnockingCells() const;
+         std::string error() const;
+         std::uint64_t revision() const noexcept { return bakes_.revision() + applied_; }   // moves with each point too
+         // Told of each of the bake's own writes into the build (its tables applied; a stale table set aside as it is
+@@ -139,9 +140,15 @@ namespace tee::ui
+         std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
+ 
+     private:
++        // The service's "last" (its cells, whether it was checked) is of the tables it applied last, whatever build the
++        // document has held since: said only while the build has those very tables.
++        std::vector<std::vector<double>> tables() const;
++        bool checked() const { return bakes_.lastWasChecked() && !appliedTables_.empty() && tables() == appliedTables_; }
++
+         std::shared_ptr<tee::Sim> sim_;
+         tee::Build& build_;
+         tee::CalibrationBakeService bakes_;
++        std::vector<std::vector<double>> appliedTables_;   // tables() as the last apply left them
+         std::uint64_t seen_ = 0, applied_ = 0;
+         bool first_ = true;
+         std::string applyError_;
+-- 
+2.43.0
+
