@@ -26,7 +26,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
-| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`); last | `af9aa5ba17d74126de8c7dcf371445ecc408268a820cbbd0f00b24887037bde6` |
+| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`); last | `f24e7efee7e15189fa829675492bda5ec2517de5771da1798c9ae299b293297c` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -359,9 +359,11 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **Refiled after VER-F's NO GO, which was right:** the first form passed with nothing sent to the engine, and with a bump of 2 ms louder than the idle at every write. Now every pipe of a row is read back out of the engine; each ear must differ; the corner is taken over a millisecond too; the reference is the louder idle of the old size and the new;
   and what the first write sets going, against the engine left alone, must begin smoothly. That last one is what sees a single bump: a meter over the whole sound saw it in 2 of the 30 typed rows.
 - **Refiled once more for VER-F:** a jump on the write's own first sample was not heard, for the recording began with that sample. It keeps the frame before the write now.
-- **Broken, of 60 listenings,** each on this form: nothing sent, 60 fail; a half sine 0.01 high and 2 ms long at each write, 60; a jump of 0.01 from the write's first sample on, 60 (of 0.005, 40); one sample of 0.01 in one ear, 60; the exhaust's own glide taken away, 24. A row's first pipe only: 48, on the form before (all but the runners' rows, one value each). As it is: none. A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
-- **What it does not hear for certain:** a bump of 0.01 half a second after the last write: 28 of 60 (VER-F).
-- **The whole tier,** over the pilot's five, on the tip of 00:24, the form before this: **1002 of 1002**, nightly **20 of 20**.
+- **Where in the engine's cycle the hand goes down matters** (IE-C, VER-G). Twelve moments, the starter held 0 to 8800 samples longer, 720 listenings with nothing planted: one failed, by a hair. The thump's limit is 1.7 now (the rows reach 1.41) and that of the first 20 ms a third of the idle's loudest (they reach 0.22). VER-F's own twelve agree.
+- **What the wider limit let through, a lasting jump, a sharper question catches:** a pipe's change takes over 4 ms to reach the tail, so until then the two engines must sound the same to the last bit. They did in all 720. The case asks it of the first 2 ms.
+- **Broken, of 60 listenings:** a lasting jump at the first write, of 0.01 or of 0.0005, 60 fail; a half sine 0.01 high and 2 ms long at each write, at the first only, or 6 ms late, 60; one sample of 0.01 in one ear, 60; nothing sent, 60; a row's first pipe only, 48 (the runners' rows are one value each); the exhaust's own glide taken away, 21. As it is: none. (Nothing sent, and the first pipe only, were run on forms before this one, by checks that have not changed.) A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
+- **What it does not hear for certain:** a bump of 0.01 half a second after the last write: 28 of 60 (VER-F, at the narrower limits).
+- **The whole tier,** over the pilot's five, on the tip of 00:24, an earlier form of the case: **1002 of 1002**, nightly **20 of 20**.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 
