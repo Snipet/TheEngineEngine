@@ -21,7 +21,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-listen-case.patch` `332da555` (tests only) | GO, **given at one moment of the idle's beat: too little** (section 18); on the branch as `82eed94c` |
 | `ie3-listen-moments.patch` `488c0fff` (tests only) | **GO** (section 18); on the branch as `77f6068e` |
 | `ie3-golden-words.patch` `c5ecced3` (tests only) | **GO** (section 19) |
-| `ie3-listen-first-write.patch` `7b6822d3` (tests only) | **Not yet**: a bound too near (section 18) |
+| `ie3-listen-first-write.patch` `638c2160` (tests only) | **GO**; `7b6822d3` was not (section 18) |
+| `ie3-listen-bound.patch` `4a0e7b5a` (tests only) | Green over `n1-pipes-smooth` `e1048d30`; its verdict waits for N1's rebuild (section 18) |
 | `iec-listen-first-write.patch` `9ecab982` (tests only) | **GO**; `cc1bbe5f` and `b5fad8a4` were **NO** (section 18) |
 | `n1-pipes-smooth.patch` `e1048d30` | Not a verdict: two finds, and N1 is rebuilding it (section 20) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
@@ -447,6 +448,10 @@ MEASURED, nothing planted:
 
 **`iec-listen-first-write` `9ecab982`: GO (MEASURED, on `6f057b20`).** Green at all twelve moments: at most 0.02 and 0.001 of the idle's own in the first 10 ms (bounds 0.3 and 0.1), 1.11 and 0.77 in 50 ms (1.5 and 1.0). Thirteen breaks, all red, down to one bump of 0.002 in one ear.
 
+**`ie3-listen-first-write` `638c2160`: GO (MEASURED, on `cf46aea1`).** Green at the twelve moments, each over the case's own three. Thirteen breaks, all red, down to one bump of 0.002 in one ear and a step of 0.003 on the first write's own sample. **`ie3-listen-bound` `4a0e7b5a`** over it and `e1048d30`'s simulator: the same, and a sample of 0.0035 at each write fails all 22 hands.
+
+**With the converged valve solve off (`g-valvesolve-default-0` `ff04e7a1`, on `c2cbdb69`; MEASURED at the twelve moments).** Both landed cases green. ENGINE's: tick 0.210 of 0.3 of the idle's loudest, thump 1.37 of 1.7, the loudest sample 1.42 of 2. VALVES': tick 0.40 of its bound, thump 1.38 of 1.7, the loudest sample 1.27 of 2. Both first-write patches green there too.
+
 ## 19. A golden's words
 
 **`ie3-golden-words` `c5ecced3`: GO (MEASURED).** The whole tier 993 of 993, no warning, no golden moved. A letter added, a weight and a spacing changed move 3, 5 and 3 goldens' text, and exactly those goldens' printed lines. Its first form, `12eb6c43`, printed the same words before and after the last two.
@@ -460,6 +465,18 @@ MEASURED, nothing planted:
 | `first`, the pipes' bore | 52.0 mm | 54.7 mm | 52.0 |
 | `twin-cam-roadster-18`, the pipes' bore | 52.0 mm | 52.9 mm | 52.0 |
 | `twin-turbo-hot-vee-v8-40` at 3000 rpm, out and back in 4 s, boost (telemetry's unit) | 734 (left alone) | 672 | 735 |
+
+How far off, by the drag (MEASURED on `cf46aea1`: the bore moved for 2 s without a rest and given back; 6 s later full throttle from idle, against the engine left alone):
+
+| Engine, drag | The pipes' bore | Boost, most | Torque, most | Idle to 4000 rpm |
+|---|---|---|---|---|
+| `three-cylinder-10-turbo`, +12 % | +8 % | -3 % | -3 % | +9 % |
+| the same, +25 % | +17 % | -15 % | -6 % | +22 % |
+| the same, +40 % | +27 % | -46 % | -12 % | +33 % |
+| `first`, +40 % | +26 % | -16 % | +8 % | +32 % |
+| `first`, -25 % | 0 | +6 % | -13 % | -16 % |
+
+From +40 to -25 % no engine stalls and the idle comes back to its own. It needs the hand still moving, or moving back, when the size returns: after a second's rest the engine comes back right. The lead's ruling: first in the fourth window, by itself.
 
 Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not note that the sizes that stand are not `shapeUsed`'s; back at the first signature nothing is owed. In since `266e96c8`. The mend tried: `else shapeUsed = -1.0e30f;` after `if (landed != 0) { ... }`. No tier run on it. It is N1's to file, with a case.
 
