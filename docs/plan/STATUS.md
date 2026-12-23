@@ -2240,6 +2240,32 @@ M-1 to M-9.
 
 ## Blocked, or wanting a decision
 
+- **PARKED AT THE OWNER'S WORD, 23 Dec: FRAME STUTTER ON MAC AND WINDOWS. To be taken up again when the owner can
+  test it.** The owner (about 10:05 UTC): "in my testing, I've noticed that there are frame stutters on both Mac and
+  Windows, but Windows is more obvious. This is not a new bug, but its worth addressing now." Then (about 10:33):
+  "I am unable to measure that right now, sorry. Keep this bug in your memory, and we will circle back to it when I
+  can confidently confirm the 60Hz theory." So the owner is NOT asked about it again until they raise it.
+  - **The 60 Hz theory (READ and reckoned, not measured; FunkGui's code).** A full-rate frame may not start until
+    12.8 ms after the last one started (`web/WebClock.h` `kFullMinMs`; `desktop/HostWindow.cpp` `waitMs`, `due`,
+    `Group::turn`), and presenting waits only when its queue is full. At 60 and 75 Hz the queue fills and the pace is
+    even; above some 78 Hz nothing waits and frames start on that 12.8 ms clock against a refresh they do not
+    divide: by FP's toy model about half 8.3 and half 16.7 ms at 120 Hz, mostly 13.9 with some 6.9 ms at 144 Hz.
+    THE TEST THE OWNER WILL MAKE: set each display to 60 Hz and see whether the stutter goes, lessens or stays; and
+    the refresh rate each display is set to.
+  - **Suspects in this repository (READ, to be measured here without the owner).** `Build::hash()`
+    (`host/src/Build.cpp:1302`) prints every value to text on each call with no cache, and the interface calls it
+    many times a frame (`doc_.revision()` is that hash). The scope's copy is taken at the first audio block at least
+    1/60 s after the last (`SimHost.cpp:971`), so about 47 to 50 pictures a second for a 60 Hz scope. The predictor's
+    workers (cores less one, normal priority) after launch and each edit. What is drawn of the running engine is the
+    newest audio block's, not interpolated.
+  - **Ruled out by reading:** Windows' 15.6 ms timer (SDL 3.4 asks for 1 ms by default, `SDL_timer.c`).
+  - **Who and where.** Package FP, cloud session `session_01LFAGgSJQmderVEccUviyW4`, page `docs/handoffs/fp.md`.
+    It finishes what needs no owner: the measures of the suspects above, and a frame recorder (`--frame-times`,
+    `TEE_FRAME_TIMES`) filed as a patch so that the owner's test is one flag in a build they already download.
+    Then it rests. What is FunkGui's goes to `docs/handoffs/funkgui-0.29-findings.md` only (rule 1).
+  - **When the owner returns to it, ask:** the refresh rates; the 60 Hz result; whether it is a constant unevenness
+    or separate hitches (and whether after launch or after changing a part); with the engine stopped or only
+    running; which workspace is worst.
 - Resolved 12:10: cloud sessions could not fetch FMinus's prebuilt LLVM (their GitHub access covers only this
   repository). The owner published the Linux archive as the pre-release `deps-llvm-23.1.3` here, and
   `scripts/fetch-llvm.sh` falls back to it. A cloud session then bootstrapped in 25 s and built in 3.5 min

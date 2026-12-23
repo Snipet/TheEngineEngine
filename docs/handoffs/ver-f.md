@@ -47,6 +47,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-ui-entries-2.patch` (`613dab74…`), `m3-ui-entries-3.patch` (`ebe1371e…`) | **GO** |
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
+| `iex-listen-tail-bore.patch` (`98c6cbbe…`) | **GO**, in one push with `g-solve-open` and never before it (section 41) |
+| `g-solve-open.patch` (`fd920df4…`), the older exhaust's case only | **GO WITH** one check: that the bore moved (section 43) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -708,3 +710,54 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **On the third window's simulator, of 60 listenings:** clean 0 fail, at the start as filed and at 3440, 3600, 3680 and 3840, where the row went over. Its worst, 0.0216, is now 0.72 of the limit. The whole cycle was not run again: the change only loosens, and those three were all that failed of 2460.
 - **Breaks:** one sample of 0.0035 in the left ear 58; the exhaust's own glide taken away 19 (20 at the old number, by IE-X); a shift of 0.01 from 300 samples after the write 58; a 2 ms bump of 0.02 half a second after the last write 57. IE-X's two counts are mine.
 - **Not run:** Windows, macOS, a whole tier with these two (section 36's had the case's second filing); the simulator with its bake.
+
+## 41. `iex-listen-tail-bore.patch` (`98c6cbbe…`): GO, in one push with `g-solve-open`
+
+- One row more in the pipes' listening case, the tail's bore 45 to 60 mm, and the head's words. Run as `389ff0a5…`; the refile differs in comments alone, builds without a warning, lint ok (708 sources).
+- **On what:** `0950240d`, `g-valvesolve-default-0`, `g-solve-open` (`1751a3c3…`), the pilot's five, the case, its limit: all clean, `sim/` is `04bfb68e`. The bake is not in it.
+- **42 starts over a whole cycle, 66 listenings each: none of 2772 fails.** Asked again for every row, since the new one states the tail at 45 mm in all their runs. The nearest: a tick 0.52 of its limit, a thump 0.71, the first 20 ms 0.52. The new row: 0.50, 0.66, 0.07.
+- **Breaks, of 66:** one sample of 0.0035 in the left ear 63; the mend's half for the builder taken away 2, the bore typed on `first.json` and on the V8, as its author says (so without the mend the row is red); the loss left out of the flow read again 6, that row each time.
+- **A gap, in `g-solve-open` and not in this patch, MEASURED: its half for the older exhaust (`exhaust.fm`) taken away, nothing here fails.** The case's three engines use the builder, and so does `first.json`, the mend's own case. `sim/engine.fm` glides the older exhaust's tail bore while the
+  engine runs (READ), so it is live code that no test has heard at work.
+- LOW, a comment: a row is heard 181 samples after the write at the soonest now, not 190; the check asks 96.
+- **Not run:** a whole tier with these, Windows, macOS, `g-solve-open`'s own cases: I have not reviewed that patch.
+
+## 42. The nightly entries on the third window's baked tip: one red, the one known
+
+- **On `72d04bea`** (`sim/` `5a71fa80`, `content/builds` `1c0dab3f`), Linux, 23 December, 11:09 to 11:39 UTC. Each entry once, no red run again; no warning in the build.
+- **Every nightly entry that is no combination and no `ui.build`: 100 of the 249. 99 passed, 1 failed,** none skipped, 25 min 42 s at three together. `host.sim.nightly` took 685 s.
+- **The application's tree, its nine nightly window tests: 9 of 9,** one at a time on a quiet machine, 3 min 19 s. No other nightly entry stands in that tree alone.
+- **The red: `exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)`,** `ValveTest.cpp`, five checks on three of its nine engines:
+
+| Engine | Run | Read, for 0 | Line |
+|---|---|---|---|
+| `kei-660-triple-turbo` | pull | chatter 2 | `:466` |
+| `straight-six-twin-turbo-30` | pull | floored 20 | `:468` |
+| `inline-five-turbo-rally` | cold start | floored 10 | `:468` |
+| `inline-five-turbo-rally` | pull | chatter 24, floored 2354 | `:466`, `:468` |
+
+- The cause, READ: the case guards the converged solve and does not state it, and the default is the passes since this window. No other entry of the 109 fails for that. The rally five's 2354 is what that build does under the default that ships: a figure for G, whatever the case comes to state.
+- **Not run here:** the 138 combinations (X's), the 11 `ui.build` ones, Windows, macOS; what landed after `72d04bea`.
+
+## 43. `g-solve-open.patch` as refiled (`fd920df4…`): the older exhaust's case, GO WITH one check
+
+- **What I read:** the new case, and that the mend's code is the filing before's. Not a review of the mend. On `7c2da4b4`: applies clean, `sim/` `9e3a0d34`, no warning, lint ok (711 sources); `[radiate]` 2 of 2. No tier run.
+- **The gap of section 41 is closed.** Breaks, the dragged corner over the engine's own, bound 6 (2.28 as filed):
+
+| Break | Dragged | |
+|---|---|---|
+| The older exhaust's half taken away | 23.99 | fails, `RadiateTest.cpp:145` (the commit and G's page say `:143`) |
+| Its area never remembered; the half kept for side 1 only | 23.99 | fails |
+| The loss left out of its flow read again | 882 | fails |
+| The builder's half taken away | - | the first case fails, `:121`, 26.92 |
+| **Nothing written: the hand's `setSpec` gone** | 1.00 | **NO TEST FAILS** |
+| **The tail's bore never glides (`engine.fm`, `pipesGlide`)** | 2.54 | **NO TEST FAILS** |
+
+- **MEDIUM:** so the case is green when the tail it is about does not move. It checks that the engine has the older exhaust, not that the bore arrived. The cure is small: read `engine.bore` back at the end, and ask that the dragged sound differs from the one left alone.
+  The first catches a hand that sends nothing; a tail that stands still needs its own bore read, if anything says it.
+- **Twenty-four starts,** 320 samples apart, a whole cycle and more: dragged 1.40 to 2.70, typed 2.44 to 5.73. The bound has room for the dragged one at all of them.
+- **The typed row, printed and not judged:** its line says so in those words, and gives the figure: it does not mislead whoever reads it (JUDGEMENT). ctest shows it only when the case fails or is asked to talk. The case's title says more than it holds, "is not heard as a tick": only the drag is judged, and 6 times is twice
+  what the listening cases call a tick. LOW.
+- **What is left of the typed row is not the tail's:** with the tail's bore held still it reads 4.89, for 5.31. That agrees with G's reading, the pipe before it.
+- **`iex-listen-tail-bore`'s head (`98c6cbbe…`) does not say what is left.** It takes the tail's bore out of the known ticks and adds no word. The V8's typed row is over three times its old idle at every start by G's meter, and passes for the case's other limit, 0.03 of the loudest sample. It wants a line
+  with G's figures (`first` 2.91, 22 of 75 starts at 3 or over; the V8 4.61, every start). IE-X is refiling it on `Listen.h` as it is; the GO of section 41 is for the file it names, and the refile is to be read again.

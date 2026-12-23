@@ -92,6 +92,32 @@ namespace tee::ui
         const std::string& filter() const noexcept { return filter_.buffer; }
         bool changedOnly() const noexcept { return changedOnly_; }
 
+        // How the list stands, for a page that is made again under the hand: stand() of the old one, standAs() on the new,
+        // placed as it was. The search, CHANGED and the folds are put back, the focus on its field, and the row under the
+        // pointer (else the nearest that is still there) at the height it had. A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO
+        // TO: where another row is under the pointer now (the list is shorter, the row is gone), the wheel scrolls and writes
+        // nothing until the pointer moves; a swipe that was scrolling goes on scrolling. What was being typed, into a value or
+        // the search, is typed on where its row is still there; else it is dropped, and writes nothing.
+        struct Stand
+        {
+            funkgui::text::LineEdit filter;                 // the search, its caret too
+            bool changedOnly = false;
+            std::vector<std::string> folded;
+            int focus = -1;                                 // the focused field, -1: none
+            std::string action;                             // or the focused action's id
+            funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
+            int under = -1;                                 // the field there, -1: none
+            std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
+            bool waits = false;                             // the wheel was writing nothing already
+            float swipeRest = 1.0f;                         // s since a swipe scrolled it
+            bool searching = false;                         // the keyboard is in the search
+            int typed = -1;                                 // the field being typed, -1: none
+            ValueEdit edit;                                 // its text
+            std::string refusal;                            // and why it was refused
+        };
+        Stand stand() const;
+        void standAs(const Stand& was);
+
         // For tests and probes: the rows as laid out (in the widget's px, before the scroll), the field focused, the
         // value being typed and what a refusal said.
         struct Row
@@ -205,6 +231,8 @@ namespace tee::ui
         int pinnedHeading(funkgui::Rect& at) const noexcept;
         float headerH() const noexcept;
         int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
+        int fieldAt(funkgui::Point p) const; // its field, -1: none
+        void pointerAt(funkgui::Point p);    // the pointer is there; moved, the wheel writes again
         funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;
         bool matches(int field) const;
         bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
@@ -252,6 +280,8 @@ namespace tee::ui
         float scroll_ = 0.0f, shownScroll_ = 0.0f, contentH_ = 0.0f;
         int focus_ = -1;                     // a row (a field's)
         int hoverRow_ = -1;
+        funkgui::Point pointer_{ -1.0f, -1.0f };
+        bool wheelWaits_ = false;            // the rows changed under a still pointer: the wheel writes nothing until it moves
         // typing a value
         int editing_ = -1;                   // the field typed, -1: none
         ValueEdit edit_;                     // left as it began, it writes nothing

@@ -844,7 +844,8 @@ TEST_CASE("a predicted point lands where a 90 s hold without a settle lands: the
 namespace
 {
     // limiterRpm above 0: the Maps ECU with its rev limiter there (U4's setup, 10 Dec)
-    DynoPoint heldTurboStep(double rpm, double limiterRpm = 0.0)
+    // dT: the outside's temperature nudged (K), for a case judged over copies (the 1796 rpm case below)
+    DynoPoint heldTurboStep(double rpm, double limiterRpm = 0.0, double dT = 0.0)
     {
         std::string error;
         const auto sim = compiled(simDir(), {}, error);
@@ -854,6 +855,8 @@ namespace
         REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", BuildPart::Whole,
                                warnings, error));
         REQUIRE(build.get("boost.kind") >= 1.0);
+        if (dT != 0.0)
+            REQUIRE(build.set("env.temperature", build.get("env.temperature") + dT));
         if (limiterRpm > 0.0)
         {
             REQUIRE(build.fieldOf("ecu.model") >= 0);
@@ -980,17 +983,37 @@ TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads i
     CHECK(on.simulatedSeconds == off.simulatedSeconds);
 }
 
+// first.json at 1796 rpm, inside the boost's threshold, is a draw: a hundredth of a kelvin moves it by 1 to 3 N m (G and
+// N2, 23 Dec: nine copies nudged 0, +-0.01, +-0.03, +-0.05, +-0.07 K), so it is judged as the median of five copies
+// (0, +-0.02, +-0.04 K), not one.
+// The pin, 384.2, is N1's 20 s hold on main's sim (26 Nov, d586682c): the simulator's own reading, not a sourced figure.
+// It follows first.json's baked tables (its knock-limit table and intake cam map): with main's tables it reads
+// 385.3 +- 1.2 over the nine copies, on the pin's trees and on the third window's alike (sim 5a71fa80, N2 23 Dec). The
+// first window's bake ba279ff6, made with item 17's converged valve solve on, moved it to 390.5 +- 1.3 (its knock-limit
+// table +4.3 N m alone, its cam map +0.6), 1.9 % of the 2 % bound, and no case said so. The pin is made again, by name,
+// the day that pair returns with its bake.
 TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
-          "threshold, reads the long hold's 384 N m",
+          "threshold, reads the long hold's 384 N m as the median of five copies",
           "[engine][sim][dyno][nightly]")
 {
     // the default run's guard beside it: "... first.json at 1503 rpm, already steady" (the rounds and the shaft's rule)
     if (!haveSim())
         SKIP("sim/engine.fm is not there yet");
-    const DynoPoint p = heldTurboStep(1796.0);
-    CHECK_FALSE(p.spooling);
+    const double nudges[5] = {0.0, 0.02, -0.02, 0.04, -0.04};
+    std::vector<double> torques;
+    for (const double dT : nudges)
+    {
+        const DynoPoint p = heldTurboStep(1796.0, 0.0, dT);
+        CAPTURE(dT, p.torque, p.heldSeconds);
+        CHECK_FALSE(p.spooling);
+        torques.push_back(p.torque);
+    }
+    std::sort(torques.begin(), torques.end());
+    const double median = torques[2];
+    std::printf("first.json held at 1796 rpm: median of five copies %.1f N m (%.1f to %.1f)\n", median, torques.front(),
+                torques.back());
     // N1's 20 s hold, 384.2 N m: within 2 % (the default 0.6 s read 239, 38 % under)
-    CHECK(std::fabs(p.torque - 384.2) <= 0.02 * 384.2);
+    CHECK(std::fabs(median - 384.2) <= 0.02 * 384.2);
 }
 
 // A part with hysteresis holds its state across a band of speed (the two-stage cam: up over 612.6 rad/s, down under

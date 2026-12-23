@@ -327,6 +327,7 @@ namespace tee::ui
         void makeInspector();                                // the pages for the current workspace and selection
         int inspectorMade_ = 0;
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
+        void listWaits();                // a list come in another's place: its wheel writes nothing until the pointer moves
         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
         bool keysLast_ = false;                              // the last input was a key (not a press)
@@ -382,6 +383,7 @@ namespace tee::ui
         bool scrollSettings(float to);   // clamped to [0, most]; true: it moved (the page laid out again)
         bool bringSettingsIn(const Item& it);   // a stop out of the room scrolled in whole; false: it was not out
         bool pointerHeld_ = false;              // between a press and its release (the page does not scroll under it)
+        funkgui::Point pointer_{ -1.0f, -1.0f };   // where it was last
         float clutchNoteY_ = -1.0f;
         float wheelNoteY_ = -1.0f;
         std::string desktopWhy_;                               // the switch's last refusal (cleared by a change)

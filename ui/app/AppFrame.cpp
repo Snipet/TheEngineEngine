@@ -1130,6 +1130,10 @@ namespace tee::ui
     {
         const std::string title = inspectorTitle(page_);
         const int was = page_;
+        // The list as it stands under the hand (its search, its folds, its place, its focus): the new one stands so again.
+        RowsPage* old = inspectorRows();
+        const std::optional<FieldInspector::Stand> stood = old != nullptr ? std::optional(old->rows().stand()) : std::nullopt;
+        const bool focused = old != nullptr && old->focus() >= 0, keys = old != nullptr && panes_->hasKeys(old);
         makeInspector();
         int to = -1;
         for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
@@ -1139,6 +1143,24 @@ namespace tee::ui
             to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
         page_ = to;
         arrange();
+        RowsPage* rows = inspectorRows();
+        if (rows == nullptr || !stood || inspectorTitle(page_) != title)
+            listWaits();
+        else
+        {
+            rows->standAs(*stood, focused);
+            if (keys)
+                panes_->giveKeys(rows);
+        }
+    }
+
+    void AppFrame::listWaits()
+    {
+        FieldInspector::Stand s;
+        s.pointer = pointer_;
+        s.waits = true;
+        if (RowsPage* rows = inspectorRows())
+            rows->standAs(s, false);
     }
 
     bool AppFrame::inspectorAction(const std::string& id)
@@ -2096,16 +2118,20 @@ namespace tee::ui
         if (ctx_->library != nullptr)
             ctx_->library->tick(dt);
 #endif
+        // While a control is held the page it is on is not made again under the hand: the frame's own items' drag, and
+        // any gesture open on the document (a row's drag is its own: it never tells the frame's controller).
+        const bool held = doc_.gestureOpen() || (gestures() != nullptr && gestures()->dragging());
         // The units changed: the pages again, with the new units' texts.
-        if (units_.revision() != unitsSeen_ && !(gestures() != nullptr && gestures()->dragging()))
+        if (units_.revision() != unitsSeen_ && !held)
         {
             unitsSeen_ = units_.revision();
             makeInspector();
             arrange();
+            listWaits();
         }
         // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
         // pages again, on the page the person was on.
-        if (current().inspectorKey() != inspectorKeySeen_ && !(gestures() != nullptr && gestures()->dragging()))
+        if (current().inspectorKey() != inspectorKeySeen_ && !held)
             remakeInspectorKeepingPage();
         // The selection moved (a part clicked on the stage, ALL): the inspector shows the new one.
         if (selection_.revision() != selectionSeen_)
@@ -2223,6 +2249,7 @@ namespace tee::ui
         closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
         // A press on the stage (not on the card itself) may open or close the card on the picture.
         const funkgui::Point p{ e.x, e.y };
+        pointer_ = p;
         const std::string before = selection_.path();
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
@@ -2242,6 +2269,7 @@ namespace tee::ui
     void AppFrame::pointerDrag(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         Board::pointerDrag(e);
     }
 
@@ -2249,18 +2277,21 @@ namespace tee::ui
     {
         dirty_ = true;
         pointerHeld_ = false;
+        pointer_ = { e.x, e.y };
         Board::pointerUp(e);
     }
 
     void AppFrame::pointerMove(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         Board::pointerMove(e);
     }
 
     bool AppFrame::wheel(const funkgui::WheelEvent& e)
     {
         dirty_ = true;
+        pointer_ = { e.x, e.y };
         // The settings page while it scrolls: by the inspector's own rule (FieldInspector::wheel), a stepper's value box
         // takes the wheel (its unit) and the page does not move; anywhere else the page scrolls, as every list does
         // (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small deltas as mended on 26 Nov).
