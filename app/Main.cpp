@@ -357,6 +357,7 @@ namespace
             }
         }
         std::size_t nextEvent = 0;
+        float scriptPointerX = 0.0f, scriptPointerY = 0.0f;     // where a script's pointer last was, in the window's units
         std::uint64_t scriptReadAt = 0;         // when a line of it was last read (SDL's ns), and at which frame's work
         std::uint32_t scriptReadTick = 0;
         std::vector<const app::ScriptEvent*> scriptChecks;
@@ -983,6 +984,49 @@ namespace
                         SDL_PushEvent(&k);
                     }
                 }
+                else if (e.kind == app::ScriptEvent::Kind::pointer && window != nullptr)
+                {
+                    // the left button and the pointer as SDL delivers them to the window (a click: down and up). The point
+                    // is in the Panel's logical px, an event's in the window's units: they differ at a display's scale.
+                    // A knob's drag reads the moves alone (SDL's relative mode), so each says how far it went.
+                    SDL_Window* const w = window->sdlWindow();
+                    const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
+                    const float unit = d.scale > 0.0 ? static_cast<float>(d.scale / SDL_GetWindowPixelDensity(w)) : 1.0f;
+                    const float x = static_cast<float>(e.a) * unit, y = static_cast<float>(e.b) * unit;
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(w, &ww, &wh);
+                    const bool presses = e.name == "down" || e.name == "click";
+                    if (presses && (x < 0.0f || y < 0.0f || x >= static_cast<float>(ww) || y >= static_cast<float>(wh)))
+                    {
+                        scriptFailures += app::failScriptLine(e, "pointer " + e.name + " is outside the window");
+                        continue;
+                    }
+                    SDL_Event m{};
+                    m.type = SDL_EVENT_MOUSE_MOTION;
+                    m.motion.windowID = SDL_GetWindowID(w);
+                    m.motion.x = x;
+                    m.motion.y = y;
+                    m.motion.xrel = x - scriptPointerX;
+                    m.motion.yrel = y - scriptPointerY;
+                    scriptPointerX = x;
+                    scriptPointerY = y;
+                    SDL_PushEvent(&m);
+                    for (const bool down : { true, false })
+                        if (e.name == "click" || e.name == (down ? "down" : "up"))
+                        {
+                            SDL_Event b{};
+                            b.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+                            b.button.windowID = SDL_GetWindowID(w);
+                            b.button.button = SDL_BUTTON_LEFT;
+                            b.button.down = down;
+                            b.button.clicks = 1;
+                            b.button.x = x;
+                            b.button.y = y;
+                            SDL_PushEvent(&b);
+                        }
+                    if (presses)
+                        break;      // SDL drops the moves waiting behind a press that takes the pointer (a knob's): next frame
+                }
                 else if (e.kind == app::ScriptEvent::Kind::await)
                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
@@ -993,7 +1037,7 @@ namespace
                         break;
                 }
                 else if (e.kind != app::ScriptEvent::Kind::end)
-                    // pointer, wheel and shot (a window verb comes here only with no window)
+                    // wheel and shot (a window verb, or the pointer, comes here only with no window)
                     scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
             }
             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)

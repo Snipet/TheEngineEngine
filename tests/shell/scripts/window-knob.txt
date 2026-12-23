@@ -1,0 +1,15 @@
+# shell.window.ref's: the reference Panel in the real window, a knob dragged by a script's pointer, then window.txt's start and
+# throttle. A knob's drag is SDL's relative mode, which reads how far each move went and not where it is; a handle's is not
+# (engine-edit.txt), so that script cannot see the moves lose their way. (The press and its moves are close together, as in one frame of a slow
+# machine: SDL drops the moves that wait behind such a press, so the window gives it a frame of its own.)
+0.10  expect param size >= 5.75
+0.20  pointer move 157 603                      # SIZE, 5.76 L
+0.20  pointer down 157 603
+0.30  pointer move 157 628
+0.40  pointer move 157 653
+0.50  pointer up 157 653
+0.50  await param size < 5.5 within 3
+0.80  key return down
+1.10  key return up
+3.00  key w down
+5.50  end
