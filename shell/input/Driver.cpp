@@ -351,7 +351,11 @@ namespace tee::input
         // a tap is enough, and a key let go early (the window losing the keyboard as it opens) does not cut it short
         if (seen.running)
             crankLeft_ = 0.0f;
-        const bool start = startEnabled_ && (held(Action::start) || startLatch_ > 0.0f || crankLeft_ > 0.0f);
+        if (!held(Action::start))
+            startSpent_ = false;
+        const bool start = startEnabled_ && !startSpent_
+                           && (held(Action::start) || startLatch_ > 0.0f || crankLeft_ > 0.0f);
+        const bool startWas = startWas_;
         if (startLatchFresh_)
             startLatchFresh_ = false;
         else
@@ -382,6 +386,21 @@ namespace tee::input
             ignition_ = startOnRunning_ && startHeld_ >= settings_.offHold ? 0 : 1;
         }
         startWas_ = start;
+        // stalled, and still said to run: the key off until the engine says so too. A press made meanwhile waits for that
+        // and is then a press on a stopped engine; one from before the stall is spent
+        if (seen.stalled)
+        {
+            if (start && startWas)
+            {
+                startSpent_ = true;
+                startLatch_ = 0.0f;
+            }
+            else if (start)
+                startLatch_ = settings_.startLeast;
+            crankLeft_ = 0.0f;
+            startWas_ = false;
+            ignition_ = 0;
+        }
 
         // a gear key, with the automatic clutch: a press of the shift at a time until the gearbox is there
         if (seeking_)

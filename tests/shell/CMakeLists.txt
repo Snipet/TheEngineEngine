@@ -54,6 +54,13 @@ add_test(NAME shell.headless.sim
   COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/sim-start-rev-stop.txt"
           --wav "${_out}/sim-start-rev-stop.wav" --shot "${_out}/sim-end.png"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# An engine stalled on the BENCH is switched off, and START starts it again (scripts/bench-stall.txt; the V10, which
+# stops at the idle speed's least)
+add_test(NAME shell.headless.stall
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim"
+          --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
 # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
 # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
 add_test(NAME shell.headless.hold
