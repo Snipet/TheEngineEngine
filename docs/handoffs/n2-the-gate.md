@@ -129,6 +129,179 @@ turbine inlet pressures prior to when it is commanded".
   | 2.0 CR, 3940 rpm (10.6; VGT, another loop) | unchanged | unchanged |
   | the mild six's tour cut (X's meter; 2.66 to 3.48 as shipped, 1.50 to 1.71 at kFace 0.2) | 1.4 to 2.0 | 1.4 to 2.0 |
 
+- **The first run, measured** (16:5x UTC; C's held meter, 20 to 26 s; kFace 0.17 in each row; the copies differ by
+  dT 0 and ±0.04 K and agree within 1.5 kPa).
+
+  **The predictions failed for the integral: it is not the cause.**
+
+  | point | as at 0.17 | (i) no integral | (ii) continuous window |
+  |---|---|---|---|
+  | turbo four 6700 | 37.4 | **57.7** (mean 111 kPa) | 37.8 (mean 80) |
+  | rotary 4127 | 21.9 | 18.5 | 21.7 |
+  | flat-plane 2787 | 20.8 | 20.7 | 20.8 |
+  | 2.0 CR 3940 | 10.6 | 10.7 | 10.7 |
+
+  **The plant, by a held duty step.** The duty was held at U0 and stepped by 0.05 (the loop out; turbo four 6700,
+  rotary 4127):
+  - At a held duty the plant is quiet: swings 3.8 to 5.9 kPa (turbo four) and 2.7 to 4.8 (rotary).
+  - Its gain is 52 to 90 kPa per unit duty (turbo four; U0 0.1 to 0.4) and 36 to 75 (rotary).
+  - It settles in some 0.15 s, with no dead time a 10 ms row resolves.
+  - So the loop's own gain at the target, 0.15 / tg x 70 kPa, is about 0.13. That cannot ring a first-order plant.
+
+  **The cause, measured: the feed-forward's push term.** `ff = 1 - (gateSpring - push0) / tg` reads the housing's
+  pressure at every control step. With the gate on its stops, that is a second, fast loop: housing pressure → push0 →
+  ff → duty → gate. The physical push on the poppet opens the gate as the housing pressure rises; the ff's copy of
+  it shuts the gate by signal / tg as much. In the traces the gate swings its whole travel (0.25 to 1.0) at about
+  1.2 Hz, while the duty's own term moves it 0.01.
+
+  | variant (kFace 0.17) | turbo four 6700 | rotary 4127 | flat-plane 2787 | kei 7700 |
+  |---|---|---|---|---|
+  | ff without push0 | 0.6 (boost 61) | 0.6 (49) | **0.5** (109) | 0.4 (15) |
+  | push0 low-passed 0.3 s, integral (ii) | **0.6** (73) | **0.7** (70) | 20.8 (119) | 0.5 (18) |
+  | push0 low-passed 1.0 s | 0.6 (73) | 0.9 (70) | 20.9 (118) | 0.4 (18) |
+  | push0 low-passed 3.0 s | 0.6 (73) | 0.8 (70) | 20.6 (119) | 0.4 (18) |
+
+  - The turbo four's target at 6700 rpm is some 76 kPa by its taper: 1.2 bar to 4500 rpm, 0.7 by 7000.
+  - The low-passed push holds 73 kPa with a swing of 0.6; the same loop with the fast push held a mean of 80 with
+    a swing of 37.
+  - Without push0, the ff opens the gate too far. The steady error is then left to the integral, whose window stays
+    shut (the error is over 0.15).
+
+  **The flat-plane is not the loop: it is the compressor's deep surge.** It was measured with push0 low-passed, so
+  the gate sits shut (0.01 to 0.05):
+  - the compressor's flow goes −0.04 to +0.26 kg/s at 14 Hz (period 0.07 s);
+  - the surge flag (boost.flags 1) is set in half of each cycle;
+  - the ratio swings 1.97 to 2.36.
+
+  With the gate at 0.12 (ff without push0: boost 109 kPa) the flow holds 0.098 kg/s, with no flag and no swing. So
+  at 2787 rpm its pair cannot hold more than about 115 kPa of its 130 target left of surge. This is a matching
+  question (the matching rule's rated point; task (20), the surge-line cap of (b)), not the gate's.
+
+  **The mild six's tour cut**, X's meter, over five copies: 1.43 to 1.81, with both kFace 0.17 and kFace 0.17 plus
+  push0 low-passed 1.0 s. That is inside the 1.4 to 2.0 predicted. The free rev's gate is shut, so the loop law does
+  not reach it.
+
+  **What the mend becomes, for the lead's ruling:**
+  - (a) kFace 0.17 (§1);
+  - (b) the ff's push0 low-passed. The time constant is the open question; a source is wanted. Measured, 0.3 to
+    3 s all serve, and the gate's own 40 ms actuator lag sets a floor some ten times under them;
+  - (c) the integral's window made continuous, (ii). Measured, it changes nothing at these points, but the switch
+    remains a discontinuity in the law;
+  - the gains stand: the measured loop gain is low, and the hunt was never theirs.
+
+  To measure next: the held census on all builds; the spools (first.json's tip-in, the 133 kPa peak); and the
+  2.0 CR's VGT loop with its loop opened.
+
+- **The lead's rulings** (16:56): (a) kFace 0.17, yes, with VER's second reading. (b) push0 low-passed, yes in kind,
+  with the constant chosen by what it stands for and the transients measured first. (c) not in this patch.
+
+- **What the slow feed-forward stands for: a maker's source.** US 8,572,961 B2, "Turbocharger control" (Ford Global
+  Technologies; Karnik, Buckland), read at patents.google.com:
+  - "Feed-forward control 1010 may include a static feed-forward term and/or a dynamic feed-forward term."
+  - "The static feed-forward term may calculate a feed-forward component from one or more engine operating
+    conditions, including the desired boost, for example."
+  - "Mapping to a wastegate duty cycle may include using look-up tables or calculating the wastegate duty cycle."
+
+  So a production feed-forward is a function of the operating point (the speed, the target), not of a sensor in the
+  turbine's housing. That text says nothing of learning or slowness. (The Linköping texts the search offered, a
+  thesis and an ECOSM 2009 paper, answer 404 at their new address and were not read.)
+
+- **The transients, measured before anything is filed** (17:10 UTC; a scratch probe `[.n2trans]`).
+  - The probe runs three cases on each wastegated build:
+    - a tip-in at half the redline, pedal 0.15 to 1;
+    - a pull from 0.3 to 0.95 of the redline in 8 s;
+    - a shift: held at 0.85 of the redline, a lift for 0.3 s while the dyno drops the speed to 0.6.
+  - Boost is read against the target row by row: ecu.boostTarget where the ECU gives one, the spec's otherwise.
+  - "Shipped" is today's tree; the other columns are kFace 0.17 plus push0 low-passed over the constant shown.
+  - Builds left out: five with no target (boost/turbo-four, boost/twin-turbo-v8 and the three combo turbos read 0
+    for it), and first.json, which reads the same as the turbo four to the digit.
+
+  **tip-in at half the redline: seconds to 95 % of the target** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 1.51 | 1.97 | 1.53 | 1.51 |
+  | flat-plane-v8-39-twin-turbo | 0.98 | 1.54 | 1.01 | 0.98 |
+  | inline-five-turbo-rally | 0.99 | 1.29 | 1.00 | 0.99 |
+  | kei-660-triple-turbo | 0.45 | never | never | never |
+  | rotary-twin-13 | 0.35 | 2.62 | 1.24 | 0.70 |
+  | straight-six-twin-turbo-30 | 0.95 | 1.27 | 0.96 | 0.95 |
+  | three-cylinder-10-turbo | 1.00 | 1.42 | 1.02 | 1.00 |
+  | turbo-four-20-gdi | 0.65 | 1.23 | 0.68 | 0.66 |
+  | twin-turbo-hot-vee-v8-40 | 0.96 | 1.69 | 1.00 | 0.97 |
+  | v6-35-twin-turbo-pickup | 1.14 | 1.99 | 1.38 | 1.17 |
+
+  **tip-in: most over the target, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 6.4 | 5.4 | 5.3 | 4.6 |
+  | flat-plane-v8-39-twin-turbo | 22.9 | 5.6 | 6.9 | 7.6 |
+  | inline-five-turbo-rally | 14.0 | 3.2 | 3.3 | 4.3 |
+  | kei-660-triple-turbo | 14.2 | -8.2 | -8.2 | -8.2 |
+  | rotary-twin-13 | 9.5 | 4.1 | 4.4 | 4.0 |
+  | straight-six-twin-turbo-30 | 14.3 | 4.8 | 5.4 | 5.4 |
+  | three-cylinder-10-turbo | 10.2 | 6.4 | 6.6 | 5.9 |
+  | turbo-four-20-gdi | 21.9 | 7.7 | 9.2 | 8.7 |
+  | twin-turbo-hot-vee-v8-40 | 25.0 | 5.5 | 7.2 | 7.3 |
+  | v6-35-twin-turbo-pickup | 5.7 | 2.7 | 3.0 | 4.2 |
+
+  **shift (lift 0.3 s, 0.85 to 0.6 of the redline): most over the target after it, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 19.3 | 15.5 | 15.4 | 15.4 |
+  | flat-plane-v8-39-twin-turbo | 51.3 | 26.7 | 19.5 | 18.3 |
+  | inline-five-turbo-rally | 27.0 | 21.0 | 20.8 | 21.0 |
+  | kei-660-triple-turbo | 33.5 | 7.9 | 7.9 | 7.9 |
+  | rotary-twin-13 | -2.6 | -10.1 | -12.5 | -10.3 |
+  | straight-six-twin-turbo-30 | 37.2 | 23.6 | 18.9 | 16.9 |
+  | three-cylinder-10-turbo | 31.2 | 23.4 | 19.3 | 19.4 |
+  | turbo-four-20-gdi | 47.2 | 23.4 | 19.1 | 18.8 |
+  | twin-turbo-hot-vee-v8-40 | 47.3 | 27.5 | 19.3 | 19.3 |
+  | v6-35-twin-turbo-pickup | 28.9 | 19.4 | 17.7 | 17.7 |
+
+  **pull (0.3 to 0.95 of the redline in 8 s): most over the target, kPa** (kFace 0.17 in every column but the first; the column is push0's time constant)
+
+  | build | shipped | 1.5 s | 0.6 s | 0.3 s |
+  |---|---|---|---|---|
+  | boxer-four-turbo-unequal | 8.8 | 9.2 | 8.2 | 7.9 |
+  | flat-plane-v8-39-twin-turbo | 17.2 | 5.5 | 6.2 | 6.1 |
+  | inline-five-turbo-rally | 32.8 | 28.5 | 29.0 | 28.5 |
+  | kei-660-triple-turbo | 15.2 | 13.1 | 13.1 | 13.1 |
+  | rotary-twin-13 | 12.4 | 5.1 | 7.0 | 7.4 |
+  | straight-six-twin-turbo-30 | 7.3 | 5.0 | 5.2 | 6.5 |
+  | three-cylinder-10-turbo | 9.2 | 10.6 | 9.5 | 9.1 |
+  | turbo-four-20-gdi | 11.2 | 12.8 | 11.9 | 11.1 |
+  | twin-turbo-hot-vee-v8-40 | 15.2 | 5.6 | 6.3 | 6.1 |
+  | v6-35-twin-turbo-pickup | 5.4 | 4.1 | 4.1 | 4.8 |
+
+  **Read (measured):**
+  - **The constant is not free on a ramp.** On the held points 0.3 to 3 s read alike; on the tip-in they do not.
+    - At 1.5 s (a decade over the plant's 0.15 s settle, the rule as stated) every build reaches its target later
+      than shipped: by 0.3 to 0.9 s, and the rotary by 2.3 s.
+    - At 0.3 s the reach is the shipped one within 0.03 s on every build but the rotary (0.70 against 0.35).
+    - At 0.6 s it is within 0.05 s except the rotary (1.24) and the V6 pickup (1.38 against 1.14).
+  - **The overshoots fall at every constant.** Tip-in: flat-plane 22.9 → 5.6 to 7.6 kPa, turbo four 21.9 → 7.7 to
+    9.2, hot vee 25.0 → 5.5 to 7.3. Shift: flat-plane 51.3 → 18.3 to 26.7, turbo four 47.2 → 18.8 to 23.4. The pull
+    rises by no more than 1.6 kPa anywhere (turbo four 11.2 → 12.8 at 1.5 s; 11.1 at 0.3 s).
+  - So the transients choose the constant. 0.3 s, twice the plant's settle, keeps the reach and cuts the overshoot
+    as much as 1.5 s does. "Slow beside the plant" by a decade costs a second of reach.
+  - **Two costs that do not follow the constant, kFace's own:**
+    - **the kei's tip-in** stops at 55.1 kPa of 64.2 at every constant, against reaching it in 0.45 s shipped;
+    - **the rotary's shift** recovers to 46 to 48 kPa of 70 in the 6 s, against 56.6 shipped.
+
+    Suspected, not traced: the kei's spring is 10 kPa (P's design: "a low spring under a duty"). At kFace 0.17 the
+    poppet's push alone may open the gate past what any duty can close. Both errors stand over the integral's 10 %
+    window, so nothing trims them. That would be a case where the window's edge shows ((c)'s own patch).
+  - **Unexplained, alike before and after:** at the pull's top end every build stands far under its target (the
+    boxer 28 to 33 of 100 kPa at 0.95 of the redline, the flat-plane 48 to 72 of 130). The held points at those
+    speeds make their target, so it is the sweep's (the shaft's speed, the ceiling, or the sweep rate). Not traced.
+
+  **For the ruling:** (b) with 0.3 s and its reason (the shortest constant at which the held hunt is gone, measured,
+  and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
+  before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
@@ -228,6 +401,60 @@ turbine inlet pressures prior to when it is commanded".
       up to 20 dB at the firing orders, and that is where the idle's level goes. This is the claim the mend has to
       test, and the next measure is a low-frequency source: a two-port or an engine measure under 100 Hz.
     - So the mend's target is the shut nozzle's loss at the firing orders, not its loss in the band measured.
+- **The model against itself** (the lead's ask (2), 17:01 UTC): is the loss under 100 Hz the nozzle's quasi-steady
+  one, or more?
+  - **Why quasi-steady should hold there.** The housing (0.2 L) on its pipes is a low-pass with a corner near 6 kHz
+    (C = V / (gamma p3) against the pipes' impedance). At 20 to 60 Hz the nozzle is a lumped resistance between two
+    pipes.
+  - **The reckoning.** The model's own orifice law (gas.fm, gamma 1.30) is linearised at each idle's measured working
+    point (a scratch probe, warm idle held 8 to 14 s): the housing's pressure and temperature, the flow (the
+    compressor's × 1.017 for the fuel), and the nozzle's area (boost.turbineHas × the vanes). The pipes' impedances
+    were read from the solver itself: 1 / Y at the housing and z at the downpipe, a scratch sim exposing them. The
+    upstream gas is taken isentropic. With G3 = dm/dp3 and G4 = −dm/dp4, and Z the pipes' mass-flow impedances
+    (z / rho), the power transmission loss between the two anechoic pipes is
+    10 log10((1 + G3 Z3 + G4 Z4)² / (4 G3² Z3 Z4)).
+
+    | case | p3 kPa abs | T3 K | flow kg/s | nozzle mm² | p4/p3 | quasi-steady loss dB | played under 100 Hz dB (§3 table, 25 to 80 Hz) |
+    |---|---|---|---|---|---|---|---|
+    | pickup, as built | 174.7 | 576 | 0.0566 | 196 | choked | 30.1 | 10.2 to 26.9 |
+    | pickup, vanes fixed | 108.9 | 590 | 0.0493 | 624 | 0.953 | 8.3 | 1.5 to 7.4 |
+    | 2.0 CR, as built | 136.9 | 562 | 0.0161 | 78 | 0.736 | 21.9 | 12.3 to 32.9 |
+    | 2.0 CR, vanes fixed | 106.5 | 566 | 0.0152 | 260 | 0.975 | 4.8 | 1.1 to 7.0 |
+    | tractor, as built | 184.0 | 547 | 0.1272 | 399 | choked | 30.7 | −4.7 to 23.8 |
+    | tractor, vanes fixed | 114.9 | 566 | 0.1066 | 894 | 0.901 | 13.1 | 2.9 to 11.3 |
+
+    "Choked": at the mean housing pressure the mean flow is over the choked flow, so the nozzle's pulses are choked.
+    It was linearised as choked.
+  - **Read (measured, against the model's own law): no dynamics fault.** The played loss lies at or under the
+    quasi-steady loss in every case: shut 22 to 31 dB against 10 to 33 played; open 5 to 13 against 1 to 11. Neither
+    candidate the lead named (the housing's low-pass, or a reflection counted twice) is needed to explain it. Where
+    played exceeds quasi-steady (the 2.0 CR's 80 Hz, 32.9 against 21.9), it is one band and not the rule.
+  - **What sets the loss: the idle's expansion ratio.** At the pickup's idle flow, with the area chosen for each
+    pressure, the quasi-steady loss is:
+
+    | p3 kPa abs | 105 | 110 | 115 | 120 | 130 | 140 | 150 | 160 | 175 |
+    |---|---|---|---|---|---|---|---|---|---|
+    | nozzle mm² | 932 | 573 | 451 | 385 | 311 | 268 | 240 | 220 | 198 |
+    | loss dB | 5.2 | 10.1 | 13.3 | 15.9 | 19.7 | 22.6 | 24.9 | 26.9 | 29.5 |
+
+    Tiikoja's 11 to 13 dB plateau (100 to 400 Hz) corresponds here to a housing at some 112 to 117 kPa.
+  - **One source on that pressure, read.** Vos et al. 2019, Fig. 8A (scratchpad/dl5/vos2019.pdf p. 9, read by eye
+    off the plot): a six-cylinder Cummins at curb idle (800 rpm, 1.3 bar BMEP).
+    - Exhaust over intake manifold: about 8 kPa on the stock fuel-efficient calibration (its VGT about 93 % closed,
+      Fig. 7G);
+    - about 120 kPa on the over-closed thermal calibration.
+
+    The model's shut-vane idles stand at 25 to 49 kPa: the pickup 174.7 − 125.6 = 49, the tractor 184.0 − 135.5 =
+    48.5, the 2.0 CR 136.9 − 111.5 = 25.4. That is three to six times the stock figure.
+    - That engine runs EGR at idle, which takes flow off the turbine, and the figure is read by eye. So it bounds the
+      class, not these builds.
+  - **So, as the measure now stands** (judgement, from one source): the idle's loss is the model's honest
+    quasi-steady loss at too high an expansion ratio. A "93 % closed" vane is an actuator's position, not a share of
+    area. The model's floor, 0.195 of the open area, passes the idle's flow only at 1.4 to 1.8 bar. At the stock ΔP of
+    some 8 kPa, the same law gives some 10 dB, which is Tiikoja's plateau.
+    - The mend this points at: the floor's area, by the idle's back pressure (a source for the pressure, not the
+      position). That is where the vanes stand in area, not candidate (a).
+    - It is to be measured before it is proposed. Not done.
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
