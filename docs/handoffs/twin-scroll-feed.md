@@ -11,6 +11,41 @@ until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 4. (a) with its springs on the mended model;
 5. the surge tapers, where any surge still stands after all that.
 
+**THE MATCH PLAN for item 2 (the lead's 23:27): the target is the SOURCE's curve, not shipped's and not the first
+re-match's.**
+- **The default engine's source**, as its content names it: the EA888 generation 3 2.0 TSI of the Mk7 Golf GTI,
+  1984 cc; VW's press presentation, as the content's note quotes it: **350 N m from 1500 to 4400 rpm, 162 kW from 4500
+  to 6200**. Audi eSelf-Study 920243: a mono-scroll turbine, the 1-4 / 2-3 ports kept apart in the head to just short
+  of the turbine.
+- **Matched with everything task 20 allows,** not the A/R alone:
+  - the turbine's wheel and trim, and the compressor;
+  - the shaft's inertia: VER's 19.8 s to 90 % of target from rest at 2000 rpm, against shipped's 6.7, speaks to
+    inertia, or to the turbine's efficiency at low flow, as much as to area;
+  - the gate's diameter;
+  - the integrated manifold's short runners, as the source describes them (G's builder, by content).
+- **The measure:**
+  - the held curve from 1200 to 6500 rpm against the source's;
+  - the time to 90 % of target from rest at 1750, 2000 and 2500;
+  - 1733 rpm from below and from above;
+  - the base boost; the mix at idle and in a pull.
+- **If no honest match reaches the source's low end, say what limits it.** That is a finding about the turbine's model
+  at low flow, and would explain why the first match leaned on a half-dead nozzle.
+- **The owner sees three columns: shipped, the best honest match, the source.** The same for the hot vee against
+  its source's 850 N m from about 2500 rpm (AMG M177).
+- The first re-match (part 3b: A/R 0.45, gate 22.3 mm) is right from 2000 rpm up and lazy below, by two hands:
+  - held: −6.3 % at 1500 and −15.5 % at 1750 (25 against 46 kPa);
+  - from rest at 2000: 19.8 s to 90 % of target against 6.7;
+  - a 1500 to 2000 sweep over 10 s: 43 kPa where shipped is at 124 (VER).
+- This is the boost window's main work, not tonight's.
+
+**The rotary (item 3), ruled 23:28:** the narrow road first: the duty on both gates and a feed-forward that knows the
+sequential pair. It touches the rotary alone. Its measure is the rotary's held curve, tip-in, shift and pull. The
+integral's window touches every wastegated build and is its own choice, taken only if the narrow road leaves the
+rotary short, then with every build's tip-in pins measured again.
+- Why the window was a tenth: a7cda791 (25 Nov): "The integral of the plain PI gathered through the whole spool and
+  held the gate shut past the target: first.json's tip-in at 3500 rpm peaked at 187 kPa against 120 and rang for
+  5 s" (the comment at machine.fm:1332-1340).
+
 ## 0. What is measured
 
 Four shipped builds ask for a twin-scroll turbine: turbo-four-20-gdi (the default engine), the flat-plane 3.9 V8 twin
