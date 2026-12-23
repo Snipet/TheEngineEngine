@@ -1,4 +1,4 @@
-From e79d4d1cc34d607cb20852c2c855b0d257f65328 Mon Sep 17 00:00:00 2001
+From 016c9411fad33939a44dee9175ea362ecf7ad270 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:20:32 +0000
 Subject: [PATCH] tests/ui/build: the pipes' and runners' sizes listened to in
@@ -14,7 +14,7 @@ over. One row stands at 0.92 of its bound, a spike of the V8's; it is filed by n
 case plays three moments of each engine and four of the V8, its worst among them: 81 listenings, some 10 minutes. It takes the
 place of iex-exhaust-listen and iex-listen-limit, which the new list of groups had overtaken.
 
-The first write's own thump is held to a bound for each engine: a bump 2 ms long that comes 300 samples after the write is heard
+The first write's own thump is held to a bound for each engine, drawn from every row typed at all 75 starts: a bump 2 ms long that comes 300 samples after the write is heard
 at every row from 0.0025 high on the first build, 0.005 on the roadster and 0.01 on the V8. On the form before, whose bounds were
 no tighter, of 78: one sample of 0.0035 in one ear, 76 red; a jump of 0.0005 from the write on, 78; nothing sent to the engine,
 78; a row's first pipe only, 60 (all but the runners', one value each); the exhaust's own glide of its sizes taken away, 33. A
@@ -26,15 +26,15 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
  tests/ui/CMakeLists.txt               |   3 +-
- tests/ui/build/ExhaustListenTests.cpp | 167 ++++++++++++++++++++++++++
- 2 files changed, 169 insertions(+), 1 deletion(-)
+ tests/ui/build/ExhaustListenTests.cpp | 168 ++++++++++++++++++++++++++
+ 2 files changed, 170 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/ExhaustListenTests.cpp
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index 5a12f6e..c0f5f38 100644
+index 5f41a76..5140fb5 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
-@@ -172,7 +172,8 @@ if(TARGET tee_ui_build)
+@@ -173,7 +173,8 @@ if(TARGET tee_ui_build)
      "build.valves"
      "build.listen"
      "build.page"
@@ -46,10 +46,10 @@ index 5a12f6e..c0f5f38 100644
  
 diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
 new file mode 100644
-index 0000000..09dd010
+index 0000000..03e4548
 --- /dev/null
 +++ b/tests/ui/build/ExhaustListenTests.cpp
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,168 @@
 +// tests/ui/build/ExhaustListenTests.cpp: what a pipe's size, dragged in the inspector beside EXHAUST or AIR, sounds like in a
 +// running engine (package IE-X; the listening rule of 22 Dec); and that the two stages, and the exhaust's pilot, write nothing
 +// themselves.
@@ -152,14 +152,15 @@ index 0000000..09dd010
 +        // pipe's change takes that long to reach the tail. The three rows that go furthest are typed at every moment below, the
 +        // engine's worst among them.
 +        // WHAT THE FIRST WRITE'S THUMP CAN HEAR. It is held in times of the idle's own thump, each engine to a bound of its own, for
-+        // what it reads there with nothing wrong is 0.39, 0.26 and 0.77 at the most. A bump at the write itself is refused whatever
-+        // its size (`silent`). A half sine 2 ms long that comes 300 samples later is heard at every row from 0.005 high on the
-+        // roadster, 0.0025 on first.json and 0.01 on the V8, and is not at 0.0025, 0.0015 and 0.0075: on the V8, whose loudest
-+        // sample at idle is 0.06, an eighth of that passes.
++        // what it reads there with nothing wrong, every row typed at all 75 starts, is 0.41 at the most on the roadster (2160, the
++        // muffler's length), 0.43 on first.json (5600, the primaries' bore) and 0.78 on the V8 (3840, the main pipe's bore). A bump
++        // at the write itself is refused whatever its size (`silent`). A half sine 2 ms long that comes 300 samples later is
++        // red at every row played from 0.0025 high on first.json, 0.005 on the roadster and 0.01 on the V8; not at 0.0025 on the
++        // roadster nor at 0.0075 on the V8, whose loudest sample at idle is 0.06: an eighth of that passes there.
 +        const std::vector<listen::Filed> none, spike = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bore out, typed", "thump", 0.92, 5440 } };
 +        const struct { const char* file; std::vector<int> moments; double begunThump; const std::vector<listen::Filed>& filed; } engines[] = {
-+            { "archetypes/twin-cam-roadster-18.json", { 0, 960, 2400 }, 0.5, none },
-+            { "first.json", { 1920, 480, 960 }, 0.35, none },
++            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5, none },
++            { "first.json", { 5600, 1920, 960 }, 0.5, none },
 +            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0, spike } };
 +        for (const auto& e : engines)
 +        {
