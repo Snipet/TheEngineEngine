@@ -454,6 +454,57 @@ turbine inlet pressures prior to when it is commanded".
   and at which the tip-in's reach is the shipped one), not a decade. The kei and the rotary's shift are to be traced
   before (a) is filed: kFace 0.17 alone, without (b), is the measure that separates them.
 
+## 2c. The springs by a rule (patch (a)'s content; the lead's ruling, 17:26)
+
+**What a wastegate's spring is, sourced** (a reader, 17:59 UTC; quotes extracted by the reader, the Turbosmart one from
+the PDF itself, the others as the fetch tool gave them):
+- **Turbosmart, IWG75 internal wastegate actuator installation instructions** (2015, modified 2020), p. 2, note 2:
+  "The springs chosen should be rated to the lowest boost level desired." and "As a rough guide it is possible to
+  double the base pressure when accompanying a Turbosmart IWG75 with a Turbosmart boost controller if the system is
+  adequately sized."
+- **GFB, "How to Choose Wastegate Springs"** (gfb.com.au, undated): "Boost pressure should be no more than double your
+  wastegate's 'gate pressure'", with a best performance from "a wastegate spring that gives a gate pressure 10-20%
+  lower than your target boost". Past double, the gate "will be blown open by the exhaust pressure".
+- **HP Academy, "Wastegate Setup Guide"** (Quinn-Walshe, undated): a spring "rated to your minimum desired boost
+  pressure", "a spring close to 15 psi might allow boost to be raised to 30 to 35 psi", and on factory installs a
+  "turbine inlet pressure to reach approximately double the boost pressure", which acts "on the wastegate valve,
+  pushing it open".
+- No maker of turbos or ECUs (Garrett, BorgWarner beyond EFR p. 30, IHI, Link, MoTeC) and no OEM, SAE or textbook
+  text with a ratio was found. Haltech's guide treats the spring as the default boost, with no ratio.
+
+**So, sourced:** the base pressure (the boost held with no duty) lies between half the target (all three: "double
+the base", the ceiling) and 0.8 to 0.9 of it (GFB's best). The push on the poppet is part of the balance that sets
+it.
+
+**The rule proposed:** base b0 = s × target. The spring balances the base boost plus the push at b0, with the housing
+at about twice the boost over ambient (HP Academy's factory figure):
+
+    spring = s × target × (1 + 2 kFace)  =  1.34 s × target at kFace 0.17
+
+- The model's own housings at full-load held points stand at 0.8 to 1.9 times the boost over ambient (measured, §2's
+  listing: the kei 0.8, the turbo four 1.1, the rotary 1.8, the boxer 1.9). HP Academy's 2 is the upper end of them.
+- s is for the lead's ruling, between the sourced 0.5 and 0.85. The shipped springs, judged with the push at 0.03,
+  sit at 0.50 to 0.71 except the kei's 0.15, which is outside the sourced range already: under half its target, as
+  any spring-by-ratio rule would forbid.
+
+  | build | target kPa | spring kPa, shipped | shipped spring / target | rule, s = 0.5 | rule, s = 0.6 |
+  |---|---|---|---|---|---|
+  | boxer-four-turbo-unequal | 100 | 70 | 0.70 | 67.0 | 80.4 |
+  | flat-plane-v8-39-twin-turbo | 130 | 70 | 0.54 | 87.1 | 104.5 |
+  | inline-five-turbo-rally | 130 | 80 | 0.62 | 87.1 | 104.5 |
+  | kei-660-triple-turbo | 65 | 10 | 0.15 | 43.6 | 52.3 |
+  | rotary-twin-13 | 70 | 50 | 0.71 | 46.9 | 56.3 |
+  | straight-six-twin-turbo-30 | 100 | 70 | 0.70 | 67.0 | 80.4 |
+  | three-cylinder-10-turbo | 100 | 60 | 0.60 | 67.0 | 80.4 |
+  | turbo-four-20-gdi (and first.json) | 120 | 60 | 0.50 | 80.4 | 96.5 |
+  | twin-turbo-hot-vee-v8-40 | 120 | 60 | 0.50 | 80.4 | 96.5 |
+  | v6-35-twin-turbo-pickup | 100 | 60 | 0.60 | 67.0 | 80.4 |
+
+- **The measure owed, before it is filed:** the kei's tip-in, the rotary's shift and the three held losses (§2:
+  flat-plane 7900, kei 3233, rotary 7700) back; and the hunts (b) does not cure (flat-plane 7900, boxer 3280, V6
+  3507) measured again with kFace 0.17 and the rule's springs.
+- Content copies of all ten, at both s, are the next run, after patch (b)'s tier.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
