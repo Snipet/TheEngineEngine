@@ -1010,6 +1010,22 @@ and `tests/sim/core/GeometryInPlaceTest.cpp`.
   (entering the dyno from idle throws the crank 1.215 times its speed today; mended 0.987), with its own census (VER-S:
   it moves one hash, x025) and P's check five on the bake; `n1-dyno-absorber`, the absorber's state kept across a remake.
 
+## (21) `n1-dyno-inertia.patch`: DRAFT, not filed for any window (VER-S's mend; the lead's ruling of 23 Dec 10:39)
+
+sha256 `e56de370509779de7b95288bf2375586f69a097626da591aa3d0163c69dd41ea`. On top of `n1-remake-speed` ((20)): sim
+`f3fde9d4` to `3d2ee69c`, tests `9cc57055`. **Waiting on:** its census (VER-S's prediction and mine: 1 of 306 moves,
+`combo/findings/x025-two-stroke-rotary-silent`), its tier, and P's check five on the bake's values and the pinned holds
+(P runs it). It does not go in the fourth window unless that check is clean and both readers pass it in time.
+
+- **The fault (VER-S, measured; on `main` today):** the 16 samples' step set the turning inertia (`mm.j0`: the bench's
+  load on it, or not on the dyno) without carrying the change into the inertia the crank's energy step last held
+  (`mm.jNow`), so the crank moved by their ratio's root whenever the load came on or off: entering the engine dyno from
+  idle, and the load dial.
+- **The mend (VER-S's, as VER-S wrote it):** in `mechanics16`, `mm.jNow += j - mm.j0; mm.j0 = j;`.
+- **Its case** (bound stated before the run): the roadster at its bench load of 0.3, the dyno entered from idle and held
+  at the speed the crank turns; each block of the 0.05 s after within 0.85 to 1.15. Without: 0.915 to 1.215; with:
+  0.987 to 1.014. Geometry 25 of 25.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
