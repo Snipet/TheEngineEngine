@@ -341,7 +341,7 @@ The V8's 7.3 is a tick by the finer limit the reviewers use, a fiftieth of the l
 
 **Two causes,** each tested by changing that one thing in a copy of `sim/`, never here:
 
-1. **The walls' filters come on in one sample** (`sim/exhaust/duct.fm:329`, `wallOn`): a pipe that loses under half a dB has none, and one lengthened past it gets them with the state they were left in. With them always on, the two lengths fall to 3.2 times at most.
+1. **The walls' filters come on, and go off, in one sample** (`sim/exhaust/duct.fm:329`, `wallOn`): a pipe that loses under half a dB has none; one lengthened past it (the tail) gets them with the state they were left in, and one shortened under it (the pipe beside a resonator that grows) loses them at once. With them always on, the two lengths fall to 3.2 times at most.
 2. **The tail's impedance steps once in 16 samples** as its bore glides, and the sound that leaves the tail is its flow's change from sample to sample (`network.fm`, `solveOpen`). With it moved every sample: 5.9 times at most, no tick.
 
 Ruled out on the way: `slots.fm`'s `filtFirst`; the open end's filter.
@@ -368,6 +368,25 @@ One start each, throttle shut. Their archetypes have the same exhaust and are qu
 - **VER-G's drive,** out over a second and back at once, with `n1-shape-returned`'s line: the same two files and no other, 6.7 and 2.1 (VER-G's count over every file; the control mine). Its other five rows are the same with the filters always on: the bore's own jump. Given back one frame later that drive does not click at all.
 - **A floor, not a total:** +12 %, the bore, at idle. With a second on the starter and the first write at 5.0 s the same drag of the same engine reached 0.28.
 - **Another jump, no switch:** some half a second after a held bore is given back, up to 0.62 of the loudest on `small-block-57-carb`: the sizes landing, by the reading; not tested.
+
+**The second measure of G's mend** (`g-wall-switch.patch` `41fe1bba…`, over `g-valvesolve-default-0`; `sim/` `60b4cacd`; 07:17 to 08:24, 23 Dec). **What comes on is cured. What goes off is not touched, and still clicks on an edit.** The mended tree against the same with `exhaust.wallSeed` 0.
+
+| | Seed 0 | Seed 1 |
+|---|---|---|
+| Cold starts, 306 files (2 not loaded): switches over 3 times their surroundings | 3: 22.08, 8.86, 7.87 | 1: 8.86, the common-rail diesel's knock. 36 files move, as G has it |
+| Tail length, dragged / typed: roadster; `first.json`; V8 | 82* / 50*; 499* / 580*; 986* / 97* | 1.1 / 1.0; 2.2 / 2.7; 3.6 / 4.8 |
+| **Packed resonator's length** | 55* / 61*; 74* / 93*; 68* / 114* | **the same to every figure** |
+| Tail bore typed (the other cause) | 3.7*; 20*; 30* | the same |
+| **The bore +12 %, `three-cylinder-10-turbo`,** twelve moments, the worst corner over the idle's loudest: dragged | 10.6 | **0.40** (12 of 12 over 0.03) |
+| held 1.5 s and given back | 6.3 | **0.40** (11 of 12) |
+| the engine part, dragged; held | 0.20; 1.3 | **0.20; 0.19** (10 and 9 of 12) |
+
+- **It is the switch off.** Counted by direction over all 62 files at four moments: none that comes on is over 0.03 of the loudest and twice its surroundings, but where another goes off a block later. Of those that go off, the three-cylinder's are, up to 47 times their surroundings, and 0.38 of the loudest where the filters held on throughout give 0.03.
+- **Tested:** the seed kept and no filter let go off again (`iex-click-control-neveroff.diff`): the resonator's row 0.25 to 0.85 of the idle on all three engines; the three-cylinder dragged, at most 0.07 (the part 0.035). A trial, not a proposal: it keeps a cooled pipe's losses on.
+- **Why the resonator's length is an off:** the pipe beside it is shortened by as much as it grows (`slots.fm:1033`, by the reading). I had put it down to a filter coming on; it was wrong above.
+- **No other engine:** of the seven archetypes and eight parts that switch, `v6-35-twin-turbo-pickup` and `pushrod-v6-38` have a sharp corner at a switch, and the same one with the filters held on. `boxer-four-turbo-unequal`, one moment of four, 0.034 for 0.015: at the limit.
+- **The field:** with the seed at 0 all 496 runs of the bore are the figures of before the patch, to the last digit.
+- `iex-click-counter-2.diff` is the counter over G's patch, the two directions apart; `EACH=1` prints every switch.
 
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file; `build.zbore`, the bore written in place; and `build.zrows`, nine rows dragged and typed. How each is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
 - **The case,** `ui.build.exhaustnightly.listen`, some 5 minutes: ten quiet sizes on three engines, dragged and typed, 60 listenings. The three rows that tick are named in its head and come in with their mend. `ui.build.exhauststill` takes under 0.1 s.
