@@ -168,6 +168,7 @@ if(TARGET tee_ui_build)
     "build.tune"
     "build.tunenightly"
     "build.overprint"
+    "build.outline"
     "build.dyno"
     "build.valves"
     "build.listen"
