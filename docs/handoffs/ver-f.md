@@ -48,7 +48,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-exhaust-listen.patch`, `aa93c458…` and `4ad9f240…` | **NO GO**, both; my GO on the second stood for minutes and was **wrong** (section 37) |
 | the same as `f24e7efe…`, **with** `iex-listen-limit.patch` (`d653b00f…`) | **GO** for the two together (sections 38 to 40) |
 | `iex-listen-tail-bore.patch` (`98c6cbbe…`) | **GO**, in one push with `g-solve-open` and never before it (section 41) |
-| `g-solve-open.patch` (`fd920df4…`), the older exhaust's case only | **GO WITH** one check: that the bore moved (section 43) |
+| `g-solve-open.patch` (`384095ae…`), the older exhaust's case only | **GO** (sections 43 and 44) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -761,3 +761,10 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **What is left of the typed row is not the tail's:** with the tail's bore held still it reads 4.89, for 5.31. That agrees with G's reading, the pipe before it.
 - **`iex-listen-tail-bore`'s head (`98c6cbbe…`) does not say what is left.** It takes the tail's bore out of the known ticks and adds no word. The V8's typed row is over three times its old idle at every start by G's meter, and passes for the case's other limit, 0.03 of the loudest sample. It wants a line
   with G's figures (`first` 2.91, 22 of 75 starts at 3 or over; the V8 4.61, every start). IE-X is refiling it on `Listen.h` as it is; the GO of section 41 is for the file it names, and the refile is to be read again.
+
+## 44. `g-solve-open.patch` refiled again (`384095ae…`): the older exhaust's case, GO
+
+- **What changed:** the case alone; `sim/` is `9e3a0d34` as before. The bore is read back, the dragged sound's energy must be over 1 % from the engine left alone, and the title says what is held. No warning, lint ok (711 sources), `[radiate]` 2 of 2. No tier run; the mend itself is not reviewed by me.
+- **Breaks:** nothing written fails at `RadiateTest.cpp:161`; the older half taken away at `:165` (23.99 for 6); the bore written in the last block, too late to be heard, at `:163`.
+- **NO TEST FAILS, LOW, and its page says so:** the tail's bore held still in `engine.fm`. **It can be caught with no new field:** the drag moves the energy by 21.2 to 21.7 % at 24 starts, and by 11.0 to 11.6 % at 12 starts with the tail still. A floor of 16 % in place of 1 % lies between.
+- A break of mine that did not compile ran the old program and passed; I made it again before counting it.
