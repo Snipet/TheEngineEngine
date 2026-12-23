@@ -1,4 +1,4 @@
-From 0d704ee6c6b9aac319819e1237c40612d0346903 Mon Sep 17 00:00:00 2001
+From 54b975b344ed162a7d8cedbc2b6ecf3fce2ea005 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:10:36 +0000
 Subject: [PATCH] listen: a remake made while the engine runs leaves the old
@@ -16,10 +16,10 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  sim/engine.fm                   |   2 +-
- sim/listen/listen.fm            |  16 +++--
- tests/sim/listen/EngineTest.cpp | 110 ++++++++++++++++++++++++++++++++
+ sim/listen/listen.fm            |  16 ++--
+ tests/sim/listen/EngineTest.cpp | 130 ++++++++++++++++++++++++++++++++
  tests/sim/listen/rig.fm         |   4 +-
- 4 files changed, 124 insertions(+), 8 deletions(-)
+ 4 files changed, 144 insertions(+), 8 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index ea673c9..bc76463 100644
@@ -77,10 +77,10 @@ index d556747..c90db40 100644
      }
  
 diff --git a/tests/sim/listen/EngineTest.cpp b/tests/sim/listen/EngineTest.cpp
-index afba659..80a862b 100644
+index afba659..1861a08 100644
 --- a/tests/sim/listen/EngineTest.cpp
 +++ b/tests/sim/listen/EngineTest.cpp
-@@ -859,3 +859,113 @@ TEST_CASE("the auto level and the bangs: the flat-plane V8's dense burns do not
+@@ -859,3 +859,133 @@ TEST_CASE("the auto level and the bangs: the flat-plane V8's dense burns do not
                  carved, burned, burned - carved);
      CHECK(burned > carved - 2.0);
  }
@@ -157,7 +157,8 @@ index afba659..80a862b 100644
 +{
 +    // A crank speed that is not a number while a model switch waits for its quiet: the engine is put at rest and made
 +    // afresh in that call, and there the place's reflections and the limiter's look-ahead are emptied as before. (Its ring's
-+    // place tells: from the start again, it stands after a call where that call's samples put it)
++    // place tells: from the start again, it stands after a call where that call's samples put it: 96, and the 48 the
++    // resampler, emptied too, is filled ahead with)
 +    Bench b("first");
 +    b.start(1.0);
 +    std::vector<float> l(48);
@@ -176,7 +177,7 @@ index afba659..80a862b 100644
 +    CHECK(b.field("faults") - faults == 1.0);
 +    const double after = ring();
 +    INFO("the ring stood at " << before << " of " << b.field("listen.laD") << ", and stands at " << after);
-+    CHECK(after == 96.0);
++    CHECK(after == 144.0);
 +    bool finite = true;
 +    for (float s : samplesOf(b, 0.3))
 +        finite = finite && std::isfinite(s);
@@ -193,6 +194,25 @@ index afba659..80a862b 100644
 +    CHECK(peak > 0.005);
 +    CHECK(peak < 0.9);
 +    CHECK(b.field("faults") - faults == 1.0);
++}
++
++TEST_CASE("an engine made at rest starts from an empty listener", "[listen][engine][sim]")
++{
++    // (stopped and silent, a new layout is made at once: nothing of the last sound may wait in the place's reflections or
++    // the limiter's look-ahead for the next start. The two are marked, where nothing is rendered to write over it)
++    Bench b("first");
++    b.start(0.3);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++    for (int i = 0; i < 40 && b.field("sounding") != 0.0; ++i)
++        b.play(0.5);
++    REQUIRE(b.field("sounding") == 0.0);
++    b.write("listen.laW", 5.0);
++    b.write("listen.plc.lp[0].s", 0.5);
++    std::string error;
++    REQUIRE(b.player().setSpec("engine.layout", b.field("spec.engine.layout") == 0.0 ? 1.0 : 0.0, error));
++    b.play(0.05);
++    CHECK(b.field("listen.laW") == 0.0);
++    CHECK(b.field("listen.plc.lp[0].s") == 0.0);
 +}
 diff --git a/tests/sim/listen/rig.fm b/tests/sim/listen/rig.fm
 index 201601d..ada004c 100644

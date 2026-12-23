@@ -621,7 +621,7 @@ Through the reference's own listener (`sound.model` 0) a layout did not tick bef
 **Two cases** (`tests/sim/listen/EngineTest.cpp`): four remakes on each of `first` and the big block, two packages' switches and a pin, against a null; and the fault. **Broken:** always emptied: the first fails (22 times on `first`, 4.4 on the big block). Never emptied, and
 always said to be running: the second fails.
 
-**Counts, 22 Dec 22:53 UTC:** 306 builds hashed, 0 differ. **The full tier failed in 15 cases of the listener's rig and was right:** the patch gave `resetPaths` an argument and the rig (`tests/sim/listen/rig.fm`) still called it without. Mended, and made again on top of sections 11 and 12's patches, which go in first: 0 of 306 again; the tier is running on the three together.
+**Counts, 22 Dec 22:53 UTC:** 306 builds hashed, 0 differ. **The full tier failed in 15 cases of the listener's rig and was right:** the patch gave `resetPaths` an argument and the rig (`tests/sim/listen/rig.fm`) still called it without. Mended, and made again on top of sections 11 and 12's patches, which go in first: 0 of 306 again; the tier on the three together is in section 11.
 
 **The listener:** `probes/s1-switch-tick.cpp.txt`: a running engine copied by `fork` at 5 s, so each press and the null start from the same state. It prints the largest step between samples, the largest second difference, and the 10 ms high-band energy (third
 differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras.
@@ -711,7 +711,9 @@ block 17.8, V10 4.4, the same with the patch).
 
 **Added after VER-S's sweep of the first version** (three things it found left): an infinity in the limiter's delay, which the ceiling's `tanh` made 0.95; the resampler's position infinite, which hung the call; the sources' places, loud and untold. And from its breaks: stores for `autoQ`, `boomG` and a resting tap's gain, and two cases from the driver's seat.
 
-**Counts, 23 Dec 00:27 UTC, on the code as filed:** 306 builds hashed, 0 differ; seven cases pass; each line VER-S asked for broken, and a case fails. The first version's full tier was 985 of 986 (the red: `host.sim.bakes`, the bake key) and its listener's nightlies 7 of 7. **The tier on this version is running with sections 9 and 12's patches on top; the count follows.**
+**Counts, 23 Dec 00:27 UTC, on the code as filed:** 306 builds hashed, 0 differ; seven cases pass; each line VER-S asked for broken, and a case fails. The first version's full tier was 985 of 986 (the red: `host.sim.bakes`, the bake key) and its listener's nightlies 7 of 7. 
+
+**On tonight's tip (6618fb7, after the second simulator window), the three patches together, 23 Dec 00:56 UTC:** 306 builds hashed, 0 differ. Full tier 991 of 993; the listener's nightlies 7 of 7. The two reds: `host.sim.bakes`, the bake key; and **`listen.sim`, one case of the tick's patch, my own**: it expected the limiter's ring at 96 after a fault, and stands at 144 now that a fault empties the resampler too, which fills 48 ahead again. The number was put right, a case added for an engine made at rest (which that one no longer covers), and the listener's, the guard's and the lint's entries run again at 01:03: 20 of 20. The whole tier was not run a second time: only tests and a comment changed.
 
 ## 12. The guard: a bad value anywhere in the engine
 
@@ -738,4 +740,4 @@ block 17.8, V10 4.4, the same with the patch).
 
 **Not cured, and not new:** an engine stalled by an emptied plenum needs the key off before it starts again; today's simulator does the same.
 
-**Counts, 23 Dec 00:27 UTC:** 306 builds hashed, 0 differ; four cases; eleven breaks, a case fails for each. The tier: as section 11's.
+**Counts, 23 Dec 00:27 UTC:** 306 builds hashed, 0 differ; four cases; eleven breaks, a case fails for each. The tier: section 11's last lines.
