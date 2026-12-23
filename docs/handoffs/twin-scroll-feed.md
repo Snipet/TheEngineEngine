@@ -3,6 +3,14 @@
 Started 23 Dec 22:39 UTC. Owner of the boost model's mend: N2. Owner of the exhaust builder: G. Trace only: no mend lands
 until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 
+**THE BOOST's WINDOW, after the steady bake's** (the lead's 23:03; nothing of it lands piecemeal):
+1. the scroll's feed, and the floor: (B), or a refusal, for two scrolls on one collector;
+2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
+   (G's builder takes it as content);
+3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
+4. (a) with its springs on the mended model;
+5. the surge tapers, where any surge still stands after all that.
+
 ## 0. What is measured
 
 Four shipped builds ask for a twin-scroll turbine: turbo-four-20-gdi (the default engine), the flat-plane 3.9 V8 twin
@@ -174,6 +182,78 @@ Not listened to; levels only. The twins' sound is not measured yet.
   - The real EA888's 350 N m from 1500 rpm (the content's own note) is nearer shipped's low end than either mend's.
   - So mending the feed alone moves the default engine away from its source at the low end: the owner's question
     before anything lands.
+
+## 3b. The re-match: the feed mended and the turbines matched again to their sources (measured 23:15 UTC)
+
+**Same set-up as part 3** (the shipped simulator, 288.15 K, tee-dyno held steps; 1733 by the held probe from both
+sides, read 160 to 170 s).
+- The model's own match, read on a scratch: the turbo four's turbine matched at A/R 0.566 in, its gate 31.5 mm. The
+  hot vee's matched at 0.503 a turbo, the gate 31.6 mm.
+- Shipped, the fed scroll had half of each.
+- The source's points for the turbo four (the content's own note, VW's press presentation): 350 N m from 1500 to 4400
+  rpm, 162 kW from 4500 to 6200 (344 N m at 4500, 250 at 6200).
+
+**The turbo four, one scroll as its source says (Audi 920243: mono-scroll), the A/R swept, the gate at 22.3 mm** (half
+the matched area, as shipped's fed scroll had). Full-load torque, N m:
+
+| rpm | source | shipped | one scroll, A/R 0.28 | 0.34 | 0.40 | **0.45** | 0.50 |
+|---|---|---|---|---|---|---|---|
+| 1500 | 350 | 224.2 | 242.8 | 235.7 | 217.6 | **209.6** | 204.7 |
+| 2000 | 350 | 389.4 | 229.9 | 307.8 | 381.5 | **387.9** | 260.1 |
+| 2500 | 350 | 393.0 | 232.5 | 315.0 | 366.9 | **387.6** | 394.4 |
+| 3000 | 350 | 377.2 | 289.1 | 315.9 | 342.8 | **365.5** | 380.8 |
+| 3500 | 350 | 352.0 | 289.9 | 312.7 | 331.3 | **344.4** | 355.7 |
+| 4500 | 344 | 356.7 | 312.3 | 330.2 | 343.2 | **352.1** | 359.4 |
+| 5500 | 281 | 310.6 | 275.8 | 288.5 | 299.2 | **305.9** | 312.0 |
+| 6500 | | 281.4 | 247.0 | 260.5 | 270.6 | **277.1** | 281.8 |
+
+- **Half the nozzle (0.28) does NOT land near shipped, measured.** It makes the most boost at 1500 rpm (46.6 kPa) and
+  the least torque everywhere: all the gas through half a nozzle, the back pressure high.
+  - Shipped's "half" was half the area with the other half's scroll pulled under the outside air, not a small
+    nozzle.
+- **A/R 0.45 (0.8 of the model's match) lands closest:** within 3.1 % of shipped from 2000 to 6500 rpm, and the
+  source's 344 N m at 4500 within 2.4 %.
+  - 0.50 loses its boost at 2000 (33.7 kPa: the edge of spooling).
+  - Nothing reaches the source's 350 N m at 1500 rpm, and shipped does not either (224).
+- **With A/R 0.45, measured:**
+  - **1733 rpm:** one state, 23.7 kPa from below and 24.9 from above, 230 to 234 N m. Shipped's two were 40.7 and
+    120.0. The re-match is lower at 1733 than shipped's lower state; its threshold lies between 1733 and 2000.
+  - **The base at 6700:** 72.7 kPa (shipped 67.7). The spring is unchanged at 60.
+  - **The back pressure** (one scroll, now a real figure): 294 kPa abs before the turbine at 4500 rpm, against 220
+    abs of boost, 1.33. Shipped's 178 was the scrolls' mean.
+- The sound with the re-match is not yet measured (part 3's levels are for (A) and (B) unmatched).
+
+**The hot vee under (A)** (the divided manifold: AMG's per-bank 1+4 and 2+3 by the bank's order of cylinders,
+primaryTo [0, 2, 1, 3, 1, 3, 0, 2], collectorTo [0, 0, 1, 1]; houseSeen 15, all four scrolls fed), the A/R swept, the
+gate 22.4 mm. Full-load torque, N m:
+
+| rpm | shipped | (B) | (A), matched (0.503) | (A), 0.30 | (A), 0.35 | (A), 0.40 |
+|---|---|---|---|---|---|---|
+| 1500 | 370.0 | 356.9 | 372.5 | 355.0 | 366.1 | 372.6 |
+| 2000 | 523.5 | 418.0 | 455.1 | 468.4 | 433.0 | 438.2 |
+| 2500 | 686.7 | 568.6 | 523.6 | 593.8 | 612.1 | 617.3 |
+| 3000 | 734.8 | 763.2 | 732.1 | 657.7 | 679.0 | 698.4 |
+| 4500 | 716.5 | 741.4 | 724.8 | 667.5 | 686.2 | 701.4 |
+| 6500 | 639.4 | 671.2 | 660.8 | 589.0 | 614.0 | 633.5 |
+
+- **No re-match puts the hot vee back on shipped, measured.**
+  - (A) as matched keeps the top (within 1 to 3 %) and loses 13 % at 2000 and 24 % at 2500.
+  - A smaller A/R gives back part of the 2500 (617 at 0.40) and costs the top (−1 to −8 %).
+  - Its source's class (700 to 850 N m from 2000 rpm) lies above all of them at 2000, shipped too.
+- Not yet measured for the hot vee: 1733-like two states, its sound.
+
+**For the owner (the lead's to put):**
+- The default engine, as its source says (one scroll) with A/R 0.45, keeps shipped's curve within 3 % from 2000 rpm
+  up and loses its upper state at 1733 (one state, 24 kPa).
+- The hot vee, divided as its source says, keeps its top and loses 13 to 24 % at 2000 to 2500 rpm, whatever its
+  nozzle.
+
+**A second hand:** docs/handoffs/patches/scratch-t4-rematch.patch (the archetype's three lines: scrolls one,
+turbAR 0.45, gateDiameter 0.0223). It is NOT for landing. For (B) alone, drop its two added lines. VER reproduces the
+2000 and 1733 rows with it when the lead asks.
+
+**The six:** its source's kind is two mono-scroll turbos, so its content's mend is one scroll with a re-match. Not
+measured tonight.
 
 ## 4. What waits on this
 
