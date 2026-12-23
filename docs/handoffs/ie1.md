@@ -241,22 +241,24 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
-## A notch never changes a row the hand did not go to: two patches, one push, filed 23 Dec, 01:10 UTC, for VER-E; their whole tier is running
+## A notch never changes a row the hand did not go to: two patches, one push, REFILED 23 Dec, 01:23 UTC (first filed 01:10: 5ad1283c, 8f057eb2, not to be used), for VER-E; their whole tier is running
 
 | In this order | What | sha256 |
 |---|---|---|
-| `ie1-page-scroll.patch` (`5df836f`) | The inspector's list stands as it did when its page is made again | `5ad1283c0f8dd3ef4cc150592d723d668b91d71a276e7258069219bbf5a7db15` |
-| `ie1-page-held.patch` (`8451072`) | The page is not made again while a gesture is open | `8f057eb2768bb358e7c3f93dfd56b614dc473f4fd476ffc86df6e6ce1be01597` |
+| `ie1-page-scroll.patch` (`5fd9ce0c`) | The inspector's list stands as it did when its page is made again | `1854dedd77afcaac0867852ed2bda2db373134bba7c3d10e20cf332593e9a95d` |
+| `ie1-page-held.patch` (`c2f3c90b`) | The page is not made again while a gesture is open | `871210054700a09166f533f48e86962ead9bf5cb6fb28f2a01d29e357ad14985` |
 
 **The fault (VER-E's find; on `main` too):** a notch on Bore, a second's rest, a notch, the pointer still: Cylinders goes 4 to 5. ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move; the new list began at its top. MEASURED on the branch without the cure, the roadster:
 the second notch missed its row in every view where the list did not stand at its top (68 of 72 views), and wrote to `engine.layout` in 12 and to `engine.cylinders` in 4. With CHANGED, a search or a fold on, these were forgotten as well. A step from the keys lost its row: the next did nothing.
 
 **The rule and its cure:** the new list stands as the old did (scroll, search, CHANGED, folds, focus); where the row is gone or the list too short, the wheel scrolls and writes nothing until the pointer moves. The same where CHANGED drops a row without a new page (an undo from the keys: it wrote to `engine.rough`).
 **The kit's new pair:** `FieldInspector::stand()` and `standAs()`, through `RowsPage::standAs` (the lead's word for the lines in `ui/kit/inspect`).
-**Not done, and named in the message:** a value being typed is not kept; nor a table's page; nor the list when the units change or another part is chosen.
+**What the first filing missed, each cured with a case that fails without it:** a swipe scrolling the list, the page made again under it: the rest of it stepped the values it passed (IE-2's find). A value being typed: "89" into Bore, the page made again after the 8 by another's write, wrote 9 mm (measured). The search, typed on: its letters lost. A wheel already waiting forgot to wait when the page was made again. A button's focus was lost.
+**Not done, and named in the message:** a table's page; the list, or a value being typed, when the units change or another part is chosen.
+**The 7 px drag at twelve moments of the idle's beat** (the engine 0 to 117 ms older at the press, steps of 512 samples, VER-G's way; each against the same engine left alone): tick 1.13 to 2.17 (bound 3), thump 0.97 to 1.02 (bound 1.7), peak 1.03 at most (bound 2), 1070 to 1126 rpm. All twelve hold; the case plays 2.15.
 
-**Cases:** `build.page.stands.wheel`, `.gone`, `.hand` (a second drag; three steps from the keys). Twelve breaks, each caught: the scroll, CHANGED, the search, the folds, the focus, the keys, each not put back; the wheel not waiting, waiting for ever, not told to by the remake, nor by CHANGED; and for the held page the hold itself, a write not sent, a sample added.
-**One line outside my paths, for the lead's word:** `tests/ui/CMakeLists.txt`, the group `build.page` (20 s of cases here): without it `ui.build` nears its 90 s.
+**Cases:** `build.page.stands.wheel`, `.gone`, `.swipe`, `.typed`, `.hand` (a second drag; three steps from the keys). For the refiling seven broken again, each caught: the swipe, the typed text, the search's keyboard, the button's focus, the waiting not kept; the wheel not waiting; the scroll. Before it twelve breaks, each caught: the scroll, CHANGED, the search, the folds, the focus, the keys, each not put back; the wheel not waiting, waiting for ever, not told to by the remake, nor by CHANGED; and for the held page the hold itself, a write not sent, a sample added.
+**One line outside my paths, granted by the lead (01:11):** `tests/ui/CMakeLists.txt`, the group `build.page` (20 s of cases here): without it `ui.build` nears its 90 s.
 **The held page's wheel:** three quick notches are one step of undo, not three (`build.page.held.wheel`).
 
 ## The held page, REFILED 23 Dec, 00:06 UTC, for VER-E; not landed; its whole tier is running

@@ -1,6 +1,6 @@
-From 5df836f0175e442b5180fc222cb0ce893f22834b Mon Sep 17 00:00:00 2001
+From 5fd9ce0c94c8338534742f0d679c1c7595b50d78 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 00:35:55 +0000
+Date: Wed, 23 Dec 2026 01:23:31 +0000
 Subject: [PATCH] ui: the inspector's list stands as it did when its page is
  made again
 
@@ -15,48 +15,53 @@ A notch never changes a row the hand did not go to. The new list stands as the
 old one did: search, CHANGED, folds and focus put back, the row under the pointer
 at the same height. Where that cannot be, the row gone or the list shorter, the
 wheel scrolls and writes nothing until the pointer moves. So too where CHANGED
-drops a row under a still pointer without a new page, as an undo can.
+drops a row under a still pointer without a new page, as an undo can. A swipe that
+was scrolling the list goes on scrolling it (IE-2's find: the rest of it stepped
+the values it passed).
+
+What was being typed, into a value or the search, is typed on. "89" typed into
+Bore, the page made again after the 8 by another's write (the chat's, an undo),
+wrote 9 mm. A button's focus stays too.
 
 For a caller of FieldInspector: stand() says how the list stands, standAs() on a
-new one, placed as the old was, puts it so. A value being typed is not kept; nor
-is a page's table, nor the list when the units change or another part is chosen.
+new one, placed as the old was, puts it so. Not kept: a page's table, and the list
+or a value being typed when the units change or another part is chosen.
 
-Tests: build.page.stands.wheel, .gone, .hand, on the real Spec. No golden moves.
+Tests: build.page.stands.wheel, .gone, .swipe, .typed, .hand, on the
+real Spec. No golden moves.
 tests/ui/CMakeLists.txt: the group build.page, or ui.build nears its 90 s.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/CMakeLists.txt            |   3 +-
- tests/ui/build/PageStandsTests.cpp | 219 +++++++++++++++++++++++++++++
- ui/app/AppFrame.cpp                |  10 ++
- ui/kit/inspect/FieldInspector.cpp  |  62 +++++++-
- ui/kit/inspect/FieldInspector.h    |  22 +++
+ tests/ui/CMakeLists.txt            |   1 +
+ tests/ui/build/PageStandsTests.cpp | 336 +++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                |  10 +
+ ui/kit/inspect/FieldInspector.cpp  |  85 +++++++-
+ ui/kit/inspect/FieldInspector.h    |  30 +++
  ui/kit/inspect/RowsPage.cpp        |   7 +
  ui/kit/inspect/RowsPage.h          |   3 +
- 7 files changed, 324 insertions(+), 2 deletions(-)
+ 7 files changed, 471 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/PageStandsTests.cpp
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index 1665c756..9cfe3bdc 100644
+index 1665c756..97697403 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
-@@ -171,7 +171,8 @@ if(TARGET tee_ui_build)
+@@ -171,6 +171,7 @@ if(TARGET tee_ui_build)
      "build.dyno"
      "build.valves"
      "build.listen"
--    "build.valvesnightly")
-+    "build.valvesnightly"
-+    "build.page")
++    "build.page"
+     "build.valvesnightly")
    # one case long enough to have an entry of its own, by its whole name; its group leaves it out
    set(TEE_BUILD_ALONE "build.tune.rows")
- 
 diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
 new file mode 100644
-index 00000000..6c69f155
+index 00000000..2e8763c3
 --- /dev/null
 +++ b/tests/ui/build/PageStandsTests.cpp
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,336 @@
 +// tests/ui/build/PageStandsTests.cpp: ENGINE's page is made again when the bore, the stroke, the cylinders or the layout move
 +// (Workspace::inspectorKey), half a second after a wheel's notch or as a control is let go, with the pointer where it was. It
 +// stood at its top then, its search, CHANGED and folds forgotten, and the next notch wrote to whatever row had come under the
@@ -241,6 +246,123 @@ index 00000000..6c69f155
 +        return 0;
 +    }
 +
++    // A swipe down the list goes on scrolling when the page is made again under it, over whatever values it carries under the pointer
++    // (IE-2's find). Fails under: standAs without swipeRest.
++    BUILD_TEST(pageStandsSwipe, "build.page.stands.swipe")
++    {
++        open(rig);
++        const int stroke = rig.doc->find("engine.stroke");
++        const funkgui::Rect v = stand(rig, stroke, 0.0f);
++        CHECK(!v.isEmpty());
++        std::vector<double> was = values(rig);
++        const float from = rowsOf(rig).scroll();
++        int onValue = 0;
++        for (int i = 0; i < 80; ++i)
++        {
++            const funkgui::Rect view = rowsOf(rig).viewRect();
++            funkgui::WheelEvent w;
++            w.x = i < 2 ? view.x + 4.0f : v.centreX();   // begun over a name, then down the values
++            w.y = view.centreY();
++            w.dy = -0.25f;
++            w.smooth = true;
++            if (i % 8 == 2)
++            {
++                // (another's write, as the chat's: the page is made again within the swipe)
++                CHECK_MSG(changed(rig, was).empty(), "a swipe changed " + changed(rig, was));
++                rig.doc->beginGesture();
++                rig.doc->set(stroke, rig.doc->get(stroke) + 0.0001);
++                rig.doc->endGesture();
++                rig.host->tick(1);
++                was = values(rig);
++                for (const auto& r : rowsOf(rig).rows())
++                    if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.contains({ w.x, w.y }))
++                        ++onValue;
++            }
++            rig.watch->wheel(w);
++            rig.host->tick(1);
++        }
++        CHECK_MSG(changed(rig, was).empty(), "the swipe's end changed " + changed(rig, was));
++        CHECK_MSG(onValue > 3 && rowsOf(rig).scroll() > from + 20.0f, "the swipe went over " + std::to_string(onValue) + " values: nothing is tried here");
++        return 0;
++    }
++
++    // The page made again by another's write (the chat's, an undo) while a value or the search is typed: it is typed on. "89" into Bore,
++    // the page made again after the 8, wrote 9 mm. And the wheel that was waiting waits on. Fails under: standAs without the text, the
++    // search's keyboard, the action or `waits`.
++    BUILD_TEST(pageStandsTyped, "build.page.stands.typed")
++    {
++        const auto another = [&] {
++            const int stroke = rig.doc->find("engine.stroke");
++            rig.doc->beginGesture();
++            rig.doc->set(stroke, rig.doc->get(stroke) + 0.001);
++            rig.doc->endGesture();
++            rig.host->tick(40);
++        };
++        open(rig);
++        const int bore = rig.doc->find("engine.bore");
++        CHECK(rig.frame->openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "8");
++        another();
++        CHECK_MSG(rowsOf(rig).typedField() == bore && rowsOf(rig).typed() == "8", "typed so far: " + rowsOf(rig).typed());
++        funkgui::Rect row, at;
++        CHECK(rowsOf(rig).fieldRect(bore, row, at));
++        std::vector<double> was = values(rig);
++        notch(rig, at, 1.0f);
++        CHECK_MSG(changed(rig, was).empty(), "a notch while typing changed " + changed(rig, was));
++        PRESS_KEYS(*rig.host, "9");
++        PRESS_KEYS(*rig.host, "return");
++        rig.host->tick(5);
++        CHECK_MSG(std::fabs(rig.doc->get(bore) - 0.089) < 1e-9, "89 typed: the bore is " + std::to_string(rig.doc->get(bore) * 1000.0) + " mm");
++
++        open(rig);
++        CHECK(rig.frame->openInspectorValue("engine.bore") == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "escape");
++        PRESS_KEYS(*rig.host, "cmd+f");
++        PRESS_KEYS(*rig.host, "s");
++        another();
++        PRESS_KEYS(*rig.host, "t");
++        CHECK_MSG(rowsOf(rig).filter() == "st", "searched so far: " + rowsOf(rig).filter());
++
++        // (a button of the page's keeps the keyboard's focus as well)
++        open(rig);
++        const auto& outline = rowsOf(rig).outline();
++        const auto button = std::find_if(outline.begin(), outline.end(), [](const auto& e) { return e.kind == tee::ui::OutlineEntry::Kind::action; });
++        CHECK(button != outline.end());
++        if (button != outline.end())
++        {
++            const std::string id = button->value;
++            CHECK(rig.frame->inspectorRows()->focusAction(id));
++            another();
++            CHECK_MSG(rowsOf(rig).focusedAction() == id, id + " had the focus; now \"" + rowsOf(rig).focusedAction() + "\"");
++        }
++
++        // The list in CHANGED drops the row under the pointer (an undo), and then its page is made again: still nothing is written.
++        open(rig);
++        const int trim = rig.doc->find("engine.idleTrim"), rough = rig.doc->find("engine.rough");
++        CHECK(trim >= 0 && rough >= 0);
++        rig.doc->beginGesture();
++        rig.doc->set(trim, rig.doc->info(trim).def);
++        rig.doc->set(rough, rig.doc->get(rough) + (rig.doc->info(rough).max - rig.doc->info(rough).min) * 0.05);
++        rig.doc->endGesture();
++        rig.host->tick(40);
++        notch(rig, stand(rig, trim, 0.5f), 1.0f);
++        rowsOf(rig).setChangedOnly(true);
++        rig.host->tick(40);
++        const funkgui::Rect v = stand(rig, trim, 0.5f);
++        CHECK(!v.isEmpty());
++        rig.host->moveTo(v.centreX(), v.centreY());
++        PRESS_KEYS(*rig.host, "cmd+z");
++        rig.host->tick(40);
++        another();
++        CHECK_MSG(rowsOf(rig).fieldRect(rough, row, at) && at.contains({ v.centreX(), v.centreY() }), "no other row came under the pointer: nothing is tried here");
++        was = values(rig);
++        notch(rig, v, 1.0f);
++        notch(rig, v, -1.0f);
++        notch(rig, v, -1.0f);
++        CHECK_MSG(changed(rig, was).empty(), "the page made again, a waiting wheel changed " + changed(rig, was));
++        return 0;
++    }
++
 +    // A second drag at the same place drags the same row; and a step from the keys, a rest, a step: the same row, its focus kept.
 +    // Fails under: remakeInspectorKeepingPage without standAs; without the focus and the keys given back.
 +    BUILD_TEST(pageStandsHand, "build.page.stands.hand")
@@ -305,10 +427,10 @@ index 154de1b8..46c4ace0 100644
  
      bool AppFrame::inspectorAction(const std::string& id)
 diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
-index 1d348145..5f3f8e3f 100644
+index 1d348145..42f248c5 100644
 --- a/ui/kit/inspect/FieldInspector.cpp
 +++ b/ui/kit/inspect/FieldInspector.cpp
-@@ -617,6 +617,58 @@ namespace tee::ui
+@@ -617,6 +617,81 @@ namespace tee::ui
          return false;
      }
  
@@ -327,7 +449,20 @@ index 1d348145..5f3f8e3f 100644
 +
 +    FieldInspector::Stand FieldInspector::stand() const
 +    {
-+        Stand s{ filter_.buffer, changedOnly_, folded_, focusedField(), pointer_, fieldAt(pointer_), {} };
++        Stand s;
++        s.filter = filter_;
++        s.changedOnly = changedOnly_;
++        s.folded = folded_;
++        s.focus = focusedField();
++        s.action = focusedAction();
++        s.pointer = pointer_;
++        s.under = fieldAt(pointer_);
++        s.waits = wheelWaits_;
++        s.swipeRest = swipeRest_;
++        s.searching = filtering_;
++        s.typed = editing_;
++        s.edit = edit_;
++        s.refusal = refusedField_ == editing_ ? refusal_ : std::string();
 +        const Rect c = contentRect();
 +        for (const Row& r : rows_)
 +            if (const Rect at = onScreen(r.rect); r.field >= 0 && at.bottom() > c.y && at.y < c.bottom())
@@ -342,9 +477,7 @@ index 1d348145..5f3f8e3f 100644
 +
 +    void FieldInspector::standAs(const Stand& was)
 +    {
-+        filter_.buffer = was.filter;
-+        filter_.caret = static_cast<int>(was.filter.size());
-+        filter_.allSelected = false;
++        filter_ = was.filter;
 +        changedOnly_ = was.changedOnly;
 +        folded_ = was.folded;
 +        rebuild();
@@ -353,6 +486,17 @@ index 1d348145..5f3f8e3f 100644
 +            return it == rows_.end() ? -1 : static_cast<int>(it - rows_.begin());
 +        };
 +        focus_ = rowOf(was.focus);
++        if (!was.action.empty())
++            focusAction(was.action);
++        if (was.typed >= 0 && rowOf(was.typed) >= 0)
++        {
++            editing_ = was.typed;
++            edit_ = was.edit;
++            refusal_ = was.refusal;
++            refusedField_ = refusal_.empty() ? -1 : editing_;
++            layout();                        // (a refused row holds its sentence)
++        }
++        filtering_ = was.searching;
 +        for (const auto& [field, top] : was.seen)
 +            if (const int i = rowOf(field); i >= 0)
 +            {
@@ -361,13 +505,14 @@ index 1d348145..5f3f8e3f 100644
 +                break;
 +            }
 +        pointer_ = was.pointer;
-+        wheelWaits_ = fieldAt(pointer_) != was.under;
++        wheelWaits_ = was.waits || fieldAt(pointer_) != was.under;
++        swipeRest_ = was.swipeRest;
 +    }
 +
      int FieldInspector::focusedField() const noexcept
      {
          return focus_ >= 0 && focus_ < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(focus_)].field : -1;
-@@ -953,7 +1005,11 @@ namespace tee::ui
+@@ -953,7 +1028,11 @@ namespace tee::ui
      void FieldInspector::step(float dt)
      {
          if (doc_.revision() != docSeen_ && changedOnly_ && editing_ < 0 && !scrubbing_ && wheelField_ < 0)
@@ -379,7 +524,7 @@ index 1d348145..5f3f8e3f 100644
          docSeen_ = doc_.revision();
          if (refusedField_ != refusalLaidField_ || refusal_ != refusalLaid_)
              layout();                        // a refused row grows to hold its sentence, and shrinks after
-@@ -966,6 +1022,7 @@ namespace tee::ui
+@@ -966,6 +1045,7 @@ namespace tee::ui
      // ---- input -------------------------------------------------------------------------------------------------------
      void FieldInspector::pointerMove(const funkgui::PointerEvent& e)
      {
@@ -387,7 +532,7 @@ index 1d348145..5f3f8e3f 100644
          hoverRow_ = rowAt({ e.x, e.y });
          hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
          hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
-@@ -1020,6 +1077,8 @@ namespace tee::ui
+@@ -1020,6 +1100,8 @@ namespace tee::ui
          closePress();                        // one whose release never came
          closeWheel();                        // a drag begun now is a step of its own
          const funkgui::Point p{ e.x, e.y };
@@ -396,7 +541,7 @@ index 1d348145..5f3f8e3f 100644
          pressRow_ = -1;
          scrubbing_ = false;
          if (e.popup)
-@@ -1217,10 +1276,11 @@ namespace tee::ui
+@@ -1217,10 +1299,11 @@ namespace tee::ui
          if (e.dy == 0.0f)
              return false;
          const funkgui::Point p{ e.x, e.y };
@@ -410,10 +555,10 @@ index 1d348145..5f3f8e3f 100644
              const Row& r = rows_[static_cast<std::size_t>(i)];
              const bool on = r.kind == Row::Kind::field
 diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
-index 5f8677c1..a895b627 100644
+index 5f8677c1..489bc57a 100644
 --- a/ui/kit/inspect/FieldInspector.h
 +++ b/ui/kit/inspect/FieldInspector.h
-@@ -92,6 +92,24 @@ namespace tee::ui
+@@ -92,6 +92,32 @@ namespace tee::ui
          const std::string& filter() const noexcept { return filter_.buffer; }
          bool changedOnly() const noexcept { return changedOnly_; }
  
@@ -421,16 +566,24 @@ index 5f8677c1..a895b627 100644
 +        // placed as it was. The search, CHANGED and the folds are put back, the focus on its field, and the row under the
 +        // pointer (else the nearest that is still there) at the height it had. A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO
 +        // TO: where another row is under the pointer now (the list is shorter, the row is gone), the wheel scrolls and writes
-+        // nothing until the pointer moves. A value being typed is not kept.
++        // nothing until the pointer moves; a swipe that was scrolling goes on scrolling. What was being typed, into a value or
++        // the search, is typed on where its row is still there; else it is dropped, and writes nothing.
 +        struct Stand
 +        {
-+            std::string filter;
++            funkgui::text::LineEdit filter;                 // the search, its caret too
 +            bool changedOnly = false;
 +            std::vector<std::string> folded;
 +            int focus = -1;                                 // the focused field, -1: none
++            std::string action;                             // or the focused action's id
 +            funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
 +            int under = -1;                                 // the field there, -1: none
 +            std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
++            bool waits = false;                             // the wheel was writing nothing already
++            float swipeRest = 1.0f;                         // s since a swipe scrolled it
++            bool searching = false;                         // the keyboard is in the search
++            int typed = -1;                                 // the field being typed, -1: none
++            ValueEdit edit;                                 // its text
++            std::string refusal;                            // and why it was refused
 +        };
 +        Stand stand() const;
 +        void standAs(const Stand& was);
@@ -438,7 +591,7 @@ index 5f8677c1..a895b627 100644
          // For tests and probes: the rows as laid out (in the widget's px, before the scroll), the field focused, the
          // value being typed and what a refusal said.
          struct Row
-@@ -205,6 +223,8 @@ namespace tee::ui
+@@ -205,6 +231,8 @@ namespace tee::ui
          int pinnedHeading(funkgui::Rect& at) const noexcept;
          float headerH() const noexcept;
          int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
@@ -447,7 +600,7 @@ index 5f8677c1..a895b627 100644
          funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;
          bool matches(int field) const;
          bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
-@@ -252,6 +272,8 @@ namespace tee::ui
+@@ -252,6 +280,8 @@ namespace tee::ui
          float scroll_ = 0.0f, shownScroll_ = 0.0f, contentH_ = 0.0f;
          int focus_ = -1;                     // a row (a field's)
          int hoverRow_ = -1;
