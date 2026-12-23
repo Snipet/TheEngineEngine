@@ -43,7 +43,16 @@ made the last one, so whole blocks rounded the pace down.
 - MEASURED: with the old pace put back, 11 to 57 of 120 frames at 60 a second found no new copy (blocks of 128 to 768); with
   the mend, none.
 - A device with blocks of 1024 still gives 46.9: the simulator runs once a block. Not mended.
-- Not timed: what the extra copies cost the audio thread.
+- MEASURED at C's asking, the real simulator, `HostStats::hostMicros` averaged over 4 s, the scope (44668 bytes) asked 60
+  times a second, three runs each, microseconds a block:
+
+| | first.json, 256 | first.json, 480 | v12-65, 256 | v12-65, 480 |
+|---|---|---|---|---|
+| before | 7.3 to 8.8 | 13.9 to 19.0 | 10.2 to 11.7 | 15.7 to 19.8 |
+| after | 17.7 to 22.6 | 23.6 to 41.1 | 21.4 to 25.0 | 26.1 to 43.4 |
+
+  A block of 256 lasts 5333 us and one of 480 lasts 10000: the host's work with the scope asked stays under half a percent of
+  the block on average. The 99th percentile was 33 to 74 us before and 46 to 126 after. Unasked: 1.8 to 3.3, both.
 - Mend: `fp-scope-pace.patch`.
 
 ## Measured, with no mend
@@ -118,6 +127,8 @@ Breaks, each seen to fail its case: the hash with four of its six forgets remove
 the journal) and with nothing kept; the scope at the old pace; the garage always reading, never reading, reading at each new
 program, and blind to a changed name; eight in the recorder's sums. Not broken: the forget in `defaults()` (a case covers it),
 and the window test's page (`shell.window.gpu`).
+
+C read both host patches (23 Dec 11:06, read, not run): GO for `fp-hash-kept`; GO for `fp-scope-pace` with the measure above asked.
 
 To read closely: whether `values_` has a writer that does not forget the hash; and whether anything counted on GARAGE being
 read again every three seconds. A file rewritten with the same size and the same time is not seen.
