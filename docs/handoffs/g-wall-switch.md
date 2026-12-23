@@ -1,8 +1,8 @@
 # G: the wall filters' switch (duct.fm:329), mended: `g-wall-switch.patch`
 
-**DRAFT, NOT FILED (05:21Z, 23 Dec).** The patch file is not here yet. It waits for the dev tier on 8ac0145d (running) and the lead's ruling on one nightly red: host.sim.nightly, tests/host/EngineTest.cpp:993. first.json's held turbo step at 1796 rpm reads 392.3 N·m against 384.2 ± 2 %; the base 0b92f624 reads 391.5 and passes. Not yet shown to be a coin.
+**DRAFT, NOT FILED (07:14Z, 23 Dec).** The patch file is not here. It is held on the lead's rule (no red case lands): the nominal nightly draw has reds that copies show to be coins (below). It waits for the lead's ruling.
 
-Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` holds two commits on
+Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 41fe1bba4bc5c4043b78191a629598b11627f354e31be0d203f3d5a8b285f5e7; trees: sim 60b4cacd, tests dc1d1813, the same after `git am` of both patches on 966c1896) holds two commits on
 `g-valvesolve-default-0.patch` (0b92f624, on 966c1896). It applies after that patch; sim/ has not moved on
 the tip since 966c1896 (checked at 76b57fd5).
 
@@ -54,7 +54,50 @@ tests: exhaust.engine-1 measured −0.03 to −1.6 dB against ≥ 60, and exhaus
     7.55 / 5.12 / 7.79 / 7.61 → 0.049 / 0.350 / 0.235 / 0.253. They are now inside the 0.09–0.41 the other eight
     moments read at the tip and still read.
 - **Reference.** ref.null 11/11; exhaust.engine-1, engine-2 and harness pass.
-- **Tier**: running (ctest --preset dev on wtV 8ac0145d); predicted 986/988, reds host.sim.bakes and host.sim.cases (:636–637, stale tables) only
+- **Tier** (`ctest --preset dev`, 8ac0145d): 986/988, as predicted. The reds are host.sim.bakes
+  (EngineTest.cpp:1399 ×5) and host.sim.cases (:636–637), both stale tables, as on the default-0 patch.
+- **Nightly, run on purpose** (label `^nightly$`, `-R '^host\..*nightly|^combo\.nightly'`, 24 entries): 17/24. host.sim.nightly is red at :993 only (first.json's hold, below). Six combo.nightly triple shards are red
+  (3, 5, 6, 9, 13, 15), with 13 click rows, each on "excess over its firing periods, by event". The base
+  0b92f624 passes the same six shards, 6/6, at the nominal draw. The copies (the hidden [.boundproof] case, the
+  nightly's own judge; nine copies, env.temperature 293.15 + 0, ±0.01, ±0.03, ±0.05, ±0.07 K; seed on against
+  `BOUNDPROOF_SET exhaust.wallSeed=0`, which reaches the engine on this live route) show them to be coins. Over the
+  eight nudged copies, the nominal left out because the rows were chosen for being red there:
+  - red on the row's own event: 2 of 104 with the seed, 6 of 104 without;
+  - red on any event: 14 against 19;
+  - the mean worst window is higher with the seed on 7 rows of 13; the mean difference is −0.004, sd 0.196.
+
+  | row (switches / build / drive / event) | bound | worst, mean of the 8 copies: seed on | seed off |
+  |---|---|---|---|
+  | intake.model+boost.model+ecu.model / turbo-six-mild / pull / lift | 2.45 | 1.60 (0 red) | 1.91 (1 red) |
+  | exhaust.model+fuel.model+car.model / turbo-v8-dual / pull / limiter | 3.25 | 3.12 (2 red) | 2.97 (1 red) |
+  | engine.wallHeat+intake.model+exhaust.model / turbo-v8-dual / pull / shift 2-3 | 2.58 | 2.02 (0 red) | 1.96 (0 red) |
+  | engine.wallHeat+exhaust.model+ecu.model / turbo-six / tour / the rest | 2.54 | 1.98 (0 red) | 2.13 (2 red) |
+  | engine.wallHeat+exhaust.model+ecu.model / large-diesel / pull / shift 3-2 | 2.59 | 1.82 (0 red) | 1.68 (0 red) |
+  | engine.wallHeat+exhaust.model+ecu.model / turbo-v8-dual / pull / lift | 2.47 | 1.72 (0 red) | 1.37 (0 red) |
+  | engine.custom+exhaust.model+voices.model / turbo-v8-dual / pull / shift 2-3 | 2.58 | 1.96 (0 red) | 2.14 (0 red) |
+  | exhaust.model+car.model+sound.model / turbo-v8-dual / pull / limiter | 3.25 | 2.85 (0 red) | 2.93 (1 red) |
+  | engine.custom+engine.wallHeat+boost.model / turbo-six-mild / pull / shift 1-2 | 2.74 | 1.81 (0 red) | 2.02 (0 red) |
+  | engine.custom+engine.wallHeat+boost.model / turbo-six-mild / pull / shift 2-3 | 2.86 | 2.52 (0 red) | 2.25 (0 red) |
+  | engine.custom+engine.wallHeat+boost.model / turbo-six-mild / pull / shift 3-2 | 2.53 | 1.81 (0 red) | 1.92 (1 red) |
+  | valve.model+exhaust.model+car.model / turbo-v8-dual / pull / limiter | 3.25 | 2.77 (0 red) | 2.76 (0 red) |
+  | engine.wallHeat+intake.model+boost.model / small-four / pull / lift | 1.97 | 1.32 (0 red) | 1.30 (0 red) |
+- **first.json's held turbo step** (host.sim.nightly, EngineTest.cpp:993, |T − 384.2| ≤ 2 %). The un-nudged draw
+  read 392.3 N·m after 33.5 s with the mend, against 391.5 after 24.9 s on the base. On the lead's ruling I ran nine
+  copies of each, the air's temperature nudged by 0, ±0.01, ±0.03, ±0.05 and ±0.07 K:
+
+  | | torque N·m, mean ± sd | range | over 2 % | seconds held |
+  |---|---|---|---|---|
+  | base 0b92f624 | 390.78 ± 0.92 | 389.1–392.4 | 1 of 9 (392.4 at −0.03 K) | 24.3–34.3, mean 27.1 |
+  | mend 8ac0145d | 390.01 ± 1.25 | 388.2–392.3 | 1 of 9 (392.3 at 0 K) | 24.2–33.5, mean 28.0 |
+
+  One distribution: the mend is not shown to move the hold. The case itself sits at +1.6 % of its 2 % on the mean,
+  with one draw in nine over the bound on either tree. It went to N2 and P as a finding (the lead rules on it with
+  their reads); its bound is unchanged.
+- **The field on the dyno's route.** Hidden fields are not written to a build's file (host/src/Build.cpp:195–200),
+  and runDyno works on `copy.load(build.save())`. So on that route a hidden field reads its default: setting
+  `exhaust.wallSeed` 0 there does not select the reference. This is so for every hidden field (valveSolve and
+  flowClose too) and is by design. The base above was therefore run from the base's own sim/. With the seed wired
+  off in the code, the mend's tree reproduces the base's 391.5 / 24.9 to the digit.
 
 ## The 36 moved files (tip → mended)
 
