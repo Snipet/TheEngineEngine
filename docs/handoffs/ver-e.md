@@ -37,6 +37,9 @@
 | `ie1-settings-wheel.patch` | `1fc5043f…` | **GO**, when `main` has moved (section 18) |
 | `ie1-settings-rest.patch`, `ie1-settings-cases.patch`, tests alone | `edab493c…`, `7c3cd286…` | **GO**, after `ie1-settings-wheel` (section 18) |
 | `insp1-generated.patch` (INSP-1's step 2) | `b705b939…` | **GO** (section 19) |
+| `insp1-tables-case.patch`, tests alone | `d1bb14a6…` | **GO**, with step 2 (section 19) |
+| `insp1-four-pages.patch`, `insp1-sections.patch`, `insp1-engine.patch` (steps 3 to 5), in this order | `408f3e37…`, `068b27c0…`, `dcd9e6a2…` | **GO** (section 20) |
+| `insp1-own-cases.patch`, tests alone | `b9e2b120…` | **GO**, with step 5 (section 20) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -652,3 +655,37 @@ Caught: an absent table not said by `fieldsNotRead()`, or by the page; the defau
 
   The gap is older than this patch. Wanted before step 6: two tables or more of one workspace, each pressed.
 - Nothing to be seen: `heldAlone()` never true made no second page in those 1,025; the rows' first width and height exchanged are set again a few lines on.
+
+### Under AddressSanitizer, and the case for the tables (16:43 and 17:07 UTC)
+
+- **From 23 Dec, 16:07 UTC (the lead): every verdict on `ui/` or `tests/ui` has a run of the `ui.` entries under the `asan` preset.** Step 2 alone on `ad703556`, with IE-1's settings patches: 482 of 482, no report. Its GO was held from 16:19 to 16:43 for it.
+- **`insp1-tables-case`** `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503`, tests alone: **GO, with step 2.** The MEDIUM above is closed by my own run. The asan preset 483 of 483. LOW: back always to the first page fails nothing.
+
+### What I passed and should not have
+
+`build.page.stands.settings` (section 18, `ie1-settings-wheel`) asked a frame that was gone: `f`, bound at `PageStandsTests.cpp:726`, was used at 791 after `open(rig)` had made another. I read those lines and passed them; an ordinary build runs them green. K's ASan job found it. A fault of the case, not of the application. IE-1's mend `028a81d9`: READ, right; red under ASan without it,
+green with it, by my own run. A script that finds this one finds no other in `tests/ui`; it knows the common form alone.
+
+## 20. The workspaces' own pages built directly, steps 3 to 5 (verdict 17:26 UTC, 23 Dec)
+
+**GO for `insp1-four-pages`, `insp1-sections`, `insp1-engine`, in this order, and for `insp1-own-cases` in one push with the last.** sha256 `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180`, `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685`, `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc`,
+`b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` (its first filing `69ee9e3a…` is void: the head comment alone changed; my breaks ran on the first).
+
+- **Run, the three together over step 2 on `ea8dedba`:** no warning in either tree, lint ok (717); the default tier 1,027 of 1,027, `host.timing` after the rest; window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). No golden moved. **All six of INSP-1's on `25fdf080`, the asan preset:** 484 of 484, no report.
+  **Not run:** each of the three alone (INSP-1's own count); macOS, Windows, a real window.
+- **Where their comparison is blind:** from step 4 on the outline and the text are made from one description (`PageText.h`), so what it loses they lose together. INSP-1 says so itself.
+
+### Round the blind place (MEASURED)
+
+What the inspector holds, written out by the tree before step 3 (which reads the text back) and by step 5's, over the same random builds, edits, units, workspaces and selections: **4,998 states, 12,716 pages, 405,615 entries, 0 differing.** A fault planted in the shared `shownOf()` (one array kept of a section's) shows in 2,246 lines of 600 states; `build.outline.*` passes it.
+
+### Broken by me: 19, 13 caught
+
+By the comparison, 6: the warnings lost; the page's note lost; an action never lit; its help cut at a label's length; the room of 64 by the page's order; TUNE's switch lost. By older cases alone, 7: a field named twice; a section of words alone; the amber of ENGINE's size; the amber of its layout; a motorcycle's groups; VALVES' absent lines; LISTEN's reference.
+**Not caught, 6, the code right in all.** (`ui.build.page`, `ui.build.listen` and `ui.build.dyno` were not run on them.)
+
+- **MEDIUM, two, both closed by `insp1-own-cases`, by my own run:** a chosen cylinder's page showing the first cylinder's fields, whichever was chosen (a person would write to the wrong one); ENGINE's page of one's own engine with one of its four tables.
+- **LOW, two, open:** AIR's title for a part whose fields have no group; "the lab is off" lost from VALVES' springs.
+- Hidden fields let in, by `shownOf()` and by EXHAUST: no page I tried names one.
+
+**For step 6:** a test's text is made from the outline from there on, and the comparison holds nothing by itself. What holds the pages then is `build.outline.holds`, the older cases, and a dump against the tree before.
