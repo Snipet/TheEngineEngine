@@ -1,0 +1,277 @@
+From dc36dec8ccbfb2a2a3fa953262ae60f7ca00b55d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 07:07:40 +0000
+Subject: [PATCH] Geometry in place: the pipes' ramp over 2 s, so the sound
+ follows the hand; the turbo on the engine's gliding volume
+
+The lead's ruling of 23 Dec 05:15. Over 4 s a long drag's pipes stood 55 % of the way at the last write; over 2 s, 77 %
+(the bound 70 %, a case now: it fails at 54 % with the ramp's rate not carried). IE-3's tick over the engine left alone,
+over a whole cycle of the idle in steps of 80 samples, at most 1.80 on first and 1.52 on the hot-vee (the landed cases'
+bound 3); the thump at most 1.25 (1.7).
+
+The boost machine is sized at the engine's own swept volume as it glides, with no ramp of its own and nothing owed after
+the sizes: neither bought anything measured (VER and VER-G, 23 Dec 05:55; the lead's ruling of 06:02). Stepped at the
+0.5 s cap it is caught by the step and dyno cases (the hot-vee 5.1 times the null's step, the boost 0.912 to 1.067).
+
+A case that a size given back turns the pipes home: from the moment the sizes ask for it they move only toward it (it
+fails with the ramp's rate not clipped toward its target).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          | 61 ++++++++++-----------
+ tests/sim/core/GeometryInPlaceTest.cpp | 76 ++++++++++++++++++++++++--
+ 2 files changed, 102 insertions(+), 35 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 39b6af17..67c6f251 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -46,11 +46,13 @@
+ #include "vehicle/truckair.fm"
+ #include "core/twostroke/twostroke.fm"
+ 
+-// The sizes in place's ramps (Engine::pipesGlide): the pipes' diameters and the boost machine's volume, over 4 s. The
+-// machine on the pipes' ramp, on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, keeps the
+-// hot-vee's boost within 0.993 to 1.018 of the engine left alone's (0.5 s and 1 s ramps alike within 2 %; the glide
+-// alone 0.908 to 1.058: VER-G's bound, 5 %), so one ramp serves both
+-const float kPipesSettle = 4.0f;
++// The sizes in place's ramp (Engine::pipesGlide): the pipes' diameters, over 2 s (the
++// lead's ruling of 23 Dec 05:15: the sound follows the hand). At the last write of first's 5 s drag the pipes stand 77 %
++// of the way (over 4 s 55 %, 3 s 66 %; the bound 70 %); IE-3's tick over the engine left alone at most 1.8 at any moment
++// of the beat (4 s: 1.41; the landed cases' bound 3; the glide alone 15 to 38). The boost machine follows the engine's own
++// gliding volume, with no ramp: on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, the hot-vee's
++// boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
++const float kPipesSettle = 2.0f;
+ 
+ // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
+ // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
+@@ -327,9 +329,7 @@ module Engine
+     float tailDWant;
+     Ramp fPipeD;        // lay.pipeD and lay.tailD on their ramps toward pipeDWant and tailDWant
+     Ramp fTailD;
+-    Ramp fMachVd;       // the swept volume the boost machine is sized from, ramped after the engine's (machineVd)
+-    int machOwed;       // 1: the sizes in place moved what the machine is sized with besides its volume (the redline, the
+-                        // design and peak speeds): it is sized again at the next step, at its volume as it stands
++    float machVd;       // the swept volume the boost machine is sized from: the engine's own as it glides (machineVd)
+     int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
+     float hostRateSeen; // the host's rate, as init was given it
+     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
+@@ -591,8 +591,7 @@ module Engine
+         tailDWant = lay.tailD;
+         fPipeD.reset(lay.pipeD);
+         fTailD.reset(lay.tailD);
+-        fMachVd.reset(-1.0f);   // (taken at the machine's first sizing, below)
+-        machOwed = 0;
++        machVd = -1.0f;         // (taken at the machine's first sizing, below)
+         pipesLand = 0;
+         smSwept = swept;
+         lastSwept = swept;
+@@ -708,7 +707,7 @@ module Engine
+         {
+             const float mv = machineVd();
+             boost.applyMachine(&spec.boost, mv, ecu.redRef, spec.env.pressure, heat.tAmb);
+-            fMachVd.reset(mv);  // (the machine's size as made: the sizes in place follow from it)
++            machVd = mv;        // (the machine's size as made: the sizes in place follow from it)
+         }
+         ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         // (card T: a two-stroke, on a custom engine's geometry and mechanics: its cylinders and pipes at rest where the
+@@ -877,17 +876,6 @@ module Engine
+         massUsed = massSig;
+     }
+ 
+-    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
+-    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
+-    // The pipes' and tail's diameters, and the swept volume the boost machine is sized from, ramped to what the sizes in
+-    // place ask for: a smoothstep over 4 s from where they stood, made once each control step, landing exactly; once they
+-    // and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle since
+-    // (Exhaust::builderPipes), built again as a fresh start builds it. (Glided at the dials' 80 ms they ticked: the
+-    // glide's first steps are its largest, 0.42 % of the way each 16 samples, and every one re-sizes each duct, its
+-    // junctions and the open end; first.json at idle, the bore 82.5 to 97.5 mm in one write, read 24 to 30 dB over its
+-    // null in 4 to 16 kHz (VER-G). Over 4 s the steps are too small to hear: within 4 dB of the null on first.json, the
+-    // roadster, the V10 and the twin-turbo V8; 2 s left 8 dB. The machine was re-sized in one step at the sizes' 0.5 s
+-    // cap: a tick of its own on a turbo engine, 9 dB, which the shared ramp ends)
+     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
+     // and a two-stroke's cylinders once a turn, twice vTotal
+     float machineVd()
+@@ -895,10 +883,21 @@ module Engine
+         return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
+     }
+ 
++    // The pipes' and tail's diameters ramped to what the sizes in place ask for: a smoothstep over 2 s from where they
++    // stood, made once each control step, landing exactly; once they
++    // and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle since
++    // (Exhaust::builderPipes), built again as a fresh start builds it. (Glided at the dials' 80 ms they ticked: the
++    // glide's first steps are its largest, 0.42 % of the way each 16 samples, and every one re-sizes each duct, its
++    // junctions and the open end; first.json at idle, the bore 82.5 to 97.5 mm in one write, read 24 to 30 dB over its
++    // null in 4 to 16 kHz (VER-G). Over 2 s the steps are too small to hear: within 2 dB of the null on first.json, the
++    // roadster, the V10 and the twin-turbo V8 (v1's 2 s, begun again from rest at each size, left 8 dB).)
+     // The pipes' diameters ramp to what the sizes in place ask for (a step of them clicked; a ramp begun again from rest
+-    // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45); the boost
+-    // machine ramps after the engine's own swept volume as it glides, on a ramp of its own of the same 4 s (stepped at the
+-    // cap it was heard, VER's mutation of 22 Dec). Each is made again only while it moves
++    // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45). The boost
++    // machine is sized at the engine's own swept volume as it glides, each control step it moves. Re-sized in one step at
++    // the sizes' 0.5 s cap it was heard on the turbo builds (VER's mutation of 22 Dec; on this tree the hot-vee's step 5.1
++    // times the null's, first's 1.9, the boost under load 0.912 to 1.067 of its own); following the glide it is not, and a
++    // ramp of its own bought nothing measured (VER and VER-G, 23 Dec 05:55; the lead's ruling of 06:02). Each is made
++    // again only while it moves
+     void pipesGlide(float d16)
+     {
+         if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
+@@ -910,11 +909,10 @@ module Engine
+             pipes();
+         }
+         const float mv = machineVd();
+-        if (fMachVd.x > 0.0f && (fMachVd.moving(mv) != 0 || machOwed != 0))
++        if (machVd > 0.0f && machVd != mv)
+         {
+-            machOwed = 0;
+-            fMachVd.step(mv, kPipesSettle, d16);
+-            boost.applyMachine(&spec.boost, fMachVd.x, ecu.redRef, spec.env.pressure, heat.tAmb);
++            machVd = mv;
++            boost.applyMachine(&spec.boost, machVd, ecu.redRef, spec.env.pressure, heat.tAmb);
+             ecu.overBoostRef = boost.overBoostLevel();
+         }
+         if (pipesLand != 0 && lay.pipeD == pipeDWant && lay.tailD == tailDWant)
+@@ -934,6 +932,8 @@ module Engine
+         }
+     }
+ 
++    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
++    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
+     void sizesInPlace(int landed)
+     {
+         const float swept = sweptOf();
+@@ -974,7 +974,6 @@ module Engine
+         massesInPlace();
+         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
+         boost.peakSpeed(&spec.ecu, spec.engine.compression);
+-        machOwed = 1;
+         shapeWait = 0.0f;
+         if (landed != 0)
+         {
+@@ -2339,7 +2338,7 @@ module Engine
+             {
+                 const float mv = machineVd();
+                 boost.applyMachine(&spec.boost, mv, ecu.redRef, spec.env.pressure, heat.tAmb);
+-                fMachVd.reset(mv);  // (the machine's size as made: the sizes in place follow from it)
++                machVd = mv;        // (the machine's size as made: the sizes in place follow from it)
+             }
+             ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         }
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index d85bd513..c3976379 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -123,7 +123,7 @@ const char* differsByDesign(const std::string& p)
+     // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
+     // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
+     // 0.0520081 for 0.052, until the gas next moves. pgLast is the pass gain cached with pgIn, made at the same
+-    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 4 s after the sizes)
++    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 2 s after the sizes)
+     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
+         || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
+         || starts("exh.b.tickPass"))
+@@ -193,7 +193,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
+         }
+         else
+             REQUIRE(a.player().setSpec(field, value, error));
+-        // (the shape's glide lands in some 0.9 s; the pipes' ramp 4 s after the sizes, which come at rest or at the 0.5 s
++        // (the shape's glide lands in some 0.9 s; the pipes' ramp 2 s after the sizes, which come at rest or at the 0.5 s
+         // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
+         a.play(5.5, [&] { ear.heard(); });
+         ear.check(field + " = " + std::to_string(value));
+@@ -263,7 +263,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
+     }
+     if (drag)
+         REQUIRE(b.player().setSpec("engine.bore", was, error));
+-    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 4 s after)
++    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 2 s after)
+     Returned r;
+     r.pipeD = b.field("lay.pipeD");
+     r.tailD = b.field("lay.tailD");
+@@ -493,7 +493,7 @@ DialDrive dialDrive(double to, double rate)
+         b.play(1.0 / rate, watch);
+         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
+     }
+-    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 4 s ramp)
++    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 2 s ramp)
+     for (int i = 0; i < 300; ++i)
+     {
+         b.play(1.0 / 60.0, watch);
+@@ -897,3 +897,71 @@ TEST_CASE("geometry in place: a bore dragged at full throttle keeps the boost wi
+     CHECK(dlo >= 0.95 * lo);
+     CHECK(dhi <= 1.05 * hi);
+ }
++
++// The sound follows the hand (VER-G's drive, 23 Dec 04:59; the bound, stated before the run, the lead's of 05:00): first's
++// bore +12 % over 5 s, one write every 800 samples; at the last write the pipes stand at least 70 % of the way to the size
++// that write asks for. Begun again from rest at each size (v1, or the ramp's rate not carried) they stood 17 to 31 %; the
++// ramp of 4 s, 55 %
++TEST_CASE("geometry in place: a long drag's pipes follow the hand", "[core][geometry]")
++{
++    Bench b("first", true);
++    b.start(1.5);
++    std::string error;
++    const double was = b.field("spec.engine.bore");
++    const double d0 = b.field("lay.pipeD");
++    for (int k = 1; k <= 300; ++k)
++    {
++        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.12 * k / 300), error));
++        b.play(800.0 / 48000.0);
++    }
++    const double atEnd = b.field("lay.pipeD");
++    b.play(1.0);
++    const double later = b.field("lay.pipeD");
++    b.play(6.0);
++    const double landed = b.field("lay.pipeD");
++    const double share = (atEnd - d0) / (landed - d0);
++    std::printf("first, the bore +12 %% over 5 s: the pipes %.0f %% of the way at the last write, %.0f %% a second later "
++                "(%.6f to %.6f m)\n",
++                100.0 * share, 100.0 * (later - d0) / (landed - d0), d0, landed);
++    REQUIRE(landed > d0);
++    CHECK(share >= 0.70);
++}
++
++// A size given back turns the pipes home: from the moment the sizes ask for the size given back, the pipes move only
++// toward it, never further out, never short of it, and they land on it exactly. (The sizes come at rest or at the 0.5 s
++// cap, so until then the pipes go on toward the last size asked out.) VER-G's break of 23 Dec 05:55: with the ramp's rate
++// not clipped toward its target, a new cubic begins with the rate still outward and the pipes go on out after the turn,
++// first's to 57.4 mm after +25 % where these turn at 56.3
++TEST_CASE("geometry in place: a size given back turns the pipes home and never past it", "[core][geometry]")
++{
++    Bench b("first", true);
++    b.start(1.5);
++    std::string error;
++    const double was = b.field("spec.engine.bore");
++    const double d0 = b.field("lay.pipeD");
++    for (int k = 1; k <= 60; ++k)
++    {
++        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.25 * k / 60.0), error));
++        b.play(800.0 / 48000.0);
++    }
++    REQUIRE(b.player().setSpec("engine.bore", was, error));
++    double atTurn = -1.0, outAfter = 0.0, least = 1.0, last = b.field("lay.pipeD");
++    for (int k = 0; k < int(6.0 * 48000.0 / 256.0); ++k)
++    {
++        b.play(256.0 / 48000.0);
++        const double x = b.field("lay.pipeD");
++        if (atTurn < 0.0 && b.field("pipeDWant") == d0)
++            atTurn = x;
++        else if (atTurn >= 0.0)
++            outAfter = std::fmax(outAfter, x - last);
++        least = std::fmin(least, x);
++        last = x;
++    }
++    std::printf("first, the bore +25 %% over 1 s and given back: the pipes %.6f m when the sizes turn, the most a step goes "
++                "out after %.3g m; %.6f at the least, %.6f landed (from %.6f)\n",
++                atTurn, outAfter, least, b.field("lay.pipeD"), d0);
++    REQUIRE(atTurn > d0);
++    CHECK(outAfter <= 0.0);
++    CHECK(least >= d0);
++    CHECK(b.field("lay.pipeD") == d0);
++}
+-- 
+2.43.0
+
