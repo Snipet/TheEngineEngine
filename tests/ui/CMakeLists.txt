@@ -157,35 +157,74 @@ if(TARGET tee_ui_build)
   # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
   # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
   # (build.valvesnightly: VALVES' drags listened to in a running engine, some 40 s. IE-C's, the lead's word of 22 Dec 21:49.)
-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint"
-      "build.valvesnightly")
+  # (build.dyno, build.valves, build.listen, and build.tune.rows alone: M3's split of 22 Dec. An entry costs the compile of
+  # sim/ first, some 7 s on 4 free cores and about 18 s on CI's slowest runner, which is about 2.5 times slower than those
+  # cores: keep an entry's cases under 20 s there and it stays near 60 s on that runner. Each case's time is in the log.)
+  # A NEW GROUP is one line in this list and nothing else: ui.build leaves it out, one whose name ends in "nightly" runs
+  # nightly and is left out of ui.build.reverse too, and ui.build.entries holds that every case is in exactly one entry.
+  set(TEE_BUILD_GROUPS
+    "build.engine"
+    "build.enginenightly"
+    "build.tune"
+    "build.tunenightly"
+    "build.overprint"
+    "build.dyno"
+    "build.valves"
+    "build.listen"
+    "build.valvesnightly")
+  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
+  set(TEE_BUILD_ALONE "build.tune.rows")
+
+  # Each entry's own arguments are written down as it is made, for ui.build.entries.
+  set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")
+  file(WRITE "${_tee_build_entries}" "")
+  function(tee_ui_build_entry name)
+    add_test(NAME ${name} COMMAND tee-ui-build-tests ${ARGN})
+    list(JOIN ARGN " " _line)
+    file(APPEND "${_tee_build_entries}" "entry(${name} ${_line})\n")
+  endfunction()
+
+  set(_tee_build_alone "")
   set(_tee_build_except "")
+  set(_tee_build_nightly "")
+  foreach(_t IN LISTS TEE_BUILD_ALONE)
+    if(NOT _t IN_LIST TEE_BUILD_TESTS)
+      message(FATAL_ERROR "tests/ui: TEE_BUILD_ALONE names ${_t}, and no BUILD_TEST has that name")
+    endif()
+    list(APPEND _tee_build_alone --except "${_t}")
+    tee_ui_build_entry(ui.${_t} "${_t}")
+  endforeach()
   foreach(_g IN LISTS TEE_BUILD_GROUPS)
     set(_has FALSE)
     foreach(_t IN LISTS TEE_BUILD_TESTS)
-      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$")
+      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$" AND NOT _t IN_LIST TEE_BUILD_ALONE)
         set(_has TRUE)
       endif()
     endforeach()
     if(_has)
       list(APPEND _tee_build_except --except "${_g}.")
-      add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
+      tee_ui_build_entry(ui.${_g} --group "${_g}." ${_tee_build_alone})
       if(_g MATCHES "nightly$")
+        list(APPEND _tee_build_nightly --except "${_g}.")
         set_tests_properties(ui.${_g} PROPERTIES LABELS nightly)
       endif()
     endif()
   endforeach()
-  add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
-  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
-  # ENGINE's and VALVES' likewise:
-  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly. --except build.valvesnightly.)
+  tee_ui_build_entry(ui.build all ${_tee_build_except} ${_tee_build_alone})
+  # (the nightly reverse run is the second run of every default case, on purpose, so it is no line of ui.build.entries. It
+  # leaves out the nightly groups, each run once a night on its own: with TUNE's nightly proof run twice it took 1085 s;
+  # the lead's ruling of 11 Dec)
+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse ${_tee_build_nightly})
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)
     if(_t MATCHES "\\.pictures$")
-      add_test(NAME ui.${_t} COMMAND tee-ui-build-tests ${_t})
+      tee_ui_build_entry(ui.${_t} "${_t}")
       set_tests_properties(ui.${_t} PROPERTIES LABELS nightly TIMEOUT 1800)
     endif()
   endforeach()
+  # every case of the program, nightly ones and pictures too, in exactly one of the entries above
+  add_test(NAME ui.build.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-ui-build-tests>"
+           "-DENTRIES=${_tee_build_entries}" -DALL= -DLIST=--list -P "${TEE_UI_REPO}/tests/shell/EntriesOnce.cmake")
+  set_tests_properties(ui.build.entries PROPERTIES TIMEOUT 60)
 endif()
