@@ -30,6 +30,7 @@
 
 #include "tee/Fields.h"
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -235,6 +236,8 @@ namespace tee
         // The Spec fields whose values differ, in declaration order (the two builds must be of one program).
         static std::vector<Difference> diff(const Build& a, const Build& b);
         // A hash of the Spec's values (not the name or the notes): the dyno's cache's key.
+        // Worked out once after each change and kept: the interface asks for it many times a frame (its documents' revision
+        // is this), and it prints every value of the Spec. Any thread may ask a Build nobody is changing.
         std::uint64_t hash() const;
 
         // ---- the simulator --------------------------------------------------------------------------------------
@@ -280,8 +283,24 @@ namespace tee
         void send(int field);
         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
 
+        // hash()'s answer for values_ as they stand; 0: to be worked out. Every line that writes values_ forgets it.
+        class KeptHash
+        {
+        public:
+            KeptHash() = default;
+            KeptHash(const KeptHash& o) noexcept : hash_(o.get()) {}
+            KeptHash& operator=(const KeptHash& o) noexcept { keep(o.get()); return *this; }
+            std::uint64_t get() const noexcept { return hash_.load(std::memory_order_relaxed); }
+            void keep(std::uint64_t h) const noexcept { hash_.store(h, std::memory_order_relaxed); }
+            void forget() noexcept { keep(0); }
+
+        private:
+            mutable std::atomic<std::uint64_t> hash_{0};   // (two threads that both work it out store the same)
+        };
+
         const Fields* fields_;
         std::vector<std::vector<double>> values_;   // a Spec field's, by its index in Fields::all(); empty otherwise
+        KeptHash keptHash_;
         std::map<std::string, std::string> unknown_;
         std::map<std::string, std::string> sources_;   // a field's path without "spec." -> its entry's JSON, as written
         std::vector<std::vector<Change>> undo_, redo_;

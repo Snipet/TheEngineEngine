@@ -252,6 +252,7 @@ namespace tee
 
     void Build::defaults()
     {
+        keptHash_.forget();
         values_.assign(fields_->all().size(), {});
         for (std::size_t i = 0; i < fields_->all().size(); ++i)
         {
@@ -372,6 +373,7 @@ namespace tee
         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
         if (now != v)
         {
+            keptHash_.forget();
             now = std::move(v);
             send(field);
         }
@@ -494,6 +496,7 @@ namespace tee
         }
 
         // nothing below throws but the send
+        keptHash_.forget();
         now = std::move(after);
         dropRedo();
         if (at != sources_.end())
@@ -704,6 +707,7 @@ namespace tee
         {
             if (it->field >= 0)
             {
+                keptHash_.forget();
                 values_[static_cast<std::size_t>(it->field)] = it->before;
                 send(it->field);
             }
@@ -776,6 +780,7 @@ namespace tee
         {
             if (c.field >= 0)
             {
+                keptHash_.forget();
                 values_[static_cast<std::size_t>(c.field)] = c.after;
                 send(c.field);
             }
@@ -1423,6 +1428,8 @@ namespace tee
 
     std::uint64_t Build::hash() const
     {
+        if (const std::uint64_t kept = keptHash_.get(); kept != 0)
+            return kept;
         std::string text;
         char buffer[40];
         for (std::size_t i = 0; i < values_.size(); ++i)
@@ -1437,7 +1444,9 @@ namespace tee
             }
             text += '\n';
         }
-        return fnv1a(text);
+        const std::uint64_t h = fnv1a(text);
+        keptHash_.keep(h);              // (a hash of 0 would be worked out each time: right, only slower)
+        return h;
     }
 
     // ---- presets ----------------------------------------------------------------------------------------------------
