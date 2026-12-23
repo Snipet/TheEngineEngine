@@ -1,4 +1,4 @@
-From 68b61b368c924b43ad3f9dce3511a4c615b7de0f Mon Sep 17 00:00:00 2001
+From ebe6d1653207c2028cf846e38bd2a87d0af9f2ac Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 09:00:51 +0000
 Subject: [PATCH] Geometry in place: a remake keeps the crank's speed (the
@@ -19,9 +19,9 @@ bit across the remake.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  37 +++++-
- tests/sim/core/GeometryInPlaceTest.cpp | 175 +++++++++++++++++++++++++
- 2 files changed, 205 insertions(+), 7 deletions(-)
+ sim/engine.fm                          |  37 ++++-
+ tests/sim/core/GeometryInPlaceTest.cpp | 179 +++++++++++++++++++++++++
+ 2 files changed, 209 insertions(+), 7 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index c8fabacd..307e3c7e 100644
@@ -91,10 +91,10 @@ index c8fabacd..307e3c7e 100644
  
      // The ignition as the reference's start key: start, held while the engine is not running, is the key down (it
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index c3976379..dfaa360f 100644
+index c3976379..c0f4726f 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -965,3 +965,178 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
+@@ -965,3 +965,182 @@ TEST_CASE("geometry in place: a size given back turns the pipes home and never p
      CHECK(least >= d0);
      CHECK(b.field("lay.pipeD") == d0);
  }
@@ -103,8 +103,12 @@ index c3976379..dfaa360f 100644
 +// again and left their inertia at its mean, the bench's load off it, so the crank, stepped by its energy, kept 0.633 to
 +// 0.638 of its speed in one sample, and the idle fell to 0.537 to 0.575 of itself in the second after). A layout
 +// written at idle, against the speed the block before (blocks of 512, the bench's only call): the block after, at
-+// least 0.98 of it; at its lowest in the second after, at least 0.85 (bounds stated before the run; mended, 0.988 to
-+// 0.999 and 0.924 to 0.956)
++// least 0.95 of it; at its lowest in the second after, at least 0.75. Restated from the distribution (the lead, 23 Dec:
++// the first bounds, 0.98 and 0.85, had no room: VER-S read 0.9836 on the big block). Ten starts (1.5 to 2.4 s) on each
++// build, mended: the block after 0.9846 to 1.0058, its means by build 0.9943 to 0.9982, sd at most 0.0077 (VER-S, 60
++// points: lowest 0.9836); the lowest in the second after 0.876 to 0.977, the lowest build's (the big block) mean 0.9285,
++// sd 0.0259 (VER-S: lowest 0.873). 0.95 is 5.8 sd under the lowest build's mean, 0.75 is 6.9; the fault reads 0.633 to
++// 0.638 and 0.537 to 0.575
 +TEST_CASE("geometry in place: a remake keeps the crank's speed", "[core][geometry]")
 +{
 +    for (const char* build : {"first", kRoadster, "archetypes/big-block-74-pushrod-v8", "archetypes/v10-52"})
@@ -135,8 +139,8 @@ index c3976379..dfaa360f 100644
 +                    build, before * 9.5492966, after * 9.5492966, after / before, lowest * 9.5492966, lowest / before);
 +        INFO(build);
 +        REQUIRE(after >= 0.0);
-+        CHECK(after >= 0.98 * before);
-+        CHECK(lowest >= 0.85 * before);
++        CHECK(after >= 0.95 * before);
++        CHECK(lowest >= 0.75 * before);
 +    }
 +}
 +

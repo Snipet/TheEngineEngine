@@ -1,4 +1,4 @@
-From 8e876e3249d1d409781c34de623cf53e7b8c9436 Mon Sep 17 00:00:00 2001
+From 1373367bf27da2e06cfd69d0b099ffd44e907569 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 11:14:17 +0000
 Subject: [PATCH] engine: a change of the crank's turning inertia carried into
@@ -36,10 +36,10 @@ index 307e3c7e..d1700264 100644
          shake.update((crank.theta + geo.tdc[0]) * 0.01745329252f, crank.omega);
          if (dynoOn == 0 && dyno.on != 0)
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index dfaa360f..5dbe4aa7 100644
+index c0f4726f..ae308357 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1140,3 +1140,31 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -1144,3 +1144,31 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
              CHECK(apart == 0);
          }
  }
