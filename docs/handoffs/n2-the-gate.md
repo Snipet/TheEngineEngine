@@ -632,17 +632,19 @@ to ±0.08 K):
   |---|---|---|---|---|
   | boxer | 13 → 8 | 5.5 → 0.0 | 405.3 → 405.6 | none |
   | flat-plane | 12 → 7 | 10.4 → 2.3 | 754.9 → 755.9 | none |
-  | five | 13 → 6 | 7.1 → 0.0 | 434.1 → 436.1 | 2900 277 → 338, 6320 386 → 400 |
+  | five | 13 → 6 | 7.1 → 0.0 | 434.1 → 436.1 | 2900 277 → 338 *unsettled; held 425.8 → 426.0*, 6320 386 → 400 |
   | kei | 5 → 5 | 0.0 → 0.0 | 95.0 → 95.7 | 3233 83 → 86 |
-  | rotary | 12 → 8 | 0.0 → 0.0 | 311.0 → 312.0 | **7253 252 → 236, 7700 231 → 218** |
+  | rotary | 12 → 8 | 0.0 → 0.0 | 311.0 → 312.0 | 7253 252 → 236 *held 240.4 → 243.0*, 7700 231 → 218 *held 231.8 → 233.6* |
   | straight-six | 14 → 10 | 9.3 → 0.0 | 550.5 → 566.3 | 2520 544 → 566 |
   | three-cylinder | 14 → 7 | 8.9 → 0.0 | 179.1 → 178.9 | none |
-  | turbo four | 10 → 6 | 19.4 → 0.0 | 391.5 → 391.9 | 1733 293 → 365 |
+  | turbo four | 10 → 6 | 19.4 → 0.0 | 391.5 → 391.9 | 1733 293 → 365 *unsettled; held 272.4 → 272.4* |
   | hot vee | 16 → 8 | 8.2 → 0.0 | 731.5 → 738.7 | 1733 444 → 429, 2833 717 → 739 |
   | V6 | 15 → 9 | 6.6 → 1.4 | 643.1 → 641.5 | none |
 
-  The stiffer springs spool their engines earlier (the five's 2900 +22 %, the turbo four's 1733 +25 %). The rotary
-  loses some 6 % at its top: untraced.
+  **These are the predictor's single readings, not findings about the engine** (the lead's rule, 20:27: a predictor
+  figure is not a finding until a held point confirms it). The four moves over 5 % (in italics, the held figures
+  beside them: C's meter, 26 s, three copies, §2e part 2) are the same on both trees within 1.1 %. ~~The stiffer
+  springs spool their engines earlier; the rotary loses some 6 % at its top~~: withdrawn, measured.
 - **The default tier** (`ctest --preset dev`, 1030 entries with the null test): 1025 pass.
   - Two red are (b)'s own, as before: `host.sim.bakes` (the bake's key; green with P's bake), and `host.sim.cases`'s
     top-point block (C's redesign).
@@ -652,7 +654,7 @@ to ±0.08 K):
 **What it does not cure or has not traced, by name:**
 - the boxer's 3280: nine copies 4.29 to 6.34 shipped, 0.75 to 4.97 with (a); lower, not cured;
 - the rotary's shift: it ends at 62.6 kPa against 68.3 shipped (−5.7); untraced;
-- the rotary's top: 7253 and 7700 rpm 6 % less torque; untraced;
+- ~~the rotary's top: 7253 and 7700 rpm 6 % less torque~~: the predictor's reading; held, +1.1 and +0.8 %;
 - the rotary's tip-in from rest: first crossing 0.73 s against 0.35, ending at 68.2 of 70 against shipped's 56.5
   (later, and it stays);
 - the two surge points (the flat-plane 2787, the straight-six 2140, §2b) and the three top points short of capacity
