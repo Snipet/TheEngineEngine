@@ -53,6 +53,10 @@ made the last one, so whole blocks rounded the pace down.
 
   A block of 256 lasts 5333 us and one of 480 lasts 10000: the host's work with the scope asked stays under half a percent of
   the block on average. The 99th percentile was 33 to 74 us before and 46 to 126 after. Unasked: 1.8 to 3.3, both.
+  C's note (23 Dec 11:10; its GO stands): a block's mean grows by some 10 to 25 us, more than one 44.7 KB copy should cost, so
+  the copy may be meeting cache misses or the reader of the same buffer. Not looked into. If the host's `[timing]` case on the
+  real program ever nears its bound, look there first. (The 126 us was a block of 480; the worst at 256 was 68: 1.3 % of the
+  block each.)
 - Mend: `fp-scope-pace.patch`.
 
 ## Measured, with no mend
