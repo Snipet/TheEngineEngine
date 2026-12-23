@@ -48,6 +48,23 @@ The whole case is green at 17 moments of 17. Bumps in one ear, at four moments, 
 | Heard after, at the soonest (held at 96 samples) | 193 | 191 |
 
 No warning; both cases green at their own moments as well. `host.sim.bakes` is red there, by the tables' key alone, until the bake.
+
+### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written
+
+**Measured** here, one program on a machine to itself: 2.2 s a drag on VALVES, 2.9 on ENGINE, the engines left alone counted in. What a coarser sweep finds is read off the 3,300 drags already played (75 moments on each of two simulators): the share of the whole cycle's worst it finds, at the worst place of its grid.
+
+| Every | Moments | VALVES | ENGINE | Together | Tick and thump, at the least | The first write's 50 ms, at the least |
+|---|---|---|---|---|---|---|
+| 80 | 75 | 39 min | 43 min | 82 min | 1.00 | 1.00 |
+| **160** | 38 | 20 min | 22 min | **42 min** | 0.94 | 0.88 |
+| 320 | 19 | 10 min | 11 min | 21 min | 0.89 | 0.57 |
+| 640 | 10 | 5 min | 6 min | 11 min | 0.78 | 0.41 |
+| The cases' own three | 3 | 1.2 min | 1.2 min | 2.5 min | 0.93 | 0.49 |
+
+*(The minutes of 160, 320 and 640 are reckoned from the seconds a drag; CI's machines are not measured.)* Playing only the hands a case plays at all three moments would save some VALVES minutes and miss its worst thump by up to 0.23: not worth it.
+
+**A share of the three would be red today, with nothing wrong.** The cycle's worst is 1.5 to 2.0 times the three's in the 50 ms window (ENGINE on `first.json`), and was 1.3 to 1.6 on the simulator the three were chosen on, for they were chosen by tick and thump. **What I would hold instead (JUDGEMENT): the room.** Fail when any moment of the cycle reaches 0.9 of a bound; the nearest is 0.82 today, 0.80 before. A window that moves the worst moment and leaves the room says so in the last lines; one that eats the room is red.
+
 **No drag in VALVES ticks** (VER-G's measure, 21:22, on [my scripts](probes/iec-drags/README.md)): the sharpest corner of the sound is 0.99 to 1.43 times the second before the hand, where a bore dragged the same way is 953; of 2,704 trials of the 44 continuous fields on four engines five passed 1.5, at most 2.3. One switch ticks at idle, low: the model from LAB to the cam dial, 7 ms after the press, at the end of the engine's fade.
 
 **THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).
