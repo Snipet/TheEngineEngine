@@ -1,6 +1,6 @@
-From a009fb180415bf14a170c6df00c2c5bda6bc7474 Mon Sep 17 00:00:00 2001
+From 17d1fdaefd527a6c7734d2eb3e1efa2eb5586bc0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 00:21:27 +0000
+Date: Wed, 23 Dec 2026 00:42:14 +0000
 Subject: [PATCH] tests/ui/build: ENGINE's listening case holds a tick to
  VALVES' bound, and listens on past the pipes' way
 
@@ -17,7 +17,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
  1 file changed, 7 insertions(+), 8 deletions(-)
 
 diff --git a/tests/ui/build/EngineListenTests.cpp b/tests/ui/build/EngineListenTests.cpp
-index 89dbcc4e..58e96d99 100644
+index a4377429..1cba83f9 100644
 --- a/tests/ui/build/EngineListenTests.cpp
 +++ b/tests/ui/build/EngineListenTests.cpp
 @@ -27,7 +27,7 @@ namespace
@@ -29,18 +29,18 @@ index 89dbcc4e..58e96d99 100644
  
      struct Heard
      {
-@@ -141,8 +141,8 @@ namespace
- 
+@@ -162,8 +162,8 @@ namespace
      // Fails under: a part of the engine's size set in one step while it runs (the exhaust's pipes, on 22 Dec: 0.62 for three
      // samples over an idle of 0.03, half a second after a bore was written); a size that stops the engine or shakes its idle;
--    // a hand the engine does not hear; a bump of 2 ms, or one sample of 0.0035, or a click in the right ear alone, at each write. Not
--    // under one sample of 0.0015 on first.json: see the bound of a tick.
-+    // a hand the engine does not hear; a click in the right ear alone; at each write a bump of 2 ms, one sample of 0.0035, or one of
-+    // 0.0005 on first.json, whose idle is the smoother.
+     // a hand the engine does not hear; one bump of 2 ms and a tenth of the idle's loudest at the first write alone; a bump of 2 ms, or
+-    // one sample of 0.0035, or a click in the right ear alone, at each write. Not under one sample of 0.0015 on first.json at each
+-    // (see the bound of a tick) but the first, nor under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
++    // one sample of 0.0035, or one of 0.0005 on first.json, whose idle is the smoother, or a click in the right ear alone, at each write.
++    // Not under one bump of 0.006 at a later write of a drag (one of 0.02 fails).
      BUILD_TEST(engineListenTest, "build.enginenightly.listen")
      {
          std::string error;
-@@ -173,11 +173,10 @@ namespace
+@@ -194,11 +194,10 @@ namespace
                  std::printf("  %-38s %-25s peak %.4f, tick %.6f (%.2f) at %.4f s, thump %.5f (%.2f) at %.4f s, %4.0f to %4.0f rpm\n", file, hand.name, peak, tick, tick / tickAlone, tickAt,
                              thump, thump / thumpAlone, thumpAt, h.least, h.most);
                  CHECK_MSG(idle > 0.005 && peak < 2.0 * idle, what + ": a sample of " + std::to_string(peak) + "; left alone " + std::to_string(idle));
@@ -55,7 +55,7 @@ index 89dbcc4e..58e96d99 100644
 +                CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
                  // A thump has no sharp corner; over a millisecond it has (a bump 2 ms long, as loud as the idle, reads 4.6 and 6.5 times its own).
                  CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
-                 CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
+                 if (hand.field[0] != '\0')
 -- 
 2.43.0
 

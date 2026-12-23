@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (23 Dec, 00:30 UTC)
+## State (23 Dec, 00:42 UTC)
 
-**All of it but the window test, the goldens' words and the listening case's lower bound is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the window test, the goldens' words and the listening case's two follow-ups is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -26,14 +26,15 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
 | `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
 | `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | **ON THE BRANCH**, `82eed94c` (00:29, on the lead's word). VER-G: GO |
-| `ie3-listen-bound.patch` (tests only; **with N1's `n1-pipes-smooth`**) | The case's bound for a tick brought down to VALVES', and 6.3 s listened to | Filed, sha256 `93393c53993dc8c890fb41c94ca0bb0653022c31a07f12bf0bcf864321f6521f`. Four of ten red without N1's patch, green with it |
+| `ie3-listen-first-write.patch` (tests only) | One bump at one write, which the idle's beat hid (IE-X's find) | Filed, sha256 `7b6822d3ae148ba21845fa24e9835bb8977ed45b5fbe4b85fa957403d74be395` |
+| `ie3-listen-bound.patch` (tests only; **after the one above, with N1's `n1-pipes-smooth`**) | The case's bound for a tick brought down to VALVES', and 6.3 s listened to | Filed, sha256 `7ffe498f5d5c44c811e7cd0116d91e6cff2ba8a6f4f59f8ba35c0dc34de67015`. Four of ten red without N1's patch, green with it |
 | `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on M3's and VER-G's reads, sha256 `ff69e13c57f707b4d5601558f1301ebcb4ab5a5a7edd6d71396a63c0086a8fe0`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
 | `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | **ON THE BRANCH**, `da63d7b7` (23:48 on 22 Dec, on the lead's word). The default tier 986 of 986 (Linux); CI's macOS and Windows are to say. Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
 | `ie3-golden-words.patch` (tests only; **after `ie3-held-edge`**) | The kit's goldens say their words too: one header for both | Filed, sha256 `c5ecced3a020d53d87bb5eb4df1606106aeb9a6e69e5444a0931d9ac9bbd988e`. All 240 goldens stand. **Outside my paths:** `tests/ui/Tests.cpp` (lent), `tests/ui/GoldenWords.h` (new) |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**What is left:** `ie3-window-edit` with the count (VER-G's and VER-F's GO; the lead's word, `[soak]`); `ie3-golden-words` (VER-G reads it); `ie3-listen-bound` with N1's patch.
+**What is left:** `ie3-window-edit` with the count (VER-G's and VER-F's GO; the lead's word, `[soak]`); `ie3-golden-words` (VER-G reads it); `ie3-listen-first-write` (VER-G); `ie3-listen-bound` with N1's patch.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -90,6 +91,19 @@ Both ears; each sound must differ from the engine left alone, or the hand was no
 
 **The bound of a tick is to come down:** what the bold figures are is what N1's glide leaves. Broken five ways, each red: nothing sent; 0.3 in the right ear; a 2 ms bump of 0.03 (4.6 and 6.5 times); one sample of 0.0035; no glide. One sample of 0.0015 on `first.json` still passes.
 With N1's next patch, `n1-pipes-smooth`, the largest tick is 1.36 times the idle's own on `first.json` and 1.15 on the roadster: `ie3-listen-bound` then allows 3 times, or a fiftieth of the loudest sample, and one sample of 0.0005 fails.
+
+**One bump of 2 ms at ONE write** (IE-X's find on its own case, tried on this one; the idle's loudest sample is 0.031 and 0.039):
+
+| The bump | As on the branch, of ten sounds | With `ie3-listen-first-write` |
+|---|---|---|
+| 0.02 at the first write | ten fail | ten |
+| 0.01 | five: one build of the two | (not run; 0.006 and 0.003 fail all ten) |
+| 0.006 | **none** | ten |
+| 0.003 | **none** | ten |
+| 0.006 at a later write of a drag | not run | **none** |
+| 0.02 at a later write | ten | ten |
+
+The 20 ms after the first new value, less the same engine's left alone, are held by themselves. The change's own sound there is at most 0.30 of what a tick is allowed and 0.6 of what a thump is.
 
 ## In the application: the compression dragged for ten seconds, the engine idling
 
