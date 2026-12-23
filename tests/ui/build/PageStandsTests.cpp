@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <set>
 
 namespace
@@ -78,6 +79,19 @@ namespace
         rig.host->tick(33);   // over half a second's rest: the burst is closed, the page made again
     }
 
+    // The pointer goes to the values in sight, a notch at each, until one has written.
+    void goToValues(Rig& rig, const std::vector<double>& was)
+    {
+        const funkgui::Rect view = rowsOf(rig).viewRect();
+        const std::vector<tee::ui::FieldInspector::Row> rows = rowsOf(rig).rows();
+        for (const auto& r : rows)
+            if (funkgui::Rect at, value; changed(rig, was).empty() && r.field >= 0 && rowsOf(rig).fieldRect(r.field, at, value) && value.y >= view.y && value.bottom() <= view.bottom())
+            {
+                rig.host->moveTo(value.centreX() + 1.0f, value.centreY());
+                notch(rig, { value.x + 1.0f, value.y, value.w, value.h }, 1.0f);
+            }
+    }
+
     // Two notches with the rest between, the pointer still: both change the row under it, wherever that stands in the view, with
     // CHANGED, a search or a fold on. Fails under: remakeInspectorKeepingPage without standAs; standAs without any of its four.
     BUILD_TEST(pageStandsWheel, "build.page.stands.wheel")
@@ -131,8 +145,8 @@ namespace
 
     // The row under the pointer goes: CHANGED is on, and the value is its default again, so the row below, changed too, comes up into
     // its place. The next notches write nothing until the pointer moves. Cylinders by a notch: its page is made again. The idle trim
-    // by an undo from the keys: its page stays, and the list alone is another. Fails under: FieldInspector::wheel without its wheelWaits_; standAs, or
-    // step's rebuild, without setting it; pointerAt without clearing it.
+    // by an undo from the keys: its page stays, and the list alone is another. Fails under: FieldInspector::wheel without its `under_`; standAs, or
+    // pointerAt, without setting it.
     BUILD_TEST(pageStandsGone, "build.page.stands.gone")
     {
         for (const auto& [path, below] : { std::pair{ "engine.cylinders", "engine.bankAngle[0]" }, std::pair{ "engine.idleTrim", "engine.rough" } })
@@ -221,7 +235,7 @@ namespace
 
     // The page made again by another's write (the chat's, an undo) while a value or the search is typed: it is typed on. "89" into Bore,
     // the page made again after the 8, wrote 9 mm. And the wheel that was waiting waits on. Fails under: standAs without the text, the
-    // search's keyboard, the action or `waits`.
+    // search's keyboard, the action or `under`.
     BUILD_TEST(pageStandsTyped, "build.page.stands.typed")
     {
         const auto another = [&] {
@@ -298,11 +312,12 @@ namespace
 
     // The page the person is on is gone when the pages are made again (an undo from the keys, the units), and another comes up under a
     // still pointer: its wheel writes nothing until the pointer moves (VER-E's find: `voices.level`, `fuel.grade`). At each of the new
-    // page's values in sight. Fails under: remakeInspectorKeepingPage, or the units' remake, without listWaits; listWaits without either of its two.
+    // page's values in sight. Fails under: remakeInspectorKeepingPage, or the units' remake, without listWaits (in arrange()); listWaits without
+    // either of its two; the stand of the page that went given to the one that comes.
     BUILD_TEST(pageStandsOther, "build.page.stands.other")
     {
         struct Way { const char *workspace, *field, *page; };
-        for (const auto& way : { Way{ "engine", "engine.custom", "BANK" }, Way{ "tune", "ecu.model", "KNOCK LIMIT" }, Way{ "engine", nullptr, nullptr } })
+        for (const auto& way : { Way{ "engine", "engine.custom", "BANK" }, Way{ "tune", "ecu.model", "KNOCK LIMIT" }, Way{ "valves", "engine.cycle", "VALVES" }, Way{ "engine", nullptr, nullptr } })
         {
             open(rig);
             tee::ui::AppFrame& f = *rig.frame;
@@ -325,6 +340,10 @@ namespace
                     CHECK_MSG(p < f.inspectorPageCount(), "no page " + what);
                     f.showInspectorPage(p);
                     rig.host->tick(3);
+                    // (the first two are tables' pages; VALVES', of a two-stroke, is a list)
+                    CHECK_MSG((f.inspectorRows() != nullptr) == (way.workspace == std::string("valves")), what + ": another kind of page");
+                    if (f.inspectorRows() != nullptr)
+                        rowsOf(rig).setFilter("e");
                 }
                 if (!first)
                     rig.host->moveTo(at.back().centreX(), at.back().centreY());
@@ -334,11 +353,12 @@ namespace
                     rig.units.choose(tee::ui::Quantity::length, (inches = !inches) ? "in" : "mm");
                 rig.host->tick(3);
                 CHECK_MSG(f.inspectorRows() != nullptr && (way.page == nullptr || f.inspectorTitle(f.inspectorPageIndex()) != way.page), what + " is there still");
+                CHECK_MSG(rowsOf(rig).filter().empty(), what + " gone, the page that came took its search");
             };
             away(true);
             for (const auto& r : rowsOf(rig).rows())
                 if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
-                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 6)
+                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 4)
                     at.push_back(value);
             CHECK_MSG(at.size() > 3, what + ": no values to try");
             // and a row that is no field's: the first notch scrolls a value under the pointer, the next must not write to it
@@ -369,6 +389,143 @@ namespace
                 at.pop_back();
             }
             CHECK_MSG(wrote > 0, what + ": after a move " + std::to_string(wrote) + " wrote");
+        }
+        return 0;
+    }
+
+    // The person has another list come from the keys, the pointer still: the wheel waits as well (the lead's rule, without exceptions).
+    // Fails under: listWaits as it was before, at a remake alone; its `now` without the page, the making or the
+    // chat; its stand not the list's own.
+    BUILD_TEST(pageStandsKeys, "build.page.stands.keys")
+    {
+        using C = tee::ui::EditCommand;
+        open(rig);
+        tee::ui::AppFrame& f = *rig.frame;
+        struct Chat final : tee::ui::Widget
+        {
+            Chat() : Widget(0x7A000001u) { setTitle("Chat"); }
+            const char* kind() const override { return "Chat"; }
+            void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+            void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
+            void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+            bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+        };
+        f.mountChat(std::make_unique<Chat>());
+        struct Way { const char* what; std::function<void()> leave, come; };
+        const std::vector<Way> ways{
+            { "another workspace", [&] { f.edit(C::workspaceNext, false); }, [&] { f.edit(C::workspacePrev, false); } },
+            { "another page", [&] { f.edit(C::pageNext, false); }, [&] { f.edit(C::pagePrev, false); } },
+            { "the settings closed", [&] { f.showUnits(true); }, [&] { f.edit(C::back, false); } },
+            { "the chat closed", [&] { f.openChat(true); }, [&] { f.edit(C::back, false); } },
+            { "All", [&] { f.select("engine"); }, [&] { f.selection().clear(); } },
+            { "a part", [&] { f.selection().clear(); }, [&] { f.select("engine"); } },
+        };
+        for (const Way& way : ways)
+        {
+            const std::string what = way.what;
+            const auto go = [&](const std::function<void()>& by) { by(); rig.host->tick(3); };
+            go(way.leave);
+            go(way.come);
+            CHECK_MSG(f.inspectorRows() != nullptr, what + ": no list");
+            std::vector<funkgui::Rect> at;
+            for (const auto& r : rowsOf(rig).rows())
+                if (funkgui::Rect row, value; r.field >= 0 && rowsOf(rig).fieldRect(r.field, row, value) && value.y >= rowsOf(rig).viewRect().y
+                                              && value.bottom() <= rowsOf(rig).viewRect().bottom() && at.size() < 3)
+                    at.push_back(value);
+            CHECK_MSG(at.size() > 2, what + ": no values to try");
+            int wrote = 0;
+            for (const funkgui::Rect& v : at)
+            {
+                // (over the chat's: the pointer was on the row before, and is still)
+                if (what == "the chat closed")
+                    rig.host->moveTo(v.centreX(), v.centreY());
+                go(way.leave);
+                rig.host->moveTo(v.centreX(), v.centreY());
+                go(way.come);
+                const std::vector<double> was = values(rig);
+                for (int n = 0; n < 3; ++n)
+                {
+                    rig.host->wheel(v.centreX(), v.centreY(), 1.0f);   // (up: a list at its top stays, its row under the pointer)
+                    rig.host->tick(4);
+                }
+                CHECK_MSG(changed(rig, was).empty(), what + ": a notch changed " + changed(rig, was));
+                goToValues(rig, was);
+                wrote += changed(rig, was).empty() ? 0 : 1;
+                while (!changed(rig, was).empty() && rig.build->undo())
+                    ;
+                rig.host->tick(3);
+            }
+            CHECK_MSG(wrote == static_cast<int>(at.size()), what + ": after a move " + std::to_string(wrote) + " wrote");
+        }
+        // And the list that comes again is the one that was left: its search is there still.
+        rowsOf(rig).setFilter("e");
+        f.edit(C::pageNext, false);
+        f.edit(C::pagePrev, false);
+        CHECK_MSG(rowsOf(rig).filter() == "e", "a page left and come back to forgot its search");
+        return 0;
+    }
+
+    // The rows move within the list, the pointer still: a search typed, a fold, the focus brought into view by the keys. The wheel
+    // writes to no row that came under the pointer so. Fails under: FieldInspector::wheel without `under_`, or without letting it go; a press without setting it.
+    BUILD_TEST(pageStandsRows, "build.page.stands.rows")
+    {
+        open(rig);
+        struct Way { const char* what; std::function<void()> act, back; };
+        const std::vector<Way> ways{
+            { "a search typed", [&] { PRESS_KEYS(*rig.host, "cmd+f"); PRESS_KEYS(*rig.host, "s"); }, [&] { rowsOf(rig).setFilter(""); } },
+            { "a fold", [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), true); }, [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), false); } },
+            { "the focus brought into view", [&] { PRESS_KEYS(*rig.host, "down"); }, [&] {} },
+        };
+        for (const Way& way : ways)
+        {
+            const std::string what = way.what;
+            int tried = 0, wrote = 0;
+            for (const char* path : { "engine.rotors", "engine.cylinders" })
+            {
+                open(rig);
+                const int field = rig.doc->find(path);
+                CHECK(field >= 0);
+                funkgui::Rect row, v;
+                if (!rowsOf(rig).fieldRect(field, row, v))
+                    continue;
+                CHECK(rig.frame->giveInspectorKeys() && rig.frame->inspectorRows()->focusFirst());
+                rig.host->moveTo(v.centreX(), v.centreY());
+                // (the keys go down the list until a value of another row has come under the pointer; the others are done once)
+                int came = -1;
+                for (int n = 0; came < 0 && n < (way.what[0] == 't' ? 60 : 1); ++n)
+                {
+                    way.act();
+                    rig.host->tick(12);
+                    for (const auto& r : rowsOf(rig).rows())
+                        if (funkgui::Rect at, value; r.field >= 0 && r.field != field && rowsOf(rig).fieldRect(r.field, at, value) && value.contains({ v.centreX(), v.centreY() }))
+                            came = r.field;
+                }
+                if (came < 0)
+                    continue;
+                ++tried;
+                const std::vector<double> was = values(rig);
+                for (const float dy : { 1.0f, -1.0f, 1.0f })
+                {
+                    rig.host->wheel(v.centreX(), v.centreY(), dy);
+                    rig.host->tick(4);
+                }
+                CHECK_MSG(changed(rig, was).empty(), what + " with the pointer on " + path + ": a notch changed " + changed(rig, was));
+                rig.host->tick(33);
+                // It writes again to a value the pointer goes to; or that it presses where it is.
+                if (what == "a fold")
+                {
+                    rig.host->click(v.centreX(), v.centreY());
+                    PRESS_KEYS(*rig.host, "escape");
+                    notch(rig, v, 1.0f);
+                }
+                else
+                {
+                    goToValues(rig, was);
+                }
+                wrote += changed(rig, was).empty() ? 0 : 1;
+                way.back();
+            }
+            CHECK_MSG(tried > 0 && wrote == tried, what + ": " + std::to_string(tried) + " tried, after a move " + std::to_string(wrote) + " wrote");
         }
         return 0;
     }
