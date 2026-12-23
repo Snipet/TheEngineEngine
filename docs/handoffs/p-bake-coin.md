@@ -35,7 +35,7 @@ again where a phaser is fitted. None kept the formula. Every table gave seven di
 
 Cells, in copy order 0, +1e-6, −1e-6, +3e-6, −3e-6, +1e-5, −1e-5 (copy 0 is the shipped table):
 
-A correction, 15:45: the first version of this list named the cells as (load, speed) by mistake. The tables are
+A correction, 15:43 (`date -u`): the first version of this list named the cells as (load, speed) by mistake. The tables are
 stored as `z[speed][load]`. The counts and spreads are unchanged; the positions below are corrected.
 
 - **turbo four, knock limit:**
