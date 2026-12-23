@@ -38,29 +38,52 @@ The file was restored afterwards.
 - The four bakes before it changed only their keys at this point.
 - The pin was never made again after that bake. It is stale for an intended change, so it is made again, not loosened.
 
-## 2. The mend: n2-hold-copies.patch (tests only, tests/host/EngineTest.cpp)
+## 1b. On the tree the next long run plays (measured, 06:2x UTC, the lead's (a))
 
-**Written down before it was run:**
+The tree is the tip 06a5438e with g-valvesolve-default-0 and n1-shape-returned applied in a scratch worktree. Its sim
+reads 5a71fa80, as the lead named. first.json is main 56280731's, whose ecu tables match the pin's (ab03f152) and
+6ced75ef's cell for cell (checked). The host is today's.
+
+| | mean ± sd (N m) | range | over 2 % of 384.2 | held |
+|---|---|---|---|---|
+| nine copies (0, ±0.01, ±0.03, ±0.05, ±0.07 K) | **385.28 ± 1.20** | 383.41 to 387.72 | **0/9** (largest gap 3.52 against 7.68) | 24.1 to 33.5 s, none spooling |
+
+These are the pin's own trees' figures, bit for bit. So on the next run's tree this case is not a coin: its mean sits
+0.3 % from the pin, and about 3.6 sd inside the bound for a single draw. My first re-pin (390.5) would have been 1.3 %
+wrong the other way. It was taken out, on the lead's word, before anything was filed with it.
+
+## 2. The mend: n2-hold-copies.patch (tests only, tests/host/EngineTest.cpp), as filed
+
+**The design** (written before the first run, and kept):
 - `heldTurboStep` takes a temperature nudge dT, as the X-060 case does.
-- The 1796 rpm case runs five copies (0, ±0.02, ±0.04 K). Each must not be spooling. The **median** is judged within
-  2 % of **390.5**, the tip's nine-copy mean.
-- The comment carries the history above, and the reason the pin moved.
-- Predicted: a median of about 390, and about +40 s on the nightly.
+- The 1796 rpm case runs five copies (0, ±0.02, ±0.04 K). Each must not be spooling, and the **median** is judged.
+- **The pin stays 384.2.** The comment says the pin follows first.json's baked tables, that the bake ba279ff6
+  moved it (+4.3 from the knock-limit table, +0.6 from the cam map, to 390.5, 1.9 % of 2 %), and that it is made again,
+  by name, the day that pair returns with its bake.
 
-**Measured, on the tip 82bbabce** (tests 13d63dcd):
-- The five copies read 390.1, 389.9, 391.1, 391.0, 390.0. Median **390.1**; held 24.3 to 34.1 s; none spooling.
-- 35 assertions passed.
-- The case took 74.8 s. One copy averaged 9.9 s in the probe, so the case adds about 1 minute, not the 40 s I
-  predicted.
-- **The coin's chance, from the nine draws.** The old case put one draw against a 2 % bound, 1.4 N m beyond its
-  mean, and failed 1 time in 9 here. The new case puts the median of five (sd about 1.25 · 1.32 / √5 ≈ 0.74) 7.8 N m
-  from the bound: more than 10 sd. That is a judgement on a normal model, not a measured rate.
-- **The guard is the same as before.** The default 0.6 s read of 239 N m fails it by 38 %.
+**Measured:**
+- On the next run's tree (as above): the five copies read 383.4, 384.3, 386.9, 385.1, 385.9. Median **385.1**; held
+  27.1 to 34.0 s; 35 assertions passed; 51.9 s for the case. One copy alone took about 10 s, so the case adds about
+  45 s to the nightly.
+- On today's tip, which still carries the pair's tables (an earlier draft judged against 390.5; not filed): median
+  390.1. Against 384.2 that is 5.9 from the pin, inside the 7.68 bound. A median of five has sd ≈ 0.74 here, so it
+  would pass even there. That is a normal-model judgement, not a measured rate.
+- The guard is unchanged: the default 0.6 s read of 239 N m fails it by 38 %.
 
-- **Sha256:** 62e27ef17ae8bdf5ed32ba6aea404252feb2fe525136608dbce6527037e7d797.
-- **Applies to:** tip 82bbabce (`git apply --check`).
+- **Sha256:** fc7085951ead6a1b90cc5a85f78659cf1d9e8068a6eedcc05ceee658e5b3e7c4.
+- **Applies to:** the tip (`git apply --check`).
 
-## 3. Every other row of host.sim.nightly near its bound
+## 2b. What this shows of the first window (the lead's (c))
 
-Running: the whole `[sim][nightly]` set once with expanded assertions, then nine copies on each row found within a
+The first window's bake (ba279ff6) moved a pinned hold by **1.4 %** (384.2 to 390.5 on the mean, 5.5 N m) and nothing
+said so. The case passed at 1.6 to 1.9 of its 2 % on most draws, and a 2 % bound on one draw cannot tell a moved
+baseline from noise: 8 draws in 9 passed. Only the one red draw, on G's unrelated mend, brought it to light. So a
+re-bake can move a hold-pinned case by most of its bound in silence. A pin that follows baked tables should say which
+tables it follows, as the comment now does. Then a bake that moves them is a reason to re-read the pin, not a
+surprise in a long run.
+
+## 3. Every other row of host.sim.nightly near its bound (on the next run's tree, as the lead asks)
+
+A test binary is being built in the scratch worktree (tip + the two patches, main 56280731's content/builds). The
+whole `[sim][nightly]` set is then run once with expanded assertions, and nine copies are run on each row within a
 quarter of its bound. To be filled.
