@@ -1,4 +1,4 @@
-From 86c9881b9e4d670ee24d72cdaacb22cc96f2c6db Mon Sep 17 00:00:00 2001
+From 11498c603a3ceb5c6ffad74ca8bbc61831b20cd0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:56:48 +0000
 Subject: [PATCH] engine: the guard sees a value that is not a number, or
@@ -19,10 +19,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  sim/core/crank.fm            |   4 +-
  sim/core/inertia.fm          |   8 +-
- sim/engine.fm                | 152 ++++++++++++++++++++++++++++++++---
+ sim/engine.fm                | 155 ++++++++++++++++++++++++++++++++---
  sim/listen/listen.fm         |   8 +-
  tests/sim/core/GuardTest.cpp | 107 ++++++++++++++++++++++++
- 5 files changed, 262 insertions(+), 17 deletions(-)
+ 5 files changed, 265 insertions(+), 17 deletions(-)
  create mode 100644 tests/sim/core/GuardTest.cpp
 
 diff --git a/sim/core/crank.fm b/sim/core/crank.fm
@@ -61,14 +61,17 @@ index d9abf9d..63f6d68 100644
      }
  };
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 6d82233..85ffb0d 100644
+index 7d152b3..ea673c9 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -100,6 +100,28 @@ enum
+@@ -100,6 +100,31 @@ enum
      START_NOTE = 36,       // the reference's start key (C2: the idle speed, so the key's driver asks for nothing)
  };
  
-+// The parts of the engine that hold its state, as setupAll left them: what recover puts back (Engine::keep)
++// The parts of the engine that hold its state, as setupAll left them: what recover puts back. The copy holds the parts'
++// pointers too, and rests on this: every part's buffers are allocated in its setup and only freed in releaseAll. A part
++// that allocates later must not be in here, or recover would put back a pointer that is stale. (What is in the buffers is
++// not copied: configure's clears empty them)
 +module Kept
 +{
 +    Cylinder cyl[MAX_CYL];
@@ -93,7 +96,7 @@ index 6d82233..85ffb0d 100644
  module Engine
  {
      Spec spec [[ui::label("Build")]];
-@@ -202,6 +224,8 @@ module Engine
+@@ -202,6 +227,8 @@ module Engine
      int modelUse[11];    // each package's model switch in use (valve, intake, boost, exhaust, fuel, ecu, car, voices; the wall
      int modelWant[11];  // heat; the listener; the engine's cycle, card T's), and the one the host asked for: a change waits
      int modelRev[11];    // for the fade (holdModel); each one's section's rev as holdModel last saw it
@@ -102,7 +105,7 @@ index 6d82233..85ffb0d 100644
      int faults;         // the crank's state found absurd and the engine put at rest afresh (guard), since init
      int faultNow;       // in this call
      int lastVoices;     // spec.voices.model at the last call (its rise with the key on renders the key's sounds too)
-@@ -271,6 +295,7 @@ module Engine
+@@ -274,6 +301,7 @@ module Engine
      // the exhaust's heat: the gas's temperature (K) in each part of the system (the headers, the collectors' pipes, the
      // main pipe, the muffler, the tail), each part's wall, and what the pipes are set to (the gas's, a third of a second
      // behind)
@@ -110,7 +113,7 @@ index 6d82233..85ffb0d 100644
      float quiet;
      int prime;          // the standing engine renders for its voices alone (the key's sounds before a start): the
                          // engine's ticks rest, the voices run on their own (X-028: a sound switch leaves the engine)
-@@ -392,12 +417,32 @@ module Engine
+@@ -395,12 +423,32 @@ module Engine
          configure();
          showGear = -2.0f;
          ready = 1;
@@ -143,7 +146,7 @@ index 6d82233..85ffb0d 100644
              exh.release();
              intk.release();
              listen.release();
-@@ -1757,6 +1802,7 @@ module Engine
+@@ -1788,6 +1836,7 @@ module Engine
      // into the car (jCrank 0: the flywheel dial's). The dyno's absorber (tqAbs) is this sample's
      void crankStep(float torque, float tf, float tsc)
      {
@@ -151,7 +154,7 @@ index 6d82233..85ffb0d 100644
          if (customUse != 0)
          {
              const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
-@@ -1771,6 +1817,13 @@ module Engine
+@@ -1802,6 +1851,13 @@ module Engine
              crank.bench(torque, tf, tsc, dynoOn != 0 ? tqAbs : mech.tl, mech.ts, dynoOn != 0 ? jFly : mech.inertia(set.inertia, set.load), dt);
          else
              crank.omega = car.step(crank.omega, torque - tf - tsc + mech.ts, dt, 0.0f);   // (the car is the load: the load dial rests)
@@ -165,7 +168,7 @@ index 6d82233..85ffb0d 100644
      }
  
      // Cylinder c's exhaust valve's open area at its angle a (m^2, its discharge coefficient in): the valvetrain's (the
-@@ -2105,6 +2158,8 @@ module Engine
+@@ -2136,6 +2192,8 @@ module Engine
          clickRpm = -1.0f;
          faults = 0;
          faultNow = 0;
@@ -174,7 +177,7 @@ index 6d82233..85ffb0d 100644
          modelUse[0] = spec.valve.model;
          modelUse[1] = spec.intake.model;
          modelUse[2] = spec.boost.model;
-@@ -2559,23 +2614,90 @@ module Engine
+@@ -2590,23 +2648,90 @@ module Engine
      void guard()
      {
          const float bound = fmaxf(5.0f * ecu.redRpm * 0.10471976f, 3000.0f);
@@ -273,7 +276,7 @@ index 6d82233..85ffb0d 100644
          car.reset();
          configure();
      }
-@@ -2602,20 +2724,28 @@ module Engine
+@@ -2633,20 +2758,28 @@ module Engine
          guard();
          if (sounding != 0 && n > 0)
          {

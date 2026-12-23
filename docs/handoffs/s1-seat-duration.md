@@ -722,7 +722,7 @@ block 17.8, V10 4.4, the same with the patch).
 | `core/crank.fm`, `core/inertia.fm` | the floors let a value that is not a number pass; `crankStep` notes it and keeps the speed until the call's end, so that no table is read at an angle that is none |
 | `carried()`, once a call | reads the few stores that carry the engine (VER-S's 27, and the shafts, the intercooler's flow, the valve events and some of the idle's), each **not a number or past a bound no engine reaches**: 1e9 Pa, 2e4 K, 1e6 rad/s for a turbo's shaft, 1 kg in a cylinder. The nearest any came at full throttle on four builds was 0.16 of its bound (a cylinder's gas) |
 | The mix | a source left out for 0.05 s without a pause is told as a fault; the listener tells a level 120 dB over full scale |
-| `recover()` | puts the engine's parts back as they were when first made (`Kept`, copied once at setup), its warmth kept. **This goes further than was asked, for the integrator to judge** |
+| `recover()` | puts the engine's parts back as they were when first made (`Kept`, copied once at setup), its warmth kept. This goes further than was asked; the integrator has read it and finds the copy right (23 Dec): it rests on every part allocating in its setup and nowhere later, which its comment now says |
 | Any fault | the call is silent, the listener emptied, and silent for 0.1 s more |
 
 **Why `recover()` had to change:** `configure()` leaves some stores as they are. On the default V8, with section 11's patch alone, one bad cylinder pressure is **50 faults in 50 calls**, and the key does not start it. With this patch: one, and it starts.
