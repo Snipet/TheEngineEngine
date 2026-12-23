@@ -683,6 +683,21 @@ spec target otherwise.
   - kei: tip-in within 0.6 s; 3233 at 50 kPa or more; 7700 near today's 20 (over its 10.6 by the build, as today);
   - rotary: shift ending at 56 or more; tip-in within 0.45 s (shipped 0.35); 7700 at 44 or more;
   - the other eight as in the run above (the flat-plane's 7900 still about 100: its spring is unchanged).
+- **Measured** (18:48 UTC):
+
+  | prediction | measured | held? |
+  |---|---|---|
+  | kei tip-in within 0.6 s | 0.47 s (shipped 0.45), 7.7 kPa over (shipped 14.2) | yes |
+  | kei 3233 at 50 or more | 50.2 (shipped 54.4) | yes, by 0.2 |
+  | kei 7700 near 20 | 20.1, the gate 0.61, duty 0.00 (its own map asks 10.6) | yes |
+  | rotary shift ends at 56 or more | 62.8 (shipped 56.6) | yes |
+  | rotary tip-in within 0.45 s | **0.85 s** (shipped 0.35) | **no** |
+  | rotary 7700 at 44 or more | 46.8 (shipped 47.0) | yes |
+
+  - **The rotary's slower tip-in is not the clamp's,** as the lead and I read it at 18:43. It stands with the spring
+    unclamped (68.5 kPa) as with the clamped one (76.0): 0.85 s both. It comes with kFace 0.17 and a spring of
+    either size; with kFace 0.17 and its shipped 50 kPa spring the reach was 0.35 s but short of the target (62.0 of
+    70 at 6 s). Not traced.
 
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
