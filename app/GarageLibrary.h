@@ -102,6 +102,8 @@ namespace tee::app
 
         // Read the folders again now, every file.
         void rescan();
+        // A file's text (files::readText; a test's stands in, for a file another program holds).
+        std::function<bool(const std::filesystem::path&, std::string&)> readText = files::readText;
         // How many times the files were read (a test's reading): once, and again when a folder changed, not every few
         // seconds.
         std::uint64_t reads() const noexcept { return reads_; }
@@ -138,6 +140,10 @@ namespace tee::app
             bool operator==(const Listing&) const = default;
         };
         Listing list();
+        // One file read into an entry. held: it would not open just now (a virus scan, a sync client, the program writing
+        // it): kept in unread_ and tried again at each look, since its name, size and time need not move when it is let go.
+        enum class Reading { build, none, held };
+        Reading readFile(const Listed& listed, Entry& e);
         void read(Listing listing);
         void rescanIfChanged();
         const Entry* find(const std::string& id) const;
@@ -151,6 +157,7 @@ namespace tee::app
         Listing listed_;                // as entries_ was read
         std::uint32_t fieldsSeen_ = 0;  // the Fields' generation fieldsText_ is of (0: none yet)
         std::string fieldsText_;
+        std::vector<Listed> unread_;    // those of listed_ that would not open
         std::uint64_t reads_ = 0;
         std::vector<Entry> entries_;
         std::vector<ui::garage::BuildSummary> builds_;

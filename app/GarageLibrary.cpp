@@ -138,6 +138,62 @@ namespace tee::app
         sinceScan_ = 0.0;
         if (Listing now = list(); now != listed_)
             read(std::move(now));
+        else if (!unread_.empty())
+        {
+            // the files that would not open when they were read, tried again, and no other
+            std::vector<Listed> still;
+            bool came = false;
+            for (const Listed& listed : unread_)
+            {
+                Entry e;
+                const Reading got = readFile(listed, e);
+                if (got == Reading::held)
+                    still.push_back(listed);
+                else if (got == Reading::build)
+                {
+                    // in the listing's order: the shipped ones first, each folder's by path
+                    const auto at = std::upper_bound(entries_.begin(), entries_.end(), e, [](const Entry& a, const Entry& b) {
+                        return a.user != b.user ? !a.user : a.file < b.file;
+                    });
+                    entries_.insert(at, std::move(e));
+                    came = true;
+                }
+            }
+            unread_ = std::move(still);
+            if (came)
+                summarise();
+        }
+    }
+
+    GarageLibrary::Reading GarageLibrary::readFile(const Listed& listed, Entry& e)
+    {
+        const fs::path& f = listed.path;
+        std::string name;
+        if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
+        {
+            files::notTextOnce(f.parent_path());
+            return Reading::none;
+        }
+        // (read once for both below: a file held between two readings would be a card with no values)
+        std::string text, error;
+        if (!readText(f, text))
+            return Reading::held;
+        const Fields& fields = document_.build().fields();
+        if (!files::contentsOf(text, f, fields, e.contents, error))
+            return Reading::none;
+        e.file = f;
+        e.user = listed.user;
+        // its values, read once a scan (a summary made again on every edit of the document reuses them)
+        tee::Build scratch(fields);
+        std::vector<std::string> warnings;
+        if (scratch.load(text, BuildPart::Whole, warnings, error))
+        {
+            for (const int i : e.contents.fields)
+                e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
+            if (e.contents.part == BuildPart::Whole)
+                e.hash = scratch.hash();
+        }
+        return Reading::build;
     }
 
     void GarageLibrary::read(Listing listing)
@@ -145,34 +201,16 @@ namespace tee::app
         sinceScan_ = 0.0;
         ++reads_;
         listed_ = std::move(listing);       // (listed before the files are read: one written meanwhile is read again)
+        unread_.clear();
         std::vector<Entry> found;
-        const Fields& fields = document_.build().fields();
         for (const Listed& listed : listed_.files)
         {
-            const fs::path& f = listed.path;
-            std::string name;
-            if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
-            {
-                files::notTextOnce(f.parent_path());
-                continue;
-            }
             Entry e;
-            std::string error;
-            if (!files::readContents(f, fields, e.contents, error))
-                continue;
-            e.file = f;
-            e.user = listed.user;
-            // its values, read once a scan (a summary made again on every edit of the document reuses them)
-            tee::Build scratch(fields);
-            std::vector<std::string> warnings;
-            if (scratch.loadFile(f, BuildPart::Whole, warnings, error))
-            {
-                for (const int i : e.contents.fields)
-                    e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
-                if (e.contents.part == BuildPart::Whole)
-                    e.hash = scratch.hash();
-            }
-            found.push_back(std::move(e));
+            const Reading got = readFile(listed, e);
+            if (got == Reading::build)
+                found.push_back(std::move(e));
+            else if (got == Reading::held)
+                unread_.push_back(listed);
         }
         entries_ = std::move(found);
         summarise();

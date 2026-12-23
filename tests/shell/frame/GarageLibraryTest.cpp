@@ -18,10 +18,12 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <chrono>
 #include <memory>
 #include <thread>
 #include <string>
+#include <vector>
 
 using namespace tee;
 namespace fs = std::filesystem;
@@ -235,6 +237,73 @@ TEST_CASE("shell: the garage's library reads its files again only when a folder 
     lib.tick(0.1f);
     CHECK(byFile(lib, shipped / "v8.json")->name == "another name");
     CHECK(lib.reads() == reads + 4);
+}
+
+// A file another program holds as it is read (a virus scan, a sync client) opens a moment later with its name, size and time
+// as they were: it is tried again, alone (VER-G's finding, 23 Dec).
+TEST_CASE("shell: a build file that would not open is in GARAGE one look after it does", "[shell][files][garage]")
+{
+    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-held";
+    std::error_code ec;
+    fs::remove_all(user, ec);
+    REQUIRE(fs::create_directories(user));
+    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
+    player::SimAdapter::Options o;
+    o.directory = fs::path(TEE_SOURCE_SIM_DIR);
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    files::BuildFile doc(sim->build());
+    // (three of the user's own, so that the one held has a place between)
+    for (const char* name : { "a.json", "held.json", "z.json" })
+        fs::copy_file(shipped / "v8.json", user / name);
+    {
+        std::ofstream broken(user / "broken.json");
+        broken << "no build";
+    }
+    app::GarageLibrary lib(doc, std::shared_ptr<Sim>(), shipped, user);
+    const auto ids = [&lib] {
+        std::vector<std::string> out;
+        for (const auto& b : lib.builds())
+            out.push_back(b.id);
+        return out;
+    };
+    const auto seconds = [&lib](int s) {
+        for (int i = 0; i < 10 * s; ++i)
+            lib.tick(0.1f);
+    };
+    const std::vector<std::string> all = ids();
+    REQUIRE(byFile(lib, user / "held.json") != nullptr);
+
+    bool held = true;
+    std::vector<std::string> asked;
+    lib.readText = [&](const fs::path& f, std::string& text) {
+        asked.push_back(f.filename().string());
+        return !(held && f.filename() == "held.json") && files::readText(f, text);
+    };
+    // its time moves (a card already shown), and it is held as it is read
+    fs::last_write_time(user / "held.json", fs::last_write_time(user / "held.json") + std::chrono::seconds(2));
+    seconds(4);
+    CHECK(byFile(lib, user / "held.json") == nullptr);
+    const std::uint64_t reads = lib.reads(), revision = lib.revision();
+    asked.clear();
+    seconds(7);         // two looks or three: that file alone asked for, not the broken one, and no card made again
+    CHECK(asked.size() >= 2);
+    CHECK(std::all_of(asked.begin(), asked.end(), [](const std::string& f) { return f == "held.json"; }));
+    CHECK(lib.revision() == revision);
+    held = false;
+    seconds(4);
+    REQUIRE(byFile(lib, user / "held.json") != nullptr);
+    CHECK_FALSE(byFile(lib, user / "held.json")->values.empty());
+    CHECK(ids() == all);                    // in its own place
+    CHECK(lib.reads() == reads);            // the others not read again
+    asked.clear();
+    seconds(7);
+    CHECK(asked.empty());
+    // and what the library reads by says of a file it cannot open that it could not
+    std::string text;
+    CHECK_FALSE(files::readText(user / "not-there.json", text));
 }
 
 // The test suite's fixtures under content/builds (kFixtureFolders: combo/, the combination archetypes and the fuzzer's
