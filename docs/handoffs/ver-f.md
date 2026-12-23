@@ -42,6 +42,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `ie1-over-cases.patch` (`21cc9b6e…`), `ie1-over-cases-2.patch` (`59956773…`) | **GO** |
 | `ie1-listen-bike.patch`, first filing (`2f66626e…`) | my GO was **wrong**: VER-E found a source's name lost (section 30) |
 | `m3-script-says.patch` (`243fc09c…`), `m3-window-inert.patch` (`8957ee58…`) | **GO** |
+| `m3-ui-entries.patch` (`32461db6…`; refiled `072d10a9…` for one line more) | **GO** |
+| `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff` | **GO** |
+| `iex-exhaust-listen.patch` (`aa93c458…`) | **NO GO as filed**: it passes with nothing sent to the engine, and on a thump |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -598,3 +601,48 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **On `5a5aeb83`** (ENGINE's pilot and section and IE-X's six landed) **with `iex-air-vanes`, `ie1-over-cases-2`, `m3-window-inert` and `m3-script-says`: 986 of 986**, none failed, no warning, lint ok (695 sources); the same cases of the
   application's tree **43 of 43**. This is those four's whole tier, which sections 29 to 31 did not have. `ui.build` took 62 s in it, for a limit of 90.
 - **Not in either count:** `ie1-listen-bike` as refiled, which landed after; the rest of the nightly tier; Windows and macOS.
+
+## 33. `m3-ui-entries.patch` (`32461db6…`): GO
+
+- **Run** on `e6766f04`'s code: **the whole default tier 991 of 991**, no warning, lint ok (697 sources); the nightly `ui.build*` 10 of 10, the reverse run with the same 63 cases (229 s).
+- **My count is M3's:** the program lists the same 72 names before and after; each is in exactly one of 17 entries, 63 of them by day. The check says the same under CMake 4.1.3 and 3.31.10. No script of ours reads `--list`.
+- **Alone here:** `ui.build` 25.5 s (51 in the tier), `tune.rows` 28.7 s, the others 14.8 to 22.3 s. What Windows will take is M3's estimate; I measured none.
+- **Caught by `ui.build.entries`, by the case's name:** `--group` that ignores `--except`; a whole name read as a prefix; the pictures run by "all"; the entry of `tune.rows` gone.
+- **NO TEST FAILED, all LOW:** a group misspelt in the list (its cases fall back into `ui.build` in silence); a default group labelled nightly; the reverse run's own list; `tune.rows` without a builds folder of its own. M3's `m3-ui-entries-2` answers them.
+  A case that the program lists and does not run would not be seen either.
+- As first filed it did not apply after `iec-listen-case`, nor that after it: one line. The refile is the same patch over it.
+
+## 34. `ie3-window-edit.patch` as refiled (`f42f89e0…`), with `ie3-window-count.diff`: GO
+
+- **Run** on `f29081c5`, the application's tree, on a quiet machine: window, headless, probe, `shell.app.window` and `.commands`, the nightly ones too: **44 of 44**, no warning. Eighteen window tests by day, as `build.yml` now counts. No whole default tier: it changes `app/`, `tests/shell/`, documents and `build.yml`.
+- **A `pointer` line in the window does what it says.** With scripts of my own: a knob dragged 50 px goes to 1.0 to 1.3 L, as in `tee-headless`; at a display scale of 2 `engine-edit.txt` passes 7 of 7; a click at 5000 5000 and one at -1 5 fail by their lines' numbers,
+  one on the last pixel does not. `wheel` and `shot` still fail there. In the first filing the first three did nothing in silence (M3's finding).
+
+| Break | |
+|---|---|
+| A move does not say how far it went; a press has no frame of its own | `shell.window.ref`, **nightly only** |
+| A press outside is silent; `wheel` and `shot` are silent | `shell.window.await.minimised` |
+| The button never let go | `shell.window.edit` |
+| The display's scale ignored | **NO TEST FAILS** (LOW: I ran a scale of 2 by hand) |
+| `pointer click` only presses | **NO TEST FAILS** (LOW) |
+
+- **Not run:** macOS and Windows: no test sends the window's pointer lines there. It asks for `[soak]`.
+
+## 35. `iex-exhaust-listen.patch` (`aa93c458…`): NO GO as filed
+
+- **Run** on `36dab8a1` with the pilot's five: as filed, no failure in 66 listenings (63 with a hand). `ui.build.exhauststill` passes, some 2.5 s inside `ui.build`.
+- Each break is put into what the case hears, at the write; the failures are of 63:
+
+| Break | Fail |
+|---|---|
+| **HIGH: nothing is sent to the engine** | **0** |
+| Only the first pipe of each row is sent | **0** |
+| **HIGH: a bump of 2 ms in both ears, 0.01, 0.02 or 0.05 high** (the idles' loudest samples are 0.032 to 0.046) | **0** each |
+| One sample of 0.0035 or 0.01 in the right ear alone; 0.01 in the left | 63 each |
+| The right ear silent from the write on | 63 |
+
+- **The cures are in `ie3-listen-case`:** the sound differs from the engine left alone, in each ear; and the corner over 48 samples. **The eleven rows are quiet by that meter too:** at most 1.40 times the idle's own (the tail's bore dragged), for a limit of 1.7,
+  and all 63 differ in both ears. Measured before N1's glide landed.
+- **What the meter would not hear:** at 1.7, my bump of 0.01 is heard at every write on `first.json` and at none on the other two, whose idles are rougher. "Only the first pipe sent" passes both checks.
+- LOW: the second limit lets a tick reach 13 times the idle's own on `first.json` and 10 on the V8. `exhauststill` presses each 36 px; a smaller handle can slip between (READ).
+- **The three rows that tick** are named in the file's head with their figures. Enough, I think: nobody can read green there as "EXHAUST is quiet" (JUDGEMENT).
