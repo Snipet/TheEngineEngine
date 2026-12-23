@@ -534,6 +534,88 @@ TEST_CASE("a cam bake cancelled inside its stage rows says cancelled: the turbo 
     camBakeCancelledAt("turbo-four-20-gdi.json", 7);
 }
 
+// The phaser turns the whole camshaft (valvetrain/lab.fm: shiftOf, both intake lobes by -phase), so the cam bake moves a
+// two-stage cam's second intake lobe with the first (C, 23 Dec: it moved the first lobe's centreline alone, and above the
+// turbo four's stage speed, 3100 rpm, every row measured the same second lobe: flat to 0.5 %, the map's choice a coin,
+// and the map then moved the second lobe for real: P's held steps at 6500 rpm 284 / 240 / 207 N m at 6 / 36.7 / 50
+// degrees). At 4500 rpm, above the stage: the first lobe moved alone changes nothing (the control), and the bake's row
+// is not flat.
+TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage speed the first lobe's centreline alone "
+          "changes nothing, and the bake's row there is not flat (the turbo four)",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
+                           BuildPart::Whole, warnings, error));
+    unbaked(build);
+    const double w = 4500.0 * 3.14159265358979 / 30.0;
+    REQUIRE(build.get("valve.stages") != 0.0);
+    REQUIRE(w > build.get("valve.stageSpeed") + build.get("valve.stageHyst"));   // the second lobe's, beyond doubt
+
+    // the control: the phaser held, the first lobe's centreline moved 40 degrees: the torque as it was
+    PredictOptions po;
+    po.speeds = {w};
+    po.topPointRpm = 0.0;
+    const auto torqueOf = [&](double firstLobeAdvance) {
+        Build b(sim->fields());
+        std::vector<std::string> said;
+        REQUIRE(b.load(build.save(), BuildPart::Whole, said, error));
+        REQUIRE(b.set("valve.inPhaseRange", 0.0));
+        REQUIRE(b.set("valve.inCentre", build.get("valve.inCentre") - firstLobeAdvance));
+        PredictCurve c;
+        REQUIRE(predictCurve(sim, b, po, c, error));
+        REQUIRE(c.points.size() == 1);
+        return c.points[0].torque;
+    };
+    const double parked = torqueOf(0.0), firstAlone = torqueOf(40.0);
+    CAPTURE(parked, firstAlone);
+    CHECK(std::fabs(firstAlone - parked) < 0.005 * parked);
+
+    // the bake, two cells (0 and 40 degrees) at that speed: the second lobe moves with the first, and 40 degrees there
+    // costs what it does on the engine (some 11 % at 4143 rpm, 18 % at 6500)
+    CamBakeOptions o;
+    o.step = 40.0;
+    o.halfSteps = false;
+    o.accept = false;
+    o.predict.speeds = {w};
+    o.predict.topPointRpm = 0.0;
+    CamBakeResult r;
+    REQUIRE(bakeIntakeCam(sim, build, o, r, error));
+    INFO(error);
+    const auto at = [&](double advance) {
+        return static_cast<std::size_t>(std::find(r.advances.begin(), r.advances.end(), advance) - r.advances.begin());
+    };
+    REQUIRE(at(0.0) < r.advances.size());
+    REQUIRE(at(40.0) < r.advances.size());
+    const auto s = static_cast<std::size_t>(std::min_element(r.speeds.begin(), r.speeds.end(), [&](double a, double b) {
+                                                return std::fabs(a - w) < std::fabs(b - w);
+                                            }) - r.speeds.begin());
+    REQUIRE(std::fabs(r.speeds[s] - w) < 1e-6);
+    CAPTURE(r.torque[at(0.0)][s], r.torque[at(40.0)][s]);
+    CHECK(r.torque[at(40.0)][s] < 0.95 * r.torque[at(0.0)][s]);
+
+    // and it moves as the phaser does (VER, 24 Dec: the second lobe moved the wrong way passed the check above): the
+    // bake's 40 degree cell against the engine with its own phaser, the range as built, held at 40 by the cam map (the
+    // ECU's own way), within P's meter (the nudges' 95th percentile, 0.77 %: p-bake-steady.md 3j)
+    CamBakeResult forty = r;
+    for (double& a : forty.best)
+        a = 40.0;
+    Build phased(sim->fields());
+    REQUIRE(phased.load(build.save(), BuildPart::Whole, warnings, error));
+    REQUIRE(applyIntakeCam(phased, forty, error));
+    PredictCurve c;
+    REQUIRE(predictCurve(sim, phased, po, c, error));
+    REQUIRE(c.points.size() == 1);
+    CAPTURE(c.points[0].torque);
+    CHECK(std::fabs(c.points[0].torque - r.torque[at(40.0)][s]) < 0.0077 * r.torque[at(40.0)][s]);
+}
+
 namespace
 {
     // The predicted curve against the stepped dyno with the exhaust's heat settled (both the steady state) at the
