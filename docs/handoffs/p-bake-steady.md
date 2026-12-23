@@ -510,6 +510,12 @@ predictor's, not the stepped dyno's.)
   fresh engine at that speed alone differs by median 0.23 %, 90th percentile 1.0 %, at most 2.6 % (v10-52 at 5228 rpm).
   The largest are on unboosted engines, so it isn't the turbo shaft. Not traced.
 - The three air nudges' spread at a cell: median 0.57 %, 90th 1.16 %, at most 4.8 %.
+- **OPEN: a held step's memory.** On engines without a turbo, the stepped dyno's settle (the shaft's drift and the
+  exhaust's heat) leaves something slow behind, worth up to 2.6 % of torque. The bake's own points are held steps too.
+  Not traced; whose it is, is not yet said.
+- **Method, for every probe that leans on a tool's order:** `tee-dyno --steps` sorts the speeds it is given and steps
+  upward through them on one engine, each step settled from the one before. A "reverse order" run is the same run.
+  The re-run uses one fresh engine per cell and speed.
 - So figures near 1 % in the table below are inside the meter's own noise. The census is being run again with every
   cell a fresh engine at its one speed (2304 runs), and the table restated on that one meter.
 
