@@ -50,12 +50,24 @@ The moved files: under the gate, the seed alone moves the 36 tabled at the end, 
   - The 11 files with the switch off are identical, window for window, to this morning's off files on the plain tree: N1's ramp and solveOpen leave these rows unmoved. Eight of the 11 files with the switch on differ in 2–10 windows (the fade), with the same totals.
   - No difference the copies can see.
 
-## The follow-up: `g-wall-rise.patch` (filed 23 Dec 20:14Z), the lead's ruling of 15:30
+## The follow-up: `g-wall-rise.patch` (filed 23 Dec 20:14Z; refiled 21:18Z with a fourth commit, cases only), the lead's ruling of 15:30
 
-A SIMULATOR patch, a document only. `docs/handoffs/patches/g-wall-rise.patch`, three commits, sha256
-`98c1a5d71505b34e3ebd98514fd5c32334fee6949084eb64b4f13731edc1fc33`. It goes on this patch's stack (`bb196ea1` +
-`n1-pipes-smooth-v2` + `-2s` + `g-solve-open` + `g-wall-switch`): tree `ecf80fd0`, sim `cc252526`, tests `01eb386a`
-(`git am` checked on a fresh tree). It also applies over `g-filter-order` (checked; sim `b6486626` there).
+A SIMULATOR patch, a document only. `docs/handoffs/patches/g-wall-rise.patch`, four commits, sha256
+`251f60f31c3786a1cf8a0db5a5c9e589248e223a8a7578da1a016a5ed9908e32` (the first filing, `98c1a5d7…dc1fc33`, was its
+first three; VER-G's GO on it, 20:48Z). It goes on this patch's stack (`bb196ea1` + `n1-pipes-smooth-v2` + `-2s` +
+`g-solve-open` + `g-wall-switch`): tree `e8c0ae9d`, sim `cc252526` (unchanged), tests `0b6f977d` (`git am` checked on
+a fresh tree). It also applies over `g-filter-order` (checked).
+
+**The fourth commit (VER-G's LOW and the lead's two):**
+- **Off again inside the rise**, forced at three points: the return at 3/4 of the fade, the bore opened again at 1/4,
+  1/2 and 3/4 of the rise (harness.fm `probeWallOff2`); the same bound, under 1.5 of the plain fade's, stated before
+  the run (21:00Z). The mend 0.45, 0.73, 0.83; VER-G's break (a fade begun whole there; 0.278 in the engine)
+  4.56, 3.23, 1.62. Predicted: the break fails at 1/4 and 1/2 (held), 3/4 unsure (it fails).
+- **The whole cycle's 0.021 on Linux alone.** It is drawn from Linux's 600 starts; the case is [nightly], which runs
+  each night on Linux, and on macOS and Windows only under a push's [soak-all]. There its bound is the old loose 0.2,
+  **not drawn**, until a [soak-all] that goes for its own reason prints their 150 starts (the case prints every tick
+  to 4 places); no push is made to get it. It stands in the queue until then.
+- On the tip (c83d4e0e): [wall] 4 of 4 (507 assertions; the whole cycle's highest 0.0137); lint ok.
 
 **(1) A wall on again inside its 2 ms fade** (VER-G's LOW: it went from the half-faded wave to its shelves whole in one
 sample, 0.23 forced at a quarter of the fade). It now rises back from the weight the fade had reached, by 1/N a sample;

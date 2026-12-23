@@ -319,7 +319,12 @@ The first such log (run 46155625398, 73924cf3):
 - **A macOS job cancelled unacquired** ("The job was not acquired by Runner of type hosted even after multiple
   attempts", no step run) is no red: on T alone, once T's run has ended, the lead starts that one job again (each time
   it is cancelled that way: the exception is for the kind of cancel, not a count) and records it. On a tip that will
-  not go to main it is left.
+  not go to main it is left. **When GitHub's capacity notice is on the job** ("Due to capacity constraints, jobs
+  targeting macOS arm64 runners may experience longer queue times") and the restarts go unacquired too, they are not
+  made every fifteen minutes: once an hour, each recorded, until one gets a runner, and at once if any macOS job of
+  ours is seen getting one meanwhile (the pool is seen only through a job of ours in its queue, so waiting to see it
+  serving would wait for ever). 23 Dec: T2's macOS went unacquired four times from 19:49 to 21:27, no macOS job on the
+  branch having had a runner since 18:52:45; main waited at 028a81d9 and lost nothing.
 - **A job started again is safe from a later push only once it reads QUEUED (past its group) or has a runner.** While it
   reads PENDING it waits in its group, and a newer push's job of the same platform replaces it ("Canceling since a
   higher priority waiting request ... exists"). So read the restarted job's state from the API before any word that

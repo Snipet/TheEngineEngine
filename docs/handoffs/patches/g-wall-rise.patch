@@ -1,7 +1,7 @@
 From 4c9e59fbaefae2d8f3c23cccc8c13d84caf41762 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 19:58:00 +0000
-Subject: [PATCH 1/3] exhaust: a wall on again inside its fade slides back up
+Subject: [PATCH 1/4] exhaust: a wall on again inside its fade slides back up
  from where the fade stood, at the fade's pace
 
 It went from the half-faded wave to its shelves' output whole in one sample (VER-G's
@@ -92,7 +92,7 @@ index 6e9aee7b..db0fb0ca 100644
 From a1d1b25ac56d286c39fd3781f815b7815c854194 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 19:58:01 +0000
-Subject: [PATCH 2/3] exhaust: telemetry: tel.exhaust.walls, how many of the
+Subject: [PATCH 2/4] exhaust: telemetry: tel.exhaust.walls, how many of the
  builder's pipes have their wall's shelves on
 
 Written every 16 samples with the section's other fields (XNet::wallsOn; 0 under the
@@ -176,7 +176,7 @@ index 17e1369c..8972777b 100644
 From af386965b0bfa740643bc9b4c86e1e4bb987c664 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 19:58:01 +0000
-Subject: [PATCH 3/3] tests: exhaust: a wall on again inside its fade, forced
+Subject: [PATCH 3/4] tests: exhaust: a wall on again inside its fade, forced
  on one pipe; the whole cycle's bound drawn from its spread; the steady case
  says what it guards
 
@@ -404,6 +404,128 @@ index 37a2a8b9..87783afa 100644
      // A new topology while running (the engine's fade around it is the owner's): the pipes' heat kept
      void rebuild()
      {
+-- 
+2.43.0
+
+
+From c83d4e0e3e246685c6293ea085ae29e705e67964 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 21:17:46 +0000
+Subject: [PATCH 4/4] tests: exhaust: a wall off again inside its rise, forced
+ at three points; the whole cycle's drawn bound on Linux alone
+
+- VER-G's LOW on g-wall-rise: a wall that goes off again while it rises had a mend's
+  line and no case (a fade begun whole there read 0.278 in the engine). The forced
+  case now returns at 3/4 of the fade and opens the bore again at 1/4, 1/2 and 3/4
+  of the rise (harness.fm probeWallOff2); bound under 1.5 of the plain fade's,
+  stated before the run. The mend 0.45, 0.73, 0.83; the break 4.56, 3.23, 1.62.
+- The whole cycle's 0.021 is drawn from Linux alone (600 starts): on Linux it holds;
+  on macOS and Windows the bound is the old loose 0.2, not drawn, until a [soak-all]
+  that goes for its own reason prints their 150 (the lead's ruling, 23 Dec).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/WallSwitchTest.cpp | 31 +++++++++++++++++++++++++++-
+ tests/sim/exhaust/harness.fm         | 10 +++++++++
+ 2 files changed, 40 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+index 3978a262..a300b9d5 100644
+--- a/tests/sim/exhaust/WallSwitchTest.cpp
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -219,7 +219,15 @@ TEST_CASE("a bore edited while idling carries a pipe across its wall's switch wi
+     // here: the backward wave not seeded 0.130 (61 of 150 over) and a fade of 0.1 ms 0.046 (99 over) fail; the
+     // backward wave not faded 0.0137 and the shelves standing still in the fade 0.0190 pass (not held by this bound);
+     // the two inside-the-fade breaks are the forced case's (seeded again fails it, 7.05; the fade not ended passes)
++    // The 0.021 is drawn from Linux alone. On macOS and Windows the bound is the old loose 0.2, NOT drawn: their own
++    // bound is drawn the same way (the larger of mean + 6 sd and 1.5 times the highest) from their own 150 starts,
++    // which this case prints to 4 places on every platform, as soon as a [soak-all] run that goes for its own reason
++    // has printed them (no push is made for it; the lead, 23 Dec)
++#if defined(__linux__)
+     wallSwitchMoments(every, every, 0.021);
++#else
++    wallSwitchMoments(every, every, 0.2);
++#endif
+ }
+ 
+ // A wall coming on by itself in steady running, nobody touching anything (IE-X's load sweep, 23 Dec: with other sizes
+@@ -252,7 +260,9 @@ TEST_CASE("a wall coming on in steady running at 2000 rpm makes no click", "[exh
+ // plain fade, the slide the patch already makes). The bound, stated before the run: under 1.5 times the plain fade's,
+ // at a quarter, a half and three quarters of the fade. Measured 23 Dec on 08b8b33f with this mend: 1.00 at each (the
+ // largest is the switch off itself, the shelves taking the open bore's coefficients; the return's own corner 0.78, 0.51
+-// and 0.29 of it); without it, 1.75, 3.59 and 5.36, the return's own step
++// and 0.29 of it); without it, 1.75, 3.59 and 5.36, the return's own step. Off again inside the rise (the return at
++// 3/4 of the fade, off at 1/4, 1/2 and 3/4 of the rise): the same bound, stated before the run (21:00Z): the mend
++// 0.45, 0.73, 0.83; VER-G's break, a fade begun whole there, 4.56, 3.23, 1.62
+ TEST_CASE("a wall coming on again inside its fade slides back up without a step", "[exhaust][wall]")
+ {
+     namespace x = tee::test::exhaust;
+@@ -299,4 +309,23 @@ TEST_CASE("a wall coming on again inside its fade slides back up without a step"
+         CHECK(rig.callf("XTest::probeWallOn") == 1.0);
+         CHECK(back < 1.5 * plain);
+     }
++    // off again inside the rise (VER-G, 23 Dec: a fade begun whole there was 0.278 of the idle's loudest in the engine):
++    // on again at 3/4 of the fade (the longest rise, 3/4 of a fade), off again at 1/4, 1/2 and 3/4 of that rise; its
++    // own corner from that second off on
++    for (const int q : {1, 2, 3})
++    {
++        const int on = t0 + 3 * fade / 4, off2 = on + q * (3 * fade / 4) / 4;
++        rig.call("XTest::probeWallOff2", static_cast<float>(off2), 0.0f);
++        int f2 = 0;
++        notch(on, f2);
++        rig.call("XTest::probeWallOff2", -1.0f, 0.0f);
++        double second = 0.0;
++        for (int t = off2 - 2; t < std::min(n, t0 + 4 * fade); ++t)
++            second = std::max(second, std::fabs(y[t] - c2 * y[t - 1] + y[t - 2]));
++        std::printf("  off again at %d/4 of the rise: its own corner %.2e, %.2f times the plain fade's\n", q, second,
++                    second / plain);
++        INFO("off again at " << q << "/4 of the rise");
++        CHECK(rig.callf("XTest::probeWallOn") == 0.0);
++        CHECK(second < 1.5 * plain);
++    }
+ }
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 87783afa..9bd476fb 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -43,6 +43,7 @@ module XTest
+     float bgPhi;
+     float bgXb;
+     int bgOwn;
++    int probeOff2;      // probeWall's second switch off (-1: none), set by probeWallOff2
+     float energy;       // the waves in flight in the builder's pipes, after the last sample (J, up to a constant)
+ 
+     // The pipe's flame in a slug (slots.fm burnTime) at a burned share xb, lit (own 0) or already burning (own 1): a
+@@ -118,6 +119,7 @@ module XTest
+         hVol = 0.0005f;
+         hR = 60000.0f;
+         warm = 1.0f;
++        probeOff2 = -1;
+     }
+ 
+     void end()
+@@ -404,12 +406,20 @@ module XTest
+                 probe.set(1.0f, 0.137f, 0.014741f, 500.0f, rate);
+             if (t == onAt)
+                 probe.set(1.0f, 0.125f, 0.012272f, 500.0f, rate);
++            if (t == probeOff2)
++                probe.set(1.0f, 0.137f, 0.014741f, 500.0f, rate);
+             probe.read();
+             out[t] = probe.far;
+             probe.write(sinf(6.2831853f * hz * (float)t / rate), 0.0f);
+         }
+     }
+ 
++    // probeWall's bore opened again at `at` (-1: not), after its return: a wall going off inside its rise
++    void probeWallOff2(float at, float unused)
++    {
++        probeOff2 = (int)at;
++    }
++
+     // The probe's wall: on (1) or off, and its fade's length in samples
+     float probeWallOn() { return (float)probe.wallOn; }
+     float probeFadeN() { return (float)probe.wallFadeN; }
 -- 
 2.43.0
 
