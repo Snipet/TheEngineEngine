@@ -1,0 +1,416 @@
+From 093f68ee516579a9771a1e48d2c1d481f9e75850 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 03:30:58 +0000
+Subject: [PATCH 1/2] exhaust: a pipe's wall coming on takes up its shelves at
+ the wave's steady state, not at old states: no click
+
+A pipe whose wall loses under half a dB at 10 kHz has no filters (Duct::wallOn
+0); one past it has three shelves, and the gas's temperature or a bore edited
+carries a pipe across that line. Coming on, the shelves took up the states they
+stood at when the pipe went off, some other moment's waves, and the sound stepped
+in one sample: a click (IE-X, 22 Dec: two shipped parts on a cold start, 0.247 and
+0.156 of full scale; VER-G, 23 Dec: a bore edited in the running engine, up to
+11.4 times the idle's loudest sample). Now, in a model's pipe (Duct::wallWhole: the
+exhaust's or the intake's model on), a wall coming on seeds each shelf at its
+steady state on the wave then reaching it, s = (1 - b0) x: each passes the lows
+whole, so the first sample out is the wave unchanged. Duct::read and DuctLanes::run
+alike. Under model 0 the pipe is the reference's and is not touched (ref.null, 11
+of 11: ungated, the seed broke the reference's null to 9 dB). Going off is not
+changed.
+
+Measured on the tip with exhaust.valveSolve 0, by IE-X's harness (every shipped
+file from a cold start, each switch's 3 ms against the 30 ms on either side; the
+counter split into on and off switches):
+- 36 of 306 files move (named on G's page), 270 the same.
+- The two parts: 22.08 -> 0.74 and 7.87 -> 0.48 times their surroundings.
+- No moved file's worst switch over 3 times after, the diesel 2.0's own knock
+  apart (8.86 before and after, its corner the same).
+- Off switches, 80 as it is: none over 1.51 times its surroundings, before or
+  after.
+
+The case (WallSwitchTest.cpp, [engine][part-2], VER-G's drive): the three-cylinder
+1.0 turbo's bore +12 %, held 1.5 s and given back: the tick 0.130 times the idle's
+loudest sample, the loudest sample 1.05 times; dragged out over 3 s: 0.049 and
+1.03; bounds 1 and 1.5. With the tip's duct.fm: 11.39 and 6.83, 7.55 and 4.03:
+failing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm                  |  32 +++++++++
+ tests/sim/exhaust/WallSwitchTest.cpp | 102 +++++++++++++++++++++++++++
+ 2 files changed, 134 insertions(+)
+ create mode 100644 tests/sim/exhaust/WallSwitchTest.cpp
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index af471c53..131d4408 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -65,6 +65,7 @@ module Duct
+     float wsF[3];
+     float wsB[3];
+     int wallOn;         // 0: a pipe short and cool enough to lose under half a dB at 10 kHz (a runner): no shelves
++    int wallSeed;       // 1: the wall has just come on; the next wave read seeds its shelves at rest on it (Duct::wall)
+     // a muffler's packing: two shelves that take the highs (porous fill absorbs more the higher the sound, from some
+     // hundreds of Hz to a plateau some kHz up), 0 dB below their corners
+     float pb0[2];
+@@ -207,6 +208,7 @@ module Duct
+         bc2 = 0.0f;
+         bc3 = 0.0f;
+         wallOn = 1;
++        wallSeed = 0;
+         lp = 0.0f;
+         keep = 1.0f;
+         gain = 1.0f;
+@@ -326,7 +328,15 @@ module Duct
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+         const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
++        const int wasOn = wallOn;
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
++        // A pipe whose wall comes on (its loss crossing half a dB, with the gas's temperature or a length edited) takes
++        // up its shelves at the steady state of the wave then reaching them, not at the states they stood at when it
++        // went off: those are another moment's waves, and taken up at once they step the sound in one sample, a click
++        // (IE-X, 22 Dec). Each shelf passes the lows whole, so at rest on an input x its output is x and its state
++        // (1 - b0) x: the first sample after is the wave unchanged, and the shelves take hold from there
++        if (wallOn != 0 && wasOn == 0 && wallWhole != 0)
++            wallSeed = 1;       // (a model's pipe only: under model 0 the pipe is the reference's, to the bit)
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)
+@@ -475,6 +485,15 @@ module Duct
+             b -= mB;
+         }
+         // the wall
++        if (wallSeed != 0)
++        {
++            wallSeed = 0;
++            for (int i = 0; i < 3; ++i)
++            {
++                wsF[i] = (1.0f - sb0[i]) * f;
++                wsB[i] = (1.0f - sb0[i]) * b;
++            }
++        }
+         for (int i = 0; i < 3 * wallOn; ++i)
+         {
+             const float yf = sb0[i] * f + wsF[i];
+@@ -995,6 +1014,7 @@ module DuctLanes
+ {
+     float kDc[32];
+     int on[32];         // the pipe's wallOn: off, its wave passes and its shelves' states stand, as in Duct::read
++    int seed[32];       // 1: its wall has just come on; run seeds its shelves at rest on the next wave (Duct::wall)
+     float mF[32];
+     float mB[32];
+     float sb0[3][32];
+@@ -1019,6 +1039,7 @@ module DuctLanes
+                 wsF[i][p] = 0.0f;
+                 wsB[i][p] = 0.0f;
+             }
++            seed[p] = 0;
+         }
+     }
+ 
+@@ -1026,6 +1047,8 @@ module DuctLanes
+     void take(int p, Duct* d)
+     {
+         kDc[p] = d->kDc;
++        if (d->wallOn != 0 && on[p] == 0 && d->wallWhole != 0)
++            seed[p] = 1;        // (its wall coming on: seeded at rest, as Duct::read does for its own)
+         on[p] = d->wallOn;
+         for (int i = 0; i < 3; ++i)
+         {
+@@ -1046,6 +1069,15 @@ module DuctLanes
+             f -= mF[p];
+             b -= mB[p];
+             const bool w = on[p] != 0;
++            if (seed[p] != 0)
++            {
++                seed[p] = 0;
++                for (int i = 0; i < 3; ++i)
++                {
++                    wsF[i][p] = (1.0f - sb0[i][p]) * f;
++                    wsB[i][p] = (1.0f - sb0[i][p]) * b;
++                }
++            }
+             for (int i = 0; i < 3; ++i)
+             {
+                 const float yf = sb0[i][p] * f + wsF[i][p];
+diff --git a/tests/sim/exhaust/WallSwitchTest.cpp b/tests/sim/exhaust/WallSwitchTest.cpp
+new file mode 100644
+index 00000000..538e20e3
+--- /dev/null
++++ b/tests/sim/exhaust/WallSwitchTest.cpp
+@@ -0,0 +1,102 @@
++// tests/sim/exhaust/WallSwitchTest.cpp: a pipe's wall filters switched on and off as its loss crosses half a dB
++// (sim/exhaust/duct.fm Duct::wall, Duct::read, DuctLanes), heard while a bore is edited in the running engine. Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    struct Heard
++    {
++        double tick = 0.0;   // the largest |x - 2 x1 + x2| over the idle's loudest sample, either ear, from the hand on
++        double peak = 0.0;   // the loudest sample over the idle's loudest
++    };
++
++    // VER-G's drive (docs/handoffs/probes/verg-return.cpp.txt): the three-cylinder 1.0 turbo started `pre` samples
++    // earlier in the idle's beat; frames of 800 samples (1/60 s at 48 kHz); at frame 240 the bore moves out by `by` over
++    // `ramp` frames; held to frame 240 + out; given back there to the bit if `back`; heard to frame 620, against the same
++    // engine left alone at the same moment
++    Heard edited(EnginePlayer& p, int pre, double by, int ramp, int out, bool back)
++    {
++        const int f = p.specIndex("engine.bore");
++        REQUIRE(f >= 0);
++        std::vector<float> s[2][2];
++        for (int c = 0; c < 2; ++c)
++        {
++            EngineBuild b = test::engineBuild(p, "archetypes/three-cylinder-10-turbo");
++            p.reset();
++            applyBuild(p, b);
++            float l[800], r[800];
++            double v0 = 0.0;
++            p.controls().ignition = EnginePlayer::kIgnitionStart;
++            for (int i = 0; i < pre; i += 80)
++                p.process(l, r, 80);
++            for (int k = 0; k < 620; ++k)
++            {
++                p.controls().ignition = k < 30 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++                if (k == 240)
++                    v0 = p.spec(static_cast<std::size_t>(f));
++                if (c == 1 && k >= 240 && k < 240 + out)
++                    p.setSpec(static_cast<std::size_t>(f), v0 * (1.0 + by * std::min(1.0, (k - 239) / static_cast<double>(ramp))));
++                if (c == 1 && back && k == 240 + out)
++                    p.setSpec(static_cast<std::size_t>(f), v0);
++                p.process(l, r, 800);
++                if (k < 240)
++                    continue;
++                s[c][0].insert(s[c][0].end(), l, l + 800);
++                s[c][1].insert(s[c][1].end(), r, r + 800);
++            }
++        }
++        double idle = 0.0;
++        Heard h;
++        for (int e = 0; e < 2; ++e)
++        {
++            for (const float v : s[0][e])
++                idle = std::max(idle, static_cast<double>(std::fabs(v)));
++            for (const float v : s[1][e])
++                h.peak = std::max(h.peak, static_cast<double>(std::fabs(v)));
++            for (std::size_t i = 2; i < s[1][e].size(); ++i)
++                h.tick = std::max(h.tick, std::fabs(static_cast<double>(s[1][e][i]) - 2.0 * s[1][e][i - 1] + s[1][e][i - 2]));
++        }
++        h.tick /= idle;
++        h.peak /= idle;
++        return h;
++    }
++}
++
++// A pipe whose wall loses under half a dB at 10 kHz has no filters (Duct::wallOn 0); one past it has three shelves. Moving
++// a bore in the running engine carries a pipe across that line, and as the gas warms or cools a pipe crosses it again.
++// Coming ON the shelves took up the states they were left in, some other moment's waves: a click in one sample (IE-X and
++// VER-G, 22 and 23 Dec). Now a wall coming on seeds its shelves at the steady state of the wave then reaching them, so the
++// first sample out is the wave unchanged. (Going OFF is not changed: over every shipped file's cold start no off switch
++// is over 1.51 times its surroundings, G's page.) Measured 23 Dec on this case, the three-cylinder's bore +12 %:
++//   out over 1 s, held 1.5 s and given back, at the start of the idle's beat: the tick 11.39 times the idle's loudest
++//   sample, the loudest sample 6.83 times; with the mend 0.130 and 1.05 (VER-G's twelve moments 0.08 to 0.23; with IE-X's
++//   shelves-always-on control VER-G reads 0.06 to 0.15);
++//   dragged out over 3 s, 2800 samples into the beat: 7.55 and 4.03; with the mend 0.049 and 1.03. A wall coming on as the
++//   drag goes, the seed alone takes it away.
++// The bounds: the tick under the idle's loudest sample, the loudest sample under one and a half times it.
++TEST_CASE("a bore edited while idling carries a pipe across its wall's switch without a click", "[exhaust][engine][wall][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const Heard on = edited(*p, 0, 0.12, 60, 150, true);
++    std::printf("the three-cylinder's bore +12 %%, held 1.5 s and given back: the tick %.3f, the loudest sample %.2f times the idle's loudest\n",
++                on.tick, on.peak);
++    CHECK(on.tick < 1.0);
++    CHECK(on.peak < 1.5);
++    const Heard off = edited(*p, 2800, 0.12, 180, 180, false);
++    std::printf("the three-cylinder's bore +12 %%, dragged out over 3 s: the tick %.3f, the loudest sample %.2f times the idle's loudest\n",
++                off.tick, off.peak);
++    CHECK(off.tick < 1.0);
++    CHECK(off.peak < 1.5);
++}
+-- 
+2.43.0
+
+
+From 8ac0145da9006ea0f15817f29a27774d8a4a7582 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 04:20:28 +0000
+Subject: [PATCH 2/2] exhaust: the wall's take-up on its own hidden field
+ (exhaust.wallSeed, on), so model 1 at the reference's fields is the reference
+
+The seed gated on Duct::wallWhole broke the two identity comparisons (model 1 against model 0 in the engine,
+-0.03 to -1.6 dB against 60; the builder against refexhaust, -55.5 and -54.2 dB against -60): the reference's
+pipes take a switch up at their old states. Now it is a departure like portHeat and flowClose: Duct::wallSeedOn,
+set by the builder in shape() from XBuild::wallSeed, set by Exhaust from spec.exhaust.wallSeed. The identity
+tests set it 0 with the other departures. Intake runners no longer seed (they had through wallWhole).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/manual/parameters.md         |  1 +
+ docs/parameters.md                |  1 +
+ sim/exhaust/duct.fm               | 10 +++++++---
+ sim/exhaust/exhaust.fm            |  1 +
+ sim/exhaust/slots.fm              |  5 +++++
+ sim/spec/exhaust.fm               |  3 +++
+ tests/sim/exhaust/EngineTest.cpp  |  1 +
+ tests/sim/exhaust/ExhaustTest.cpp |  1 +
+ 8 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 15c1e98d..b25a71d2 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -275,6 +275,7 @@
+ | `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+ | `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
+ | `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Passes |  | The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
++| `wallSeed` (hidden) | Wall taken up whole | choice: Reference, Whole | 0 to 1 | Whole |  | On (the builder): a pipe whose wall's losses come on (its gas warming, a length or bore edited) takes up its filters at the wave then reaching them, so the switch makes no click. Off: the reference's, the filters taken up at the states they stood at; it exists for the comparison with the reference and for listening before and after |
+ | `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
+ 
+ ## `spec.fuel`
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 15c1e98d..b25a71d2 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -275,6 +275,7 @@
+ | `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+ | `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
+ | `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Passes |  | The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
++| `wallSeed` (hidden) | Wall taken up whole | choice: Reference, Whole | 0 to 1 | Whole |  | On (the builder): a pipe whose wall's losses come on (its gas warming, a length or bore edited) takes up its filters at the wave then reaching them, so the switch makes no click. Off: the reference's, the filters taken up at the states they stood at; it exists for the comparison with the reference and for listening before and after |
+ | `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
+ 
+ ## `spec.fuel`
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 131d4408..f439d0b1 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -143,6 +143,9 @@ module Duct
+     int wallWhole;      // 1: the whole key, where a part runs a model of its own; 0 (as made): the reference's key, the
+                         // sound speed and length alone (sim/ref/pipes.fm's, its fault of load order kept), so that a
+                         // part's model 0 is the reference on every route. Its owner sets it; reset leaves it
++    int wallSeedOn;     // 1: a wall coming on takes up its shelves at the wave's steady state (wall(), no click); 0 (as
++                        // made): at the states they stood at, the reference's. Its owner sets it (the builder, from
++                        // spec.exhaust.wallSeed); reset leaves it
+     float qAbs;         // the flow through it, summed (|m^3/s|), and how many samples
+     int qN;
+     float mach;         // its mean Mach number, smoothed
+@@ -335,8 +338,9 @@ module Duct
+         // went off: those are another moment's waves, and taken up at once they step the sound in one sample, a click
+         // (IE-X, 22 Dec). Each shelf passes the lows whole, so at rest on an input x its output is x and its state
+         // (1 - b0) x: the first sample after is the wave unchanged, and the shelves take hold from there
+-        if (wallOn != 0 && wasOn == 0 && wallWhole != 0)
+-            wallSeed = 1;       // (a model's pipe only: under model 0 the pipe is the reference's, to the bit)
++        if (wallOn != 0 && wasOn == 0 && wallSeedOn != 0)
++            wallSeed = 1;       // (the builder's pipes, spec.exhaust.wallSeed 1: under model 0, or with it 0, the
++                                // reference's, to the bit)
+         for (int i = 0; i < 3; ++i)
+         {
+             const float g = expf(-0.11512925f * kap * kWallW[i]);     // 10^(-depth / 20)
+@@ -1047,7 +1051,7 @@ module DuctLanes
+     void take(int p, Duct* d)
+     {
+         kDc[p] = d->kDc;
+-        if (d->wallOn != 0 && on[p] == 0 && d->wallWhole != 0)
++        if (d->wallOn != 0 && on[p] == 0 && d->wallSeedOn != 0)
+             seed[p] = 1;        // (its wall coming on: seeded at rest, as Duct::read does for its own)
+         on[p] = d->wallOn;
+         for (int i = 0; i < 3; ++i)
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index a5e9a589..255276f4 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -1433,6 +1433,7 @@ module Exhaust
+     // turbo, the air, the gas at the ports
+     void fillEngine()
+     {
++        b.wallSeed = spec->wallSeed;
+         XEngine* e = &b.eng;
+         e->ports = lay->ports;
+         for (int i = 0; i < XS_PORTS; ++i)
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 1f6f58dc..09676e34 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -171,6 +171,8 @@ module XBuild
+     int tickPass;               // the check runs at a build and every 32 control steps
+     int passFix;                // 1 (always, in the engine): the check above; 0 only for a test that compares with
+                                 // the reference's own order (tests/sim/exhaust, the harness reference test)
++    int wallSeed;               // 1: a pipe's wall coming on takes up its shelves at the wave's steady state (duct.fm,
++                                // wallSeedOn: no click); 0, the reference's (the engine: spec.exhaust.wallSeed; a test)
+     // telemetry: means and what a view shows
+     float pTurb;                // mean pressure at the collectors (before a turbine), Pa over the air outside
+     float pConv[XS_SIDES];      // at each side's head (before the converter)
+@@ -273,6 +275,7 @@ module XBuild
+         tick4 = 0;
+         tickPass = 0;
+         passFix = 1;
++        wallSeed = 1;
+         kGlide = 1.0f - expf(-16.0f / (0.2f * rate));
+         kFast = 1.0f - expf(-4.0f / (0.03f * rate));
+         kLift = 1.0f - expf(-16.0f / (0.02f * rate));
+@@ -1066,6 +1069,8 @@ module XBuild
+ 
+     void shape()
+     {
++        for (int i = 0; i < XN_DUCTS; ++i)
++            net.d[i].wallSeedOn = wallSeed != 0 ? 1 : 0;
+         sections();
+         const float hk = expf(0.9808293f * (eng.smHdr - 0.5f));     // headers: 0.61 to 1.63 times
+         const float pk = expf(1.3862944f * (eng.smPipe - 0.5f));    // pipe: half to twice
+diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
+index 7dfd7500..778adbca 100644
+--- a/sim/spec/exhaust.fm
++++ b/sim/spec/exhaust.fm
+@@ -159,6 +159,9 @@ module ExhaustSpec
+     int valveSolve [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Valve flow solved")]] [[ui::hidden]]
+         [[ui::help("The exhaust valves' flow with the builder (X-051): solved to convergence, or the reference's three fixed passes (the default, 23 Dec: the converged solve off until its nightly combination rows are cured or ruled; its code kept), which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference")]]
+         [[ui::choices("Passes", "Converged")]];
++    int wallSeed [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Wall taken up whole")]] [[ui::hidden]]
++        [[ui::help("On (the builder): a pipe whose wall's losses come on (its gas warming, a length or bore edited) takes up its filters at the wave then reaching them, so the switch makes no click. Off: the reference's, the filters taken up at the states they stood at; it exists for the comparison with the reference and for listening before and after")]]
++        [[ui::choices("Reference", "Whole")]];
+     int bang [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Bangs")]]
+         [[ui::help("How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle")]]
+         [[ui::choices("Carved", "Burned in the pipe")]];
+diff --git a/tests/sim/exhaust/EngineTest.cpp b/tests/sim/exhaust/EngineTest.cpp
+index f797ca55..7aa83192 100644
+--- a/tests/sim/exhaust/EngineTest.cpp
++++ b/tests/sim/exhaust/EngineTest.cpp
+@@ -105,6 +105,7 @@ static void engineIdentity(bool full)
+         b.values["exhaust.portHeat"] = {0.0};   // (the port's cooling off: the reference has none)
+         b.values["exhaust.valveSolve"] = {0.0}; // (the valves' three fixed passes: the reference's, X-051)
+         b.values["exhaust.flowClose"] = {0.0};  // (the valves' mean flow not closed: the reference's g q)
++        b.values["exhaust.wallSeed"] = {0.0};   // (a wall coming on at its old states: the reference's)
+         const Audio m = renderRoute1(b, 8.0);
+         const double dl = test::nullDepth(a.left, m.left);
+         const double dr = test::nullDepth(a.right, m.right);
+diff --git a/tests/sim/exhaust/ExhaustTest.cpp b/tests/sim/exhaust/ExhaustTest.cpp
+index b7700bd3..d3f7cfae 100644
+--- a/tests/sim/exhaust/ExhaustTest.cpp
++++ b/tests/sim/exhaust/ExhaustTest.cpp
+@@ -38,6 +38,7 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
+             Rig rig(layout);
+             rig.noise(0.0);
+             rig.set("b.passFix", fix);
++            rig.set("b.wallSeed", 0);   // (a wall coming on at its old states: the reference's)
+             rig.dials(dialSets[ds][0], dialSets[ds][1], dialSets[ds][2], dialSets[ds][3]);
+             rig.configure();
+             std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
+-- 
+2.43.0
+

@@ -1,6 +1,6 @@
 # G: the wall filters' switch (duct.fm:329), mended: `g-wall-switch.patch`
 
-**DRAFT, NOT FILED (07:14Z, 23 Dec).** The patch file is not here. It is held on the lead's rule (no red case lands): the nominal nightly draw has reds that copies show to be coins (below). It waits for the lead's ruling.
+**FILED FOR READING (07:15Z, 23 Dec), NOT FOR A WINDOW.** On the lead's ruling the patch is filed so that VER (the engine), VER-G (the listener: the three-cylinder at a whole cycle) and IE-X (its sweep and the edit count with `build.zbore`) can read it. It does not enter a window until the nightly combinations are judged over more than one draw: "no red case lands" stands, and the nominal nightly draw on this patch has coin rows (below). X's judgement is the gate for every change that moves an `exhaust.model` build's trajectory, and this patch is the first behind it.
 
 Card G, 23 Dec. The patch `docs/handoffs/patches/g-wall-switch.patch` (sha256 41fe1bba4bc5c4043b78191a629598b11627f354e31be0d203f3d5a8b285f5e7; trees: sim 60b4cacd, tests dc1d1813, the same after `git am` of both patches on 966c1896) holds two commits on
 `g-valvesolve-default-0.patch` (0b92f624, on 966c1896). It applies after that patch; sim/ has not moved on
@@ -98,6 +98,7 @@ tests: exhaust.engine-1 measured −0.03 to −1.6 dB against ≥ 60, and exhaus
   `exhaust.wallSeed` 0 there does not select the reference. This is so for every hidden field (valveSolve and
   flowClose too) and is by design. The base above was therefore run from the base's own sim/. With the seed wired
   off in the code, the mend's tree reproduces the base's 391.5 / 24.9 to the digit.
+  A question for the host owner's list for the next host window, not a fault: should a departure stated on a build reach its own dyno? Until it does, any case that states `valveSolve 1` and then measures through the dyno measures the passes; every witness of the pair's return is to be checked for that route. (The two `ValveTest` cases take the field: they don't go through the dyno.)
 
 ## The 36 moved files (tip → mended)
 
