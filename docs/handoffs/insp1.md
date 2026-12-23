@@ -28,8 +28,9 @@ code) or JUDGEMENT.
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | with 5d | none | two, below |
 | 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | 1036 of 1036, 921 s (with 5 and 5c) | none | four, below |
 | 6a | `insp1-rows-cases.patch` | `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` | 1041 of 1041, 1340 s | with 6 | with 6 |
-| 6 | `insp1-no-text.patch` | `78e22f08d1d933b2a1e623ada86f44a4ed0b0733384f9c58db7a83b7dc1f259e` (was 18bcf0e6; see below) | 1043 of 1043, 1612 s | 26 of 26 `ui` | below |
-| 7 | `insp1-five-rows.patch` | `836380c8ccaf7f1727f0df44daed26a04587a58cde2cc11d5fb705e8489c4b3e` (was 6b66f88f: the same change on the new 6) | 1043 of 1043, 1084 s | none | one, below |
+| 6 | `insp1-no-text.patch` | `759472eaa58a5a4fcdb3a3a13a940c506609df987b5835af6c1d615e5c35a5b4` (was 18bcf0e6, 78e22f08; see below) | running; 78e22f08, the same `ui/`: 1043 of 1043 | 26 of 26 `ui` | below |
+| 7 | `insp1-five-rows.patch` | `e74e9d0c4b8b8edefa45ec85a3e2059fe1e1718a5f423edf002c829adcabfeaf` (was 6b66f88f, 836380c8; see below) | running; 836380c8, the same `ui/`: 1043 of 1043 | none | below |
+| 8a | `insp1-one-closer.patch` | `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066` | to run | to run | below |
 
 ### 1, `insp1-page-outline`
 
@@ -139,7 +140,7 @@ making it. In the application (the tree of 6 on 94d1a34d): it builds, window tes
 
 | User | Broken how | What fails |
 |---|---|---|
-| `showInspectorPage()`, `openChat()` (`letGo()`) | not letting go of the page, no burst closed, and `Panes::set()` closing nothing: all three together | `frame.rows.left`, 21 checks. Any one or two of them: nothing, since each closes the gesture |
+| `showInspectorPage()`, `openChat()` (`letGo()`) | not letting go of the page, no burst closed, and `Panes::set()` closing nothing: all three together | `frame.rows.left`, 21 checks. Any one or two of them: nothing, since each closes the gesture; `letGo()` goes in 8a |
 | `frameKey()` | the rows' own key out | `frame.rows.drawn` |
 | `frameKey()`, `showInspectorPage()` | asking `inspector()` under rows, which would make the panel | `frame.rows.notext` |
 | `setKeyReleases()` | passing no panel; a panel made again without them | `frame.rows.keys` |
@@ -152,6 +153,9 @@ making it. In the application (the tree of 6 on 94d1a34d): it builds, window tes
 left. `frame.rows.tablekeys` is new and states both: a table's burst from the controller, closed when the keyboard goes, with the pointer down too
 (there `closeBursts()` does nothing, so the pane alone does it), and closed when the page is left (fails with the three closers of leaving out together).
 
+**Refiled at 22:18, one case more** (VER-E's find). `makePanel()` gives the panel the window's host; without that a table's page made after the host takes no drag,
+and no `ui.` entry failed. `frame.rows.table` now drags on such a page too, and fails with the line out. `ui/` is unchanged.
+
 `frame.rows.table` is new since the plan: the breaks of `placeInspector()` and `attached()` passed the whole view suite before it.
 
 **That no text is written for rows:** `frame.rows.notext`: a workspace's own page made, shown, remade, searched, wheeled, turned and covered, its text asked for 0
@@ -163,6 +167,21 @@ beside an outline; the constructor asking for it. All caught. "No text" is said 
 
 The line that kept the five out goes. `build.outline.room` holds that every field the page names has a row, that the five come into view, take the keyboard
 and are found by the search, on the five two-strokes; `build.outline.engine` states them in their places. Broken: the 64 kept. No golden moves.
+
+**Refiled at 22:18** (VER-E's find). A two-stroke of one's own with no bore and stroke set has 71 fields and lacked seven, not five: `tsConeSteps` and
+`tsChamber` too. They come back as well; `build.outline.engine` states that page and counts its 71. Broken: the 64 kept for that page alone; caught.
+
+### 8a, `insp1-one-closer`
+
+After 7, on the lead's ruling and VER-E's measure (3,000 page turns). `letGo()`, of step 6, made the two calls `Panes::set()` makes on the same page a moment
+later: it goes. `closeInspectorBursts()` stays in `showInspectorPage()` and `openChat()`: the part's card is over the stage and no pane, so nothing else
+closes a burst on it. `frame.rows.card`, new, shows both: a part's card open, its value wheeled, the page turned, and the chat opened.
+
+| Out | What fails |
+|---|---|
+| `Panes::set()`'s `closeGestures()` | `frame.rows.left` |
+| `closeInspectorBursts()` in `showInspectorPage()` | `frame.rows.card`, the page turned (`frame.rows.left` stays green: `Panes::set()` has the rows) |
+| `closeInspectorBursts()` in `openChat()` | `frame.rows.card`, the chat |
 
 ## Pages that will still go through text after step 6
 

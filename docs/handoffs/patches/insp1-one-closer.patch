@@ -1,0 +1,174 @@
+From 3859ecea9e4e0e82c111d5c96f67666fe244268a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:18:33 +0000
+Subject: [PATCH] ui/app: a page left is let go of in one place
+
+letGo() told the shown page to end its pointer and its gestures as a page was turned or
+the chat opened. Panes::set() makes the same two calls on the same page a moment later,
+as the page stops being a pane: 3,000 page turns are the same without letGo() (VER-E's
+measure). It goes.
+
+closeInspectorBursts() stays in showInspectorPage() and openChat(). The rows and a table
+have Panes::set(); the part's card is over the stage and no pane, and its burst has
+nothing else: frame.rows.card, new, a page turned and the chat opened with a burst on the
+card. frame.rows.left holds Panes::set().
+
+No golden moves; no existing test changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/views/RowsPaneTests.cpp | 60 +++++++++++++++++++++++++++++---
+ ui/app/AppFrame.cpp              | 24 ++-----------
+ ui/app/AppFrame.h                |  1 -
+ 3 files changed, 57 insertions(+), 28 deletions(-)
+
+diff --git a/tests/ui/views/RowsPaneTests.cpp b/tests/ui/views/RowsPaneTests.cpp
+index b6e5fcd..fce066a 100644
+--- a/tests/ui/views/RowsPaneTests.cpp
++++ b/tests/ui/views/RowsPaneTests.cpp
+@@ -69,9 +69,7 @@ namespace
+ 
+     // A burst of the wheel or a drag on a row's value, and the rows go from under it: nothing is left open, what was done is
+     // one step, and undo takes it back.
+-    // Three things close them, and any one is enough: closeInspectorBursts() (a burst), the page let go of by
+-    // showInspectorPage() and openChat(), and Panes::set() for a pane that leaves.
+-    // Fails under: a page turned with none of the three.
++    // Fails under: Panes::set() not letting go of a pane that leaves (a drag; a burst has closeInspectorBursts() too).
+     VIEW_TEST(testRowsLeft, "frame.rows.left")
+     {
+         struct Way
+@@ -127,6 +125,58 @@ namespace
+         return 0;
+     }
+ 
++    // A burst of the wheel on the part's card, which is over the stage and no pane, as the inspector's page is turned and as
++    // the chat opens over it: closed at once, one step to undo.
++    // Fails under: showInspectorPage() or openChat() without closeInspectorBursts(), whose card it is here.
++    VIEW_TEST(testCardLeft, "frame.rows.card")
++    {
++        for (const bool chat : { false, true })
++        {
++            RowsRig rig;
++            AppFrame& f = *rig.frame;
++            f.mountChat(std::make_unique<tee::ui::Button>(f.nextId(), "Chat"));
++            const auto wheelled = [&] {
++                funkgui::Rect row, value;
++                for (const int field : fieldsOf(f.partCardItem().outline()))
++                    if (f.partCardItem().fieldRect(field, row, value) && !value.isEmpty())
++                    {
++                        rig.host->move(value.centreX(), value.centreY());
++                        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
++                        if (rig.demo.doc.gestureOpen())
++                            return true;
++                    }
++                return false;
++            };
++            // presses over the stages until one opens a card, beside an inspector of two pages or more
++            bool open = false;
++            for (int w = 0; w < f.workspaceCount() && !open; ++w)
++            {
++                f.show(w);
++                rig.host->tick(5);
++                const funkgui::Rect st = f.stageRect();
++                for (float y = st.y + 40.0f; y < st.bottom() - 20.0f && !open; y += 40.0f)
++                    for (float x = st.x + 40.0f; x < st.right() - 20.0f && !open; x += 40.0f)
++                    {
++                        rig.host->click(x, y);
++                        rig.host->tick(5);
++                        open = f.partCard().isOpen() && (chat || f.inspectorPageCount() > 1) && wheelled();
++                    }
++            }
++            const std::string at = chat ? "the chat opened" : "the page turned";
++            CHECK_MSG(open, at + ": no card with a value to wheel");
++            if (!open)
++                continue;
++            const int steps = rig.demo.doc.steps();
++            if (chat)
++                f.openChat(true);
++            else
++                f.showInspectorPage(f.inspectorPageIndex() == 0 ? 1 : 0);
++            CHECK(f.partCard().isOpen() == !chat);
++            CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == steps + 1, at + ": the card's burst is still open");
++        }
++        return 0;
++    }
++
+     // A value's rectangle is its row's: none for a field another page has, one the search has taken off the list, one in a
+     // folded section; and on a table's page, the panel's own.
+     // Fails under: inspectorValueRect() falling through to a panel under the rows when they do not show the field.
+@@ -249,8 +299,8 @@ namespace
+     // A table's burst from the controller (MapEdit::edit) as the window loses the keyboard: closed at once, one step to
+     // undo, and with the pointer holding the stage too, where closeBursts() leaves all as it is. A table's page left with
+     // a burst open closed it as it was left: nothing is held on a page not shown.
+-    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with nothing let
+-    // go (showInspectorPage() without closeInspectorBursts() and letGo(), and Panes::set() without its closeGestures()).
++    // Fails under: Panes::keysLost() going past a GuiPanel, or AppFrame::keysLost() without it; a page left with neither
++    // closeInspectorBursts() nor Panes::set() to close its burst.
+     VIEW_TEST(testTableKeysLost, "frame.rows.tablekeys")
+     {
+         enum class How { lost, lostHeld, left };
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 714450a..3c469db 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1291,33 +1291,14 @@ namespace tee::ui
+         }
+     }
+ 
+-    void AppFrame::letGo()
+-    {
+-        if (page_ < 0 || page_ >= inspectorPageCount())
+-            return;
+-        const Page& page = pages_[static_cast<std::size_t>(page_)];
+-        if (page.panel)
+-        {
+-            page.panel->pointerExit();
+-            page.panel->closeGestures();
+-        }
+-        if (page.rows)
+-        {
+-            page.rows->pointerExit();
+-            page.rows->closeGestures();
+-        }
+-    }
+-
+     void AppFrame::showInspectorPage(int p)
+     {
+         if (p < 0 || p >= inspectorPageCount())
+             return;
+         if (p != page_)
+             closeInspectorBursts();
+-        if (p != page_)
+-            letGo();
+         page_ = p;
+-        arrange();
++        arrange();                // (the page left lets go: Panes::set())
+     }
+ 
+     std::string AppFrame::desktopLine() const
+@@ -1465,8 +1446,7 @@ namespace tee::ui
+         if (on)
+             card_->close();
+         // Closed while its line had the keyboard (B, 30 Nov): the hidden line holds no key (keysToText(), AppFrame::key:
+-        // what is not shown does not hold the keys).
+-        letGo();
++        // what is not shown does not hold the keys). The page lets go as it stops being a pane (Panes::set()).
+         setPanes();
+         arrange();
+         bump();
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index e9e9388..555a8d0 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -333,7 +333,6 @@ namespace tee::ui
+         };
+         std::string textOf(const Page& page) const;          // its .gui text, written now
+         void makePanel(const Page& page) const;
+-        void letGo();                                        // the shown page's pointer and gestures, before it goes from sight
+         funkgui::Panel* inspectorPane() const;               // the shown page's rows, else its FieldPage
+         void openTable(const RowsPage::Table& t);            // a table's row in Rows: its own page
+         Item* tableItem() const;                             // the shown table page's table (nullptr: none)
+-- 
+2.43.0
+
