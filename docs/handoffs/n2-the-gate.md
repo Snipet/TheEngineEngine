@@ -80,10 +80,35 @@ turbine inlet pressures prior to when it is commanded".
   - the tractor 11.5.
 
   A real open turbine with flow takes 5 to 8. So the pickup and the 2.0 CR come inside; the tractor is 3.5 dB over.
-- **Real practice: being sourced** (a reader, sources opened and read). Where a VGT's vanes rest at a warm idle, and
-  for which engines: near shut for EGR drive and exhaust heat, or open. The choice between (a) and (b) waits on it:
-  - (a) no boost target at idle: the machine's target scaled by load when no ECU map gives one;
-  - (b) a load-scheduled vane floor.
+- **Real practice, sourced** (a reader, 16:3x UTC, sources opened and read; texts in scratchpad/dl5/; quotes
+  spot-checked):
+  - **Heavy-duty, curb idle, mostly to fully shut.**
+    - Vos, Shaver, Ramesh, McCarthy, Front. Mech. Eng. 5:52 (2019), a Cummins six with VGT and cooled EGR at 800 rpm,
+      1.3 bar: Fig. 7G ("100% is an over-closed VGT") shows about 93 % closed on the fuel-efficient stock calibration
+      and about 100 % for thermal management. The stock calibration "depends on elevated exhaust manifold pressure ...
+      to drive EGR", by "an over-closed VGT".
+    - Joshi et al. (with Cummins), Front. Mech. Eng. 3:8 (2017), pp. 4-6, the same class of engine: the stock idles use
+      "a completely closed VGT" (warm-up) and "a mostly closed VGT" (stay-warm).
+  - **Heavy-duty, a maker's service document:** Volvo/Mack K52535491 (NHTSA MC-10160192-9999), p. 2, 780 to 840 rpm.
+    "VGT position should range between 6% and 14%", and "the VGT will open to 40%" while the DPF outlet is under
+    60 °C. The tool's scale is read as % open (the reader's inference from the 40 % "open"), so about 86 to 94 %
+    closed. This is a commanded test state, with coolant under 68 °C and EGR forced shut.
+  - **6.7 L pickup class:** an aftermarket guide only (Rotomaster TDG, RAM 6.7 L): warm idle "often commands
+    moderate-to-high closure", with no number.
+  - **Light-duty passenger car:** nothing readable found.
+- **So the shut vanes are the engine's practice, not the fault.**
+  - The model's 0.195 of the nozzle open, some 80 % closed, sits inside what the sources show for a warm idle.
+  - **Candidate (a), no boost target at idle, would contradict the sources, and is dropped.** Candidate (b), a
+    load-scheduled floor, is not needed for the idle's position either.
+- **The fault that remains is the size of the loss.** At the tail: 19.5 (the 2.0 CR), 29.4 (the tractor) and 34.0 dB
+  (the pickup), against 11 to 13 dB measured on a shut turbine (Tiikoja, at 0.021 kg/s, 100 to 400 Hz).
+  - That points at how the model's shut nozzle reflects or absorbs an idle's pulses: diesel-idle.md §7's candidate (b),
+    "how the housing's small nozzle reflects the pulses, against Tiikoja's plateau". It does not point at where the
+    vanes stand.
+  - Its measure, owed: the model's tailpipe in third octaves, 100 to 400 Hz, shut against open, with the loss compared
+    band by band to Tiikoja's. Under 100 Hz, where an idle's firing orders sit, nothing measured exists. That limit is
+    stated, not worked around.
+  - **Not measured:** the nozzle law's loss at idle flow.
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
   - baked values: the boost at the bake's low points;
