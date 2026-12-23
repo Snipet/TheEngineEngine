@@ -49,6 +49,16 @@ The whole case is green at 17 moments of 17. Bumps in one ear, at four moments, 
 
 No warning; both cases green at their own moments as well. `host.sim.bakes` is red there, by the tables' key alone, until the bake.
 
+### The check of a simulator window: the room left in every listening case
+
+**The lead's ruling (09:15, 23 Dec):** the room and not a share of the three moments; no nightly entry (its cost is below); a check of every simulator window, run on purpose at every 80 on the window's own simulator and tables, before the bake, its line in the window's record.
+```
+TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9 build-dev/bin/tee-ui-build-tests build.valvesnightly.listen
+TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9 build-dev/bin/tee-ui-build-tests build.enginenightly.listen
+```
+Some 40 minutes each, side by side. Red when any moment of the cycle reaches 0.9 of any bound; the last lines say the most of each bound and where it is. **The tables of the window's bake must be in `content/builds`**, for the idle is theirs too; `host.sim.bakes` need not be green.
+**`iec-listen-room.patch`** (after `iec-listen-header-2`; `Listen.h` alone; filed 23 Dec): the second switch. Without the switches both cases print what they printed, line for line. At 0.75 VALVES' fails at its two readings over it (0.76, 0.77) and ENGINE's (0.74 at the most then) passes; 0, 1.5 and a word are refused. No warning, lint ok; whole tier not run.
+
 ### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written
 
 **Measured** here, one program on a machine to itself: 2.2 s a drag on VALVES, 2.9 on ENGINE, the engines left alone counted in. What a coarser sweep finds is read off the 3,300 drags already played (75 moments on each of two simulators): the share of the whole cycle's worst it finds, at the worst place of its grid.
