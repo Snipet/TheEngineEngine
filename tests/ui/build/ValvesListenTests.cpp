@@ -44,6 +44,8 @@ namespace
     struct Heard
     {
         std::vector<float> sound[2];                   // each side, from the hand's going down on
+        bool written = false;                          // a new value was sent, the first at the sample `wrote`
+        std::size_t wrote = 0;
         double least = 1e9, most = 0.0;                // rpm
 
         double peak() const
@@ -53,6 +55,19 @@ namespace
                 for (const float x : s)
                     loudest = std::max(loudest, std::fabs(static_cast<double>(x)));
             return loudest;
+        }
+        // What the first write alone sets going: the first `ms` after it, less the same engine's left alone (until then they are the
+        // same samples). One bump, which hides under the idle's own beat, stands here by itself (IE-X's find, IE-3's measure).
+        Heard begun(const Heard& alone, std::size_t ms) const
+        {
+            Heard d;
+            for (int side = 0; side < 2; ++side)
+            {
+                d.sound[side].assign(96, 0.0f);        // (the corner's two sides, before it)
+                for (std::size_t i = wrote; i < std::min(wrote + 48 * ms, sound[side].size()); ++i)
+                    d.sound[side].push_back(sound[side][i] - alone.sound[side][i]);
+            }
+            return d;
         }
         // The sharpest corner, its two sides `over` samples long; and when it is (s).
         std::pair<double, double> corner(std::size_t over) const
@@ -120,6 +135,9 @@ namespace
                         sent[static_cast<std::size_t>(i)] = v;
                         const int spec = player.specIndex(doc.info(i).path);
                         CHECK_MSG(spec >= 0, doc.info(i).path + " is no field of the simulator's");
+                        if (!heard.written)
+                            heard.wrote = heard.sound[0].size();
+                        heard.written = true;
                         if (spec >= 0)
                             player.setSpec(static_cast<std::size_t>(spec), v);
                     }
@@ -150,8 +168,10 @@ namespace
     }
 
     // Fails under: a hand the engine does not hear; the sound's stores emptied when a valve's size changes; a bump of 2 ms or a
-    // single sample added at each write; a bore written beside the drag before the pipes' glide (N1's n1-pipes-glide). Not under
-    // a cylinder taking a valve's new table while the valve is open: at idle, some 1000 rpm, that makes no tick.
+    // single sample added at each write; one bump of 2 ms, 0.001 at the first write or 0.01 where the first new table sounds; a
+    // bore written beside the drag before the pipes' glide (N1's n1-pipes-glide). Not under one bump of 0.006 a third of a second
+    // on, where the two engines have parted (one of 0.02 fails), nor a cylinder taking a valve's new table while the valve is
+    // open: at idle, some 1000 rpm, that makes no tick.
     BUILD_TEST(valvesListenTest, "build.valvesnightly.listen")
     {
         std::string error;
@@ -176,7 +196,7 @@ namespace
                 if (hand.handle < 0)
                     alone = h;
                 else
-                    CHECK_MSG(h.sound[0] != alone.sound[0], what + ": the engine did not hear the hand");
+                    CHECK_MSG(h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
                 const double peak = h.peak(), idle = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
                 const auto [tick, tickAt] = h.corner(1);
                 const auto [thump, thumpAt] = h.corner(48);
@@ -188,6 +208,21 @@ namespace
                 // is barely heard, if at all). A thump: 1.7 times the idle's own, over a millisecond (a bump 2 ms long of a third of its loudest reads 1.9).
                 CHECK_MSG(tick < std::max(3.0 * tickAlone, 0.02 * idle), what + ": a tick of " + std::to_string(tick) + " at " + std::to_string(tickAt) + " s; left alone " + std::to_string(tickAlone));
                 CHECK_MSG(thump < 1.7 * thumpAlone, what + ": a thump of " + std::to_string(thump) + " at " + std::to_string(thumpAt) + " s; left alone " + std::to_string(thumpAlone));
+                if (hand.handle >= 0)
+                {
+                    // The write itself: nothing of a valve is in the sound for 10 ms, wherever in the engine's cycle the hand goes down.
+                    // By 50 ms the first cylinders have its new table (each takes it when its valves are shut), and the drags read up to
+                    // 1.11 and 0.77 of the idle's own, by where in the cycle: measured at 57 moments over a cycle and a half.
+                    const struct { std::size_t ms; double tick, thump; } windows[] = { { 10, 0.3, 0.1 }, { 50, 1.5, 1.0 } };
+                    for (const auto& w : windows)
+                    {
+                        const Heard begun = h.begun(alone, w.ms);
+                        const double first = begun.corner(1).first / tickAlone, slow = begun.corner(48).first / thumpAlone;
+                        std::printf("  %-38s %-42s the first write's %zu ms: tick %.3f, thump %.3f of the idle's\n", file, hand.name, w.ms, first, slow);
+                        CHECK_MSG(h.written && first < w.tick && slow < w.thump, what + ": in " + std::to_string(w.ms) + " ms the first write sets going a tick of " + std::to_string(first) + " and a thump of "
+                                      + std::to_string(slow) + " of the idle's own");
+                    }
+                }
                 CHECK_MSG(h.least > 0.85 * alone.least && h.most < 1.15 * alone.most, what + ": " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
             }
         }
