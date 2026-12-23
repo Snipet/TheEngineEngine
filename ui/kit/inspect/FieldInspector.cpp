@@ -626,7 +626,7 @@ namespace tee::ui
     void FieldInspector::pointerAt(funkgui::Point p)
     {
         if (p.x != pointer_.x || p.y != pointer_.y)
-            wheelWaits_ = false;
+            under_ = fieldAt(p);
         pointer_ = p;
     }
 
@@ -639,8 +639,7 @@ namespace tee::ui
         s.focus = focusedField();
         s.action = focusedAction();
         s.pointer = pointer_;
-        s.under = fieldAt(pointer_);
-        s.waits = wheelWaits_;
+        s.under = under_;
         s.swipeRest = swipeRest_;
         s.searching = filtering_;
         s.typed = editing_;
@@ -654,7 +653,7 @@ namespace tee::ui
         std::stable_sort(s.seen.begin(), s.seen.end(),
                          [&](const auto& a, const auto& b) { return std::fabs(a.second - from) < std::fabs(b.second - from); });
         // (the row under the pointer first of all: its top may be farther than the next row's)
-        std::stable_partition(s.seen.begin(), s.seen.end(), [&](const auto& a) { return a.first == s.under; });
+        std::stable_partition(s.seen.begin(), s.seen.end(), [now = fieldAt(pointer_)](const auto& a) { return a.first == now; });
         return s;
     }
 
@@ -688,7 +687,7 @@ namespace tee::ui
                 break;
             }
         pointer_ = was.pointer;
-        wheelWaits_ = was.waits || fieldAt(pointer_) != was.under;
+        under_ = was.under;
         swipeRest_ = was.swipeRest;
     }
 
@@ -1028,11 +1027,7 @@ namespace tee::ui
     void FieldInspector::step(float dt)
     {
         if (doc_.revision() != docSeen_ && changedOnly_ && editing_ < 0 && !scrubbing_ && wheelField_ < 0)
-        {
-            const int under = fieldAt(pointer_);
             rebuild();                       // CHANGED holds what is changed now
-            wheelWaits_ = wheelWaits_ || fieldAt(pointer_) != under;
-        }
         docSeen_ = doc_.revision();
         if (refusedField_ != refusalLaidField_ || refusal_ != refusalLaid_)
             layout();                        // a refused row grows to hold its sentence, and shrinks after
@@ -1101,7 +1096,7 @@ namespace tee::ui
         closeWheel();                        // a drag begun now is a step of its own
         const funkgui::Point p{ e.x, e.y };
         pointerAt(p);
-        wheelWaits_ = false;                 // (a press is the hand's own word for where it is)
+        under_ = fieldAt(p);                 // (a press is the hand's own word for where it is)
         pressRow_ = -1;
         scrubbing_ = false;
         if (e.popup)
@@ -1301,9 +1296,12 @@ namespace tee::ui
         const funkgui::Point p{ e.x, e.y };
         pointerAt(p);
         const int i = rowAt(p);
-        // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
-        const bool swipe = e.smooth && swipeRest_ < 0.5f;
-        if (i >= 0 && editing_ < 0 && !swipe && !wheelWaits_)
+        if (fieldAt(p) != under_)
+            under_ = -1;                     // (another row came: nothing is the wheel's until the pointer moves, not the first come back)
+        // A roll of the wheel, or a swipe, that began by scrolling the rows goes on scrolling them until it has rested, whatever
+        // slides under it and however the hand trembles.
+        const bool scrolling = swipeRest_ < 0.5f;
+        if (i >= 0 && editing_ < 0 && !scrolling && rows_[static_cast<std::size_t>(i)].field == under_)
         {
             const Row& r = rows_[static_cast<std::size_t>(i)];
             const bool on = r.kind == Row::Kind::field
@@ -1323,7 +1321,7 @@ namespace tee::ui
                 return true;
             }
         }
-        if (e.smooth)
+        if (contentH_ > contentRect().h)     // (a list that is all in sight does not move: nothing can come under the pointer)
             swipeRest_ = 0.0f;
         const float before = scroll_;
         scrollTo(scroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kWheelRowH));   // as every list scrolls (Scroll.h)
