@@ -1112,6 +1112,45 @@ Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 2
   the kei at 7700 (20 of 65, its gate 0.61 open). Their shortfall is at the other end: suspected the turbine's or the
   compressor's capacity at the top. The choke flag (2) was not read. Not traced.
 
+### 2b, part 2. The two surge builds: a taper from the compressor's own line (20:34 UTC; (a)'s simulator and springs)
+
+**The line and the margin.** The model's surge line is each speed line's knee, a flow coefficient phiK
+(compressor.fm; machine.fm's flag sets below 0.9 phiK with a ratio over 1.15). The taper keeps the compressor's flow at
+the line or right of it: phi / phiK at or over 1.0 on every row of the held window. That is 10 % of flow inside the
+model's own flag. The margin is the model's flag band; a search found the definition of surge margin but no design
+figure for it (judgement, said).
+
+**Measured** (a scratch sim exposing phi / phiK each control step; C's held meter, 20 to 26 s; the build's spec
+target swept; the least phi / phiK over the window, then the surge flag's share of rows):
+
+| build, rpm | the highest target with phi / phiK ≥ 1.0 | the sweep (target kPa: boost / least phi/phiK / flag share) |
+|---|---|---|
+| flat-plane 2000 | 80 (it makes 16 kPa at any target) | 70: 16 / 1.05 / 0; 90: 16 / 0.99 / 0; 130: 16 / 0.88 / 0 |
+| **flat-plane 2787** | **110** | 100: 100 / 1.09 / 0; 110: 110 / 1.02 / 0; 120: 113 / −0.51 / 0.37; 130: 118 / −0.52 / 0.50 |
+| flat-plane 3300 | 130 (all) | 130: 130 / 1.05 / 0 |
+| flat-plane 3800, 4300 | 130 (all) | 130: 130 / 1.18 and 1.31 / 0 |
+| straight-six 1500 | 100 (it makes 23 kPa) | all 1.29 to 1.42 |
+| **straight-six 2140** | **none: surges at any target** | 50: 69 / −0.29 / 0.01; 70: 70 / −0.30 / 0.11; 100: 100 / −0.33 / 0.72 |
+| straight-six 2600 | 80 (not monotonic) | 50: 70 / 0.66; 60: 70 / −0.23; 70: 70 / 1.23; 80: 80 / 1.12; 90: 90 / −0.30; 100: 100 / −0.32 |
+| straight-six 3100 | 80 | 80: 80 / 1.09; 90: 90 / 0.98; 100: 100 / 0.82 |
+| straight-six 3600 | 100 | 100: 100 / 1.22 |
+
+- **The flat-plane: a taper cures it.** 110 kPa at 2787 rpm, 130 from 3300 (and 80 at 2000, where it makes 16
+  anyway). This is a boost map for its "Maps" ECU, which has none today; the turbo four's and the kei's show the
+  form. Its 2787 then stands on the line, 1.02, against the 120 kPa sweep point's deep surge.
+- **The straight-six: a taper cannot cure it.** At 2140 its boost never falls under some 69 kPa at any target: that
+  is its spring's base (68.0 kPa read with no duty, §2c'). The compressor is already in deep surge at its base, with
+  the flow reversing (least phi −0.29).
+  - Its cure is the base at that speed (the spring, which the 18:43 rule keeps), or its compressor matched smaller
+    (task 20's matching). A content and matching question, for P and the lead.
+  - It surges a little at 70 kPa too (11 % of rows), and from 3100 its line allows 80 to 100 only.
+- **The straight-six's 2600 is not monotonic in its target** (60 and 90 surge, 70 and 80 do not): two states,
+  suspected; not traced.
+- **The check that would have found them,** as ruled: every shipped boosted build's held grid read for the surge
+  flag, red on deep surge. On today's builds it is red on both. With the flat-plane's taper it would be red on the
+  straight-six alone, until its content is decided. Not built yet: the next work, with the flat-plane's map, once
+  the straight-six's road is ruled.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
