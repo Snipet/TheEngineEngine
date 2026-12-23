@@ -1,0 +1,299 @@
+From 4335ebaaa27fed2bb9e042ae6136add118027d7d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:17:16 +0000
+Subject: [PATCH] ui: ENGINE gives its own page as an outline
+
+engine::sidebar() describes the page once; the inspector's outline and the text are
+made from it, the amber lines in it. Every workspace's page is now built directly;
+the hidden panel goes next (insp1-no-text).
+
+A page of text has room for 64 fields, and ENGINE's page of a two-stroke names 69:
+engine.wallHeat and the silencer's four have no row today. asTheTextHadRoom keeps
+them out exactly as before (build.outline.room, on the five shipped two-strokes)
+until insp1-five-rows takes it away.
+
+No golden moves; no existing test changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/build/OutlineTests.cpp     | 37 +++++++++++++++++++++++++----
+ tests/ui/views/OutlineViewTests.cpp | 23 ++++++++++++++++--
+ ui/views/engine/EngineSidebar.cpp   |  7 +++++-
+ ui/views/engine/EngineSidebar.h     |  5 +++-
+ ui/views/engine/EngineWorkspace.cpp | 23 +++++++++---------
+ ui/views/engine/PageText.h          | 20 +++++++++++++++-
+ 6 files changed, 93 insertions(+), 22 deletions(-)
+
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 18be5ae..8e0c8c4 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -5,6 +5,7 @@
+ //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
+ //   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
+ //   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
++//   build.outline.room         the five fields a two-stroke's ENGINE page names and has no row for
+ //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
+ #include "OutlineSame.h"
+ #include "build/BuildKit.h"
+@@ -184,9 +185,6 @@ namespace
+         return 0;
+     }
+ 
+-    // The workspace whose own page is still read back from its text.
+-    bool textOnly(const std::string& id) { return id == "engine"; }
+-
+     // Every page of its own that the build has now, for all that can be selected.
+     void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
+     {
+@@ -194,8 +192,6 @@ namespace
+         for (int w = 0; w < f.workspaceCount(); ++w)
+         {
+             const std::string id = f.slot(w).id;
+-            if (textOnly(id))
+-                continue;
+             for (const std::string& s : tee::test::ownSelections(id, few))
+             {
+                 f.selection().select(s);
+@@ -255,6 +251,37 @@ namespace
+         return 0;
+     }
+ 
++    // ENGINE's page of the five shipped two-strokes names 69 fields, and a page of text has room for 64: the five at the
++    // Spec's end have no row, as when the page was read back from its text (docs/handoffs/insp1.md, ruling 1), and no other
++    // shipped build's page lacks one.
++    // Fails under: asTheTextHadRoom letting them through, or keeping 63.
++    BUILD_TEST(outlineRoomTest, "build.outline.room")
++    {
++        const std::set<std::string> five = { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam",
++                                             "engine.tsSilencerPack" };
++        tee::ui::AppFrame& f = *rig.frame;
++        const tee::ui::Workspace& engine = f.workspace(f.find("engine"));
++        int two = 0;
++        for (const char* name : { "kart", "mx125", "road-twin", "triple", "utility" })
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            const std::string file = std::string("engines/two-stroke-") + name + ".json";
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error), file);
++            f.selection().select({});
++            const std::vector<int> all = tee::ui::fieldsOfGui(*rig.doc, engine.inspectorPage());
++            const std::vector<int> rows = fieldsOf(engine.inspectorOutline());
++            std::set<std::string> lacks;
++            for (const int i : all)
++                if (std::find(rows.begin(), rows.end(), i) == rows.end())
++                    lacks.insert(rig.doc->info(i).path);
++            CHECK_MSG(all.size() == 69 && lacks == five, file + ": " + std::to_string(all.size()) + " named, " + std::to_string(lacks.size()) + " without a row");
++            ++two;
++        }
++        std::printf("  %d two-strokes: 69 fields named, 64 with a row, the five without the same on each\n", two);
++        return 0;
++    }
++
+     // Fails under: a page that follows a value in its text and not in its outline.
+     BUILD_TEST(outlineEditedTest, "build.outline.edited")
+     {
+diff --git a/tests/ui/views/OutlineViewTests.cpp b/tests/ui/views/OutlineViewTests.cpp
+index c3e7ab0..e6e6536 100644
+--- a/tests/ui/views/OutlineViewTests.cpp
++++ b/tests/ui/views/OutlineViewTests.cpp
+@@ -4,6 +4,8 @@
+ #include "OutlineSame.h"
+ #include "ViewKit.h"
+ 
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineWorkspace.h"
+ #include "views/tune/Tune.h"
+ #include "views/tune/TuneDemo.h"
+ 
+@@ -20,8 +22,6 @@ namespace
+         for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
+         {
+             const std::string id = e.id;
+-            if (id == "engine")
+-                continue;                    // (its page is still read back from its text)
+             StageRig rig(e.make, 1100, 700, 1.0f);
+             tee::test::OwnPages own(rig.demo.doc);
+             std::set<std::string> paths;
+@@ -38,6 +38,25 @@ namespace
+             pages += own.compared;
+         }
+         CHECK_MSG(pages > 30, std::to_string(pages) + " pages");
++        // ENGINE's amber lines: a piston too heavy, and a layout the simulator refused
++        {
++            StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
++            tee::test::OwnPages own(rig.demo.doc);
++            rig.demo.doc.set(rig.demo.doc.find("engine.pistonMass"), 18.4);
++            rig.demo.engine.set(tee::ui::engine::kTelLayoutRefused, 1.0);
++            rig.demo.ctx.live.reset();
++            rig.host->tick(1);
++            for (const char* s : { "", "engine.layout", "engine.bore", "engine.cylinder[0]" })
++            {
++                rig.demo.selection.select(s);
++                const std::string why = own.compare(*rig.ws);
++                CHECK_MSG(why.empty(), std::string("engine, amber / ") + s + ": " + why);
++            }
++            rig.demo.selection.select("");
++            const tee::ui::Outline o = rig.ws->inspectorOutline();
++            const auto notes = std::count_if(o.begin(), o.end(), [](const tee::ui::OutlineEntry& e) { return e.kind == tee::ui::OutlineEntry::Kind::note; });
++            CHECK_MSG(notes >= 3 && o.front().text.starts_with("THIS CUSTOM LAYOUT WAS REFUSED"), std::to_string(notes) + " amber lines");
++        }
+         // TUNE's maps, by their rows
+         StageRig rig(tee::ui::makeTuneWorkspace, 1100, 700, 1.0f, 4.6);
+         tee::ui::tunedemo::fillDocument(rig.demo.doc);
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 2955c15..653cc09 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -657,6 +657,11 @@ namespace tee::ui::engine
+     }
+ 
+     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
++    {
++        return pages::page(doc, sidebar(doc, units, part, cylinder));
++    }
++
++    pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
+     {
+         const State s = stateOf(doc);
+         const std::vector<std::string> live = liveFields(doc);
+@@ -824,7 +829,7 @@ namespace tee::ui::engine
+                     continue;
+                 absent.push_back(outline::absent(doc, info.path, hiddenReason(doc, info.path)));
+             }
+-        return pages::page(doc, { secs, {}, absent, {} });
++        return { secs, {}, absent, {} };
+     }
+ 
+     std::uint64_t sidebarKey(const FieldDoc& doc)
+diff --git a/ui/views/engine/EngineSidebar.h b/ui/views/engine/EngineSidebar.h
+index e8a2cde..dfcac8a 100644
+--- a/ui/views/engine/EngineSidebar.h
++++ b/ui/views/engine/EngineSidebar.h
+@@ -15,6 +15,7 @@
+ 
+ #include "app/Workspace.h"
+ #include "views/engine/EngineModel.h"
++#include "views/engine/PageText.h"
+ 
+ #include <cstdint>
+ #include <string>
+@@ -44,7 +45,7 @@ namespace tee::ui::engine
+     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
+ 
+     // ---- the page -------------------------------------------------------------------------------------------------------
+-    // The sidebar's .gui text (J2's result, action and absent elements): the whole engine (nothing selected), the layout
++    // The sidebar (results, actions and absent fields among its rows; pages::outline makes the inspector's page of it): the whole engine (nothing selected), the layout
+     // (the block clicked), the size (the section clicked), or one cylinder (`cylinder`, from 0). Every field it shows is
+     // one liveFields gives; every engine field it does not is `absent` with hiddenReason's words, for the search.
+     enum class SidebarPart
+@@ -54,6 +55,8 @@ namespace tee::ui::engine
+         size,
+         cylinder,
+     };
++    pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
++    // The same as a .gui text.
+     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
+     // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
+     std::uint64_t sidebarKey(const FieldDoc& doc);
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 48e4322..b6b90c7 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -250,7 +250,9 @@ namespace tee::ui
+ 
+         // The inspector for what is selected: the layout (and its presets), one cylinder's place on the crank, or the
+         // cylinder's geometry with its masses and friction; nothing selected: the generated pages of `engine`.
+-        std::string inspectorPage() const override
++        std::string inspectorPage() const override { return pages::page(ctx_.doc, selectedPage()); }
++        Outline inspectorOutline() const override { return pages::outline(ctx_.doc, selectedPage()); }
++        pages::Page selectedPage() const
+         {
+             frameDoc_.lookAgain();
+             const std::string& s = ctx_.selection.path();
+@@ -265,13 +267,10 @@ namespace tee::ui
+             std::vector<std::string> geometry;
+             for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
+                 geometry.push_back(w.text);
+-            const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
+-                std::string add;
+-                for (const std::string& w : lines)
+-                    for (const std::string& line : outline::lines(w))
+-                        add += " label " + pages::quoted(line) + " size=small color=yellow ;";
+-                const std::size_t open = gui.find('{');
+-                return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
++            const auto part = [this](SidebarPart p, const std::vector<std::string>& lines, int cylinder = 0) {
++                pages::Page page = sidebar(ctx_.doc, ctx_.units, p, cylinder);
++                page.amber = lines;
++                return page;
+             };
+             if (s.empty())
+             {
+@@ -279,14 +278,14 @@ namespace tee::ui
+                 if (!refusal_.empty())
+                     all.insert(all.begin(), refusal_);
+                 all.insert(all.end(), geometry.begin(), geometry.end());
+-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
++                return part(SidebarPart::all, all);
+             }
+             if (s == "engine.layout")
+-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::layout), amber);
++                return part(SidebarPart::layout, amber);
+             if (const int k = selectedCylinder(); k >= 0)
+-                return sidebarPage(ctx_.doc, ctx_.units, SidebarPart::cylinder, k);
++                return part(SidebarPart::cylinder, {}, k);
+             if (s == "engine.bore")
+-                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::size), geometry);
++                return part(SidebarPart::size, geometry);
+             return {};
+         }
+ 
+diff --git a/ui/views/engine/PageText.h b/ui/views/engine/PageText.h
+index 24a02f3..7e796bd 100644
+--- a/ui/views/engine/PageText.h
++++ b/ui/views/engine/PageText.h
+@@ -5,6 +5,7 @@
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
++#include "kit/gui/Controls.h"
+ #include "kit/inspect/Outline.h"
+ 
+ #include <algorithm>
+@@ -80,6 +81,23 @@ namespace tee::ui::pages
+ 
+     inline constexpr const char* kNothing = "NOTHING TO SET HERE IN THIS BUILD YET";
+ 
++    // A page of text has room for 64 fields (kMaxControls), the first in the Spec's order, and the Rows showed what was read
++    // back: ENGINE's page of a two-stroke names 69 and lacks engine.wallHeat and the silencer's four. Kept so until
++    // insp1-five-rows takes this out (docs/handoffs/insp1.md, ruling 1).
++    inline Outline asTheTextHadRoom(Outline page)
++    {
++        std::vector<int> named;
++        for (const OutlineEntry& e : page)
++            if (e.kind == OutlineEntry::Kind::field)
++                named.push_back(e.field);
++        std::sort(named.begin(), named.end());
++        if (named.size() > static_cast<std::size_t>(kMaxControls))
++            std::erase_if(page, [last = named[static_cast<std::size_t>(kMaxControls) - 1]](const OutlineEntry& e) {
++                return e.kind == OutlineEntry::Kind::field && e.field > last;
++            });
++        return page;
++    }
++
+     // The page as the inspector shows it; empty for none.
+     inline Outline outline(const FieldDoc& doc, const Page& of)
+     {
+@@ -117,7 +135,7 @@ namespace tee::ui::pages
+         if (!any)
+             out.push_back(outline::note(kNothing));
+         add(out, of.absent);
+-        return outline::page(std::move(out));
++        return outline::page(asTheTextHadRoom(std::move(out)));
+     }
+ 
+     // ---- the page as a .gui text ------------------------------------------------------------------------------------
+-- 
+2.43.0
+

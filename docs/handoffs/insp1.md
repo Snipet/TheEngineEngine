@@ -1,8 +1,8 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 14:12 UTC: the lead took the plan at 12:37 and gave the word for steps 1 to 6, and yes to 7.** Step 1 is filed and has
-VER-E's GO (14:10). Step 2 is filed. Steps 3 to 7 are written and their whole-tier runs are going, one after another; each is filed when its
-run is read. No code of mine is on the branch.
+**State, 23 Dec, 15:31 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
+Steps 2 to 5 are filed: 2 is being read by VER-E, who wants one more case. Step 6, the cases that go before it, and step 7 are written; their
+whole-tier runs are going.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -17,6 +17,9 @@ code) or JUDGEMENT.
 |---|---|---|---|---|---|
 | 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
 | 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
+| 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
+| 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
+| 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
 
 ### 1, `insp1-page-outline`
 
@@ -49,6 +52,22 @@ The frame's generated pages (a section's, a selection's, each table's) carry the
 under them is still made, and a workspace's own page is still read back. `build.outline.generated` now compares the frame's own pages, all of
 them, and the pages of every path selected (706). **Broken on step 5's tree, whose generated pages are made by the same lines, all caught:** the
 notes left out; the absent lines left out; a selection's page with a title.
+
+### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
+
+The workspaces' own pages: EXHAUST, CAR, AIR and TUNE; then LISTEN and VALVES; then ENGINE. Each gives its outline and its text from one
+description. In 4, `PageText.h` holds that description (`pages::Page`), and results, actions and words are entries, no longer pieces of text.
+In 5, `asTheTextHadRoom` is the one line that keeps the five rows out until step 7.
+
+- `build.outline.own`: all 306 builds, all that each stage can select; TUNE's maps pressed on its stage.
+- `build.outline.edited`: each choice, switch and count of four builds (a car's, a two-stroke, a diesel, a bike) at up to three values, then
+  the units. Fields of the exhaust, the boost, the intake and the surroundings are not tried: the pages met are the same 256 with them and without.
+- `frame.outline.demo`: the demo's document, with a map alone on its page; from 5 on, ENGINE's amber lines and a refused layout.
+- `build.outline.room` (5): the five two-strokes name 69 fields and lack exactly the five.
+
+**Broken once each, all caught.** 3: a page without its title; TUNE's page with the map's field for the switch. 4: LISTEN's page as a generated
+one; VALVES' without its absent lines; an action's help cut as a label; a result of no value kept; a table's fields not counted as shown. 5: ENGINE's
+without its amber lines; room for 63; room for all.
 
 ## Pages that will still go through text after step 6
 
