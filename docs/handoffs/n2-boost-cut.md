@@ -1,0 +1,166 @@
+# N2: the boosted click at the cut on turbo-six-mild / tour: what makes it (a first trace)
+
+23 Dec, from 14:21 UTC (`date -u`). The owner's task through the lead (14:19). Measure and page only; no code.
+
+**Tree.** The tip (sim 5a71fa80). Meter: X's (combo's judge(), tests/sim/combo/Combo.cpp). Reference and row: X's.
+"Boost alone" is the combo mask with boost.model on and every other switch off. The copies are kBoundNudges (dT 0,
+−0.07, −0.03, +0.03, +0.07 K on 293.15).
+
+**Probe.** A local probe case in tests/sim/combo/ComboTest.cpp (never pushed). It takes X's reference bound and the
+same scenario, and prints every window's excess and time. At the cut it also prints the mix's largest one-sample step
+and the telemetry about it, at the scenario's blocks (10.7 ms) or 16-sample blocks (0.33 ms). Scratch copies of
+sim/, each with one line changed, were run through TEE_SIM_DIR. None of them is a proposal.
+
+## 1. What and where (measured)
+
+**The event.** In tour, "cut" means ecu.flags 2|4|8 or engine.flags 2 (Combo.cpp:705). The window that reads high is
+the **overrun fuel cut after the lift**. The ECU (model 0) sets it 0.12 s after the pedal falls under 0.02
+(sim/ecu/ecu.fm:262-266), whatever the boost. It is not a shift. The tour has no gearchange.
+
+**The number.** With boost alone, the worst cut window is at **9.7684 s on four of five copies**: excess 2.66, 3.48,
+3.44, 2.94. The fifth copy (+0.03 K) has none there; its worst is 1.76 at 10.21 s. With every switch off, the same cut
+starts in the same block (engine.flags 2 by 9.778 s), but its worst windows lie elsewhere (9.27 to 9.51 s and 10.3 to
+10.8 s) at 1.29 to 1.83. **So the step at 9.768 s belongs to the boost model.**
+
+**The step.** A true one-sample discontinuity. At 9.76835 s (±0.1 ms by copy) the mix jumps from about −0.15 to
++0.5 to 0.8 between two consecutive samples: 0.53, 0.72, 0.64, 0.61 by copy. Every firing pulse in the same window
+steps 0.05 to 0.14.
+
+**At that moment, with boost alone** (16-sample blocks), all smooth through the step:
+- throttle 0.005, closing;
+- charge pipe 94.6 kPa g, blow-off valve fully open (opened at 9.64 s);
+- manifold 70 kPa a (39 kPa a with every switch off);
+- turbine collector 185 to 188 kPa above the outside (tel.exhaust.pTurbine, a smoothed mean over the air);
+- gate 0.80, rising;
+- shaft 16,300 rad/s;
+- spark about 20°, no knock;
+- exhaust bang energy and flame both 0.
+
+engine.flags turns to 2 (fuel cut) in the block ending 9.7700 s, so the step falls within about 1 ms of the cut's
+onset.
+
+## 2. What it is not (each a scratch sim or a dial, one at a time, five copies)
+
+| changed | the 9.768 s window, by copy | read |
+|---|---|---|
+| `sound.intake` 0 | identical (2.66, 3.48, 3.44, 2.94) | not the intake mouth |
+| `sound.mechanical` 0 | identical | not the valvetrain, block or combustion noise |
+| `ecu.pops` 0 | identical (ECU model 0 fixes pops at 0.3, engine.fm:349, so this dial does nothing here) | (no test) |
+| the machine's own voice silenced (`turbo = 0`, boost.fm:205) | 2.67, 3.46, 3.44, 2.94 | **not the turbo's sounds** (blow-off, whistle, rush, bang) |
+| the injector tick silenced (engine.fm:1931) | identical | not the injectors stopping |
+| the header walls silenced (listen.mix's shells) | identical | not the walls |
+| **the tailpipe signal silenced** (listen.mix's exh.outL/R) | **gone: worst cut 1.22 to 1.59 on every copy** | **it is in the exhaust's tail signal** |
+| the overrun cut disabled (ecu.fm:264) | no cut windows; one copy steps 2.28 at 9.7699 s in the lift's window | the cut makes it likely, but it is not only the cut |
+| the orifice law made smooth (analytic ψ, gas.fm boostPsiT) | 1.65, 1.38, 2.07, and **3.73 at 9.7685** on +0.03 K | inconclusive: the law moves the whole trajectory |
+
+## 2b. The exhaust network's own switches and the turbine's housing (measured, 15:2x to 15:5x UTC)
+
+On G's list (15:20):
+- **Wall switches and filter-order turns.** IE-X's counters (iex-click-counter.diff and -order.diff, in scratch sims)
+  read in tel.engine.latched and .hysteresis. Neither moves from 9.7660 to 9.7703 s on any copy (6 and 8; 6000 and 0
+  throughout). So it is **not a wall switching, nor a filter's order turning**.
+- **The turbine's housing** (exported in a scratch sim at 16-sample blocks): temperature 604.6 to 608.9 K, pressure
+  244 → 231 → 238 kPa, nozzle flow 0.434 → 0.412 → 0.424 kg/s, gate 0.794 to 0.804. All smooth through the step.
+  The downpipe's end runs forward (q > 0), so its reverse branch is not reached.
+- **The pipes' steepening** (duct.fm:453 and :538, `steep > 0`: each written sample of an outgoing wave given its own
+  delay by its pressure, so a strong pulse's front steepens) turned off in a scratch sim. The 9.768 s windows by copy:
+
+  | copy | as is | steepening off |
+  |---|---|---|
+  | 0 | 2.66 | none at 9.77 s (worst 1.48) |
+  | −0.07 | 3.48 | 2.26 |
+  | −0.03 | 3.44 | 2.15 |
+  | +0.03 | (no window) | (none) |
+  | +0.07 | 2.94 | none at 9.77 s (worst 1.47) |
+
+  What remains, 2.15 to 2.26, sits inside the all-off reference's own range (2.02 to 2.54).
+
+**Which pipe** (15:3x UTC; steepening off by group, slots.fm: the headers :1104/:1108/:1118, the collectors' pipes
+:1163, the main pipe after the turbine :1206). The 9.77 s windows by copy (0, −0.07, −0.03, +0.03, +0.07 K); as is:
+2.66 / 3.48 / 3.44 / none / 2.94.
+
+| steepening off in | the 9.77 s windows |
+|---|---|
+| the headers | none / none / 3.02 / none / 1.76 |
+| the collectors' pipes | none / 2.03 / 3.32 / none / 3.36 |
+| the main pipe (after the turbine) | 3.11 / 2.35 / 2.83 / 2.12 / 3.12 |
+| all three | none / 2.26 / 2.15 / none / none |
+
+**Read:** the front is made in the pipes **before the turbine**, mostly the headers and in part the collectors' pipes.
+The main pipe after it does not carry it: with it off the step stays, and appears on a copy that had none. No single
+group removes it on every copy. Each change also moves the trajectory, so a figure by copy is one draw, not a law.
+G (15:26): Duct::write caps each sample's delay at `fmaxf(dPrevF - 0.5f, 2)`, so a front "as steep as the sampling
+allows without folding" is one sample wide. That is the design's limit, and the boosted pulse at the cut reaches it.
+
+## 3. Read so far
+
+- **What it is.** The step is in the **tailpipe's radiated signal**, only with the boost model on, at the overrun cut's
+  onset. None of the turbo's own voices makes it, and nothing in the charge path steps.
+- **Is it a sound a boosted engine makes?** A blow-off valve venting does have one, but that is the vent's voice,
+  ruled out above. A one-sample jump in the tail's signal is a **corner**: a decision or a non-smooth law taking
+  effect in one sample. It is the same family as the week's wall switch and open end.
+- **Named, in large part (measured):** the boost model's excess at the cut is a **steepened front in the exhaust's
+  steepening pipes**. With steepening off it falls to the engine's own level on every copy. With the boost model on,
+  the pulses at the cut's onset are stronger: the manifold stands at 70 kPa against 39 kPa unboosted, and the housing
+  at 230 to 240 kPa. The pipes' law steepens such a pulse into a near-shock, whose front arrives at the tail as a step
+  within one sample. Which pipe (the headers before the turbine, or the downpipe and the main pipe after it) is not yet
+  split. Earlier suspects, kept for the record:
+  - (a) the first unfired cylinder's cold, dense gas reaching the turbine's housing, whose nozzle flow (∝ 1/√T) or
+    the pipes' impedance from the gas's temperature then changes at once;
+  - (b) a kink in a flow law (the nozzle's or gate's ψ table, or the exhaust network's), reached at that pressure
+    ratio, which a tail radiating dq/dt turns into a step.
+
+  §2b rules out the housing's side for (a). The steepening measure answers most of it.
+- **Is it a sound?** A finite-amplitude pulse does steepen in a real pipe, and a blowdown's crack is real. But a front
+  sharp to one sample at the tail, after a muffler and a converter, is the law's limit, not the pipe's: a real front
+  is broadened by dissipation and spreads through the silencer's volumes. That is a judgement, to be sourced before
+  any mend. The law that decides overtaking arrivals (duct.fm:111-114: "none may arrive ... between the last two
+  arrivals") is where a front becomes a step.
+
+## 4. Breadth, and the limiter's figure (partly measured)
+
+- The limiter on X's boost-alone reference: **4.62 is its bound**, copyBound = 2 × its lowest, 2.31. It is not a
+  reading. The readings are 2.31 to 2.61.
+- **The combo harness's four boosted builds** (15:4x UTC, sim 5a71fa80, X's meter). Boost alone against every switch
+  off, tour, five copies each. Each figure is a copy's worst window, copies in the order +0.00, +0.03, +0.07, −0.03,
+  −0.07 K:
+
+  | build | cut, boost alone | cut, all off | limiter, boost alone | limiter, all off |
+  |---|---|---|---|---|
+  | turbo-six-mild | 2.66 1.76 2.94 3.44 3.48 | 1.83 1.68 1.63 1.36 1.59 | 2.43 2.61 2.31 2.50 2.48 | 2.40 2.77 2.54 2.58 2.43 |
+  | turbo-six | 2.01 1.97 1.56 1.78 1.56 | 1.54 1.58 1.57 1.90 1.65 | 2.01 1.94 1.89 2.32 1.90 | 2.20 2.24 2.09 2.04 2.15 |
+  | turbo-v8-dual | 1.83 1.95 2.11 1.56 2.13 | 1.56 1.46 1.75 1.70 1.91 | 2.42 2.20 2.16 1.94 2.35 | 3.02 2.94 2.41 2.87 2.64 |
+  | large-diesel | 1.75 1.38 1.49 1.48 1.68 | 1.58 1.74 1.37 1.49 1.50 | 1.96 1.37 1.71 1.69 1.68 | 1.22 1.78 1.91 1.50 1.51 |
+
+  **Read:**
+  - **The excess at the cut is turbo-six-mild's**, about +1.5 over its own all-off. The other three are within about
+    0.3 of theirs.
+  - **At the limiter the boost model adds nothing on any of the four**, and lowers it on the twin-turbo V8.
+  - **Why that build (measured, 15:4x UTC):** one run per size, turbo-six-mild, boost alone, five copies, with
+    `boost.size` moved. Collector, manifold and boost are read at 9.765 s, just before the cut; the excess is the cut's
+    worst window by copy.
+
+    | boost.size | collector (above outside) | manifold | boost | the cut's worst windows |
+    |---|---|---|---|---|
+    | 0.5 (as built) | 185 to 188 kPa | 76 to 78 kPa a | 87 to 88 kPa | 2.66 1.76 2.94 3.44 3.48 |
+    | 0.75 | 109 to 110 | 57 to 58 | 71 | 1.39 1.79 1.55 1.87 1.34 |
+    | 1.0 | 55 to 57 | 40 | 35 to 37 | 1.60 1.81 1.62 1.50 1.35 |
+    | 1.5 | 18 to 20 | 31 to 32 | 10 to 11 | 1.68 1.37 1.69 1.63 1.75 |
+
+    The click is the undersized turbo's. At size 0.5 the collectors stand at 185 kPa over the air as the cut comes, so
+    the headers' pulses run into that and steepen to the limit. At 0.75 (110 kPa) it is already gone, back inside the
+    all-off spread. The threshold lies between 110 and 185 kPa of collector pressure on this build; not narrowed.
+  - The 31 archetypes need X's corpus route (BOUNDPROOF="corpus <stem> tour"). Not run yet.
+
+## 5. The mend
+
+The line is in G's file (sim/exhaust/duct.fm, the steepening at :453 and :538), so the mend is G's to write, and mine
+to measure on the boosted builds. Candidates, none measured:
+- give a steepened front a physical thickness, a few samples, so a shock arrives as a fast ramp, not a step;
+- or limit the steepening a pipe applies past a silencer.
+
+Next, before any mend: split the pipes (the headers, the downpipe and the main pipe), and the breadth (§4) on the
+shipped boosted builds. The rule it will follow is the lead's: keep the event's sound if it is one;
+give a decision a physical opening time; make a law smooth where it has a corner. It is a simulator change for a
+window after the fourth, with its census, the nightly entries that build the simulator, the window's listening check,
+and X's like-for-like references drawn again after it.

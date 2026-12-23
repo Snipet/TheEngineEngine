@@ -176,7 +176,10 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   begin on a vsync, as a browser's do; `HostWindow.cpp` line 884 takes the wait to have been inside `bgfx::frame()`. With
   vsync on, that call waits only while the present queue is full (bgfx's `dxgi.cpp` line 571 and `renderer_mtl.cpp`), which it
   is at 60 and 75 Hz and is not when frames come slower than the display takes them. **Expected if so:** at 120 Hz pictures
-  standing 8.3 and 16.7 ms by turns, about half each (a toy model, not a measure). **Workaround here:** none. **Asked of
+  standing 8.3 and 16.7 ms by turns, about half each (a toy model, not a measure). **Also (23 Dec, CI's macOS
+  runner, a virtual machine, one run):** the loop's wait ended a median 5.4 ms after its 12.8, so at 60 Hz too most frames
+  missed the refresh they were for, and nothing in the present held the pace; on the Windows runner it ended on time.
+  **Workaround here:** none. **Asked of
   FunkGui's owner:** nothing until a real display has been measured (`docs/handoffs/fp.md`).
 
 ## M: missing pieces that made us keep or write code of our own

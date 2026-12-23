@@ -127,7 +127,55 @@ build, about 15 min; on all 31, about 2.5 h at 4 jobs. Not run.
 
 ## 6. The boost side (N2)
 
-(N2's, to come.)
+N2, 23 Dec 14:3x UTC. Measured on 7c2da4b4 (sim 5a71fa80) in n2-boost-hunt.md; the rule read from the code.
+
+- **The hunt is real at some points and certain there.** Held, by C's meter (cycle-mean swing at 20 to 26 s), the
+  turbo four's 6700 rpm point swings 24.7 kPa on 77 (first.json reads the same curve), the flat-plane twin-turbo V8 at
+  2787 rpm 21 kPa on 118, the rotary at 4127 rpm 15 on 67, and the 2.0 CR at 3940 rpm 10.6 on 167. Each is the same on
+  every copy. Its period is about 0.46 s on the turbo four, against a cell's last few cycles of 30 to 60 ms.
+- **The flag is the coin.** The predictor flags such a point on only some copies: the turbo four's top on 3 to 6 of
+  9 (G, C, N2). Across the fleet, 0 to 8 points a build are flagged on some copies and not others. Most of the
+  predictor's largest flagged swings (67 to 100 kPa on the diesels) are spool transients that hold to 4 to 6 kPa.
+- **So the bake's cell switches its estimator on that coin** (host/src/Bake.cpp:278-286). Flagged, a cell is the
+  predictor's mean over whole windows. Unflagged, it is the mean of its last `cycles` counted cycles, which at a
+  hunting point is a sample of the limit cycle at whatever phase the point stopped. The same point therefore gives
+  either a window mean or one phase of a 25 kPa cycle, by draw.
+
+**(E), proposed** (host code, the lead's to place):
+- (E1) The estimator must not turn on the flag. For a point on a boosted build, take the mean over whole windows
+  whenever the boost's swing over the last window is above the cell's floor, measured continuously, not by the flag's
+  yes or no. Or take it on every boosted point: at a point that does not hunt the two agree within the floor, so the
+  cost is only the windows' length.
+- (E2) Until the loop's mend lands (n2-boost-hunt.md section 6, a window after the fourth), the four certain hunters'
+  cells are marked as such in the bake's report. A cell there measures a limit cycle, not a torque. P's suggestion
+  stands as the alternative: mark the cell missing and fill it from its neighbours.
+- (E3) The proof: (E1) on first.json's five rod-nudged copies, in P's nightly case. The 6700 rpm row's cells' spread is
+  then judged as the others are.
+
+Not measured: how many of P's seven tables' differing cells sit at flagged points. That count is owed with (E1).
+
+### 6b. (A)'s smooth cell, from the engine's side (N2, 23 Dec 15:5x UTC; read from the code, not measured)
+
+Where the table is read: sim/combustion/combustion.fm:409-411, ECU model 1 only. The spark is best torque less
+`max(knockLimit.at(rpm, pPlenum / 101325), 0)`, read bilinearly between the four cells about the point (Map16::at).
+The live knock control's per-cylinder retard then acts on top (:413, `ecu->one.knock.retard`).
+
+1. **The read is already continuous.** Today's cliff (a cell 0 at a retard of 0.49°, 2.51° at 0.51°) is a step in a
+   cell's VALUE across bake draws. At the engine it shows as a ramp across the cell's spans in speed and load, never
+   as a step in time. A smooth cell changes nothing in how the table is read; no sim/ change is needed for (A).
+2. **What a half-raised cell does to the spark.** A cell whose point barely knocks (mean retard 0.25°, under today's
+   0.5°) gets `0.25 + 2 × s(0.5) = 1.25°` instead of 0. Today the live loop retards such a point itself, about 0.25°
+   on average and by single knocks. With (A) the table takes 1.25° first, and the live loop then has little or nothing
+   to do there: fewer knocks heard, and the knock lamp quieter. The cost is spark given up where little was needed,
+   about 1° at these cells. **Judgement, not measured:** near best torque a degree is a few tenths of a per cent of
+   torque.
+3. **Where it acts.** Only on cells with 0 < retardMean < knockLimit, the ones today's rule sets to 0. Cells at or
+   above 0.5° are unchanged, since s = 1. What it moves on a build is the count of such cells and the torque the
+   curve gives up there. Both are measurable on P's seven first.json copies before anything lands. That is owed with
+   (A), with the 1796 rpm hold read beside it (EngineTest.cpp:1016).
+4. **One interaction.** The bake's correction pass measures a residual with the table applied (Bake.cpp:1223-1275).
+   A half-raised cell lowers the residual it measures there, so the correction should not add back what s() took
+   off. The proof case P proposes catches that if each cell's spread is judged after the correction.
 
 ## 7. The holds that rest on baked values (N2's list, 14:14)
 

@@ -29,7 +29,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-smooth-v2.patch` `cdffd11c` with `n1-pipes-smooth-v2-2s.patch` `257acbd7` | **GO** (section 20) |
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
 | `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
-| `g-wall-switch.patch` `41fe1bba` | The loud click is cured; **not yet** the whole cure: going off it still clicks (section 22) |
+| `g-wall-switch.patch` `e8a9d9a4` (`41fe1bba` was not yet the whole cure) | **GO**, on `n1-pipes-smooth-v2`, its 2 s and `g-solve-open` (section 22) |
 | `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
 | `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
@@ -37,7 +37,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-telemetry-whole-v2.patch` `113a8a85` | **GO** (section 23) |
 | `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
-| `iec-listen-filed.patch` `4673f4c5` (tests only) | **GO** (section 21) |
+| `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -531,7 +531,7 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 
 **`iec-listen-there` `03ac7055`: GO.** A tick planted in the new size's idle turns it red, and a 2 ms bump there, 9.7 times the old idle's thump; the first form, `9407e696`, let the bump by. Its limit on the thump is 2.5 times: IE-C reads 1.99 on the hot-vee with nothing wrong.
 
-**`iec-listen-filed` `4673f4c5`: GO.** A case may name a row filed over the room. MEASURED: the three cases that listen (ENGINE's, VALVES', the held page's) print the same to the letter with it and without, at night and at a room of 0.9. On VALVES' lobe's top, which reads 0.79 of its thump's bound, with rows of my own: filed at 0.77 green, at 0.74 red, unnamed red; another row over the room red beside it; a wrong hand, engine or meter, or a share of 1, red at night too; a first write's window can be named. LOW, two: a filing that has gone stale keeps its leave (a tick filed at 0.96 and read at 0.33 is only said to be "within the room", and may climb back to its bound without a red); a row named twice takes the last figure.
+**`iec-listen-filed` `4673f4c5`: GO.** A case may name a row filed over the room. MEASURED: the three cases that listen (ENGINE's, VALVES', the held page's) print the same to the letter with it and without, at night and at a room of 0.9. On VALVES' lobe's top, which reads 0.79 of its thump's bound, with rows of my own: filed at 0.77 green, at 0.74 red, unnamed red; another row over the room red beside it; a wrong hand, engine or meter, or a share of 1, red at night too; a first write's window can be named. LOW, two: a filing that has gone stale keeps its leave (a tick filed at 0.96 and read at 0.33 is only said to be "within the room", and may climb back to its bound without a red); a row named twice takes the last figure. Both are mended in the refiled `241976ab`: **GO.** MEASURED: a row named twice is red at night too; a named row is printed at night; and over the real whole cycle (75 starts, both engines, 43 minutes), the row reading 0.82: named at 0.95 with a room of 0.9 it is red, "take the name out"; named at 0.80 with a room of 0.75 it is green. (The two cycles ran on the patch's form before the last, whose test with a room is the same.)
 
 ## 22. The wall filter's switch
 
@@ -540,6 +540,14 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 **A fainter one stays: the filter going OFF, when the bore is made wider.** Up to 0.46, some forty times the engine's own tick once N1's ramp has quieted the rest. With the filter kept from going off again the same drags fall from 0.352 to 0.055 and from 0.266 to 0.038. IE-X finds the same, 0.40 against 0.03. It wants the short fade G had written. (I first called it the glide's: wrong.)
 
 **Five breaks over its 73 cases:** the pipe's own seed out, and the shelves emptied, fail its case. Three pass: the lanes never seeded, the backward wave not seeded, seeded at every step. A bound of 0.2 for the tick, where it is 1.0, would see more (JUDGEMENT).
+
+**`g-wall-switch` `e8a9d9a4`, refiled with a fade of 2 ms at going off: GO.** MEASURED on G's stack (`bb196ea1`, N1's two, `g-solve-open` `1fd397ae`; sim `9f3b4980` here, G's `3f594a4d` was with the `g-solve-open` before it):
+
+- The three-cylinder, bore +12 %, the three drives at 75 starts of a whole cycle and two warmths, 450 in all: the tick at most 0.014 of the idle's loudest, 1.3 times the idle's own; the loudest sample 1.13 times. With no fade, ten starts: up to 0.31.
+- `first`, the roadster and the hot-vee, 12 % either way, and the three-cylinder at -12, -5, 3 and 6 %, 136 starts: at most 1.8 times the idle's own tick.
+- ENGINE's and VALVES' listening cases on the branch's tip with the same stack, 15 moments of a cycle, room 0.9: green, the nearest 0.77 and 0.81.
+- Ten breaks over its two default cases. Four fail: the shelves emptied, no seed, seeded at every sizing, the fade the wrong way round. Six pass: the backward wave not seeded, or not faded; a fade of 0.1 ms; the shelves standing still in the fade; seeded again inside the fade; the fade not ended by a wall coming on. The first four read 0.011 to 0.035 against a bound of 0.2: a bound of 0.05 is still three times what the mend reads (JUDGEMENT). LOW.
+- **LOW, a hole no case meets:** a wall that comes on again INSIDE the 2 ms goes from the half-faded wave to its shelves whole in one sample. Made to happen on purpose it is a click of 0.23. By itself it did not happen once: 94 bore drives of 47 builds, 8 % either way, two starts each, and ten starts of the three-cylinder's drag, with a shout put on that line. The mend, if wanted: slide back up from where the fade stood.
 
 ## 23. The frame stutter: FP's five
 

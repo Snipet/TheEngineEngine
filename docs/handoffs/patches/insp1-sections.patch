@@ -1,0 +1,870 @@
+From 716472981fffb577461de984356ae7f2a533b9f6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:17:15 +0000
+Subject: [PATCH] ui: LISTEN and VALVES give their own pages as outlines
+
+PageText.h holds one description of a page (pages::Page: sections, a note, amber
+lines, absent fields) and writes it twice: as the Outline the inspector shows and as
+the .gui text. What stands beside a section's fields (results, actions, words) is
+entries, no longer pieces of text; ENGINE's sidebar makes them so too, and its page
+is still read back from its text. The text itself is as it was.
+
+The cases of build.outline.* and frame.outline.demo now cover the two. No golden
+moves; no existing test changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/build/OutlineTests.cpp     |  38 ++++-
+ tests/ui/views/OutlineViewTests.cpp |   4 +-
+ ui/kit/inspect/Outline.cpp          |  62 ++++++--
+ ui/kit/inspect/Outline.h            |   3 +
+ ui/views/engine/EngineSidebar.cpp   |  69 ++++----
+ ui/views/engine/EngineWorkspace.cpp |   2 +-
+ ui/views/engine/PageText.h          | 237 +++++++++++++++++-----------
+ ui/views/listen/ListenWorkspace.cpp |  14 +-
+ ui/views/listen/ListenWorkspace.h   |   3 +
+ ui/views/valves/ValvesWorkspace.cpp |  34 ++--
+ 10 files changed, 307 insertions(+), 159 deletions(-)
+
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index a4d9dbf..18be5ae 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -184,8 +184,8 @@ namespace
+         return 0;
+     }
+ 
+-    // The workspaces whose own page is still read back from its text.
+-    bool textOnly(const std::string& id) { return id == "engine" || id == "valves" || id == "listen"; }
++    // The workspace whose own page is still read back from its text.
++    bool textOnly(const std::string& id) { return id == "engine"; }
+ 
+     // Every page of its own that the build has now, for all that can be selected.
+     void ownPages(Rig& rig, tee::test::OwnPages& own, const std::string& at, bool few = false)
+@@ -295,7 +295,7 @@ namespace
+         return 0;
+     }
+ 
+-    // Fails under: a text handed on longer than the reader keeps it, cut inside a UTF-8 letter, or with its double quote;
++    // Fails under: a text handed on longer than the reader keeps it (an action's help at a label's length), cut inside a UTF-8 letter, or with its double quote;
+     // a field shown twice; a heading with nothing under it; an absent line of a field that is shown, or said twice.
+     BUILD_TEST(outlineCornersTest, "build.outline.corners")
+     {
+@@ -359,6 +359,38 @@ namespace
+         const std::string lengths = parts(outline::page(by), readBack(doc, measured + "}\n"));
+         CHECK_MSG(lengths.empty(), lengths);
+         CHECK(outline::note("a \"b\"\r\nc").text == "a 'b'''c");
++        // results and actions the same: a label and a value of 48, a help of 240; a result of no value, an action of no id or
++        // no label are none
++        std::string pressed = "column {\n section \"PRESSED\" {\n";
++        Outline buttons{ outline::heading("PRESSED") };
++        const auto press = [&](const std::string& id, const std::string& label, bool lit, const std::string& help) {
++            pressed += " result \"" + label + "\" \"" + id + "\" ;\n action \"" + id + "\" \"" + label + "\"" + (lit ? " lit=1" : "") + " help=\"" + help + "\" ;\n";
++            buttons.push_back(outline::result(label, id));
++            buttons.push_back(outline::action(id, label, lit, help));
++        };
++        for (const std::size_t max : { std::size_t{ 48 }, std::size_t{ 240 } })
++            for (const std::string& t : { std::string(max, 'x'), std::string(max, 'x') + "y", std::string(max - 2, 'x') + two, std::string(max - 1, 'x') + two })
++                press("id", t, max == 48, t);
++        press("", "no id", false, "help");
++        press("id", "", true, "");
++        press("id", "Plain", true, "");
++        const std::string elements = parts(outline::page(buttons), readBack(doc, pressed + "}\n}\n"));
++        CHECK_MSG(elements.empty(), elements);
++        // a field a table has shown: not again after it, not absent; before it, both (VER-E's three)
++        const int cell = doc.find("b.cells[0]"), map = doc.find("a.map");
++        const std::pair<std::string, Outline> tabled[] = {
++            { "array b.cells\nknob b.cells[0]\nabsent \"b.cells[1]\" \"away\"\n",
++              { outline::array(doc, "b.cells"), outline::field(cell), outline::absent(doc, "b.cells[1]", "away") } },
++            { "map a.map\nabsent \"a.map\" \"away\"\n", { outline::table(doc, map), outline::absent(doc, "a.map", "away") } },
++            { "knob b.cells[0]\narray b.cells\n", { outline::field(cell), outline::array(doc, "b.cells") } },
++        };
++        for (const auto& [gui, entries] : tabled)
++        {
++            const Outline built = outline::page(entries);
++            const std::string differ = parts(built, readBack(doc, gui));
++            CHECK_MSG(differ.empty(), gui + differ);
++            CHECK_MSG(built.size() == (gui.starts_with("knob") ? 2u : 1u), gui + std::to_string(built.size()) + " entries");
++        }
+         // a page's lines by hand: the two forms side by side
+         const std::string longWords(200, 'w');
+         const std::string text = "column {\n label \"" + longWords + "\" ;\n absent \"b.number\" \"" + longWords + "\" ;\n absent \"b.number\" \"again\" ;\n"
+diff --git a/tests/ui/views/OutlineViewTests.cpp b/tests/ui/views/OutlineViewTests.cpp
+index 7d06964..c3e7ab0 100644
+--- a/tests/ui/views/OutlineViewTests.cpp
++++ b/tests/ui/views/OutlineViewTests.cpp
+@@ -20,8 +20,8 @@ namespace
+         for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
+         {
+             const std::string id = e.id;
+-            if (id == "engine" || id == "valves" || id == "listen")
+-                continue;                    // (their pages are still read back from their text)
++            if (id == "engine")
++                continue;                    // (its page is still read back from its text)
+             StageRig rig(e.make, 1100, 700, 1.0f);
+             tee::test::OwnPages own(rig.demo.doc);
+             std::set<std::string> paths;
+diff --git a/ui/kit/inspect/Outline.cpp b/ui/kit/inspect/Outline.cpp
+index bccb7d8..d5d83f1 100644
+--- a/ui/kit/inspect/Outline.cpp
++++ b/ui/kit/inspect/Outline.cpp
+@@ -146,6 +146,22 @@ namespace tee::ui
+                 return dot == std::string::npos ? path : path.substr(dot + 1);
+             }
+ 
++            // An entry with what its kind must have: the reader leaves out one without.
++            bool says(const OutlineEntry& e)
++            {
++                switch (e.kind)
++                {
++                    case Kind::heading:
++                    case Kind::note: return !e.text.empty();
++                    case Kind::result: return !e.value.empty();
++                    case Kind::action:
++                    case Kind::absent: return !e.text.empty() && !e.value.empty();
++                    case Kind::table: return !e.fields.empty();
++                    case Kind::field: return e.field >= 0;
++                }
++                return false;
++            }
++
+             OutlineEntry entry(Kind kind, std::string text)
+             {
+                 OutlineEntry e;
+@@ -174,6 +190,35 @@ namespace tee::ui
+             return e;
+         }
+ 
++        OutlineEntry array(const FieldDoc& doc, const std::string& path)
++        {
++            OutlineEntry e = entry(Kind::table, {});
++            e.fields = arrayElements(doc, path);
++            e.widget = "array";
++            if (!e.fields.empty())
++            {
++                const FieldInfo& f = doc.info(e.fields.front());
++                e.text = read(!f.arrayLabel.empty() ? f.arrayLabel : f.label.empty() ? f.path : f.label, kMaxGuiText);
++            }
++            return e;
++        }
++
++        OutlineEntry result(const std::string& label, const std::string& value)
++        {
++            OutlineEntry e = entry(Kind::result, read(label, kMaxGuiText));
++            e.value = read(value, kMaxGuiText);
++            return e;
++        }
++
++        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help)
++        {
++            OutlineEntry e = entry(Kind::action, read(label, kMaxGuiText));
++            e.value = id;
++            e.help = read(help, kMaxGuiHelp);
++            e.lit = lit;
++            return e;
++        }
++
+         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason)
+         {
+             OutlineEntry e = entry(Kind::absent, read(reason, kMaxGuiReason));
+@@ -217,10 +262,9 @@ namespace tee::ui
+                     {
+                         if (!arrays.insert(f.array).second)
+                             continue;
+-                        OutlineEntry e = entry(Kind::table, read(f.arrayLabel.empty() ? nameOfPath(f.array) : f.arrayLabel, kMaxGuiText));
+-                        e.fields = arrayElements(doc, f.array);
+-                        e.widget = "array";
+-                        tables.push_back(std::move(e));
++                        tables.push_back(array(doc, f.array));
++                        if (f.arrayLabel.empty())
++                            tables.back().text = nameOfPath(f.array);
+                     }
+                     else if (f.table())
+                     {
+@@ -242,13 +286,11 @@ namespace tee::ui
+             std::set<int> seen;
+             for (OutlineEntry& e : entries)
+             {
+-                const bool says = !e.text.empty();   // (a heading, a note and a reason of no words are none)
++                if (!says(e))
++                    continue;
+                 if (e.kind == Kind::absent)
+-                {
+-                    if (says)
+-                        away.push_back(std::move(e));
+-                }
+-                else if (e.kind == Kind::field ? seen.insert(e.field).second : says || (e.kind != Kind::heading && e.kind != Kind::note))
++                    away.push_back(std::move(e));
++                else if (e.kind != Kind::field || seen.insert(e.field).second)
+                 {
+                     seen.insert(e.fields.begin(), e.fields.end());
+                     shown.push_back(std::move(e));
+diff --git a/ui/kit/inspect/Outline.h b/ui/kit/inspect/Outline.h
+index 0731894..4c589ba 100644
+--- a/ui/kit/inspect/Outline.h
++++ b/ui/kit/inspect/Outline.h
+@@ -50,6 +50,9 @@ namespace tee::ui
+         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
+         OutlineEntry field(int f);
+         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
++        OutlineEntry array(const FieldDoc& doc, const std::string& path);   // an array's elements as one table; none there: no table
++        OutlineEntry result(const std::string& label, const std::string& value);   // 48 characters each; a label may be ""
++        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 240
+         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
+         // Words in lines of at most 46 characters, broken at spaces.
+         std::vector<std::string> lines(const std::string& text);
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index ac527b8..2955c15 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -547,57 +547,62 @@ namespace tee::ui::engine
+     {
+         // The figures of the size as results: the displacement in litres and cc (cubic inches too when the person's
+         // volume unit is ci), a cylinder's or a chamber's, the bore and stroke when they are worked out.
+-        std::string sizeResults(const EngineSize& z, const Units& units)
++        Outline sizeResults(const EngineSize& z, const Units& units)
+         {
+-            std::string out;
++            Outline out;
+             if (!z.known())
+-                return pages::result("Displacement", "-");
++                return { outline::result("Displacement", "-") };
+             const bool ci = std::string(units.unit(Quantity::volume).name) == "ci";
+             if (z.kind == SizeKind::rotary)
+             {
+                 char v[64];
+                 std::snprintf(v, sizeof v, "%.2f L (%d x %.0f cc)", z.total * 1000.0, z.count, z.swept * 1.0e6);
+-                out += pages::result("Displacement", v);
+-                out += pages::result("Counted as a four-stroke", litresText(z.fourStroke, ci));
++                out.push_back(outline::result("Displacement", v));
++                out.push_back(outline::result("Counted as a four-stroke", litresText(z.fourStroke, ci)));
+                 return out;
+             }
+             if (z.byBoreStroke)
+-                out += pages::result("Displacement", litresText(z.total, ci));   // worked out: the headline
++                out.push_back(outline::result("Displacement", litresText(z.total, ci)));   // worked out: the headline
+             else
+             {
+                 // Displacement is the dial above: no second row of that name (the lead, 29 Nov). Only what the dial does
+                 // not say: what it runs as when the hold moved it, else the other unit.
+                 if (std::isfinite(z.dial) && std::fabs(z.dial - z.total) > 0.5e-6)
+-                    out += pages::result("Runs as", litresText(z.total, ci));
++                    out.push_back(outline::result("Runs as", litresText(z.total, ci)));
+                 else if (ci)
+-                    out += pages::result("In litres", litresText(z.total, false));
++                    out.push_back(outline::result("In litres", litresText(z.total, false)));
+                 else
+                 {
+                     char c[48];
+                     std::snprintf(c, sizeof c, "%.0f cc", z.total * 1.0e6);
+-                    out += pages::result("In cc", c);
++                    out.push_back(outline::result("In cc", c));
+                 }
+             }
+             char each[48];
+             std::snprintf(each, sizeof each, "%.0f cc", z.swept * 1.0e6);
+-            out += pages::result(z.count == 1 ? "The cylinder" : "A cylinder", each);
++            out.push_back(outline::result(z.count == 1 ? "The cylinder" : "A cylinder", each));
+             if (!z.byBoreStroke && std::isfinite(z.bore))
+             {
+                 char bs[48];
+                 std::snprintf(bs, sizeof bs, "%.1f x %.1f mm", z.bore * 1000.0, z.stroke * 1000.0);
+-                out += pages::result("Bore x stroke", bs);
++                out.push_back(outline::result("Bore x stroke", bs));
+             }
+             return out;
+         }
+ 
+         // The redline the engine runs to, and in words where it comes from (docs/handoffs/u2-rev-limits.md): one figure,
+         // the one TUNE and CAR quote too
+-        std::string redlineResult(const FieldDoc& doc, const Units& units)
++        Outline redlineResult(const FieldDoc& doc, const Units& units)
+         {
+             const RevLimit r = revLimitOf(doc);
+             if (!r.known())
+                 return {};   // the document cannot say (a stand-in without the custom switch): no row
+             const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
++            const auto with = [&](const char* label, const std::string& words) {
++                Outline out{ outline::result(label, rpm(r.rpm)) };
++                pages::add(out, pages::words(words));
++                return out;
++            };
+             std::string trim;
+             if (std::fabs(r.trim) >= 0.5)
+             {
+@@ -641,11 +646,10 @@ namespace tee::ui::engine
+                 const double droop = get(doc, "ecu.droop");
+                 std::snprintf(d, sizeof d, "%.1f", 100.0 * std::max(std::isfinite(droop) ? droop : 0.0, 0.005));
+                 const std::string by = r.capFromRated ? "its Rated speed + " + std::string(d) + " % droop" : "its High idle";
+-                return pages::result("Governed to", rpm(r.rpm))
+-                       + pages::words("The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
+-                                      + rpm(r.uncapped) + ", is never reached: " + from);
++                return with("Governed to", "The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
++                                               + rpm(r.uncapped) + ", is never reached: " + from);
+             }
+-            return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
++            return with("Redline", from);
+         }
+ 
+         const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
+@@ -683,16 +687,16 @@ namespace tee::ui::engine
+                     t = t.substr(0, t.rfind(' ', 237)) + "...";
+                 return t;
+             };
+-            e.before.push_back(pages::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
++            e.before.push_back(outline::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
+                                              help(s.custom ? presetWords(doc, Said::does)
+                                                            : "One of the " + listed + "tested layouts, sized by its displacement.")));
+-            e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
++            e.before.push_back(outline::action("toCustom", "MY OWN ENGINE", s.custom,
+                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
+                                                            : customWords(doc, Said::does))));
+             // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
+-            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
++            pages::add(e.before, pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
+             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
+-                e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
++                pages::add(e.before, pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
+             secs.push_back(e);
+             secs.push_back({ s.custom ? "BASED ON" : "LAYOUT", only({ "engine.layout" }), { s.custom ? "Based on" : "Layout" } });
+             if (s.custom)
+@@ -706,7 +710,7 @@ namespace tee::ui::engine
+                 else if (!s.two)
+                     c.tables = { "engine.bank", "engine.pin", "engine.fireRev", "engine.place" };
+                 if (s.two)
+-                    c.before.push_back(pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
++                    pages::add(c.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
+                                                     "they fire."));
+                 secs.push_back(c);
+             }
+@@ -719,17 +723,17 @@ namespace tee::ui::engine
+             z.title = "SIZE";
+             z.paths = only({ "engine.displacement", "engine.boreStroke", "engine.bore", "engine.stroke" });
+             if (s.custom && !s.rotary && s.size.byBoreStroke)
+-                z.before.push_back(pages::words("The displacement is worked out from the bore, stroke and cylinders."));
++                pages::add(z.before, pages::words("The displacement is worked out from the bore, stroke and cylinders."));
+             else if (s.custom && !s.rotary)
+-                z.before.push_back(pages::words("Bore and stroke are 0 in this build: the dials size each cylinder."));
++                pages::add(z.before, pages::words("Bore and stroke are 0 in this build: the dials size each cylinder."));
+             if (s.two && !s.size.byBoreStroke)
+                 z.warnings.push_back("A TWO-STROKE NEEDS ITS BORE AND STROKE SET");
+-            z.after.push_back(sizeResults(s.size, units));
++            pages::add(z.after, sizeResults(s.size, units));
+             if (s.size.kind == SizeKind::customBore)
+-                z.after.push_back(pages::action("sizeByDisplacement", "SIZE BY DISPLACEMENT INSTEAD", false,
++                z.after.push_back(outline::action("sizeByDisplacement", "SIZE BY DISPLACEMENT INSTEAD", false,
+                                                 "The same engine, sized by its displacement and bore over stroke."));
+             else if (s.size.kind == SizeKind::customDials)
+-                z.after.push_back(pages::action("sizeByBoreStroke", "SET BORE AND STROKE INSTEAD", false,
++                z.after.push_back(outline::action("sizeByBoreStroke", "SET BORE AND STROKE INSTEAD", false,
+                                                 "The same engine, sized by its bore and stroke."));
+             secs.push_back(z);
+             secs.push_back({ "CYLINDER", only({ "engine.compression", "engine.rodLength" }) });
+@@ -744,7 +748,7 @@ namespace tee::ui::engine
+                 c.paths = only({ at("engine.bank", cylinder), at("engine.pin", cylinder), at("engine.fireRev", cylinder),
+                                  at("engine.place", cylinder) });
+             if (c.paths.empty())
+-                c.before.push_back(pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
++                pages::add(c.before, pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
+                                                             "MY OWN ENGINE to place them one by one."
+                                                 : s.rotary ? "A rotary's rotors: each one's pin and place are on the whole page."
+                                                            : "A two-stroke's cylinders stand in a row: its Cylinders and Firing "
+@@ -759,8 +763,7 @@ namespace tee::ui::engine
+                 running.push_back(p);
+             {
+                 pages::Section r{ "RUNNING", running };
+-                if (std::string line = redlineResult(doc, units); !line.empty())
+-                    r.after.push_back(std::move(line));
++                pages::add(r.after, redlineResult(doc, units));
+                 secs.push_back(r);
+             }
+             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
+@@ -771,7 +774,7 @@ namespace tee::ui::engine
+                                                              "engine.frictionValvetrain", "engine.alternator",
+                                                              "engine.airCon" }) };
+                 if (!s.custom && !f.paths.empty())
+-                    f.before.push_back(pages::words("Read because the burn is the physical one (fuel model 1)."));
++                    pages::add(f.before, pages::words("Read because the burn is the physical one (fuel model 1)."));
+                 secs.push_back(f);
+             }
+             secs.push_back({ "ROTARY PORTS", only({ "engine.portExOpen", "engine.portExDur", "engine.portInOpen",
+@@ -812,16 +815,16 @@ namespace tee::ui::engine
+ 
+         // what is not read, each field once with its reason: the declaration the frame's every-field check collects
+         // (AppFrame::fieldsNotRead) and what a search answers
+-        std::vector<std::string> absent;
++        Outline absent;
+         if (all)
+             for (int i = 0; i < doc.count(); ++i)
+             {
+                 const FieldInfo& info = doc.info(i);
+                 if (info.hidden || info.path.rfind("engine.", 0) != 0 || isLive(info.path))
+                     continue;
+-                absent.push_back(pages::absent(info.path, hiddenReason(doc, info.path)));
++                absent.push_back(outline::absent(doc, info.path, hiddenReason(doc, info.path)));
+             }
+-        return pages::page(doc, secs, {}, absent);
++        return pages::page(doc, { secs, {}, absent, {} });
+     }
+ 
+     std::uint64_t sidebarKey(const FieldDoc& doc)
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 6c6391e..48e4322 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -268,7 +268,7 @@ namespace tee::ui
+             const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
+                 std::string add;
+                 for (const std::string& w : lines)
+-                    for (const std::string& line : pages::lines(w))
++                    for (const std::string& line : outline::lines(w))
+                         add += " label " + pages::quoted(line) + " size=small color=yellow ;";
+                 const std::size_t open = gui.find('{');
+                 return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
+diff --git a/ui/views/engine/PageText.h b/ui/views/engine/PageText.h
+index 36e0afc..24a02f3 100644
+--- a/ui/views/engine/PageText.h
++++ b/ui/views/engine/PageText.h
+@@ -1,9 +1,11 @@
+-// ui/views/engine/PageText.h: an inspector page (a `.gui` text, docs/gui-language.md) made of titled sections of
+-// fields, in the order given, naming only the fields the build has. A section none of whose fields is there is left
+-// out; a page with nothing says so. The ENGINE and VALVES workspaces arrange their pages with it where order matters.
++// ui/views/engine/PageText.h: an inspector page made of titled sections of fields, in the order given, naming only the
++// fields the build has. A section none of whose fields is there is left out; a page with nothing says so. The ENGINE,
++// VALVES and LISTEN workspaces arrange their pages with it where order matters. One description (Page), given as the
++// Outline the inspector shows (outline()) and as a `.gui` text (page(), docs/gui-language.md; the tests').
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
++#include "kit/inspect/Outline.h"
+ 
+ #include <algorithm>
+ #include <string>
+@@ -21,122 +23,179 @@ namespace tee::ui::pages
+         }
+         std::string title;                // "CYLINDER", in capitals
+         std::vector<std::string> paths;   // fields, in order
+-        std::vector<std::string> labels;  // a short label for each (the section's title says the rest); "" : the field's
++        std::vector<std::string> labels;  // a short label for each (the section's title says the rest), the text's alone (the
++                                          // Rows show a field's own); "" : the field's
+         std::vector<std::string> warnings;   // amber lines in words under the section's fields (the build's oddities)
+-        std::vector<std::string> before;     // .gui elements before its fields (result, action: J2's, 29 Nov)
+-        std::vector<std::string> after;      // and after them
++        Outline before;                      // entries before its fields (results, actions, words: J2's, 29 Nov)
++        Outline after;                       // and after them
+         std::vector<std::string> tables;     // arrays shown as one row of cells each (`array <path>`), after the fields
+     };
+ 
+-    inline std::string quoted(const std::string& s)
++    // A page; one of no sections is none (the frame's generated pages).
++    struct Page
+     {
+-        std::string q;
+-        for (const char c : s)
+-            q += c == '"' ? '\'' : c;   // (a .gui text holds no quote of its own)
+-        return "\"" + q + "\"";
+-    }
++        std::vector<Section> sections;
++        std::string note;                    // words at its top
++        Outline absent;                      // the fields it leaves out, each with its reason (outline::absent)
++        std::vector<std::string> amber;      // amber lines above everything (the build's oddities)
++    };
+ 
+-    // Text in lines of at most 46 characters (a label's most is 48), broken at spaces.
+-    inline std::vector<std::string> lines(const std::string& text)
++    // Words as results of no label, a line each (the neutral ink: never the accent a note takes).
++    inline Outline words(const std::string& text)
+     {
+-        std::vector<std::string> out;
+-        for (std::size_t at = 0; at < text.size();)
+-        {
+-            std::size_t end = std::min(text.size(), at + 46);
+-            if (end < text.size())
+-                if (const std::size_t sp = text.rfind(' ', end); sp != std::string::npos && sp > at)
+-                    end = sp;
+-            out.push_back(text.substr(at, end - at));
+-            at = end + (end < text.size() && text[end] == ' ' ? 1 : 0);
+-        }
++        Outline out;
++        const std::vector<std::string> lines = outline::lines(text);
++        for (const std::string& line : lines)
++            out.push_back(outline::result("", line));
+         return out;
+     }
++    inline void add(Outline& to, const Outline& more) { to.insert(to.end(), more.begin(), more.end()); }
+ 
+-    // J2's elements (docs/ui-kit.md, 29 Nov): a read-only result (label and value, each at most 48 characters; "" label:
+-    // the value alone), an action (an id the workspace answers, its label, lit when in force, its help), a field left
+-    // out with its reason (a search answers it).
+-    inline std::string result(const std::string& label, const std::string& value)
++    // A section with the fields and tables the document has, none that a section before it has shown; false: nothing of it.
++    struct Shown
++    {
++        std::vector<std::pair<int, std::string>> fields;   // each with its short label
++        std::vector<int> tables;                           // maps and curves
++        std::vector<std::string> arrays;
++    };
++    inline bool shownOf(const FieldDoc& doc, const Section& s, std::vector<int>& seen, Shown& out)
+     {
+-        return " result " + quoted(label.substr(0, 48)) + " " + quoted(value.substr(0, 48)) + " ;";
++        out = {};
++        for (std::size_t k = 0; k < s.paths.size(); ++k)
++        {
++            const int f = doc.find(s.paths[k]);
++            if (f < 0 || doc.info(f).hidden || std::find(seen.begin(), seen.end(), f) != seen.end())
++                continue;
++            seen.push_back(f);
++            if (doc.info(f).table())
++                out.tables.push_back(f);
++            else
++                out.fields.emplace_back(f, k < s.labels.size() ? s.labels[k] : std::string());
++        }
++        for (const std::string& a : s.tables)
++            if (doc.find(a + "[0]") >= 0)
++                out.arrays.push_back(a);
++        return !(out.fields.empty() && out.tables.empty() && out.arrays.empty() && s.before.empty() && s.after.empty());
+     }
+-    // Words as results of no label, a line each (the neutral ink: never the accent a note takes).
+-    inline std::string words(const std::string& text)
++
++    inline constexpr const char* kNothing = "NOTHING TO SET HERE IN THIS BUILD YET";
++
++    // The page as the inspector shows it; empty for none.
++    inline Outline outline(const FieldDoc& doc, const Page& of)
+     {
+-        std::string out;
+-        for (const std::string& line : lines(text))
+-            out += result("", line);
+-        return out;
++        if (of.sections.empty())
++            return {};
++        Outline out;
++        const auto notes = [&out](const std::string& text) {
++            const std::vector<std::string> lines = outline::lines(text);
++            for (const std::string& line : lines)
++                out.push_back(outline::note(line));
++        };
++        for (const std::string& a : of.amber)
++            notes(a);
++        notes(of.note);
++        bool any = false;
++        std::vector<int> seen;   // a field named twice (a fallback that is also listed) is shown once
++        Shown shown;
++        for (const Section& s : of.sections)
++        {
++            if (!shownOf(doc, s, seen, shown))
++                continue;
++            any = true;
++            out.push_back(outline::heading(s.title));
++            add(out, s.before);
++            for (const auto& [f, label] : shown.fields)
++                out.push_back(outline::field(f));
++            for (const int f : shown.tables)
++                out.push_back(outline::table(doc, f));
++            for (const std::string& a : shown.arrays)
++                out.push_back(outline::array(doc, a));
++            add(out, s.after);
++            for (const std::string& w : s.warnings)
++                notes(w);
++        }
++        if (!any)
++            out.push_back(outline::note(kNothing));
++        add(out, of.absent);
++        return outline::page(std::move(out));
+     }
+-    inline std::string action(const std::string& id, const std::string& label, bool lit, const std::string& help)
++
++    // ---- the page as a .gui text ------------------------------------------------------------------------------------
++    inline std::string quoted(const std::string& s)
+     {
+-        return " action " + quoted(id) + " " + quoted(label.substr(0, 48)) + (lit ? " lit=1" : "") + " help="
+-               + quoted(help.substr(0, 240)) + " ;";
++        std::string q;
++        for (const char c : s)
++            q += c == '"' ? '\'' : c;   // (a .gui text holds no quote of its own)
++        return "\"" + q + "\"";
+     }
+-    inline std::string absent(const std::string& path, const std::string& reason)
++
++    // An entry that stands beside the fields, as its element (docs/ui-kit.md, 29 Nov).
++    inline std::string element(const OutlineEntry& e)
+     {
+-        return " absent " + quoted(path) + " " + quoted(reason.substr(0, 160)) + " ;";
++        switch (e.kind)
++        {
++            case OutlineEntry::Kind::result: return " result " + quoted(e.text) + " " + quoted(e.value) + " ;";
++            case OutlineEntry::Kind::action:
++                return " action " + quoted(e.value) + " " + quoted(e.text) + (e.lit ? " lit=1" : "") + " help=" + quoted(e.help) + " ;";
++            case OutlineEntry::Kind::absent: return " absent " + quoted(e.value) + " " + quoted(e.text) + " ;";
++            default: return {};
++        }
+     }
+ 
+-    inline std::string page(const FieldDoc& doc, const std::vector<Section>& sections, const std::string& note = {},
+-                            const std::vector<std::string>& absentLines = {})
++    // "" for none.
++    inline std::string page(const FieldDoc& doc, const Page& of)
+     {
++        if (of.sections.empty())
++            return {};
+         std::string out = "column gap=12 pad=4 {";
++        const auto labels = [&out](const std::string& text, const char* look) {
++            const std::vector<std::string> lines = outline::lines(text);
++            for (const std::string& line : lines)
++                out += " label " + quoted(line) + look;
++        };
++        for (const std::string& a : of.amber)
++            labels(a, " size=small color=yellow ;");
++        labels(of.note, " size=small ;");
+         bool any = false;
+-        std::vector<int> seen;   // a field named twice (a fallback that is also listed) is shown once
+-        // the note in lines of at most 46 characters (a label's most is 48), broken at spaces
+-        for (std::size_t at = 0; at < note.size();)
++        std::vector<int> seen;
++        Shown shown;
++        for (const Section& s : of.sections)
+         {
+-            std::size_t end = std::min(note.size(), at + 46);
+-            if (end < note.size())
+-                if (const std::size_t sp = note.rfind(' ', end); sp != std::string::npos && sp > at)
+-                    end = sp;
+-            out += " label " + quoted(note.substr(at, end - at)) + " size=small ;";
+-            at = end + (end < note.size() && note[end] == ' ' ? 1 : 0);
+-        }
+-        for (const Section& s : sections)
+-        {
+-            std::string row, tables;
+-            for (std::size_t k = 0; k < s.paths.size(); ++k)
+-            {
+-                const int f = doc.find(s.paths[k]);
+-                if (f < 0 || doc.info(f).hidden || std::find(seen.begin(), seen.end(), f) != seen.end())
+-                    continue;
+-                seen.push_back(f);
+-                const FieldInfo& i = doc.info(f);
+-                const std::string lab = k < s.labels.size() && !s.labels[k].empty() ? " label=" + quoted(s.labels[k]) : "";
+-                switch (i.kind)
+-                {
+-                    case FieldKind::number:
+-                    case FieldKind::integer: row += " knob " + i.path + lab + " ;"; break;
+-                    case FieldKind::choice: row += " menu " + i.path + lab + " ;"; break;
+-                    case FieldKind::toggle: row += " switch " + i.path + " \"OFF\" \"ON\"" + lab + " ;"; break;
+-                    case FieldKind::curve: tables += " curve " + i.path + " label=" + quoted(i.label) + " ;"; break;
+-                    case FieldKind::map: tables += " map " + i.path + " label=" + quoted(i.label) + " ;"; break;
+-                }
+-            }
+-            for (const std::string& a : s.tables)
+-                if (doc.find(a + "[0]") >= 0)
+-                    tables += " array " + a + " ;";
+-            if (row.empty() && tables.empty() && s.before.empty() && s.after.empty())
++            if (!shownOf(doc, s, seen, shown))
+                 continue;
+             any = true;
+             out += " section " + quoted(s.title) + " layout=column gap=10 {";
+-            for (const std::string& b : s.before)
+-                out += b;
+-            if (!row.empty())
+-                out += " row wrap gap=12 {" + row + " } ;";
+-            out += tables;
+-            for (const std::string& a : s.after)
+-                out += a;
++            for (const OutlineEntry& b : s.before)
++                out += element(b);
++            if (!shown.fields.empty())
++                out += " row wrap gap=12 {";
++            for (const auto& [f, label] : shown.fields)
++            {
++                const FieldInfo& i = doc.info(f);
++                const std::string lab = label.empty() ? std::string() : " label=" + quoted(label);
++                if (i.kind == FieldKind::choice)
++                    out += " menu " + i.path + lab + " ;";
++                else if (i.kind == FieldKind::toggle)
++                    out += " switch " + i.path + " \"OFF\" \"ON\"" + lab + " ;";
++                else
++                    out += " knob " + i.path + lab + " ;";
++            }
++            if (!shown.fields.empty())
++                out += " } ;";
++            for (const int f : shown.tables)
++                out += (doc.info(f).kind == FieldKind::map ? " map " : " curve ") + doc.info(f).path + " label=" + quoted(doc.info(f).label) + " ;";
++            for (const std::string& a : shown.arrays)
++                out += " array " + a + " ;";
++            for (const OutlineEntry& a : s.after)
++                out += element(a);
+             for (const std::string& w : s.warnings)
+-                for (const std::string& line : lines(w))
+-                    out += " label " + quoted(line) + " size=small color=yellow ;";
++                labels(w, " size=small color=yellow ;");
+             out += " } ;";
+         }
+         if (!any)
+-            out += " label \"NOTHING TO SET HERE IN THIS BUILD YET\" size=small ;";
+-        for (const std::string& a : absentLines)
+-            out += a;
++            out += " label " + quoted(kNothing) + " size=small ;";
++        for (const OutlineEntry& a : of.absent)
++            out += element(a);
+         return out + " }";
+     }
+ }
+diff --git a/ui/views/listen/ListenWorkspace.cpp b/ui/views/listen/ListenWorkspace.cpp
+index 7537e8d..9432eda 100644
+--- a/ui/views/listen/ListenWorkspace.cpp
++++ b/ui/views/listen/ListenWorkspace.cpp
+@@ -218,9 +218,13 @@ namespace tee::ui
+         return s;
+     }
+ 
+-    std::string ListenWorkspace::inspectorPage() const
++    std::string ListenWorkspace::inspectorPage() const { return pages::page(ctx_.doc, listenPage(ctx_.doc)); }
++    Outline ListenWorkspace::inspectorOutline() const { return pages::outline(ctx_.doc, listenPage(ctx_.doc)); }
++
++    pages::Page ListenWorkspace::listenPage(const FieldDoc& doc)
+     {
+-        const bool reference = std::lround(field("sound.model", 0.0)) == 0;
++        const int model = doc.find("sound.model");
++        const bool reference = model < 0 || std::lround(doc.get(model)) == 0;
+         std::vector<pages::Section> secs;
+         if (reference)
+             secs.push_back({ "HEARD FROM", { "sound.model", "sound.view", "sound.distance" }, { "MODE", "REFERENCE VIEW", "DISTANCE" } });
+@@ -244,9 +248,9 @@ namespace tee::ui
+                              { "CAMERA", "PLACE", "GROUND", "ENGINE AT", "WINDOWS", "ACROSS", "ALONG", "HEIGHT", "FACING" } });
+         // And any field of the section this page does not name (one added since), under its own label.
+         pages::Section rest{ "MORE", {}, {} };
+-        for (int f = 0; f < ctx_.doc.count(); ++f)
++        for (int f = 0; f < doc.count(); ++f)
+         {
+-            const FieldInfo& fi = ctx_.doc.info(f);
++            const FieldInfo& fi = doc.info(f);
+             if (fi.hidden || fi.section() != "sound")
+                 continue;
+             bool named = false;
+@@ -257,7 +261,7 @@ namespace tee::ui
+         }
+         if (!rest.paths.empty())
+             secs.push_back(rest);
+-        return pages::page(ctx_.doc, secs);
++        return { secs, {}, {}, {} };
+     }
+ 
+     // ---- the plan's mapping -----------------------------------------------------------------------------------------
+diff --git a/ui/views/listen/ListenWorkspace.h b/ui/views/listen/ListenWorkspace.h
+index 0bda9e2..d0a0da2 100644
+--- a/ui/views/listen/ListenWorkspace.h
++++ b/ui/views/listen/ListenWorkspace.h
+@@ -19,6 +19,7 @@
+ 
+ #include "app/Look.h"
+ #include "app/Workspace.h"
++#include "views/engine/PageText.h"
+ #include "kit/widgets/Basic.h"
+ 
+ #include <array>
+@@ -41,6 +42,7 @@ namespace tee::ui
+         // The listener's fields in the stage's order: the mode and the camera, the place, the Free listener's position,
+         // the room, the levels; the reference's view first with the reference's model, else last, named for it.
+         std::string inspectorPage() const override;
++        Outline inspectorOutline() const override;
+         bool moving() const override;
+         std::uint64_t drawKey() const override;
+ 
+@@ -89,6 +91,7 @@ namespace tee::ui
+         void step(float dt) override;
+ 
+     private:
++        static pages::Page listenPage(const FieldDoc& doc);
+         double field(const char* path, double fallback) const;
+         std::string choice(const char* path) const;
+         bool has(const char* path) const { return ctx_.doc.find(path) >= 0; }
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index fe55db9..903eeed 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -206,12 +206,14 @@ namespace tee::ui
+         // The inspector for what is selected: a cam (both its stages and its phaser), the timing (both cams and the
+         // model), the head (the bench's), the phasers and stages, the springs and deactivation. Nothing selected: the
+         // generated pages of `valve`.
+-        std::string inspectorPage() const override
++        std::string inspectorPage() const override { return pages::page(ctx_.doc, selectedPage()); }
++        Outline inspectorOutline() const override { return pages::outline(ctx_.doc, selectedPage()); }
++        pages::Page selectedPage() const
+         {
+             const std::string& s = ctx_.selection.path();
+             const std::vector<VF> unread = unreadByFree(ctx_.doc);   // (no row for what the simulator reads nothing from)
+             // the sections, each field's label short (its section names the valve): the order a cam card reads in
+-            std::vector<std::string> gone;
++            Outline gone;
+             const auto sec = [&](const char* title, std::initializer_list<VF> l, std::vector<std::string> labels) {
+                 pages::Section s;
+                 s.title = title;
+@@ -220,7 +222,7 @@ namespace tee::ui
+                 {
+                     std::string q = en::fieldPath(ctx_.doc, path(x));
+                     if (!q.empty() && std::find(unread.begin(), unread.end(), x) != unread.end())
+-                        gone.push_back(pages::absent(q, whyUnread(x)));   // (the search answers for it)
++                        gone.push_back(outline::absent(ctx_.doc, q, whyUnread(x)));   // (the search answers for it)
+                     else if (!q.empty())
+                     {
+                         s.paths.push_back(std::move(q));
+@@ -243,7 +245,7 @@ namespace tee::ui
+                                                                  VF::inDurSeat, VF::inDur1mm, VF::inCentre, VF::inFat }, own)
+                                           : sec("FREE EXHAUST", { VF::exKind, VF::freeExOpen, VF::freeExClose, VF::freeFlank, VF::exLift,
+                                                                   VF::exDurSeat, VF::exDur1mm, VF::exCentre, VF::exFat }, own);
+-                s.after.push_back(pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
++                pages::add(s.after, pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
+                                                "stage, are kept in the build and do nothing. Its flanks are in crank degrees, not a time."));
+                 return s;
+             };
+@@ -262,7 +264,7 @@ namespace tee::ui
+                                               { "INTAKE RANGE", "EXHAUST RANGE", "SPEED" });
+             pages::Section stages = sec("TWO STAGES", { VF::stages, VF::stageSpeed, VF::stageHyst }, { "TWO STAGES", "CHANGE AT", "HYSTERESIS" });
+             if (valves::fieldValue(ctx_.doc, VF::inKind) >= 0.5 && valves::fieldValue(ctx_.doc, VF::exKind) >= 0.5 && !gone.empty())
+-                stages.after.push_back(pages::words(whyUnread(VF::stages)));
++                pages::add(stages.after, pages::words(whyUnread(VF::stages)));
+             const pages::Section lift = sec("LIFT CONTROL", { VF::liftControl, VF::liftMin, VF::liftThrottle },
+                                             { "CONTINUOUS", "LEAST LIFT", "LOAD BY LIFT" });
+             const pages::Section deac = sec("DEACTIVATION", { VF::deacMask, VF::deacLow, VF::deacHigh, VF::deacLoad },
+@@ -291,29 +293,29 @@ namespace tee::ui
+                                            "DISC OPENS", "DISC OPEN FOR", "PORT OPEN FOR", "CARB AREA" } };
+                 const pages::Section scav{ "SCAVENGING", { "engine.tsMixing", "engine.tsShortCircuit" }, { "MIXING", "SHORT-CIRCUITED" } };
+                 if (s == "valve.ports")
+-                    return pages::page(ctx_.doc, { ports, valve });
++                    return { { ports, valve }, {}, {}, {} };
+                 if (s == "valve.powervalve")
+-                    return pages::page(ctx_.doc, { valve, ports });
++                    return { { valve, ports }, {}, {}, {} };
+                 if (s == "valve.crankcase")
+-                    return pages::page(ctx_.doc, { cc });
++                    return { { cc }, {}, {}, {} };
+                 if (s == "valve.scavenging")
+-                    return pages::page(ctx_.doc, { scav });
+-                return pages::page(ctx_.doc, { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES");
++                    return { { scav }, {}, {}, {} };
++                return { { ports, valve, cc, scav }, "A TWO-STROKE: PORTS IN PLACE OF VALVES", {}, {} };
+             }
+             const Train t = train();
+             const std::string labNote = t.labOff ? "THE LAB IS OFF: THESE TAKE EFFECT WITH THE LAB MODEL" : "";
+             if (s == "valve.intake")
+-                return pages::page(ctx_.doc, stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote, gone);
++                return { stageB(t) ? std::vector{ inB, inA, timing } : std::vector{ inA, inB, timing }, labNote, gone, {} };
+             if (s == "valve.exhaust")
+-                return pages::page(ctx_.doc, stageB(t) ? std::vector{ exB, exA, timing } : std::vector{ exA, exB, timing }, labNote, gone);
++                return { stageB(t) ? std::vector{ exB, exA, timing } : std::vector{ exA, exB, timing }, labNote, gone, {} };
+             if (s == "valve.timing")
+-                return pages::page(ctx_.doc, { model, inA, exA }, labNote, gone);
++                return { { model, inA, exA }, labNote, gone, {} };
+             if (s == "valve.head")
+-                return pages::page(ctx_.doc, { head }, "THE BENCH IS FROM THESE AND THE BORE");
++                return { { head }, "THE BENCH IS FROM THESE AND THE BORE", {}, {} };
+             if (s == "valve.phasers")
+-                return pages::page(ctx_.doc, { timing, stages, lift }, labNote, gone);
++                return { { timing, stages, lift }, labNote, gone, {} };
+             if (s == "valve.springs")
+-                return pages::page(ctx_.doc, { springs, deac }, labNote);
++                return { { springs, deac }, labNote, {}, {} };
+             return {};
+         }
+ 
+-- 
+2.43.0
+

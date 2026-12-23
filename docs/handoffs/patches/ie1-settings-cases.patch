@@ -1,0 +1,168 @@
+From 09a057705c81079771d7770514a2eef4bec9f6e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 14:59:18 +0000
+Subject: [PATCH] tests/ui: what else the settings page does is held (VER-E's
+ breaks)
+
+Five things the code did right and no case held: a notch up at the page's top
+counts as a scroll; a press on a unit makes it the wheel's; under a question the
+settings' page neither steps nor scrolls; the page left for the settings, or made
+again, is found by its title and not by its place; and a search being typed is
+left as the settings open, its words standing.
+
+Tests: frame.settings.over; more in build.page.stands.settings.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/PageStandsTests.cpp    | 51 +++++++++++++++++++++
+ tests/ui/views/SettingsWheelTests.cpp | 64 +++++++++++++++++++++++++++
+ 2 files changed, 115 insertions(+)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index 144a7f7a..635e6a3d 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -734,6 +734,57 @@ namespace
+         f.show(f.find("tune"));
+         rig.host->tick(3);
+         CHECK(!f.settingsShown() && f.inspectorPageIndex() == 0);
++        // The page is found again by its title: made again with other pages before it (TUNE's, as an undo brings its maps back), it is
++        // the one the person was on, not the one that has come to its place. The same with the settings open meanwhile.
++        for (const bool settings : { false, true })
++        {
++            open(rig);
++            tee::ui::AppFrame& t = *rig.frame;
++            t.show(t.find("tune"));
++            rig.host->tick(3);
++            const auto titles = [&] {
++                std::vector<std::string> all;
++                for (int p = 0; p < t.inspectorPageCount(); ++p)
++                    all.push_back(t.inspectorTitle(p));
++                return all;
++            };
++            const std::vector<std::string> then = titles();
++            const int model = rig.doc->find("ecu.model");
++            CHECK(model >= 0 && rig.doc->get(model) == 1.0);
++            rig.doc->beginGesture();
++            rig.doc->set(model, 0.0);
++            rig.doc->endGesture();
++            rig.host->tick(3);
++            const std::vector<std::string> now = titles();
++            std::string name;
++            for (std::size_t p = 0; p < now.size() && name.empty(); ++p)
++                if (const auto it = std::find(then.begin(), then.end(), now[p]); it != then.end() && it - then.begin() != static_cast<std::ptrdiff_t>(p) && p < then.size())
++                {
++                    name = now[p];
++                    t.showInspectorPage(static_cast<int>(p));
++                }
++            CHECK_MSG(!name.empty(), "no page of TUNE moves: nothing is tried here");
++            if (settings)
++                t.showUnits(true);
++            rig.host->tick(3);
++            PRESS_KEYS(*rig.host, "cmd+z");
++            rig.host->tick(3);
++            if (settings)
++                t.showUnits(false);
++            rig.host->tick(3);
++            CHECK_MSG(t.inspectorTitle(t.inspectorPageIndex()) == name, "on " + name + " with other pages before it, and now on " + t.inspectorTitle(t.inspectorPageIndex()));
++        }
++        // The search left as the settings open: its words stand, the keys are not in it.
++        open(rig);
++        PRESS_KEYS(*rig.host, "escape");
++        CHECK(rig.frame->openInspectorSearch() == tee::ui::AppFrame::Opened::typing);
++        PRESS_KEYS(*rig.host, "s");
++        rig.frame->showUnits(true);
++        rig.host->tick(3);
++        rig.frame->showUnits(false);
++        rig.host->tick(3);
++        CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
++        rowsOf(rig).setFilter("");
+         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
+         open(rig);
+         const std::vector<double> was = values(rig);
+diff --git a/tests/ui/views/SettingsWheelTests.cpp b/tests/ui/views/SettingsWheelTests.cpp
+index 63fa97c8..c98e234a 100644
+--- a/tests/ui/views/SettingsWheelTests.cpp
++++ b/tests/ui/views/SettingsWheelTests.cpp
+@@ -11,6 +11,8 @@
+ 
+ #include <funkgui/widgets/Scroll.h>
+ 
++#include <future>
++
+ namespace
+ {
+     using namespace tee::test::views;
+@@ -226,6 +228,68 @@ namespace
+         return 0;
+     }
+ 
++    // Three more a person can see (VER-E's breaks that failed nothing). A notch up at the page's top moves nothing and counts as a scroll:
++    // a stepper gone to within the half second is not stepped. A press on a stepper makes it the wheel's where the pointer lay still. And with a
++    // question open over the settings a notch changes no unit and the page does not move under it. Fails under: AppFrame::scrollSettings'
++    // answer asked before the rest begins; pointerAt without `pressed`; the wheel taken by the page with askOpen().
++    VIEW_TEST(testSettingsTop, "frame.settings.over")
++    {
++        SettingsRig rig;
++        AppFrame& f = *rig.frame;
++        rig.lastUnits();
++        const auto open = [&] {
++            f.showUnits(true);
++            rig.host->tick(3);
++            rig.rest();
++        };
++        open();
++        const Stepper* st = f.unitSteppers().front();
++        CHECK(st->shown() && f.settingsScrollMax() > 0.0f);
++        const funkgui::Rect room = f.inspectorRect();
++        const float x = (st->minusRect().right() + st->plusRect().x) * 0.5f, y = st->bounds().centreY();   // on its value, between the signs
++        std::vector<int> was = rig.units();
++        rig.move(room.x + 4.0f, y);
++        rig.wheel(room.x + 4.0f, y, 1.0f);
++        CHECK(f.settingsScroll() == 0.0f);
++        rig.move(x, y);
++        rig.wheel(x, y, -0.01f);
++        CHECK_MSG(differ(was, rig.units()) == 0, "straight after a notch up at the page's top a stepper took the wheel");
++        rig.rest();
++
++        // The settings opened from the keys, the pointer still on the value: a press there, and it is the wheel's.
++        f.showUnits(false);
++        rig.host->tick(3);
++        rig.move(x, y);
++        open();
++        was = rig.units();
++        funkgui::PointerEvent e;
++        e.x = x;
++        e.y = y;
++        rig.watch->pointerDown(e);
++        rig.watch->pointerUp(e);
++        rig.host->tick(1);
++        CHECK_MSG(differ(was, rig.units()) == 0, "a press on the value stepped the unit: nothing is tried here");
++        rig.wheel(x, y, -1.0f);
++        CHECK_MSG(differ(was, rig.units()) == 1, "a stepper pressed did not take the wheel");
++        rig.rest();
++
++        // A question over them.
++        rig.move(x, y + 1.0f);
++        was = rig.units();
++        std::future<bool> answer = f.ask("A question", "YES", "NO");
++        rig.host->tick(2);
++        CHECK(f.askOpen());
++        rig.wheel(x, y + 1.0f, -1.0f);
++        rig.move(room.x + 4.0f, y);
++        rig.wheel(room.x + 4.0f, y, -1.0f);
++        CHECK_MSG(differ(was, rig.units()) == 0 && f.settingsScroll() == 0.0f, "under a question the settings' page took the wheel: at " + std::to_string(f.settingsScroll()));
++        PRESS_KEYS(*rig.host, "escape");
++        rig.host->tick(2);
++        CHECK(!f.askOpen());
++        rig.rest();
++        return 0;
++    }
++
+     // The settings come under a pointer that lies where a stepper will be (opened from the keys): the wheel steps none until it moves.
+     // A trackpad's small events add up to a step, as over the inspector's values (each was a step). Where the page fits it does not
+     // scroll, and a stepper takes the wheel at once. Fails under: the settings' coming not seen in listWaits; steps by the event;
+-- 
+2.43.0
+

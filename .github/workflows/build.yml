@@ -113,6 +113,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.platforms.outputs.matrix }}
+      asan: ${{ steps.platforms.outputs.asan }}
     steps:
       # jobs: the build's at once; tests: the tests' (the Mac has 3 cores)
       - id: platforms
@@ -173,6 +174,8 @@ jobs:
           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
           echo "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
+          echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
@@ -925,4 +928,99 @@ jobs:
             build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
             build-app/Testing/Temporary/LastTest*.log
           retention-days: 3
+          if-no-files-found: ignore
+
+  # The interface's tests (ui.*, 477 entries, the nightly ones out) built and run under AddressSanitizer on Linux:
+  # a job of its own, in parallel with the fast three, so that it adds runner minutes and no wall time. It is here
+  # for the class of fault that only Windows' library marks at compile time (-Wdangling-gsl): a loop over a member
+  # of a returned value reached through a call (f().side[i].chain), which C++20 does not keep alive. On 23 Dec the
+  # fast jobs on Linux and macOS were green over such a loop in tests/ui/views/ExhaustScaleTests.cpp, reading freed
+  # memory; ASan fails it at once ("stack-use-after-scope"). Measured in a 4-core container from a cold tree: the
+  # build 437 s, the tests 179 s, the heaviest ui.build.engine 76 s (about 1.6 times the plain job's).
+  #   ASAN_OPTIONS (the asan test preset): detect_leaks=0, as a first step (no leak is judged yet); and
+  #   alloc_dealloc_mismatch=0, because FMinus's prebuilt LLVM, which tee-ui-build-tests links, frees with free()
+  #   what llvm::allocate_buffer took with an aligned operator new, before main (tee-host-tests aborts there with
+  #   the check on). Every other check is on.
+  #   Its own compiler cache (asan-ccache-...), since nothing the plain build compiled is reused under -fsanitize.
+  #   Its concurrency group is the fast jobs' kind, with its own name: a newer push replaces it while it waits.
+  #   A gate like the fast three: a red asan job makes the push red.
+  asan:
+    name: linux-x64-asan
+    needs: platforms
+    if: needs.platforms.outputs.asan == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    concurrency:
+      group: asan-${{ github.ref }}-linux-x64
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The caches' folders
+        run: |
+          deps="$RUNNER_TEMP/tee-deps"
+          mkdir -p "$deps/src" "$deps/install" "$deps/tools" "$RUNNER_TEMP/ccache"
+          {
+            echo "TEE_DEPS_DIR=$deps"
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_MAXSIZE=500M"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore the dependencies' sources
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TEE_DEPS_DIR }}/src
+          key: sources-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}
+
+      - name: Restore the compiler's cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-${{ github.sha }}
+          restore-keys: |
+            asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-
+            asan-ccache-linux-x64-
+
+      - name: Bootstrap (scripts/bootstrap-cloud.sh)
+        run: scripts/bootstrap-cloud.sh
+
+      - name: Configure
+        run: |
+          echo "CCACHE_COMPILERCHECK=string:$(clang --version | cksum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          cmake --preset asan -DTEE_DEPS_DIR="$TEE_DEPS_DIR" \
+              -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        run: |
+          ccache -z
+          cmake --build --preset asan
+          ccache -s
+
+      - name: Save the compiler's cache
+        if: >-
+          success() && steps.cache.outputs.cache-hit != 'true' &&
+          (github.event_name != 'pull_request' || steps.cache.outputs.cache-matched-key == '')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Test (ui.*, under AddressSanitizer)
+        run: ctest --preset asan
+
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-linux-x64-asan
+          path: build-asan/Testing/Temporary/LastTest*.log
+          retention-days: 7
           if-no-files-found: ignore

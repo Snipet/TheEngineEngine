@@ -58,6 +58,20 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**23 Dec 15:29 UTC: `main` HAS THE THIRD SIMULATOR UPDATE, THE PARAMETER PAGE'S FIXES AND THE STUTTER'S THREE MENDS**
+(2e729b92, fast-forwarded from 56280731 at 15:27; its own three platforms green, a Windows job having built it, and
+a long run of 249 of 249 on a5f688d9 under it with the same eight trees). Over 56280731 it holds: the third
+simulator window with the valve pair off (the limiter's edge; no valve chatter on the three turbo engines that had
+it); the parameter page's fixes (the wheel writes only to a row the pointer went to; a roll that began as a scroll
+goes on scrolling; the page keeps its place); GARAGE's library off the interface's thread, `Build::hash()` kept, the
+scope at its pace; the frame recorder (`--frame-times`; `frame-times.txt` beside the settings); the resize's settle
+and the empty gesture. KNOWN ON `main` AND MENDED ON THE WORKING BRANCH OR ABOUT TO BE: about one frame in a minute
+or two with every gauge wrong (`fp-telemetry-whole-v2`, pushed next with its own long run); the settings page closes
+on a different page than it opened from and its wheel can change a unit (`ie1-settings-wheel`). KNOWN AND NOT YET
+MENDED: the exhaust's clicks (the tail's bore: in the fourth simulator window; the wall switch, the filters' order
+and the boosted overrun cut's front: behind it); a remake's loud first firing and lost block; the baked tables are
+one draw of several (`docs/handoffs/p-bake-coin.md`); the ENGINE page lacks five rows on the two-strokes (INSP-1).
+
 **22 Dec 16:41 UTC: `main` HAS THE UNDO FAULT'S CURE** (d606f5e4, fast-forwarded at 16:29; three platforms green and
 its own two-hour run of 236 of 236). The owner's Mac and Windows builds of the commit before it exist; this
 commit's are building. Known on `main` and mended on the working branch or about to be: VALVES says "FLOATS AT 0
@@ -2266,6 +2280,27 @@ M-1 to M-9.
   - **When the owner returns to it, ask:** the refresh rates; the 60 Hz result; whether it is a constant unevenness
     or separate hitches (and whether after launch or after changing a part); with the engine stopped or only
     running; which workspace is worst.
+  - **ADDED 23 Dec, 14:30 UTC: WHAT WAS FOUND AND MENDED SINCE, AND HOW THE 60 Hz TEST IS NOW TO BE READ.**
+    - Three causes in this repository were measured (FP on Linux; VER-G a second time) and their mends are on the
+      branch since 12:33 to 12:48 (a5f688d9 and below): GARAGE's library parsing every build file every 3 s on the
+      interface's thread (ticks of 84 to 225 ms; none over 18 after: `fp-garage-looks` with `fp-garage-held`);
+      `Build::hash()` 14 to 23 times a frame (the frame's work 9.5 to 15 ms before, 0.24 to 0.89 after:
+      `fp-hash-kept`); the scope at 47 to 50 copies a second (94 to 120 after: `fp-scope-pace`). THE OWNER'S TEST IS
+      MADE ON A BUILD THAT HOLDS THEM: an older one hitches every 3 s at any refresh rate.
+    - The recorder is in the same builds: `--frame-times` (or `TEE_FRAME_TIMES=1`); its page is also kept as
+      `frame-times.txt` beside the settings (Windows: `AppData\Roaming\TheEngineEngine`; macOS: `Library/Application
+      Support/TheEngineEngine`). ON THE DAY: the owner sends `frame-times.txt` FROM EACH MACHINE with what they see.
+    - "STILL THERE AT 60 Hz" DOES NOT CLEAR THE LOOP'S CLOCK ON A MAC (FP, 14:30; MEASURED on CI's macOS runner,
+      Metal, 60 Hz, a VIRTUAL machine, one run): FunkGui's wait ended late, a median 5.4 ms after its 12.8 ms and by
+      more than 3.87 ms on 62 % of 532 frames: enough to miss a 60 Hz refresh; the page said the pace was 15 % uneven
+      at 60 Hz. On the Windows runner the wait ended on time (median 0.00 ms; 3 % over 3.87). Whether a real Mac's
+      wait runs late like this is NOT KNOWN: a virtual machine's timers may be the whole of it. The recorder's page
+      tells the cases apart; the 60 Hz answer alone does not.
+    - A fault of the application's found on the way and NOT yet on the branch: `SimHost::telemetry()` writes over
+      the caller's frame on a failed read: about one frame in a minute or two with every gauge wrong (JUDGEMENT of
+      the rate). `fp-telemetry-whole-v2` (C: GO; VER-G: GO) is in the next application batch.
+    - FunkGui's side stays a finding (D-11, M-17 in `docs/handoffs/funkgui-0.29-findings.md`), "to be confirmed":
+      nothing is pressed on its owner.
 - Resolved 12:10: cloud sessions could not fetch FMinus's prebuilt LLVM (their GitHub access covers only this
   repository). The owner published the Linux archive as the pre-release `deps-llvm-23.1.3` here, and
   `scripts/fetch-llvm.sh` falls back to it. A cloud session then bootstrapped in 25 s and built in 3.5 min

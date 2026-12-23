@@ -34,6 +34,9 @@
 | `ie1-wheel-rest.patch`, refiled | `dd4404e1…` | **GO** (section 16), after `ie1-page-keys` |
 | `ie1-held-listen.patch`, `ie1-page-same.patch`, `ie1-wheel-long.patch`, tests alone | `9b54bf6a…`, `d2efa085…`, `4e88402d…` | **GO**, the five one push (section 16) |
 | `insp1-page-outline.patch` (INSP-1's step 1) | `57dabd15…` | **GO** (section 17) |
+| `ie1-settings-wheel.patch` | `1fc5043f…` | **GO**, when `main` has moved (section 18) |
+| `ie1-settings-rest.patch`, `ie1-settings-cases.patch`, tests alone | `edab493c…`, `7c3cd286…` | **GO**, after `ie1-settings-wheel` (section 18) |
+| `insp1-generated.patch` (INSP-1's step 2) | `b705b939…` | **GO** (section 19) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -607,3 +610,45 @@ After a rest and a move a notch writes, at 87 of 101 and 275 of 282 places; not 
 **Not caught, LOW, the code right:** the fields of a table counted as shown (`outline::page()`): without it a field comes again under its own table, or is said absent while the table shows it. Tried by hand on three pages, built and read alike. Wanted before step 4.
 
 **A difference not on INSP-1's page, LOW, READ:** a note or a reason with a double quote or a new line goes into today's text raw, and would break it; built directly it reads as a single quote. No shipped page has one.
+
+## 18. The settings page's wheel, and the list given back: `ie1-settings-wheel` (verdict 14:52 UTC, 23 Dec)
+
+**GO, when `main` has moved.** sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, on `95c51dcb`; no hunk moved. It closes the find at the end of section 15.
+
+- **Run:** no warning in either tree, lint ok (715); the default tier 1,027 of 1,027 (`host.timing` after the rest, while breaks of mine ran in another tree: it passed); window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). **Not run:** macOS, Windows, a real window; the chat opened over the settings and back (READ: right).
+- **The list given back (MEASURED), from Bore and from Compression:** with nothing else done, the units changed, a value written or the cylinders changed while the settings were open, the page, the list's place and the keyboard's row come back, and the next arrow steps that row. Another build loaded meanwhile: the same page, the place another, Bore's row gone with its list.
+- **A question open over the settings (MEASURED):** a notch changes no unit, the pointer still or moved; closed, the next steps the unit under the pointer.
+
+### Broken by me: 13, 4 caught
+
+Caught: each notch not beginning the rest again; the list given to a page of another title; the list's wheel not waiting; steps the wrong way. **Not caught, each line followed, the code right, LOW:**
+
+- a rest of 0.1 s, or of 0.4 s: the roll's notches come every 0.05 s. The case to add is `ie1-wheel-long`'s: a notch every 0.3 s for some seconds, and one 0.4 s after a scroll;
+- a notch up at the page's top not counted as a scroll; a press not counted as going to a unit; the page found again by its place and not its title (an older line, moved here); the page scrolling under a dialog; a search typed on after the settings close;
+- the chat not asked in `stepperAt`, the pointer not followed in a drag: other lines cover both, nothing to be seen.
+
+### The two test patches after it (15:00 and 15:07 UTC)
+
+**GO for both, tests alone:** `ie1-settings-rest` `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`, `ie1-settings-cases` `7c3cd2865561f9d58fd83dd6ae80e854121f1f3528ea960590538a7210da7033`. By my own run they catch seven of the nine: the rest of 0.1 s and of 0.4 s; the press; the notch at the top; the page under a question; the page found by its place; the search typed on.
+The other two show nothing. A rest of 0.45 s is not caught: finer than the case means to be. Run: the settings' cases, `build.page.`, lint; not the whole tier again.
+
+## 19. The frame's generated pages built directly, step 2: `insp1-generated` (verdict 15:29 UTC, 23 Dec)
+
+**GO, over step 1.** sha256 `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80`, over `c15ee6fc`; no hunk moved.
+
+- **Run:** no warning in either tree, lint ok (715); the default tier 1,026 of 1,026, `host.timing` after the rest; window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). No golden moved. **Not run:** macOS, Windows, a real window; together with `ie1-settings-wheel`, which applies cleanly over it.
+- **Its case here:** 306 builds, 559 of the frame's own pages, 706 pages of 686 selections: the same built and read, and the rows shown are the page's. It walks every page the frame has.
+
+### Broken by me: 9, 6 caught
+
+Caught: an absent table not said by `fieldsNotRead()`, or by the page; the default reason in other words; each table's page made of the first; a missing table's page with a title; a page of one entry shown as no rows. **Not caught, the code right:**
+
+- **MEDIUM, a missing case:** `AppFrame::openTable()` picks the page by the table's field. Broken to take any table's page, nothing fails. MEASURED, the row of every table pressed on seven builds, all workspaces, seven selections:
+
+  | | Opened its own page | Another's |
+  |---|---|---|
+  | As filed | 1,025 | **0** |
+  | Broken | 207 | 818 |
+
+  The gap is older than this patch. Wanted before step 6: two tables or more of one workspace, each pressed.
+- Nothing to be seen: `heldAlone()` never true made no second page in those 1,025; the rows' first width and height exchanged are set again a few lines on.
