@@ -123,7 +123,7 @@ const char* differsByDesign(const std::string& p)
     // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
     // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
     // 0.0520081 for 0.052, until the gas next moves. pgLast is the pass gain cached with pgIn, made at the same
-    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 4 s after the sizes)
+    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 2 s after the sizes)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
         || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
         || starts("exh.b.tickPass"))
@@ -193,7 +193,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         }
         else
             REQUIRE(a.player().setSpec(field, value, error));
-        // (the shape's glide lands in some 0.9 s; the pipes' ramp 4 s after the sizes, which come at rest or at the 0.5 s
+        // (the shape's glide lands in some 0.9 s; the pipes' ramp 2 s after the sizes, which come at rest or at the 0.5 s
         // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
         a.play(5.5, [&] { ear.heard(); });
         ear.check(field + " = " + std::to_string(value));
@@ -263,7 +263,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
     }
     if (drag)
         REQUIRE(b.player().setSpec("engine.bore", was, error));
-    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 4 s after)
+    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 2 s after)
     Returned r;
     r.pipeD = b.field("lay.pipeD");
     r.tailD = b.field("lay.tailD");
@@ -493,7 +493,7 @@ DialDrive dialDrive(double to, double rate)
         b.play(1.0 / rate, watch);
         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
     }
-    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 4 s ramp)
+    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 2 s ramp)
     for (int i = 0; i < 300; ++i)
     {
         b.play(1.0 / 60.0, watch);
@@ -896,4 +896,72 @@ TEST_CASE("geometry in place: a bore dragged at full throttle keeps the boost wi
                 build, dlo, dhi, lo, hi, dlo / lo, dhi / hi);
     CHECK(dlo >= 0.95 * lo);
     CHECK(dhi <= 1.05 * hi);
+}
+
+// The sound follows the hand (VER-G's drive, 23 Dec 04:59; the bound, stated before the run, the lead's of 05:00): first's
+// bore +12 % over 5 s, one write every 800 samples; at the last write the pipes stand at least 70 % of the way to the size
+// that write asks for. Begun again from rest at each size (v1, or the ramp's rate not carried) they stood 17 to 31 %; the
+// ramp of 4 s, 55 %
+TEST_CASE("geometry in place: a long drag's pipes follow the hand", "[core][geometry]")
+{
+    Bench b("first", true);
+    b.start(1.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    const double d0 = b.field("lay.pipeD");
+    for (int k = 1; k <= 300; ++k)
+    {
+        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.12 * k / 300), error));
+        b.play(800.0 / 48000.0);
+    }
+    const double atEnd = b.field("lay.pipeD");
+    b.play(1.0);
+    const double later = b.field("lay.pipeD");
+    b.play(6.0);
+    const double landed = b.field("lay.pipeD");
+    const double share = (atEnd - d0) / (landed - d0);
+    std::printf("first, the bore +12 %% over 5 s: the pipes %.0f %% of the way at the last write, %.0f %% a second later "
+                "(%.6f to %.6f m)\n",
+                100.0 * share, 100.0 * (later - d0) / (landed - d0), d0, landed);
+    REQUIRE(landed > d0);
+    CHECK(share >= 0.70);
+}
+
+// A size given back turns the pipes home: from the moment the sizes ask for the size given back, the pipes move only
+// toward it, never further out, never short of it, and they land on it exactly. (The sizes come at rest or at the 0.5 s
+// cap, so until then the pipes go on toward the last size asked out.) VER-G's break of 23 Dec 05:55: with the ramp's rate
+// not clipped toward its target, a new cubic begins with the rate still outward and the pipes go on out after the turn,
+// first's to 57.4 mm after +25 % where these turn at 56.3
+TEST_CASE("geometry in place: a size given back turns the pipes home and never past it", "[core][geometry]")
+{
+    Bench b("first", true);
+    b.start(1.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    const double d0 = b.field("lay.pipeD");
+    for (int k = 1; k <= 60; ++k)
+    {
+        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.25 * k / 60.0), error));
+        b.play(800.0 / 48000.0);
+    }
+    REQUIRE(b.player().setSpec("engine.bore", was, error));
+    double atTurn = -1.0, outAfter = 0.0, least = 1.0, last = b.field("lay.pipeD");
+    for (int k = 0; k < int(6.0 * 48000.0 / 256.0); ++k)
+    {
+        b.play(256.0 / 48000.0);
+        const double x = b.field("lay.pipeD");
+        if (atTurn < 0.0 && b.field("pipeDWant") == d0)
+            atTurn = x;
+        else if (atTurn >= 0.0)
+            outAfter = std::fmax(outAfter, x - last);
+        least = std::fmin(least, x);
+        last = x;
+    }
+    std::printf("first, the bore +25 %% over 1 s and given back: the pipes %.6f m when the sizes turn, the most a step goes "
+                "out after %.3g m; %.6f at the least, %.6f landed (from %.6f)\n",
+                atTurn, outAfter, least, b.field("lay.pipeD"), d0);
+    REQUIRE(atTurn > d0);
+    CHECK(outAfter <= 0.0);
+    CHECK(least >= d0);
+    CHECK(b.field("lay.pipeD") == d0);
 }

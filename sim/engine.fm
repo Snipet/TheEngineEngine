@@ -46,11 +46,13 @@
 #include "vehicle/truckair.fm"
 #include "core/twostroke/twostroke.fm"
 
-// The sizes in place's ramps (Engine::pipesGlide): the pipes' diameters and the boost machine's volume, over 4 s. The
-// machine on the pipes' ramp, on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, keeps the
-// hot-vee's boost within 0.993 to 1.018 of the engine left alone's (0.5 s and 1 s ramps alike within 2 %; the glide
-// alone 0.908 to 1.058: VER-G's bound, 5 %), so one ramp serves both
-const float kPipesSettle = 4.0f;
+// The sizes in place's ramp (Engine::pipesGlide): the pipes' diameters, over 2 s (the
+// lead's ruling of 23 Dec 05:15: the sound follows the hand). At the last write of first's 5 s drag the pipes stand 77 %
+// of the way (over 4 s 55 %, 3 s 66 %; the bound 70 %); IE-3's tick over the engine left alone at most 1.8 at any moment
+// of the beat (4 s: 1.41; the landed cases' bound 3; the glide alone 15 to 38). The boost machine follows the engine's own
+// gliding volume, with no ramp: on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, the hot-vee's
+// boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
+const float kPipesSettle = 2.0f;
 
 // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
 // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
@@ -355,9 +357,7 @@ module Engine
     float tailDWant;
     Ramp fPipeD;        // lay.pipeD and lay.tailD on their ramps toward pipeDWant and tailDWant
     Ramp fTailD;
-    Ramp fMachVd;       // the swept volume the boost machine is sized from, ramped after the engine's (machineVd)
-    int machOwed;       // 1: the sizes in place moved what the machine is sized with besides its volume (the redline, the
-                        // design and peak speeds): it is sized again at the next step, at its volume as it stands
+    float machVd;       // the swept volume the boost machine is sized from: the engine's own as it glides (machineVd)
     int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
     float hostRateSeen; // the host's rate, as init was given it
     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
@@ -641,8 +641,7 @@ module Engine
         tailDWant = lay.tailD;
         fPipeD.reset(lay.pipeD);
         fTailD.reset(lay.tailD);
-        fMachVd.reset(-1.0f);   // (taken at the machine's first sizing, below)
-        machOwed = 0;
+        machVd = -1.0f;         // (taken at the machine's first sizing, below)
         pipesLand = 0;
         smSwept = swept;
         lastSwept = swept;
@@ -758,7 +757,7 @@ module Engine
         {
             const float mv = machineVd();
             boost.applyMachine(&spec.boost, mv, ecu.redRef, spec.env.pressure, heat.tAmb);
-            fMachVd.reset(mv);  // (the machine's size as made: the sizes in place follow from it)
+            machVd = mv;        // (the machine's size as made: the sizes in place follow from it)
         }
         ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
         // (card T: a two-stroke, on a custom engine's geometry and mechanics: its cylinders and pipes at rest where the
@@ -927,17 +926,6 @@ module Engine
         massUsed = massSig;
     }
 
-    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
-    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
-    // The pipes' and tail's diameters, and the swept volume the boost machine is sized from, ramped to what the sizes in
-    // place ask for: a smoothstep over 4 s from where they stood, made once each control step, landing exactly; once they
-    // and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle since
-    // (Exhaust::builderPipes), built again as a fresh start builds it. (Glided at the dials' 80 ms they ticked: the
-    // glide's first steps are its largest, 0.42 % of the way each 16 samples, and every one re-sizes each duct, its
-    // junctions and the open end; first.json at idle, the bore 82.5 to 97.5 mm in one write, read 24 to 30 dB over its
-    // null in 4 to 16 kHz (VER-G). Over 4 s the steps are too small to hear: within 4 dB of the null on first.json, the
-    // roadster, the V10 and the twin-turbo V8; 2 s left 8 dB. The machine was re-sized in one step at the sizes' 0.5 s
-    // cap: a tick of its own on a turbo engine, 9 dB, which the shared ramp ends)
     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
     // and a two-stroke's cylinders once a turn, twice vTotal
     float machineVd()
@@ -945,10 +933,21 @@ module Engine
         return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
     }
 
+    // The pipes' and tail's diameters ramped to what the sizes in place ask for: a smoothstep over 2 s from where they
+    // stood, made once each control step, landing exactly; once they
+    // and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle since
+    // (Exhaust::builderPipes), built again as a fresh start builds it. (Glided at the dials' 80 ms they ticked: the
+    // glide's first steps are its largest, 0.42 % of the way each 16 samples, and every one re-sizes each duct, its
+    // junctions and the open end; first.json at idle, the bore 82.5 to 97.5 mm in one write, read 24 to 30 dB over its
+    // null in 4 to 16 kHz (VER-G). Over 2 s the steps are too small to hear: within 2 dB of the null on first.json, the
+    // roadster, the V10 and the twin-turbo V8 (v1's 2 s, begun again from rest at each size, left 8 dB).)
     // The pipes' diameters ramp to what the sizes in place ask for (a step of them clicked; a ramp begun again from rest
-    // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45); the boost
-    // machine ramps after the engine's own swept volume as it glides, on a ramp of its own of the same 4 s (stepped at the
-    // cap it was heard, VER's mutation of 22 Dec). Each is made again only while it moves
+    // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45). The boost
+    // machine is sized at the engine's own swept volume as it glides, each control step it moves. Re-sized in one step at
+    // the sizes' 0.5 s cap it was heard on the turbo builds (VER's mutation of 22 Dec; on this tree the hot-vee's step 5.1
+    // times the null's, first's 1.9, the boost under load 0.912 to 1.067 of its own); following the glide it is not, and a
+    // ramp of its own bought nothing measured (VER and VER-G, 23 Dec 05:55; the lead's ruling of 06:02). Each is made
+    // again only while it moves
     void pipesGlide(float d16)
     {
         if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
@@ -960,11 +959,10 @@ module Engine
             pipes();
         }
         const float mv = machineVd();
-        if (fMachVd.x > 0.0f && (fMachVd.moving(mv) != 0 || machOwed != 0))
+        if (machVd > 0.0f && machVd != mv)
         {
-            machOwed = 0;
-            fMachVd.step(mv, kPipesSettle, d16);
-            boost.applyMachine(&spec.boost, fMachVd.x, ecu.redRef, spec.env.pressure, heat.tAmb);
+            machVd = mv;
+            boost.applyMachine(&spec.boost, machVd, ecu.redRef, spec.env.pressure, heat.tAmb);
             ecu.overBoostRef = boost.overBoostLevel();
         }
         if (pipesLand != 0 && lay.pipeD == pipeDWant && lay.tailD == tailDWant)
@@ -984,6 +982,8 @@ module Engine
         }
     }
 
+    // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
+    // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
     void sizesInPlace(int landed)
     {
         const float swept = sweptOf();
@@ -1024,7 +1024,6 @@ module Engine
         massesInPlace();
         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
         boost.peakSpeed(&spec.ecu, spec.engine.compression);
-        machOwed = 1;
         shapeWait = 0.0f;
         if (landed != 0)
         {
@@ -2399,7 +2398,7 @@ module Engine
             {
                 const float mv = machineVd();
                 boost.applyMachine(&spec.boost, mv, ecu.redRef, spec.env.pressure, heat.tAmb);
-                fMachVd.reset(mv);  // (the machine's size as made: the sizes in place follow from it)
+                machVd = mv;        // (the machine's size as made: the sizes in place follow from it)
             }
             ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
         }
