@@ -1,0 +1,86 @@
+From 05d92be0004a664a8d3b0583fbbf6849cd48c26e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:40:32 +0000
+Subject: [PATCH] app: the frame recorder's last drawn frame is not said to
+ have lost its split
+
+Its stamps come with the next frame drawn; when frames that drew nothing followed it, the page counted it and laid it to
+the system's clock. Cases too for how far back stamps are looked for. VER-G's findings.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/FrameTimes.cpp             |  8 ++++++--
+ tests/shell/FrameTimesTest.cpp | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 2 deletions(-)
+
+diff --git a/app/FrameTimes.cpp b/app/FrameTimes.cpp
+index 348ab3b..4655919 100644
+--- a/app/FrameTimes.cpp
++++ b/app/FrameTimes.cpp
+@@ -176,6 +176,10 @@ namespace tee::app
+     {
+         Sums s;
+         s.periodMs = facts_.displayHz > 0.0 ? 1000.0 / facts_.displayHz : 0.0;
++        std::size_t lastDrawn = count_;
++        while (lastDrawn > 0 && !row(--lastDrawn).submitted)
++        {
++        }
+         std::vector<double> spans, part[kParts];
+         double callbacks = 0.0, audio = 0.0;
+         for (std::size_t i = 1; i < count_; ++i)
+@@ -193,8 +197,8 @@ namespace tee::app
+             parts(i, p);
+             for (int k = 0; k < kParts; ++k)
+                 part[k].push_back(p[k]);
+-            // (the newest row's stamps would have come with the next turn)
+-            s.unsplit += row(i).render == 0 && i + 1 < count_ ? 1 : 0;
++            // (the last drawn frame's stamps would have come with the next one drawn)
++            s.unsplit += row(i).render == 0 && i != lastDrawn ? 1 : 0;
+             ++s.blocks[std::min<std::uint32_t>(row(i).callbacks, 7)];
+             callbacks += row(i).callbacks;
+             audio += row(i).audioFrames;
+diff --git a/tests/shell/FrameTimesTest.cpp b/tests/shell/FrameTimesTest.cpp
+index f1fe076..5376d68 100644
+--- a/tests/shell/FrameTimesTest.cpp
++++ b/tests/shell/FrameTimesTest.cpp
+@@ -250,6 +250,36 @@ TEST_CASE("frame times: a drawn frame's stamps find it past any number that drew
+     CHECK(t.row(0).render == first + 70'000);
+     CHECK(t.row(0).rendered == first + 80'000);
+     CHECK(t.row(391).render == 0);
++
++    // the last drawn frame has no stamps yet, whatever was ticked after it: no frame's split is missing
++    turn(true);
++    t.rendered(now - 2'000'000 + 70'000, now - 2'000'000 + 80'000);
++    REQUIRE(t.row(391).render != 0);
++    CHECK(t.sums().unsplit == 0);
++    for (int i = 0; i < 5; ++i)
++        turn(false);
++    CHECK(t.sums().unsplit == 0);
++    // and one that is missing is counted all the same
++    turn(true);
++    turn(true);
++    CHECK(t.sums().unsplit == 1);
++}
++
++// The stamps may be of a frame drawn up to four ago, and of none older
++TEST_CASE("frame times: the stamps are looked for in the last four drawn frames", "[shell][frametimes]")
++{
++    for (int ago = 1; ago <= 6; ++ago)
++    {
++        CAPTURE(ago);
++        Loop loop(60.0);
++        loop.clockSet = 1.0e6;          // no stamps of their own
++        for (int i = 0; i < 10; ++i)
++            loop.frame({});
++        const std::size_t at = 10 - static_cast<std::size_t>(ago);
++        const FrameTimes::Row r = loop.times.row(at);
++        loop.times.rendered(r.drawn + 1000, r.drawn + 2000);
++        CHECK((loop.times.row(at).render != 0) == (ago <= 4));
++    }
+ }
+ 
+ // bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
+-- 
+2.43.0
+

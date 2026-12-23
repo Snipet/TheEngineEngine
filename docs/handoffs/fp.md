@@ -185,9 +185,13 @@ false over bytes already written, and the interface showed them for one frame.
 - **The recorder's first page from Windows** (Direct3D 11 on a virtual machine: it proves the recorder runs there, and nothing
   of smoothness): the display read as 64.00 Hz, bgfx's stamps found, SDL's timer hint not set, so 1 ms.
 - **It showed a fault of mine:** "3 frames have no split", laid to the clock. The rows say why: each drawn frame followed by
-  four or more that drew nothing lost its split, 4 of 4, and none of the 155 others. Mend: `fp-frame-lookback.patch`
+  three or more that drew nothing lost its split, 4 of 4, and none of the 155 others. Mend: `fp-frame-lookback.patch`
   6531265f2cb2282e7cb27d32f6f99283844d32b31a2286217c3dd8d54f571b25, for the next application batch, with a case that fails without it. Until then that
   line of a page may mean only this.
+
+- VER-G (13:38): GO for `fp-frame-lookback`. Its LOW, mended in `fp-frame-last.patch` 630bea5044bca47d978527a65e7f6babebdcbb6188e6170ba24af45ebbe1eac0, over
+  it, to land with it: the last drawn frame of a recording that ends on frames that drew nothing was counted as having lost its
+  split. Cases for how far back stamps are looked for too. Run: the recorder's 12 cases, `tee-shell-tests`, window gpu, lint.
 
 ## Owed, all LOW: a line in a case for each
 
