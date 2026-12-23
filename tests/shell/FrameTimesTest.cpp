@@ -221,6 +221,37 @@ TEST_CASE("frame times: a renderer's stamps read a turn late go to the turn they
     CHECK(t.row(1).render == 0);
 }
 
+// CI's Windows page, 23 Dec: "3 frames have no split", each with four or more frames ticked and not drawn before the next one
+TEST_CASE("frame times: a drawn frame's stamps find it past any number that drew nothing", "[shell][frametimes]")
+{
+    FrameTimes t(1024);
+    std::int64_t now = 1'000'000;
+    const auto turn = [&](bool draws) {
+        t.turnBegins(now);
+        t.frameBegins(now + 10'000);
+        t.tickBegins(now + 20'000, 0.016f);
+        t.workEnds(now + 30'000);
+        t.tickEnds(now + 40'000);
+        if (draws)
+        {
+            t.drawBegins(now + 50'000);
+            t.drawEnds(now + 60'000);
+        }
+        t.askedFullRate(true);
+        t.turnEnds(now + 100'000, draws, 0, 0);
+        now += 1'000'000;
+    };
+    turn(true);
+    const std::int64_t first = now - 1'000'000;
+    for (int i = 0; i < 390; ++i)
+        turn(false);
+    turn(true);
+    t.rendered(first + 70'000, first + 80'000);
+    CHECK(t.row(0).render == first + 70'000);
+    CHECK(t.row(0).rendered == first + 80'000);
+    CHECK(t.row(391).render == 0);
+}
+
 // bx's clock is the wall's on macOS and Linux: while it is off, the stamps fall in no frame (VER-G's finding, 23 Dec: taken as
 // they came, a clock set forward made present negative and late frames its fault)
 TEST_CASE("frame times: a renderer's clock that was set splits no frame, and the page says how many", "[shell][frametimes]")

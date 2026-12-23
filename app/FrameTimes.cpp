@@ -115,9 +115,11 @@ namespace tee::app
         constexpr std::int64_t kPlay = 5000;
         if (end < begin)
             return;
-        for (std::size_t back = 1; back <= 4 && back <= count_; ++back)
+        // (the last four given to the GPU, however many frames were ticked and drew nothing between them)
+        for (std::size_t back = 1, given = 0; given < 4 && back <= count_; ++back)
         {
             Row& r = rows_[(head_ + rows_.size() - back) % rows_.size()];
+            given += r.submitted ? 1 : 0;
             if (r.drawn != 0 && begin >= r.drawn - kPlay && end <= r.end + kPlay)
             {
                 r.render = std::clamp(begin, r.drawn, r.end);
