@@ -1,4 +1,4 @@
-From 9dc62eddaaf6fc9bc19e5a994b93c8c8ee652624 Mon Sep 17 00:00:00 2001
+From 12a20954169e3cb373726ef7218e4651d94db3ab Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 18:59:56 +0000
 Subject: [PATCH] predict: the boost watcher by itself, its cases on made
@@ -36,13 +36,13 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
  host/include/tee/Predict.h            |  39 ++++++++
  host/src/Predict.cpp                  |  85 ++++++++++++----
  tests/host/BuildTest.cpp              |   3 +-
- tests/host/EngineTest.cpp             |  79 ++++++++++-----
+ tests/host/EngineTest.cpp             |  80 ++++++++++-----
  tests/host/PredictTest.cpp            | 134 ++++++++++++++++++++++++++
  tests/host/SchemaTest.cpp             |   2 +-
  tests/host/fixtures/standin.snapshot  |   6 ++
  tests/host/fixtures/standin/engine.fm |  19 +++-
  tests/host/fixtures/standin/spec.fm   |  16 +++
- 9 files changed, 336 insertions(+), 47 deletions(-)
+ 9 files changed, 337 insertions(+), 47 deletions(-)
 
 diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
 index 576e6790..434e38b0 100644
@@ -283,7 +283,7 @@ index 6d7fc334..0af2c3c4 100644
      REQUIRE(warnings.size() == 1);
      CHECK(warnings[0].find("5 fields") != std::string::npos);
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index f7e840a6..b348fa13 100644
+index f7e840a6..73dd6108 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
 @@ -585,15 +585,14 @@ namespace
@@ -310,7 +310,7 @@ index f7e840a6..b348fa13 100644
            "[engine][sim][predict]")
  {
      if (!haveSim())
-@@ -612,18 +611,34 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+@@ -612,18 +611,35 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
      REQUIRE(curve.points.size() == 1);
      const PredictPoint& p = curve.points[0];
      CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
@@ -338,6 +338,7 @@ index f7e840a6..b348fa13 100644
 +        // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
 +        CHECK(p.torqueMin > 0.75 * p.torque);
 +        CHECK(p.torqueMax < 1.25 * p.torque);
++        CHECK(p.boostSpread > 0.0);   // and its boost's swing (VER's LOW, 23 Dec: as the top point's branch)
 +    }
 +    else
 +    {
@@ -357,7 +358,7 @@ index f7e840a6..b348fa13 100644
      {
          PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
                              // settled early (with two points it starts its share and settles late either way)
-@@ -631,10 +646,26 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
+@@ -631,10 +647,26 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
          REQUIRE(predictCurve(sim, build, t, tc, error));
          REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
          const PredictPoint& top = tc.points.back();
