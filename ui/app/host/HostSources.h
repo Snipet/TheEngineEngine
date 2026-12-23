@@ -129,10 +129,11 @@ namespace tee::ui
         // The same as fields, for the words (app/BakeStatus.h; card C's tee::BakeStatus mapped: the stale tables in play,
         // the rest, a restart's field by its label, the stages kept). FrameServices::bakeStatus serves it.
         BakeStatus status() const;
-        // The knock-limit table last applied: its cells still knocking after the corrections, [speed][load] on its grid
-        // (empty: none applied); and how many.
+        // The build's knock-limit table, while it is the one last applied here: its cells still knocking after the
+        // corrections, [speed][load] on its grid (empty: none, or a table this service did not make, whose cells it does
+        // not know); and how many.
         std::vector<std::vector<bool>> stillKnocking() const;
-        int stillKnockingCells() const { return bakes_.stillKnockingCells(); }
+        int stillKnockingCells() const;
         std::string error() const;
         std::uint64_t revision() const noexcept { return bakes_.revision() + applied_; }   // moves with each point too
         // Told of each of the bake's own writes into the build (its tables applied; a stale table set aside as it is
@@ -141,9 +142,15 @@ namespace tee::ui
         std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
 
     private:
+        // The service's "last" (its cells, whether it was checked) is of the tables it applied last, whatever build the
+        // document has held since: said only while the build has those very tables.
+        std::vector<std::vector<double>> tables() const;
+        bool checked() const { return bakes_.lastWasChecked() && !appliedTables_.empty() && tables() == appliedTables_; }
+
         std::shared_ptr<tee::Sim> sim_;
         tee::Build& build_;
         tee::CalibrationBakeService bakes_;
+        std::vector<std::vector<double>> appliedTables_;   // tables() as the last apply left them
         std::uint64_t seen_ = 0, applied_ = 0;
         bool first_ = true;
         std::string applyError_;

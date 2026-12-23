@@ -275,6 +275,8 @@ namespace tee::ui
         {
             applyError_ = applied ? std::string() : error;
             ++applied_;
+            if (applied)
+                appliedTables_ = tables();
         }
         if (build_.hash() != before)
         {
@@ -295,7 +297,7 @@ namespace tee::ui
         // Done: "calibration checked" when the tables taken were a cached bake checked on this program (card C's
         // verified reuse), else "baked".
         if (s == "baked")
-            return bakes_.lastWasChecked() ? "calibration checked" : s;
+            return checked() ? "calibration checked" : s;
         const bool checking = s == "checking calibration";
         if (s != "baking" && !checking)
             return s;
@@ -334,7 +336,7 @@ namespace tee::ui
             return b;
         }
         const tee::BakeStatus h = bakes_.status();
-        b.phase = bakePhaseOf(h.state, bakes_.lastWasChecked());
+        b.phase = bakePhaseOf(h.state, checked());
         if (b.phase == BakeStatus::Phase::failed)
             b.error = bakes_.error();
         if (h.waiting)
@@ -367,7 +369,30 @@ namespace tee::ui
     std::vector<std::vector<bool>> ServiceBake::stillKnocking() const
     {
         tee::BakedFields last;
-        return bakes_.lastSpark(last) ? last.stillKnocking : std::vector<std::vector<bool>>{};
+        if (!bakes_.lastSpark(last))
+            return {};
+        // the build has that table now (its values, its key, not set aside), not another build's or one of its own
+        for (const auto& [path, values] : last.fields)
+            if (const int f = build_.fieldOf(path); f < 0 || build_.values(f) != values)
+                return {};
+        return last.stillKnocking;
+    }
+
+    int ServiceBake::stillKnockingCells() const
+    {
+        int n = 0;
+        for (const auto& speed : stillKnocking())
+            n += static_cast<int>(std::count(speed.begin(), speed.end(), true));
+        return n;
+    }
+
+    std::vector<std::vector<double>> ServiceBake::tables() const
+    {
+        std::vector<std::vector<double>> out;
+        for (const char* path : { "ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey" })
+            if (const int f = build_.fieldOf(path); f >= 0)
+                out.push_back(build_.values(f));
+        return out;
     }
 
     std::string ServiceBake::error() const { return applyError_.empty() ? bakes_.error() : applyError_; }
