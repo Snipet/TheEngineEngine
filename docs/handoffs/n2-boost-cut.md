@@ -205,3 +205,58 @@ shipped boosted builds. The rule it will follow is the lead's: keep the event's 
 give a decision a physical opening time; make a law smooth where it has a corner. It is a simulator change for a
 window after the fourth, with its census, the nightly entries that build the simulator, the window's listening check,
 and X's like-for-like references drawn again after it.
+
+## 6. (a) Is the collector's pressure at the cut right? (the lead, 16:00; measured 16:0x to 16:2x UTC)
+
+**The 185 kPa is a meter, not the instant.** tel.exhaust.pTurbine is the collectors' mean smoothed over some 0.2 s
+(slots.fm:167, :2032). The housing itself, exported per block in a scratch sim (turbo-six-mild, boost alone, copy
+−0.07 K):
+
+| t (s) | throttle | engine (rad/s) | housing (kPa abs) | nozzle + gate out (kg/s) | gate | charge pipe (kPa g) | collector mean (kPa g) |
+|---|---|---|---|---|---|---|---|
+| 9.500 | 0.49 | 313 | 205 | 0.11 | 0 | 6 | 19 |
+| 9.600 | 0.50 | 515 | 364 | 0.19 | 0 | 31 | 85 |
+| 9.640 | 0.34 (the lift) | 575 | 389 | 0.21 | 0 | 53 | 118 |
+| 9.700 | 0.04 | 554 | **400** | 0.30 | 0.17 | 79 | 171 |
+| 9.765 (the cut) | 0.005 | 490 | 240 | 0.43 | 0.80 | 95 | 186 |
+| 9.800 | 0.002 | 458 | 134 | 0.20 | 0.79 | 88 | 172 |
+| 9.850 | 0 | 411 | 89 | ~0 | 0.32 | 59 | 131 |
+
+**Read:**
+- In the tour's free rev at half throttle (to 5500 rpm), the half-size turbine (`boost.size` 0.5) holds its housing at
+  **4.0 bar absolute, 3 bar over the air**, with the gate shut. The boost is still under its target, so the loop keeps
+  the gate shut.
+- The gate opens only after the lift (0.17 at 9.70 s, 0.80 at the cut). The headers then fire their last pulses into a
+  housing still at 2.4 to 4 bar as it empties. Those are the pulses that steepen to the limit (§2b).
+- **What holds the gate shut against 3 bar** is the actuator's force balance (machine.fm:1369-1376). The exhaust's push
+  on the poppet counts as `kFace` = **0.03** of the housing's gauge pressure: 9 kPa against the spring's 70 kPa at
+  3 bar. The file calls 0.03 "judgement"; it is not sourced.
+- A real swing-valve gate's push is the valve's face area over the actuator diaphragm's effective area, with their
+  levers. **Recalled, not sourced:** some 0.1 to 0.3, not 0.03. A source is being looked for (a background reader, sources
+  opened and read).
+
+**The test, scratch sims with `kFace` moved** (five copies each; the cut's worst window by copy):
+
+| kFace | cut, worst by copy | housing's peak (kPa abs) | gate at 9.66 s | charge pipe's peak (kPa g) |
+|---|---|---|---|---|
+| 0.03 (as shipped) | 2.66 1.76 2.94 3.44 3.48 | 408 | 0.00 | 94 |
+| 0.1 | 1.71 2.09 2.15 2.44 1.72 | 431 | 0.25 | 81 |
+| 0.2 | 1.66 1.53 1.71 1.61 1.50 | 386 | 0.67 | 64 |
+
+**Answer to (a), measured as far as it goes:**
+- The pressure is an undersized turbine's, held up by a gate that its own exhaust cannot push open: a judgement of 0.03
+  where geometry suggests several times more.
+- With a poppet push of 0.2 the gate cracks during the free rev, and the click is gone (1.50 to 1.71, inside the
+  all-off spread) with the steepening left alone.
+- The housing's peak hardly moves (386 against 408 kPa). What changes is that the gate is open as the cut comes, not
+  opening through it.
+
+**So the mend is likely mine and small:** `kFace` from a sourced geometry, sim/boost/machine.fm:647. It is not a
+blanket change to the steepening. Before it is proposed:
+- the source for the area ratio;
+- the census on every wastegated build, since the push holds or lets go boost everywhere (gate creep, boost at high
+  speed);
+- the gate-loop page's held swings read again;
+- the bake check.
+
+It is a window after the fourth. **Not measured:** what 0.2 does to the other builds' boost and torque.
