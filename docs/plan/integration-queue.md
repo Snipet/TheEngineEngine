@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**23 Dec, 10:34 UTC (the lead, by `date -u`). THE THIRD WINDOW IS IN (the owner's word in the integrator's session, "Push
+both commits"): 83c061ff (`g-valvesolve-default-0`) and 7c39e599 (`n1-shape-returned`) at 10:06:58, both equal to
+the filed patches by patch-id; P's bake b458b753 at 10:08:26 with `[soak]`: sim 5a71fa80, content/builds 1c0dab3f,
+tests 5d436b6a; against 77f6068e only content (58 files), sim (2) and tests (2) differ; `app` is 7ccc93ed at both.
+The long run on b458b753 started 10:08:44 (its limit 15:08:44). `main` = 56280731. THE HOLD ON CODE STANDS until the
+lead's own tier on b458b753 ends (started 10:13:21); then, by name, ONLY `ui/` AND `tests/`: IE-1 (three page
+patches), IE-3 (`ie3-golden-words`, `ie3-listen-first-write`), M3 (`m3-ui-entries-3`), N2 (`n2-hold-copies`), then
+IE-C (the listener's five) and IE-X (the pilot's five, `iex-exhaust-listen`, `iex-listen-limit`) after the lead's
+build and break. Nothing under the eight counted trees before `main` moves.**
+
+- **THE FRAME STUTTER IS PARKED AT THE OWNER'S WORD (10:33)** until they can test at 60 Hz: `docs/plan/STATUS.md`,
+  "Blocked, or wanting a decision", has all of it. FP finishes what needs no owner, files, and rests. The owner is
+  not asked again.
+- **`n1-remake-speed` 396dedbe: VER-S: NO AS FILED** (on the engine dyno a layout or a model switch throws the crank
+  to 1.5 times its speed at 3000 rpm; without the patch a dip to 0.64 for one block); the integrator read the same
+  place (`dynoOn = 0` before the call). N1 refiles (`dynoOn = dynoNow()`; `mm.j0` held to the bit across the
+  remake). An older jump found by VER-S, on `main`: ENTERING the dyno from idle, 1.55 times in one block.
+- **`g-solve-open`: enters the fourth window with its residual named.** On that stack, typed tail bore, 75 starts:
+  `first` 21.5 to 2.91 (22 starts at 3 or over), the hot-vee 32.5 to 4.61 (every start over 3); dragged all under
+  1.9. Not the open end, not the wall switch (G withdrew that): the interior junction, untested: item (4) in G's
+  line. Its older-exhaust half's case lands on the DRAGGED drive alone (2.85 against 6; 31.0 without the half); the
+  typed drive read 6.28 against 6 and joins at 6 with the junction's mend. RULED (a); the bound does not move.
+- **`g-wall-switch`: RULED (b):** rebased on the fourth window's stack, both drives at 0.2 there; the fade 2 ms (no
+  difference from 0.5 to 32 ms). G's line: the solve-open case, the wall switch, `g-filter-order`, the junction.
+- **X's three proof runs were lost to a container restart** after 19 of 138 entries; restarted resumable; "about
+  13:30" no longer holds. `x-060-two-paths` e2fab08b goes up when X's tier is green.
+
 **23 Dec, 10:12 UTC (the lead, by `date -u`). A NEW PACKAGE, FP (session_01LFAGgSJQmderVEccUviyW4): FRAME STUTTER. The
 owner, in the lead's session, 23 Dec: "in my testing, I've noticed that there are frame stutters on both Mac and
 Windows, but Windows is more obvious. This is not a new bug, but its worth addressing now." Nothing else changed: the
