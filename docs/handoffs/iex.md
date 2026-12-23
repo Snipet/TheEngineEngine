@@ -26,7 +26,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
-| `iex-exhaust-listen.patch` (tests only; its line in `tests/ui/CMakeLists.txt` granted) | the pilot's five; last | `aa93c4585175b41d2c4fa37d5a80101bdf75c47300ad29256676ff6267ace5ef` |
+| `iex-exhaust-listen.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted) | the pilot's five, on M3's list of groups (`4734a56`); last | `4ad9f2404038bc869be7eab976dd32ebce9204a3e93b79f48b571471d0c9abcd` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -330,9 +330,11 @@ An idling engine, every size stated at the start, one moved from 4 s: over a sec
 |---|---|---|---|
 | tail length, 0.40 to 0.70 m | 74* / 76* | 332* / 725* | 935* / 55* |
 | packed resonator's length, 0.40 to 0.80 m, kind 3 fitted | 59* / 66* | 77* / 115* | 65* / 79* |
-| tail bore, 45 to 60 mm | 1.5 / 3.7* | 4.9 / 23* | 7.3 / 28* |
+| tail bore, 45 to 60 mm | 1.5 / 3.7* | 4.9 / 23* | 7.3* / 28* |
 
 On `main` (`56280731`): the tail's length 82* / 50*, 499* / 580*; its bore 1.3 / 3.7*, 4.6 / 20* (roadster, `first.json`).
+
+The V8's 7.3 is a tick by the finer limit the reviewers use, a fiftieth of the loudest sample: 4.5 times the louder of its idles at the old and the new bore.
 
 **Quiet:** the primaries' bore, length, spread and step; the collectors' length, bore and volume; the main pipe's bore and length; the muffler's length and dial; the resonators' note and bore; the post and link lengths; the crossover's and the bypass's; the runners' bore and length. The muffler made smaller passes the limit on the roadster (6 times), seconds after the change: the sound is brighter, not a tick. `v12-65` idles too roughly to show any of this.
 
@@ -353,8 +355,10 @@ Ruled out on the way: `slots.fm`'s `filtFirst`; the open end's filter.
 One start each, throttle shut. Their archetypes have the same exhaust and are quiet by the moment's luck. Two jolts were looked at and taken out: the 2.0 common-rail diesel's own knock, and the modelled pop (`Pop::fire`) in `parts/cams/kei-660-triple-turbo`. **As it happened:** my first count said none; it had read the builder's pipes alone, and most files use the older exhaust.
 
 - **The harness, to measure a mend with** (`patches/`, `git apply`, not for landing): `iex-click-harness.diff`, one test file: `build.zstart`, the cold start over every shipped file, and `build.zrows`, nine rows dragged and typed; how the start is made is in its head. `iex-click-counter.diff`, in `sim/`: the filters' switches counted, in the telemetry's `latched` and `hysteresis`. The two controls: `iex-click-control-walls.diff`, `iex-click-control-z.diff`.
-- **The case,** `ui.build.exhaustnightly.listen`, 180 s: eleven quiet sizes on three engines, dragged and typed (the tail's bore dragged only). The three that tick are named in its head and come in with their mend.
-- **Broken:** the exhaust's own glide taken away: 21 failures over the three engines. A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
+- **The case,** `ui.build.exhaustnightly.listen`, some 5 minutes: ten quiet sizes on three engines, dragged and typed, 60 listenings. The three rows that tick are named in its head and come in with their mend. `ui.build.exhauststill` takes under 0.1 s.
+- **Refiled after VER-F's NO GO, which was right:** the first form passed with nothing sent to the engine, and with a bump of 2 ms louder than the idle at every write. Now every pipe of a row is read back out of the engine; each ear must differ; the corner is taken over a millisecond too; the reference is the louder idle of the old size and the new;
+  and what the first write sets going, against the engine left alone, must begin smoothly. That last one is what sees a single bump: a meter over the whole sound saw it in 2 of the 30 typed rows.
+- **Broken, of 60 listenings:** nothing sent, 60 fail; a row's first pipe only, 48 (all but the runners' rows, one value each); a half sine 0.01 high and 2 ms long at each write, 60; one sample of 0.01 in one ear, 60; the exhaust's own glide taken away, 24. As it is: none, on the tip with the second window's `sim/`. A press that writes a field: `ui.build.exhauststill` fails, on EXHAUST and on AIR.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 
