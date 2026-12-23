@@ -847,6 +847,40 @@ springs; kFace 0.17 plus (b)):
   choice.
 - The rotary's tip-in from rest (0.73 s against 0.35) does not follow the constant over 1 to 5 ms; it is untraced.
 
+### 2c, part 6. The rotary's base at 4127, and the kei's two candidates (19:20 UTC; (a)'s sim: kFace 0.17, (b), the poppet's force through 3 ms)
+
+**The rotary, its base read by the lead's rule** (full pedal at a speed of its highest target, never at a
+surge-flagged point): 4127 rpm, base 44.6 kPa, highest over base 1.57, inside the check. New spring = 50 + 0.14 ×
+(193.4 − 101.3) = **62.9 kPa**.
+- Tip-in from rest: first crossing of 95 % at 0.73 s; ends at 68.2 of 70 kPa.
+- Shipped, the same binary: crosses at 0.35 s, ends at 56.5.
+- Shift: ends at 62.6 (shipped 68.3 in that run).
+- So the rotary crosses later and stays, where shipped crosses early and sags. By the lead's ruling the meter says
+  both. The shift's 62.6 against 68.3 is a loss of 5.7 kPa at its end; untraced.
+
+**The kei: a build its own sources say cannot exist.** Its map tapers its target from 65 kPa (to 3233 rpm) to 10 (from
+7700). Its shipped base is 20.1 kPa, twice its lowest target and a third of its highest (3.2 times over: no actuator
+the sources describe doubles its base more than twice). The two least changes that make it a build that could exist,
+measured (the predictor's curve; the transient probe; the shipped tree against (a)'s):
+
+| | spring | map | torque at 3680 / 4127 / 5020 rpm (N m) | at 6807 / 7700 | top power (7700) | tip-in |
+|---|---|---|---|---|---|---|
+| shipped (today's tree) | 10 kPa | 65 → 10 | 94.6 / 95.0 / 85.8 | 66.8 / 65.0 | 52.4 kW | 0.45 s, 14.2 over |
+| (a), its spring by the rule, map as shipped | 19.4 | 65 → 10 | 94.3 / 95.7 / 87.1 | 67.4 / 64.7 | 52.2 kW | 0.45 s, 7.6 over |
+| candidate 1: the taper's floor raised to half its highest target | 38.9 | 65 → 32.5 | 94.3 / 95.5 / 80.6 | 74.8 / 72.9 | 58.8 kW | 0.45 s, 5.2 over |
+| candidate 2: its highest target lowered to double its base | 19.4 | 40.2 → 10 | 80.1 / 84.4 / 83.3 | 66.8 / 64.9 | 52.3 kW | 0.26 s to 40.2, 6.5 over |
+
+- **Candidate 1** keeps the midrange and gives the top 8 to 12 % more torque (peak power 52.4 → 58.8 kW). It pulls
+  harder at the top, where the shipped one fades.
+- **Candidate 2** keeps the top and takes 11 to 15 % off the midrange's peak (3680 to 4127 rpm). It pulls softer
+  through the middle.
+- **(a)'s spring with the map as shipped** reads as shipped in torque at every point but holds 20.1 kPa at 7700
+  against its own 10.6: the build's contradiction kept, not hidden.
+- **Judgement, for P and the owner:** a 660 cc triple's taper to 10 kPa at the top reads as Japan's voluntary 64 PS
+  (47 kW) limit for kei cars (recalled, not sourced here). Shipped, it already makes 52.4 kW at 7700. Candidate 1
+  takes it to 58.8, further over; candidate 2 leaves the top where it is. Which reading of the build P meant is
+  P's to say.
+
 ## 2b. Shipped points in compressor surge (the lead's ruling, 16:56: a finding in what ships)
 
 Measured 17:25 UTC on today's tree, as shipped, at C's held points (full load, 20 to 26 s). The surge flag
