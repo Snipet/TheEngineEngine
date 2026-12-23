@@ -4,12 +4,18 @@
 # green so, 22 Dec: tests lost, tests run twice).
 #
 #   cmake -DEXE=<the program> -DENTRIES=<file> -DALL=<the spec of what the entries must cover; empty: every case that is
-#         not hidden> -P EntriesOnce.cmake
+#         not hidden> [-DLIST=<how the program is asked for the names>] -P EntriesOnce.cmake
+#
+# LIST, when not given, is Catch2's; tee-ui-build-tests, which is not Catch2's, takes --list. The program prints the names
+# its other arguments choose, a line each.
 #
 # ENTRIES is written where the entries are registered, a line each with the very arguments ctest gives the program:
 #   entry(<name> <argument>...)
 cmake_minimum_required(VERSION 3.30)     # (a -P script has no policies else: IN_LIST is an error before CMake 4)
 
+if("${LIST}" STREQUAL "")
+  set(LIST --list-tests --verbosity quiet)
+endif()
 foreach(_need EXE ENTRIES)
   if("${${_need}}" STREQUAL "")
     message(FATAL_ERROR "entries: -D${_need}=... is needed")
@@ -19,10 +25,10 @@ endforeach()
 # The cases the program lists for these arguments, as a list in `out` (a name's own ; [ ] are written , ( ) in it: they
 # would break a CMake list).
 function(cases out)
-  execute_process(COMMAND "${EXE}" ${ARGN} --list-tests --verbosity quiet
+  execute_process(COMMAND "${EXE}" ${ARGN} ${LIST}
                   OUTPUT_VARIABLE _names ERROR_VARIABLE _err RESULT_VARIABLE _rc)
   if(NOT _rc EQUAL 0)
-    message(FATAL_ERROR "entries: ${EXE} ${ARGN} --list-tests: ${_rc}\n${_err}")
+    message(FATAL_ERROR "entries: ${EXE} ${ARGN} ${LIST}: ${_rc}\n${_err}")
   endif()
   if(_err MATCHES "does not guarantee disjoint coverage")     # Catch2's own warning: shards of a shuffled list
     message(FATAL_ERROR "entries: '${ARGN}' is a shard of a shuffled list: give it --order decl")

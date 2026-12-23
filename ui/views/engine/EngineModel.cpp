@@ -546,6 +546,13 @@ namespace tee::ui::engine
         // the bore and stroke (boreStroke(): the bore of the square cylinder of that volume, times bs^(1/3))
         z.bore = std::cbrt(4.0 / kPi * z.swept * bs);
         z.stroke = z.bore / bs;
+        // A stated size that nothing holds to another is itself: the root's last bit is each C library's own, and a stroke of
+        // 96 mm came back a hair short on Linux, which made its redline 7813 rpm there and 7812 on macOS and Windows.
+        if (z.byBoreStroke && z.swept == kPi / 4.0 * boreF * boreF * strokeF && bs == boreF / strokeF)
+        {
+            z.bore = boreF;
+            z.stroke = strokeF;
+        }
         z.total = z.count * z.swept;
         z.fourStroke = z.total;
         return z;

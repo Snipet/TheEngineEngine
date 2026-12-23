@@ -1,4 +1,4 @@
-From 20344adaf3d68e7e3dbab1495c4cd800c501de83 Mon Sep 17 00:00:00 2001
+From 3b8f62a2ac4377595621338b549b99cdd45976cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:02:36 +0000
 Subject: [PATCH] tests/ui: ui.build split so that no entry nears 90 s on CI's
@@ -19,8 +19,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
 ---
  tests/shell/EntriesOnce.cmake | 12 +++++--
  tests/ui/BuildTests.cpp       | 63 +++++++++++++++++++++++------------
- tests/ui/CMakeLists.txt       | 57 ++++++++++++++++++++++++++-----
- 3 files changed, 99 insertions(+), 33 deletions(-)
+ tests/ui/CMakeLists.txt       | 59 ++++++++++++++++++++++++++------
+ 3 files changed, 100 insertions(+), 34 deletions(-)
 
 diff --git a/tests/shell/EntriesOnce.cmake b/tests/shell/EntriesOnce.cmake
 index d1ebf63..90c1aa6 100644
@@ -155,14 +155,15 @@ index 1999475..2533438 100644
      if (!found)
          std::printf("no test named %s (--list)\n", name.c_str());
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index df510a5..56b146b 100644
+index 9b33bfe..e93e835 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
-@@ -156,34 +156,73 @@ if(TARGET tee_ui_build)
-   # lead's ruling of 22 Dec 18:41.)
+@@ -157,35 +157,74 @@ if(TARGET tee_ui_build)
    # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
    # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
--  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
+   # (build.valvesnightly: VALVES' drags listened to in a running engine, some 40 s. IE-C's, the lead's word of 22 Dec 21:49.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint"
+-      "build.valvesnightly")
 +  # (build.dyno, build.valves, build.listen, and build.tune.rows alone: M3's split of 22 Dec. An entry costs the compile of
 +  # sim/ first, some 7 s on 4 free cores and about 18 s on CI's slowest runner, which is about 2.5 times slower than those
 +  # cores: keep an entry's cases under 20 s there and it stays near 60 s on that runner. Each case's time is in the log.)
@@ -176,7 +177,8 @@ index df510a5..56b146b 100644
 +    "build.overprint"
 +    "build.dyno"
 +    "build.valves"
-+    "build.listen")
++    "build.listen"
++    "build.valvesnightly")
 +  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
 +  set(TEE_BUILD_ALONE "build.tune.rows")
 +
@@ -219,9 +221,9 @@ index df510a5..56b146b 100644
    endforeach()
 -  add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
 -  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
--  # ENGINE's likewise:
+-  # ENGINE's and VALVES' likewise:
 -  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
--  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
+-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly. --except build.valvesnightly.)
 +  tee_ui_build_entry(ui.build all ${_tee_build_except} ${_tee_build_alone})
 +  # (the nightly reverse run is the second run of every default case, on purpose, so it is no line of ui.build.entries. It
 +  # leaves out the nightly groups, each run once a night on its own: with TUNE's nightly proof run twice it took 1085 s;
