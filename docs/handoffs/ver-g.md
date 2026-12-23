@@ -30,6 +30,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-listen-room.patch` `b15eb000` (tests only) | **GO** (section 21) |
 | `iec-listen-there.patch` `03ac7055` (tests only) | **GO** (section 21) |
 | `g-wall-switch.patch` `e8a9d9a4` (`41fe1bba` was not yet the whole cure) | **GO**, on `n1-pipes-smooth-v2`, its 2 s and `g-solve-open` (section 22) |
+| `g-wall-rise.patch` `98c1a5d7` (over it) | **GO** (section 22) |
 | `fp-garage-looks.patch` `7d907703` **with** `fp-garage-held.patch` `00b3ff5b` | **GO, the two together**, never the first alone (section 23) |
 | `fp-hash-kept.patch` `9ab28fb4` | **GO** (section 23) |
 | `fp-scope-pace.patch` `15732411` | **GO** (section 23) |
@@ -548,6 +549,12 @@ Cause: `sizesInPlace(0)`, made at the 0.5 s cap for a shape on its way, does not
 - ENGINE's and VALVES' listening cases on the branch's tip with the same stack, 15 moments of a cycle, room 0.9: green, the nearest 0.77 and 0.81.
 - Ten breaks over its two default cases. Four fail: the shelves emptied, no seed, seeded at every sizing, the fade the wrong way round. Six pass: the backward wave not seeded, or not faded; a fade of 0.1 ms; the shelves standing still in the fade; seeded again inside the fade; the fade not ended by a wall coming on. The first four read 0.011 to 0.035 against a bound of 0.2: a bound of 0.05 is still three times what the mend reads (JUDGEMENT). LOW.
 - **LOW, a hole no case meets:** a wall that comes on again INSIDE the 2 ms goes from the half-faded wave to its shelves whole in one sample. Made to happen on purpose it is a click of 0.23. By itself it did not happen once: 94 bore drives of 47 builds, 8 % either way, two starts each, and ten starts of the three-cylinder's drag, with a shout put on that line. The mend, if wanted: slide back up from where the fade stood.
+
+**`g-wall-rise` `98c1a5d7`, over it: GO.** The hole is closed. MEASURED on `4c9666e5` (sim `cc252526`, tests `01eb386a`, as G says):
+
+- In the running three-cylinder, every fade cut short by hand and the wall put on again at 1/4, 1/2 and 3/4 of it, seven starts each: at most 0.012 of the idle's loudest; without the rise 0.238. Off again inside the rise, at three places: at most 0.013; fading from whole there instead 0.278.
+- G's whole cycle with the bound of 0.021: 150 of 150 under, mean 0.0114, sd 0.0010, the highest 0.0137. The exhaust's default entries and those for the telemetry and the parameters 9 of 9; no warning; lint ok.
+- Five breaks over the default cases. No rise, and a rise from the bare wave, fail the forced case. Three pass, LOW: off again inside the rise fading from whole (a click of 0.278 by the drive above: the forced case could switch off once more); the backward wave not risen; a rise at every coming on.
 
 ## 23. The frame stutter: FP's five
 
