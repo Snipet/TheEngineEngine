@@ -73,3 +73,20 @@ Stack (A) needs no kept field: its bake reproduces today's tables bit for bit, s
 condition holds as written. For (B), I would rather g-wall-switch waited for the steady bake than build the kept
 field for one mend. The kept field is worth building if more mends like it queue up before the steady bake lands. It
 is FP's to judge the cost.
+
+## 5. The spread's data, and FP's correction (21:37 to 21:38)
+
+- **FP is right about my tolerance.** σ from seven copies gives t tails with 6 degrees of freedom, so one reading
+  against 4s fails about 1 % of the time per point, not 0.006 %. Agreed rule (FP's, ruled by the lead at 20:58):
+  - seven copies on each tree;
+  - a point passes if the two means differ by no more than max(3 pooled s, floor);
+  - a point whose pooled s is over a cap is NOT JUDGED (my caps: retard 0.25 deg, load 0.02 atm, torque 1.5 %), and
+    the build is refused if more than 10 % of its points are not judged;
+  - the rule is set on a null: X against X on seven other nudges (±2e-6, ±5e-6, ±8e-6, +1.5e-5), mine to run.
+- Stack (A)'s verdict stands under any rule (bit-identical). Stack (B)'s is to be re-judged by the agreed rule, with
+  seven copies of its own.
+- **The data:** every point's reading for every copy, today's simulator 5a71fa80 and today's bake rules, at
+  docs/handoffs/probes/p-bake-points-5a71fa80.csv. One row a reading: build, copy, kind (spark: the knock bake's
+  first stage; cam: the cam bake's grid), speed, step (a pedal[/boost kPa], or the cam's advance), quantity (load,
+  retard, torque), value. 19565 rows. Read from the bake's printout, so rounded: load 0.01 atm, retard 0.1 deg,
+  torque 1 N·m.
