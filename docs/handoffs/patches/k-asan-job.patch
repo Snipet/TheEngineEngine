@@ -1,5 +1,13 @@
 k-asan-job.patch: the interface's tests under AddressSanitizer, a Linux job of its own (K, 23 Dec; on the lead's word
-of 11:32). FOR READING. It lands after main has moved, not in the [soak] push, and only on a tree clean under it.
+of 11:32).
+
+THE OWNER'S DECISION (23 Dec, before 12:57 UTC, relayed by the lead): to the question "Add a memory-checking Linux
+build to every push, at about 8 to 11 runner minutes each?", in their own words: "Add memory check". They were told:
+the 477 ui.* entries; 8 to 11 minutes of Linux runner time a push on their account, in parallel, no wall time; clean
+today, 477 of 477; its one known false report (FMinus's prebuilt LLVM) switched off by name; a gate like the other
+three; it lands after main has moved. The lead has read its workflow part.
+WHEN IT LANDS: by K's hand, on the lead's word, given when main has moved on the long run that started with a5f688d9;
+not before, so that the tip main moves to is judged by the three jobs it was tested under.
 
 What it adds
   CMakePresets.json  an "asan" configure, build and test preset beside "tsan": RelWithDebInfo with
@@ -33,8 +41,25 @@ report (LLVM's) is switched off by name, and the fault it exists for is one the 
 without consequence is soon not read. If a false report appears, it is switched off by name in the preset, with
 its reason, the same day.
 
-Not yet: leaks (detect_leaks=1), UBSan, and the other ~430 fast entries (sim, engine, ...) under ASan: each a later
-step, measured first as this one was.
+ITS FIRST RUN ON GITHUB IS ITS PROOF, and it is no gate until that run shows all of this (it has never run on a
+runner; until then a red is read, not counted):
+  - the job is created with the fast three (the platforms job's asan=true) and named linux-x64-asan;
+  - Bootstrap and Configure pass on ubuntu-24.04 (the runner's clang and its ASan runtime, libclang-rt-18-dev, are the
+    bootstrap's own);
+  - Build makes the four executables; ccache -s printed (cold the first time: its cache is new);
+  - Test runs 477 entries (noTestsAction error makes 0 red) and the log holds no "ERROR: AddressSanitizer";
+  - its minutes: about 8 to 11 cold; the second run's, warm, said beside it;
+  - a second push replaces it while it waits, like the fast jobs (its concurrency group).
+If the first run is red for a reason that is the runner's and not the code's (a missing package, a cache path, an
+ASan report from a library not built with it), it is mended, and the mend's own run shown green, before it gates
+anything. A red that is the code's is a finding for its owner, as on the other three.
+
+LATER STEPS, NAMED, EACH MEASURED HERE FIRST AS THIS ONE WAS, AND EACH ITS OWN WORD FROM THE LEAD (and the owner's
+where it adds minutes):
+  1. Leaks: detect_leaks=1 over the same 477, every report read; switched on only when the run is clean.
+  2. The other ~430 fast entries (sim, engine, host, shell, ...) under ASan: measured as a second ctest call, their
+     minutes said; the host label's 10 and shell's 92 passed here already (90 s, 264 s).
+  3. UBSan beside ASan (-fsanitize=undefined): measured on the 477 first.
 
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
 index 91414937..61c7a358 100644
