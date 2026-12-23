@@ -34,6 +34,7 @@
 | `ie1-wheel-rest.patch`, refiled | `dd4404e1…` | **GO** (section 16), after `ie1-page-keys` |
 | `ie1-held-listen.patch`, `ie1-page-same.patch`, `ie1-wheel-long.patch`, tests alone | `9b54bf6a…`, `d2efa085…`, `4e88402d…` | **GO**, the five one push (section 16) |
 | `insp1-page-outline.patch` (INSP-1's step 1) | `57dabd15…` | **GO** (section 17) |
+| `ie1-settings-wheel.patch` | `1fc5043f…` | **GO**, when `main` has moved (section 18) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -607,3 +608,19 @@ After a rest and a move a notch writes, at 87 of 101 and 275 of 282 places; not 
 **Not caught, LOW, the code right:** the fields of a table counted as shown (`outline::page()`): without it a field comes again under its own table, or is said absent while the table shows it. Tried by hand on three pages, built and read alike. Wanted before step 4.
 
 **A difference not on INSP-1's page, LOW, READ:** a note or a reason with a double quote or a new line goes into today's text raw, and would break it; built directly it reads as a single quote. No shipped page has one.
+
+## 18. The settings page's wheel, and the list given back: `ie1-settings-wheel` (verdict 14:52 UTC, 23 Dec)
+
+**GO, when `main` has moved.** sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, on `95c51dcb`; no hunk moved. It closes the find at the end of section 15.
+
+- **Run:** no warning in either tree, lint ok (715); the default tier 1,027 of 1,027 (`host.timing` after the rest, while breaks of mine ran in another tree: it passed); window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). **Not run:** macOS, Windows, a real window; the chat opened over the settings and back (READ: right).
+- **The list given back (MEASURED), from Bore and from Compression:** with nothing else done, the units changed, a value written or the cylinders changed while the settings were open, the page, the list's place and the keyboard's row come back, and the next arrow steps that row. Another build loaded meanwhile: the same page, the place another, Bore's row gone with its list.
+- **A question open over the settings (MEASURED):** a notch changes no unit, the pointer still or moved; closed, the next steps the unit under the pointer.
+
+### Broken by me: 13, 4 caught
+
+Caught: each notch not beginning the rest again; the list given to a page of another title; the list's wheel not waiting; steps the wrong way. **Not caught, each line followed, the code right, LOW:**
+
+- a rest of 0.1 s, or of 0.4 s: the roll's notches come every 0.05 s. The case to add is `ie1-wheel-long`'s: a notch every 0.3 s for some seconds, and one 0.4 s after a scroll;
+- a notch up at the page's top not counted as a scroll; a press not counted as going to a unit; the page found again by its place and not its title (an older line, moved here); the page scrolling under a dialog; a search typed on after the settings close;
+- the chat not asked in `stepperAt`, the pointer not followed in a drag: other lines cover both, nothing to be seen.
