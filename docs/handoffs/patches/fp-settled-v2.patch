@@ -1,4 +1,4 @@
-From 1377a891f430ae474d4e986d34bcea44db6138ac Mon Sep 17 00:00:00 2001
+From 462a6f8b4434641adb7e02b3820730f40a65a002 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 22:03:51 +0000
 Subject: [PATCH] ui/app: Settled asks the dyno what its curve is of, not when
@@ -12,8 +12,9 @@ with it. The other way round, Settled could be said for a frame between a
 request and the predictor's thread beginning it.
 
 DynoSource::predictedCurrent says whether the curve is of the build as it
-stands; ServiceDyno compares the hashes it already keeps. The frame's own three
-members for it go.
+stands, and the whole one: ServiceDyno compares the hashes it already keeps, and
+a coarse curve does not count (the predictor can be done with its last curve not
+yet taken: VER-S). The frame's own three members for it go.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
@@ -22,14 +23,15 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  app/FrameSources.h                 |  1 +
  tests/shell/CMakeLists.txt         |  4 +-
  tests/shell/app/GarageLoadTest.cpp | 25 ++++++++++++
+ tests/ui/build/DynoBeforeTests.cpp | 32 +++++++++++++++
  tests/ui/views/FrameTests.cpp      | 64 ++++++++++++++++++++++++++++++
  ui/app/AppFrame.cpp                | 11 +----
  ui/app/AppFrame.h                  |  2 -
  ui/app/Demo.cpp                    |  3 +-
  ui/app/Demo.h                      |  3 +-
  ui/app/Workspace.h                 |  4 ++
- ui/app/host/HostSources.h          |  1 +
- 11 files changed, 104 insertions(+), 15 deletions(-)
+ ui/app/host/HostSources.h          |  2 +
+ 12 files changed, 137 insertions(+), 15 deletions(-)
 
 diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
 index 82c2700..6c1774f 100644
@@ -106,6 +108,47 @@ index cc17f34..a10656a 100644
  // A build dirty only from the bake is clean (the lead's ruling, 30 Nov): at the bake's own write, a document with
  // nothing unsaved moves its clean mark with it (files::BuildFile::absorbBake, from ServiceBake::wrote). Each case below
  // with the rule taken out (Offline.cpp's wiring removed) is said in docs/handoffs/b-bake-clean.md.
+diff --git a/tests/ui/build/DynoBeforeTests.cpp b/tests/ui/build/DynoBeforeTests.cpp
+index 7867b2a..1fb081a 100644
+--- a/tests/ui/build/DynoBeforeTests.cpp
++++ b/tests/ui/build/DynoBeforeTests.cpp
+@@ -62,4 +62,36 @@ namespace
+         CHECK_MSG(now() == end && before() == start, "taken back, the two curves are not the ones there were");
+         return 0;
+     }
++
++    // The predictor done and its last curve not yet taken (VER-S, 23 Dec: 22 of 62 Settled came so): nothing is busy,
++    // the coarse curve is of this build, and the curve is not the build's yet. Fails with predictedCurrent() asking the
++    // build's hash alone.
++    BUILD_TEST(dynoCurrentTest, "build.dyno.current")
++    {
++        tee::PredictOptions few;
++        few.coarse = 2;
++        few.points = 8;       // six more speeds after the coarse curve: time to see it and stop
++        few.threads = 1;
++        few.from = 250.0;
++        few.to = 400.0;
++        tee::ui::ServiceDyno dyno(rig.sim, *rig.build, {}, few);
++        const auto wait = [](const auto& done) {
++            for (int i = 0; i < 60000 && !done(); ++i)
++                std::this_thread::sleep_for(std::chrono::milliseconds(1));
++            return done();
++        };
++        CHECK(!dyno.predictedCurrent());                     // none yet
++        CHECK_MSG(wait([&] { dyno.tick(0.01f); return dyno.predictedFor() == rig.build->hash(); }), dyno.error());
++        CHECK_MSG(!dyno.refined(), "the coarse curve was not seen by itself");
++        CHECK(dyno.busy() && !dyno.predictedCurrent());
++        CHECK(wait([&] { return !dyno.predictor().busy(); }));   // no tick meanwhile
++        CHECK_MSG(!dyno.busy() && !dyno.predictedCurrent(), "current with the coarse curve in and the whole one waiting");
++        dyno.tick(0.01f);
++        CHECK(dyno.refined() && dyno.predictedCurrent());
++        // an edit: not current at once, before any tick
++        const int comp = rig.doc->find("engine.compression");
++        rig.doc->set(comp, rig.doc->get(comp) - 1.0);
++        CHECK(!dyno.busy() && !dyno.predictedCurrent());
++        return 0;
++    }
+ }
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
 index 516e290..98e283d 100644
 --- a/tests/ui/views/FrameTests.cpp
@@ -273,29 +316,30 @@ index 605d96f..366e0ad 100644
          std::uint64_t requests_ = 0;
      };
 diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
-index 1154c08..9ffb94c 100644
+index 1154c08..b8f889c 100644
 --- a/ui/app/Workspace.h
 +++ b/ui/app/Workspace.h
 @@ -270,6 +270,10 @@ namespace tee::ui
          virtual const DynoTrace& predicted() const = 0;   // empty until the first is in
          virtual const DynoTrace& before() const = 0;      // the predicted curve before the newest; empty: none
          virtual bool busy() const = 0;                    // a curve is being made
-+        // predicted() is of the build as it stands now. False after an edit until its curve is in, whether that curve is
-+        // being made yet or not: busy() alone does not say it (a source may show no busy frame, or no idle one, between
++        // predicted() is of the build as it stands now, and whole. False after an edit until its last curve is in (not a
++        // coarse one before it), whether that is being made yet or not: busy() alone does not say it (a source may show no busy frame, or no idle one, between
 +        // two requests). A source that does not follow a build has nothing to be behind.
 +        virtual bool predictedCurrent() const { return true; }
          virtual double progress() const = 0;              // 0..1 of the one being made
          virtual std::string error() const { return {}; }  // why there is no curve ("" : no error)
          virtual std::uint64_t revision() const = 0;       // moves when any curve or the state above changes
 diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
-index 4d9de56..7012a26 100644
+index 4d9de56..c6529ea 100644
 --- a/ui/app/host/HostSources.h
 +++ b/ui/app/host/HostSources.h
-@@ -42,6 +42,7 @@ namespace tee::ui
+@@ -42,6 +42,8 @@ namespace tee::ui
          const DynoTrace& predicted() const override { return predicted_; }
          const DynoTrace& before() const override { return before_.before(); }
          bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
-+        bool predictedCurrent() const override { return predictedFor_ == build_.hash(); }
++        // (the whole curve, not its coarse one: the predictor can be done, and no longer busy, with its last not yet taken)
++        bool predictedCurrent() const override { return refined_ && predictedFor_ == build_.hash(); }
          double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
          std::string error() const override { return predict_.error(); }
          std::uint64_t revision() const override { return revision_; }
