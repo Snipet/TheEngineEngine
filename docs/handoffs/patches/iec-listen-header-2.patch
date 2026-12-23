@@ -1,4 +1,4 @@
-From e4fde783ab6f83cfcbf4d6c3e2be1a6ac2e91b67 Mon Sep 17 00:00:00 2001
+From e623b0404f0cb45f0967d79a28b8b559e2c0e4b8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 07:37:08 +0000
 Subject: [PATCH] tests/ui/build: the one listener hears a hand that is not on
@@ -17,14 +17,18 @@ inspector in the application's frame.
 And the engine must have every field where the hand left it, read back out of
 the engine (IE-X's): with the first of a row's pipes only sent, it fails.
 
+A moment that is no whole number of the starter's blocks of 80 samples is
+refused, in a case and in TEE_LISTEN_EVERY, which took one under 80 in
+silence (IE-3's reading).
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/build/Listen.h | 110 +++++++++++++++++++++++++++-------------
- 1 file changed, 76 insertions(+), 34 deletions(-)
+ tests/ui/build/Listen.h | 119 ++++++++++++++++++++++++++++------------
+ 1 file changed, 84 insertions(+), 35 deletions(-)
 
 diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
-index 4f54625..8434d79 100644
+index 4f54625..0979fcb 100644
 --- a/tests/ui/build/Listen.h
 +++ b/tests/ui/build/Listen.h
 @@ -7,7 +7,7 @@
@@ -36,6 +40,15 @@ index 4f54625..8434d79 100644
  //   - the loudest sample;
  //   - the sharpest corner, the sound's largest second difference: over one sample a tick, over a millisecond a thump, which has no
  //     sharp corner (VER-G's, docs/handoffs/ver-g.md, section 15);
+@@ -23,7 +23,7 @@
+ //
+ //     TEE_LISTEN_EVERY=80 tee-ui-build-tests build.valvesnightly.listen
+ //
+-// plays every hand at every moment of a cycle, 0 to 123 ms on in steps of so many samples (75 of them at 80), in place of the case's
++// plays every hand at every moment of a cycle, 0 to 123 ms on in steps of so many samples (a multiple of 80; 75 moments at 80), in place of the case's
+ // own. The last lines say the most of each meter and where it was, as a share of its bound.
+ #pragma once
+ 
 @@ -96,25 +96,70 @@ namespace tee::test::listen
          }
      };
@@ -209,6 +222,20 @@ index 4f54625..8434d79 100644
          if (field >= 0)
          {
              const double by = doc.get(field) - from;
+@@ -250,6 +292,13 @@ namespace tee::test::listen
+             CHECK_MSG(at.size() >= 3, file + " is listened to at " + std::to_string(at.size()) + " moments of its cycle: three at least, the worst among them (Listen.h)");
+         const char* every = std::getenv("TEE_LISTEN_EVERY");
+         const int apart = every != nullptr ? std::atoi(every) : 0;
++        if (every != nullptr && (apart < 80 || apart % 80 != 0))
++        {
++            BUILD_CHECK_FAIL(std::string("TEE_LISTEN_EVERY=") + every + ": the starter is held by blocks of 80 samples, so 80, 160 and so on");
++            return;
++        }
++        for (const Turn& t : turns)
++            CHECK_MSG(t.later >= 0 && t.later % 80 == 0, std::string(t.file) + ": " + std::to_string(t.later) + " samples on is no whole number of blocks of 80");
+         if (apart >= 80)
+         {
+             std::vector<Turn> all;
 -- 
 2.43.0
 
