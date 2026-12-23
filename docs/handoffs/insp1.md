@@ -14,7 +14,7 @@ code) or JUDGEMENT.
 
 | # | `patches/` | sha256 | Whole dev tier | Nightly run | Breaks |
 |---|---|---|---|---|---|
-| 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | twelve, below |
+| 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
 
 ### 1, `insp1-page-outline`
 
@@ -132,6 +132,8 @@ a person could see.
   code and give each a case made for it.
 - **A row, a fold or a page is not found again after a remake.** They are found by field, heading text and page title, so those stay
   the same to the letter.
+- **Corrected, 23 Dec, by measuring:** the gesture half of the next point is not so by itself. `Panes::set()` also closes a pane that leaves,
+  so three things close a gesture when a page is turned and any one is enough; `frame.rows.left` fails only with all three gone.
 - **Step 6 is the risky one.** `showInspectorPage()` closes the rows' gestures only inside "if there is a hidden panel"
   (`AppFrame.cpp:1267`): dropping the panel without mending that would leave a gesture open. The frame's draw key also mixes the
   hidden panel's items, so a needed redraw could be lost. Both get a case.

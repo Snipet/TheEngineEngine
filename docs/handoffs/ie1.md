@@ -241,11 +241,21 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
+## The settings page: its wheel, and the list given back: `ie1-settings-wheel.patch`, filed 23 Dec, 13:55 UTC, for VER-E; NOT to be pushed before `main` has moved
+
+sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 2e729b92. `ui/app/AppFrame` and tests; `ui/kit` is not touched. It closes the first two open rows below.
+
+- **What the wheel did there, MEASURED on 2e729b92** (1100 x 700, every row served, the page 144 px too tall; every unit at its last; twenty rolls down the steppers' column, eight notches or a trackpad's 80 events each): 13 units changed, 7 of them by rolls begun beside a stepper; the same with the hand still and trembling, by notches and by a trackpad. (A first measure said 0: every unit stood at its first, where a roll down cannot move it. Not counted.) Each small event of a trackpad was a whole step.
+- **The bounds, stated first:** begun beside a stepper 0 units; on one, that one alone; after half a second's rest a stepper takes the wheel; the settings come under a still pointer, 0; a page that fits, at once.
+- **The settings opened and closed** give back the page, the list's place and the keyboard's row; the list's wheel waits for the pointer. New besides: they close on the page they were opened from, not on the first.
+- **Cases:** `frame.settings.roll`, `frame.settings.wheel`, `build.page.stands.settings`; `frame.clutch` rests after its scroll now. **Breaks, 13, each caught:** the rest; the pointer's stepper not asked; a stepper come back; the settings' coming not seen; a step by the event; what is left over kept over a rest, and to the next stepper; a rest asked of a page that fits; the press that holds the page; the list not given back; the keys not; a value typed on. One check that nothing could reach was taken out.
+- **Run:** `ui.*` and `docs.*` 480 of 480 before the last cases, lint 0. The whole tier, the application, window and nightly: running.
+
 ## THE FIVE HAVE LANDED, 23 Dec 13:35 UTC (`2e729b92`, on the lead's word and VER-E's GO)
 
 ad1964ef (`ie1-page-keys`), 54bdc399 (`ie1-wheel-rest`), 7c82ab6e (`ie1-held-listen`), 7960701d (`ie1-page-same`), 2e729b92 (`ie1-wheel-long`). The five together before the push, over 8cba7b18, Linux: the whole tier 1025 of 1025; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0. Only `docs/` had moved since. Not on macOS or Windows yet, nor by hand in a window. The sections below are as they were filed.
 
-**Open:** the wheel on the settings' page; the keyboard's row lost when the settings open and close from the keys; Bore's long drags (tick and thump) until `n1-pipes-smooth`, and then drag them always; `build.listen.held`'s worst tick is 0.89 of its bound, so the 0.9 check of a simulator window may turn red with nothing wrong here.
+**Open:** (the settings' two: `ie1-settings-wheel`, above;) Bore's long drags (tick and thump) until `n1-pipes-smooth`, and then drag them always; `build.listen.held`'s worst tick is 0.89 of its bound, so the 0.9 check of a simulator window may turn red with nothing wrong here.
 
 ## THE THREE HAVE LANDED, 23 Dec 10:44 UTC (`7042eb36..29fd3251`, on the lead's word)
 
