@@ -1,0 +1,181 @@
+From 0965f3387888b20a9579316ac524cff299f6089b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 16:42:13 +0000
+Subject: [PATCH] tests/ui: a table's row opens its own table's page
+
+Tests only, over insp1-generated, whose lines choose and make that page.
+build.outline.tables presses the row of every table on every page of rows, with one's
+own engine and TUNE's maps: the page that comes has that table's fields and title, and
+back returns. With openTable() taking the first page of any table nothing failed, and
+TUNE's Lambda opened the spark's (VER-E).
+
+frame.table.own is a page that holds two arrays of five. Each table of the Spec is a
+map, a curve or a long array, which its first field alone tells whole, so a page made
+from that field alone (the lead's break) is the same page for all of them; for a
+short array it is not.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNteT72A7TSXFtZXhL
+---
+ tests/ui/build/TableRowsTests.cpp | 62 ++++++++++++++++++++++++
+ tests/ui/views/TablePageTests.cpp | 79 +++++++++++++++++++++++++++++++
+ 2 files changed, 141 insertions(+)
+ create mode 100644 tests/ui/build/TableRowsTests.cpp
+ create mode 100644 tests/ui/views/TablePageTests.cpp
+
+diff --git a/tests/ui/build/TableRowsTests.cpp b/tests/ui/build/TableRowsTests.cpp
+new file mode 100644
+index 0000000..130bb83
+--- /dev/null
++++ b/tests/ui/build/TableRowsTests.cpp
+@@ -0,0 +1,62 @@
++// tests/ui/build/TableRowsTests.cpp: build.outline.tables: a table's row in the inspector opens its own table's page, and back
++// returns to it, over the real Spec (its made neighbour, a short array: tests/ui/views/TablePageTests.cpp).
++#include "build/BuildKit.h"
++
++#include "kit/inspect/Outline.h"
++#include "kit/inspect/RowsPage.h"
++
++#include <set>
++
++namespace
++{
++    // A table's row opens its own table: every table's row of every page of rows, pressed as a controller does; the page that
++    // comes holds that table's fields and has its title, and back from it the row has the focus (VER-E's find: with
++    // openTable() taking the first page of any table, TUNE's Lambda opened the spark's and no case saw it).
++    // Fails under: openTable() not going by the table's first field.
++    BUILD_TEST(outlineTablesTest, "build.outline.tables")
++    {
++        using tee::ui::EditCommand;
++        tee::ui::AppFrame& f = *rig.frame;
++        int pressed = 0;
++        std::set<std::string> opened;
++        const int custom = rig.doc->find("engine.custom");   // one's own engine: ENGINE's arrays (BANK, CRANK PIN, ...)
++        CHECK(custom >= 0);
++        if (custom >= 0)
++            rig.doc->set(custom, 1.0);
++        std::vector<std::pair<int, const char*>> places;
++        for (int w = 0; w < f.workspaceCount(); ++w)
++            places.emplace_back(w, "");
++        for (const char* selected : { "ecu", "ecu.maps", "boost", "exhaust" })   // a part with several tables: one list of them all
++            places.emplace_back(f.find("tune"), selected);
++        for (const auto& [w, selected] : places)
++        {
++            f.show(w);
++            f.select(selected);
++            rig.host->tick(2);
++            for (int p = 0; p < f.inspectorPageCount(); ++p)
++            {
++                f.showInspectorPage(p);
++                if (f.inspectorRows() == nullptr)
++                    continue;
++                const std::vector<tee::ui::RowsPage::Table> tables = f.inspectorRows()->tables();
++                for (const tee::ui::RowsPage::Table& t : tables)
++                {
++                    const std::string at = f.slot(w).id + " / " + selected + " / " + f.inspectorTitle(p) + " / " + t.title;
++                    CHECK_MSG(f.inspectorRows() != nullptr && f.inspectorRows()->focusTable(t.fields.front()), at + ": no row");
++                    CHECK_MSG(f.edit(EditCommand::activate) && f.inspectorRows() == nullptr, at + ": opens nothing");
++                    const int came = f.inspectorPageIndex();
++                    CHECK_MSG(fieldsOf(f.inspectorOutline(came)) == t.fields && f.inspectorTitle(came) == tee::ui::upper(t.title),
++                              at + ": opens " + f.inspectorTitle(came));
++                    opened.insert(f.inspectorTitle(came));
++                    CHECK_MSG(f.edit(EditCommand::back) && f.inspectorPageIndex() == p, at + ": back goes elsewhere");
++                    ++pressed;
++                    f.showInspectorPage(p);
++                }
++            }
++        }
++        // TUNE's maps and the arrays of ENGINE among them, or the walk pressed too few to tell one from another
++        CHECK_MSG(pressed >= 10 && opened.size() >= 10, std::to_string(pressed) + " pressed, " + std::to_string(opened.size()) + " different");
++        std::printf("  %d tables' rows pressed, %zu different pages: each its own\n", pressed, opened.size());
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/TablePageTests.cpp b/tests/ui/views/TablePageTests.cpp
+new file mode 100644
+index 0000000..8fc8d59
+--- /dev/null
++++ b/tests/ui/views/TablePageTests.cpp
+@@ -0,0 +1,79 @@
++// tests/ui/views/TablePageTests.cpp: the page the frame gives a table that a workspace's own page holds among other things.
++// The real Spec's tables are pressed one by one in build.outline.tables; there each is a map, a curve or a long array, which
++// its first field alone tells whole. Here is one that it does not: an array of five, which a page may show as a table.
++#include "ViewKit.h"
++
++#include "kit/inspect/Outline.h"
++#include "kit/inspect/RowsPage.h"
++
++namespace
++{
++    using namespace tee::test::views;
++
++    class ShortArrayWorkspace final : public tee::ui::Workspace
++    {
++    public:
++        explicit ShortArrayWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c) {}
++        const char* id() const override { return "air"; }
++        const char* title() const override { return "AIR"; }
++        std::vector<std::string> sections() const override { return { "boost" }; }
++        std::string inspectorPage() const override
++        {
++            return "section \"SHORT\" layout=column { knob boost.level\n array made.cells\n array made.others\n }\n";
++        }
++
++    protected:
++        void layout(const funkgui::Rect&) override {}
++    };
++
++    // A table's row opens a page with every field of that table, and of no other.
++    // Fails under: the table's page made from its first field alone (the lead's break); openTable() taking any table's page.
++    VIEW_TEST(testTableOwn, "frame.table.own")
++    {
++        tee::ui::DemoRig demo{ 4.6, true };
++        std::vector<tee::ui::FieldInfo> fields;
++        for (int i = 0; i < demo.doc.count(); ++i)
++            fields.push_back(demo.doc.info(i));
++        for (const char* array : { "made.cells", "made.others" })
++            for (int i = 0; i < 5; ++i)
++            {
++                tee::ui::FieldInfo f;
++                f.array = array;
++                f.path = f.array + "[" + std::to_string(i) + "]";
++                f.arrayLabel = f.array == "made.cells" ? "Cells" : "Others";
++                f.label = f.arrayLabel + " " + std::to_string(i + 1);
++                f.element = i;
++                f.extent = 5;
++                fields.push_back(f);
++            }
++        tee::ui::MemoryDoc doc(fields);
++        CHECK(!tee::ui::arrayAsTable(doc.info(doc.find("made.cells[0]"))));
++        tee::ui::FrameServices services;
++        services.app = demo.app;
++        std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
++        for (tee::ui::WorkspaceSlot& sl : slots)
++            if (sl.id == "air")
++                sl.make = [](tee::ui::WorkspaceContext& c) -> std::unique_ptr<tee::ui::Workspace> {
++                    return std::make_unique<ShortArrayWorkspace>(c);
++                };
++        tee::ui::AppFrame f(doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1280, 800);
++        funkgui::HeadlessHost host(f, 0, 1.0f);
++        f.show(f.find("air"));
++        host.tick(5);
++        CHECK(f.inspectorPageCount() == 3 && f.inspectorRows() != nullptr);
++        if (f.inspectorRows() == nullptr)
++            return 0;
++        const std::vector<tee::ui::RowsPage::Table> tables = f.inspectorRows()->tables();
++        CHECK(tables.size() == 2);
++        for (const tee::ui::RowsPage::Table& t : tables)
++        {
++            f.showInspectorPage(0);
++            CHECK(t.fields.size() == 5 && f.inspectorRows() != nullptr && f.inspectorRows()->focusTable(t.fields.front()));
++            CHECK(f.edit(tee::ui::EditCommand::activate) && f.inspectorRows() == nullptr);
++            const std::vector<int> came = fieldsOf(f.inspectorOutline(f.inspectorPageIndex()));
++            CHECK_MSG(came == t.fields && f.inspectorTitle(f.inspectorPageIndex()) == tee::ui::upper(t.title),
++                      t.title + ": opens " + f.inspectorTitle(f.inspectorPageIndex()) + " with " + std::to_string(came.size()) + " fields");
++        }
++        return 0;
++    }
++}
+-- 
+2.43.0
+

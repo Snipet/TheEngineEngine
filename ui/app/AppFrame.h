@@ -44,6 +44,7 @@
 #include "kit/bind/Units.h"
 #include "kit/inspect/PartCard.h"
 #include "kit/inspect/RowsPage.h"
+#include "kit/inspect/WheelSteps.h"
 #include "kit/widgets/Basic.h"
 #include "kit/widgets/Board.h"
 
@@ -55,6 +56,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -132,6 +134,8 @@ namespace tee::ui
         std::string ribbonStaleCaption() const;
         // A page's .gui text, as the inspector shows it (for tests); "" past the last.
         std::string inspectorGui(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].gui : std::string(); }
+        // What a page holds, as its rows show it (a table's page too); empty past the last.
+        Outline inspectorOutline(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].outline : Outline{}; }
         const std::string& inspectorTitle(int p) const;
         FieldPage* inspector() const;                        // the page shown (nullptr: the units page)
         // The shown page as Rows (J2's RowsPage, the owner's pick, 25 Nov): what the inspector shows and gives the
@@ -316,6 +320,7 @@ namespace tee::ui
         struct Page
         {
             std::string title, gui;
+            Outline outline;                                 // what the page holds: built, or read back from its text
             std::unique_ptr<FieldPage> panel;
             std::unique_ptr<RowsPage> rows;                  // after panel: destroyed first
         };
@@ -328,6 +333,18 @@ namespace tee::ui
         int inspectorMade_ = 0;
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
         void listWaits();                // the list shown is another: its wheel writes nothing until the pointer moves
+        // The page and its list as they stand, for one made again in their place. The settings take the page's place: `beforeSettings_`
+        // is what it was, given back as they close (the keyboard's row among it). Another workspace or part closes them by itself.
+        struct Kept
+        {
+            std::string title;
+            int page = 0;
+            std::optional<FieldInspector::Stand> list;
+            bool focused = false, keys = false;
+        };
+        Kept keepPage() const;
+        void givePage(const Kept& was);         // after makeInspector(): its page chosen, the frame laid out, its list as it was
+        std::optional<Kept> beforeSettings_;
         std::pair<int, int> listSeen_{ -1, -1 };   // the list shown at the last arrange(): the making of its pages, its page
         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
@@ -385,6 +402,15 @@ namespace tee::ui
         bool bringSettingsIn(const Item& it);   // a stop out of the room scrolled in whole; false: it was not out
         bool pointerHeld_ = false;              // between a press and its release (the page does not scroll under it)
         funkgui::Point pointer_{ -1.0f, -1.0f };   // where it was last
+        void pointerAt(funkgui::Point p, bool pressed = false);
+        // The settings page's wheel, by the inspector list's rule (FieldInspector::wheel): a unit is stepped only where the pointer went
+        // to it or pressed it, and what began by scrolling the page goes on scrolling it until it has rested half a second.
+        Stepper* stepperAt(funkgui::Point p) const;   // the stepper whose signs or value is there, nullptr: none
+        bool settingsWheel(const funkgui::WheelEvent& e);
+        Stepper* settingsUnder_ = nullptr;      // the one the pointer went to
+        WheelSteps settingsSteps_;              // a trackpad's small events add up to a step
+        float settingsRest_ = 1.0f, settingsStepped_ = 1.0f;   // s since the page was scrolled, and since a stepper took the wheel
+        bool settingsSeen_ = false;             // the page was shown at the last arrange()
         float clutchNoteY_ = -1.0f;
         float wheelNoteY_ = -1.0f;
         std::string desktopWhy_;                               // the switch's last refusal (cleared by a change)

@@ -115,9 +115,11 @@ namespace tee::app
         constexpr std::int64_t kPlay = 5000;
         if (end < begin)
             return;
-        for (std::size_t back = 1; back <= 4 && back <= count_; ++back)
+        // (the last four given to the GPU, however many frames were ticked and drew nothing between them)
+        for (std::size_t back = 1, given = 0; given < 4 && back <= count_; ++back)
         {
             Row& r = rows_[(head_ + rows_.size() - back) % rows_.size()];
+            given += r.submitted ? 1 : 0;
             if (r.drawn != 0 && begin >= r.drawn - kPlay && end <= r.end + kPlay)
             {
                 r.render = std::clamp(begin, r.drawn, r.end);
@@ -174,6 +176,10 @@ namespace tee::app
     {
         Sums s;
         s.periodMs = facts_.displayHz > 0.0 ? 1000.0 / facts_.displayHz : 0.0;
+        std::size_t lastDrawn = count_;
+        while (lastDrawn > 0 && !row(--lastDrawn).submitted)
+        {
+        }
         std::vector<double> spans, part[kParts];
         double callbacks = 0.0, audio = 0.0;
         for (std::size_t i = 1; i < count_; ++i)
@@ -191,8 +197,8 @@ namespace tee::app
             parts(i, p);
             for (int k = 0; k < kParts; ++k)
                 part[k].push_back(p[k]);
-            // (the newest row's stamps would have come with the next turn)
-            s.unsplit += row(i).render == 0 && i + 1 < count_ ? 1 : 0;
+            // (the last drawn frame's stamps would have come with the next one drawn)
+            s.unsplit += row(i).render == 0 && i != lastDrawn ? 1 : 0;
             ++s.blocks[std::min<std::uint32_t>(row(i).callbacks, 7)];
             callbacks += row(i).callbacks;
             audio += row(i).audioFrames;

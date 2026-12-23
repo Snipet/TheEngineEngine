@@ -1428,7 +1428,8 @@ namespace
                 CHECK(last->shown() && last->bounds().bottom() <= room.bottom() + 0.5f);
                 CHECK_MSG(allInRoom(rig), sfx + " at the bottom");
                 picture("frame.clutch.bottom" + sfx, *rig.host);
-                // One notch over the last stepper's value box: its unit changes, the page does not move.
+                // One notch over the last stepper's value box, once the scroll has rested: its unit changes, the page does not move.
+                rig.host->tick(32);
                 const std::string unitsBefore = rig.demo.units.save();
                 const float atBottom = f.settingsScroll();
                 const funkgui::Rect vb{ last->minusRect().right(), last->minusRect().y, last->plusRect().x - last->minusRect().right(),

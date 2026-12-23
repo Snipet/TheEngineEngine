@@ -157,9 +157,11 @@ read again every three seconds. A file rewritten with the same size and the same
 ## Landed, 23 Dec
 
 d73fc2d `fp-hash-kept`, 675c67f `fp-scope-pace`, b79aab4 `fp-garage-looks`, e19e17c `fp-garage-held` (12:33); 8fc9cef
-`fp-frame-times`, bea411b `fp-frame-clock` (12:49).
+`fp-frame-times`, bea411b `fp-frame-clock` (12:49); all six are on `main` since 15:27 (2e729b92). bbbf1d7
+`fp-telemetry-whole-v2`, af245aa `fp-frame-lookback`, f9bf13a `fp-frame-last` (15:31, with `[soak]`: run 51369579179, not read
+here yet). NOTHING OF FP'S IS WAITING TO LAND.
 
-## A read of the telemetry that fails: `fp-telemetry-whole-v2.patch`, for the next application batch
+## A read of the telemetry that fails: `fp-telemetry-whole-v2.patch` (landed, bbbf1d7)
 
 sha256 113a8a85d74892a49537bdda2bee19d2a8c26ec9a9770db0ca1aa96910d49bee, base bea411b. VER-G's find, the lead's order. (The first filing,
 95bbfba9, was withdrawn for this one: the same mend, C's change to its case.)
@@ -218,8 +220,9 @@ loop's clock.** The page tells the two apart: "waiting, events" well over 12.8 m
 
 ## How to take this up again
 
-1. **First, whether the application batch has landed.** The owner's build must hold the first three patches, or the test
-   mixes their causes with the display's. An older build shows a hitch every three seconds at any refresh rate.
+1. **First, that the owner's build is of 2e729b92 or later.** It must hold the first three mends, or the test mixes their
+   causes with the display's: an older build shows a hitch every three seconds at any refresh rate. A build of f9bf13a or
+   later also has the recorder's two small mends.
 2. **Ask:** the refresh rate each display is set to, and whether there is more than one. Then with each at 60 Hz: does the
    stutter go, lessen or stay? Is it a constant unevenness or separate hitches, and when? With the engine stopped, or only
    running? Which workspace is worst?

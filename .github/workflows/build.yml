@@ -45,7 +45,8 @@
 #                   content agent's baked push, the candidate for main, carries the line
 #   by hand         tier: fast (the default), soak, or both, on the platforms named
 #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
-#                   build job checks out claude/awesome-gates-ntdb58 for it)
+#                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
+#                   and skipped when that commit has had its long run or one is running or waiting on the branch
 # The soak summary names the commit it ran on.
 #
 # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
@@ -111,8 +112,14 @@ jobs:
   platforms:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # (a scheduled run reads the branch's tip and its runs: below)
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.platforms.outputs.matrix }}
+      asan: ${{ steps.platforms.outputs.asan }}
+      sha: ${{ steps.platforms.outputs.sha }}
     steps:
       # jobs: the build's at once; tests: the tests' (the Mac has 3 cores)
       - id: platforms
@@ -126,6 +133,8 @@ jobs:
           MESSAGES: ${{ toJSON(github.event.commits.*.message) }}
           MESSAGE: ${{ github.event.head_commit.message }}
           REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           ALL: >-
             [
               {"platform": "macos-arm64", "os": "macos-latest", "jobs": 3, "tests": 3},
@@ -165,7 +174,41 @@ jobs:
                 soak) fast=false; soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;
                 both) soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;
               esac ;;
-            schedule) fast=false; soak='["linux-x64"]' ;;
+            # The nightly long run of the integration branch: on the commit that is its tip NOW (named here and
+            # checked out by that name, not whatever the tip is when a runner comes), and only when that commit has
+            # no long run yet and none is running or waiting on the branch. GitHub may start a schedule hours late
+            # (23 Dec: created 10:27 for 03:23): it then waited behind a pushed [soak] run, took the soak group ahead
+            # of the next pushed one, and soaked the tip of that second (the lead cancelled it, on the owner's word).
+            schedule)
+              fast=false; soak='["linux-x64"]'
+              branch=claude/awesome-gates-ntdb58
+              sha=$(gh api "repos/$REPO/commits/$branch" --jq .sha)
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
+              # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
+              # is never run on a list that could not be read
+              ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[].id')
+              [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }
+              soaks=
+              for r in $ids; do
+                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \
+                  --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
+                soaks+="$jobs"$'\n'
+              done
+              why=
+              waiting=' (queued|in_progress|pending|waiting|requested) '
+              if grep -qE "$waiting" <<< "$soaks"; then
+                why="a long run is running or waiting on the branch: $(grep -E "$waiting" <<< "$soaks" | head -1)"
+              elif grep -E "^$sha completed " <<< "$soaks" | grep -qv ' cancelled$'; then
+                why="the tip ${sha:0:8} has its long run already"
+              fi
+              if [ -n "$why" ]; then
+                echo "the nightly long run skipped: $why"
+                { echo "### The nightly long run: skipped"; echo; echo "$why"; } >> "$GITHUB_STEP_SUMMARY"
+                echo "matrix=[]" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "the nightly long run: ${sha:0:8}, the tip of $branch" ;;
           esac
           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
             '(if $fast then map(. + {tier: "fast"}) else [] end)
@@ -173,10 +216,13 @@ jobs:
           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
           echo "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
+          echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
     needs: platforms
+    if: needs.platforms.outputs.matrix != '[]'
     runs-on: ${{ matrix.os }}
     # the fast tier fits 90 minutes with room; the soak tier ([nightly], ctest --preset nightly) ran past 90 on
     # 2026-11-24 and was stopped in its Test step with nothing reported, so it got 240; it gets 300 since the six
@@ -203,8 +249,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # the nightly soak runs main's copy of this file on the integration branch's tip
-          ref: ${{ github.event_name == 'schedule' && 'claude/awesome-gates-ntdb58' || '' }}
+          # the nightly soak runs main's copy of this file on the integration branch's tip, as the platforms job
+          # named it when the run began
+          ref: ${{ github.event_name == 'schedule' && needs.platforms.outputs.sha || '' }}
 
       # the platform rules a Linux build cannot see (M_PI's kin is the configure's: cmake/TeeChecks.cmake), in a
       # second, before the macOS and Windows jobs would find them
@@ -925,4 +972,99 @@ jobs:
             build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
             build-app/Testing/Temporary/LastTest*.log
           retention-days: 3
+          if-no-files-found: ignore
+
+  # The interface's tests (ui.*, 477 entries, the nightly ones out) built and run under AddressSanitizer on Linux:
+  # a job of its own, in parallel with the fast three, so that it adds runner minutes and no wall time. It is here
+  # for the class of fault that only Windows' library marks at compile time (-Wdangling-gsl): a loop over a member
+  # of a returned value reached through a call (f().side[i].chain), which C++20 does not keep alive. On 23 Dec the
+  # fast jobs on Linux and macOS were green over such a loop in tests/ui/views/ExhaustScaleTests.cpp, reading freed
+  # memory; ASan fails it at once ("stack-use-after-scope"). Measured in a 4-core container from a cold tree: the
+  # build 437 s, the tests 179 s, the heaviest ui.build.engine 76 s (about 1.6 times the plain job's).
+  #   ASAN_OPTIONS (the asan test preset): detect_leaks=0, as a first step (no leak is judged yet); and
+  #   alloc_dealloc_mismatch=0, because FMinus's prebuilt LLVM, which tee-ui-build-tests links, frees with free()
+  #   what llvm::allocate_buffer took with an aligned operator new, before main (tee-host-tests aborts there with
+  #   the check on). Every other check is on.
+  #   Its own compiler cache (asan-ccache-...), since nothing the plain build compiled is reused under -fsanitize.
+  #   Its concurrency group is the fast jobs' kind, with its own name: a newer push replaces it while it waits.
+  #   A gate like the fast three: a red asan job makes the push red.
+  asan:
+    name: linux-x64-asan
+    needs: platforms
+    if: needs.platforms.outputs.asan == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    concurrency:
+      group: asan-${{ github.ref }}-linux-x64
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The caches' folders
+        run: |
+          deps="$RUNNER_TEMP/tee-deps"
+          mkdir -p "$deps/src" "$deps/install" "$deps/tools" "$RUNNER_TEMP/ccache"
+          {
+            echo "TEE_DEPS_DIR=$deps"
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_MAXSIZE=500M"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore the dependencies' sources
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TEE_DEPS_DIR }}/src
+          key: sources-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}
+
+      - name: Restore the compiler's cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-${{ github.sha }}
+          restore-keys: |
+            asan-ccache-linux-x64-${{ hashFiles('cmake/TeePins.cmake') }}-
+            asan-ccache-linux-x64-
+
+      - name: Bootstrap (scripts/bootstrap-cloud.sh)
+        run: scripts/bootstrap-cloud.sh
+
+      - name: Configure
+        run: |
+          echo "CCACHE_COMPILERCHECK=string:$(clang --version | cksum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          cmake --preset asan -DTEE_DEPS_DIR="$TEE_DEPS_DIR" \
+              -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        run: |
+          ccache -z
+          cmake --build --preset asan
+          ccache -s
+
+      - name: Save the compiler's cache
+        if: >-
+          success() && steps.cache.outputs.cache-hit != 'true' &&
+          (github.event_name != 'pull_request' || steps.cache.outputs.cache-matched-key == '')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Test (ui.*, under AddressSanitizer)
+        run: ctest --preset asan
+
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-linux-x64-asan
+          path: build-asan/Testing/Temporary/LastTest*.log
+          retention-days: 7
           if-no-files-found: ignore

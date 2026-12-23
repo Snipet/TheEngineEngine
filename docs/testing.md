@@ -296,3 +296,26 @@ The first such log (run 46155625398, 73924cf3):
     that it was resumed.
 - **After a restart, check before carrying on:** what was running (its output file says how far it got), what was
   pushed since (`git fetch`, the branch's log), and the CI runs since; then start again only what was lost.
+
+## When main moves: the checkpoint (the lead's rule, written down by K, 23 Dec)
+
+- **A tip T moves to main when all of these hold:**
+  - T's own fast jobs are green, none replaced: linux-x64, macos-arm64, windows-x64 and, since 23 Dec, linux-x64-asan
+    (the interface's tests under AddressSanitizer: build.yml's asan job, the owner's yes of 23 Dec);
+  - a long run (linux-x64-soak, `[soak]`) is green on a commit L at or under T whose eight counted trees (sim, content,
+    host, tools, app, shell, scripts, assistant) are T's, tree for tree (`git rev-parse L:<tree>` against T's);
+  - only reviewed commits under `ui/` and `tests/` (and documents, and `.github/`, which no tree counts) lie between L and T;
+  - **and, whenever any `ui/` or `tests/` commit lies between L and T: the nightly-labelled `ui.` entries are run on T
+    itself, by the lead, before main moves** (the lead's ruling of 23 Dec 16:20). The fast jobs leave the nightly label
+    out, and the long run played L's tree, not T's, so without this nothing plays them on the commit that goes to main:
+    `ui.build.reverse` runs every default `ui.build` case last first, `ui.build.enginenightly` and `ui.build.valvesnightly`
+    listen through `tests/ui/build/Listen.h`, and the `*.pictures` and `ui.frame.text.over.N.pictures` entries are
+    nightly too (26 on 23 Dec). Their count and any red go in the queue's line for the move; a red holds main as a job's
+    red does.
+- **main moves to T, not to the branch's head.** Once T's jobs have ended, a later push cannot touch them (a newer push
+  replaces only jobs still waiting), so reviewed `ui/` and `tests/` pushes may go above T on the lead's word while T
+  waits for its long run. A tip above T whose counted trees are still L's goes to main later on its own four jobs and
+  its own run of the nightly `ui.` entries, with no long run of its own.
+- **A macOS job cancelled unacquired** ("The job was not acquired by Runner of type hosted even after multiple
+  attempts", no step run) is no red: on T alone, once T's run has ended, the lead starts that one job again, once, and
+  records it. On a tip that will not go to main it is left.

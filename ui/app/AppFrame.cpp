@@ -846,6 +846,7 @@ namespace tee::ui
                 std::vector<int> scalars, tables;
                 const std::vector<std::string> omits = ws.sectionOmits(sec);
                 std::string absent;
+                Outline away;
                 for (const int f : sectionFields(doc_, sec))
                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
                         (doc_.info(f).table() ? tables : scalars).push_back(f);
@@ -856,6 +857,7 @@ namespace tee::ui
                         std::string why = ws.omitReason(sec, doc_.info(f).path);
                         if (why.empty())
                             why = "Not read by this build.";
+                        away.push_back(outline::absent(doc_, doc_.info(f).path, why));
                         std::replace(why.begin(), why.end(), '"', '\'');
                         absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
                     }
@@ -866,13 +868,24 @@ namespace tee::ui
                     std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
                     if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
                         gui.insert(open + 1, absent);
+                    Outline entries;
+                    if (k == 0)
+                    {
+                        for (const std::string& note : notes)
+                            for (const std::string& line : outline::lines(note))
+                                entries.push_back(outline::note(line));
+                        entries.insert(entries.end(), away.begin(), away.end());
+                    }
+                    const Outline fields = outline::ofFields(doc_, split[k]);
+                    entries.insert(entries.end(), fields.begin(), fields.end());
                     pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
-                                       std::move(gui), nullptr, nullptr });
+                                       std::move(gui), outline::page(std::move(entries)), nullptr, nullptr });
                 }
                 for (const int f : tables)
                 {
                     const FieldInfo& info = doc_.info(f);
-                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
+                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}),
+                                       outline::page(outline::ofFields(doc_, { f })), nullptr, nullptr });
                 }
             }
         };
@@ -880,7 +893,7 @@ namespace tee::ui
         {
             if (const std::string gui = ws.inspectorPage(); !gui.empty())
             {
-                pages_.push_back({ inspectorHead_, gui, nullptr, nullptr });
+                pages_.push_back({ inspectorHead_, gui, {}, nullptr, nullptr });
                 // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
                 // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
                 if (sel.empty() && shown_ == homeWorkspace())
@@ -894,7 +907,8 @@ namespace tee::ui
                     const auto split = splitPages(doc_, fields, 60);
                     for (std::size_t k = 0; k < split.size(); ++k)
                         pages_.push_back({ split.size() > 1 ? std::to_string(k + 1) : inspectorHead_,
-                                           pageGui(doc_, split[k], {}), nullptr, nullptr });
+                                           pageGui(doc_, split[k], {}), outline::page(outline::ofFields(doc_, split[k])),
+                                           nullptr, nullptr });
                 }
                 else
                 {
@@ -931,18 +945,20 @@ namespace tee::ui
                                                      std::move(o));
             if (host() != nullptr)
                 page.panel->attach(*host());
+            if (page.outline.empty())        // a workspace's own page: read back from its text
+                page.outline = outlineOf(*page.panel, doc_);
         };
         for (Page& page : pages_)
             makePanel(page);
         // Rows (J2's RowsPage) over every page that is not a table alone; a table inside a workspace's own page gets a
         // page of its own (the generated pages already give each table one), and the filter reaches every page.
         for (Page& page : pages_)
-            page.rows = RowsPage::over(*page.panel, doc_, units_);
+            page.rows = RowsPage::over(page.outline, doc_, units_, width(), height());
         const auto heldAlone = [this](int field) {
             for (const Page& p : pages_)
-                if (!p.rows && p.panel)
+                if (!p.rows)
                 {
-                    const std::vector<int> fs = fieldsOf(outlineOf(*p.panel, doc_));
+                    const std::vector<int> fs = fieldsOf(p.outline);
                     if (std::find(fs.begin(), fs.end(), field) != fs.end())
                         return true;
                 }
@@ -957,7 +973,7 @@ namespace tee::ui
                         missing.push_back(t);
         for (const RowsPage::Table& t : missing)
         {
-            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), nullptr, nullptr });
+            pages_.push_back({ upper(t.title), pageGui(doc_, t.fields, {}), outline::page(outline::ofFields(doc_, t.fields)), nullptr, nullptr });
             makePanel(pages_.back());
         }
         std::vector<int> searchable;
@@ -1126,33 +1142,54 @@ namespace tee::ui
         return keysToTextIn(this);
     }
 
-    void AppFrame::remakeInspectorKeepingPage()
+    AppFrame::Kept AppFrame::keepPage() const
     {
-        const std::string title = inspectorTitle(page_);
-        const int was = page_;
         // The list as it stands under the hand (its search, its folds, its place, its focus): the new one stands so again.
-        RowsPage* old = inspectorRows();
-        const std::optional<FieldInspector::Stand> stood = old != nullptr ? std::optional(old->rows().stand()) : std::nullopt;
-        const bool focused = old != nullptr && old->focus() >= 0, keys = old != nullptr && panes_->hasKeys(old);
-        makeInspector();
+        Kept k;
+        k.title = inspectorTitle(page_);
+        k.page = page_;
+        if (const RowsPage* rows = inspectorRows())
+        {
+            k.list = rows->rows().stand();
+            k.focused = rows->focus() >= 0;
+            k.keys = panes_->hasKeys(rows);
+        }
+        return k;
+    }
+
+    void AppFrame::givePage(const Kept& was)
+    {
         int to = -1;
         for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
-            if (pages_[static_cast<std::size_t>(p)].title == title)
+            if (pages_[static_cast<std::size_t>(p)].title == was.title)
                 to = p;
         if (to < 0)
-            to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
+            to = std::clamp(was.page, 0, std::max(0, inspectorPageCount() - 1));
         page_ = to;
         arrange();
-        if (RowsPage* rows = inspectorRows(); rows != nullptr && stood && inspectorTitle(page_) == title)
+        if (RowsPage* rows = inspectorRows(); rows != nullptr && was.list && inspectorTitle(page_) == was.title)
         {
-            rows->standAs(*stood, focused);
-            if (keys)
+            rows->standAs(*was.list, was.focused);
+            if (was.keys)
                 panes_->giveKeys(rows);
         }
     }
 
+    void AppFrame::remakeInspectorKeepingPage()
+    {
+        const Kept was = keepPage();
+        makeInspector();
+        givePage(was);
+    }
+
     void AppFrame::listWaits()
     {
+        // The settings come, or go: no stepper is the wheel's until the pointer moves.
+        if (const bool settings = unitsPage_ && !chatOpen_; std::exchange(settingsSeen_, settings) != settings)
+        {
+            settingsUnder_ = nullptr;
+            settingsRest_ = 1.0f;
+        }
         // (the settings and the chat cover the list: it comes again when they close)
         const std::pair<int, int> now{ inspectorMade_, unitsPage_ || chatOpen_ ? -1 : page_ };
         if (std::exchange(listSeen_, now) == now)
@@ -1242,9 +1279,9 @@ namespace tee::ui
         for (int p = 0; p < inspectorPageCount(); ++p)
         {
             const Page& page = pages_[static_cast<std::size_t>(p)];
-            if (page.rows || !page.panel)
+            if (page.rows)
                 continue;
-            const std::vector<int> fs = fieldsOf(outlineOf(*page.panel, doc_));
+            const std::vector<int> fs = fieldsOf(page.outline);
             if (std::find(fs.begin(), fs.end(), t.fields.front()) != fs.end())
             {
                 const int from = page_;
@@ -1472,9 +1509,26 @@ namespace tee::ui
             arrange();
             return;
         }
+        if (on)
+            beforeSettings_ = keepPage();
         unitsPage_ = on;
         makeInspector();
-        arrange();
+        if (const std::optional<Kept> was = on ? std::nullopt : std::exchange(beforeSettings_, std::nullopt); was)
+        {
+            Kept k = *was;
+            if (k.list)
+            {
+                // The list comes anew under the pointer: its wheel waits. What was being typed was left when the settings opened.
+                k.list->pointer = pointer_;
+                k.list->under = -1;
+                k.list->swipeRest = 1.0f;
+                k.list->typed = -1;
+                k.list->searching = false;
+            }
+            givePage(k);
+        }
+        else
+            arrange();
     }
 
     void AppFrame::foldRibbon(bool folded)
@@ -2090,6 +2144,9 @@ namespace tee::ui
     // ---- time, input, unchanged frames ------------------------------------------------------------------------------
     void AppFrame::tick(float dt)
     {
+        settingsRest_ = std::min(settingsRest_ + std::max(dt, 0.0f), 1.0f);
+        if ((settingsStepped_ = std::min(settingsStepped_ + std::max(dt, 0.0f), 1.0f)) >= 0.5f)
+            settingsSteps_.rest();               // what is left over of a turn counts on only within it
         nextQuestion();   // the assistant's next question, once nothing else is asking
         // An action row was pressed (inspectorAction): the inspector again, on the same page, before anything is drawn;
         // pressed from the keys, the keys back on that action's row.
@@ -2252,7 +2309,7 @@ namespace tee::ui
         closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
         // A press on the stage (not on the card itself) may open or close the card on the picture.
         const funkgui::Point p{ e.x, e.y };
-        pointer_ = p;
+        pointerAt(p, true);
         const std::string before = selection_.path();
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
@@ -2272,7 +2329,7 @@ namespace tee::ui
     void AppFrame::pointerDrag(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
-        pointer_ = { e.x, e.y };
+        pointerAt({ e.x, e.y });
         Board::pointerDrag(e);
     }
 
@@ -2280,36 +2337,71 @@ namespace tee::ui
     {
         dirty_ = true;
         pointerHeld_ = false;
-        pointer_ = { e.x, e.y };
+        pointerAt({ e.x, e.y });
         Board::pointerUp(e);
     }
 
     void AppFrame::pointerMove(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
-        pointer_ = { e.x, e.y };
+        pointerAt({ e.x, e.y });
         Board::pointerMove(e);
     }
 
     bool AppFrame::wheel(const funkgui::WheelEvent& e)
     {
         dirty_ = true;
-        pointer_ = { e.x, e.y };
-        // The settings page while it scrolls: by the inspector's own rule (FieldInspector::wheel), a stepper's value box
-        // takes the wheel (its unit) and the page does not move; anywhere else the page scrolls, as every list does
-        // (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small deltas as mended on 26 Nov).
-        if (unitsPage_ && !chatOpen_ && settingsMax_ > 0.0f && e.dy != 0.0f && inspectorRect().contains({ e.x, e.y }))
+        pointerAt({ e.x, e.y });
+        if (unitsPage_ && !chatOpen_ && !askOpen() && !keyDialogOpen() && e.dy != 0.0f && inspectorRect().contains({ e.x, e.y }))
+            return settingsWheel(e);
+        return Board::wheel(e);
+    }
+
+    void AppFrame::pointerAt(funkgui::Point p, bool pressed)
+    {
+        if (pressed || p.x != pointer_.x || p.y != pointer_.y)
+            if (Stepper* at = stepperAt(p); std::exchange(settingsUnder_, at) != at)
+                settingsSteps_.rest();
+        pointer_ = p;
+    }
+
+    Stepper* AppFrame::stepperAt(funkgui::Point p) const
+    {
+        if (unitsPage_ && !chatOpen_)
+            for (Stepper* st : unitSteppers_)
+                if (st->shown() && st->bounds().contains(p) && p.x >= st->minusRect().x && p.x <= st->plusRect().right())
+                    return st;
+        return nullptr;
+    }
+
+    // By the inspector list's rule: the stepper the pointer went to takes the wheel (its unit) and the page does not move;
+    // anywhere else the page scrolls, as every list does (funkgui::scroll::wheelPx with the Rows' row height: the trackpad's small
+    // deltas as mended on 26 Nov), and goes on until it has rested. Where the page fits it does not move, and nothing has to rest.
+    bool AppFrame::settingsWheel(const funkgui::WheelEvent& e)
+    {
+        const bool scrolls = settingsMax_ > 0.0f;
+        // While a press holds, the page does not move under it (the press ends as a click where it began).
+        if (scrolls && pointerHeld_)
+            return true;
+        Stepper* at = stepperAt({ e.x, e.y });
+        if (at != settingsUnder_)
+            settingsUnder_ = nullptr;            // (another came under a still pointer: none is the wheel's until it moves)
+        if (at != nullptr && at == settingsUnder_ && settingsRest_ >= 0.5f)
         {
-            // While a press holds, the page does not move under it (the press ends as a click where it began).
-            if (pointerHeld_)
-                return true;
-            for (const Stepper* st : unitSteppers_)
-                if (st->shown() && st->bounds().contains({ e.x, e.y }) && e.x >= st->minusRect().x && e.x <= st->plusRect().right())
-                    return Board::wheel(e);
-            scrollSettings(settingsScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, FieldInspector::kWheelRowH));
+            settingsStepped_ = 0.0f;
+            const int k = settingsSteps_.take(e);
+            funkgui::WheelEvent step = e;
+            step.smooth = false;
+            step.dy = k > 0 ? 1.0f : -1.0f;
+            for (int n = 0; n < std::abs(k); ++n)
+                Board::wheel(step);
             return true;
         }
-        return Board::wheel(e);
+        if (!scrolls)
+            return at != nullptr || Board::wheel(e);
+        settingsRest_ = 0.0f;
+        scrollSettings(settingsScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, FieldInspector::kWheelRowH));
+        return true;
     }
 
     void AppFrame::setKeyReleases(bool on)
@@ -2685,8 +2777,7 @@ namespace tee::ui
             arrange();
             for (const Page& page : pages_)
             {
-                const Outline outline = page.rows ? page.rows->absent() : outlineOf(*page.panel, doc_);
-                for (const OutlineEntry& e : outline)
+                for (const OutlineEntry& e : page.outline)
                     if (e.kind == OutlineEntry::Kind::absent && e.field >= 0)
                         out.insert(e.field);
             }

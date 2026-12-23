@@ -5,9 +5,8 @@
 
 namespace tee::ui
 {
-    std::unique_ptr<RowsPage> RowsPage::over(const FieldPage& page, FieldDoc& doc, const Units& units)
+    std::unique_ptr<RowsPage> RowsPage::over(const Outline& outline, FieldDoc& doc, const Units& units, int width, int height)
     {
-        Outline outline = outlineOf(page, doc);
         int tables = 0, rest = 0;
         for (const OutlineEntry& e : outline)
             if (e.kind == OutlineEntry::Kind::table)
@@ -16,7 +15,12 @@ namespace tee::ui
                 ++rest;
         if (rest == 0 && tables <= 1)
             return nullptr;                  // a table alone (or nothing of the Spec): the page stays as it is
-        return std::make_unique<RowsPage>(doc, units, std::move(outline), page.width(), page.height());
+        return std::make_unique<RowsPage>(doc, units, outline, width, height);
+    }
+
+    std::unique_ptr<RowsPage> RowsPage::over(const FieldPage& page, FieldDoc& doc, const Units& units)
+    {
+        return over(outlineOf(page, doc), doc, units, page.width(), page.height());
     }
 
     RowsPage::RowsPage(FieldDoc& doc, const Units& units, Outline outline, int width, int height)

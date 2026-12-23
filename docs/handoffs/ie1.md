@@ -255,6 +255,16 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## THE SETTINGS' THREE HAVE LANDED, 23 Dec, and one mend after them
+
+84f17a9a (`ie1-settings-wheel`) and 4fa70a54 (`ie1-settings-rest`) at 15:59 UTC, c58d4709 (`ie1-settings-cases`) at 16:04, on the lead's word and VER-E's GO.
+**028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
+
+**Open:**
+- `ie1-settings-lines`, held: two lines nothing needs go (`swipeRest = 1.0f` as the settings close, `settingsRest_ = 1.0f` in `listWaits()`). After INSP-1's step 2 has landed, filed over it, `ui.*` under `asan`; VER-E reads it.
+- `build.listen.held` stands at 0.89 of its tick's bound, within the room of 0.9. It is NOT to be named in `Bounds::filed` while it does: `Listen.h` fails a named row that reads within the room. Name it only if a window brings it to 0.90 or over with nothing wrong in the interface.
+- Bore's long drags: played always once `n1-pipes-smooth` is in.
+
 ## The rest of VER-E's list on the settings: `ie1-settings-cases.patch`, filed 23 Dec, 15:03 UTC, over `ie1-settings-rest`; after those two have landed
 
 sha256 `7c3cd2865561f9d58fd83dd6ae80e854121f1f3528ea960590538a7210da7033`. Tests alone: `frame.settings.over`, and more in `build.page.stands.settings`. Five things the code did right and nothing held, each broken once and caught: a notch up at the page's top counts as a scroll; a press on a unit makes it the wheel's; under a question the settings' page neither steps nor scrolls; a page is found again by its title and not its place; a search being typed is left as the settings open, its words standing.

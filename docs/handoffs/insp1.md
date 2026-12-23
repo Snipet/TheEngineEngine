@@ -1,8 +1,8 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 15:29 UTC: STEP 1 IS ON THE BRANCH since 15:29** (`f1c2a2d6`, on the lead's word by name; the same patch by patch-id).
-Steps 2 to 5 are filed: 2 is being read by VER-E, who wants one more case. Step 6, the cases that go before it, and step 7 are written; their
-whole-tier runs are going.
+**State, 23 Dec, 17:25 UTC: STEPS 1 AND 2 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
+(`f1c2a2d6`); 2 and its tables' case since 17:25, one push (`cc28ec4a`, `5fe35cf5`). Steps 3 to 5 and `insp1-own-cases` are filed; that one lands
+in one push with 5. Step 6, the cases that go before it, and step 7 are written and running.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.
@@ -17,9 +17,11 @@ code) or JUDGEMENT.
 |---|---|---|---|---|---|
 | 1 | `insp1-page-outline.patch` | `57dabd15b8114bf6d396aadec239a1efdf3a23ac6ba93d47f78ddbdfe0b5a1d2` | 1007 of 1007, 1552 s | none: nothing calls it | eleven, below |
 | 2 | `insp1-generated.patch` | `b705b939a7494b03f2c2d55b89e7fcaa71977823a7a4081e770a341dbc54ae80` | 1007 of 1007, 1850 s | none yet: with step 6 | three, below |
+| 2b | `insp1-tables-case.patch` | `d1bb14a63dcb3c14c4eb2dc1632a0ecf21a93bb8024a8983a10ecd55de2a6503` | running | none | two, below |
 | 3 | `insp1-four-pages.patch` | `408f3e37ebc997e1b89e6d5c18da50cc3efa931810c1d4042006405470ee8180` | 1008 of 1008, 1890 s | none | two, below |
 | 4 | `insp1-sections.patch` | `068b27c01217853a46467af79e95e13f9e7bb4ec8194624bedb9b08fa3e2a685` | 1008 of 1008, 1022 s | none | five, below |
 | 5 | `insp1-engine.patch` | `dcd9e6a2745dbd78d332f37f1476da684708397ab5dae47dfacce8e9997af6bc` | 1008 of 1008, 1051 s | none | three, below |
+| 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | to run | none | two, below |
 
 ### 1, `insp1-page-outline`
 
@@ -53,6 +55,23 @@ under them is still made, and a workspace's own page is still read back. `build.
 them, and the pages of every path selected (706). **Broken on step 5's tree, whose generated pages are made by the same lines, all caught:** the
 notes left out; the absent lines left out; a selection's page with a title.
 
+### 2b, `insp1-tables-case` (tests only; lands in one push with 2, the lead's ruling)
+
+`openTable()` picks a table's page and `makeInspector()` makes it; no case held either.
+
+- `build.outline.tables`: the row of every table on every page of rows, with one's own engine and with TUNE at four selections: 26 rows, 15
+  pages. The page that comes has that table's fields and title, and back returns. **VER-E's break** (any table's page taken) fails 23 checks.
+- `frame.table.own`: a page made for the case, with two arrays of five. Both breaks fail it.
+
+**The lead's break** (a table's page made from its first field alone) fails nothing on the real Spec, because it changes nothing there: over the
+306 builds' pages, 3,392 tables, the page is the same either way (measured). A map or a curve has one field, and a long array is told whole by any
+of its elements. Only a short array shown as a table is not, and no shipped page has one: hence the made page.
+
+### ASan (the `asan` preset, from 23 Dec on every step)
+
+Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
 The workspaces' own pages: EXHAUST, CAR, AIR and TUNE; then LISTEN and VALVES; then ENGINE. Each gives its outline and its text from one
@@ -68,6 +87,13 @@ In 5, `asTheTextHadRoom` is the one line that keeps the five rows out until step
 **Broken once each, all caught.** 3: a page without its title; TUNE's page with the map's field for the switch. 4: LISTEN's page as a generated
 one; VALVES' without its absent lines; an action's help cut as a label; a result of no value kept; a table's fields not counted as shown. 5: ENGINE's
 without its amber lines; room for 63; room for all.
+
+### 5c, `insp1-own-cases` (tests only, over 5)
+
+**VER-E's find on 3 to 5:** a page's outline and its text are made from one description, so what that loses they lose together, and the comparison
+agrees. Two breaks failed nothing: ENGINE's page of one's own engine keeping one of its four arrays, and every cylinder chosen showing the first
+one's fields. `build.outline.holds` says by path what the pages hold: those four arrays, three of the cylinders, and one page each of VALVES,
+EXHAUST, CAR, AIR and LISTEN. Both breaks fail it. Its head lists the pages it does not state. (Filed again 17:19 for that list alone; 69ee9e3a before.) The dump of old and new pages (24,943, the same) says the code is right; it guards nothing later.
 
 ## Pages that will still go through text after step 6
 

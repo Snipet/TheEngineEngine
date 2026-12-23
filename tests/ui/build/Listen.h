@@ -33,6 +33,10 @@
 //
 // is red when any moment of the cycle reaches 0.9 of any bound: the room is gone before the bound is. A window that moves the worst
 // moment and leaves the room says where it is now in the last lines. (The nearest was 0.82, on the third window's.)
+// A row that stood over the room the day its case was filed is NAMED in the case, with its figure (Bounds::filed): the check is red
+// for it when it rises by more than 0.03 over what was filed, or reaches the bound, and prints it each time. Over the whole cycle, at
+// every 80, it is red too when the row reads within the room: the name is to be taken out, or it keeps its leave for nothing.
+// (At fewer moments it may be under by chance: that is only said.)
 #pragma once
 
 #include "build/BuildKit.h"
@@ -184,6 +188,16 @@ namespace tee::test::listen
         double tick, thump;
     };
 
+    // A row filed over the room: whose it is, on which meter ("sample", "tick", "thump", "speed", or of the first write "tick in 50 ms",
+    // "thump in 50 ms"), its share of the bound, the most over a cycle, and the moment it was read at.
+    struct Filed
+    {
+        std::string file, hand, meter;
+        double share;
+        int later;
+    };
+    constexpr double kFiledStep = 0.03;   // of the bound: so much a filed row may rise before the check is red
+
     struct Bounds
     {
         double tick, tickOfPeak;      // so many times the idle's own, or this share of its loudest sample where that is more
@@ -197,6 +211,7 @@ namespace tee::test::listen
         // `tickOfPeak`), its loudest sample to `peak` times, its thump to 2.5 times (a longer exhaust duration on
         // twin-turbo-hot-vee-v8-40 idles at 1.99 with nothing wrong; one bump of 0.05, 2 ms long, reads 9.7).
         bool there = false;
+        std::vector<Filed> filed = {};
     };
 
     inline Heard play(build::Rig& rig, tee::EnginePlayer& player, const Stage& stage, const Turn& turn, const Hand* hand, const std::vector<std::pair<int, double>>& stated = {})
@@ -327,6 +342,20 @@ namespace tee::test::listen
                         all.push_back({ t.file, later });
             turns = all;
         }
+        // (a name that fits no row is a row nobody checks)
+        std::set<std::string> meters = { "sample", "tick", "thump", "speed" };
+        for (const Window& w : bounds.begun)
+        {
+            meters.insert("tick in " + std::to_string(w.ms) + " ms");
+            meters.insert("thump in " + std::to_string(w.ms) + " ms");
+        }
+        for (const Filed& f : bounds.filed)
+            CHECK_MSG(moments.count(f.file) == 1 && std::any_of(hands.begin(), hands.end(), [&](const Hand& h) { return h.name == f.hand; }) && meters.count(f.meter) == 1 && f.share > 0.0 && f.share < 1.0,
+                      "filed over the room, and no row of this case: " + f.file + ", " + f.hand + ", " + f.meter + ", " + std::to_string(f.share));
+        std::set<std::string> named;
+        for (const Filed& f : bounds.filed)
+            CHECK_MSG(named.insert(f.file + "|" + f.hand + "|" + f.meter).second, "filed over the room twice: " + f.file + ", " + f.hand + ", " + f.meter);
+        std::vector<std::pair<double, int>> filedRead(bounds.filed.size(), { 0.0, 0 });   // the most of each now, and where
         std::map<std::string, std::pair<double, std::string>> most;   // of each meter: its share of its bound, and whose it is
         std::string before;
         std::size_t soonest = 48000;
@@ -343,11 +372,20 @@ namespace tee::test::listen
                     continue;
                 const Heard h = play(rig, *player, stage, turn, &hand);
                 const std::string what = std::string(turn.file) + ", " + std::to_string(turn.later) + " samples on, " + hand.name;
-                const auto hold = [&](const std::string& meter, double read, double bound, const std::string& where) {
+                const auto hold = [&](const std::string& key, const std::string& meter, double read, double bound, const std::string& where) {
+                    double share = room;
+                    for (std::size_t k = 0; k < bounds.filed.size(); ++k)
+                        if (const Filed& f = bounds.filed[k]; f.file == turn.file && f.hand == hand.name && f.meter == key)
+                        {
+                            if (room < 1.0)
+                                share = std::max(room, std::min(1.0, f.share + kFiledStep));
+                            if (read / bound > filedRead[k].first)
+                                filedRead[k] = { read / bound, turn.later };
+                        }
                     if (auto& m = most[meter]; m.second.empty() || read / bound > m.first)
                         m = { read / bound, what };
-                    CHECK_MSG(read < room * bound, what + ": " + meter + " " + std::to_string(read) + where + ", for " + std::to_string(room * bound) + " at the most"
-                                  + (room < 1.0 ? ", which is " + std::to_string(room) + " of its bound" : ""));
+                    CHECK_MSG(read < share * bound, what + ": " + meter + " " + std::to_string(read) + where + ", for " + std::to_string(share * bound) + " at the most"
+                                  + (share < 1.0 ? ", which is " + std::to_string(share) + " of its bound" : ""));
                 };
                 CHECK_MSG(h.written && h.sound[0] != alone.sound[0] && h.sound[1] != alone.sound[1], what + ": the engine did not hear the hand");
                 double idle = idleAlone, tickIdle = tickAlone, thumpIdle = thumpAlone, least = alone.least, fastest = alone.most;
@@ -385,18 +423,26 @@ namespace tee::test::listen
                 for (std::size_t k = 0; k < begun.size(); ++k)
                 {
                     const Window& w = bounds.begun[k];
-                    hold("the first write's tick in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].first, w.tick, "");
-                    hold("the first write's thump in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].second, w.thump, "");
+                    hold("tick in " + std::to_string(w.ms) + " ms", "the first write's tick in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].first, w.tick, "");
+                    hold("thump in " + std::to_string(w.ms) + " ms", "the first write's thump in " + std::to_string(w.ms) + " ms, of the idle's own,", begun[k].second, w.thump, "");
                 }
-                hold("a sample of", h.peak(), bounds.peak * idle, "");
-                hold("a tick of", tick, std::max(bounds.tick * tickIdle, bounds.tickOfPeak * idle), " at " + std::to_string(tickAt) + " s");
-                hold("a thump of", thump, bounds.thump * thumpIdle, " at " + std::to_string(thumpAt) + " s");
+                hold("sample", "a sample of", h.peak(), bounds.peak * idle, "");
+                hold("tick", "a tick of", tick, std::max(bounds.tick * tickIdle, bounds.tickOfPeak * idle), " at " + std::to_string(tickAt) + " s");
+                hold("thump", "a thump of", thump, bounds.thump * thumpIdle, " at " + std::to_string(thumpAt) + " s");
                 CHECK_MSG(room * static_cast<double>(reached) >= static_cast<double>(bounds.silent),
                           what + ": the sound jumps " + std::to_string(reached) + " samples after the first write, where nothing of it can be yet");
-                hold("the idle's speed off by a share of", std::max({ 0.0, 1.0 - h.least / least, h.most / fastest - 1.0 }), bounds.speed, ", " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
+                hold("speed", "the idle's speed off by a share of", std::max({ 0.0, 1.0 - h.least / least, h.most / fastest - 1.0 }), bounds.speed, ", " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
             }
         }
         std::printf("  a first write is heard after %zu samples at the soonest\n", soonest);
+        for (std::size_t k = 0; k < bounds.filed.size(); ++k)
+        {
+            const Filed& f = bounds.filed[k];
+            std::printf("  FILED OVER THE ROOM: %s, %s, %s: %.2f of its bound at %d samples on; read now %.2f at %d%s\n", f.file.c_str(), f.hand.c_str(), f.meter.c_str(), f.share, f.later,
+                        filedRead[k].first, filedRead[k].second, room < 1.0 && filedRead[k].first < room ? " (within the room at the moments played)" : "");
+            CHECK_MSG(apart != 80 || room >= 1.0 || filedRead[k].first >= room, "filed over the room at " + std::to_string(f.share) + " of its bound and within it at every moment of the cycle now, " + std::to_string(filedRead[k].first)
+                          + ": this filing is no longer needed, take it out: " + f.file + ", " + f.hand + ", " + f.meter);
+        }
         for (const auto& [meter, m] : most)
             std::printf("  the most of its bound: %s %.2f, %s\n", meter.c_str(), m.first, m.second.c_str());
     }

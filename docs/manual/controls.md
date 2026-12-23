@@ -65,7 +65,8 @@ default.
 In the inspector the wheel over a value changes that value, and anywhere else it scrolls the list. Once it scrolls, it
 goes on scrolling over the values too, until it has rested for half a second: to change a value you have scrolled to,
 wait that half second first. When the list has changed under a pointer that lay still (a search typed, another page
-opened from the keys), move the pointer a little first; until then the wheel scrolls.
+opened from the keys), move the pointer a little first; until then the wheel scrolls. The settings page and its units keep
+the same rule.
 
 ## Gamepad
 
