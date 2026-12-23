@@ -347,3 +347,83 @@ scale), but **it is not the steepening, the turbo's voices or the combustion sou
 limiter's cut a sharper corner with the turbines in the exhaust. A rev limiter's cutting is a sound such an engine
 makes, so this may be its sound, a little sharper. Time-boxed, as the lead allows; it is the next trace if it is
 wanted.
+
+
+## 9. The boosted idle's level (the lead, 16:17; measured 16:2x to 16:4x UTC)
+
+**A correction first.** §8's "rms 0.019 against 0.08" compared the boosted start's idle with the unboosted run's level
+before ITS worst window: 3.8 to 4.0 s, pulling away under load. That is not the same moment. At the same stretch
+(2.60 to 2.95 s, the pull's idle before the paddle shift, copy −0.03 K):
+
+| build | as built | boost.model 0 | difference |
+|---|---|---|---|
+| twin-turbo-hot-vee-v8-40 | −34.4 dB (0.0190) | −32.0 dB (0.0252) | 2.4 dB |
+| v6-35-twin-turbo-pickup | −34.3 dB (0.0194) | −33.0 dB (0.0224) | 1.3 dB |
+| pickup-diesel-67-inline-six | −47.3 dB (0.0043) | −32.6 dB (0.0235) | **14.7 dB** |
+
+So **the petrol twin-turbos do not idle "four times, 12 dB" quieter**: 1.3 to 2.4 dB. That figure was mine and it was
+wrong. The starts' figure of §8 still stands: a step of 0.0008 is small against any of these levels. The diesel's is
+the real one.
+
+**Breadth, a warm idle** (p-idle-warm, 8 to 14 s, tee-validate). The machine as built, against the same build with
+`boost.model` Reference (the "as built" column of a content copy with only that field moved). Mix rms and the
+tailpipe source, in dB:
+
+| build | mix rms, machine (dB) | mix rms, reference boost (dB) | Δ (dB) | tail, machine | tail, reference | Δ tail |
+|---|---|---|---|---|---|---|
+| boxer-four-turbo-unequal | -35.1 | -34.4 | -0.7 | -21.5 | -20.4 | -1.2 |
+| diesel-20-common-rail | -43.5 | -36.4 | -7.1 | -42.3 | -22.7 | -19.5 |
+| flat-plane-v8-39-twin-turbo | -27.7 | -25.8 | -1.9 | -13.0 | -10.1 | -2.9 |
+| inline-five-turbo-rally | -30.7 | -30.3 | -0.5 | -13.5 | -12.9 | -0.5 |
+| kei-660-triple-turbo | -44.8 | -43.2 | -1.6 | -34.1 | -32.5 | -1.6 |
+| pickup-diesel-67-inline-six | -42.7 | -31.2 | -11.5 | -47.6 | -13.6 | -34.0 |
+| rotary-twin-13 | -42.3 | -39.8 | -2.5 | -31.4 | -27.2 | -4.2 |
+| straight-six-twin-turbo-30 | -36.4 | -33.4 | -3.0 | -26.5 | -21.4 | -5.1 |
+| supercharged-v8-62 | -30.7 | -32.4 | +1.7 | -17.0 | -17.0 | -0.0 |
+| three-cylinder-10-turbo | -40.4 | -39.5 | -0.9 | -30.3 | -28.8 | -1.5 |
+| tractor-15-inline-six | -44.3 | -26.0 | -18.3 | -35.2 | -5.8 | -29.4 |
+| turbo-four-20-gdi | -36.8 | -34.3 | -2.5 | -23.6 | -19.4 | -4.2 |
+| twin-turbo-hot-vee-v8-40 | -35.6 | -33.1 | -2.5 | -24.2 | -19.7 | -4.5 |
+| v6-35-twin-turbo-pickup | -35.0 | -33.9 | -1.1 | -23.2 | -21.5 | -1.7 |
+
+**Read (measured):**
+- **On every petrol turbo build the machine idles 0.5 to 3.0 dB under the reference boost in the mix**, 0.5 to 5.1 dB
+  at the tailpipe. The supercharged V8 is 1.7 dB louder (no turbine).
+- **The diesels are the outliers, all three of them, every one with variable vanes:**
+  - the 2.0 CR: 7.1 dB in the mix, 19.5 at the tail;
+  - the tractor: 18.3 and 29.4;
+  - **the pickup: 11.5 and 34.0.** In the pull's start it is 14.7 dB.
+
+**Where the level goes (measured before, diesel-idle.md §7, now in this light):**
+- The diesels' vanes stand at their floor at idle: 0.195, which is the spec's `vaneMin` 0.3 times 0.65,
+  machine.fm:600, my commit 7b69e964 of 25 Nov.
+- With the vanes fixed open, the tailpipe gets back 12.5 to 22.5 dB.
+- The fixed turbine takes the remaining 5 to 11.5 dB; the petrols' take 0.5 to 5. The pipes after the turbine are the
+  same in every case.
+- So the element that takes the level is **the shut vanes**.
+
+**What a real one does (sourced, read in full; Tiikoja, TalTech PhD 2014 with SAE 2011-01-1525, diesel-idle.md §7):**
+a turbine's downstream transmission loss at 100 to 400 Hz is
+- 1 to 3 dB with no flow;
+- 5 to 8 dB with the vanes half to fully open, at 0.05 kg/s;
+- 11 to 13 dB with them shut, at 0.021 kg/s and about 100,000 rpm.
+
+Nothing was measured under 100 Hz or at a true idle.
+- The petrols' 0.5 to 5 dB lies inside the measured range.
+- The diesels' 19.5 to 34 dB at the tail lies above anything measured, even with shut vanes.
+
+**What would mend it, and whose:** the vanes' position at idle, which is mine.
+- Today the boost loop shuts them to the floor whenever the boost is under its target, and at idle it always is.
+- Candidates:
+  - a target of no boost at idle, so the loop asks for nothing and the vanes stand open by their actuator's rest;
+  - or a vane floor scheduled by load.
+- Whether real VGT calibrations hold the vanes shut at idle, and how far, is **unsourced**. Some do for EGR and
+  warm-up. It wants a source before the floor's value is chosen.
+- It moves the diesels' boost at idle and their spool from idle. A baked value: the boost at the bake's low points.
+- **It is the same family as the gate's push (§6) and the gate loop (n2-boost-hunt.md): one page, "the gate"**, which
+  carries all three, with one census, in or after P's "bake made steady" window, as ruled for §6.
+
+**As the owner would hear it, today:** the pickup diesel, as shipped with its boost machine, idles at −42.7 dB rms on
+a warm idle. The same engine on the reference boost reads −31.2 dB, and with its vanes fixed open −38.0 dB. The other
+diesels as built read −43.5 (the 2.0 CR) and −44.3 (the tractor). Since when: the floor's value since 7b69e964
+(25 Nov); the diesels on the machine since their archetypes took boost.model Machine (not traced to its commit here).
