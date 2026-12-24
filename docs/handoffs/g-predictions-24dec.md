@@ -758,3 +758,13 @@ Prediction, before the run (two copies of the tree as it is now): with xfCross d
 the hot vee's spikes stay where they are in samples if they are the new system's own
 events (they fall in the crossover then and scale by g); with xfAhead doubled they
 move 2400 later if they follow the crossover. I expect them to follow the crossover.
+
+Read (18:56Z), the hot vee mufKind (both elements), corner over alone (pre 0, 400, 800):
+- now (xfAhead 0.05, xfCross 0.012): 2.46, 8.80 (3298), 6.37 (2904)
+- xfCross 0.024: 2.58, 2.44, 3.25 (2904)
+- xfAhead 0.10: 3.54, 19.64 (5479), 2.60
+Neither clean: the prediction (they follow the crossover) is not borne out as stated.
+The pre-800 spike stays at 2904 and halves with the crossover doubled, like first's
+did before the turbines' handover. The pre-400 one moves 2181 later with the run-ahead
+2400 longer, and grows. OPEN: I keep it as a row of the page, not mended. The tree
+under on the same edit is read next for the comparison.
