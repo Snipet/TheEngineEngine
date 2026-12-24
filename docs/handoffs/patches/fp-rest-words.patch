@@ -1,21 +1,23 @@
-From 4af477ae26b327cc57c6ffd0707130bfcff511b9 Mon Sep 17 00:00:00 2001
+From e2f8ff22db72d3dbd3062d7640f13c619bdf0eae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:48:31 +0000
-Subject: [PATCH] A bake that rests says nothing of edits nobody made
+Subject: [PATCH] A bake that rests says nothing of edits nobody made, and why
+ it was begun in every phase
 
 "Bakes once your edits rest" was said too of a bake begun by a change of QUALITY and of a build opened with stale tables;
-the status cannot tell which began it. "Bakes in a moment" is true of each. What the frame waits on says "the rest before
-the bake begins", and a stage not baked again is "kept, still current".
+the status cannot tell which began it. "Bakes in a moment" is true of each. What the frame waits on (the assistant's
+get_status) says "the rest before the bake begins", and carries the reason while the bake rests and while its tables are
+taken in, as while it bakes; and a stage not baked again is "kept, still current".
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
  tests/ui/BuildTests.cpp       |  4 ++--
- tests/ui/views/FrameTests.cpp | 23 ++++++++++++++++-------
- ui/app/AppFrame.cpp           |  2 +-
+ tests/ui/views/FrameTests.cpp | 31 ++++++++++++++++++++++++-------
+ ui/app/AppFrame.cpp           | 13 ++++++++-----
  ui/app/BakeStatus.cpp         |  6 +++---
  ui/app/BakeStatus.h           |  6 +++---
- 5 files changed, 25 insertions(+), 16 deletions(-)
+ 5 files changed, 40 insertions(+), 20 deletions(-)
 
 diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
 index 72c4451..e7372da 100644
@@ -40,7 +42,7 @@ index 72c4451..e7372da 100644
          CHECK(rig.doc->get(kla) < 0.5 && rig.doc->get(cia) < 0.5);   // still in use: not set aside
          if (cyl >= 0)
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index c842666..416b1f5 100644
+index c842666..2def025 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
 @@ -667,7 +667,7 @@ namespace
@@ -122,19 +124,45 @@ index c842666..416b1f5 100644
          CHECK(!statusHas("Settled"));
          // ... while the window does not tick, that is said.
          rig.windowTicking = false;
+@@ -2240,6 +2249,14 @@ namespace
+             rig.bakeServed = true;
+             rig.bake = again;
+             CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80, restarted: compression changed)", f.waitingOn());
++            again.phase = P::resting;
++            again.restartedBy = "QUALITY";
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the rest before the bake begins (restarted: QUALITY changed)", f.waitingOn());
++            again.phase = P::applying;
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the bake's tables being taken in (restarted: QUALITY changed)", f.waitingOn());
++            again.phase = P::baking;
+             again.restartedBy.clear();
+             rig.bake = again;
+             CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80)", f.waitingOn());
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 9787b95..01c6cc4 100644
+index 9787b95..bca0200 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -491,7 +491,7 @@ namespace tee::ui
+@@ -491,11 +491,14 @@ namespace tee::ui
          std::string out;
          bool bake = true;
          if (b.working())
 -            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
-+            out = b.phase == BakeStatus::Phase::resting    ? std::string("the rest before the bake begins")
-                   : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
-                                                            : "the bake (" + bakeState(b)
-                                                                  + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
+-                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
+-                                                           : "the bake (" + bakeState(b)
+-                                                                 + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
+-                                                                 + ")";
++        {
++            // why it was begun again, in each of its phases
++            const std::string why = b.restartedBy.empty() ? std::string() : "restarted: " + b.restartedBy + " changed";
++            const std::string apart = why.empty() ? std::string() : " (" + why + ")";
++            out = b.phase == BakeStatus::Phase::resting    ? "the rest before the bake begins" + apart
++                  : b.phase == BakeStatus::Phase::applying ? "the bake's tables being taken in" + apart
++                                                           : "the bake (" + bakeState(b) + (why.empty() ? "" : ", " + why) + ")";
++        }
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+         else if (!dyno_->predictedCurrent() && dyno_->error().empty())
 diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
 index b6dfe6f..d3f3dba 100644
 --- a/ui/app/BakeStatus.cpp

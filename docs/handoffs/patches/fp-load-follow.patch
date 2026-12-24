@@ -1,4 +1,4 @@
-From 883f317fb9c1d51aa2cfe4befa2ad5aad3d13af8 Mon Sep 17 00:00:00 2001
+From de30bb3c77e1207f9ba8e81b4c3fbf04c48d7078 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:04:23 +0000
 Subject: [PATCH] Another load's list begins at its top; and cases for what a
@@ -161,7 +161,7 @@ index 3d58ddf..5e474b1 100644
      const std::string s = rig.sentence();
      INFO(s);
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index 416b1f5..555e2e7 100644
+index 2def025..946817e 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
 @@ -38,6 +38,8 @@ namespace

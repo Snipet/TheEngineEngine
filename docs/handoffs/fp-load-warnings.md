@@ -84,7 +84,7 @@ MEASURED at 1100, each of 224 number fields at over three times its range's top,
 **The whole default tier: 1091 of 1091 (2044 s). `asan`: 494 of 494.** MEASURED, Linux, ended 07:16 UTC, on the fifteen, v6, `fp-cells-bound` and `fp-bake-reason` (my local ae365dd). Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
 **Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC) and v4 (06:29 UTC). VER-E for `ui/`: **GO** on v6, and on `fp-bake-reason` (24 Dec, 07:47 UTC). VER-S for the rest: to read.
 
-## A follow-up (24 Dec): `patches/fp-load-follow.patch`, sha256 `3b8a85bb9ded6c279a8c3206041df6f9c1589a709f36d07af839c5b2623b8d01`, over `fp-rest-words`
+## A follow-up (24 Dec): `patches/fp-load-follow.patch`, sha256 `528ba15ff015e477806a66462f3d7b0c8e47f930f1389f62bfa25ec84d7e3a70`, over `fp-rest-words`
 
 VER-E's, `ver-e.md` section 27; `ui` and `tests`, nothing already read is refiled.
 - **Mended:** another load's list begins at its top, in both views; it stayed where the last was left, the new cuts perhaps out of sight above.
