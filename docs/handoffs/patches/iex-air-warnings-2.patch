@@ -1,0 +1,94 @@
+From c70ebb87307a5dbd50f21415c08d65d15064e0d4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:43:24 +0000
+Subject: [PATCH] AIR: the hidden warnings' line: a full stop between them, and
+ three things a case now holds
+
+A screen reader has the hidden warnings as one value, joined by "; ", and one of them (TURBO WITHOUT GAS) has a "; " of its own.
+They are joined by ". " now, which none has. Nothing drawn changes.
+
+ui.air.mismatch.keys also asks that a held key is one press, that the menu's button is none, and that the focus ring shows when
+Tab comes to the line. All three were so and no case held them (VER-E's findings on the patch before).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/AirTests.cpp   | 28 +++++++++++++++++++++++++++-
+ ui/views/air/AirWorkspace.cpp |  2 +-
+ 2 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index a05ad57..f543a84 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -9,6 +9,7 @@
+ #include "views/air/AirWorkspace.h"
+ 
+ #include <funkgui/text/FontAtlasSdf.h>
++#include <funkgui/text/FontService.h>
+ 
+ #include <algorithm>
+ #include <array>
+@@ -579,20 +580,45 @@ namespace
+             std::string words;
+             for (std::size_t i = 0; i < all.size(); ++i)
+                 if (i < from || i >= from + 2)
+-                    words += (words.empty() ? "" : "; ") + all[i];
++                    words += (words.empty() ? "" : ". ") + all[i];
+             return words;
+         };
+         CHECK_MSG(spoken().title.rfind("and 4 more", 0) == 0 && spoken().value == rest(0), "\"" + spoken().title + "\", \"" + spoken().value + "\"");
++        for (const std::string& w : all)   // (one of them has a "; " of its own: the stop between two is in none)
++            CHECK_MSG(w.find(". ") == std::string::npos, w);
+         std::uint32_t told = rig.ws->a11yRevision();
++        const auto line = [&] {   // (its pixels)
++            const funkgui::Image img = funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1);
++            const funkgui::Rect r = tee::ui::air::airMoreWarnings(*rig.ws);
++            std::vector<std::uint8_t> px;
++            for (int y = static_cast<int>(r.y); y < static_cast<int>(r.bottom()); ++y)
++                for (int i = static_cast<int>(r.x) * 4; i < static_cast<int>(r.right()) * 4; ++i)
++                    px.push_back(img.rgba[static_cast<std::size_t>(y * img.w * 4 + i)]);
++            return px;
++        };
+         const auto turned = [&](std::size_t from, const char* how) {
+             rig.host->tick(2);
+             CHECK_MSG(tee::ui::air::airWarningsShown(*rig.ws).front() == all[from] && spoken().value == rest(from), std::string(how) + ": " + tee::ui::air::airWarningsShown(*rig.ws).front());
+             CHECK_MSG(rig.ws->a11yRevision() != told, std::string(how) + ": a screen reader is not told");
+             told = rig.ws->a11yRevision();
+         };
++        // the ring says where the keyboard is
++        const std::vector<std::uint8_t> bare = line();
++        rig.host->tick(2);
++        CHECK(!bare.empty() && line() == bare);
+         rig.host->keys("tab");
++        rig.host->tick(2);
++        CHECK(line() != bare);
+         rig.host->keys("return");
+         turned(2, "Enter");
++        // a held key is one press, and the menu's button none
++        funkgui::KeyEvent held{ funkgui::Key::enter };
++        held.repeat = true;
++        CHECK(rig.ws->key(held) && tee::ui::air::airWarningsShown(*rig.ws).front() == all[2]);
++        const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
++        rig.host->press(more.centreX(), more.centreY(), funkgui::Button::right);
++        rig.host->release();
++        CHECK(tee::ui::air::airWarningsShown(*rig.ws).front() == all[2]);
+         rig.host->keys("space");
+         turned(4, "Space");
+         rig.ws->a11yAction(spoken().id, funkgui::A11yAction::press, 0.0);
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 4f8ee42..39b8b24 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -197,7 +197,7 @@ namespace tee::ui
+                 std::string words;
+                 for (int i = 0; i < static_cast<int>(warns_.size()); ++i)
+                     if (i < warnFrom_ || i >= warnFrom_ + warnsShown())
+-                        words += (words.empty() ? "" : "; ") + warns_[static_cast<std::size_t>(i)].text;
++                        words += (words.empty() ? "" : ". ") + warns_[static_cast<std::size_t>(i)].text;
+                 return words;
+             });
+             more_->setShown(false);
+-- 
+2.43.0
+
