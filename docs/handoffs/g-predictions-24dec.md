@@ -1131,3 +1131,10 @@ The mend, before the run: a side's main pipe is reset only if it is no side's mu
 inlet (prevMuf of a side on, without a bypass). Predictions: against commit 1, only
 builds whose non-inlet main pipe scattered move (the twin-turbo kind). glasspack and
 h-pipe-dual go back to commit 1's bits. The 34 stay green.
+
+Read (21:27Z–21:33Z): the inlet-aware reset moves the SAME 28 (equal to the reset-all's
+bits). MISSED. Commit 1's sim hashed again gives its own bits exactly (deterministic).
+Prediction, before the run: the 28 move with any edit to that region of slots.fm, a
+comment alone included: through something keyed on the sim's source, not the reset's
+effect (the bakes' keys mix in the sim's source hash). If a comment alone moves them, the
+census here measures source, not sound, for those builds.
