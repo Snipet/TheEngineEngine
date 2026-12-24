@@ -3093,6 +3093,59 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 19:35 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS STILL 42 FILES, ITS 40th REPLACED; THE ROUND
+AFTER IS WRITTEN BUT FOR B's TWO; THE PIPES' RAMP IS A RATE LAW, FINAL. NOTHING HAS LANDED; `main` AT 028a81d9; the
+owner's word on the guard's mend still awaited (asked 05:51 in the integrator's session).**
+
+- **THE ROUND's 40th IS NOW `g-solve-open-older-held-v2` 005a3ebd, IN a68ef04b's PLACE** (v1's drive could read red by
+  chance; v2 drives the tail eight times faster than the ramp, whatever the ramp is). The lead's tree: a68ef04b
+  reverted, v2 applied: the build with no warning, `exhaust` 41 of 41; the trees at its head: `sim` 45adf5c, `content`
+  b257829, `app` 5d78354, `tests` 0b147bd. VER-G: GO for the round (1.98 against 6; 13.14 with the older half out by
+  its own hand), AND its reading moves with the ramp's constant (1 s: 3.34; 0.5 s: 6.07, red; 0.25 s: 6.82, red): so
+  the pipes' law brings its restated drive in the same landing. K's two are now mail files, the same diffs by patch-id
+  (the lead's check): `k-fuzz-cost-bound` e0161938 (6815bcca619a), `k-soak-warnings` 3e92e854 (77162bad238e). The rest
+  of the order as in the 13:08 entry.
+- **THE ROUND AFTER (no `sim/`, no bake), in order, every sum read from the branch at this entry:**
+  `a-fault-stop-cases-v3` f0349605, `a-fault-stop-unread-v3` be5c6be7, `fp-followup` 7c615d1c, `fp-true-stop-v2`
+  2587d3b9, `fp-own-keys` 827aa858 (VER-E GO: with a line added under `sim/` its two cases green with it, red
+  without), `k-app-cases-shards` 7e4fa9d6 (five shards to eight), C's `c-economy-keys` df780aca (in 706338cb's place:
+  over that whole stack, with a lent hunk in `QualityBakeTest.cpp`; C's line: the tier 1093 of 1093, no red by design;
+  VER asked to read it: nobody has yet), [the shared `tee::FullRateProgram`: B's draft, NOT STARTED], `fp-preparing`
+  701e2e26 (VER-E GO), `fp-text-past-v2` 26a90c00 (the rule now VER-E's: a word any card's edge cuts, either way;
+  CAR's gearing list brought down into its card; VER-E's verdict owed), B's QUALITY mark out, B's card-and-GARAGE at
+  the full rate. FP: its two go plain over C's refile (measured). Until `fp-own-keys` lands, a tier over the
+  application's round alone shows three reds by design (`host.sim.bakes`, `build.bake.cells`, `build.bake.checked`).
+- **THE PIPES' RAMP: A RATE LAW, FINAL (not filed: `n1-pipes-ramp-law` cd2b4713, its checks running):** length =
+  clamp(|change| / rate, least, 2 s): the newer exhaust 0.43/s with a least of 0.25 s; the older 0.107/s with a least
+  of 1 s (a least of 0.25 s reads 2.38 on the older's small typed change: VER-F). Measured by N1 and VER-F; the two
+  rows over 1.5 times their tip's row by the corner (the newer, +30 %, dragged and by the wheel) passed by X's judge
+  cold (0.56 to 0.58 of its bound) and warm by X's measure in N1's hands (worst 0.561 and 0.576): the stated price.
+  The numbers are held by a geometry case (the arrival times; red at the rate doubled, halved and the least halved);
+  its tolerance is derived, one control step plus (L / d) x ulp(L) / 2: `Ramp`'s clock is a float sum and may run
+  early by up to 1.4 ms over 2 s: a known property, not mended. S1's one clock for a large typed size (the volume on
+  N1's ramp, every size made from it; today a bore typed to 200 mm stalls the engine) is a patch of its own OVER the
+  law; on the older exhaust the pipes keep N1's ramp.
+- **G's STACK, in order:** `g-junction-step` v6 3af20f0a (v3's `sim/` and a three-pass case; VER-G GO; v4 and v5
+  withdrawn); `g-rebuild-glide` v4 5a3935a4 (VER-G GO; G's line: the tier 1052 of 1053, the keys; the census 306 of
+  306 against v3); `g-rebuild-pack` (IN HAND: a muffler typed to a three-pass on a running engine kept the packing of
+  the one before, `packOn` cleared only at configure; a resonator typed on left the main pipe scattering, `backOn`:
+  both on `main` today; its case over 34 switches, each rebuilt against built from the start; four still differ with
+  every flag equal: open, each to have its reason); form 3 of the rebuild's click (`g-rebuild-ahead`, in hand;
+  `ctl.hostLoad` ruled in as the host's control alone: hidden, in no file, key or census). `g-leave-layout` v2
+  47450ad6 (VER-G GO).
+- **THE VEHICLE:** `d-neutral-paddle` 6e1060fe (VER GO); over it `d-paddle-pending` 58cabb19 (one net request held
+  during a shift; a refusal's sign held 0.3 s; VER GO with 2 LOW): a refile brings the dual clutch, the automatic's
+  manual mode and the lever's refusal under the same rule. New behaviour to be said in the manual: two taps up from
+  neutral at a stand launch in second.
+- **FOUND SINCE 13:08, not mended:** CAR's gearing chart draws the file's gears and not the simulator's (the
+  eighteen-speed box: six files; `car.autoGearing` is on in 175 of 218 shipped builds and then the simulator chooses
+  the ratios: FP measures the chart against the wheels on all 218 before anything is written; D's word on the seam).
+  The first second after a load differs with the build loaded before: S1: the random generator runs on across a load
+  (0.000002 with it put back; nothing else carries): a choice for the owner, not a fault. The combo harness's warm
+  start: two lines in `host/test`, lent to X, C's word. The idle gate (C): 9aa3d7e0 has VER's GO whole; a third form
+  is being rebased over the Economy stack. Containers replaced since: N1, P, B (twice), X (its three long runs began
+  again at 19:01).
+
 **24 Dec, 13:08 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS 42 FILES, EVERY ONE READ, AND THE WHOLE OF IT
 IS IN ONE TREE IN THE LEAD's BUILD. NOTHING HAS LANDED; `main` AT 028a81d9; the owner's word on the guard's mend still
 awaited (asked 05:51 in the integrator's session; D's stack is made again and ready).**
