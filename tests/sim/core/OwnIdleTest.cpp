@@ -465,3 +465,13 @@ TEST_CASE("every archetype started again idles where its first start did, after 
         }
     CHECK(n >= 31);
 }
+
+// Its least lift was 1.45 mm with the plate left open, air for 3750 rpm that no pedal could shut
+TEST_CASE("the continuous lift idles on its least lift and comes back from a blip", "[core][engine][idle]")
+{
+    const Idle r = look("cams/continuous-lift", 8.0, 6.0, 0.5);
+    CHECK(r.sd < 15.0);                                         // (2)
+    CHECK(std::fabs(r.mean - r.asked) < 30.0);
+    CHECK(r.least > 0.85 * r.asked);
+    CHECK(r.settled < 4.0);
+}
