@@ -1179,6 +1179,26 @@ module XBuild
             }
         }
         // each side's chain
+        // (a main pipe scatters only as some side's muffler inlet, set in the loop below: one that is no side's inlet is put
+        // to none, once a pass. A rebuild that put a resonator after it left it scattering, and so did an earlier pass in a
+        // build made from the start (a twin turbo's side 0 main pipe, its inlet the mid pipe after the crossover): a flag
+        // put right only at configure; G, 24 Dec. The flag alone, not back(), and an inlet left untouched: back() ends in
+        // setDelay, and a reset of every main pipe moved builds at rest whose flags were already right)
+        for (int s = 0; s < nSides; ++s)
+        {
+            const int m = slot(s, XO_MAIN);
+            int inlet = 0;
+            for (int ss = 0; ss < nSides; ++ss)
+            {
+                if (sideOn[ss] != 0 && byp[ss] == 0 && prevMuf[ss] == m)
+                    inlet = 1;
+            }
+            if (inlet == 0)
+            {
+                net.d[m].backOn = 0;
+                net.d[m].bComp = 0.0f;
+            }
+        }
         for (int s = 0; s < nSides; ++s)
         {
             if (sideOn[s] == 0)
