@@ -1,0 +1,154 @@
+From e19bb5d6a3a333025aa4313dcf57213f498db50a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:24:25 +0000
+Subject: [PATCH] host: the predictor's and the dyno service's error is the
+ newest request's
+
+Both kept the last failure until a request succeeded, so a new one carried the
+error of the one before while it was made; the dyno's also took the error of a
+run it had replaced.
+(docs/handoffs/fp-stamps.md, row 10. For C to read; reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ host/src/Dyno.cpp               |  6 ++-
+ host/src/Predict.cpp            |  1 +
+ tests/host/ServiceErrorTest.cpp | 88 +++++++++++++++++++++++++++++++++
+ 3 files changed, 93 insertions(+), 2 deletions(-)
+ create mode 100644 tests/host/ServiceErrorTest.cpp
+
+diff --git a/host/src/Dyno.cpp b/host/src/Dyno.cpp
+index 0bc7c7a..9fb458a 100644
+--- a/host/src/Dyno.cpp
++++ b/host/src/Dyno.cpp
+@@ -702,8 +702,9 @@ namespace tee
+         const std::uint64_t key = build.hash() ^ (plan.hash() * 31u);
+         const std::lock_guard<std::mutex> lock(mutex_);
+         // a curve finished for an earlier request and not yet taken is no answer to this one (X-062: take() gave the
+-        // dyno of the build before the owner's last edit)
++        // dyno of the build before the owner's last edit); nor is an earlier request's error
+         ready_ = false;
++        error_.clear();
+         if (auto it = cache_.find(key); it != cache_.end())
+         {
+             cached = it->second;
+@@ -764,7 +765,8 @@ namespace tee
+             const std::lock_guard<std::mutex> lock(mutex_);
+             if (!ok)
+             {
+-                error_ = error;
++                if (!waiting_ && key == key_)   // (a newer request came while it ran: not that one's error, as below)
++                    error_ = error;
+                 continue;
+             }
+             if (curve.cancelled)
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index feb8af3..5a388d6 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -1253,6 +1253,7 @@ namespace tee
+         key_ = key;
+         waiting_ = true;
+         ready_ = false;
++        error_.clear();   // (the one before's: error() is this one's, "" until it has failed)
+         wake_.notify_all();
+         revision_.fetch_add(1);
+         return number;
+diff --git a/tests/host/ServiceErrorTest.cpp b/tests/host/ServiceErrorTest.cpp
+new file mode 100644
+index 0000000..abb81c8
+--- /dev/null
++++ b/tests/host/ServiceErrorTest.cpp
+@@ -0,0 +1,88 @@
++// tests/host/ServiceErrorTest.cpp: the predictor's and the dyno service's error is the newest request's
++// (docs/handoffs/fp-stamps.md, row 10; FP, 24 Dec). A request answered "" only once its curve was in: until then the
++// error of the one before was said of it. No bake, no whole curve: two speeds.
++#include "Support.h"
++#include "tee/Build.h"
++#include "tee/Dyno.h"
++#include "tee/Predict.h"
++#include "tee/Sim.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <functional>
++#include <string>
++#include <thread>
++
++using namespace tee;
++using namespace tee::test;
++
++namespace
++{
++    bool until(const std::function<bool()>& done)
++    {
++        for (int i = 0; i < 12000; ++i)
++        {
++            if (done())
++                return true;   // (asked no more: a curve is taken once)
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++        return false;
++    }
++}
++
++TEST_CASE("a prediction asked for does not carry the error of the one before", "[engine][sim][predict]")
++{
++    std::string error;
++    const std::shared_ptr<Sim> sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    PredictOptions o;
++    o.brake = "host";                      // (it refuses a custom engine: an error a build makes)
++    o.coarse = o.points = 2;
++    PredictService predict(sim, o);
++    REQUIRE(build.set("engine.custom", 1.0));
++    predict.request(build);
++    REQUIRE(until([&] { return !predict.error().empty() && !predict.busy(); }));
++    REQUIRE(build.set("engine.custom", 0.0));
++    predict.request(build);
++    CHECK(predict.error() == "");
++    PredictCurve curve;
++    REQUIRE(until([&] { return predict.take(curve) && curve.refined; }));
++    CHECK(predict.error() == "");
++}
++
++TEST_CASE("a dyno run asked for does not carry the error of the one before, nor of one it replaced", "[engine][sim][dyno]")
++{
++    std::string error;
++    const std::shared_ptr<Sim> sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    const Build build(sim->fields());
++    DynoPlan good;
++    good.steps = { 300.0 };
++    good.warmup = 0.2;
++    good.settle = good.measure = 0.1;
++    good.settleExhaust = false;
++    DynoPlan bad = good;
++    bad.fields = { "not.there" };
++    DynoService dyno(sim);
++    DynoCurve curve;
++    REQUIRE_FALSE(dyno.request(build, bad, curve));
++    REQUIRE(until([&] { return !dyno.error().empty(); }));
++    REQUIRE_FALSE(dyno.request(build, good, curve));
++    CHECK(dyno.error() == "");
++    REQUIRE(until([&] { return dyno.take(curve); }));
++    CHECK(dyno.error() == "");
++    // replaced while it was refused, at each of many moments of it: never the newer one's error
++    bool crossed = false;
++    for (int i = 0; i < 60 && !crossed; ++i)
++    {
++        REQUIRE_FALSE(dyno.request(build, bad, curve));
++        std::this_thread::sleep_for(std::chrono::microseconds(100 * i));
++        good.pedal = 1.0 - 0.001 * (i + 1);   // (another plan each time, or the cache answers)
++        REQUIRE_FALSE(dyno.request(build, good, curve));
++        crossed = !until([&] { return !dyno.error().empty() || dyno.take(curve); }) || !dyno.error().empty();
++    }
++    CHECK_FALSE(crossed);
++}
+-- 
+2.43.0
+

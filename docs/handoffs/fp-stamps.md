@@ -39,7 +39,39 @@ page's own forgetting at a new start.
 
 **Run:** each patch's cases on its own base, lint, and rows 4 to 6 with GARAGE's older cases, 8 of 8. On the five together, on 37ec7d1 (24 Dec, 00:18 UTC): the whole default tier 1056 of 1056 in 1249 s, the `asan` preset 485 of 485. Not run: nightly, tsan, macOS, Windows, a real window.
 
-**Still open, not tonight (the lead):** 7, 8, 9, 10, 11, and `startRun`'s cached run. Their cases stay red in `fp-stamps-cases.patch`, which never lands; its cases for rows 1 to 6 are replaced by the ones above.
+## The rest of the mends (24 Dec, 00:32 UTC): six patches
+
+On the lead's order of 00:18. Base 83f630d, each alone, but `one-run`, which goes after `run-fails`. All eleven, with `fp-settled-v2`, apply together. **Every row of the audit now has its mend and its case**, so
+`fp-stamps-cases.patch` has nothing left of its own: it is to be deleted when the last of these lands.
+
+| Patch | Row | Trees | Reader | sha256 |
+|---|---|---|---|---|
+| `fp-stamps-save-as.patch` | 7 | `shell`, `app`, `tests` | VER-S | `efd2ac3a75c92be42bd941ff6226e95de7133db9b7428ff35c81357c30f8da48` |
+| `fp-stamps-card-curve.patch` | 8 | `app`, `tests` | VER-S | `6ee206b70ac35cef911cdc08b0e16c474b2d68be1fd304fbd58ca33c76558fae` |
+| `fp-stamps-quality.patch` | 9 | `shell`, `tests` | VER-S | `c005aa0b50963253bce927a6942e2795fbf80457a02c759ba30c4ff54c71a74f` |
+| `fp-stamps-errors.patch` | 10 | `host`, `tests` | **C**, VER-S | `e1799f80a7a2f874fff35904b2958cbbeefac216268413cea06e4aced5c577ff` |
+| `fp-stamps-recorder.patch` | 11 | `shell`, `tests` | VER-S | `5099e147d5cf782abc1954b784d84967c0334c7904ac4199173c12e9e884814d` |
+| `fp-stamps-one-run.patch` | the cached run | `ui`, `tests` | VER-E | `93a8e92589870562879da506fc504526a74af3faa8fe993a355c447f480a3242` |
+
+**Row 7: the build is taken as the chooser OPENS.** Of the other choosers, the run's CSV already took its text then; "Save a part" had the same fault and has the same mend. The two that open a file, Open and "Load a
+part", act on the build there is when the file is chosen. That is what opening means and one Undo takes it back, so they are left. When the name is given: nothing changed but by the bake, as before; edited since, the file has it as
+it was, becomes the document's, and what came since is unsaved; another build open, the one asked for is written, and the other keeps its own file. The status line says which. *Case:* one in `WindowStateTest.cpp`, all of these, an untitled build
+among them. *Breaks:* seven, each red.
+
+**Row 8.** GARAGE makes no curve of a file whose values are not its card's. It is passed over until the folder is read again, then asked for. *Case:* `GarageLibraryTest.cpp`, which waits for no curve. *Break:* red.
+
+**Row 9.** The error is kept with the quality it was of, and said while that one is wanted. *Case:* `QualityErrorTest.cpp`, on a copy of `sim/` broken at the economy's rate, 1.3 s. *Breaks:* two, red.
+
+**Row 10.** The predictor clears its error at a request. **The dyno's service had the same, and one more:** a run already replaced could give the newer one its error. *Cases:* `ServiceErrorTest.cpp`, two. *Breaks:* three, red. The last is met by
+chance, over 60 tries; it was red the one time it was broken.
+
+**Row 11: yes, there is a seam, with no sleep in the recorder.** `Recorder::Block` is `push()` in two halves, begun and written. The case holds one open while another thread stops: `stop()` does not return, the block is in its own
+file, and the next file starts clean. It is also the mend: `stop()` slept 20 ms on trust and now waits for the block's end. The audio thread gains two atomic stores and a load, no wait and no lock. *Breaks:* two, red. Beside it, not filed: 150 quick takes against a
+thread that never rests, clean under the thread and the address sanitizer, no file with another's sample.
+
+**The cached run.** `ServiceDyno` refuses a run over one being made. *Case:* `build.dyno.one`.
+
+**Run:** each patch's cases, breaks, lint. The whole tier and `asan` on the eleven together: running at the time of writing.
 
 ## Can cross
 

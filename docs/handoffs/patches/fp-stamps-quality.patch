@@ -1,0 +1,130 @@
+From f0d6e429a3444c9a8a878f17939ef6ac6c7be535 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:24:25 +0000
+Subject: [PATCH] shell/player: a quality's error is said only while that
+ quality is wanted
+
+Economy asked for and given up before it was made left its failure said while
+the full rate, asked for since, played.
+(docs/handoffs/fp-stamps.md, row 9. Reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ shell/player/SimAdapter.cpp      |  4 +-
+ shell/player/SimAdapter.h        |  3 +-
+ tests/shell/QualityErrorTest.cpp | 65 ++++++++++++++++++++++++++++++++
+ 3 files changed, 70 insertions(+), 2 deletions(-)
+ create mode 100644 tests/shell/QualityErrorTest.cpp
+
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index 181214a..06feb7c 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -217,6 +217,7 @@ namespace tee::player
+             {
+                 const std::lock_guard<std::mutex> lock(qualityMutex_);
+                 qualityError_ = ok ? std::string() : (errors.empty() ? std::string("the quality was not changed") : errors);
++                qualityFailed_ = ok ? -1 : q;
+             }
+             if (ok)
+                 madeQuality_ = q;
+@@ -226,8 +227,9 @@ namespace tee::player
+ 
+     std::string SimAdapter::qualityError() const
+     {
++        // (one given up while it was made, another asked for since, fails for nobody: docs/handoffs/fp-stamps.md, row 9)
+         const std::lock_guard<std::mutex> lock(qualityMutex_);
+-        return qualityError_;
++        return qualityFailed_ == wantedQuality_ ? qualityError_ : std::string();
+     }
+ 
+     double SimAdapter::innerRate() const
+diff --git a/shell/player/SimAdapter.h b/shell/player/SimAdapter.h
+index 08d09aa..47604f0 100644
+--- a/shell/player/SimAdapter.h
++++ b/shell/player/SimAdapter.h
+@@ -173,7 +173,8 @@ namespace tee::player
+         std::thread qualityWorker_;
+         std::atomic<bool> qualityBusy_{false};
+         mutable std::mutex qualityMutex_;
+-        std::string qualityError_;
++        std::string qualityError_;  // of the last one made, and which it was: said only while that one is wanted
++        int qualityFailed_ = -1;
+         double rate_ = 0.0;                     // prepare()'s, kept for the host until it is ready
+         int maxBlock_ = 0;
+         std::unique_ptr<LoadOptions> load_;
+diff --git a/tests/shell/QualityErrorTest.cpp b/tests/shell/QualityErrorTest.cpp
+new file mode 100644
+index 0000000..cd9c9aa
+--- /dev/null
++++ b/tests/shell/QualityErrorTest.cpp
+@@ -0,0 +1,65 @@
++// tests/shell/QualityErrorTest.cpp: a quality's error is said of that quality only (docs/handoffs/fp-stamps.md, row 9; FP,
++// 24 Dec). Economy asked for and given up before it was made, its failure was said while Full, the one asked for, played.
++#include "player/SimAdapter.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <fstream>
++#include <iterator>
++#include <memory>
++#include <string>
++#include <thread>
++
++using namespace tee;
++namespace fs = std::filesystem;
++
++TEST_CASE("shell: a quality given up while it is made leaves no error; one still wanted says it", "[shell][sim][quality]")
++{
++    // the simulator, broken at the economy's rate alone
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "sim-no-economy";
++    std::error_code ec;
++    fs::remove_all(dir, ec);
++    fs::create_directories(dir);
++    fs::copy(fs::path(TEE_SOURCE_SIM_DIR), dir, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
++    std::string engine;
++    {
++        std::ifstream in(dir / "engine.fm", std::ios::binary);
++        engine.assign(std::istreambuf_iterator<char>(in), {});
++    }
++    const std::string rate = "rate = 48000.0f;";
++    REQUIRE(engine.find(rate) != std::string::npos);
++    engine.replace(engine.find(rate), rate.size(), "rate = notThere;");
++    std::ofstream(dir / "engine.fm", std::ios::binary) << engine;
++
++    player::SimAdapter::Options o;
++    o.directory = dir;
++    o.optimisation = 0;
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(o, errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    const auto rest = [&] {
++        for (int i = 0; i < 12000 && sim->qualitySwitching(); ++i)
++        {
++            sim->frame();
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++        sim->frame();
++        return !sim->qualitySwitching();
++    };
++    sim->requestQuality(1);
++    REQUIRE(sim->qualitySwitching());
++    sim->requestQuality(0);
++    REQUIRE(rest());
++    CHECK(sim->quality() == 0);
++    CHECK(sim->qualityError().empty());
++    // asked for and kept to: it fails, and says why
++    sim->requestQuality(1);
++    REQUIRE(rest());
++    CHECK(sim->qualityError().find("notThere") != std::string::npos);
++    // given up after it failed: nothing is wrong with what plays
++    sim->requestQuality(0);
++    CHECK(sim->qualityError().empty());
++}
+-- 
+2.43.0
+
