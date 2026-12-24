@@ -1196,3 +1196,25 @@ flags each block:
 All 28 now have a reason: the stale flag on 24 seen in a single configure, on these 4
 in the census's order. Each is cleared by the mend, and the mend is right by the model's
 rule each time.
+
+## 21:58Z g-rebuild-pack's two more cases (the lead, 21:55Z), before their run
+
+(1) The rule itself, nightly: every shipped build (content/builds, as the census finds
+    them, sorted), loaded as the census loads it (reset at the rate, the build applied),
+    on the census's drive (1 s key, 1.5 s idle, 1 s idle, 1 s full, 1 s off), read every
+    10 blocks:
+    - no side's main pipe (XD_SIDE + 15 s) scatters unless it is some side's muffler
+      inlet (prevMuf of a side on, without a bypass);
+    - no three-pass slot (XO_MUF + 0..3 of a side with muf 3) packed.
+    Predicted: green on the mend; red on glide v4 (the 28's main pipes and stock-quiet's
+    slots).
+(2) The load's history, nightly: every used pipe's flags (dUse, packOn, backOn, wallOn)
+    of a build loaded after another equal to the same build loaded alone (one configure:
+    reset with its Spec kept), read 1 s after the key:
+    - all 306 after the default (the census's and the application's order);
+    - a dozen pairs chosen to differ most: a three-pass after a chambered; a chambered
+      after a three-pass; a straight-through after a chambered; a plain after each
+      resonator; a single side after a dual with an X; a dual-X after a single; a stepped
+      primary after a plain; a bypass after none; model 0 after model 1 and back.
+    Flags exactly. Predicted: green on the mend; red on glide v4 for the four (and the
+    pairs whose kinds the two mends touch).
