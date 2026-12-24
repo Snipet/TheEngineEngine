@@ -1,16 +1,94 @@
+From a1342240e6f9f747911109e32fcc280836271ddc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:44:28 +0000
+Subject: [PATCH] bake: the idle gate's verdict is a field and a key of its
+ own; a refused map is kept as the candidate (kCamBakeVersion 7)
+
+The lead's rulings of 24 Dec (11:06, 11:42, 11:46 and 12:06; the table in docs/handoffs/c-idle-verdict.md).
+
+The fields: ecu.maps.camInRefused (int 0/1, hidden, unit "mark") and ecu.maps.camInIdleKey (int, hidden, unit "hash"),
+two declaring lines at sim/spec/ecu.fm:162, lent; H2 and S1 gave their word that they meet none of their lines. Build's
+file rule takes a hidden field of unit "mark" as it takes one of unit "hash" (host/src/Build.cpp inFile): without it the
+refusal was lost through a file (the default case caught it).
+
+The gate (applyIntakeCamGated, the chain's and the service's): the map in camIn and its key, then the two idles; holds:
+in use (camInAuto off, camInRefused 0); fails: refused, the map kept as the candidate, camInAuto on (the formula plays),
+camInRefused 1; either way camInIdleKey, the verdict's key. No scenarios (no content folder): in use, camInIdleKey 0
+(never ruled). The words: "cam map not used: it did not hold the idle asked (warm ... against ..., sd ...; cold ...)"
+(camRefusalWords; FP's reading: the gate measures whether the idle held the speed asked, not a stall).
+
+The verdict's key (intakeCamIdleKey, kIdleGateVersion 1): the cam's key and every non-hidden Spec field it does not
+hold, as ruled (the two idles run the whole build in the car: they read what they read), less the air, camInAuto (the
+verdict is of the map), and the knock limit's table and Auto (the spark again after the gate writes them: in the key
+they would leave every verdict stale as it is ruled; their inputs are in the cam's key through the spark's base key).
+192 ordinary fields rerun the two idles that do not rerun a cam bake: fuel 8, ecu 65, car 69, env 3, sound 17,
+voices 30 (the page's count).
+
+The readers: intakeCamCurrent wants a map when Auto is off (Auto off over an EMPTY camIn with a current key played the
+ECU's formula as if it were a map and read current: now it bakes, the lead's 11:09); intakeCamRefused reads the field
+(current, camInRefused 1, Auto on); intakeCamOverRefusal (Auto off over a refusal: a person's hands, FP's row 6);
+intakeCamVerdictCurrent. tee-dyno --cam-state --build F prints one line of them for P's chain ("cam: current, refused;
+verdict: current"); --bake-cam --save writes the candidate, Auto, the field and both keys.
+
+The service: a build whose cam is current with its verdict stale (an edit outside the cam's key) asks a verdict-only job
+after the edits rest: rejudgeIntakeCam, the two idles on the map in camIn (rows 3, 5 and 7: a kept map holds, its key
+renewed, or is refused; a refusal holds, in use again, or stays; a person's switch off over a refusal holds, the
+refusal cleared, or stays, their Auto kept either way). A re-check that confirms is silent: the state Current at every
+look, nothing set aside, BakeStatus::checkingIdle meanwhile. A verdict that moves the cam in use runs the spark map
+again in the same job (its Auto is in the spark's key): a spark bake, never a cam's. Never beside a cam's bake of the
+same build (that bake carries the gate). No verdict for a person's formula over a kept map (row 8). A person's switch
+of Auto while a verdict runs stands; the verdict is dropped and asked again. A cam taken from the cache whose verdict
+is of other fields gets the two idles too. The words are tied to the build they were measured on (VER-E's): camRefused
+and camRefusalLifted given only while the build in view's verdict key is theirs, camIdleUnchecked only while its cam
+key is; camRefusedKey says which. kCamBakeVersion 7 keeps 6's form (a refusal with no map) out of the verified reuse.
+
+Cases:
+- "the cam's state by its fields" (default, 17 s): the hole the inferred mark had (the map reset and Auto on: not
+  refused); row 9 (stale, and the service bakes); a person's switch over a refusal; the verdict key moving with the
+  idle's speed and the final drive, not with the air, the cam's Auto or the knock limit's; tee-dyno --cam-state on a
+  refusal and on the empty map.
+- "the idle gate's verdict follows its own inputs both ways, costs two idles and never a cam's bake" (nightly, 104 s,
+  real bakes): the chain and the service on the economy four at 250 rpm, the eight owned fields equal to the bit; a
+  second launch runs nothing; the idle to 800 (2 scenario runs, in use, the words gone, no "cam" stage, the service's
+  bake count unmoved); the final drive moved (2 runs, Current at every look); the idle back to 250 (2 runs, refused,
+  the words); VER-E's sequence (none of the four's figures for a spark-only build or a six refused by its mark); a
+  person's switch off over a refusal (nothing runs; with the idle moved, 2 runs, their switch stands); a person's
+  formula over a kept map (nothing runs); "not checked for idle" of its own build alone.
+- The old gate case is replaced by it.
+Breaks, each red: an empty map current (EngineTest.cpp:3268-3269); the refusal inferred from the map (:3241, :3242,
+:3261); the verdict's key the cam's alone (:3286, :3288); the words unkeyed (:3494, :3499); the re-check speaking
+(Waiting: :3468). Not tried: a person's switch over a refusal whose re-check fails.
+
+tests/ui/build/TuneRowsTests.cpp (U1's; asked): a map's own field that is no table is skipped (it read every
+ecu.maps.* field without Auto or Key as a table). docs/parameters.md and docs/manual/parameters.md regenerated
+(tee-schema --markdown). formats.md: the cam's fields as they are now.
+
+Moves: every bake key (a change under sim/), so its window has a bake; the census's hashes none expected (two hidden
+fields at 0, read by no arithmetic; not run).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ docs/formats.md                  |  12 +
+ docs/manual/parameters.md        |   2 +
+ docs/parameters.md               |   2 +
+ host/include/tee/Bake.h          | 100 +++++++-
+ host/src/Bake.cpp                | 336 ++++++++++++++++++++++++++-
+ host/src/Build.cpp               |   5 +-
+ sim/spec/ecu.fm                  |   7 +
+ tests/host/EngineTest.cpp        | 380 +++++++++++++++++++++++++++++++
+ tests/ui/build/TuneRowsTests.cpp |   2 +
+ tools/tee-dyno/main.cpp          |  60 +++--
+ 10 files changed, 876 insertions(+), 30 deletions(-)
+
 diff --git a/docs/formats.md b/docs/formats.md
-index 94ffed0b..7f3eab23 100644
+index 3f9dae2c..7f3eab23 100644
 --- a/docs/formats.md
 +++ b/docs/formats.md
-@@ -143,11 +143,18 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+@@ -143,6 +143,18 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
  - **A part** saved alone carries `"part"`: `"engine"` (the sections engine, valve, intake, boost, exhaust, fuel), `"car"`
    or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
  - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.
--- The baked intake cam: `ecu.maps.camInAuto` `false` with `camInKey` the build's key is the baked map; `camInAuto`
--  `true` with `camInKey` the build's key and no `camIn` map (its default) is **the formula, kept by the idle gate**
--  (the map baked for these fields would not idle, `tee::applyIntakeCamGated`), current as a map is until an edit moves
--  the key; `true` with the key and a map is a person's own switch to the formula over a baked map (current, no
--  refusal); a key that is not the build's (0 in a build never baked) is a cam still to bake.
 +- The baked intake cam (docs/handoffs/c-idle-verdict.md): `camInKey` the build's key (`intakeCamKey`) with a map in
 +  `ecu.maps.camIn` is the map baked for these fields. `camInAuto` `false` plays it; `true` plays the formula. The idle
 +  gate's verdict on that map is written beside it: `camInRefused` (hidden, unit `mark`, in the file) `1` when the map
@@ -53,15 +131,16 @@ index 15c1e98d..9a45b9fc 100644
  | `droop` | Governor droop | number | 0.01 to 0.15 | 0.06 | fraction | The speed the governor gives up from no load to full, over the rated speed |
  | `highIdle` | High idle | number | 0 to 2100 | 0 | rotation | 0: the rated speed (the redline) times 1 + droop |
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
-index 5407f9ee..96e6b934 100644
+index 88b885ee..96e6b934 100644
 --- a/host/include/tee/Bake.h
 +++ b/host/include/tee/Bake.h
-@@ -113,20 +113,40 @@ namespace tee
+@@ -112,14 +112,41 @@ namespace tee
+     // choice on knock-limited torque; ties inside a point's floor to the neighbours' choice. 3: a cell's torque the
      // mean of its last cycles, the floor its own standard error; the smoothing capped at 1 % of a row's best. 4: a point
      // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor).
-     // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does. 6: a map the idle
--    // gate refuses is written as the formula, by the gate, for these fields: camInAuto on, camInKey its key)
--    constexpr int kCamBakeVersion = 6;
+-    // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does)
+-    constexpr int kCamBakeVersion = 5;
++    // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does. 6: a map the idle
 +    // gate refuses is written as the formula, by the gate, for these fields: camInAuto on, camInKey its key. 7: the
 +    // refused map kept as the candidate, camInRefused 1, camInIdleKey the verdict's key (docs/handoffs/
 +    // c-idle-verdict.md): an entry of 6's form, a refusal with no map, is kept out of the verified reuse)
@@ -70,20 +149,15 @@ index 5407f9ee..96e6b934 100644
      // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
      // another program, a candidate to be checked, never current by itself)
      std::int64_t intakeCamFieldsKey(const Build& build);
--    // Whether the build's cam is baked and current: camInKey this build's key, with camInAuto off (the baked map) or on
--    // (the formula, kept by the idle gate's refusal of the map baked for these fields: applyIntakeCamGated)
+-    // Whether the build's cam map is baked and current: camInAuto off and camInKey this build's key
 +    // Whether the build's cam is baked and current: camInKey this build's key, with camInAuto on (the formula: the
 +    // gate's refusal, or a person's switch) or off over a map (the baked map in use). Auto off over an EMPTY camIn is
 +    // not current (the ECU would play its formula as if it were a map: sim/ecu/maps.fm read's fallback; such a file
 +    // bakes). The idle gate's verdict is not part of it (intakeCamVerdictCurrent)
      bool intakeCamCurrent(const Build& build, const Sim& sim);
--    // The build plays the formula because the idle gate refused the map baked for these fields: camInAuto on, camInKey
--    // current, and the map at its default (the refusal's own mark: a person's formula switch over a current baked map
--    // leaves the map there, and is current but no refusal). What TUNE says of its cam ("automatic: its baked map would
--    // not idle"), not a build never baked
 +    // The build plays the formula because the idle gate refused the map in camIn: current, camInRefused 1, camInAuto on.
 +    // What TUNE says of its cam ("automatic: its baked map did not hold the idle asked"), not a person's own switch
-     bool intakeCamRefused(const Build& build, const Sim& sim);
++    bool intakeCamRefused(const Build& build, const Sim& sim);
 +    // A person switched the formula off over a refused map (their hands): current, camInRefused 1, camInAuto off. The
 +    // refused map plays; TUNE says what they drive ("this map did not hold the idle asked")
 +    bool intakeCamOverRefusal(const Build& build, const Sim& sim);
@@ -105,31 +179,26 @@ index 5407f9ee..96e6b934 100644
  
      // The idle gate (P's, content/builds/archetypes/generate.py idle_check, the same windows and limits, so that the
      // two never disagree: the lead, 22:55). On the scenarios p-idle-warm (8 to 14 s: the mean within 100 rpm of
-@@ -145,20 +165,32 @@ namespace tee
+@@ -137,6 +164,34 @@ namespace tee
+     bool checkIdle(const std::shared_ptr<Sim>& sim, const Build& build, const std::filesystem::path& scenarios,
                     IdleCheck& result, std::string& error);
  
-     // The idle gate, the one function the shipped chain (tee-dyno --bake-cam --save, cams.py) and the application's
--    // service (CalibrationBakeService's cam stage) both call (the lead's ruling, 24 Dec): the baked map applied to a copy
--    // and idled warm and cold (checkIdle); if it idles, applied to `build`; if not, `build` keeps the formula, by the
--    // gate, for these fields: camIn at its default, camInAuto on, camInKey the result's key (so intakeCamCurrent, and a
--    // second launch bakes nothing), and `gate.words` say why ("cam map not kept: it would not idle (...)"). With no
--    // scenarios (`scenarios` empty: a test's service) there is no gate: the map is applied. One undo step.
++    // The idle gate, the one function the shipped chain (tee-dyno --bake-cam --save, cams.py) and the application's
 +    // service (CalibrationBakeService's cam stage) both call (the lead's ruling, 24 Dec): the baked map applied to
 +    // `build` (camIn, camInKey) and idled warm and cold (checkIdle); if it holds the idle, in use (camInAuto off,
 +    // camInRefused 0); if not, refused: the map kept in camIn as the candidate, camInAuto on (the formula plays),
 +    // camInRefused 1, and `gate.words` say why ("cam map not used: it did not hold the idle asked (...)"). Either way
 +    // camInIdleKey the verdict's key. With no scenarios (`scenarios` empty: no content folder) there is no gate: the
 +    // map in use, camInRefused 0, camInIdleKey 0 (never ruled: "not checked for idle"). One undo step.
-     struct CamGate
-     {
--        bool kept = true;               // the map applied (false: refused, the formula kept)
++    struct CamGate
++    {
 +        bool kept = true;               // the map in use (false: refused, the formula plays)
-         bool checked = false;           // the idle was checked (scenarios given)
-         IdleCheck idle;
-         std::string words;              // the refusal's, for the status line and the assistant; empty when kept
-     };
-     bool applyIntakeCamGated(const std::shared_ptr<Sim>& sim, Build& build, const CamBakeResult& result,
-                              const std::filesystem::path& scenarios, CamGate& gate, std::string& error);
++        bool checked = false;           // the idle was checked (scenarios given)
++        IdleCheck idle;
++        std::string words;              // the refusal's, for the status line and the assistant; empty when kept
++    };
++    bool applyIntakeCamGated(const std::shared_ptr<Sim>& sim, Build& build, const CamBakeResult& result,
++                             const std::filesystem::path& scenarios, CamGate& gate, std::string& error);
 +    // The gate again on the map already in camIn, for a verdict gone stale (its key moved: an idle's edit, a gear): the
 +    // two idles on a copy with the map in use, and `build` written by the table (c-idle-verdict.md rows 3, 5 and 7):
 +    // the map in use with its verdict stale: holds, the key renewed; fails, refused (camInAuto on, camInRefused 1). A
@@ -141,13 +210,16 @@ index 5407f9ee..96e6b934 100644
 +                          CamGate& gate, bool& changed, std::string& error);
 +    // The refusal's words, from the measure (CamGate::words)
 +    std::string camRefusalWords(const IdleCheck& idle);
- 
++
      // ---- the knock limit ------------------------------------------------------------------------------------------
      //
-@@ -380,6 +412,10 @@ namespace tee
+     // The auto spark map asks best-torque timing at every load; where that knocks, knock control retards it cycle
+@@ -355,6 +410,12 @@ namespace tee
+         BakedFields cam;
+         KnockBakeResult sparkMeasured; // the measures, when the spark was baked here (not taken from the cache)
          CamBakeResult camMeasured;
-         std::string camRefused;        // the idle gate's words when it refused the cam baked here (CamGate::words)
-         bool camIdleUnchecked = false; // the cam baked here applied with its idle unchecked (no idleScenarios)
++        std::string camRefused;        // the idle gate's words when it refused the cam baked here (CamGate::words)
++        bool camIdleUnchecked = false; // the cam baked here applied with its idle unchecked (no idleScenarios)
 +        bool verdictOnly = false;      // no table baked: the idle gate run again on the map in camIn (rejudgeIntakeCam)
 +        bool verdictChanged = false;   // the gate's verdict moved (a refusal now, or one lifted)
 +        bool refusalLifted = false;    // a refused map holds the idle now (in use again, or the refusal cleared)
@@ -155,25 +227,21 @@ index 5407f9ee..96e6b934 100644
      };
  
      // What the CalibrationBakeService says of itself, as plain fields: the interface chooses the words (U1's).
-@@ -409,12 +445,24 @@ namespace tee
+@@ -384,6 +445,24 @@ namespace tee
          // Stages of this bake taken without a measure: from the cache by their key, or current already ("spark map")
          std::vector<std::string> kept;
          int bakesStarted = 0;           // bakes this service has started (a wait that ended in a bake)
--        // The cam last applied is the formula, kept by the idle gate's refusal of the map baked for these fields
--        // (applyIntakeCamGated): why, in words ("cam map not kept: it would not idle (...)"); empty otherwise
 +        // The words of the build last considered or applied, and only of it (VER-E, 24 Dec: one build's refusal was
 +        // said of another): each is kept with the key it was measured on and given only while that build's key is it.
 +        // camRefused: the idle gate's refusal measured here, of the map in camIn ("cam map not used: it did not hold
 +        // the idle asked (warm ... against ..., sd ...; cold ...)"), for a build whose camInIdleKey is the one ruled;
 +        // empty otherwise (a refusal read from a file's mark has no figures: intakeCamRefused says it). camRefusedKey:
 +        // the verdict key it is of (0: none)
-         std::string camRefused;
--        // The cam last baked here was applied with its idle unchecked: the service has no idle scenarios (an application
--        // with no content folder found, app/Offline.cpp): "not checked for idle"
++        std::string camRefused;
 +        std::int64_t camRefusedKey = 0;
 +        // The cam applied here with its idle unchecked (no idle scenarios: an application with no content folder found,
 +        // app/Offline.cpp), for the build whose camInKey it was baked for: "not checked for idle"
-         bool camIdleUnchecked = false;
++        bool camIdleUnchecked = false;
 +        // A refused map that holds the idle now (its verdict run again after an edit): in use again, or a person's
 +        // switch over it no longer a refusal; for the build whose camInIdleKey is the new verdict's: "the cam's map is
 +        // in use again"
@@ -184,15 +252,14 @@ index 5407f9ee..96e6b934 100644
          double secondsPerPoint = 0.0;   // the rate the waits are reckoned from (0: none measured yet)
      };
  
-@@ -519,8 +567,21 @@ namespace tee
+@@ -488,6 +567,21 @@ namespace tee
          int camPointsOf(const Build& b) const;
          bool haveLast_ = false;
          bool lastChecked_ = false;
--        std::string camRefused_;   // BakeStatus::camRefused
 +        // BakeStatus's words, each with its key (above); given while the build in view's key is it (wordsFor)
 +        std::string camRefused_;
 +        std::int64_t camRefusedKey_ = 0;
-         bool camIdleUnchecked_ = false;
++        bool camIdleUnchecked_ = false;
 +        std::int64_t camIdleUncheckedKey_ = 0;
 +        bool camRefusalLifted_ = false;
 +        std::int64_t camRefusalLiftedKey_ = 0;
@@ -208,10 +275,10 @@ index 5407f9ee..96e6b934 100644
          bool ready_ = false;
          CalibrationBakeResult done_;
 diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
-index 9cecd8d3..f4cf46b2 100644
+index 3de09f42..f4cf46b2 100644
 --- a/host/src/Bake.cpp
 +++ b/host/src/Bake.cpp
-@@ -170,24 +170,92 @@ namespace tee
+@@ -170,13 +170,92 @@ namespace tee
          return camKeyOf(build, nullptr);
      }
  
@@ -240,23 +307,17 @@ index 9cecd8d3..f4cf46b2 100644
          if (build.fieldOf("ecu.maps.camIn") < 0 || build.fieldOf("ecu.maps.camInAuto") < 0
              || build.fieldOf("ecu.maps.camInKey") < 0)
              return false;
--        // (Auto off: the baked map; on with the key: the formula, kept by the idle gate's refusal)
+-        return build.get("ecu.maps.camInAuto") == 0.0
+-               && static_cast<std::int64_t>(build.get("ecu.maps.camInKey")) == intakeCamKey(build, sim);
 +        // Auto on: the formula (the gate's refusal or a person's switch); off: the baked map, which must be there (Auto
 +        // off over an empty map plays the ECU's formula as if it were a map, and nothing said so: the lead's 11:09)
 +        if (build.get("ecu.maps.camInAuto") == 0.0 && !camMapHeld(build))
 +            return false;
-         return static_cast<std::int64_t>(build.get("ecu.maps.camInKey")) == intakeCamKey(build, sim);
-     }
- 
-     bool intakeCamRefused(const Build& build, const Sim& sim)
-     {
--        // the refusal's own mark: the map at its default beside the key (the gate writes no map). A person's formula
--        // switch over a current baked map leaves the map there: current, and no refusal (VER, 24 Dec)
--        if (!intakeCamCurrent(build, sim) || build.get("ecu.maps.camInAuto") == 0.0)
--            return false;
--        const int map = build.fieldOf("ecu.maps.camIn");
--        const Build defaults(build.fields());
--        return map >= 0 && build.values(map) == defaults.values(map);
++        return static_cast<std::int64_t>(build.get("ecu.maps.camInKey")) == intakeCamKey(build, sim);
++    }
++
++    bool intakeCamRefused(const Build& build, const Sim& sim)
++    {
 +        // the refusal's own field, which only the gate writes (the lead's ruling, 24 Dec: an inference from the map
 +        // read a person's reset of the map and Auto on as a refusal)
 +        return fieldIsOne(build, "ecu.maps.camInRefused") && build.get("ecu.maps.camInAuto") != 0.0
@@ -312,7 +373,7 @@ index 9cecd8d3..f4cf46b2 100644
      }
  
      namespace
-@@ -797,38 +865,96 @@ namespace tee
+@@ -786,6 +865,99 @@ namespace tee
          return ok;
      }
  
@@ -356,16 +417,10 @@ index 9cecd8d3..f4cf46b2 100644
 +        }
 +    } // namespace
 +
-     bool applyIntakeCamGated(const std::shared_ptr<Sim>& sim, Build& build, const CamBakeResult& result,
-                              const std::filesystem::path& scenarios, CamGate& gate, std::string& error)
-     {
-         gate = CamGate{};
--        if (scenarios.empty())
--            return applyIntakeCam(build, result, error);
--        Build trial(build.fields());   // (a copy by its file)
--        std::vector<std::string> warnings;
--        if (!trial.load(build.save(), BuildPart::Whole, warnings, error) || !applyIntakeCam(trial, result, error)
--            || !checkIdle(sim, trial, scenarios, gate.idle, error))
++    bool applyIntakeCamGated(const std::shared_ptr<Sim>& sim, Build& build, const CamBakeResult& result,
++                             const std::filesystem::path& scenarios, CamGate& gate, std::string& error)
++    {
++        gate = CamGate{};
 +        build.beginGesture();
 +        bool ok = applyIntakeCam(build, result, error);   // the map in camIn, its key, Auto off
 +        if (ok && scenarios.empty())
@@ -403,37 +458,22 @@ index 9cecd8d3..f4cf46b2 100644
 +        const bool wasRefused = fieldIsOne(build, "ecu.maps.camInRefused");
 +        const bool personsOff = wasRefused && build.get("ecu.maps.camInAuto") == 0.0;   // row 7: their hands
 +        if (!idleWithMapInUse(sim, build, scenarios, gate.idle, error))
-             return false;
-         gate.checked = true;
--        if (gate.idle.pass)
--            return applyIntakeCam(build, result, error);
--        gate.kept = false;
--        char words[200];
--        std::snprintf(words, sizeof words,
--                      "cam map not kept: it would not idle (warm %.0f rpm against %.0f, sd %.0f; cold %.0f rpm, sd %.0f%s)",
--                      gate.idle.warmMean, gate.idle.asked, gate.idle.warmSd, gate.idle.coldMean, gate.idle.coldSd,
--                      gate.idle.coldRunning ? "" : ", not running");
--        gate.words = words;
--        // the formula, by the gate, for these fields: the map at its default (what a build never baked has), Auto on,
--        // the key it was baked for
--        const Build defaults(build.fields());
--        const int map = build.fieldOf("ecu.maps.camIn");
++            return false;
++        gate.checked = true;
 +        gate.kept = gate.idle.pass;
 +        if (!gate.kept)
 +            gate.words = camRefusalWords(gate.idle);
 +        changed = wasRefused == gate.kept;   // a refusal lifted, or a map in use refused now
-         build.beginGesture();
--        const bool ok = map >= 0 && build.setValues(map, defaults.values(map)) && build.set("ecu.maps.camInAuto", 1.0)
--                        && (build.fieldOf("ecu.maps.camInKey") < 0
--                            || build.set("ecu.maps.camInKey", static_cast<double>(result.key)));
++        build.beginGesture();
 +        const bool ok = writeVerdict(*sim, build, !gate.kept, personsOff, error);
-         build.endGesture();
--        if (!ok)
--            error = "the cam's formula could not be written";
-         return ok;
-     }
- 
-@@ -855,6 +981,7 @@ namespace tee
++        build.endGesture();
++        return ok;
++    }
++
+     namespace
+     {
+     bool checkIdleAt(const std::shared_ptr<Sim>& sim, const Build& build, const std::filesystem::path& scenarios,
+@@ -809,6 +981,7 @@ namespace tee
              Timeline timeline;
              if (!loadTimeline(scenarios / (std::string(c.name) + ".json"), timeline, error))
                  return false;
@@ -441,7 +481,7 @@ index 9cecd8d3..f4cf46b2 100644
              SimHost host;
              LoadOptions load;
              load.sim = sim->options();
-@@ -1378,7 +1505,8 @@ namespace tee
+@@ -1332,7 +1505,8 @@ namespace tee
      namespace
      {
          const char* const kSparkFields[] = {"ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.maps.knockLimitKey"};
@@ -451,7 +491,7 @@ index 9cecd8d3..f4cf46b2 100644
  
          // The fields an apply wrote, as the build now holds them
          template <std::size_t N>
-@@ -1731,8 +1859,25 @@ namespace tee
+@@ -1685,8 +1859,25 @@ namespace tee
              seenCam_ = {true, tableOf(build, "ecu.maps.camIn", "ecu.maps.camInKey"), build.save()};
      }
  
@@ -477,7 +517,7 @@ index 9cecd8d3..f4cf46b2 100644
          const bool wantSpark = sparkWanted(build);
          const bool wantCam = camWanted(build);
          if (!hasTable(build))
-@@ -1748,6 +1893,37 @@ namespace tee
+@@ -1702,6 +1893,37 @@ namespace tee
              // seen current here, the whole build (a table current beside a stale one is not recorded: the edit that made
              // the other stale would become its own baseline)
              see(build);
@@ -515,7 +555,7 @@ index 9cecd8d3..f4cf46b2 100644
              const std::lock_guard<std::mutex> lock(mutex_);
              if (asked_ || state_ == KnockBakeState::Waiting || state_ == KnockBakeState::Baking
                  || state_ == KnockBakeState::Checking)
-@@ -1869,6 +2045,8 @@ namespace tee
+@@ -1823,6 +2045,8 @@ namespace tee
          }
          sparkKey_ = sparkKey;
          camKey_ = camKey;
@@ -524,12 +564,10 @@ index 9cecd8d3..f4cf46b2 100644
          json_ = copy.save();
          askedBuild_ = build.save();
          asked_ = true;
-@@ -1904,8 +2082,13 @@ namespace tee
+@@ -1858,6 +2082,13 @@ namespace tee
          s.sparkStale = sparkStale_;
          s.camStale = camStale_;
          s.sparkSetAsideBy = sparkSetAsideBy_;
--        s.camRefused = camRefused_;
--        s.camIdleUnchecked = camIdleUnchecked_;
 +        // the words of the build in view alone (VER-E's: one build's refusal was said of another)
 +        const bool refusedHere = camRefusedKey_ != 0 && camRefusedKey_ == viewIdleKey_;
 +        s.camRefused = refusedHere ? camRefused_ : std::string();
@@ -540,7 +578,7 @@ index 9cecd8d3..f4cf46b2 100644
          s.camSetAsideBy = camSetAsideBy_;
          s.waiting = state_ == KnockBakeState::Waiting && asked_;
          s.waitSeconds = waitSeconds_;
-@@ -1956,18 +2139,40 @@ namespace tee
+@@ -1908,12 +2139,40 @@ namespace tee
              anyChecked = anyChecked || f.checked;
              anyBaked = anyBaked || (!f.checked && !f.cached);
          };
@@ -561,12 +599,7 @@ index 9cecd8d3..f4cf46b2 100644
 +                note(r.cam);
 +            const std::int64_t idle = intakeCamIdleKey(build, *sim_);
 +            const std::int64_t cam = intakeCamKey(build, *sim_);
-             const std::lock_guard<std::mutex> lock(mutex_);
--            // (a refusal taken from the cache carries no figures: its words without them)
--            camRefused_ = !r.camRefused.empty()            ? r.camRefused
--                          : intakeCamRefused(build, *sim_) ? std::string("cam map not kept: it would not idle")
--                                                           : std::string();
--            camIdleUnchecked_ = r.camIdleUnchecked;
++            const std::lock_guard<std::mutex> lock(mutex_);
 +            // each word with the key it is of (a refusal taken from the cache, or read from a file, has no figures:
 +            // intakeCamRefused says it, and these stay empty)
 +            if (!r.verdictOnly || r.verdictChanged || !r.camRefused.empty())
@@ -587,7 +620,7 @@ index 9cecd8d3..f4cf46b2 100644
          }
          if (r.hasSpark && knockLimitKey(build, *sim_) == r.spark.key)
          {
-@@ -2082,9 +2287,17 @@ namespace tee
+@@ -2028,9 +2287,17 @@ namespace tee
              asked_ = false;
              const std::string json = json_;
              const std::int64_t sparkKey = sparkKey_, camKey = camKey_;
@@ -606,7 +639,24 @@ index 9cecd8d3..f4cf46b2 100644
              ++revision_;
              // (the state stays Waiting until a stage says whether it checks or bakes: a table taken from the cache by
              // its key does neither, and the status line never says "baking" for a check)
-@@ -2278,8 +2491,37 @@ namespace tee
+@@ -2202,9 +2469,15 @@ namespace tee
+                     return false;
+                 doing(KnockBakeState::Baking);
+                 at("cam", camPoints(build));
++                // the idle gate, as the shipped chain's (tee-dyno --bake-cam --save): a map that would not idle is not
++                // kept, the formula is, for these fields (the lead's ruling, 24 Dec: the chain ships the formula, so the
++                // service must give it)
++                CamGate gate;
+                 if (!bakeIntakeCam(sim_, build, cam, result.camMeasured, error, &cancel_)
+-                    || !applyIntakeCam(build, result.camMeasured, error))
++                    || !applyIntakeCamGated(sim_, build, result.camMeasured, options_.idleScenarios, gate, error))
+                     return false;
++                result.camRefused = gate.words;
++                result.camIdleUnchecked = !gate.checked;
+                 result.cam = capture(build, kCamFields, result.camMeasured.key);
+                 result.cam.fieldsKey = fieldsKey;
+                 if (!cache.empty() && options_.verifiedReuse)
+@@ -2218,8 +2491,37 @@ namespace tee
                      cacheWrite(cache, options_.cacheEntries, "cam", result.cam);
                  return true;
              };
@@ -645,7 +695,7 @@ index 9cecd8d3..f4cf46b2 100644
              {
                  ok = sparkStage("spark map");
                  result.hasSpark = ok;
-@@ -2287,7 +2529,7 @@ namespace tee
+@@ -2227,7 +2529,7 @@ namespace tee
              else if (ok && sparkWanted(build))
                  keep("spark map");   // current already: the edit moved the cam alone
              // the cam on that spark, if wanted and stale, applied to the copy; the spark again if that made it stale
@@ -654,7 +704,7 @@ index 9cecd8d3..f4cf46b2 100644
              {
                  ok = camStage();
                  result.hasCam = ok;
-@@ -2297,21 +2539,35 @@ namespace tee
+@@ -2237,21 +2539,35 @@ namespace tee
                      result.hasSpark = ok;
                  }
              }
@@ -729,7 +779,7 @@ index bcca7eeb..bb8bfd1c 100644
  
  
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 589f53f3..e65b9bc7 100644
+index f36f7a76..e65b9bc7 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
 @@ -10,6 +10,7 @@
@@ -740,17 +790,11 @@ index 589f53f3..e65b9bc7 100644
  #include <iterator>
  #include <limits>
  #include <set>
-@@ -3167,13 +3168,199 @@ TEST_CASE("tee-dyno --bake-cam runs on the bake's own options and changes only t
+@@ -3166,3 +3167,382 @@ TEST_CASE("tee-dyno --bake-cam runs on the bake's own options and changes only t
+     std::snprintf(first, sizeof first, "(%.1f N m)", r.bestTorque.front());
      CHECK(text.str().find(first) != std::string::npos);
  }
- 
--// The idle gate is the chain's and the service's alike (the lead's ruling, 24 Dec): a cam map that would not idle is
--// not kept, and the build keeps the formula, by the gate, for these fields (camInAuto on, camInKey its key), which
--// reads current (a second launch bakes nothing) and is said ("cam map not kept: it would not idle"). Before, the chain
--// (tee-dyno --bake-cam --save) kept the formula and the service applied the map. A made build: the economy four asked
--// to idle at 250 rpm, which it cannot hold; the chain and the service, each with the same small options, end on the
--// same six fields to the bit.
--TEST_CASE("the idle gate: a cam map that would not idle leaves the formula, keyed, in the chain and the service alike",
++
 +namespace
 +{
 +    // the cam's fields stamped as the gate writes them, for these fields (a made file: no bake)
@@ -944,87 +988,60 @@ index 589f53f3..e65b9bc7 100644
 +// four's refusal was said of another build): none for a spark-only build or a six refused by its file's mark; "not
 +// checked for idle" likewise.
 +TEST_CASE("the idle gate's verdict follows its own inputs both ways, costs two idles and never a cam's bake",
-           "[engine][sim][bake][nightly]")
- {
-     if (!haveSim())
-@@ -3181,27 +3368,28 @@ TEST_CASE("the idle gate: a cam map that would not idle leaves the formula, keye
-     std::string error;
-     const auto sim = compiled(simDir(), {}, error);
-     REQUIRE(sim != nullptr);
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
 +    constexpr double kRpm = 3.14159265358979 / 30.0;
-     const std::filesystem::path scenarios = std::filesystem::path(TEE_SOURCE_DIR) / "content/validation/scenarios";
--    Build build(sim->fields());
--    std::vector<std::string> warnings;
--    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
--                           BuildPart::Whole, warnings, error));
--    REQUIRE(build.set("ecu.idle.speed", 250.0 * 3.14159265358979 / 30.0));
-     CalibrationBakeOptions options;
-     options.spark.speeds = 3;
-     options.spark.predict.points = 3;
-     options.cam.predict.points = options.cam.predict.coarse = 3;
-     options.idleScenarios = scenarios;
-     options.debounceSeconds = 0.05;
++    const std::filesystem::path scenarios = std::filesystem::path(TEE_SOURCE_DIR) / "content/validation/scenarios";
++    CalibrationBakeOptions options;
++    options.spark.speeds = 3;
++    options.spark.predict.points = 3;
++    options.cam.predict.points = options.cam.predict.coarse = 3;
++    options.idleScenarios = scenarios;
++    options.debounceSeconds = 0.05;
 +    std::vector<std::string> warnings;
 +    Build made = archetype(sim, "economy-four-15.json");
 +    REQUIRE(made.set("ecu.idle.speed", 250.0 * kRpm));
 +    const char* const owned[] = {"ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.maps.knockLimitKey",
 +                                 "ecu.maps.camIn",      "ecu.maps.camInAuto",      "ecu.maps.camInKey",
 +                                 "ecu.maps.camInRefused", "ecu.maps.camInIdleKey"};
- 
--    // the chain (cams.py through tee-dyno): the owned tables at their defaults, the Autos on; the spark, the cam (gated),
--    // the spark again
++
 +    // the chain (cams.py through tee-dyno): the owned tables at their defaults, the Autos on; spark, cam (gated), spark
-     Build chain(sim->fields());
--    REQUIRE(chain.load(build.save(), BuildPart::Whole, warnings, error));
++    Build chain(sim->fields());
 +    REQUIRE(chain.load(made.save(), BuildPart::Whole, warnings, error));
-     {
-         const Build defaults(sim->fields());
--        for (const char* owned : {"ecu.maps.camIn", "ecu.maps.camInKey", "ecu.maps.knockLimit", "ecu.maps.knockLimitKey"})
--            REQUIRE(chain.setValues(chain.fieldOf(owned), defaults.values(defaults.fieldOf(owned))));
++    {
++        const Build defaults(sim->fields());
 +        for (const char* path : owned)
 +            REQUIRE(chain.setValues(chain.fieldOf(path), defaults.values(defaults.fieldOf(path))));
-         REQUIRE(chain.set("ecu.maps.camInAuto", 1.0));
-         REQUIRE(chain.set("ecu.maps.knockLimitAuto", 1.0));
-     }
-@@ -3214,80 +3402,147 @@ TEST_CASE("the idle gate: a cam map that would not idle leaves the formula, keye
-     REQUIRE(applyIntakeCamGated(sim, chain, cam, scenarios, gate, error));
-     CAPTURE(gate.idle.warmMean, gate.idle.asked, gate.idle.warmSd, gate.idle.coldMean, gate.idle.coldSd);
-     REQUIRE(gate.checked);
--    REQUIRE_FALSE(gate.kept);   // the made build fails the gate
--    CHECK(gate.words.rfind("cam map not kept: it would not idle", 0) == 0);
--    CHECK(chain.get("ecu.maps.camInAuto") == 1.0);
++        REQUIRE(chain.set("ecu.maps.camInAuto", 1.0));
++        REQUIRE(chain.set("ecu.maps.knockLimitAuto", 1.0));
++    }
++    KnockBakeResult spark1, spark2;
++    CamBakeResult cam;
++    CamGate gate;
++    REQUIRE(bakeKnockLimit(sim, chain, options.spark, spark1, error));
++    REQUIRE(applyKnockLimit(chain, spark1, error));
++    REQUIRE(bakeIntakeCam(sim, chain, options.cam, cam, error));
++    REQUIRE(applyIntakeCamGated(sim, chain, cam, scenarios, gate, error));
++    CAPTURE(gate.idle.warmMean, gate.idle.asked, gate.idle.warmSd, gate.idle.coldMean, gate.idle.coldSd);
++    REQUIRE(gate.checked);
 +    REQUIRE_FALSE(gate.kept);
 +    CHECK(gate.words.rfind("cam map not used: it did not hold the idle asked (warm ", 0) == 0);
-     REQUIRE(bakeKnockLimit(sim, chain, options.spark, spark2, error));
-     REQUIRE(applyKnockLimit(chain, spark2, error));
++    REQUIRE(bakeKnockLimit(sim, chain, options.spark, spark2, error));
++    REQUIRE(applyKnockLimit(chain, spark2, error));
 +    CHECK(chain.get("ecu.maps.camInAuto") == 1.0);
 +    CHECK(chain.get("ecu.maps.camInRefused") == 1.0);
 +    CHECK(chain.values(chain.fieldOf("ecu.maps.camIn")) != Build(sim->fields()).values(chain.fieldOf("ecu.maps.camIn")));
-     CHECK(intakeCamRefused(chain, *sim));
-     CHECK(intakeCamCurrent(chain, *sim));
++    CHECK(intakeCamRefused(chain, *sim));
++    CHECK(intakeCamCurrent(chain, *sim));
 +    CHECK(intakeCamVerdictCurrent(chain, *sim));   // (the spark again moved the knock table, not the verdict)
- 
--    // the application's service, its idle gate on (as LateBake gives it the scenarios)
++
 +    // the application's service, its gate on: the same eight fields to the bit, the words of this build
-     Build mine(sim->fields());
--    REQUIRE(mine.load(build.save(), BuildPart::Whole, warnings, error));
--    {
--        CalibrationBakeService bakes(sim, options);
--        CHECK(bakes.consider(mine) != KnockBakeState::Current);
--        bool applied = false;
--        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(900);
--        while (!applied && std::chrono::steady_clock::now() < until)
--        {
--            REQUIRE(bakes.state() != KnockBakeState::Failed);
--            applied = bakes.takeAndApply(mine, error);
--            INFO(error);
--            std::this_thread::sleep_for(std::chrono::milliseconds(50));
--        }
--        REQUIRE(applied);
--        CHECK(bakes.status().camRefused.rfind("cam map not kept: it would not idle", 0) == 0);
--    }
--    for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.maps.knockLimitKey", "ecu.maps.camIn",
--                             "ecu.maps.camInAuto", "ecu.maps.camInKey"})
++    Build mine(sim->fields());
 +    REQUIRE(mine.load(made.save(), BuildPart::Whole, warnings, error));
 +    CalibrationBakeService bakes(sim, options);
 +    const auto restful = [&] {
@@ -1032,52 +1049,14 @@ index 589f53f3..e65b9bc7 100644
 +    };
 +    REQUIRE(drive(bakes, mine, 900, restful).settled);
 +    for (const char* path : owned)
-     {
-         CAPTURE(path);
-         CHECK(mine.values(mine.fieldOf(path)) == chain.values(chain.fieldOf(path)));
-     }
--    // a second launch: the build read back from its file bakes nothing
--    Build again(sim->fields());
--    REQUIRE(again.load(mine.save(), BuildPart::Whole, warnings, error));
--    CalibrationBakeService second(sim, options);
--    CHECK(second.consider(again) == KnockBakeState::Current);
--
--    // A person's own switch to the formula over a current baked map is no refusal (VER, 24 Dec: Auto on with a current
--    // key was what a refusal is written as, and TUNE would have told the person their switch was the gate's): the
--    // economy four as shipped, its idle kept, through the gate (which passes), then its Auto turned on by hand
--    Build own(sim->fields());
--    REQUIRE(own.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
--                         BuildPart::Whole, warnings, error));
--    CamBakeResult ownCam;
--    CamGate passed;
--    REQUIRE(bakeIntakeCam(sim, own, options.cam, ownCam, error));
--    REQUIRE(applyIntakeCamGated(sim, own, ownCam, scenarios, passed, error));
--    REQUIRE(passed.kept);
--    REQUIRE(own.get("ecu.maps.camInAuto") == 0.0);
--    REQUIRE(intakeCamCurrent(own, *sim));
--    CHECK_FALSE(intakeCamRefused(own, *sim));
--    REQUIRE(own.set("ecu.maps.camInAuto", 1.0));   // the person's switch
--    CHECK(intakeCamCurrent(own, *sim));
--    CHECK_FALSE(intakeCamRefused(own, *sim));
--    CHECK(intakeCamRefused(again, *sim));          // and the gate's refusal still is one
--
--    // With no idle scenarios (an application that found no content folder) the cam is applied unchecked, and said so
--    CalibrationBakeOptions unchecked = options;
--    unchecked.idleScenarios.clear();
--    Build plain(sim->fields());
--    REQUIRE(plain.load(build.save(), BuildPart::Whole, warnings, error));
--    CalibrationBakeService third(sim, unchecked);
--    CHECK(third.consider(plain) != KnockBakeState::Current);
--    bool applied = false;
--    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(900);
--    while (!applied && std::chrono::steady_clock::now() < until)
++    {
++        CAPTURE(path);
++        CHECK(mine.values(mine.fieldOf(path)) == chain.values(chain.fieldOf(path)));
++    }
 +    CHECK(bakes.status().camRefused.rfind("cam map not used: it did not hold the idle asked (warm ", 0) == 0);
 +    CHECK(bakes.status().camRefusedKey == intakeCamIdleKey(mine, *sim));
 +    const int bakesBefore = bakes.status().bakesStarted;
-     {
--        REQUIRE(third.state() != KnockBakeState::Failed);
--        applied = third.takeAndApply(plain, error);
--        std::this_thread::sleep_for(std::chrono::milliseconds(50));
++    {
 +        // a second launch: the build read back from its file bakes nothing and checks nothing
 +        Build again(sim->fields());
 +        REQUIRE(again.load(mine.save(), BuildPart::Whole, warnings, error));
@@ -1192,22 +1171,30 @@ index 589f53f3..e65b9bc7 100644
 +        CHECK_FALSE(third.status().camIdleUnchecked);
 +        third.consider(plain);
 +        CHECK(third.status().camIdleUnchecked);
-     }
--    REQUIRE(applied);
--    CHECK(third.status().camIdleUnchecked);
--    CHECK(third.status().camRefused.empty());
--    CHECK(plain.get("ecu.maps.camInAuto") == 0.0);   // the map applied, as before the gate
- }
++    }
++}
+diff --git a/tests/ui/build/TuneRowsTests.cpp b/tests/ui/build/TuneRowsTests.cpp
+index 9c03d47d..20929b97 100644
+--- a/tests/ui/build/TuneRowsTests.cpp
++++ b/tests/ui/build/TuneRowsTests.cpp
+@@ -74,6 +74,8 @@ namespace
+             const std::string m = fp.substr(0, fp.find('.', 9));
+             if (m.find("Auto") != std::string::npos || m.find("Key") != std::string::npos)
+                 continue;
++            if (p->specIndex(m + ".x") < 0)
++                continue;   // a map's own field that is no table (ecu.maps.camInRefused, the idle gate's mark)
+             const int ix = p->specIndex(m + ".x"), iy = p->specIndex(m + ".y");
+             CHECK_MSG(p->setSpec(m + ".nx", 4, error) && p->setSpec(m + ".ny", 4, error) && ix >= 0 && iy >= 0, m + ": " + error);
+             if (ix < 0 || iy < 0)
 diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
-index 47da5b8d..a9d349fa 100644
+index ba64d504..a9d349fa 100644
 --- a/tools/tee-dyno/main.cpp
 +++ b/tools/tee-dyno/main.cpp
-@@ -11,8 +11,12 @@
+@@ -11,7 +11,12 @@
  //            [--brake auto|host|program] [--hold S] [--no-settle] [--warmup-seconds S] [--inner-rate HZ]
  //   tee-dyno --bake-cam --build B [--from W --to W --points N] [--refine] [--save FILE]   the intake cam swept, best
  //            advance by speed (Bake.h); --save writes the build with it applied (ecu.maps.camIn with its load axis,
--//            camInAuto off) if it passes the idle gate (tee::applyIntakeCamGated, warm and cold, the service's own),
--//            else with the formula, by the gate, for these fields (camInAuto on, camInKey its key)
+-//            camInAuto off) only if it passes the idle gate (tee::checkIdle, P's: warm and cold), else exits 2
 +//            camInAuto off) if it holds the idle asked (tee::applyIntakeCamGated, warm and cold, the service's own),
 +//            else refused: the map kept in camIn as the candidate, camInAuto on (the formula plays), camInRefused 1;
 +//            either way camInKey and camInIdleKey (the verdict's key)
@@ -1217,7 +1204,7 @@ index 47da5b8d..a9d349fa 100644
  //   tee-dyno --bake-calibration --build B [--save FILE]   the application's own bake (CalibrationBakeService, with the
  //            options its LateBake gives it: the defaults, no cache): the stages it runs (the spark map, the cam, the spark
  //            map again; a stage current already is kept), then the tables applied; the predictor's switches above
-@@ -221,7 +225,7 @@ int main(int argc, char** argv)
+@@ -220,7 +225,7 @@ int main(int argc, char** argv)
          for (const auto& change : predictSwitches)
              change(to);
      };
@@ -1226,7 +1213,7 @@ index 47da5b8d..a9d349fa 100644
      bool quiet = false, predictMode = false, history = false, bakeCam = false, bakeSpark = false, refine = false;
      std::string saveFile;
      double rampRate = 0.0, repeat = 1.0;
-@@ -310,6 +314,8 @@ int main(int argc, char** argv)
+@@ -309,6 +314,8 @@ int main(int argc, char** argv)
              bakeSpark = true;
          else if (args.is("--bake-calibration"))
              bakeCalibration = true;
@@ -1235,7 +1222,7 @@ index 47da5b8d..a9d349fa 100644
          else if (args.is("--save"))
              ok = args.value(saveFile);
          else if (args.is("--history"))
-@@ -435,7 +441,7 @@ int main(int argc, char** argv)
+@@ -434,7 +441,7 @@ int main(int argc, char** argv)
      }
      // the curve's file: named now, and last run's removed before anything can fail, so a failed run never leaves the
      // last one's behind to be read as this one's
@@ -1244,7 +1231,7 @@ index 47da5b8d..a9d349fa 100644
      {
          if (csv.empty())
          {
-@@ -467,6 +473,24 @@ int main(int argc, char** argv)
+@@ -466,6 +473,24 @@ int main(int argc, char** argv)
          for (const std::string& w : warnings)
              std::fprintf(stderr, "tee-dyno: warning: %s\n", w.c_str());
      }
@@ -1269,25 +1256,60 @@ index 47da5b8d..a9d349fa 100644
      if (bakeCalibration)
      {
          // the application's own bake, with the options LateBake gives it (no cache directory: every stage measured)
-@@ -630,9 +654,9 @@ int main(int argc, char** argv)
+@@ -476,6 +501,9 @@ int main(int argc, char** argv)
+             bake.spark.speeds = bake.spark.predict.points;
+         bake.cam.refine = refine;
+         bake.debounceSeconds = 0.0;
++        bake.idleScenarios =   // the idle gate's, as LateBake gives them
++            tee::tools::findDirectory({}, "TEE_CONTENT_DIR", argv[0], "content/ref", TEE_SOURCE_CONTENT_DIR).parent_path()
++            / "validation" / "scenarios";
+         tee::CalibrationBakeService service(compiled, bake);
+         const auto t0 = std::chrono::steady_clock::now();
+         const tee::KnockBakeState first = service.consider(build);
+@@ -512,6 +540,8 @@ int main(int argc, char** argv)
+                 }
+                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
+             }
++            if (const std::string refused = service.status().camRefused; !refused.empty())
++                std::printf("%s\n", refused.c_str());
+             std::printf("baked in %.1f s; knock limit key %lld, intake cam key %lld\n",
+                         std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(),
+                         static_cast<long long>(build.fieldOf("ecu.maps.knockLimitKey") >= 0
+@@ -624,36 +654,36 @@ int main(int argc, char** argv)
          }
          if (!saveFile.empty())
          {
--            // the idle gate (tee::applyIntakeCamGated, the one the application's service calls): a map that idles is
--            // saved; one that would not is not kept, and the build is saved with the formula, by the gate, for these
--            // fields (camInAuto on, camInKey its key), as the service gives it
+-            if (!tee::applyIntakeCam(build, r, errors))
+-            {
+-                std::fprintf(stderr, "tee-dyno: %s\n", errors.c_str());
+-                return 1;
+-            }
 +            // the idle gate (tee::applyIntakeCamGated, the one the application's service calls): a map that holds the
 +            // idle is saved in use; one that does not is saved refused (the map kept as the candidate, camInAuto on,
 +            // camInRefused 1), with its key and the verdict's, as the service gives it
              const std::filesystem::path scenarios =
                  tee::tools::findDirectory({}, "TEE_CONTENT_DIR", argv[0], "content/ref", TEE_SOURCE_CONTENT_DIR)
                      .parent_path() / "validation" / "scenarios";
-@@ -650,15 +674,16 @@ int main(int argc, char** argv)
+-            tee::IdleCheck idle;
+-            if (!tee::checkIdle(compiled, build, scenarios, idle, errors))
++            tee::CamGate gate;
++            if (!tee::applyIntakeCamGated(compiled, build, r, scenarios, gate, errors))
+             {
+-                std::fprintf(stderr, "tee-dyno: the idle check: %s\n", errors.c_str());
++                std::fprintf(stderr, "tee-dyno: %s\n", errors.c_str());
+                 return 1;
+             }
++            const tee::IdleCheck& idle = gate.idle;
+             std::printf("idle with the map: warm %.0f rpm (asked %.0f), sd %.1f; cold %.0f rpm, sd %.1f, %s\n",
+                         idle.warmMean, idle.asked, idle.warmSd, idle.coldMean, idle.coldSd,
+                         idle.coldRunning ? "running" : "NOT running");
+-            if (!idle.pass)
++            if (!gate.kept)
              {
                  for (const std::string& f : idle.failures)
                      std::fprintf(stderr, "tee-dyno: idle gate: %s\n", f.c_str());
--                std::printf("%s: the formula kept, by the gate, for these fields (camInAuto on, camInKey %lld)\n",
--                            gate.words.c_str(), static_cast<long long>(r.key));
+-                std::fprintf(stderr, "tee-dyno: not saved: the baked cam fails the idle gate\n");
+-                return 2;
 +                std::printf("%s: refused, by the gate (camInAuto on, camInRefused 1, camInKey %lld, camInIdleKey %lld)\n",
 +                            gate.words.c_str(), static_cast<long long>(r.key),
 +                            static_cast<long long>(build.get("ecu.maps.camInIdleKey")));
@@ -1297,8 +1319,11 @@ index 47da5b8d..a9d349fa 100644
                  std::fprintf(stderr, "tee-dyno: %s\n", errors.c_str());
                  return 1;
              }
--            std::printf("saved with the intake cam%s: %s\n", gate.kept ? "" : "'s formula", saveFile.c_str());
+-            std::printf("saved with the intake cam: %s\n", saveFile.c_str());
 +            std::printf("saved with the intake cam%s: %s\n", gate.kept ? " in use" : " refused", saveFile.c_str());
          }
          return 0;
      }
+-- 
+2.43.0
+
