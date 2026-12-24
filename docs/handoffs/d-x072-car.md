@@ -279,3 +279,35 @@ Slip is 1.0 on every row in both spans.
 - In first gear the speed falls to 590 rad/s under ecu's cut, against the twin's 639: a deeper cut, so fewer
   re-entries (19 against 22). That matches X's 12 against 14.
 - Why its cut runs deeper is the ECU owner's (H2) to say. Nothing at the wheel differs.
+
+### X's four falling counts (24 Dec, 12:50-13:10 UTC): read against the flags
+
+On the guard stack's build (sim 45adf5c), as built from the build file, read beside X's page (jw2, 12:46). The limiter
+flag is ECU_FLAG_LIMITER = 1 (bit 0, value 1). X's cut mask 2|4|8 is the fuel cut, the spark cut and the overrun.
+
+1. **supercharged-v8-62, tour, limiter, 1 against 84: the model's own kind.** Its limiter is Soft, and
+   `limiter.fm` sets active = retard > 0 or a cut. So it holds the speed in its band with the flag steadily on, and
+   never cuts and re-enters as the reference's fuel cut does. This is the 0.982-0.987 of the redline I measured at the
+   pull's presses, and X's top of 6,181 rpm against the switched-off 6,619.
+2. **tractor-15-inline-six, pull, limiter, 1 against 4: the model's own kind, with one finding (H2).**
+   - A diesel's limiter does not cut here (`ecu.fm:255-257, :391`: fuelUse != 0). Its governor takes the fuel back
+     near the redline instead (`combustion.fm` chargeDiesel: droop = (redRpm + 50 - rpm) / 250, about 0.25 at
+     2,002 rpm). So it holds 209.5-209.8 rad/s at 7 and 9 s with 15-45 N·m and the flag steadily on.
+   - The finding: ecu.flags reads 3 (limiter and FUEL CUT) the whole time while the engine burns fuel. The ECU module's
+     own limiter latches (140 rpm of hysteresis, and the governor holds the speed inside it) and reports a cut the
+     engine never applies to a diesel. engine.flags reads 1, no cut.
+   - A telemetry fault: what the panel and the judge read says "fuel cut" on a running diesel. H2's, for the ECU's law.
+3. **boxer-four-turbo-unequal, pull, cut, 1 against 4: the model's own kind on the flags. The judge's window count
+   needs X's look.**
+   - As built, the cut bits rise THREE times: ecu.flags 4 (a spark cut) at each timed shift, 6.55 and 8.55 s, and the
+     overrun, 8 with engine.flags 2, from about 11 s to the stop.
+   - That is the ECU's shift cut and its overrun, which is X's "3 episodes".
+   - If the judge counts 1 window there, its rule for which windows own a sample drops two of three real rises: X's to
+     check. No over-boost bit (2048) shows in my samples, so I'd name nothing for N2 from these.
+4. **v8 + ecu.model + car.model, launch, limiter, 14 against 62: the model's own kind (the ECU's cut).**
+   - Read on tee-fuzz's launch, not X's TargetsTest timeline, which I have not played.
+   - On the brake neither row reaches the limiter: about 210-219 rad/s and no flags at 4.0-4.8 s.
+   - Both reach it after the release, at 7.0 s. With ecu.model the flags read 3: the ECU's own fuel-cut limiter, and no
+     launch-control bit (16).
+   - The same as the dual's ecu row above: the ECU's cut runs deeper, so the engine re-enters fewer times. Why it is
+     deeper is H2's.

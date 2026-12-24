@@ -1,0 +1,1271 @@
+From 2ed0f4dc825dce3f6958332396ee0ed45891b267 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:06:05 +0000
+Subject: [PATCH] tests/sim/combo: the nightly's combinations judged over
+ copies, against a steady bound, with records of two kinds
+
+Every switched row stays judged against the all-off reference: a reference with a switch on holds that switch's
+own faults (a planted click at the 2-3 upshift read 6.75 in exhaust.model's own reference, and passed).
+
+- The bound: 1.76 x the median of 80 copies for the 12 combination references, 20 for the rest (its level today's;
+  a re-draw moves it 1.6 % at the median and 5.0 % at the 95th, against 7.1 % and 22.2 % for the old form's).
+- The expected worst of N: where a row has more windows at an event than its reference, the bound is the median of
+  the worst of N from the reference's pooled windows, read from an exponential tail past a quarter of the pool
+  (judged against 500 copies of two references); a window counts only if it owns a sample, in both.
+- Over copies: five when near (0.80), then 15 and 40; red only when the median's interval clears the bound by its
+  own width at the row's N; NEAR, a warning, when undecided at 40.
+- The count check: over 4 x its reference's count and 8 more is red unless a count record holds it; drawn from
+  the gap of 12318 row-events.
+- Filed.h: X-092 (the mild six's harder second cut, N2) and X-094 (the limiter held by a spinning wheel with
+  car.model, the model's own kind: K's measure, D's readings) and X-095 (four counts that fall, each the model's
+  own kind by D's reading of the flags).
+- Warnings (::warning::) for a NEAR row with no record, a count near its factor, a count that falls.
+- The flip cases over copies; the kept references locked across processes and readable at 80 copies; the
+  count check's two null cases in the fast tier (sound.model on the V8's tour against its reference; on the
+  dual's pull against its boost.model+car.model twin).
+
+The smallest excess caught 19 times in 20: about 1.09 x its bound on a row of the references' spread, about
+1.45 x on a row as wide as the mild six's cut. Proofs and figures: docs/handoffs/x-combo-copies.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/BoundRulesTest.cpp |  11 +-
+ tests/sim/combo/Combo.cpp          | 479 ++++++++++++++++++++++++++++-
+ tests/sim/combo/Combo.h            | 102 ++++++
+ tests/sim/combo/ComboTest.cpp      |  88 +++++-
+ tests/sim/combo/Filed.h            |  81 +++++
+ tests/sim/combo/Report.cpp         | 165 +++++++++-
+ tests/sim/combo/SwitchTest.cpp     |   8 +-
+ 7 files changed, 902 insertions(+), 32 deletions(-)
+ create mode 100644 tests/sim/combo/Filed.h
+
+diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
+index 1270afca..52837187 100644
+--- a/tests/sim/combo/BoundRulesTest.cpp
++++ b/tests/sim/combo/BoundRulesTest.cpp
+@@ -136,14 +136,19 @@ TEST_CASE("a record that names a shift event holds a click there under either cl
+     CHECK_FALSE(knownHolds(atShift, Failure{"click", "made", "shift 3-2"}));
+ }
+ 
+-TEST_CASE("a targeted case's reference has the copies every reference has: five nudges, its own timeline, pops for a bang",
++TEST_CASE("a targeted case's reference has the copies every reference has: its nudges, its own timeline, pops for a bang",
+           "[fast][fast-1][combo]")
+ {
+     // the lead's ruling, 29 Nov 02:55: one construction for every reference. The copies' nudges, then what a targets
+     // baseline's copy writes, read from its timeline (nothing is played)
+     const std::vector<double> nightly = referenceNudges(true), single = referenceNudges(false);
+-    REQUIRE(nightly.size() == 5);
+-    CHECK(nightly == std::vector<double>{0.0, -0.07, -0.03, 0.03, 0.07});
++    // (X, 23 Dec: 80 copies 0.005 K apart, 0 first, their span +-0.2 K)
++    // (a reference outside the 12 combination ones: kOtherReferenceCopies, 0.005 K apart, 0 first)
++    REQUIRE(nightly.size() == static_cast<std::size_t>(kOtherReferenceCopies));
++    CHECK(nightly[0] == 0.0);
++    CHECK(nightly[1] == -kNudgeStep);
++    CHECK(nightly[2] == kNudgeStep);
++    CHECK(std::abs(nightly.back()) == Catch::Approx(0.05));
+     CHECK(single == std::vector<double>{0.0});
+     Times times;
+     times.end = 9.0;
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index 6a6eada7..976d02c8 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -5,6 +5,8 @@
+ #include "tee/Sim.h"
+ 
+ #include <algorithm>
++#include <chrono>
++#include <thread>
+ #include <cmath>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -862,7 +864,7 @@ namespace combo
+         h = refcache::mixString(h, build);
+         h = refcache::mixString(h, kindName(kind));
+         h = refcache::mixString(h, scenarioJson(kind, 0u));   // a reference never moves the lever (referenceScenario)
+-        for (double d : kBoundNudges)
++        for (double d : referenceNudges(copies))
+             h = refcache::mix(h, &d, sizeof d);
+         const int c = copies ? 1 : 0;
+         h = refcache::mix(h, &c, sizeof c);
+@@ -881,7 +883,7 @@ namespace combo
+         std::ifstream in(refcache::directory() / (key + ".ref"));
+         std::string tag;
+         std::size_t n = 0;
+-        if (!(in >> tag >> n) || tag != "tee-combo-reference-2" || n == 0 || n > 16)
++        if (!(in >> tag >> n) || tag != "tee-combo-reference-2" || n == 0 || n > 4096)   // (16 before the 80 copies)
+             return false;
+         std::string word;
+         if (!(in >> word))
+@@ -960,6 +962,15 @@ namespace combo
+ 
+         // the reference's worst step over [a, b] in each copy, its excess, the lowest over the copies (-1: no copy runs
+         // there): the same measure as a case window's (judge: the worst sample of the step profile, then excessAt)
++        double medianOf(std::vector<double> xs)
++        {
++            if (xs.empty())
++                return -1.0;
++            std::sort(xs.begin(), xs.end());
++            const std::size_t n = xs.size();
++            return n % 2 != 0 ? xs[n / 2] : 0.5 * (xs[n / 2 - 1] + xs[n / 2]);
++        }
++
+         double pickByTime(const std::vector<TimedCopy>& copies, double a, double b, bool largest)
+         {
+             double lowest = -1.0;
+@@ -993,6 +1004,20 @@ namespace combo
+             return lowest;
+         }
+ 
++        // the median over the copies of the same (-1: no copy runs there)
++        double medianByTime(const std::vector<TimedCopy>& copies, double a, double b)
++        {
++            std::vector<double> xs;
++            for (const TimedCopy& c : copies)
++            {
++                const std::vector<TimedCopy> one{c};
++                const double x = pickByTime(one, a, b, false);
++                if (x >= 0.0)
++                    xs.push_back(x);
++            }
++            return medianOf(xs);
++        }
++
+         double lowestByTime(const std::vector<TimedCopy>& copies, double a, double b)
+         {
+             return pickByTime(copies, a, b, false);
+@@ -1013,9 +1038,16 @@ namespace combo
+         {
+             std::map<std::string, double> worst;
+             const Verdict v0 = judge(r, tm, a, true, step, -1.0);
++            std::map<std::string, int> seen;
+             for (const auto& w : v0.windows)
++            {
+                 if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
+                     worst[w.event] = w.excess;
++                // and every window, kept beside the worst as "#w <event>|<i>" (the expected worst of N; X, 23 Dec)
++                // every window counted, as the row counts them (one with no firing period kept at -1, out of the pool)
++                const int i = seen[w.event]++;
++                worst["#w " + w.event + "|" + std::to_string(i)] = w.excess;
++            }
+             return worst;
+         }
+     } // namespace
+@@ -1034,7 +1066,59 @@ namespace combo
+         std::vector<double> excess;
+         std::vector<std::map<std::string, double>> events;
+         const std::string kept = referenceKey(name, kind, copies);
+-        const bool fromFile = readKeptReference(kept, ref.step, excess, events);
++        bool fromFile = readKeptReference(kept, ref.step, excess, events);
++        // One process draws a reference and the others wait for it to be kept (X, 23 Dec: at 80 copies, three processes
++        // at once drew the same reference before any kept it). The lock is a file made exclusively beside the kept one,
++        // taken away when this scope ends however it ends; one older than an hour is a dead process's, and is cleared.
++        struct LockGuard
++        {
++            std::filesystem::path path;
++            ~LockGuard()
++            {
++                if (!path.empty())
++                {
++                    std::error_code e;
++                    std::filesystem::remove(path, e);
++                }
++            }
++        } lockGuard;
++        if (!fromFile && !kept.empty())
++        {
++            std::error_code ec;
++            std::filesystem::create_directories(refcache::directory(), ec);
++            const auto lock = refcache::directory() / (kept + ".lock");
++            for (;;)
++            {
++                if (FILE* f = std::fopen(lock.string().c_str(), "wx"))
++                {
++                    std::fclose(f);
++                    lockGuard.path = lock;
++                    // kept between this process's first read and its lock: read it, draw nothing
++                    excess.clear();
++                    events.clear();
++                    fromFile = readKeptReference(kept, ref.step, excess, events);
++                    if (!fromFile)
++                    {
++                        excess.clear();
++                        events.clear();
++                    }
++                    break;
++                }
++                std::this_thread::sleep_for(std::chrono::seconds(2));
++                excess.clear();
++                events.clear();
++                if (readKeptReference(kept, ref.step, excess, events))
++                {
++                    fromFile = true;
++                    break;
++                }
++                excess.clear();
++                events.clear();
++                const auto at = std::filesystem::last_write_time(lock, ec);
++                if (!ec && std::filesystem::file_time_type::clock::now() - at > std::chrono::hours(1))
++                    std::filesystem::remove(lock, ec);
++            }
++        }
+         const std::vector<double> nudges = referenceNudges(copies);
+         for (double dT : nudges)
+         {
+@@ -1051,6 +1135,27 @@ namespace combo
+         }
+         if (!fromFile)
+             keepReference(kept, ref.step, excess, events);
++        // each copy's every window at an event, out of the per-event figures: pooled, and counted a copy, for the
++        // expected worst of N (X, 23 Dec: the dual's limiter with car.model is 135 windows against its reference's 2)
++        for (auto& ev : events)
++        {
++            std::map<std::string, int> count;
++            for (auto it = ev.begin(); it != ev.end();)
++                if (it->first.rfind("#w ", 0) == 0)
++                {
++                    const std::string event = it->first.substr(3, it->first.rfind('|') - 3);
++                    if (it->second >= 0.0)
++                        ref.perWindow[event].push_back(it->second);
++                    ++count[event];
++                    it = ev.erase(it);
++                }
++                else
++                    ++it;
++            for (const auto& [e, k] : count)
++                ref.windowCounts[e].push_back(k);
++        }
++        for (auto& [e, xs] : ref.perWindow)
++            std::sort(xs.begin(), xs.end());
+         ref.script = script;
+         ref.whole = lowestExcess(excess);
+         for (double x : excess)
+@@ -1063,34 +1168,61 @@ namespace combo
+                 if (!ref.byNameHigh.count(e) || x > ref.byNameHigh[e])
+                     ref.byNameHigh[e] = x;
+             }
+-        // by time: the copies played again on the first ask, and kept for the process
++        // the nightly's bound (X, 23 Dec; docs/handoffs/x-combo-copies.md): kMedianFactor x the median over the copies,
++        // stated through the same two figures (lowest = highest = half of it, so copyBound() gives it and nothing reads
++        // "(raised)"): a re-draw of 80 copies moves it 1.6 % at the median, 5.0 % at the 95th (12 references, 79 cells)
++        std::vector<double> wholeAll;
++        std::map<std::string, std::vector<double>> byEventAll;
++        if (copies)
++        {
++            for (double x : excess)
++                if (x >= 0.0)
++                    wholeAll.push_back(x);
++            for (const auto& ev : events)
++                for (const auto& [e, x] : ev)
++                    if (x >= 0.0)
++                        byEventAll[e].push_back(x);
++            const double w = medianOf(wholeAll);
++            ref.whole = ref.wholeHigh = w >= 0.0 ? 0.5 * kMedianFactor * w : -1.0;
++            for (const auto& [e, xs] : byEventAll)
++                ref.byName[e] = ref.byNameHigh[e] = 0.5 * kMedianFactor * medianOf(xs);
++        }
++        // by time: the copies played again on the first ask, and kept for the process (the nightly: its first
++        // kByTimeCopies only, each a whole run held in memory; the median of those)
+         auto timed = std::make_shared<std::vector<TimedCopy>>();
+         auto played = std::make_shared<bool>(false);
+-        ref.byTime = [timed, played, copy, nudges, what](double a, double b) {
++        ref.byTime = [timed, played, copy, nudges, what, copies](double a, double b) {
+             if (!*played)
+             {
+                 *played = true;
+-                for (double dT : nudges)
++                for (std::size_t i = 0; i < nudges.size() && (!copies || i < kByTimeCopies); ++i)
+                 {
++                    const double dT = nudges[i];
+                     Times tm;
+                     tee::test::Run r = copy(dT, tm).run(tm.end);
+                     requireReferenceRuns(r, tm, what + " (by time)");
+                     timed->push_back(timedCopy(std::move(r), tm));
+                 }
+             }
++            if (copies)
++            {
++                const double m = medianByTime(*timed, a, b);
++                return m >= 0.0 ? 0.5 * kMedianFactor * m : -1.0;
++            }
+             return lowestByTime(*timed, a, b);
+         };
+-        ref.byTimeHigh = [byT = ref.byTime, timed](double a, double b) {
+-            (void)byT(a, b);   // the copies played (once)
+-            return pickByTime(*timed, a, b, true);
++        ref.byTimeHigh = [byT = ref.byTime, timed, copies](double a, double b) {
++            const double x = byT(a, b);   // the copies played (once)
++            return copies ? x : pickByTime(*timed, a, b, true);
+         };
+         if (copies)
+         {
+             // the bounds as copyBound() gives them, max(2 x lowest, highest copy); "(raised)" where the highest set it
+-            std::printf("reference | %-13s | %-6s | excess over its copies (dT 0, -0.07, -0.03, +0.03, +0.07 K)%s:", what.c_str(),
+-                        script.empty() ? kindName(kind) : script.c_str(), fromFile ? " (kept)" : "");
+-            for (double e : excess)
+-                std::printf(" %.2f", e);
++            std::vector<double> sorted = wholeAll;
++            std::sort(sorted.begin(), sorted.end());
++            std::printf("reference | %-13s | %-6s | excess over its %zu copies (+-%.3f K by %.3f)%s: lowest %.2f, median %.2f, highest %.2f",
++                        what.c_str(), script.empty() ? kindName(kind) : script.c_str(), excess.size(), 0.5 * kNudgeStep * static_cast<double>(nudges.size()), kNudgeStep,
++                        fromFile ? " (kept)" : "", sorted.empty() ? -1.0 : sorted.front(), medianOf(sorted), sorted.empty() ? -1.0 : sorted.back());
+             // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
+             // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
+             const auto fromFewer = [&](std::size_t n) {
+@@ -1103,9 +1235,8 @@ namespace combo
+             std::size_t measured = 0;
+             for (double e : excess)
+                 measured += e >= 0.0 ? 1 : 0;
+-            std::printf("; the whole-run bound max(2 x lowest, highest copy), %.2f%s%s; per event, the same of each copy's worst:",
+-                        copyBound(ref.whole, ref.wholeHigh), ref.wholeHigh > 2.0 * ref.whole ? " (raised)" : "",
+-                        fromFewer(measured));
++            std::printf("; the whole-run bound %.2f x the median, %.2f%s; per event, the same of each copy's worst:", kMedianFactor,
++                        copyBound(ref.whole, ref.wholeHigh), fromFewer(measured));
+             for (const auto& [e, x] : ref.byName)
+             {
+                 const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
+@@ -1119,11 +1250,35 @@ namespace combo
+         return (*cache)[key] = ref;
+     }
+ 
++    namespace
++    {
++        // how many copies the reference being drawn takes in a [nightly] case: kReferenceCopies for the 12 combination
++        // references (an archetype through the tour or the pull), kOtherReferenceCopies for every other (the lead's
++        // ruling, 23 Dec 22:57: the fallback, for the night's length)
++        int gReferenceCopiesNow = kOtherReferenceCopies;
++        struct ReferenceCopiesScope
++        {
++            int was;
++            explicit ReferenceCopiesScope(int n) : was(gReferenceCopiesNow) { gReferenceCopiesNow = n; }
++            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
++        };
++    } // namespace
++
+     std::vector<double> referenceNudges(bool nightly)
+     {
+         if (!nightly)
+             return {0.0};
+-        return std::vector<double>(std::begin(kBoundNudges), std::end(kBoundNudges));
++        // kReferenceCopies copies: 0, then +-kNudgeStep, +-2 kNudgeStep, ... (their span +-0.2 K: over +-0.4 K the large
++        // diesel's pull cut fell 1.31 to 1.11 at the warm end; copies 0.005 K apart are independent, lag-1 r 0.007)
++        // (the 20 of the others: 0, then +-0.005 ... +-0.05 K, inside the 80's span)
++        std::vector<double> out{0.0};
++        for (int k = 1; static_cast<int>(out.size()) < gReferenceCopiesNow; ++k)
++        {
++            out.push_back(-kNudgeStep * k);
++            if (static_cast<int>(out.size()) < gReferenceCopiesNow)
++                out.push_back(kNudgeStep * k);
++        }
++        return out;
+     }
+ 
+     ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
+@@ -1140,6 +1295,8 @@ namespace combo
+ 
+     const ReferenceBound& referenceBound(const std::string& build, Kind kind)
+     {
++        const bool combination = archetype(build) != nullptr && (kind == Kind::Tour || kind == Kind::Pull);
++        const ReferenceCopiesScope scope(combination ? kReferenceCopies : kOtherReferenceCopies);
+         return referenceBound(build, kind, archetype(build),
+                               [build, kind](double dT, Times& tm) {
+                                   tee::test::Scenario sc = referenceScenario(kind, build, tm);
+@@ -1314,6 +1471,186 @@ namespace combo
+         return v;
+     }
+ 
++    Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
++                        bool force)
++    {
++        Times tm;
++        const tee::test::Run r0 = make(0.0, tm).run(tm.end);
++        Verdict v0 = judge(r0, tm, a, expectRunning, reference);
++        const auto isClick = [](const Failure& f) { return f.check == "click" || f.check == "click-shift-cut"; };
++        bool near = v0.dcMax > 0.0035;
++        for (const Failure& f : v0.failures)
++            near = near || isClick(f) || f.check == "dc";
++        for (const Verdict::Window& w : v0.windows)
++            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
++        near = near || force;
++        if (!nightlyCase() || !near)
++            return v0;
++        std::vector<Verdict> copies{v0};
++        for (const double dT : kBoundNudges)
++        {
++            if (dT == 0.0)
++                continue;
++            Times t;
++            const tee::test::Run r = make(dT, t).run(t.end);
++            copies.push_back(judge(r, t, a, expectRunning, reference));
++        }
++        const int n = static_cast<int>(copies.size());
++        const auto clicksAt = [&](const std::string& event) {
++            int k = 0;
++            for (const Verdict& c : copies)
++            {
++                bool at = false;
++                for (const Failure& f : c.failures)
++                    at = at || (isClick(f) && f.event == event);
++                k += at ? 1 : 0;
++            }
++            return k;
++        };
++        int dcs = 0;
++        for (const Verdict& c : copies)
++        {
++            bool dc = false;
++            for (const Failure& f : c.failures)
++                dc = dc || f.check == "dc";
++            dcs += dc ? 1 : 0;
++        }
++        // every event a click was failed at, in any copy, once each, the dT 0 copy's failure first
++        std::vector<Failure> clicks;
++        for (const Verdict& c : copies)
++            for (const Failure& f : c.failures)
++            {
++                bool seen = false;
++                for (const Failure& g : clicks)
++                    seen = seen || g.event == f.event;
++                if (isClick(f) && !seen)
++                    clicks.push_back(f);
++            }
++        Verdict v = v0;
++        v.failures.clear();
++        char note[256];
++        for (const Failure& f : v0.failures)
++            if (!isClick(f) && f.check != "dc")
++                v.failures.push_back(f);
++        // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
++        // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
++        // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
++        const auto ratiosAt = [&](const std::string& event) {
++            std::vector<double> r;
++            for (const Verdict& c : copies)
++            {
++                double best = 0.0;
++                for (const Verdict::Window& w : c.windows)
++                    if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
++                        best = std::max(best, w.excess / w.bound);
++                r.push_back(best);
++            }
++            std::sort(r.begin(), r.end());
++            return r;
++        };
++        const auto playTo = [&](std::size_t want) {
++            for (std::size_t j = copies.size() - 5; copies.size() < want; ++j)
++            {
++                // +-0.005, +-0.015, ... K: none on kBoundNudges, all within +-0.2 K
++                const double dT = (j % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(j / 2));
++                Times t;
++                const tee::test::Run r = make(dT, t).run(t.end);
++                copies.push_back(judge(r, t, a, expectRunning, reference));
++            }
++        };
++        for (Failure f : clicks)
++        {
++            std::vector<double> r = ratiosAt(f.event);
++            const double m5 = r[r.size() / 2];
++            const int k = clicksAt(f.event);
++            // (no red on the median of five alone: on a row as wide as the mild six's cut, a median of five over 1.15 of
++            // the bound comes 10.6 % of the time at 0.95 of it; every red is the interval's, at 15 copies or 40)
++            if (m5 <= kNearLow)
++            {
++                std::printf("copies: %s at %s: over its bound in %d of %d copies, not a failure (their median %.2f of it)\n",
++                            f.check.c_str(), f.event.c_str(), k, n, m5);
++                continue;
++            }
++            // the bound's own width at the row's N (the lead's ruling, 24 Dec 00:13): a re-draw of the reference moves it
++            // about 2 % where N is the reference's own count, 5 % at 20, 6.5 % at 95 and over (measured by resampling and
++            // by 500 copies, docs/handoffs/x-combo-copies.md); red only when the interval clears the bound by that width
++            double width = 0.02;
++            if (const auto wc = v0.windowCount.find(f.event); wc != v0.windowCount.end() && wc->second.second > 0 &&
++                wc->second.first > wc->second.second)
++            {
++                const double t = std::log(static_cast<double>(wc->second.first) / static_cast<double>(wc->second.second)) /
++                                 std::log(95.0 / 2.0);
++                width = 0.02 + 0.045 * std::min(1.0, std::max(0.0, t));
++            }
++            playTo(15);
++            r = ratiosAt(f.event);
++            double lo = r[3], hi = r[11];
++            if (lo <= 1.0 + width && hi >= 1.0)
++            {
++                playTo(40);
++                r = ratiosAt(f.event);
++                lo = r[13];
++                hi = r[26];
++            }
++            const double med = 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]);
++            if (lo > 1.0 + width)
++            {
++                std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval %.2f to %.2f]",
++                              r.size(), med, lo, hi);
++                f.detail += note;
++                v.failures.push_back(f);
++            }
++            else if (hi < 1.0)
++                std::printf("copies: %s at %s: under its bound over %zu copies, not a failure (their median %.2f of it, its "
++                            "interval %.2f to %.2f)\n", f.check.c_str(), f.event.c_str(), r.size(), med, lo, hi);
++            else
++                v.nearRows.push_back({f.event, med, lo, hi, static_cast<int>(r.size())});
++        }
++        double dcs5[16];
++        for (int i = 0; i < n; ++i)
++            dcs5[i] = copies[static_cast<std::size_t>(i)].dcMax;
++        std::sort(dcs5, dcs5 + n);
++        if (dcs > 0)
++        {
++            std::snprintf(note, sizeof note, " [over in %d of %d copies; their median %.4f]", dcs, n, dcs5[n / 2]);
++            if (2 * dcs > n)
++            {
++                for (const Failure& f : v0.failures)
++                    if (f.check == "dc")
++                        v.failures.push_back({f.check, f.detail + note, f.event});
++                if (v0.dcMax <= 0.005)   // the dT 0 copy under, the median over: the median's failure
++                {
++                    char b[160];
++                    std::snprintf(b, sizeof b, "the running stretch's mean's median over the copies is %.4f of full scale "
++                                  "(bound 0.005)%s", dcs5[n / 2], note);
++                    v.failures.push_back({"dc", b});
++                }
++            }
++            else
++                std::printf("copies: dc:%s, not a failure (the median is under 0.005)\n", note);
++        }
++        v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
++        // each event's figure in a copy is its worst window of that name (a run cuts or meets its limiter more than once)
++        std::map<std::string, std::vector<double>> byEvent;
++        for (const Verdict& c : copies)
++        {
++            std::map<std::string, double> worst;
++            for (const Verdict::Window& w : c.windows)
++                if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
++                    worst[w.event] = w.excess;
++            for (const auto& [e, x] : worst)
++                byEvent[e].push_back(x);
++        }
++        v.copiesExcess = byEvent;
++        for (auto& [e, xs] : byEvent)
++        {
++            std::sort(xs.begin(), xs.end());
++            const std::size_t m = xs.size();
++            v.medianExcess[e] = m % 2 != 0 ? xs[m / 2] : 0.5 * (xs[m / 2 - 1] + xs[m / 2]);
++        }
++        return v;
++    }
++
+     namespace
+     {
+     Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
+@@ -1433,6 +1770,20 @@ namespace combo
+                 worstLeft[static_cast<std::size_t>(e)] = left;
+             }
+         }
++        // the run's count of windows a name, as the judge has them: a window that owns no sample (a cut inside the
++        // limiter's episode: the limiter's) is not one, in the row as in its reference (the expected worst of N)
++        std::map<std::string, int> windowsOf;
++        for (std::size_t e = 0; e < evs.size(); ++e)
++            if (worstR[e] >= 0.0f)
++                ++windowsOf[evs[e].name];
++        if (rb != nullptr)   // (in every tier: the count check's null case is in the fast one)
++            for (const auto& [name, counts] : rb->windowCounts)
++            {
++                std::vector<int> cs = counts;
++                std::sort(cs.begin(), cs.end());
++                const auto it = windowsOf.find(name);
++                v.windowCount[name] = {it != windowsOf.end() ? it->second : 0, cs[cs.size() / 2]};
++            }
+         for (std::size_t e = 0; e < evs.size(); ++e)
+         {
+             if (worstR[e] < 0.0f)
+@@ -1492,6 +1843,55 @@ namespace combo
+                 bound = wb.bound;
+                 basis = wb.basis;
+                 raised = wb.raised;
++                // the expected worst of N (X, 23 Dec; the lead's question of 23:17): a row's event read as the worst of its
++                // N windows grows with N, each window unchanged; where the row has more windows at the event than its
++                // reference's copies had (their median count), the bound is kMedianFactor x the reference's pooled
++                // per-window figure at the quantile 0.5^(1/N), the median of the worst of N, if that is higher
++                const auto pw = rb->perWindow.find(evs[e].name);
++                const auto wc = rb->windowCounts.find(evs[e].name);
++                if (nightlyCase() && wb.basis == "event" && pw != rb->perWindow.end() && wc != rb->windowCounts.end() &&
++                    !pw->second.empty() && !wc->second.empty())
++                {
++                    std::vector<int> counts = wc->second;
++                    std::sort(counts.begin(), counts.end());
++                    const int nRef = counts[counts.size() / 2], n = windowsOf[evs[e].name];
++                    if (n > nRef)
++                    {
++                        const std::vector<double>& xs = pw->second;
++                        const double p = std::pow(0.5, 1.0 / static_cast<double>(n));
++                        double atQ = 0.0;
++                        if (static_cast<double>(n) * 4.0 <= static_cast<double>(xs.size()))
++                        {
++                            const double q = p * static_cast<double>(xs.size() - 1);
++                            const std::size_t i0 = static_cast<std::size_t>(q);
++                            atQ = xs[i0] + (xs[std::min(i0 + 1, xs.size() - 1)] - xs[i0]) * (q - static_cast<double>(i0));
++                        }
++                        else
++                        {
++                            // N past a quarter of the pool: the pool's top fifth fitted with an exponential tail (its
++                            // excess over the 80th percentile u falls off as exp(-y / mean)), the quantile read from it:
++                            // u + mean x ln(0.2 / (1 - p)); the pool's own extreme windows alone would decide otherwise
++                            const std::size_t k = static_cast<std::size_t>(0.8 * static_cast<double>(xs.size() - 1));
++                            const double u = xs[k];
++                            double sum = 0.0;
++                            std::size_t m = 0;
++                            for (std::size_t j = k + 1; j < xs.size(); ++j)
++                            {
++                                sum += xs[j] - u;
++                                ++m;
++                            }
++                            const double mean = m > 0 ? sum / static_cast<double>(m) : 0.0;
++                            atQ = u + mean * std::log(0.2 / (1.0 - p));
++                        }
++                        const double bN = kMedianFactor * atQ;
++                        char nb[96];
++                        std::snprintf(nb, sizeof nb, "; %d windows against its reference's %d%s", n, nRef,
++                                      bN > bound ? ", so the expected worst of them" : "");
++                        if (bN > bound)
++                            bound = bN;
++                        basis += nb;
++                    }
++                }
+             }
+             v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
+             const bool byExcess = bound >= 0.0 && excess >= 0.0;
+@@ -1619,6 +2019,7 @@ namespace combo
+     namespace
+     {
+ #include "Known.h"
++#include "Filed.h"
+ 
+         bool matches(const char* pattern, const std::string& s)
+         {
+@@ -1650,6 +2051,50 @@ namespace combo
+         }
+     } // namespace
+ 
++    namespace
++    {
++        // a record's combination: comboMatches()'s ("+a+b": every combination with a and b on), and "-c" after it: and c off
++        bool filedCombo(const char* pattern, const std::string& c)
++        {
++            const std::string p = pattern;
++            const auto minus = p.find('-');
++            if (minus == std::string::npos)
++                return comboMatches(pattern, c);
++            if (!comboMatches(p.substr(0, minus).c_str(), c))
++                return false;
++            const std::string have = "+" + c + "+";
++            for (std::size_t at = minus; at != std::string::npos && at < p.size();)
++            {
++                const auto next = p.find('-', at + 1);
++                const std::string off = p.substr(at + 1, next == std::string::npos ? std::string::npos : next - at - 1);
++                if (c == "all" || have.find("+" + off + "+") != std::string::npos)
++                    return false;
++                at = next;
++            }
++            return true;
++        }
++    } // namespace
++
++    const Filed* filedFor(const std::string& c, const std::string& build, const std::string& scenario, const std::string& event,
++                          const char* check)
++    {
++        for (const Filed& f : kFiled)
++            if (f.id != nullptr && std::string(f.check) == check && filedCombo(f.combo, c) && build == f.build &&
++                scenario == f.scenario && event == f.event)
++                return &f;
++        return nullptr;
++    }
++
++    bool anyFiled(const std::string& c, const std::string& build, const std::string& scenario)
++    {
++        for (const Filed& f : kFiled)
++            if (f.id != nullptr && std::string(f.check) == "click" && filedCombo(f.combo, c) && build == f.build &&
++                scenario == f.scenario)
++                return true;
++        return false;
++    }
++
++
+     std::vector<const Known*> knownRecords(const std::string& c, const std::string& build, const std::string& scenario)
+     {
+         std::vector<const Known*> out;
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index 49942d7d..490ab2d7 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -133,6 +133,23 @@ namespace combo
+             bool raised = false;
+         };
+         std::vector<Window> windows;
++        // Over the copies (judgeCopies; X, 23 Dec): each event's excess, the median over the copies that measured it,
++        // and how many copies were taken (1: the nominal draw alone, the map empty)
++        std::map<std::string, double> medianExcess;
++        std::map<std::string, std::vector<double>> copiesExcess;   // each event's figure in each copy, dT 0 first
++        int copiesTaken = 1;
++        // Rows the third stage could not decide at 40 copies (the median's interval holds the bound): NEAR, said and
++        // not red; report() prints each and fails the census for one with no filed record (the lead's ruling, 22:57)
++        struct Near
++        {
++            std::string event;
++            double median = 0.0, low = 0.0, high = 0.0;   // of the bound: the median over the copies and its interval
++            int copies = 0;
++        };
++        std::vector<Near> nearRows;
++        // Each event's count of windows in this run against its reference's (the median over its copies), where the
++        // reference kept them (a [nightly] case): the count check's figures (X, 23 Dec; the lead's ruling of 23:59)
++        std::map<std::string, std::pair<int, int>> windowCount;
+         double stepMax = 0.0;       // the largest step over the local level while running
+         double dcMax = 0.0;         // the running stretch's mean, as a magnitude
+         double idle = 0.0;          // rad/s, mean over the idle stretch
+@@ -175,6 +192,10 @@ namespace combo
+         double wholeHigh = -1.0;                // the highest whole-run excess over the copies
+         std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
+         std::map<std::string, double> byNameHigh;   // event -> the highest of the same
++        // in a [nightly] case: every window's figure at an event, pooled over the copies and sorted, and each copy's
++        // count of them (the expected worst of N; X, 23 Dec)
++        std::map<std::string, std::vector<double>> perWindow;
++        std::map<std::string, std::vector<int>> windowCounts;
+         // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
+         // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
+         // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
+@@ -211,6 +232,32 @@ namespace combo
+                   const ReferenceBound& reference);
+     // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
+     using ReferenceCopy = std::function<tee::test::Scenario(double dT, Times& times)>;
++    // The nightly's judgement over copies (X; the lead's ruling of 23 Dec: no change that moves an exhaust.model build's
++    // trajectory enters a window until the nightly combinations are judged over more than one draw). Written before any
++    // run of it:
++    //   - DRAWN: the switched run at the reference's own five nudges (kBoundNudges: dT 0, -0.07, -0.03, +0.03, +0.07 K
++    //     about the scenario's air), the same five that make its bound. The reference and its bound are unchanged.
++    //   - TWO STAGES: the dT 0 copy is played and judged as before. In the default tier, or where no copy could change
++    //     the verdict (no click or dc failure, every judged window's excess at or under 0.80 of its bound and the
++    //     running mean at or under 0.0035), that verdict stands: one draw, as before.
++    //   - Otherwise the other four are played and judged the same way, and the verdict is the MEDIAN's: a click at an
++    //     event window (check "click" or "click-shift-cut", by the window's name) stands only where three or more of
++    //     the five copies fail it, which is the median of the five over its bound; a dc failure stands only where
++    //     three or more fail it (their median running mean over 0.005). Every other failure (finite, guard, peak,
++    //     start, idle, run, tel-finite, ...) is the dT 0 copy's, as before: a fault is not voted away.
++    //   - A failure that stands says "k of 5 copies"; one that is voted down is printed as such, never silently.
++    //   - Why 0.80: the nightly's time (measured: 0.70 takes copies on 54 % of rows, Test about 249 min of the 5 h job;
++    //     0.80 on 25 %, about 179 min; docs/handoffs/x-combo-copies.md). The turbo six's pull row over nine copies (N1,
++    //     23 Dec) read 1.52 to 2.76, median 1.81: its lowest is 0.84 of its median, so a row whose median is at its
++    //     bound draws over 0.80 of it even at its lowest copy; the mild six's cut over copies read 0.97 to 1.12 of its
++    //     median.
++    //   - Every row is judged against every switch off: a switch's own reference would hold its own fault (a planted
++    //     click at the 2-3 upshift with exhaust.model on read 6.75 in exhaust.model's reference, and passed). A
++    //     switch's measured excess is a Known.h finding with its owner.
++    // make(dT, times): the switched run's scenario at the nudge dT (K, added to the scenario's own air)
++    // force: take the copies whatever the nominal draw reads (a row with a filed record)
++    Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
++                        const ReferenceBound& reference, bool force = false);
+     // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
+     // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
+     // error and the printed reference line
+@@ -243,6 +290,17 @@ namespace combo
+     // The air temperatures' offsets (K, from 293.15) of the nightly bound's reference copies: fixed, so the bound is one
+     // number on a given tree and anyone can recompute it (tests/sim/combo/spread.sh with SPREAD_DT set to these)
+     inline constexpr double kBoundNudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
++    // The nightly's references (X, 23 Dec; docs/handoffs/x-combo-copies.md): kReferenceCopies copies kNudgeStep apart about
++    // the scenario's air, the bound kMedianFactor x their median (its level today's: 2 x median read 1.14 of
++    // max(2 x lowest, highest) of five); by time, the median of the first kByTimeCopies (whole runs held in memory)
++    inline constexpr int kReferenceCopies = 80;   // the 12 combination references (an archetype, tour or pull)
++    inline constexpr int kOtherReferenceCopies = 20;   // every other: 2 x median moves 3.1 % / 9.9 % at the 95th: looser
++    inline constexpr double kNudgeStep = 0.005;
++    inline constexpr double kMedianFactor = 1.76;
++    inline constexpr std::size_t kByTimeCopies = 9;
++    // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
++    // over it the row takes copies to 15, then 40, and only the median's interval makes it red
++    inline constexpr double kNearLow = 0.85;
+     // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
+     double lowestExcess(const std::vector<double>& excess);
+     // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
+@@ -292,6 +350,50 @@ namespace combo
+     double costOfRIfMeasured();
+ 
+     // The known failures: reported, not failed (Known.h holds the list).
++    // A switch's measured excess at one row's event, filed with its figures from copies (the lead's ruling, 23 Dec 16:12;
++    // the form of IE-C's filed rows in Listen.h). Of one of two kinds: "fault" (judged: its page) or "sound", the
++    // model's own sharp event (judged: who judged it so, and on what measure). Held while the row's median over its five
++    // copies is at or under the ceiling; RED when it rises over it; RED AS STALE when that median falls under the
++    // record's floor and under the all-off bound, so a record closes when its mend lands and cannot outlive it. (Not
++    // "under 0.90 of the bound": the mild six's cut, median 2.43 over 40 copies against about 2.7, has a median of five
++    // under 0.90 of it on about half the nights; the floor and the ceiling are each passed on 0.5 % of nights.) A row with a
++    // record always takes its copies. Filed.h holds them; a record is not filed without copies.
++    struct Filed
++    {
++        const char* id;         // "X-092"
++        const char* date;       // filed
++        const char* owner;      // who mends it, or who keeps it
++        const char* kind;       // "fault", "sound", or "near" (near its bound, not yet judged: its owner asked)
++        const char* judged;     // a fault: its page; a sound: who judged it so, on what measure
++        const char* combo;      // a comboName, exact, or "+a+b": every combination with a and b on (a family)
++        const char* build;      // an archetype, exact
++        const char* scenario;   // a kindName, exact
++        const char* event;      // the event window, exact
++        double median;          // its excess at the event, the median over `copies` copies at filing
++        double ceiling;         // over it the record has risen: the 99.5th percentile of a median of five over those copies
++        double floor;           // under it (and under the all-off bound) the record is stale: their 0.5th percentile
++        int copies;             // the copies its figures were drawn from
++        const char* what;       // one sentence
++        // "click" (the event's worst window, held by median, ceiling and floor) or "count" (the event's count of windows
++        // over kCountFactor of its reference's, or at or under a quarter of it: held while so, red as stale once it comes
++        // back between; median, ceiling and floor unused)
++        const char* check = "click";
++    };
++    // The count check (the lead's ruling, 24 Dec 23:59 and 09:28): an event's count of windows on the nominal copy over
++    // kCountFactor x its reference's median count and at least kCountMore more is red unless a "count" record holds it;
++    // from kCountWarn x a warning; a count at or under a quarter of a reference's of at least 4 a warning (a fact about the
++    // drive, named once to who can say why). The factor is the data's, not a taste: drawn from the gap of the count list
++    // of proof (i)'s night (24 Dec, c4103419, sim 108c8099): 12318 row-events, 10416 of them at 1 x; the ratios run to
++    // 3.0 x, none between 3.0 x and 5.0 x, a second gap from 5.8 x to 13.4 x; 4 row-events from 2.5 x to 4 x; 45 over
++    // the factor, every one a limiter with car.model on (X-094)
++    inline constexpr double kCountFactor = 4.0;
++    inline constexpr int kCountMore = 8;
++    inline constexpr double kCountWarn = 2.5;
++    // The filed record of a row's event (nullptr: none); whether a row has any
++    const Filed* filedFor(const std::string& comboName, const std::string& build, const std::string& scenario,
++                          const std::string& event, const char* check = "click");
++    bool anyFiled(const std::string& comboName, const std::string& build, const std::string& scenario);
++
+     struct Known
+     {
+         const char* id;        // "X-001"
+diff --git a/tests/sim/combo/ComboTest.cpp b/tests/sim/combo/ComboTest.cpp
+index 7ca78abd..427625b7 100644
+--- a/tests/sim/combo/ComboTest.cpp
++++ b/tests/sim/combo/ComboTest.cpp
+@@ -68,14 +68,26 @@ namespace
+ 
+     void play(std::uint32_t mask, const std::string& build, Kind kind)
+     {
+-        Times tm;
+-        const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
+-        const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
+-        // (the reference itself, every switch off, judged against its own run: its own step and excess)
+-        Verdict v = mask == 0 ? judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to))
+-                              : judge(r, tm, archetype(build), true, referenceBound(build, kind));
+         if (mask == 0)
++        {
++            Times tm;
++            const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
++            const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
++            // (the reference itself, every switch off, judged against its own run: its own step and excess)
++            Verdict v = judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to));
+             v.referenceScript = kReferenceItself;   // the reference's own row says it is (report() checks the script)
++            report(v, comboName(mask), build, kindName(kind));
++            return;
++        }
++        // a switched row: judged over copies in the nightly tier where one draw could be the coin (judgeCopies)
++        const Verdict v = judgeCopies(
++            [&](double dT, Times& tm) {
++                tee::test::Scenario sc = scenario(kind, build, mask, tm);
++                if (dT != 0.0)
++                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
++                return sc;
++            },
++            archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)));
+         report(v, comboName(mask), build, kindName(kind));
+     }
+ 
+@@ -292,9 +304,15 @@ namespace
+         // tree's hash
+         const std::string file = f.string();
+         const ReferenceBound& ref = corpusReference(f, kind);
+-        Times tm;
+-        const tee::test::Run r = scenario(kind, file, 0u, tm).run(tm.end);
+-        const Verdict v = judge(r, tm, &generic, true, ref);
++        // judged over copies in the nightly tier where one draw could be the coin (judgeCopies)
++        const Verdict v = judgeCopies(
++            [&](double dT, Times& tm) {
++                tee::test::Scenario sc = scenario(kind, file, 0u, tm);
++                if (dT != 0.0)
++                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
++                return sc;
++            },
++            &generic, true, ref);
+         report(v, "as built", f.stem().string(), kindName(kind));
+     }
+ 
+@@ -619,3 +637,55 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
+     for (double s = 1.0; s <= tm.end; s += 1.0)
+         std::printf("state | %.1f | %.0f | %.0f | %.1f\n", s, gear.at(s), rpm.at(s), kmh.at(s));
+ }
++// The count check's null case (the lead's ruling, 24 Dec 05:32: twice in a night a count compared two different things):
++// a switch that changes no engine, sound.model, on the V8's tour, reads its reference's count of windows at every event
++// exactly, the row's and the reference's windows taken alike (a window that owns no sample is not one, in either)
++TEST_CASE("the count check's null case: sound.model on the V8's tour has its reference's count of windows at every event",
++          "[fast][fast-2][combo]")
++{
++    std::uint32_t mask = 0;
++    const auto& sw = switches();
++    for (std::size_t i = 0; i < sw.size(); ++i)
++        if (sw[i].path == "sound.model")
++            mask |= 1u << i;
++    REQUIRE(mask != 0);
++    Times tm;
++    const tee::test::Run r = scenario(Kind::Tour, "v8", mask, tm).run(tm.end);
++    const Verdict v = judge(r, tm, archetype("v8"), true, referenceBound("v8", Kind::Tour));
++    REQUIRE_FALSE(v.windowCount.empty());
++    for (const auto& [event, nn] : v.windowCount)
++    {
++        INFO(event << ": the row's " << nn.first << " windows, its reference's " << nn.second);
++        CHECK(nn.first == nn.second);
++    }
++}
++// Its twin (the lead's ruling, 24 Dec 10:35): a physics-free switch on a CAR row leaves the count equal to its twin's at
++// every event: boost.model+car.model and boost.model+car.model+sound.model on the twin-turbo V8's pull (14 limiter windows
++// each on 24 Dec, against the reference's 2)
++TEST_CASE("the count check's null case on a car row: sound.model leaves the dual's pull counts as its twin's",
++          "[fast][fast-2][combo]")
++{
++    std::uint32_t twin = 0, sound = 0;
++    const auto& sw = switches();
++    for (std::size_t i = 0; i < sw.size(); ++i)
++    {
++        if (sw[i].path == "boost.model" || sw[i].path == "car.model")
++            twin |= 1u << i;
++        if (sw[i].path == "sound.model")
++            sound = 1u << i;
++    }
++    REQUIRE(sound != 0);
++    const auto counts = [](std::uint32_t mask) {
++        Times tm;
++        const tee::test::Run r = scenario(Kind::Pull, "turbo-v8-dual", mask, tm).run(tm.end);
++        return judge(r, tm, archetype("turbo-v8-dual"), true, referenceBound("turbo-v8-dual", Kind::Pull)).windowCount;
++    };
++    const auto a = counts(twin), b = counts(twin | sound);
++    REQUIRE_FALSE(a.empty());
++    REQUIRE(a.size() == b.size());
++    for (const auto& [event, nn] : a)
++    {
++        INFO(event << ": the twin's " << nn.first << " windows, with sound.model " << b.at(event).first);
++        CHECK(nn.first == b.at(event).first);
++    }
++}
+diff --git a/tests/sim/combo/Filed.h b/tests/sim/combo/Filed.h
+new file mode 100644
+index 00000000..698ef9e9
+--- /dev/null
++++ b/tests/sim/combo/Filed.h
+@@ -0,0 +1,81 @@
++// tests/sim/combo/Filed.h: a switch's measured excess at one row's event, filed with its figures from copies (Combo.h,
++// Filed; the lead's ruling, 23 Dec 16:12). Each is a fault with its page, or the model's own sound with who judged it so
++// and on what measure. Held while the row's median over its five copies is at or under the ceiling; red when it rises
++// over it; red as stale when it falls under its floor and the all-off bound. A record is not filed without copies.
++// Included once, by Combo.cpp.
++
++const Filed kFiled[] = {
++    // id, date, owner, kind, judged, combo, build, scenario, event, median, ceiling, floor, copies, what
++    // X-092: the mild six's boost cut (N2's trace, n2-boost-cut.md: the wastegate's kFace at 0.03, under the sourced
++    // bracket of 0.07 to 0.4: the gate held shut, the housing at 4 bar). A fault whose median sits under the all-off bound
++    // (about 2.76): filed for its trace, not its rate. Each row's figures over 40 copies (+-0.1 K by 0.005) on 5e579709.
++    // Its rows on boosted builds will move when the twin-scroll's feed lands (every twin-scroll turbine shipped runs on
++    // one scroll: N2's twin-scroll-feed.md); a record is drawn again after a mend lands, not before.
++    {"X-092", "2026-12-23", "N2 (boost.model: the wastegate's kFace)", "fault", "n2-boost-cut.md",
++     "boost.model+exhaust.model+voices.model", "turbo-six-mild", "tour", "cut", 2.68, 3.33, 1.68, 40,
++     "the cut's click with the wastegate held shut: red in the records count of 23 Dec (3.50 of 2.76, 3 of 5)"},
++    {"X-092", "2026-12-23", "N2 (boost.model: the wastegate's kFace)", "fault", "n2-boost-cut.md",
++     "boost.model+sound.model+voices.model", "turbo-six-mild", "tour", "cut", 2.43, 3.47, 1.62, 40,
++     "the same cut: red in proof (i) of 23 Dec at 0.70 (copies 2.66, 2.84, 3.08, 2.75 against 2.72), green in the count"},
++    {"X-092", "2026-12-23", "N2 (boost.model: the wastegate's kFace)", "fault", "n2-boost-cut.md",
++     "boost.model+exhaust.model+sound.model", "turbo-six-mild", "tour", "cut", 2.37, 3.49, 1.62, 40,
++     "the same cut: red in the A/B of 23 Dec (shard 3, 3 of 5 copies against 2.72)"},
++    // X-094: the limiter held by a spinning wheel with car.model on: a COUNT record of the model's own kind (K's measure,
++    // 23 Dec 23:16: 135 limiter windows against the reference's 2, every one on a spinning wheel, each cut like the
++    // reference's, per cut 0.95 / 1.83 / 2.71 against 1.58 / 1.63 / 1.63; with a tyre that grips, 1 window, 1.71; D's
++    // agreement of 10 Dec, docs/handoffs/d-x072-car.md). Not with boost.model: there the limiter is barely reached (0 or 1
++    // windows against 2 on the dual's pull, the count list of 24 Dec). Its rows that night: the dual's pull 12 to 142
++    // windows against 2 (41 rows); the turbo six's flips 27 and 28 against 1; the V8's limiter targets 78 and 79 against 2.
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 (the wheel spinning, each cut like the reference's) and D's agreement of 10 Dec",
++     "+car.model-boost.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the limiter held by a spinning wheel: many cuts, each like the reference's; the row reads the worst of many", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "flip car.model", "turbo-six", "flip", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 27 limiter windows against the reference's 1, car.model flipped on", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "flip all at once", "turbo-six", "flip", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 28 against 1, every switch flipped on at once", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "valve.model+boost.model+car.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 33 against 2 (D, 24 Dec: the spin starts earlier, in the half-throttle second; by second gear the tread is past the Sport tyre's 370 K window, its force drops, so the engine returns to the cut: 7 cuts against the twin's 1 in second)", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "boost.model+ecu.model+car.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 12 against 2 (D, 24 Dec: the twin's wheel; the ECU cuts deeper, 590 against 639 rad/s at the bottom, so fewer re-entries)", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "boost.model+car.model+sound.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 14 against 2: boost.model+car.model itself, the third switch free of physics (D, 24 Dec: its wheel numbers equal to three decimals)", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "boost.model+exhaust.model+car.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 14 against 2: boost.model+car.model itself, the third switch free of physics (D, 24 Dec: its wheel numbers equal to three decimals)", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "boost.model+car.model+voices.model", "turbo-v8-dual", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "the same: 14 against 2: boost.model+car.model itself, the third switch free of physics (D, 24 Dec: its wheel numbers equal to three decimals)", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "ecu.model+car.model", "v8", "limiter-0", "limiter", 0.0, 0.0,
++     0.0, 0, "the same on the V8's limiter target: 79 limiter windows against 2", "count"},
++    {"X-094", "2026-12-24", "I (car.model), the steward copied", "sound",
++     "K's measure of 23 Dec 23:16 and D's agreement of 10 Dec", "ecu.model+car.model", "v8", "limiter-1", "limiter", 0.0, 0.0,
++     0.0, 0, "the same on the V8's limiter target: 78 limiter windows against 2", "count"},
++    // X-095: four counts that FALL (a quarter or less of the reference's), each the model's own kind by D's reading of the
++    // flags, as built against every switch off (D, 24 Dec, d-x072-car.md, "X's four falling counts"; the side by side:
++    // the judge starts a window at each rise of the flag, so as built the flag rises once and holds where the
++    // switched-off build's rises many times)
++    {"X-095", "2026-12-24", "D (the vehicle), H2 for the ECU's law", "sound",
++     "D, 24 Dec: the soft limiter (limiter.fm: active = retard > 0 or a cut) holds in its band, the flag on, never cutting and re-entering",
++     "as built", "supercharged-v8-62", "tour", "limiter", 0.0, 0.0, 0.0, 0,
++     "1 limiter window against 84: one long hold where the classic limiter cuts and re-enters", "count"},
++    {"X-095", "2026-12-24", "D (the vehicle), H2 for the ECU's flags", "sound",
++     "D, 24 Dec: a diesel's limiter does not cut (ecu.fm:255-257, :391); the governor's droop holds 2002 rpm, the flag on (a finding for H2 beside it: ecu.flags reads 3, a fuel cut never applied to a diesel)",
++     "as built", "tractor-15-inline-six", "pull", "limiter", 0.0, 0.0, 0.0, 0,
++     "1 limiter window against 4: the governor holding", "count"},
++    {"X-095", "2026-12-24", "D (the vehicle)", "sound",
++     "D, 24 Dec: as built the cut rises three times (the 6.55 and 8.55 s shifts' spark cuts, the shifts' windows by the judge's rule, and the overrun from about 11 s)",
++     "as built", "boxer-four-turbo-unequal", "pull", "cut", 0.0, 0.0, 0.0, 0,
++     "1 cut window against 4: the shifts' cuts are the shifts'", "count"},
++    {"X-095", "2026-12-24", "D (the vehicle), H2 for why deeper", "sound",
++     "D, 24 Dec: no limiter on the brake; with ecu.model the ECU's fuel-cut limiter after the release, cutting deeper, so fewer re-entries",
++     "ecu.model+car.model", "v8", "launch-control", "limiter", 0.0, 0.0, 0.0, 0,
++     "14 limiter windows against 62", "count"},
++    {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
++};
+diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
+index 0118542a..2d1b82ca 100644
+--- a/tests/sim/combo/Report.cpp
++++ b/tests/sim/combo/Report.cpp
+@@ -9,16 +9,51 @@
+ #include <cstdio>
+ #include <filesystem>
+ #include <fstream>
++#include <set>
+ 
+ namespace combo
+ {
+     namespace
+     {
++        bool isClickCheck(const Failure& f)
++        {
++            return f.check == "click" || f.check == "click-shift-cut";
++        }
++
++        // the row's figure at an event: the median over its copies, else the nominal draw's window
++        double eventFigure(const Verdict& v, const std::string& event, double* bound)
++        {
++            *bound = -1.0;
++            double nominal = -1.0;
++            for (const auto& w : v.windows)   // the event's worst window, and its bound
++                if (w.event == event && (nominal < 0.0 || w.excess > nominal))
++                {
++                    *bound = w.bound;
++                    nominal = w.excess;
++                }
++            const auto it = v.medianExcess.find(event);
++            return it != v.medianExcess.end() ? it->second : nominal;
++        }
++
++        // a filed record holds a click at its event while the row's median is at or under its ceiling (and always in
++        // a tier without copies, which judges neither a rise nor a staleness)
++        bool filedHolds(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario,
++                        const Failure& f)
++        {
++            if (!isClickCheck(f))
++                return false;
++            const Filed* r = filedFor(c, build, scenario, f.event);
++            if (r == nullptr)
++                return false;
++            double b = -1.0;
++            return v.copiesTaken <= 1 || eventFigure(v, f.event, &b) <= r->ceiling;
++        }
++
+         int knownOf(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario)
+         {
+             int n = 0;
+             for (const Failure& f : v.failures)
+-                if (known(c, build, scenario, f.check, f.event) != nullptr || shiftCutRuled(c, f))
++                if (known(c, build, scenario, f.check, f.event) != nullptr || shiftCutRuled(c, f) || filedHolds(v, c, build, scenario, f))
+                     ++n;
+             return n;
+         }
+@@ -107,6 +142,39 @@ namespace combo
+                                                      ? "ok (known findings only)"
+                                                      : "FAILED"),
+                     margin, silent.c_str());
++        // the count of windows at each event against the reference's (read on the nominal copy): kept for the count check's
++        // factor, which is drawn from a night of them (the lead's ruling, 23:59)
++        if (!v.windowCount.empty())
++        {
++            std::error_code ec;
++            std::filesystem::create_directories("out/combo", ec);
++            std::ofstream csv("out/combo/counts.csv", std::ios::app);
++            for (const auto& [e, nn] : v.windowCount)
++                if (csv)
++                    csv << c << "," << build << "," << scenario << "," << e << "," << nn.first << "," << nn.second << "\n";
++        }
++        // over copies: each event's figure in each copy and its bound, for the gate's own error (X, 23 Dec)
++        if (v.copiesTaken > 1)
++            for (const auto& [e, xs] : v.copiesExcess)
++            {
++                double b = -1.0;
++                (void)eventFigure(v, e, &b);
++                std::printf("copies | %s | %s | %s | %s | bound %.4f |", c.c_str(), build.c_str(), scenario.c_str(), e.c_str(), b);
++                for (double x : xs)
++                    std::printf(" %.4f", x);
++                std::printf("\n");
++                // and under out/ beside runs.csv (never committed): every copy's figure, the row's event and its bound
++                std::error_code ec;
++                std::filesystem::create_directories("out/combo", ec);
++                std::ofstream csv("out/combo/copies.csv", std::ios::app);
++                if (csv)
++                {
++                    csv << c << "," << build << "," << scenario << "," << e << "," << b;
++                    for (double x : xs)
++                        csv << "," << x;
++                    csv << "\n";
++                }
++            }
+         std::fflush(stdout);
+         // a row a run for the measurements' table (docs/measurements/combo/), under out/ (never committed)
+         {
+@@ -129,6 +197,25 @@ namespace combo
+         int knownCount = 0;
+         for (const Failure& f : v.failures)
+         {
++            if (const Filed* fr = isClickCheck(f) ? filedFor(c, build, scenario, f.event) : nullptr)
++            {
++                double b = -1.0;
++                const double m = eventFigure(v, f.event, &b);
++                if (filedHolds(v, c, build, scenario, f))
++                {
++                    ++knownCount;
++                    WARN("filed " << fr->id << " (" << fr->kind << "; " << fr->date << ", " << fr->owner << "): " << c << " / "
++                                  << build << " / " << scenario << ": " << f.check << ": " << f.event << ": median " << m
++                                  << " over " << v.copiesTaken << " copies, within its ceiling " << fr->ceiling
++                                  << " (filed at " << fr->median << " over " << fr->copies << ")");
++                }
++                else
++                    FAIL_CHECK("filed " << fr->id << " ROSE: " << c << " / " << build << " / " << scenario << ": "
++                                        << f.event << ": median " << m << " over " << v.copiesTaken
++                                        << " copies, over its ceiling " << fr->ceiling << " (filed at " << fr->median
++                                        << " over " << fr->copies << "): " << f.detail);
++                continue;
++            }
+             if (shiftCutRuled(c, f))
+             {
+                 ++knownCount;
+@@ -143,6 +230,82 @@ namespace combo
+             else
+                 FAIL_CHECK(c << " / " << build << " / " << scenario << ": " << f.check << ": " << f.detail);
+         }
++        // the count check (the lead's ruling, 24 Dec): read on the nominal copy, in a [nightly] case (its reference's
++        // count over copies); a count over kCountFactor x its reference's and kCountMore more is red unless a "count" record
++        // holds it; a record whose row no longer counts over the factor is red as stale; a count from kCountWarn x, or one at
++        // or under a quarter of a reference's of 4 or more, is a warning
++        if (nightlyCase())
++            for (const auto& [event, nn] : v.windowCount)
++            {
++                const int n = nn.first, nRef = nn.second;
++                const bool over = n >= kCountFactor * nRef && n - nRef >= kCountMore;
++                const bool falls = nRef >= 4 && 4 * n <= nRef;
++                const Filed* cr = filedFor(c, build, scenario, event, "count");
++                char line[400];
++                std::snprintf(line, sizeof line, "%s / %s / %s / %s: %d windows against its reference's %d", c.c_str(),
++                              build.c_str(), scenario.c_str(), event.c_str(), n, nRef);
++                if ((over || falls) && cr != nullptr)
++                    std::printf("COUNT | %s | held by %s (%s; %s)\n", line, cr->id, cr->kind, cr->owner);
++                else if (over)
++                    FAIL_CHECK("count: " << line << ": over " << kCountFactor << " x and " << kCountMore
++                                         << " more, and no record holds it (Filed.h, check \"count\")");
++                else if (cr != nullptr)
++                    FAIL_CHECK("filed " << cr->id << " STALE (count): " << line << ": no longer over " << kCountFactor
++                                        << " x nor under a quarter: take the record out (" << cr->owner << ")");
++                else if (n >= kCountWarn * nRef && n - nRef >= kCountMore)
++                    std::printf("::warning::count near its factor: %s\n", line);
++                else if (falls)
++                    std::printf("::warning::count falls: %s\n", line);
++            }
++        // NEAR (the third stage undecided at 40 copies): printed every night with its ratio; one with no filed record fails
++        // the census (the lead's ruling, 22:57: looked at once, then filed as kind "near" with its floor and ceiling)
++        for (const Verdict::Near& nr : v.nearRows)
++        {
++            const Filed* fr = filedFor(c, build, scenario, nr.event);
++            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies, its interval %.3f to %.3f | %s\n",
++                        c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median, nr.copies, nr.low, nr.high,
++                        fr != nullptr ? fr->id : "no record");
++            if (fr == nullptr)
++            {
++                // a warning, not a failure (the lead's ruling, 23 Dec 23:07): a row draws into the band by chance; the
++                // steward's nightly read lists these, and a row on three of its reads gets its record
++                char line[512];
++                std::snprintf(line, sizeof line,
++                              "NEAR with no record: %s / %s / %s / %s: median %.3f of its bound over %d copies, its interval "
++                              "%.3f to %.3f", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
++                              nr.copies, nr.low, nr.high);
++                // (the long run's step lifts every ::warning:: line from the log into the job's summary: K, 24 Dec)
++                std::printf("::warning::%s\n", line);
++            }
++        }
++        // a filed record whose event the row no longer fails: stale once the median is under the record's floor and the
++        // all-off bound (judged only over copies; over the floor: held, and said)
++        std::set<std::string> seenEvents;
++        for (const auto& w : v.windows)
++        {
++            if (!seenEvents.insert(w.event).second)
++                continue;
++            const Filed* fr = filedFor(c, build, scenario, w.event);
++            if (fr == nullptr || v.copiesTaken <= 1)
++                continue;
++            bool failed = false;
++            for (const Failure& f : v.failures)
++                failed = failed || (isClickCheck(f) && f.event == w.event);
++            for (const Verdict::Near& nr : v.nearRows)
++                failed = failed || nr.event == w.event;
++            if (failed)
++                continue;
++            double b = -1.0;
++            const double m = eventFigure(v, w.event, &b);
++            if (m >= 0.0 && m < fr->floor && (b <= 0.0 || m < b))
++                FAIL_CHECK("filed " << fr->id << " STALE: " << c << " / " << build << " / " << scenario << ": " << w.event
++                                    << ": median " << m << " over " << v.copiesTaken << " copies, under its floor "
++                                    << fr->floor << " and its all-off bound " << b << ": take the record out (filed at "
++                                    << fr->median << ", " << fr->owner << ")");
++            else
++                std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f: held, said\n",
++                            fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, b, fr->floor);
++        }
+         return knownCount;
+     }
+ } // namespace combo
+diff --git a/tests/sim/combo/SwitchTest.cpp b/tests/sim/combo/SwitchTest.cpp
+index e1797c3c..57cbd5d1 100644
+--- a/tests/sim/combo/SwitchTest.cpp
++++ b/tests/sim/combo/SwitchTest.cpp
+@@ -53,7 +53,10 @@ namespace
+         const Switch& w = s[i];
+         Times tm;
+         const tee::test::Run r = flipRun(w, build, 0.0, tm);
+-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
++        // over copies as every row is (the lead's ruling, 22:57: a single draw at 2.65 of 2.54 is nothing); the run kept
++        // for its stall check is the nominal draw's
++        Verdict v = judgeCopies([&w, build](double dT, Times& t) { return flipTimeline(&w, false, build, dT, t); },
++                                archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"));
+         mustRun(r, 3.0, 11.0, v);
+         report(v, "flip " + w.path, build, "flip");
+     }
+@@ -288,7 +291,8 @@ namespace
+     {
+         Times tm;
+         const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
+-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
++        Verdict v = judgeCopies([build](double dT, Times& t) { return flipTimeline(nullptr, true, build, dT, t); },
++                                archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"));
+         mustRun(r, 3.0, 11.0, v);
+         report(v, "flip all at once", build, "flip");
+     }
+-- 
+2.43.0
+

@@ -1,0 +1,153 @@
+From e3b2951ced79fdb6a79d1c776e205f0f4a87d206 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 12:05:06 +0000
+Subject: [PATCH] WIP: a bake preparing at Economy (waits for C's keys over the
+ round)
+
+---
+ tests/ui/views/FrameTests.cpp | 12 ++++++++++++
+ ui/app/BakeStatus.cpp         |  2 ++
+ ui/app/BakeStatus.h           |  4 +++-
+ 3 files changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index c96d5e4..df3d83f 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -814,6 +814,18 @@ namespace
+                           || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
+             CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
+                       lines() + "; " + rig.frame->waitingOn());
++            // at QUALITY Economy, while the full-rate engine is compiled: a bake begun, no count yet, and its reason (C, 24 Dec)
++            B preparing = made(B::Phase::preparing, "", 0, 0, false, false);
++            rig.bake = preparing;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Preparing to bake", lines());
++            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake)", rig.frame->waitingOn());
++            preparing.restartedBy = "compression";
++            rig.bake = preparing;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Preparing to bake / Restarted: compression changed"
++                          || lines() == "Preparing to bake   restarted: compression changed", lines());
++            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake, restarted: compression changed)", rig.frame->waitingOn());
+             why.restartedBy = "Friction: rings and skirts by piston speed";
+             rig.bake = why;
+             rig.host->tick(3);
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index 22b7d47..a8a36bc 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -68,6 +68,8 @@ namespace tee::ui
+         {
+             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
+                 return "bakes in a moment";
++            case BakeStatus::Phase::preparing:
++                return "preparing to bake";
+             case BakeStatus::Phase::checking:
+                 return "checking the calibration" + countOf(b);
+             case BakeStatus::Phase::baking:
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 390f6be..34c546a 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -17,6 +17,7 @@ namespace tee::ui
+         {
+             none,       // nothing to say: no table, or not served
+             resting,    // waiting for the edits to rest before it bakes
++            preparing,  // at QUALITY Economy: the full-rate engine a bake measures on is being compiled (some seconds)
+             baking,
+             checking,   // a cached bake checked on this program (seconds, not minutes)
+             applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
+@@ -37,7 +38,7 @@ namespace tee::ui
+         bool stale() const noexcept { return staleSpark || staleCam; }
+         bool working() const noexcept
+         {
+-            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
++            return phase == Phase::resting || phase == Phase::preparing || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
+         }
+     };
+ 
+@@ -49,6 +50,7 @@ namespace tee::ui
+     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
+     // end when short of room): what the bake does, then why it is where it is. "" when there is nothing to say.
+     //   "Bakes in a moment" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
++    //   "Preparing to bake" (at QUALITY Economy, before the first stage)
+     //   "Baking the spark map 12 of 80"
+     //   "Baking the spark map 0 of 80   restarted: compression changed"
+     //   "Baking the cam 3 of 56   spark map kept, still current"
+-- 
+2.43.0
+
+From 7fcd99320603179af3fe4623fcc2872d178c376f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:33:04 +0000
+Subject: [PATCH] WIP preparing: the field read; a nightly case
+
+---
+ tests/ui/build/BakeTablesTests.cpp | 38 ++++++++++++++++++++++++++++++
+ ui/app/host/HostSources.cpp        |  2 ++
+ 2 files changed, 40 insertions(+)
+
+diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
+index 5f4570f..3ad3a6c 100644
+--- a/tests/ui/build/BakeTablesTests.cpp
++++ b/tests/ui/build/BakeTablesTests.cpp
+@@ -162,4 +162,42 @@ namespace
+         CHECK(bake.state() == "calibration checked");
+         return 0;
+     }
++
++    // A bake asked at QUALITY Economy, NIGHTLY (two compiles): while the full-rate engine it measures on is made, the status
++    // is "preparing" and working, then the first stage; never at the full rate.
++    BUILD_TEST(bakePreparingTest, "build.bake.preparing.pictures")
++    {
++        tee::Sim::Options at48;
++        at48.defines[std::string(tee::kEngineRateDefine) + "48000"] = "1";
++        std::string errors;
++        const auto economy = tee::Sim::compile(TEE_UI_SIM_DIR, at48, errors);
++        CHECK_MSG(economy != nullptr, errors);
++        if (economy == nullptr)
++            return 1;
++        for (const auto& sim : { economy, rig.sim })
++        {
++            tee::Build b(sim->fields());
++            CHECK(open(b, "economy-four-15"));
++            CHECK(b.set("engine.compression", b.get("engine.compression") + 0.1));
++            tee::CalibrationBakeOptions options;
++            options.debounceSeconds = 0.05;
++            tee::ui::ServiceBake bake(sim, b, options);
++            bool preparing = false;
++            tee::ui::BakeStatus s;
++            for (int i = 0; i < 6000 && s.stage.empty() && s.phase != tee::ui::BakeStatus::Phase::failed; ++i)
++            {
++                bake.tick();
++                s = bake.status();
++                if (s.phase == tee::ui::BakeStatus::Phase::preparing)
++                {
++                    preparing = true;
++                    CHECK(s.working() && tee::ui::bakeLine(s) == "Preparing to bake");
++                }
++                std::this_thread::sleep_for(std::chrono::milliseconds(10));
++            }
++            CHECK_MSG(preparing == (sim == economy), sim == economy ? "Economy: never said" : "said at the full rate");
++            CHECK_MSG(s.phase == tee::ui::BakeStatus::Phase::baking && !s.stage.empty(), tee::ui::bakeLine(s));
++        }
++        return 0;
++    }
+ }
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index d94949d..41dbe53 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -353,6 +353,8 @@ namespace tee::ui
+         b.phase = bakePhaseOf(h.state, checked());
+         if (b.phase == BakeStatus::Phase::failed)
+             b.error = bakes_.error();
++        if (h.preparing)
++            b.phase = BakeStatus::Phase::preparing;
+         if (h.waiting)
+             b.phase = BakeStatus::Phase::resting;
+         if (b.phase == BakeStatus::Phase::baking || b.phase == BakeStatus::Phase::checking)
+-- 
+2.43.0
+

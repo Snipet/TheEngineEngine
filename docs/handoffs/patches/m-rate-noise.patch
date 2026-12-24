@@ -1,4 +1,4 @@
-From 64bf495ab202b7b42c0de130964e6072180863f4 Mon Sep 17 00:00:00 2001
+From fee0336a0d9dbafd4c5a53fd426b46982ec14466 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:03:58 +0000
 Subject: [PATCH] sound: the noise beside the voices the same at any rate: each
@@ -26,17 +26,21 @@ And what a level cannot see, a case of its own: the truck air's colour as the ra
 envelope as its time to half (3.60 and 3.58 ms; with the 0.002 a sample back, 7.21 at 48: red). The rig reads the
 grind's envelope on channel 29.
 
+The squeal's line takes 4 s, not 1: a band some 105 Hz wide over 1 s scatters some 0.6 dB on the difference, past
+the 0.5 bound (D, 24 Dec); over 4 s 0.3 (it reads -0.15). Each other line's window against its band is in the case's
+comment.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
 ---
- sim/listen/scene.fm          |  5 +-
- sim/vehicle/roadranger.fm    |  8 ++-
- sim/vehicle/sound.fm         |  8 ++-
- sim/vehicle/truckair.fm      |  8 ++-
- tests/sim/sound/RateTest.cpp | 98 ++++++++++++++++++++++++++++++++++--
- tests/sim/sound/Rig.h        |  2 +-
- tests/sim/sound/rig.fm       | 64 +++++++++++++++++++++++
- 7 files changed, 182 insertions(+), 11 deletions(-)
+ sim/listen/scene.fm          |   5 +-
+ sim/vehicle/roadranger.fm    |   8 ++-
+ sim/vehicle/sound.fm         |   8 ++-
+ sim/vehicle/truckair.fm      |   8 ++-
+ tests/sim/sound/RateTest.cpp | 109 +++++++++++++++++++++++++++++++++--
+ tests/sim/sound/Rig.h        |   2 +-
+ tests/sim/sound/rig.fm       |  64 ++++++++++++++++++++
+ 7 files changed, 190 insertions(+), 14 deletions(-)
 
 diff --git a/sim/listen/scene.fm b/sim/listen/scene.fm
 index e99ed6b9..4410823c 100644
@@ -178,7 +182,7 @@ index 0f9baae7..3a501a6c 100644
          lastPurge = purge * hp1;
          lastBrakes = (relay + spring) * hp1;
 diff --git a/tests/sim/sound/RateTest.cpp b/tests/sim/sound/RateTest.cpp
-index 92c67fb3..07b104c4 100644
+index 92c67fb3..0455c674 100644
 --- a/tests/sim/sound/RateTest.cpp
 +++ b/tests/sim/sound/RateTest.cpp
 @@ -8,26 +8,79 @@
@@ -205,6 +209,7 @@ index 92c67fb3..07b104c4 100644
  namespace
  {
 -    // dB of a channel's rms over 1 s after `settle` s, the rig at `rate`, set up by `setup`
+-    double level(double rate, int which, const std::function<void(Rig&)>& setup, double settle = 0.2)
 +    // the mean square of x below 20 kHz: what the 48 kHz output keeps of it (at 96 kHz, a broad noise has half its
 +    // power above 24 kHz, which no listener is played); by an FFT, x zero-padded to a power of two
 +    double bandPower(const std::vector<float>& x, double rate, double lo, double hi)
@@ -253,25 +258,37 @@ index 92c67fb3..07b104c4 100644
 +    }
 +
 +    // dB of a channel's level over 1 s after `settle` s, the rig at `rate`, set up by `setup`: its power below 20 kHz
-     double level(double rate, int which, const std::function<void(Rig&)>& setup, double settle = 0.2)
++    double level(double rate, int which, const std::function<void(Rig&)>& setup, double settle = 0.2, double seconds = 1.0)
      {
          Rig rig(rate);
          setup(rig);
          rig.run(settle, which);
 -        return 20.0 * std::log10(rms(rig.run(1.0, which)) + 1e-30);
-+        const auto x = rig.run(1.0, which);
++        const auto x = rig.run(seconds, which);
 +        return 10.0 * std::log10(audiblePower(x, rate) + 1e-60);
      }
  }
  
-@@ -63,6 +116,14 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+@@ -39,6 +92,8 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+         int which;
+         std::function<void(Rig&)> setup;
+         double settle;
++        double seconds = 1.0;   // the window: a noise's level is an estimate, its scatter some 4.3 / sqrt(B T) dB for a band B
++                                // Hz wide over T s (each rate's; the difference's sqrt 2 more)
+     };
+     const Voice voices[] = {
+         {"the reference's valve and injector clicks (bay mech)", 20, [](Rig& r) { r.set("bayOn", 1); }, 0.2},
+@@ -63,16 +118,58 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
           [](Rig& r) { r.inGear(0, 13.33 * 2 * kPi, 0.0); r.set("boxKind", 1); r.set("ripple", 0.02); r.set("engaged", 1.0); }, 0.2},
          {"the chain's lash closing at 4.5 rad/s (bike chain)", Chain,
           [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("strike", 4.5); }, 0.0},
 +        // the noise beside them: white noise through a filter, as strong a sample at any rate, so a band of it as wide
 +        // as the sample is short (2.5 to 2.6 dB more at 48 kHz unscaled, the whole car at a cruise, measured 24 Dec)
 +        {"the tyres' rumble at 30 m/s (VehSound)", 23, [](Rig& r) { r.set("carV", 30.0); }, 0.2},
-+        {"the tyres' squeal (VehSound)", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 0.2},
++        // (the squeal is a band some 105 Hz wide: over 1 s its difference scatters some 0.6 dB, past the bound; over 4 s 0.3.
++        // The rest are wide: the rumble some 590 Hz, 0.25 dB over 1 s; the wind past the car some 3700 Hz, 0.1; the
++        // listener's some 2250 Hz, 0.13; the air some 18 kHz over a burst of some 0.13 s, 0.13; the grind 20 kHz, 0.05)
++        {"the tyres' squeal (VehSound)", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 0.2, 4.0},
 +        {"the wind past the car at 50 m/s (VehSound)", 25, [](Rig& r) { r.set("carV", 50.0); }, 0.2},
 +        {"the truck's air: the dryer's purge (TruckAir)", 26, [](Rig& r) { r.set("airBurst", 1.0); }, 0.0},
 +        {"the range box's grind at 40 Hz (Roadranger)", 27, [](Rig& r) { r.set("grindAmt", 1.0); r.set("grindHz", 40.0); }, 0.2},
@@ -279,7 +296,15 @@ index 92c67fb3..07b104c4 100644
          {"a dry clutch's rattle (bike clutch)", Clutch,
           [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("dryClutch", 1); r.set("lever", 1.0);
                        r.set("ripple", 0.05); r.set("crankHz", 18.0); }, 0.2},
-@@ -76,3 +137,34 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+     };
+     for (const auto& v : voices)
+     {
+-        const double at96 = level(96000.0, v.which, v.setup, v.settle);
+-        const double at48 = level(48000.0, v.which, v.setup, v.settle);
++        const double at96 = level(96000.0, v.which, v.setup, v.settle, v.seconds);
++        const double at48 = level(48000.0, v.which, v.setup, v.settle, v.seconds);
+         INFO(at48 - at96 << " dB (" << at96 << " at 96 kHz): " << v.name);
+         CHECK(at96 > -150.0);
          CHECK(std::fabs(at48 - at96) < 0.5);
      }
  }
