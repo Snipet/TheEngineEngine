@@ -646,7 +646,7 @@ The thirteen that pass:
 
 **`fp-followup`** (7c615d1c): READ. Its cases match my breaks m12, m14 and m21 of `fp-load-warnings`; m19 has nothing to stop today. m17 is caught by the application's entries.
 
-**`n1-remake-carry`** (2056b02e): no verdict yet. MEASURED so far:
+**`n1-remake-carry`** (2056b02e, the first form; refiled, see the next section). MEASURED:
 
 - its cases pass on it and fail on the tip; 0 of 306 hashes move;
 - a pure remake on the dyno at 3500 rpm (`first`, the hot-vee): plenum within 1 %, loudness 0.94 to 1.11 from about 0.14 s on, where the tip ran 0.62 to 2.02; the price is a deeper quiet of some 0.1 s;
@@ -665,8 +665,9 @@ The thirteen that pass:
 
 **A race in `tests/shell/app/FaultStopTest.cpp`** (told to the lead, FP and A at 12:20 UTC): every case deletes and copies one folder, `out/shell/fault-stop-sim`, and from `a-fault-stop-bound` on the cases fall in two entries that ctest runs side by side (`shell.app.cases.4` and `.5`). MEASURED: two cases started together by hand, 3 rounds of 3 red ("cannot copy: File exists", "file not found"). In the entries' own timing seldom: no whole tier met it by itself. The mend: the process's id or the case's name in the folder.
 
-**`n1-remake-carry` refiled** (5b120ecb; sim 450981ca with `s1-guard-bounds` and `s1-cam-events` under it): no verdict yet, the whole tier is running.
+**`n1-remake-carry` refiled** (5b120ecb; sim 450981ca with `s1-guard-bounds` and `s1-cam-events` under it): **GO WITH P's re-bake in its window** (24 December, after 12:23 UTC). The case for the exhaust's store, below, is asked for and is no condition.
 
+- MEASURED: the whole default tier 1056 of 1057; the one red is `host.sim.bakes`, five cases at `EngineTest.cpp:1422`, the shipped tables' keys, as on the first form.
 - MEASURED: its cases pass, the nightly quiet too, and fail without the carry; 0 of 306 hashes move.
 - 7 of my 14 breaks caught (3 before): the cylinders made new, the runners not filled, spark and burn, the walls' condition, the walls made afresh, the firing angle, the fuel.
 - One is lost: the exhaust cleared at each remake passes the cases on this stack. The store matters: a pure remake on the dyno at 3500 rpm without it swings the plenum 0.92 to 1.08 of the engine left alone, with it 0.99 to 1.01. A case on `intk.pPlenum` within 0.96 to 1.04 over the 0.3 s after would hold it. N1 writes it.
