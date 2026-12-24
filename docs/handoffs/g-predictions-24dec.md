@@ -1218,3 +1218,17 @@ rule each time.
       primary after a plain; a bypass after none; model 0 after model 1 and back.
     Flags exactly. Predicted: green on the mend; red on glide v4 for the four (and the
     pairs whose kinds the two mends touch).
+
+Read (22:01Z), no prediction written before (measurements asked for): three builds,
+glide v4 (before) against the mend (after), loaded as the census loads them, on its
+drive. IDLE: the 1 s of idle after the start's; PULL: the 1 s at full pedal. 32768
+samples each, Hann, third octaves 50 Hz–20 kHz.
+- archetypes/twin-turbo-hot-vee-v8-40: IDLE level −0.64 dB, sharpest ×0.981, bands 250–794
+  Hz −1.7 to −3.1 dB, 198 Hz +1.5. PULL +0.02 dB, sharpest ×1.091, 1260 Hz +1.1.
+  (Its idle moves 6–9 % rms for 0.3 K of wall, so part of this may be its own scatter.)
+- parts/exhausts/stock-quiet: IDLE −0.22 dB, sharpest ×10.32; above 1 kHz every band
+  rises, +7.6 dB at 1 kHz, +13.6 at 4 kHz, +18.8 at 8 kHz, +24.0 at 20 kHz. PULL −1.53
+  dB, sharpest ×4.82; 50–630 Hz down 1–6 dB, above 2 kHz up 5–19 dB. The three-pass
+  with the chambered's packing gone: a much brighter, sharper exhaust.
+- exhausts/dual-x-resonated-valved: IDLE −0.12 dB, sharpest ×1.118, 198 Hz +1.3, 794 Hz
+  +1.5; PULL +0.02 dB, sharpest ×1.129, no band over 1.25 dB.
