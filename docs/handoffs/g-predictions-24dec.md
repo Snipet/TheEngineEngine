@@ -647,7 +647,7 @@ an edit that changes the sound is from here max(alone, given), and it will be
 stated so on the page. Whether 2× is a tick is still open: the bound will be set
 from the rows of edits that do not change the graph before it is read.
 
-## 19:0xZ correction to 18:42Z: the given build is NOT the floor
+## 18:45Z correction to 18:42Z: the given build is NOT the floor
 
 Read by eighths of a second after the write (first, mufKind 3), the written run settles
 at 2.5–3.2 times alone's corner, the given build (mufKind 3 from the start) at 17–25.
@@ -658,3 +658,150 @@ that is today's sim, not form 3, and it is reported apart. The given build canno
 the floor for this edit. Against the written run's own settled corner (about 2.8),
 form 3's 41 at the crossover's end is a real step, about 15 times; the tree under
 reads 107 at 927 samples. The 18:42Z "1.97 against the larger" is withdrawn.
+
+## prediction, before the run: does form 3's 41 follow the crossover's end?
+
+Sim copy with xfCross 0.024 s (1152 samples) in place of 0.012. If the step is made at
+the crossover's end, it moves from about 3040 to about 3616 samples (±60) and stays
+over 10 times alone. If it stays near 3040, it is the new system's own, not the end's.
+
+Read (18:46Z–18:47Z): the step stays at 3040 (3035–3041) and halves: 20.81, 5.41, 20.65 (were
+41.00, 10.79, 40.13). So it is not the crossover's end. Doubled, the crossover runs
+2416–3568 and g at 3040 is 0.54, and 0.54 × 41 ≈ 22. So it is the new system's own
+step at a fixed time after the write, heard by the share g gives it.
+
+Prediction, before the run: with xfAhead 0.10 s (4800) in place of 0.05, the new
+system's step at 3040 falls in the run-ahead, unheard: the first eighth's corner falls
+under 4 times alone (the settled 2.5–3.2), unless it has a twin later.
+
+Read (18:47Z–18:48Z): with xfAhead 0.10 s the step moves to 5436–5442 (29.40, 40.21, 18.77).
+With the run-ahead doubled it moved, and with the crossover doubled it did not. So it
+comes a fixed 624 samples (13 ms) after the crossover BEGINS, in the new system's
+share. (The 18:5x read "a fixed time after the write" is wrong: it was a fixed time
+after the crossover's start.)
+
+Prediction, before the run, two sim copies:
+(i) "nearz": the ports keep hearing the old system's near and z through the whole
+    crossover (no blend of the coupling). If the step is the coupling's, the first
+    eighth falls under 4 times alone.
+(ii) "engview": the engine's other views of the system (tUse, faceP, gasTemperature,
+    exhaustSides) stay the old system's until the crossover ends. If the step is
+    one of those, (ii) falls under 4.
+I expect (i): the coupling is the only thing that changes what the engine's ports see
+at the crossover's start by the share g.
+
+Read (18:48Z–18:49Z): both (i) nearz and (ii) engview read the same bits, 41.00, 10.79 and
+40.13. Neither is it; my expectation (i) missed.
+
+The reading since: first.json is turbocharged. In turbinesTwo the shadow takes the
+downpipes' and gates' ANSWERS the heard system was given (from the heard system's
+waves), not answers to its own waves. That's right only while the two are the same
+downstream; a muffler's kind is downstream. At the crossover's start the new system
+becomes the heard one and gets its own answers at once: a step at its downpipe's end,
+and it reaches the tail some 13 ms later.
+
+Prediction, before the run: give the shadow a peek of its own (Boost::downpipePeek and
+gatePipePeek: the same solve, no state moved, BoostEnd's ratio put back: lent, N2's
+files, for N2 to read) and the first eighth falls under 4 times alone on first's
+three. A non-turbo build's mufKind edit (the economy four) read 2.64–2.81 already,
+which is consistent.
+
+(Stamps: four headings above were first written as guesses, "18:5xZ", "19:0xZ",
+"19:1xZ" and "19:0xZ correction". The clock read 18:46Z to 18:49Z for them; they
+are put right in place.)
+
+Read (18:49Z), the downpipe and gate peeks alone: 21.50, 4.13, 10.65 at 3036–3042.
+Half the step, not under 4: the prediction missed in part. What was left: the
+turbines' one state (housings, rotor, downpipes' sources) moved on the old system's
+waves all through the run-ahead and on the new one's from the crossover's first
+sample.
+
+Read (18:50Z), with the peeks AND the state moved on the two systems' waves crossed
+over by g (each system given the answer to its own waves; at g 0 this is the
+run-ahead's own call, bit for bit by reading: answer() is solve()'s return):
+first eighth 3.40, 2.60, 2.56, the settled 2.5–3.2. Under 4 on first's three.
+
+## 18:54Z my probe's fault: the write was not the given build's edit
+
+Rows read at 18:51Z–18:53Z, the turbines handed over by g (5 ms windows; first eighth
+over alone): crossD on first 1.03, 0.96, 0.90; the roadster 0.98, 0.99, 0.98; the
+economy four 1.02 (×3); the hot vee 0.80, 0.90, 0.97 (was 1.52–2.37), its hole
+0.54–0.63. mufKind: first 3.40, 2.69, 2.68; the economy four 2.64, 2.66, 2.81; the
+roadster 2.68, 2.43, 2.61; the hot vee 1.61, 12.19, 6.42 (two lone 32-sample spikes,
+at 3298 and 2904).
+
+Then a fault of my own: EnginePlayer::setSpec(path, v) writes element 0 only, and
+the probe's given build sets both of mufKind's two. So "written" and "given" are not
+the same edit, and the 18:45Z "a rebuilt three-pass is not the given one: today's
+sim" is UNFOUNDED: withdrawn until measured with the same edit.
+
+Prediction, before the run: written with both elements, the written run settles where
+the given does (eighths within 25 % of the given's, late difference under 5 % of the
+given's rms), on first and on the hot vee.
+
+Read (18:54Z), both elements written: first's bits unchanged (3.40, 2.60, 2.56: its
+element 1 is not used), so on first the write IS the given's edit, and the written run
+still settles at 2.5–3.2 against the given's 17–25. The 18:45Z finding stands for
+first, measured with the same edit. The hot vee, both written: settles at 2.0–2.95
+against the given's 19–30. The prediction MISSED on both: a rebuilt three-pass is not
+the one built from the start. That is today's sim (the tree under reads the same on
+first) and mine to find, apart from form 3. The hot vee's two spikes stand: 8.80 at
+3298, 6.37 at 2904 (pre 400, 800).
+
+Prediction, before the run: with ecu.pops 0 in all three runs, the hot vee's two spikes
+go (under 4), if they are bangs heard through the new muffler.
+
+Read (18:55Z): ecu.pops 0 gives the same bits (8.80, 6.37): the hot vee does not pop
+at idle; not bangs. The prediction missed.
+
+Prediction, before the run (two copies of the tree as it is now): with xfCross doubled
+the hot vee's spikes stay where they are in samples if they are the new system's own
+events (they fall in the crossover then and scale by g); with xfAhead doubled they
+move 2400 later if they follow the crossover. I expect them to follow the crossover.
+
+Read (18:56Z), the hot vee mufKind (both elements), corner over alone (pre 0, 400, 800):
+- now (xfAhead 0.05, xfCross 0.012): 2.46, 8.80 (3298), 6.37 (2904)
+- xfCross 0.024: 2.58, 2.44, 3.25 (2904)
+- xfAhead 0.10: 3.54, 19.64 (5479), 2.60
+Neither clean: the prediction (they follow the crossover) is not borne out as stated.
+The pre-800 spike stays at 2904 and halves with the crossover doubled, like first's
+did before the turbines' handover. The pre-400 one moves 2181 later with the run-ahead
+2400 longer, and grows. OPEN: I keep it as a row of the page, not mended. The tree
+under on the same edit is read next for the comparison.
+
+Read (18:57Z), the tree under, the hot vee mufKind (both elements): 136.57 (1145),
+48.25 (1145), 185.22 (1065); the hole 0.168, 0.076, 0.021. Form 3 as it is: 2.46,
+8.80, 6.37; the hole 0.974, 0.405, 0.733.
+
+## form 3's cases: bounds and predictions before the first run (RebuildAheadTest.cpp)
+
+(a)+(c) "through the run-ahead the engine hears the old system alone, to the bit":
+first.json (turbo), mufKind 3 (both elements) at 4 s, 16-sample blocks: every sample
+from the write to the crossover's start (the write's block + 2400) equal to the bit to
+the run without the write, and boost.pressure each block equal to the bit.
+Prediction: equal, unless a pointer inside the copied XBuild still points into b (then
+it fails at the first block, and that is a find).
+(b) "finish, then next": mufKind 3 at 4 s, mufLen 0.5 at 4.02 s (in the run-ahead):
+the second waits (xfPend), exh.xf goes 1, 2, 0, 1, 2, 0 (two crossovers, never a
+third system), and at 4.3 s the built description has both (mufKind 3, mufLen 0.5).
+Prediction: as stated.
+(d) "the load rule": ctl.hostLoad 0.7 (0.7 × 1.51 > 0.9) → tel.exhaust.rebuildForm 0
+(faded); 0.5 → 2. Prediction: as stated.
+Rows (nightly), first at idle, three moments (pre 0, 400, 800 samples): crossD 0.05,
+the corner under 1.55 times alone's (1.5 × the highest read, 1.03) and the hole's
+least window over 0.9 of alone; mufKind 3 (both), the corner under 5.1 (1.5 × 3.40).
+
+Read (19:00Z), the first run of the cases:
+- (d) the load rule: 0.5 → form 2, 0.7 → form 0. As predicted.
+- (b) finish then next: the phases read 1, 2, 1, 2, 0 (not 1, 2, 0, 1, 2, 0), the second
+  edit built after the first (mufKind 3, mufLen 0.500), form 2. My prediction's wording
+  missed: the first crossover's end and the waiting edit's rebuild fall in the same
+  sample (by design: at 2 → 0, xfPend rebuilds at once), so a read per block never sees
+  the 0 between. Two crossovers, never a third system: the check becomes "12120", the
+  reason written in the case. (Not loosened: the same thing stated at the grain read.)
+- (a)+(c) to the bit: MISSED. The sound differed from sample 267 of the run-ahead, boost
+  from block 130. Found: fillEngine fills b.eng alone, so the old system, heard, ran on
+  the engine's rpm, load, port gas, mass flow, air as they were at the rebuild, frozen.
+  Mended (b2.eng's running fields filled too while xf ≠ 0). Then (19:01Z): equal to the
+  bit, sound through the 2400 samples and boost through the 150 blocks.
+  Every row read before 19:01Z was on that leak; they are read again.

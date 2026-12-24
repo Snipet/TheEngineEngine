@@ -350,4 +350,25 @@ was redrawn.
 
 **Checks:** the exhaust binary's default cases (`~[nightly]`) on the tip with v2, and on the tip with `s1-guard-bounds`
 and v2. Of the round's patches before G's, only the guard's touches `sim/`, and none touches the exhaust's tests.
-Both are running. G reads it; VER-G confirms in G's place if G's word is late.
+Both done: 45 of 45 test cases and 64249 assertions on each, the guard's base at sim 45adf5c7. G: GO, by reading (18:44Z).
+The lead: in the rehearsed tree of the round in a68ef04b's place, the exhaust's default entries 41 of 41; the round's 40th.
+
+## 11. `n1-pipes-ramp-law.patch` over v2, NOT FILED (24 Dec 18:46Z), for X's judge and VER-F's hand
+
+sha256 `fb978da24db5467be0fc58ddad194b258a03f6ff2a577d50a8be8845ec4e08da`. One commit (600555b) over the tip a391343e
+and `g-solve-open-older-held-v2` (6f84f7a). Sim `6b3f8c0e`. It holds the law on the mended Ramp, which keeps its running
+cubic's own length, and VER-F's corrected words in `engine.fm`. Its cases are the per-model form. The per-row form, the
+two-sided geometry case and the sound's rows are to come in the refile.
+
+**The exact drives, for X to play what VER-F and I played** (first.json; its own bore and stroke stated, 82.5 and 92.8
+mm; warm: `warmEngine()` held each block from the start; on the bench at idle, the throttle 0; the key held the first
+second; blocks of 512 host samples at 48 kHz):
+- **Typed:** one write of the bore, × 1.30, at the block at 4.0 s + 0.0053 s × i (i = 0 to 19, the 20 moments).
+- **Dragged over a second:** a write each block of 512 from that block, 94 writes, linear: the bore × (1 + 0.30 × n /
+  94) at the n-th, n = 1 to 94.
+- **The wheel:** 8 equal notches of the whole change, 10 a second. Notch j (0 to 7) is written at the first block at
+  or after 4.0 s + 0.0053 i + 0.1 j, to the bore × (1 + 0.30 × (j + 1) / 8).
+- **The two rows for X:** the newer exhaust (first's own), +30 %, dragged and by the wheel. My worst over 20 moments,
+  over the louder of the engine left alone and the engine it becomes: dragged 1.62 and wheel 1.84 under the law (0.43
+  a second); the tip 1.05 and 1.03. VER-F: 1.71 and 1.76; its tip 1.22 and 1.16.
+- **At 0.3 a second:** one constant changed in `engine.fm` (`kPipesRate = 0.43f` to `0.3f`); nothing else.
