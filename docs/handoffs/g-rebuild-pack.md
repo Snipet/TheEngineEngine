@@ -1,6 +1,30 @@
 # G: a muffler typed to a three-pass is the one built from the start (`patches/g-rebuild-pack.patch`)
 
-**Status: WORK IN HAND, NOT FOR READING** (19:25Z: widened by the lead; a second commit, the main pipe's scattering; the case over 34 switches reads 4 not the build's, see the predictions log 19:21Z–19:25Z). First filed 19:11Z: It is one commit, `223e7db5`, on g-rebuild-glide v4
+**Status: FILED, CHECKS RUNNING (24 Dec 19:53Z).** Two commits on glide v4 (`fda90b36`), head `4d60614d`, sha256
+`56bd6664…fcab194`. The tier line comes when its run ends.
+
+**The second commit (the lead's widening, 19:15Z):**
+- **A second flag of the same shape.** A resonator typed on left the main pipe scattering (backOn 1, where built from the
+  start it is 0). The main pipe scatters only as the muffler's inlet. Mended: `back(500, 0)` where it is set.
+- **The case over 34 switches** (nightly, `RebuildKindTest.cpp`): the 12 muffler pairs, the resonator, the converter,
+  the hot vee's crossover kind, the bypass, a stepped primary. Each is set from the start, typed at 4 s, and compared
+  with the target built from the start:
+  - every used pipe's flags, exactly;
+  - the settled sound 2.5–3 s on, the property, within 10 % rms / 30 % sharpest or 1.5 times the floor's;
+  - the same half a second on, with two named transients.
+  - The floor is the given with its walls 0.3 K warmer at 4 s. The hot vee's idle moves 6–9 % for that; first's 0.3 %.
+  - Read: green on the mend; on glide v4, 5 switches' flags and 3 settled sounds are not the build's.
+- **The two transients** (first, mufKind 0→2 rms 0.894 and bypass 0→1 sharpest 0.467, half a second on; both
+  equal by 2.5 s): carrier OPEN. Ruled out, each put equal at the write:
+  - the heat, tLet, the turbo's rotor, the charge side's gas, the ECU's idle loops;
+  - also every field of the exhaust (to 1 %) and the idle speed.
+  - The full history is in `g-predictions-24dec.md`, 19:16Z–19:49Z.
+- **The hot vee's crossover rows: what a rebuild rightly carries** (the walls' heat). The heat put equal at the write
+  brings them in, and the control above shows the sensitivity.
+- **For P and X:** an idle that swings 9 % in settled rms for 0.3 K of wall is an idle near a fork. Which signal forks
+  is not looked at here.
+
+First filing (19:11Z), kept below:
 (`fda90b36`), sha256 `5cd594b6…00eb6c`. It touches `sim/exhaust/slots.fm` (+7) and
 `tests/sim/exhaust/RebuildKindTest.cpp` (new).
 
