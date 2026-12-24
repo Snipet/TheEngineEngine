@@ -175,3 +175,48 @@ upshifts at 0.92 to 0.98 of the redline, with the one window a kickdown or a sho
 **ecu.model + car.model, the V8 with launch control, at the limiter, 14 against 62:** that is launch control holding its
 own speed under the limiter (`wLaunch`, launchSet), not the limiter. It is H2's for the ECU's side to confirm. On the
 vehicle's side nothing reaches the limiter while a launch holds.
+
+### Measured (24 Dec, 10:09-10:34 UTC): the dual's grip, and the supercharged V8's upshifts
+
+On i15, the tip + s1-guard-bounds + P's keys-only bake, build-dev. `tee-fuzz --play`, rear wheels 2 and 3. Predictions
+were written to the scratchpad before each run. The shares are against the build's own tyre, which is **Sport**, not
+Street as I first assumed: mu 1.10 with load sensitivity 0.12 per 4,000 N, so 1.075 at the launch's 4,760 N, and peak
+slip 0.0998 from its Magic Formula row (`tyre.fm`, VEH_COMPOUND). The ten rows plus boost+car as the twin; three copies
+(env.temperature 293.15 and ±0.02 K) of the twin, sound and voices.
+
+**The tyre is honest at the limit.** In full spin (pull, 5.5 s) force/load is 0.760, and mu_eff × S(1) = 0.760.
+
+**Pull** (throttle 0.5 from 3.3 s, full from 4.5 s: not "floored at 3.0 s", as I had it):
+- 3.05-4.0 s, half throttle, peak force/load over grip: all 0.999, twin 1.003-1.005, custom 0.996, intake and ecu
+  0.995, valve 1.003, boost+fuel 0.930, wallHeat 0.916. The valve row is already at slip 1.0 in that second.
+- From full throttle, every row spins: slip 1.0 (the ceiling the tyre reports) in first and still in second at 17 m/s.
+  The 'all' row reaches 0.81, eight times the peak slip.
+- The twin's copies move its half-throttle slip share 0.827-0.884 for ±0.02 K.
+
+**Launch** (brake released, full throttle at 5.0 s), 5.05-5.95 s:
+- 8 of the 10 rows, and the twin, are at slip 1.0 inside the first second, at force/load 1.009-1.010 of grip.
+- boost+fuel and wallHeat stay under the peak slip in that second (0.68 and 0.73 of it) at 1.005 and 1.003 of grip.
+  Then wallHeat spins to 1.0 and boost+fuel to 0.84.
+- The copies change nothing here.
+
+**sound, voices and exhaust equal the twin to three decimals in every copy, in both scenarios.**
+
+So my reading above is wrong in its mechanism. The sound and voices rows do not land on a different side of a coin
+through the physics: their wheels compute the same numbers as their neighbours'. X's 14 against 0 or 1 must come from
+the way the spin is counted (what it reads, and against which reference), not from the wheel. That is X's to say; I
+have asked. My prediction (0.95-1.0 for the near-none rows, 1.0-1.05 for the often rows) held for the grip share:
+every row is within 0.92-1.01. But the grip share does not separate the rows. The slip does: past the peak or not.
+
+**For a person:** floored off the brake, eight of the ten rows light the rear tyres inside the first second and keep them
+lit. The fuel and wall-heat rows hook up at the limit for that second and spin after it. A driver would feel that, and it
+comes from those two models' torque early in the launch, not from chance. The tyre behaves as a real one does past its
+peak. What it lacks is a launch or traction law: on every row, a full-throttle start in first is a burnout.
+
+**supercharged-v8-62:** the tour has no gears: it is a free rev in neutral, 5.0-8.5 s. It peaks at 6,181 rpm against
+the 6,200 rpm redline. The upshifts are in the pull, as timed presses at 6.5 and 8.5 s, not by a shift law. In the 20 ms
+before each press, engine speed over the redline (649.262 rad/s, also the Soft limiter's speed) is 0.986-0.987 in first
+and 0.982-0.985 in second. My prediction of 0.92-0.98 missed high. The car runs on to the soft limiter and waits for the
+press, so my reading under (2), "the shift law upshifts before the limiter", is wrong for this scenario. Not measured,
+a guess: the 1 window against the reference's 84 is the Soft limiter's kind (it trims, and seldom opens a window).
+That is H2's to confirm. On a .json path, --play's "all" and "none" are bit-identical: the switches don't reach a build
+file, so this is the build as shipped, on the Vehicle model.
