@@ -57,6 +57,8 @@ set(TEE_UI_TESTS
   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
   frame.rejected
+  # Picture.h: a picture makes its folder
+  picture.folder
   # FG4: keys
   pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1 keys.f1.pinned keys.repeat.field inspect.repeat pointer.key.net ref.strip.net pointer.key.owner ref.strip.owner key.net.walltime)
 foreach(_t IN LISTS TEE_UI_TESTS)

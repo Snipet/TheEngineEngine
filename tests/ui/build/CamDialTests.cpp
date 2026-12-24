@@ -8,7 +8,6 @@
 // nothing reads spec.valve there). Made-up states over the real Spec (the demo's document has no valve.cam). Pictures: out/ui/valves/camdial.*.png.
 #include "build/BuildKit.h"
 
-#include "Png.h"
 #include "views/engine/EngineWorkspace.h"
 
 #include <funkgui/canvas/SoftRaster.h>
@@ -42,12 +41,10 @@ namespace
                 all += f.inspectorGui(i);
             return all;
         };
-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "valves";
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
+        const std::filesystem::path dir = tee::test::build::outDir() / "valves";
         const auto shot = [&](const char* name) {
             const std::string path = (dir / name).string();
-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), path);
+            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), path);
             std::printf("  %s\n", path.c_str());
         };
 

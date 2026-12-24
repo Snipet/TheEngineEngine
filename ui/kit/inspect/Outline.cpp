@@ -280,6 +280,52 @@ namespace tee::ui
             return out;
         }
 
+        std::string text(const FieldDoc& doc, const Outline& page)
+        {
+            const auto quoted = [](const std::string& t) { return "\"" + t + "\""; };   // (no entry's text holds a quote: read())
+            std::string out = "column gap=12 pad=4 {", row;
+            bool open = false;
+            const auto endRow = [&] {
+                if (!row.empty())
+                    out += " row wrap gap=12 {" + row + " } ;";
+                row.clear();
+            };
+            for (const OutlineEntry& e : page)
+            {
+                if (e.kind != Kind::field)
+                    endRow();
+                switch (e.kind)
+                {
+                    case Kind::heading:
+                        out += (open ? std::string(" } ;") : std::string()) + " section " + quoted(e.text) + " layout=column gap=10 {";
+                        open = true;
+                        break;
+                    case Kind::field:
+                    {
+                        const FieldInfo& f = doc.info(e.field);
+                        row += f.kind == FieldKind::choice ? " menu " + f.path + " ;"
+                               : f.kind == FieldKind::toggle ? " switch " + f.path + " \"OFF\" \"ON\" ;"
+                                                             : " knob " + f.path + " ;";
+                        break;
+                    }
+                    case Kind::table:
+                    {
+                        const FieldInfo& f = doc.info(e.fields.front());
+                        out += " " + e.widget + " " + (e.widget == "array" ? f.array : f.path) + " label=" + quoted(e.text) + " ;";
+                        break;
+                    }
+                    case Kind::note: out += " label " + quoted(e.text) + " size=small color=yellow ;"; break;
+                    case Kind::result: out += " result " + quoted(e.text) + " " + quoted(e.value) + " ;"; break;
+                    case Kind::action:
+                        out += " action " + quoted(e.value) + " " + quoted(e.text) + (e.lit ? " lit=1" : "") + " help=" + quoted(e.help) + " ;";
+                        break;
+                    case Kind::absent: out += " absent " + quoted(e.value) + " " + quoted(e.text) + " ;"; break;
+                }
+            }
+            endRow();
+            return out + (open ? " } ; }" : " }");
+        }
+
         Outline page(Outline entries)
         {
             Outline shown, away, out;

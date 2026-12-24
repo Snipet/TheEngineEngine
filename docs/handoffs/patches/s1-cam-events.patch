@@ -1,0 +1,447 @@
+From 1188348805fe0870d57133f6733ead16b5c7e572 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:53:25 +0000
+Subject: [PATCH] cylinder: each valve event comes once a cycle, however its
+ angle moves
+
+An event (the exhaust's opening and closing, the intake's closing) was found by asking whether the crank passed its
+angle between two samples. A cam's phaser moves that angle every 16 samples, and follows its map at full pace even at
+a held speed. Stepping back past the crank it was passed at neither end: no charge made, a cycle without fuel (the V6
+pickup lost 1.2 % of its charges at 3014 rpm, the straight six 1.9 % at 1814). Stepping on past the crank just after
+the event, it was passed again: the charge made twice (the turbo four, 0.8 % at 3356 rpm).
+
+Each event is now armed while the crank is a quarter of a cycle or more short of it and comes at the first sample at
+or past its angle, wherever that then is (core/event.fm); at an angle that holds still, at the same sample as before.
+A two-stroke's exhaust port, which its power valve moves, too. The spark's angle is set once a charge and keeps the
+plain test. Only builds whose cams move are changed: they make the torque their lost charges cost them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/core/cylinder.fm                   |  16 +-
+ sim/core/event.fm                      |  39 ++++
+ sim/core/twostroke/cylinder2.fm        |   9 +-
+ tests/sim/core/EventsTest.cpp          | 245 +++++++++++++++++++++++++
+ tests/sim/core/GeometryInPlaceTest.cpp |   5 +
+ 5 files changed, 308 insertions(+), 6 deletions(-)
+ create mode 100644 sim/core/event.fm
+ create mode 100644 tests/sim/core/EventsTest.cpp
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index 34a5ee9..cfa7d0b 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -15,6 +15,7 @@
+ // the compression stroke where it fires; 720 a cycle (a rotary's face: 1080).
+ #pragma once
+ #include "exhaust/duct.fm"
++#include "core/event.fm"
+ 
+ // A cam's valve's effective flow area over its event (0 to 1 of the event; 128 steps, as a share of the area at full
+ // lift): flowArea(lift(...)) below, tabulated (they cost six transcendentals a valve a sample)
+@@ -119,6 +120,9 @@ module Cylinder
+     float slopeNow;     // dV per radian of the crank at this sample's angle
+     float dpdt;         // how fast its pressure rose (Pa a sample): the combustion's sharpness, for the block's noise
+     // events, set for the sample they happen in
++    CycleEvent evoAt;   // the three events a cam moves, each once a cycle (core/event.fm)
++    CycleEvent evcAt;
++    CycleEvent ivcAt;
+     bool evoNow;
+     bool evcNow;
+     bool ivcNow;
+@@ -260,7 +264,8 @@ module Cylinder
+         return ai > 0.0f ? memoI(bI, zI, aI * ai, tAir) * vI.g : 0.0f;
+     }
+ 
+-    // Did the angle pass ev between the last sample and this one?
++    // Did the angle pass ev between the last sample and this one? (For an ev that holds still between samples: the spark's,
++    // set once a charge, well before it, and the slaps'.)
+     bool passed(float before, float now, float ev)
+     {
+         if (now >= before)
+@@ -272,6 +277,9 @@ module Cylinder
+     void reset(float a)
+     {
+         ang = a;
++        evoAt.armed = -1;
++        evcAt.armed = -1;
++        ivcAt.armed = -1;
+         v = volumeAt(a);
+         p = outside();
+         t = 330.0f;
+@@ -452,10 +460,10 @@ module Cylinder
+         const float before = ang;
+         ang = a;
+         dtStep = dt;
+-        evoNow = passed(before, a, evo);
+-        evcNow = passed(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur);
++        evoNow = evoAt.comes(before, a, evo, cyc);
++        evcNow = evcAt.comes(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur, cyc);
+         const float ivc = ivo + idur >= cyc ? ivo + idur - cyc : ivo + idur;
+-        ivcNow = passed(before, a, ivc);
++        ivcNow = ivcAt.comes(before, a, ivc, cyc);
+         if (ivcNow)
+             xBurn = 0.0f;           // (a new charge: none of it burned)
+         slapNow = rotary == 0 && (passed(before, a, 12.0f) || passed(before, a, 372.0f));
+diff --git a/sim/core/event.fm b/sim/core/event.fm
+new file mode 100644
+index 0000000..264a494
+--- /dev/null
++++ b/sim/core/event.fm
+@@ -0,0 +1,39 @@
++// core/event.fm: an event of a cylinder's cycle at an angle that may itself move (a cam's phaser, a stage, a lift, a power
++// valve). Whether the crank passed the angle between two samples does not answer it: an angle that steps back past the
++// crank in that sample is before it at both ends (the event lost: a valve shut with no charge made), and one that steps
++// on past the crank just after its event is met again (the event twice). So the event is armed while the crank is a
++// quarter of a cycle or more short of it, and comes at the first sample at or past its angle, wherever that then is.
++// With an angle that holds still it comes at the same sample as the plain test, to the bit.
++#pragma once
++
++module CycleEvent
++{
++    int armed;          // 1: to come; 0: come, until the crank nears it again; -1: at rest (the first sample tells)
++
++    // How far the angle a is past ev, within half a cycle either way
++    float past(float a, float ev, float cyc)
++    {
++        float d = a - ev;
++        if (d < -0.5f * cyc)
++            d += cyc;
++        else if (d >= 0.5f * cyc)
++            d -= cyc;
++        return d;
++    }
++
++    // Does it come at this sample? before, now: the crank's angle (degrees in the cycle) at the last sample and this one
++    bool comes(float before, float now, float ev, float cyc)
++    {
++        if (armed < 0)
++            armed = past(before, ev, cyc) < 0.0f ? 1 : 0;
++        const float d = past(now, ev, cyc);
++        if (d < -0.25f * cyc)
++            armed = 1;
++        // (and no further on: half a cycle away the distance turns over, from behind the crank to ahead of it and, if the
++        // angle steps there, back)
++        if (armed == 0 || d < 0.0f || d >= 0.25f * cyc)
++            return false;
++        armed = 0;
++        return true;
++    }
++};
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index e3b941b..f7dab72 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -34,6 +34,7 @@
+ #pragma once
+ #include "exhaust/duct.fm"
+ #include "core/kinematics.fm"
++#include "core/event.fm"
+ #include "spec/engine.fm"
+ 
+ module TwoStrokeCylinder
+@@ -67,6 +68,8 @@ module TwoStrokeCylinder
+     float scRes;        // the short-circuited part of it, on its way across to the exhaust port
+     float exOut;        // this exhaust event's gas out, and its fresh part
+     float exFresh;
++    CycleEvent epcAt;   // the exhaust port's closing and opening, which the power valve moves (core/event.fm)
++    CycleEvent epoAt;
+     float lastMass;     // the gas that left last, by the port (kg, at most `lastCap`), and its fresh share: what the
+     float lastFresh;    // pipe pushes back first (the last out is the first back, as a column of gas in the header is)
+     float lastCap;      // (kg: the column's volume, capVol, of gas at the stated air's density; item 15)
+@@ -270,6 +273,8 @@ module TwoStrokeCylinder
+     void reset(float a, float pAir, float tAir)
+     {
+         ang = a;
++        epcAt.armed = -1;
++        epoAt.armed = -1;
+         sc.atDeg(a);
+         v = sc.vol;
+         p = pAir;
+@@ -335,14 +340,14 @@ module TwoStrokeCylinder
+         // the events: the exhaust port's closing traps the charge; the spark lights it
+         const float epc = 180.0f + 0.5f * exDur;
+         const float sparkAt = 360.0f - s->tsSpark;
+-        if (passed(before, a, epc))
++        if (epcAt.comes(before, a, epc, 360.0f))
+         {
+             trapped = m;
+             trappedFresh = fresh;
+             purity = fresh / fmaxf(m, 1.0e-9f);
+             scRes = 0.0f;
+         }
+-        if (passed(before, a, 180.0f - 0.5f * exDur))
++        if (epoAt.comes(before, a, 180.0f - 0.5f * exDur, 360.0f))
+         {
+             exOut = 0.0f;
+             exFresh = 0.0f;
+diff --git a/tests/sim/core/EventsTest.cpp b/tests/sim/core/EventsTest.cpp
+new file mode 100644
+index 0000000..4ee3292
+--- /dev/null
++++ b/tests/sim/core/EventsTest.cpp
+@@ -0,0 +1,245 @@
++// EventsTest.cpp: each event of a cylinder's cycle comes once a cycle while the angle it stands at moves: a cam's phaser
++// follows its map at full pace even at a held speed, a two-stroke's power valve lifts. Before core/event.fm the crank
++// and the angle could pass each other between two samples: a shipped V6 lost one charge in 85 at 3014 rpm, a turbo four
++// was given one in 125 twice.
++#include "sim/core/Engine.h"
++
++#include <algorithm>
++#include <cmath>
++#include <functional>
++#include <string>
++#include <vector>
++
++using tee::EnginePlayer;
++using tee::test::core::Bench;
++
++namespace
++{
++    constexpr double kEngineRate = 96000.0;
++    constexpr double kRpm = 0.10471975512;
++
++    struct Counted
++    {
++        double cycles = 0.0;
++        int lost[3] = {0, 0, 0};    // the exhaust's opening, its closing, the intake's closing
++        int twice[3] = {0, 0, 0};
++        double moved = 0.0;         // the intake's phase, degrees in all
++        double movedEx = 0.0;
++    };
++
++    // `seconds` on the dyno, a sample a call at the engine's own rate (each event's flag stands for one sample); set(s)
++    // at each call, s from 0 to 1
++    Counted count(const std::string& build, double rpm, float throttle, double seconds,
++                  const std::function<void(EnginePlayer&, double)>& set)
++    {
++        Bench b(build);
++        EnginePlayer& p = b.player();
++        p.reset(kEngineRate);
++        tee::EngineBuild file;
++        std::string error;
++        std::string warnings;
++        REQUIRE(tee::loadBuild(p, std::string(TEE_SOURCE_DIR) + "/content/builds/" + build + ".json", file, error, warnings));
++        tee::applyBuild(p, file);
++        std::vector<float> l(9600);
++        std::vector<float> r(9600);
++        const auto run = [&](double s)
++        {
++            for (int i = 0; i < int(s * 10.0 + 0.5); ++i)
++                p.process(l.data(), r.data(), 9600);
++        };
++        p.controls().ignition = EnginePlayer::kIgnitionStart;
++        run(1.0);
++        p.controls().ignition = EnginePlayer::kIgnitionOn;
++        run(0.5);
++        b.warm();
++        p.controls().mode = 2;
++        p.controls().dynoSpeed = float(rpm * kRpm);
++        p.controls().throttle = throttle;
++        run(2.0);
++
++        const auto handle = [&](const std::string& path)
++        {
++            tee::Schema::Handle h;
++            const bool ok = p.schema().find(path, h, error);
++            INFO(error);
++            REQUIRE(ok);
++            return h;
++        };
++        const char* names[3] = {"evoNow", "evcNow", "ivcNow"};
++        const int n = int(b.field("lay.n"));
++        const double cycle = b.field("lay.cyc");
++        std::vector<tee::Schema::Handle> flags;
++        for (int c = 0; c < n; ++c)
++            for (const char* name : names)
++                flags.push_back(handle("cyl[" + std::to_string(c) + "]." + name));
++        const auto theta = handle("crank.theta");
++        const auto in = handle("vt.lab.phIn.phase");
++        const auto ex = handle("vt.lab.phEx.phase");
++        std::vector<double> last(flags.size(), -1.0);
++        Counted out;
++        const auto& at = p.instance();
++        double turned = 0.0;
++        double th = at.read(theta);
++        double phIn = at.read(in);
++        double phEx = at.read(ex);
++        const long calls = long(seconds * kEngineRate);
++        for (long i = 0; i < calls; ++i)
++        {
++            set(p, double(i) / double(calls));
++            p.process(l.data(), r.data(), 1);
++            const double now = at.read(theta);
++            turned += now < th ? now - th + 2160.0 : now - th;
++            th = now;
++            out.moved += std::fabs(at.read(in) - phIn);
++            out.movedEx += std::fabs(at.read(ex) - phEx);
++            phIn = at.read(in);
++            phEx = at.read(ex);
++            for (std::size_t k = 0; k < flags.size(); ++k)
++            {
++                if (at.read(flags[k]) == 0.0)
++                    continue;
++                if (last[k] >= 0.0)
++                {
++                    const double gap = (turned - last[k]) / cycle;
++                    if (gap < 0.5)
++                        out.twice[k % 3] += 1;
++                    else
++                        out.lost[k % 3] += int(gap + 0.5) - 1;
++                }
++                last[k] = turned;
++            }
++        }
++        out.cycles = turned / cycle * n;
++        return out;
++    }
++
++    void once(const char* what, const Counted& c)
++    {
++        INFO(what << ": " << c.cycles << " cycles, the intake's phase moved " << c.moved << " degrees, the exhaust's " << c.movedEx
++                  << "; lost " << c.lost[0] << " " << c.lost[1] << " " << c.lost[2] << ", twice " << c.twice[0] << " "
++                  << c.twice[1] << " " << c.twice[2] << " (exhaust opens, closes, intake closes)");
++        for (int k = 0; k < 3; ++k)
++        {
++            CHECK(c.lost[k] == 0);
++            CHECK(c.twice[k] == 0);
++        }
++        CHECK(c.cycles > 100.0);
++        CHECK(c.moved > 50.0);      // (a phase that stands still would tell nothing)
++    }
++}
++
++TEST_CASE("each valve event comes once a cycle at a held speed, the cam's map moving its phase", "[core][engine][events]")
++{
++    const auto still = [](EnginePlayer&, double) {};
++    once("the V6 pickup at 3014 rpm (charges were lost)", count("archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 3.0, still));
++    once("the turbo four at 3356 rpm (charges came twice)", count("archetypes/turbo-four-20-gdi", 3356.0, 1.0f, 3.0, still));
++}
++
++TEST_CASE("each valve event comes once a cycle at part pedal, both cams' phases moving", "[core][engine][events]")
++{
++    // (at full pedal the exhaust's phaser stands still. N3's cell: 27 intake closings and 21 exhaust openings lost, 17
++    // exhaust closings twice, in 10 s)
++    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, [](EnginePlayer&, double) {});
++    once("the V12 at 2086 rpm, a third of the pedal", c);
++    CHECK(c.movedEx > 50.0);
++}
++
++TEST_CASE("each valve event comes once a cycle through a pull and as the throttle opens and shuts", "[core][engine][events]")
++{
++    once("the flat-plane V8, 1500 to 7500 rpm", count("archetypes/flat-plane-v8-45", 1500.0, 1.0f, 3.0,
++         [](EnginePlayer& p, double s) { p.controls().dynoSpeed = float((1500.0 + 6000.0 * s) * kRpm); }));
++    const Counted tip = count("archetypes/straight-six-twin-turbo-30", 2500.0, 0.15f, 4.0,
++         [](EnginePlayer& p, double s) { p.controls().throttle = int(s * 8.0) % 2 == 1 ? 1.0f : 0.15f; });
++    once("the straight six at 2500 rpm, tipped in and out", tip);
++    CHECK(tip.movedEx > 50.0);
++}
++
++TEST_CASE("each valve event comes once a cycle though its angle steps by degrees at a time, either way", "[core][engine][events]")
++{
++    // (both phases written, 6 degrees back and forth every 7 samples, many times a crank's step: the angle passes the
++    // crank and is passed again within one closing)
++    int k = 0;
++    once("the straight six at 3000 rpm, its phases thrown about", count("archetypes/straight-six-twin-turbo-30", 3000.0, 1.0f, 2.0,
++         [&k](EnginePlayer& p, double)
++         {
++             std::string error;
++             const double at = (k++ / 7) % 2 == 0 ? 10.0 : 16.0;
++             p.instance().write(p.schema(), "vt.lab.phIn.phase", at, error);
++             p.instance().write(p.schema(), "vt.lab.phEx.phase", at, error);
++         }));
++}
++
++TEST_CASE("a two-stroke's exhaust port closes once a turn while its power valve moves", "[core][engine][events]")
++{
++    Bench b("engines/two-stroke-mx125");
++    EnginePlayer& p = b.player();
++    b.start(0.3);
++    b.ctl().mode = 2;
++    b.ctl().throttle = 1.0f;
++    const double lo = b.field("spec.engine.tsValveFrom");
++    const double hi = b.field("spec.engine.tsValveTo");
++    b.ctl().dynoSpeed = float(0.95 * lo);
++    b.play(1.0);
++    // (a charge trapped is a new number each time: a turn's two samples of the host's rate see each)
++    double turned = 0.0;
++    double th = b.field("crank.theta");
++    double was = b.field("two.cy[0].trapped");
++    double last = -1.0;
++    int lost = 0;
++    int twice = 0;
++    // the port's opening: the gas out of the last event is forgotten
++    double out = b.field("two.cy[0].exOut");
++    double lastOpen = -1.0;
++    int lostOpen = 0;
++    int twiceOpen = 0;
++    double least = 1.0;
++    double most = 0.0;
++    float l = 0.0f;
++    float r = 0.0f;
++    const int calls = int(6.0 * Bench::kRate);
++    for (int i = 0; i < calls; ++i)
++    {
++        const double s = double(i) / calls;
++        b.ctl().dynoSpeed = float(0.95 * lo + (1.05 * hi - 0.95 * lo) * (s < 0.5 ? 2.0 * s : 2.0 - 2.0 * s));
++        p.process(&l, &r, 1);
++        const double now = b.field("crank.theta");
++        turned += now < th ? now - th + 2160.0 : now - th;
++        th = now;
++        least = std::min(least, b.field("two.valve"));
++        most = std::max(most, b.field("two.valve"));
++        const double gone = b.field("two.cy[0].exOut");
++        if (gone < 0.5 * out)
++        {
++            if (lastOpen >= 0.0)
++            {
++                const double gap = (turned - lastOpen) / 360.0;
++                if (gap < 0.5)
++                    twiceOpen += 1;
++                else
++                    lostOpen += int(gap + 0.5) - 1;
++            }
++            lastOpen = turned;
++        }
++        out = gone;
++        const double x = b.field("two.cy[0].trapped");
++        if (x == was)
++            continue;
++        was = x;
++        if (last >= 0.0)
++        {
++            const double gap = (turned - last) / 360.0;
++            if (gap < 0.5)
++                twice += 1;
++            else
++                lost += int(gap + 0.5) - 1;
++        }
++        last = turned;
++    }
++    INFO(turned / 360.0 << " turns, the valve from " << least << " to " << most << ": lost " << lost << ", twice " << twice << "; its opening lost "
++                          << lostOpen << ", twice " << twiceOpen);
++    CHECK(most - least > 0.5);
++    CHECK(lost == 0);
++    CHECK(twice == 0);
++    CHECK(lostOpen == 0);
++    CHECK(twiceOpen == 0);
++}
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index c0f4726..af8ee0b 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -143,6 +143,11 @@ const char* differsByDesign(const std::string& p)
+     if (starts("comb.one.mix.coolCyl") || starts("comb.one.mix.coolPort") || starts("comb.one.outAir")
+         || (starts("comb.gas[") && has("].ticks")))
+         return "the last charge's quantities, made each charge: round-off and phase at the snapshot";
++    // (one bit from the crank's place alone while the cams hold still: 1 from half a cycle short of the event to the event,
++    // 0 for the half after it (core/event.fm). The two runs' cranks stand elsewhere at the snapshot, and half a second on
++    // the bit can read the same in both, so it is not always seen to move)
++    if (starts("cyl[") && has("At.armed"))
++        return "a valve event to come or come: the crank's place at the snapshot";
+     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
+     if (starts("boost.mach.comp[") && has(".mc"))
+         return "the compressor's choke flow at its last sizing";
+-- 
+2.43.0
+

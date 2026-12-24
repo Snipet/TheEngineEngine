@@ -5,7 +5,6 @@
 #pragma once
 
 #include "kit/bind/Fields.h"
-#include "kit/gui/Controls.h"
 #include "kit/inspect/Outline.h"
 
 #include <algorithm>
@@ -81,23 +80,6 @@ namespace tee::ui::pages
 
     inline constexpr const char* kNothing = "NOTHING TO SET HERE IN THIS BUILD YET";
 
-    // A page of text has room for 64 fields (kMaxControls), the first in the Spec's order, and the Rows showed what was read
-    // back: ENGINE's page of a two-stroke names 69 and lacks engine.wallHeat and the silencer's four. Kept so until
-    // insp1-five-rows takes this out (docs/handoffs/insp1.md, ruling 1).
-    inline Outline asTheTextHadRoom(Outline page)
-    {
-        std::vector<int> named;
-        for (const OutlineEntry& e : page)
-            if (e.kind == OutlineEntry::Kind::field)
-                named.push_back(e.field);
-        std::sort(named.begin(), named.end());
-        if (named.size() > static_cast<std::size_t>(kMaxControls))
-            std::erase_if(page, [last = named[static_cast<std::size_t>(kMaxControls) - 1]](const OutlineEntry& e) {
-                return e.kind == OutlineEntry::Kind::field && e.field > last;
-            });
-        return page;
-    }
-
     // The page as the inspector shows it; empty for none.
     inline Outline outline(const FieldDoc& doc, const Page& of)
     {
@@ -135,7 +117,7 @@ namespace tee::ui::pages
         if (!any)
             out.push_back(outline::note(kNothing));
         add(out, of.absent);
-        return outline::page(asTheTextHadRoom(std::move(out)));
+        return outline::page(std::move(out));
     }
 
     // ---- the page as a .gui text ------------------------------------------------------------------------------------

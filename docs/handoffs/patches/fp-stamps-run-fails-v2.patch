@@ -1,4 +1,4 @@
-From 9ab28c8c8a6a1b50b4d765c2c879d798169541d9 Mon Sep 17 00:00:00 2001
+From e9c3d3ff37c7dc8c26b39b098a689c19f626bf1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 23:20:05 +0000
 Subject: [PATCH] DYNO: a run that fails is over, and says why
@@ -11,21 +11,64 @@ DYNO says so where it says a run is in.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- app/FrameSources.h               |  1 +
- tests/ui/build/DynoFailTests.cpp | 59 ++++++++++++++++++++++++++++++++
+ app/FrameSources.cpp             |  4 +-
+ app/FrameSources.h               |  6 ++-
+ tests/shell/CMakeLists.txt       |  2 +-
+ tests/shell/app/DynoFailTest.cpp | 70 ++++++++++++++++++++++++++++++++
+ tests/ui/build/DynoFailTests.cpp | 59 +++++++++++++++++++++++++++
  ui/app/Workspace.h               |  3 ++
- ui/app/host/HostSources.cpp      | 12 +++++++
+ ui/app/host/HostSources.cpp      | 12 ++++++
  ui/app/host/HostSources.h        |  3 +-
- ui/views/dyno/Dyno.h             |  2 ++
- ui/views/dyno/DynoWorkspace.cpp  | 21 +++++++++++-
- 7 files changed, 99 insertions(+), 2 deletions(-)
+ ui/views/dyno/Dyno.h             |  2 +
+ ui/views/dyno/DynoWorkspace.cpp  | 21 +++++++++-
+ 10 files changed, 176 insertions(+), 6 deletions(-)
+ create mode 100644 tests/shell/app/DynoFailTest.cpp
  create mode 100644 tests/ui/build/DynoFailTests.cpp
 
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index 82c2700..8aebb7a 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -19,14 +19,14 @@
+ 
+ namespace tee::app
+ {
+-    LateDyno::LateDyno(player::SimAdapter& player) : player_(player) {}
++    LateDyno::LateDyno(player::SimAdapter& player, tee::DynoPlan plan) : player_(player), plan_(std::move(plan)) {}
+     LateDyno::~LateDyno() = default;
+ 
+     void LateDyno::tick(float dt)
+     {
+         if (!inner_ && player_.ready() && player_.host().sim())
+         {
+-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build());
++            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
+             service_ = made.get();
+             inner_ = std::move(made);
+             made_ = 1000;                         // a revision past the ones said before
 diff --git a/app/FrameSources.h b/app/FrameSources.h
-index 20ccf31..e4a7111 100644
+index 20ccf31..c6f4da7 100644
 --- a/app/FrameSources.h
 +++ b/app/FrameSources.h
-@@ -78,6 +78,7 @@ namespace tee::app
+@@ -13,6 +13,7 @@
+ #if defined(TEE_HAS_UI_FRAME)
+ 
+ #include "app/Workspace.h"
++#include "tee/Dyno.h"
+ 
+ #include <cstdint>
+ #include <filesystem>
+@@ -64,7 +65,8 @@ namespace tee::app
+     class LateDyno final : public ui::DynoSource
+     {
+     public:
+-        explicit LateDyno(player::SimAdapter& player);
++        // `plan`: the runs' (ServiceDyno's), the default in the application; another for a test of what a run does then.
++        explicit LateDyno(player::SimAdapter& player, tee::DynoPlan plan = {});
+         ~LateDyno() override;
+         void tick(float dt) override;
+         const ui::DynoTrace& predicted() const override;
+@@ -78,11 +80,13 @@ namespace tee::app
          bool startRun(const ui::DynoRequest& r) override;
          bool running() const override;
          void stopRun() override;
@@ -33,6 +76,101 @@ index 20ccf31..e4a7111 100644
          // U1's ServiceDyno once made (the bake yields to its predictor); null until the engine's compile is in.
          const ui::ServiceDyno* service() const noexcept { return service_; }
  
+     private:
+         player::SimAdapter& player_;
++        tee::DynoPlan plan_;
+         std::unique_ptr<ui::DynoSource> inner_;
+         const ui::ServiceDyno* service_ = nullptr;
+         ui::DynoTrace none_;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9e3bcd9..85fff24 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -141,7 +141,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/DynoFailTest.cpp b/tests/shell/app/DynoFailTest.cpp
+new file mode 100644
+index 0000000..7c1fe97
+--- /dev/null
++++ b/tests/shell/app/DynoFailTest.cpp
+@@ -0,0 +1,70 @@
++// tests/shell/app/DynoFailTest.cpp: a run that fails, through the source the application gives the frame (LateDyno, which
++// stands before ServiceDyno while the engine compiles): the page ends it and says why. build.dyno.fails has the rest, on
++// ServiceDyno itself, and passed with LateDyno saying nothing of a failure (VER-E, 24 Dec).
++#include "FrameSources.h"
++#include "player/SimAdapter.h"
++#define TEE_REGISTER_SHARED_SIM   // (the one of this program)
++#include "../support/SharedSim.h"
++
++#include "app/AppFrame.h"
++#include "kit/bind/host/BuildDoc.h"
++#include "views/dyno/Dyno.h"
++#include "tee/Dyno.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <memory>
++#include <string>
++#include <thread>
++
++using namespace tee;
++
++namespace
++{
++    struct NoTelemetry final : TelemetrySource
++    {
++        int findValue(std::string_view) const override { return -1; }
++        double value(int) const override { return 0.0; }
++        float outputPeak() const override { return 0.0f; }
++    };
++}
++
++TEST_CASE("app: a dyno run that fails ends in the application's own dyno, and DYNO says why", "[app][dyno]")
++{
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    DynoPlan refused;
++    refused.fields = { "not.there" };              // (the host's runner refuses it, with an error and no curve)
++    app::LateDyno dyno(*sim, refused);
++    CHECK(dyno.runError().empty());                // nothing made yet, nothing failed
++    ui::BuildDoc doc(sim->build());
++    ui::Units units;
++    NoTelemetry telemetry;
++    ui::AppFrame frame(doc, units, telemetry, ui::buildServices(sim->build(), {}, {}, {}), &dyno, nullptr, ui::defaultSlots(),
++                       1280, 800);
++    funkgui::HeadlessHost host(frame, 0, 1.0f);
++    frame.show(frame.find("dyno"));
++    host.tick(5);
++    ui::Workspace& page = frame.workspace(frame.find("dyno"));
++    const funkgui::Rect start = ui::dynoControl(page, "start");
++    REQUIRE_FALSE(start.isEmpty());
++    host.click(start.centreX(), start.centreY());
++    REQUIRE(dyno.running());
++    for (int i = 0; i < 2000 && dyno.running(); ++i)
++    {
++        host.tick(1);
++        std::this_thread::sleep_for(std::chrono::milliseconds(10));
++    }
++    REQUIRE_FALSE(dyno.running());
++    host.tick(2);
++    CHECK(dyno.runError().find("not.there") != std::string::npos);
++    const std::string said = ui::dynoMessage(page);
++    INFO(said);
++    CHECK(said.rfind("Engine 1 gave no curve: ", 0) == 0);
++    CHECK(said.find("not.there") != std::string::npos);
++}
 diff --git a/tests/ui/build/DynoFailTests.cpp b/tests/ui/build/DynoFailTests.cpp
 new file mode 100644
 index 0000000..b5589f7

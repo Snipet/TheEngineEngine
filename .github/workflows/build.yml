@@ -195,12 +195,38 @@ jobs:
                   --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
                 soaks+="$jobs"$'\n'
               done
+              # the trees a night compares, a line each ("sim <tree sha>"), read from the API: a tree missing or a
+              # read that fails fails the step. TEN, not the checkpoint's eight: the eight are the rule for when main
+              # may move without a new long run (the lead plays the nightly ui. entries on that tip by hand); the
+              # night is the only place the nightly-labelled cases run on GitHub's machine, and a change under tests/
+              # or ui/ can change a nightly case of the simulator or of the interface. So the night skips only when
+              # nothing but docs/, **.md and .github/ lies between the tip and the last long run (the lead, 23 Dec).
+              counted() {
+                local root got t line
+                root=$(gh api "repos/$REPO/commits/$1" --jq .commit.tree.sha)
+                got=$(gh api "repos/$REPO/git/trees/$root" --jq '.tree[] | select(.type == "tree") | "\(.path) \(.sha)"')
+                for t in sim content host tools app shell scripts assistant tests ui; do
+                  line=$(grep -E "^$t " <<< "$got" || true)
+                  [ -n "$line" ] || { echo "::error::$1 has no $t tree, or the API could not be read" >&2; return 1; }
+                  echo "$line"
+                done
+              }
               why=
               waiting=' (queued|in_progress|pending|waiting|requested) '
+              # the newest long run that ended and was not cancelled (the runs are listed newest first), green or
+              # red: a red one counts as had, nobody runs a red one again
+              # (|| true: no completed soak line, or only cancelled ones, leaves had empty and the night RUNS; under
+              # -eo pipefail a grep that matches nothing would otherwise end the step: the lead's find, 23 Dec)
+              had=$(grep -E '^[0-9a-f]{40} completed ' <<< "$soaks" | grep -v ' cancelled$' | head -1 | cut -d' ' -f1 || true)
               if grep -qE "$waiting" <<< "$soaks"; then
                 why="a long run is running or waiting on the branch: $(grep -E "$waiting" <<< "$soaks" | head -1)"
-              elif grep -E "^$sha completed " <<< "$soaks" | grep -qv ' cancelled$'; then
-                why="the tip ${sha:0:8} has its long run already"
+              elif [ -n "$had" ]; then
+                tip_trees=$(counted "$sha")
+                had_trees=$(counted "$had")
+                # the tip's ten trees are the last long run's: only documents, **.md or .github/ lie between
+                if [ "$tip_trees" = "$had_trees" ]; then
+                  why="the tip ${sha:0:8} has the trees of ${had:0:8}, which has its long run already (only docs/, **.md or .github/ between)"
+                fi
               fi
               if [ -n "$why" ]; then
                 echo "the nightly long run skipped: $why"

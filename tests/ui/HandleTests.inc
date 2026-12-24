@@ -1072,7 +1072,6 @@
         HandleRig keys;
         PRESS_KEYS(keys.host, "tab,tab");
         shot(keys);
-        std::filesystem::create_directories(kOutDir);
         CHECK(tee::test::writePng(sheet, (kOutDir / "handles.png").string()));
         return 0;
     }

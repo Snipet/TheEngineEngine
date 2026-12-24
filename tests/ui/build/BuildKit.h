@@ -12,6 +12,7 @@
 #include "Frames.h"
 #include "GestureWatch.h"
 #include "HostKeys.h"
+#include "Picture.h"
 
 #include "app/AppFrame.h"
 #include "kit/bind/Binding.h"
@@ -35,6 +36,9 @@ namespace tee::test::build
     int& fails();
     void failAt(const char* file, int line, const std::string& what);
 
+    // Where the cases' files go: out/ui; for the reverse run a folder of its own, empty at its start (BuildTests.cpp's main).
+    std::filesystem::path& outDir();
+
     struct NoTelemetry final : tee::TelemetrySource
     {
         int findValue(std::string_view) const override { return -1; }
@@ -49,7 +53,7 @@ namespace tee::test::build
         std::unique_ptr<tee::ui::BuildDoc> doc;
         tee::ui::Units units;
         NoTelemetry telemetry;
-        std::filesystem::path user = std::filesystem::path(TEE_UI_OUT_DIR) / "builds";
+        std::filesystem::path user = outDir() / "builds";
         std::unique_ptr<tee::ui::AppFrame> frame;
         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
         std::unique_ptr<tee::test::GestureWatch> watch;

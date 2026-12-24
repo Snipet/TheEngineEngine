@@ -1,0 +1,26 @@
+#include "tee/EnginePlayer.h"
+#include "tee/Schema.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+#include <algorithm>
+using P=tee::EnginePlayer;
+// CB build, CR rpm, CS seconds measured, CMD hold|sweep|tip
+TEST_CASE("c"){auto env=[](const char*n,const char*d){const char*v=std::getenv(n);return std::string(v?v:d);};std::string e,w,root=env("TK_ROOT",""),bl=env("CB","first"),mode=env("CMD","hold");double rpm=std::atof(env("CR","3000").c_str()),secs=std::atof(env("CS","10").c_str());
+ P::Options o;o.directory=root+"/sim";o.sampleRate=96000;auto p=P::create(o,e);if(!p){printf("Z %s\n",e.c_str());return;}tee::EngineBuild b;if(!tee::loadBuild(*p,root+"/content/builds/"+bl+".json",b,e,w)){printf("Z %s\n",e.c_str());return;}tee::applyBuild(*p,b);if(!p->setSpec("env.temperature",288.15,e))printf("Z %s\n",e.c_str());
+ auto f=[&](const std::string&n){double v=0;if(!p->read(n,v,e))printf("Z %s\n",e.c_str());return v;};std::vector<float>l(9600),r(9600);auto run=[&](double s){for(int i=0;i<int(s*10+.5);i++)p->process(l.data(),r.data(),9600);};
+ p->controls().ignition=P::kIgnitionStart;run(1);p->controls().ignition=P::kIgnitionOn;run(.5);
+ for(auto x:{"heat.tCool","heat.tOil"})p->instance().write(p->schema(),x,363,e);p->instance().write(p->schema(),"heat.tSurf",450,e);
+ const double R=.10471975512;p->controls().mode=2;p->controls().dynoSpeed=float(rpm*R);p->controls().throttle=mode=="tip"?.15f:1.f;run(mode=="hold"?4:3);
+ int n=int(f("lay.n"));double cyc=f("lay.cyc");tee::Schema::Handle hn,ht,hp,hw,hx,htq;std::string q;auto H=[&](const char*s,tee::Schema::Handle&h){if(!p->schema().find(s,h,e))printf("Z %s\n",e.c_str());};H("nIvc",hn);H("crank.theta",ht);H("vt.lab.phIn.phase",hp);H("vt.lab.phEx.phase",hx);H("crank.omega",hw);H("tqBrake",htq);auto&I=p->instance();
+ if(!env("FRZ","").empty()){p->instance().write(p->schema(),"vt.lab.phIn.rate",0,e);p->instance().write(p->schema(),"vt.lab.phEx.rate",0,e);run(1);}
+ const char*en[]={"evoNow","evcNow","ivcNow","sparkNow"};std::vector<tee::Schema::Handle> hv(n*4);for(int c=0;c<n;c++)for(int k=0;k<4;k++)H(("cyl["+std::to_string(c)+"]."+en[k]).c_str(),hv[c*4+k]);
+ std::vector<double> last(n*4,-1);double tot=0,th=I.read(ht);long skip[4]={},dbl[4]={},cnt[4]={};double pmin=1e9,pmax=-1e9,moved=0,pp=I.read(hp),xm=0,xp=I.read(hx),tq=0,tmin=1e9,adv=0,ret=0;long N=long(secs*96000);double r2=std::atof(env("CR2","6000").c_str());
+ for(long i=0;i<N;i++){if(mode=="sweep")p->controls().dynoSpeed=float((rpm+(r2-rpm)*i/N)*R);if(mode=="tip")p->controls().throttle=(i/48000)%2?1.f:.15f;
+  p->process(l.data(),r.data(),1);double t=I.read(ht),d=t-th;if(d<0)d+=2160;tot+=d;th=t;if(i%16==0){double a=I.read(hp);double st=a-pp;moved+=std::fabs(st);pp=a;pmin=std::min(pmin,a);pmax=std::max(pmax,a);double x=I.read(hx);xm+=std::fabs(x-xp);xp=x;static double was=0;if(st!=0)was=st;for(int c=0;c<n;c++){(void)c;}double q=I.read(htq);tq+=q/ (N/16);tmin=std::min(tmin,q);}
+  static double ph0=0,dir=0;double pn=I.read(hp);if(pn!=ph0)dir=pn-ph0;ph0=pn;
+  for(int c=0;c<n;c++)for(int k=0;k<4;k++)if(I.read(hv[c*4+k])!=0){cnt[k]++;double&L=last[c*4+k];if(k==2){if(dir>0)adv++;else ret++;}if(L>=0){double g=tot-L;if(g<.5*cyc)dbl[k]++;else skip[k]+=long(g/cyc+.5)-1;}L=tot;}}
+ printf("N %s %s %.0f%s: cycles %.0f |",bl.c_str()+11,mode.c_str(),rpm,env("FRZ","").empty()?"":" FROZEN",tot/cyc*n);for(int k=0;k<4;k++)printf(" %s over %ld twice %ld |",en[k],skip[k],dbl[k]);printf(" intake %.1f-%.1f, %.0f deg/s (at closings advancing %.0f %%), exhaust %.0f deg/s; torque mean %.1f least %.1f; end %.0f\n",pmin,pmax,moved/secs,100*adv/std::max(1.,adv+ret),xm/secs,tq,tmin,I.read(hw)/R);fflush(stdout);}

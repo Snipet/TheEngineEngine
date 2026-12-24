@@ -186,7 +186,8 @@ drag, a click, a typed value):
 
 A generated page is `.gui` text (`pageGui`), so it lays out, draws and is tested as any hand-written page; a section
 with more than 60 controls is cut into pages (`splitPages`, a group kept whole where it fits), since one panel shows
-64 parameters at most (J1's `kMaxControls`).
+64 parameters at most (J1's `kMaxControls`). The inspector's pages are built directly and shown as rows; only a page
+with no rows is made from such text (*The inspector*, below).
 
 **Arrays.** An array of numbers in the Spec (`float pin[MAX_CYL]`) is a field an element: `cyl.pin[2]`, labelled from
 the array's label and its index counted from 1 ("Crank pin 3"), with the array's range, unit and choices
@@ -261,9 +262,13 @@ is `-ffp-contract=on`, and arm64 has FMA) and the six J1 goldens failed there al
 
 **The inspector.** With nothing selected (or a selection with no fields), a workspace's `sections()` (and, on ENGINE,
 every section no workspace names): a section's scalar fields on a generated page (cut at 60 controls), each table on a
-page of its own. A selection shows the fields under its path. A workspace's `inspectorPage()` replaces both. A
-workspace with no section and no page shows the units. The pages are J2's `FieldPage`s, laid into the inspector's room
-by `GuiPanel::setInsets` (added here).
+page of its own. A selection shows the fields under its path. A workspace's `inspectorOutline()` replaces both. A
+workspace with no section and no page shows the units. A page is an `Outline`, built from the fields
+(`outline::` in `ui/kit/inspect/Outline.h`), and is shown by a `RowsPage`; no text is written for it. A page with no
+rows is a `FieldPage` made from `.gui` text, laid into the inspector's room by `GuiPanel::setInsets` (added here): a
+table alone (each map, curve and long array; TUNE's chosen map where it has no formula switch), a page that is only a
+note, and the page of a workspace that gives a text and no outline (`inspectorPage()`; none of ours). `inspectorPage()`
+otherwise serves the tests, from the same description of the page (`docs/handoffs/insp1.md`).
 
 **Drawing only when something changed.** `AppFrame::needsDraw()` mixes every shown item's `drawKey()` (the frame's,
 the workspace's, the inspector page's), the workspace's own `drawKey()`, the document's, the selection's, the units'
@@ -348,6 +353,10 @@ for ENGINE 1, TUNE's FUEL, EXHAUST 1 (and `.scrolled`), TUNE's ECU 1 (the choice
 
 ## Rows in the frame: the hook (J2 for U1, 25 Nov)
 
+*Since 24 Dec the frame makes no FieldPage under a page of rows: the RowsPage is made over the page's `Outline`, not read
+back from text, and the page that leaves lets go in `Panes::set()`. Where this section says otherwise it is the record of
+how the hook was first made (`docs/handoffs/insp1.md`).*
+
 *The owner chose Rows ("As recommended"); Dials is dropped. `ui/kit/inspect/RowsPage.h` is the pane; the frame
 (U1's `ui/app/AppFrame`) shows it in place of the FieldPage. The FieldPage is still made and kept (its controls,
 `fieldsShown()`, the tests that read `inspector()`); only what is shown and given the pointer and keys changes.*
@@ -382,6 +391,9 @@ And for tests: `RowsPage* inspectorRows() const` (the shown page's; nullptr whil
 
 ## Results, actions and absent fields on a page (J2, 29 Nov, for U2's ENGINE sidebar)
 
+*Since 24 Dec a workspace gives these as entries of its `inspectorOutline()` (`outline::result`, `outline::action`,
+`outline::absent`). The elements below are the same three in `.gui` text.*
+
 *U2's design (`docs/handoffs/u2-engine-sidebar.md` section 6) needs a page to show what is worked out, to offer an
 action, and to leave out what the engine does not read without leaving a search with nothing to say. Three .gui
 elements, a workspace's `inspectorPage()` writes them; Rows draws them. The action's seam was agreed with U1 before
@@ -405,7 +417,7 @@ label does not say all it does.
 - `RowsPage::setOnAction(std::function<void(const std::string& id)>)`: the frame calls `Workspace::inspectorAction(id)`
   (virtual, `bool`, default false) inside `doc.beginGesture()` / `endGesture()`, so whatever the workspace writes is ONE
   Build undo step (a refusal writes nothing: no step).
-- The lit state is the page's text: the workspace moves `inspectorKey()` when what it shows changes and the frame makes
+- The lit state is the page's: the workspace moves `inspectorKey()` when what it shows changes and the frame makes
   the pages again. **Not inside the onAction call**: the call comes from inside the board's own handlers, so the frame
   remakes on its next step and then, when the press came from the keys, `RowsPage::focusAction(id)`.
 - `RowsPage::setAbsent(outline)`: the workspace's other pages' absent entries, for the search (optional; a page's own

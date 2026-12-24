@@ -58,6 +58,13 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
    started warm (LoadOptions::initial), it cycles for good; started cold, or only held warm, it is steady at 140 kPa.
    The rate and the block do not decide it. What the application starts with decides what a person gets (VER's
    third hand).
+9. **Part-pedal surge: one question for three builds.**
+   - The straight-six twin turbo at 0.15 pedal and 1814 rpm (S1, on both simulators; about 11 degrees of spark taken
+     back there).
+   - N3's half-pedal rows: the flat-plane twin turbo at 2809 and 3445 rpm, and the hot vee near 2300 and 2850.
+   - The question: what lowers the boost's target as the pedal falls (no map does; only the blow-off valve stands
+     between the compressor and the plate, item 6), and what a real control does there, with a source.
+   - The six's source (two mono-scroll turbos) is on the matching table.
 8. **N3: a smaller cycle on all three vaned diesels below about 1.4 times their boost threshold** (5 to 54 kPa, at
    every pedal): the back-pressure limit's integral (machine.fm, 3 a second) swinging against the shaft about every
    0.9 s, the boost loop frozen. With the limit raised from 1.4 to 3, the 2.0 CR at 1711 rpm and 0.15 pedal goes from

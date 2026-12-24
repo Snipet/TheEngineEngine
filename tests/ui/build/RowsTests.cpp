@@ -10,7 +10,6 @@
 //                         rasteriser on Linux)
 #include "build/BuildKit.h"
 
-#include "Png.h"
 #include "kit/inspect/FieldInspector.h"
 #include "kit/inspect/Outline.h"
 #include "kit/inspect/PartCard.h"
@@ -46,11 +45,9 @@ namespace
 
     void picture(Rig& rig, const std::string& name)
     {
-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "rows";
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
+        const std::filesystem::path dir = tee::test::build::outDir() / "rows";
         const std::string path = (dir / (name + ".png")).string();
-        tee::test::writePng(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1), path);
+        TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1), path);
         std::printf("  %s\n", path.c_str());
     }
 
@@ -444,11 +441,9 @@ namespace
                     host.click(cell.centreX(), cell.centreY());
                     PRESS_KEYS(host, "3,return");
                     host.tick(5);
-                    const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "rows";
-                    std::error_code ec;
-                    std::filesystem::create_directories(dir, ec);
+                    const std::filesystem::path dir = tee::test::build::outDir() / "rows";
                     const std::string path = (dir / "rows.table.refused.png").string();
-                    tee::test::writePng(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 1), path);
+                    TEE_PICTURE(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 1), path);
                     std::printf("  %s\n", path.c_str());
                 }
             }

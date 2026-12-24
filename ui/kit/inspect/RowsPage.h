@@ -1,11 +1,10 @@
 // ui/kit/inspect/RowsPage.h: the inspector's page as Rows (the owner's pick, 25 Nov: "As recommended"), a pane for the
-// application's frame in place of the FieldPage it shows today.
+// application's frame.
 //
-// The frame makes its pages (a workspace's own, or generated pages of a section's scalars and a page per table), each with
-// its Outline, and a RowsPage over each that is not a table alone (RowsPage::over). The FieldPage stays the
-// frame's (its controls, its widgets, fieldsShown(), the tests that read it); the RowsPage is what the frame shows and
-// gives the pointer and keys to. A table stays on a page of its own: a table's row in Rows (OPEN) calls the frame
-// back with the table's field (setOnTable), and the frame shows that table's page.
+// The frame makes its pages (a workspace's own, or generated pages of a section's scalars and a page per table), each an
+// Outline, and a RowsPage over each that is not a table alone (RowsPage::over): what it shows and gives the pointer and
+// keys to. A table stays on a page of its own, a FieldPage: a table's row in Rows (OPEN) calls the frame back with the
+// table's field (setOnTable), and the frame shows that table's page.
 //
 // The board is the frame's size (as a FieldPage is, with insets): place(room) at every layout puts the rows in the
 // inspector's room, in frame px. The filter searches every page of the workspace (setSearchable with the union of the

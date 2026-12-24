@@ -50,7 +50,7 @@ namespace
     {
         rig.host->tick(30);
         TEE_DRAW(*rig.host);
-        rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/" + name + ".png").c_str(), 1);
+        TEE_PICTURE(*rig.host, (tee::test::build::outDir() / (std::string(name) + ".png")).string());
     }
 #endif
 

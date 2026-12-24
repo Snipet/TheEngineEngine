@@ -3093,6 +3093,104 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 01:03 UTC (the lead, by `date -u`). THE `ui/`-`tests/` ROUND IS CALLED, ABOVE THE FOURTH WINDOW (a016acf6).
+R IS ITS LAST COMMIT, K's. a016acf6 KEEPS ITS OWN FOUR JOBS AND IS THE FALLBACK TIP.**
+
+- **THE WINDOW ON GITHUB (K, from the API's jobs; the lead read the jobs at 00:58):**
+  - 66eb3725 (run 51470876183): `linux-x64-asan` GREEN, 484 of 484 (00:13:24 to 00:19:47). Its three platforms are
+    RED ONLY BY `host.sim.bakes` (Linux 1043 of 1044, Windows 1033 of 1034, macOS 1042 of 1043): BY DESIGN: the
+    window's simulator with the old simulator's keys in every shipped table; the integrator's list said so beforehand.
+    It is not a tip and nothing is owed on it.
+  - a016acf6 (run 51470893546): `linux-x64-asan` GREEN, 484 of 484 (00:19:49 to 00:25:53); `linux-x64-soak` in
+    progress since 00:13:30; `linux-x64` and `windows-x64` in progress; `macos-arm64` HAS A RUNNER since 00:58:17.
+  - A macOS runner at 00:23:25, the first since 18:52:45 on 23 Dec (66eb3725's job, after 10 min queued).
+  - FOR THE NEXT WINDOW: two pushes seven seconds apart gave the commit between them a run of its own (a red that is
+    meant, and a second macOS job on a scarce pool). One push, `[soak]` on its head, does the same work.
+- **THE LEAD's RUN OF THE ROUND ON THE WINDOW's TIP** (the lead's tree a9fd3abc = a016acf6 + the six by `git am`;
+  Linux container; ended 00:46): no warning; lint 0 (731); every `ui.` and `docs.` entry from a tree with NO `out/ui`:
+  521 of 521 with the 27 nightly-labelled (1372.77 s); `host.sim.bakes` passed (100.40 s); the sanitizer 493 of 493,
+  no report. The counted trees of a9fd3abc equal a016acf6's.
+- **WHY THE CALL WAITED TWELVE MINUTES:** a016acf6's `macos-arm64` was PENDING behind 66eb3725's; a push then would
+  have replaced it. Called at 00:58, once it had a runner: a016acf6 keeps its own four and stays a fallback tip for
+  `main` should the round go red on a platform no session here can run. The lead runs the 27 nightly-labelled `ui.`
+  entries on a016acf6 itself (in progress).
+- **THE ORDER, each push read back by the lead by patch-id before the next; a line, no merge, no `[soak]`:**
+  INSP-1's four AS FOUR COMMITS IN ONE PUSH (`insp1-rows-cases` 184988ca, `insp1-no-text` 759472ea,
+  `insp1-five-rows` e74e9d0c, `insp1-one-closer` 9f3a6821); M3 `m3-picture-folder` 8cc9076f; IE-1
+  `ie1-settings-lines` 531650ca; K `k-schedule-trees` a919a49d LAST (K's commit fc371b50 in its tree, patch-id
+  cf02afb5, rebased on the tip as it then stands). **R = K's pushed commit.**
+- **THE FOUR PUSHES, EACH READ BACK BY THE LEAD FROM THE REPOSITORY BEFORE THE NEXT WAS CALLED:**
+  - 00:59:29, INSP-1: e7a2ef09, 774e111c, dd0d2234, 87cb8f1e (on e4313b9e): each equal to its filed patch by
+    patch-id; a line; 12 files under `ui/` and `tests/ui`.
+  - 01:01:06, M3: e8ee48bc (parent 3eadcbe4): equal to 8cc9076f by patch-id; 20 files under `tests/ui`.
+  - 01:01:58, IE-1: dff2a2ff (parent e8ee48bc): equal to 531650ca by patch-id. AT dff2a2ff `ui` 6b1a22cd AND
+    `tests` 8ac96cb8 ARE THE TREES OF THE LEAD's RUN; outside documents dff2a2ff differs from a9fd3abc in nothing.
+  - 01:02:5x, K: b57cf4c8 (parent dff2a2ff): equal to the filed `k-schedule-trees.patch` (sum a919a49d) by patch-id
+    cf02afb5; one file, `.github/workflows/build.yml`, +28 -2, the `|| true` in it.
+  - **R = b57cf4c8.** Above a016acf6: seven code commits and documents; no `[soak]`; the eight counted trees equal
+    a016acf6's; outside documents and `.github/` R differs from the lead's tested a9fd3abc in nothing; `main`
+    (028a81d9) is an ancestor of R. The pending fast jobs of 87cb8f1e, e8ee48bc and dff2a2ff are replaced by R's and
+    are of no account.
+  - K: a schedule runs `main`'s copy of `build.yml`: a night before `main` moves is `k-schedule-yields`'s (keyed by
+    the commit): it finds no finished long run on R and runs on R.
+- **`main` MOVES TO R WHEN:** R's own four jobs are green; a016acf6's long run is green; R's eight counted trees
+  equal a016acf6's (the round touches `ui/`, `tests/`, `.github/` only); the lead's 27 ran on R's trees (the run
+  above counts if R's trees equal a9fd3abc's outside `.github/` and documents). `main` stays at 028a81d9 until then.
+
+**FOUND SINCE 00:15, none of it in this round:**
+
+- **THE 2.0 DIESEL SURGES AT 2014 rpm, FULL PEDAL, BY DEFAULT IN A PERSON's HANDS (three hands: N3, N2, VER).** VER on
+  the application's own path (`tee-render`; 48 kHz out, 512 blocks, 96 kHz inside; no settle pressed; five copies;
+  the build's 288.15 K): 4 of 5 copies cycle for the whole 300 s (63 to 67 kPa; period 1.09 s; 310 N·m against 320
+  steady); from COLD all four cycle 20 to 60 s and are then steady to 900 s; after a hot key off and on 3 of 4 cycle
+  for good. READ: the application starts every build WARM (`app/Engine.cpp:237`; `SimAdapter.cpp:114-115`); the
+  predictor starts and holds warm (`Predict.cpp:183-191`); `tee-render`, `tee-validate`, `tee-dyno` and the bake's
+  loads set `hold` only. N2's "hold only gives steady" was its own presses at 3 and 5 s (N2's correction). N2 owns it:
+  the head of the boost window's list beside the matching (`twin-scroll-feed.md`, a8150525). C: the bake's start
+  becomes the application's warm `initial` in the real form, or C says why not.
+- **N3's FLEET CENSUS IS DONE** (`docs/handoffs/n3-fleet-census.md`, d0764996; 1800 held cells; one run a cell; the
+  application's warm start; 618 of 645 boosted cells ended by the window rule: quiet, not proven settled). One
+  session's readings until a second hand: (1) at 0.15 pedal and the idle's speed the cam map gives its full-load
+  advance and on the default engine and the V12 every firing knocks at the 15 degree stop (P and C: one held point
+  first; is the bakes' lowest speed above the idle's); (2) all three vane diesels have a large full-pedal cycle
+  (the 2.0 65 kPa at 2014, the tractor 59 at 921, the pickup 56 at 1559); (3) half-pedal surge on the hot vee as
+  well as the flat-plane twin turbo; (4) the hot vee at 2300 to 2850 and the V6 pickup at 2559 knock at the stop on
+  40 to 58 % of firings; (5) the two-strokes hold 580 to 730 rpm above their idle off the dyno and wander (H2 to
+  reproduce and trace); (6) about 100 cells with 12 to 40 % between cylinders. A cold-start pass over the flagged
+  rows is running.
+- **`s1-cam-events.patch` b80186d3 FILED (S1; `docs/handoffs/s1-cam-events.md`), for the steady bake's window:** each
+  valve event armed a quarter of a cycle ahead and coming once: N3's whole table 0 lost and 0 twice in 185 cells; the
+  census 41 of 306 builds move, all with a moving cam; the knock limit at full pedal was measured right (within a
+  nudge); the straight-six twin turbo at part load was too careful (5.2 degrees at 1814 rpm where the mended engine
+  needs 0). S1 changed five lines of N1's test ("geometry in place: a listed engine's displacement"); N1 has read
+  them and takes them; VER reads the patch. A joint case named for whichever of it and `n1-remake-carry` lands second.
+  `n1-remake-carry` (2ceb270b in N1's tree) is NOT FILED: N1's chain of runs of 17:30 never ran; restarted.
+- **P's CAM CENSUS ON ONE METER** (`p-bake-steady.md` 3j, e4313b9e; 2304 runs; the nudges' spread: median 0.25 %,
+  95th 0.77 %): ten of 114 cells give up over 1 %: five are the missed charges (the straight-six twin turbo 3.91 %
+  at 1833 and 3.04 % at 2623; the V6 pickup 3.35 % at 3008; the four-cam V8 1.63 % at 6314; the high-rev six 1.53 %
+  at 1959), four are C's lobe (the turbo four above 3100: 3.42, 3.02, 1.80, 1.64 %), one a true choice. THE BOUND for
+  the mended cam bake: no cell gives up more than 1.0 % against the best grid phase held (median of 3 nudges).
+- **THE APPLICATION's AUDIT (FP; `docs/handoffs/fp-stamps.md`), for the round after this one:**
+  - `fp-settled-v2` 5933b166: VER-S: GO (90 of 90 and 65 of 65, none early; tier 1038 of 1038; `asan` 485 of 485).
+  - The remainder filed: row 7 `fp-stamps-save-as` efd2ac3a, row 8 `-card-curve` 6ee206b7, row 9 `-quality`
+    c005aa0b, row 10 `-errors` e1799f80 (`host`: C reads), row 11 `-recorder` 5099e147 (touches the audio thread),
+    and `fp-stamps-one-run` 93a8e925 (VER-E). The red file goes when the last lands.
+  - VER-E, early: (B) `fp-stamps-asked` 6862afac MEDIUM (a wheel's burst still open when Ctrl+N asks: "Discard them"
+    is refused with a false sentence); (D) `fp-stamps-run-fails` f36ce051 MEDIUM (`LateDyno::runError()` removed fails
+    no test). Both back to FP. (A) d9aef05c: no fault so far.
+  - VER-S on row 7: the patch writes A byte for byte; ONE GAP (Save As onto the file of the build opened meanwhile
+    leaves that document reading clean).
+  - **AN OLDER FAULT THAT LOSES A FILE (VER-S, measured; on `main`):** change A; File, Open takes B with no question;
+    Undo brings A back but the document's file is still B's; Save writes A over B's file. By reading, GARAGE's and
+    the assistant's loads do the same. Owner: FP, ahead of rows 8 to 11. The lead's rule: a document and its file are
+    one thing (what brings a document back brings its file's name and saved state back); Open asks over unsaved
+    changes as New and a drop do.
+- **H2:** `h2-stall.patch` 1e6b3434 filed (tier 1041 of 1041; VER-S reads). The mode button's DYNO, ruled: it holds
+  the speed the engine has when clicked, never under idle (written; to be filed). Next: the two-strokes' idle.
+- **X:** the combination references are drawn PER JOB (keyed by the test binary's bytes): every CI night draws them
+  afresh. The fit from 80 copies is the form CI can afford; the 500-copy pools are a one-off measure that judges it
+  (started 00:24). A committed store of references is a design for K and the lead, not decided.
+
 **24 Dec, 00:15 UTC (the lead, by `date -u`). THE FOURTH SIMULATOR WINDOW IS ON THE BRANCH: 66eb3725 (ten commits) AND
 a016acf6 (the keys-only bake, `[soak]`). ITS LONG RUN HAS A RUNNER. THE `ui/` ROUND GOES ABOVE IT; NOT YET CALLED.**
 

@@ -134,9 +134,8 @@ namespace
             host.tick(10);
             const std::string d = dpi == 1.0f ? ".dpi1" : "";
             const auto shot = [&](const std::string& name) {
-                const std::string path = std::string(TEE_UI_OUT_DIR) + "/" + name + d + ".png";
                 TEE_DRAW(host);   // (the picture is the last frame drawn)
-                CHECK_MSG(host.writePng(path.c_str(), 1), path);
+                TEE_PICTURE(host, (tee::test::build::outDir() / (name + d + ".png")).string());
             };
 
             // ENGINE: the full lift the section scales to is B's, the taller; the Scope's share peaks at A's lift

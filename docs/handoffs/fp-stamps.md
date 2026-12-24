@@ -7,6 +7,54 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
+## The state now (24 Dec, 01:20 UTC): eleven patches, in this order
+
+The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
+
+| Order | Patch | Trees | sha256 | |
+|---|---|---|---|---|
+| 1 | `fp-settled-v2` | `ui`, `app`, `tests` | `5933b166...` | VER-S: GO |
+| 2 | `fp-stamps-tables` | `ui`, `tests` | `d9aef05c...` | |
+| 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding |
+| 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | |
+| 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding |
+| 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` |
+| 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | |
+| 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | |
+| 9 | **`fp-stamps-errors-v2`** | `host`, `tests` | `ed03889a205de24d45fb5e48c6e419f9e689c2844def828afdaf7fbfdcf96b06` | VER-S's finding |
+| 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | |
+| 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 |
+
+**`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
+The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,
+New and the drop each asked before the burst rests, a bake's write between. By steps it is red at both (`WindowStateTest.cpp:434, 441`). GARAGE's question uses the same.
+
+**`run-fails-v2`.** VER-E: `LateDyno::runError`, by which the application hears of a failure, could be taken out and no test failed. *Case:* `DynoFailTest.cpp`, DYNO's page over `LateDyno` itself; red with that line gone. It takes a
+run's plan as an argument, for the case.
+
+**`errors-v2`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 40 tries more; red on v1.
+
+### A document and its file: `fp-document-file.patch`
+
+VER-S's finding, on `main` too by reading: change A; open B; Undo; Save writes A into B's file, with no question anywhere. **Made red first by all three ways:** File, Open; GARAGE's LOAD (both views); the assistant's `load_build`.
+
+**The rule is the lead's:** whatever brings a document back brings its file and its saved-or-not state with it. It held on reading the code, and was wider than the file: **the name, the notes and the fields this program does not know stayed
+the other build's too**, so the file written would have had B's name in it. *The mend:* the undo step of a whole load carries all of these, and a number for the document (`Build::document`). `BuildFile` keeps, by that number, each document's file and what the file
+holds. Every way of undoing goes through `Build::undo`, so all have it.
+
+**Open asks** over unsaved changes, by one function for File, Open; a recent file; the library's builds; and a drop. New has the same words. "Load a part" does not ask: it changes the build there is, as an edit does.
+
+**Row 7's gap: a name given that is the file of the build opened meanwhile.** Word and Excel refuse the name of a file open in another window. I did not do that: there the first document is still open in its own window, and here nothing on the screen holds
+it any more, so a refusal would lose what the person had just named. Marking the open one changed is not enough either: its next Save would write over the first without a word. **So the file is the first's, and the open build has no file and is unsaved:** Save asks for its name, and
+neither is lost. The same for a document an undo away. A file opened again is the same document at another time and keeps it.
+
+**Where the rule does not reach, said:** a load whose every value was already so makes no undo step (as before), so there is nothing to take back, and the document is the new one.
+
+*Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
+unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
+
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The eleven as they are now: running at the time of writing.**
+
 ## The mends (23 Dec, 23:50 UTC): four patches
 
 On the lead's order of 22:55. Base 37ec7d1 each, alone; all four and `fp-settled-v2` apply together, in this order or the reverse. Every case fails on the old code. None is for the fourth simulator

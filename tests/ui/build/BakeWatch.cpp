@@ -35,7 +35,7 @@ namespace
         };
         loadFirst();
         // A cache folder of the test's own, empty at the start: the second load below finds its bake there.
-        const std::filesystem::path cache = std::filesystem::path(TEE_UI_OUT_DIR) / "bake-cache";
+        const std::filesystem::path cache = tee::test::build::outDir() / "bake-cache";
         std::filesystem::remove_all(cache);
         std::filesystem::create_directories(cache);
         tee::CalibrationBakeOptions options;
@@ -106,10 +106,8 @@ namespace
                                 dyno.refined() ? 1 : 0);
                     if (newStage && shots < 12)
                     {
-                        const std::string path = std::string(TEE_UI_OUT_DIR) + "/bake.watch." + std::to_string(shots++) + ".png";
                         TEE_DRAW(host);
-                        if (!host.writePng(path.c_str(), 1))
-                            std::printf("  (no picture %s)\n", path.c_str());
+                        TEE_PICTURE(host, (tee::test::build::outDir() / ("bake.watch." + std::to_string(shots++) + ".png")).string());
                     }
                     lastStage = stageOf(s);
                     lastPeak = pk;

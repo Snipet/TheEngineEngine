@@ -551,6 +551,79 @@ largest first** (114 cells in all):
 - This is the truth the mended cam bake is judged against: on the same runs, its map should give up under 1 % at every
   cell.
 
+### 3j. The census on one meter, restated by kind, and the reference's bound (23:38 to 00:54, `date -u`)
+
+**The meter:** every cell a fresh engine stepped at its one speed (no step before it). That is 2304 runs: the 14 phased
+builds, each with the shipped map and with the map set to each phase 0 to 60 by 10, three air nudges. The phase is held
+through the cam map (both lobes as the ECU applies it), and the dyno holds each step until the shaft and the exhaust's
+heat settle. None was flagged still spooling. A fresh engine at its own speed reads each state from a cold start:
+a state reached only from above after a hot hold is not measured.
+
+**The split:** for each cell, three readings:
+- the shipped map (its phase moving, as the ECU drives it);
+- the shipped phase HELD constant (N3's missed charges are the difference from the first);
+- the best grid phase held (the map's choice is the difference from the second).
+
+**The census's own noise on this meter:** the three air nudges' spread at a cell is median 0.25 %, 90th percentile
+0.63 %, 95th 0.77 % (at most 8.3 %, at one cell). The stepped meter's was 0.57 / 1.16 %.
+
+**What the shipped maps give up, largest first, more than 1 %, by kind** (114 cells):
+
+| build | speed | shipped | gives up | missed charges | the choice | kind |
+|---|---|---|---|---|---|---|
+| straight-six-twin-turbo-30 | 1833 rpm | 64.6 deg | 3.91 % | +6.78 % | −2.98 % | a missed charge (held, the shipped phase beats 60) |
+| turbo-four-20-gdi | 3355 | 29.8 | 3.42 % | +0.10 | +3.44 | C's lobe (above 3100 rpm, the stage speed) |
+| v6-35-twin-turbo-pickup | 3008 | 49.7 | 3.35 % | +3.25 | +0.10 | a missed charge |
+| straight-six-twin-turbo-30 | 2623 | 50.1 | 3.04 % | +2.67 | +0.38 | a missed charge |
+| turbo-four-20-gdi | 3135 | 33.4 | 3.02 % | +0.03 | +3.09 | C's lobe |
+| turbo-four-20-gdi | 4144 | 19.0 | 1.80 % | −0.03 | +1.86 | C's lobe |
+| turbo-four-20-gdi | 6498 | 6.0 | 1.64 % | +0.35 | +1.31 | C's lobe |
+| four-cam-v8-50 | 6314 | 19.6 | 1.63 % | +1.67 | −0.04 | a missed charge |
+| straight-six-32-high-rev | 1959 | 35.2 | 1.53 % | +1.39 | +0.14 | a missed charge |
+| straight-six-32-high-rev | 4828 | 35.0 | 1.13 % | −0.00 | +1.14 | a true choice (35 against 50 deg) |
+
+- **Ten cells over 1 %:**
+  - 5 missed charges (S1's fault: the closing stepped over while the phase moves);
+  - 4 of C's lobe (only the turbo four is two-stage with a phaser);
+  - 1 true choice, 1.14 %.
+- The rest are under 1 %, inside about 1.3 times the nudges' 95th percentile.
+- **The three mends in hand cover nine of the ten:** S1's for the missed charges, C's c-cam-both-lobes for the lobe.
+  The tenth is the cam bake's own choice.
+- **The reference's bound for the mended cam bake:** at every cell, the mended map, with its phase held, gives up no
+  more than **1.0 %** against the best grid phase held, as the median of three air nudges on this meter.
+  - The nudges' 95th percentile is 0.77 %, so 1.0 has about 1.3 times that for room.
+  - A best between two 10 deg columns can cost a fraction of a per cent with nothing wrong. On the rows measured, the
+    torque falls by at most about 1 % over 10 deg near a best, so half a column costs at most about 0.25 %, within the
+    room.
+  - The bound judges the cam's choice only. Missed charges are S1's to cure and are judged on the held phase.
+- The published figures of §3i (the stepped meter) are superseded by this table.
+
+### 3k. K1's ramp, by measure (the lead's 20:58; 00:54 to 01:14, `date -u`)
+
+On C's v6 tree (c-k2-stack-scratch-v6.patch 12b0de06…, with TEE_K2_HOLD=1 TEE_BOOST_ROUNDS=-1 TEE_KNOCK_MOST=16, the
+window's form): the knock limit's first stage of first.json on the proof's five rod-nudged copies, four ramps.
+
+| ramp | widest knock cell spread | cells over 1 deg | a copy's wall time |
+|---|---|---|---|
+| today's (0 to 1 deg of retard) | 4.52 deg | 3 of 64 | 182 s |
+| wider (0 to 2 deg) | 4.52 | 3 | 181 s |
+| 4 s windows (P_KW=4) | 4.52 | 3 | 184 s |
+| started at 0.5 (0.5 to 1 deg) | 4.52 | 4 | 181 s |
+
+- **No ramp brings the knock limit under the 1 deg bound.** The worst cell is the same on all four: 6500 rpm, load 1.90,
+  0.00 / 2.3 to 3.1 / 3.79 / 4.52 / 0.5 to 1.0 by copy.
+- **Its cause is not the ramp.** The bake's own printout at 6500 rpm, the 91 kPa step:
+  - the held load reads 1.90, 1.83, 1.97, 1.90, 1.90: two copies outside the 0.02 atm tolerance;
+  - the retard at the held load reads 0.0, 0.7, 2.7, 2.5, 0.4 deg.
+  So the hold doesn't land there every time, and where it does, the knock itself varies by 2.7 deg between copies.
+  A wider ramp lowers the cell's slope (one copy 3.13 → 2.31) but not the retard's spread.
+- **The 4 s windows changed nothing, to the bit.** On C's tree the held point's windows come from its own settings
+  (TEE_KNOCK_MOST and the hold's), not from KnockBakeOptions::windowSeconds. So the longer read was not tested here;
+  C to say where its window is set.
+- **Proposed:** keep today's ramp (no variant buys anything measured). The cure is at 6500 rpm's held point: the hold
+  landing within tolerance (C's), and the retard read over windows long enough for its sawtooth there. To be measured
+  with C's window setting, on this cell first.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

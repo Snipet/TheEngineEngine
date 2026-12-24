@@ -5,7 +5,7 @@
 //   build.outline.generated    every shipped build: the frame's generated pages, with their notes and absent lines
 //   build.outline.own          every shipped build: each workspace's own pages, for all its stage can select
 //   build.outline.edited       the same after an edit: every choice, switch and count of a few builds at each value
-//   build.outline.room         the five fields a two-stroke's ENGINE page names and has no row for
+//   build.outline.room         a two-stroke's ENGINE page, of more fields than a page of text has room for
 //   build.outline.corners      what no shipped page has: texts too long, double quotes, no labels, a field twice
 #include "OutlineSame.h"
 #include "build/BuildKit.h"
@@ -157,6 +157,38 @@ namespace
                 f.show(w);
                 rig.host->tick(1);
                 pages += same(rig, file.filename().string(), &notes, &absent);
+                // (the frame writes a generated page's text from its outline, when a test asks: so the notes and the absent
+                // lines against what the workspace says, at the first page of a section with numbers)
+                for (const std::string& section : sections)
+                {
+                    Outline want, have;
+                    for (const std::string& n : ws.sectionNotes(section))
+                        for (const std::string& line : outline::lines(n))
+                            want.push_back(outline::note(line));
+                    for (const std::string& o : ws.sectionOmits(section))
+                    {
+                        const std::string why = ws.omitReason(section, o);
+                        want.push_back(outline::absent(*rig.doc, o, why.empty() ? std::string("Not read by this build.") : why));
+                    }
+                    const std::string title = tee::ui::upper(section);
+                    int first = 0;
+                    while (first < f.inspectorPageCount() && f.inspectorTitle(first) != title && f.inspectorTitle(first) != title + " 1")
+                        ++first;
+                    const Outline page = f.inspectorOutline(first);
+                    for (std::size_t i = 0; i < page.size(); ++i)
+                        if (page[i].kind == OutlineEntry::Kind::note || page[i].kind == OutlineEntry::Kind::absent)
+                        {
+                            have.push_back(page[i]);
+                            CHECK_MSG(page[i].kind == OutlineEntry::Kind::absent || i < want.size(), title + ": a note under the fields");
+                        }
+                    const auto kindThenPath = [](const OutlineEntry& a, const OutlineEntry& b) {
+                        return a.kind != b.kind ? a.kind < b.kind : a.field < b.field;
+                    };
+                    std::stable_sort(want.begin(), want.end(), kindThenPath);   // (the frame's are in the Spec's order)
+                    std::stable_sort(have.begin(), have.end(), kindThenPath);
+                    const std::string why = parts(have, want);
+                    CHECK_MSG(why.empty(), file.filename().string() + ", " + title + ": " + why);
+                }
             }
         }
         // a selection's pages, whose fields are the Spec's: every path, in a workspace with no page of its own
@@ -251,34 +283,52 @@ namespace
         return 0;
     }
 
-    // ENGINE's page of the five shipped two-strokes names 69 fields, and a page of text has room for 64: the five at the
-    // Spec's end have no row, as when the page was read back from its text (docs/handoffs/insp1.md, ruling 1), and no other
-    // shipped build's page lacks one.
-    // Fails under: asTheTextHadRoom letting them through, or keeping 63.
+    // ENGINE's page of a two-stroke has 69 fields. Read back from its text it had room for 64, and the five at the Spec's end
+    // had no row and no answer from the search, on each of the five shipped two-strokes (docs/handoffs/insp1.md, ruling 1).
+    // Every field the page names has its row, the five come into view and take a value, and the search finds them.
+    // Fails under: the 64 kept (each of the five without a row).
     BUILD_TEST(outlineRoomTest, "build.outline.room")
     {
         const std::set<std::string> five = { "engine.wallHeat", "engine.tsSilencer", "engine.tsSilencerLen", "engine.tsSilencerDiam",
                                              "engine.tsSilencerPack" };
         tee::ui::AppFrame& f = *rig.frame;
-        const tee::ui::Workspace& engine = f.workspace(f.find("engine"));
-        int two = 0;
         for (const char* name : { "kart", "mx125", "road-twin", "triple", "utility" })
         {
             std::vector<std::string> warnings;
             std::string error;
             const std::string file = std::string("engines/two-stroke-") + name + ".json";
             CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error), file);
-            f.selection().select({});
-            const std::vector<int> all = tee::ui::fieldsOfGui(*rig.doc, engine.inspectorPage());
-            const std::vector<int> rows = fieldsOf(engine.inspectorOutline());
-            std::set<std::string> lacks;
-            for (const int i : all)
-                if (std::find(rows.begin(), rows.end(), i) == rows.end())
-                    lacks.insert(rig.doc->info(i).path);
-            CHECK_MSG(all.size() == 69 && lacks == five, file + ": " + std::to_string(all.size()) + " named, " + std::to_string(lacks.size()) + " without a row");
-            ++two;
+            f.select({});
+            f.show(f.find("garage"));
+            f.show(f.find("engine"));
+            rig.host->tick(5);
+            tee::ui::RowsPage* rows = f.inspectorRows();
+            CHECK_MSG(rows != nullptr && f.inspectorPageIndex() == 0, file);
+            if (rows == nullptr)
+                continue;
+            const std::string gui = f.inspectorGui(0);
+            const std::vector<int> named = tee::ui::fieldsOfGui(*rig.doc, gui);
+            const std::vector<int> shown = rows->fields();
+            for (const int i : named)
+                CHECK_MSG(std::find(shown.begin(), shown.end(), i) != shown.end(), file + ": " + rig.doc->info(i).path + " has no row");
+            CHECK_MSG(named.size() == 69, file + ": " + std::to_string(named.size()) + " fields named");
+            for (const std::string& path : five)
+            {
+                const tee::ui::AppFrame::Opened opened = f.openInspectorValue(path);
+                CHECK_MSG(opened != tee::ui::AppFrame::Opened::none && opened != tee::ui::AppFrame::Opened::outOfView,
+                          file + ": " + path + ": " + tee::ui::AppFrame::openedWords(opened));
+                PRESS_KEYS(*rig.host, "escape");
+                PRESS_KEYS(*rig.host, "escape");
+                rig.host->tick(5);
+                f.inspectorRows()->rows().setFilter(rig.doc->info(rig.doc->find(path)).label);
+                rig.host->tick(5);
+                funkgui::Rect row, value;
+                CHECK_MSG(f.inspectorRows()->rows().fieldRect(rig.doc->find(path), row, value), file + ": the search does not find " + path);
+                f.inspectorRows()->rows().setFilter("");
+                rig.host->tick(5);
+            }
         }
-        std::printf("  %d two-strokes: 69 fields named, 64 with a row, the five without the same on each\n", two);
+        std::printf("  five two-strokes: 69 fields named, 69 with a row; the five in view, taken and found\n");
         return 0;
     }
 

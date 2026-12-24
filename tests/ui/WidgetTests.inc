@@ -573,8 +573,8 @@
             Gallery g(page);
             golden(names[page], g.rig.host);
             Gallery one(page, 1.0f);                     // and at a pixel density of 1, a picture to look at
-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(one.rig.host), funkgui::FontService::get().atlas(), 1),
-                                (kOutDir / (std::string(names[page]) + ".dpi1.png")).string());
+            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(one.rig.host), funkgui::FontService::get().atlas(), 1),
+                        (kOutDir / (std::string(names[page]) + ".dpi1.png")).string());
         }
         return 0;
     }

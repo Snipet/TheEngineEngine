@@ -8,7 +8,6 @@
 // The owner picked Rows (and the card next); Dials, design 2, is dropped from the kit and from these pictures.
 #include "build/BuildKit.h"
 
-#include "Png.h"
 #include "kit/inspect/FieldInspector.h"
 #include "kit/inspect/Outline.h"
 #include "kit/widgets/Board.h"
@@ -232,11 +231,9 @@ namespace
         }
         void picture(const std::string& name)
         {
-            const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
-            std::error_code ec;
-            std::filesystem::create_directories(dir, ec);
+            const std::filesystem::path dir = tee::test::build::outDir() / "inspect";
             const std::string path = (dir / (name + ".png")).string();
-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*host), funkgui::FontService::get().atlas(), 1), path);
+            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*host), funkgui::FontService::get().atlas(), 1), path);
             std::printf("  %s\n", path.c_str());
         }
     };

@@ -21,7 +21,7 @@
 // section no workspace names is added to ENGINE's inspector.
 //
 // The frame is a Board (its own items: the rail, the top bar, the inspector's header and tabs, the ribbon, the
-// cockpit) over Panes (the workspace's stage and the inspector's FieldPage). Smallest window 1100 x 700; the rail
+// cockpit) over Panes (the workspace's stage and the inspector's page: rows, or a table's FieldPage). Smallest window 1100 x 700; the rail
 // narrows to short words under 1280 wide. needsDraw() is true only when something drawn changed: an input, an ease
 // still moving, a live value, a field, the dyno. As every Panel: time only from tick(dt), draw() changes nothing.
 // F6 (Shift: back) moves the keyboard between the inspector and the stage, where Tab goes from handle to handle.
@@ -132,15 +132,20 @@ namespace tee::ui
         // The ribbon's caption while the engine plays on tables from before an edit ("ON THE OLD TABLES UNTIL BAKED"; ""
         // otherwise): the predicted curve is the new build on the old calibration and moves when the bake lands.
         std::string ribbonStaleCaption() const;
-        // A page's .gui text, as the inspector shows it (for tests); "" past the last.
-        std::string inspectorGui(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].gui : std::string(); }
+        // A page as a .gui text, written when asked: for tests (a page shown as rows is never made from text); "" past the
+        // last.
+        std::string inspectorGui(int i) const { return i >= 0 && i < inspectorPageCount() ? textOf(pages_[static_cast<std::size_t>(i)]) : std::string(); }
         // What a page holds, as its rows show it (a table's page too); empty past the last.
         Outline inspectorOutline(int i) const { return i >= 0 && i < inspectorPageCount() ? pages_[static_cast<std::size_t>(i)].outline : Outline{}; }
         const std::string& inspectorTitle(int p) const;
-        FieldPage* inspector() const;                        // the page shown (nullptr: the units page)
+        // Whether page i has a FieldPage, made from text: a table's, a note alone, a page given as text; never one of rows
+        // the frame made (until a test asks for inspector() there).
+        bool inspectorFromText(int i) const { return i >= 0 && i < inspectorPageCount() && pages_[static_cast<std::size_t>(i)].panel != nullptr; }
+        // The page shown as a FieldPage (nullptr: the units page): a table's own; under rows, where the frame has none, one
+        // made when a test asks (the frame itself asks only where no rows are shown).
+        FieldPage* inspector() const;
         // The shown page as Rows (J2's RowsPage, the owner's pick, 25 Nov): what the inspector shows and gives the
-        // pointer and keys to; nullptr while a FieldPage is shown (a table's page, the settings). The FieldPage under
-        // it is still made and kept (inspector(), fieldsShown()).
+        // pointer and keys to; nullptr while a FieldPage is shown (a table's page, the settings).
         RowsPage* inspectorRows() const;
         // How many times the inspector's pages have been made. Any tick may make them again (an action row, a key that
         // decides the pages, the units, the selection): the page inspectorRows() gives lives until the next remake, and
@@ -301,7 +306,7 @@ namespace tee::ui
         void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
         bool key(const funkgui::KeyEvent& e) override;
         void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
-        void keysLost() override;                // FG4: the frame, its field pages and its panes
+        void keysLost() override;                // FG4: the frame and its panes (the inspector's page is one)
         void pointerDown(const funkgui::PointerEvent& e) override;
         void pointerDrag(const funkgui::PointerEvent& e) override;
         void pointerUp(const funkgui::PointerEvent& e) override;
@@ -319,11 +324,15 @@ namespace tee::ui
     private:
         struct Page
         {
-            std::string title, gui;
-            Outline outline;                                 // what the page holds: built, or read back from its text
-            std::unique_ptr<FieldPage> panel;
+            std::string title, gui;                          // gui: a workspace's own page given as text alone, else ""
+            Outline outline;                                 // what the page holds: built, or read back from such a text
+            bool own = false;                                // the workspace's own page, not a generated one
+            mutable std::unique_ptr<FieldPage> panel;        // a page with no rows (a table's); under rows only once a test
+                                                             // has asked for inspector()
             std::unique_ptr<RowsPage> rows;                  // after panel: destroyed first
         };
+        std::string textOf(const Page& page) const;          // its .gui text, written now
+        void makePanel(const Page& page) const;
         funkgui::Panel* inspectorPane() const;               // the shown page's rows, else its FieldPage
         void openTable(const RowsPage::Table& t);            // a table's row in Rows: its own page
         Item* tableItem() const;                             // the shown table page's table (nullptr: none)

@@ -1,10 +1,10 @@
 # INSP-1: the inspector builds its page directly (23 Dec 2026)
 
-**State, 23 Dec, 20:20 UTC: STEPS 1 TO 5 ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29
-(`f1c2a2d6`); 2 and its case since 17:25 (`cc28ec4a`, `5fe35cf5`); 3 and its case since 18:54 (`b80c5ae6`, `3840ec75`); 4 and its case since 19:26
-(`bddc3f3a`, `73929084`); 5 and its two cases right after it (`785cd4eb`, `07f178f3`, `b3323aa5`). Every page's rows are now built directly; the
-hidden panel and its text are still made, until step 6. That tip is the lead's candidate for `main`: nothing of mine under `ui/` goes above it
-before the lead's word. Step 6, the cases that go before it, and step 7 are filed for the next round.
+**State, 24 Dec, 01:00 UTC: STEPS 1 TO 7 AND 8a ARE ON THE BRANCH**, each on the lead's word by name, the same patches by patch-id: 1 since 15:29,
+23 Dec (`f1c2a2d6`); 2 and its case since 17:25 (`cc28ec4a`, `5fe35cf5`); 3 and its case since 18:54 (`b80c5ae6`, `3840ec75`); 4 and its case since
+19:26 (`bddc3f3a`, `73929084`); 5 and its two cases right after it (`785cd4eb`, `07f178f3`, `b3323aa5`); 6a, 6, 7 and 8a in one push at 00:59, 24 Dec
+(`e7a2ef09`, `774e111c`, `dd0d2234`, `87cb8f1e`). A page of rows is made from no text and no panel is made under it. Left: step 8, after step 6 has
+stood through one long run.
 
 The task is [fg-phase2-proposal.md](../plan/fg-phase2-proposal.md) section 9 item 2: the right-hand parameter page stops writing `.gui`
 text at run time only to read it back. What a person sees and can do does not change.

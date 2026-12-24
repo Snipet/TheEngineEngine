@@ -273,6 +273,27 @@ namespace
         CHECK_MSG(differ(was, rig.units()) == 1, "a stepper pressed did not take the wheel");
         rig.rest();
 
+        // Closed straight after a scroll of theirs and opened again: what is left of its half second runs out by itself, and then a stepper
+        // gone to takes the wheel; within it, no other's unit changes.
+        rig.move(room.x + 4.0f, y);
+        rig.wheel(room.x + 4.0f, y, -0.01f);
+        f.showUnits(false);
+        rig.host->tick(1);
+        f.showUnits(true);
+        rig.host->tick(1);
+        was = rig.units();
+        rig.move(x, y);
+        rig.wheel(x, y, -0.01f);
+        CHECK_MSG(differ(was, rig.units()) <= 1, "the settings opened again on a scroll, and a notch changed " + std::to_string(differ(was, rig.units())) + " units");
+        f.showUnits(true);   // (at the top)
+        rig.host->tick(1);
+        rig.rest();
+        was = rig.units();
+        rig.move(x, y + 2.0f);
+        rig.wheel(x, y + 2.0f, 1.0f);
+        CHECK_MSG(differ(was, rig.units()) == 1, "the settings opened again on a scroll, and half a second later a stepper did not take the wheel");
+        rig.rest();
+
         // A question over them.
         rig.move(x, y + 1.0f);
         was = rig.units();

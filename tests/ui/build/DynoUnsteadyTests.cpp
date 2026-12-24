@@ -64,7 +64,6 @@ namespace
     }
 }
 
-#include "Png.h"
 #include "views/dyno/Dyno.h"
 
 #include <funkgui/canvas/SoftRaster.h>
@@ -114,12 +113,10 @@ namespace
             if (t.fields[f] == "boost.pressure")
                 boost = static_cast<int>(f);
         CHECK_MSG(boost >= 0, "the predicted curve carries no boost.pressure");
-        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "dyno";
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
+        const std::filesystem::path dir = tee::test::build::outDir() / "dyno";
         const auto shot = [&](const char* name) {
             const std::string path = (dir / name).string();
-            tee::test::writePng(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 2), path);
+            TEE_PICTURE(funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 2), path);
             std::printf("  %s\n", path.c_str());
         };
         shot("first.unsteady.png");
