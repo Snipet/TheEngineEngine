@@ -243,3 +243,26 @@ new keys, to the cell.
   `p-cams-spark-again`: sha256 67cd8844a2d7263159ca013926ad7809aef2c6cd3d9d26f41de1334c1c85461b.
 - It is the same change. On the same base, `git am` of the new file gives the tree that `git apply` of 479d6aa8 gives,
   equal by tree hash.
+
+## (g) `p-cams-refusal.patch`: the idle gate's refusal carried by the chain (16:52, for the window after)
+
+- The patch is one mail commit, sha256 75ce172668c8ebaac19bc72632e2fb3f4d11ef1a8de270a248ec662462c2b6f1.
+- It lands directly over `c-idle-gate` 9aa3d7e0, with `p-cams-spark-again` and `p-cams-still-knocking` before it.
+- The stack: d16e605, then c-tee-dyno-options c3733b6e, c-cam-both-lobes bffe3159, c-idle-gate 9aa3d7e0,
+  p-cams-spark-again, p-cams-still-knocking, and this patch. `git am` takes all of them.
+- **What it does:**
+  - cams.py: `keep()` judges a table by its content (an empty one is no map) and carries the five fields of a refusal:
+    the candidate in camIn, camInKey, camInAuto true, camInRefused 1 and camInIdleKey.
+  - generate.py: never turns Auto off over a refusal.
+- **The case** runs in scratch, on the economy four asked to idle at 250 rpm, through generate, cams.py and generate:
+  - (1) **Green.** The shipped file carries the candidate (8x4), Auto on, refused 1 and both keys. `--cam-state` reads
+    "cam: current, refused; verdict: current", and `--bake-calibration` reads "nothing to bake".
+    - With today's chain the same file ships Auto off with no verdict ("in use; verdict: stale"), and the app bakes
+      again: red.
+  - (2) **Red, on the application's side.** The same build with its idle set back to 750 reads "verdict: stale", but
+    `--bake-calibration` says "the build's tables are current: nothing to bake" and runs no idles. Sent to C.
+- **The tier on that tree: 1052 of 1053.**
+  - `host.sim.bakes` fails at EngineTest.cpp:1505 (`knockLimitCurrent`). C's patches move what the shipped keys
+    cover, and the window's bake has not run: red by design until that bake.
+  - This patch changes no generated file. Regenerating on that stack writes every file byte-identical.
+- **When the window bakes,** every phased archetype gains its camInIdleKey (and camInRefused 0): keys only, no value.
