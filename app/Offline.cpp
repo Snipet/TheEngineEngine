@@ -30,6 +30,7 @@
                   // the interface package's (ui/): the frame, its document over a tee::Build
  #include "kit/bind/Units.h"
  #include "kit/bind/host/BuildDoc.h"
+ #include "kit/bind/host/LoadWords.h"
  #include "views/drive/Dash.h"          // DRIVE's dash style, a line of the interface's settings text
  #include "tee/Build.h"
  #include "tee/assistant/Session.h"
@@ -255,6 +256,17 @@ namespace tee::app
                 engine.sim->build(), content.empty() ? content : content / "builds", Presets::userDirectory(), services);
             addShellServices(frameServices, *engine.sim, controls);
             addFileServices(frameServices, kept->file, kept->library);
+            // What a load changed of its file, said the same whichever way it was loaded: by the build's own list
+            frameServices.loads = [kept] { return kept->file.build().loads(); };
+            frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
+            shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
+                const std::uint64_t loads = kept->file.build().loads();
+                return std::exchange(seen, loads) == loads ? std::string()
+                                                           : ui::loadSentence(kept->file.build(), kept->doc, kept->units);
+            };
+            shown.cutWords = [kept](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, kept->doc, kept->units); };
+            kept->garage.setWords({ [k = kept.get()] { return ui::loadNoteLines(k->file.build(), k->doc, k->units); },
+                                    [k = kept.get()](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, k->doc, k->units); } });
             frameServices.sparkMap = [kept] { return kept->bake.state(); };
             frameServices.bakeStatus = [kept] { return kept->bake.status(); };   // U1, 27 Nov: the bake across edits' words
             frameServices.driveStyle = [kept] { return kept->driveStyle; };

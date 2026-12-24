@@ -652,6 +652,7 @@ namespace
             now.wheelOn = on;
         };
         commandsContext.wheelOn = [&wheel] { return wheel.on(); };
+        commandsContext.cutWords = shown.cutWords;
         app::WindowCommands commands(std::move(commandsContext));
         std::filesystem::path tryFirstFile;     // the first build a launch opened (its card is wanted while it is open)
         if (shown.document != nullptr)
@@ -1143,6 +1144,13 @@ namespace
             {
                 shown.frame();
                 ++frameWorkRuns;
+            }
+            // what a load since the last frame changed of its file, whichever way it was loaded
+            if (const std::string said = shown.loadSaid ? shown.loadSaid() : std::string(); !said.empty())
+            {
+                std::printf("file: %s\n", said.c_str());
+                note += (note.empty() ? "" : "   ") + said;
+                showStatus();
             }
             // the script's checks and prints (as tee-headless's: app/Script.h), of this frame's telemetry and document
             for (const app::ScriptEvent* e : scriptChecks)

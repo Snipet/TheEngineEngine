@@ -502,6 +502,13 @@ namespace tee::ui
         std::string waitingOn() const;
         bool settled() const { return waitingOn().empty(); }
     private:
+        // What the last load changed of its file, said in the status line's place, over the bake's words, for this long
+        static constexpr float kSaidSeconds = 20.0f;
+        std::vector<std::string> loadSaid_;   // its forms, the longest first
+        float loadSaidLeft_ = 0.0f;
+        std::uint64_t loadsSeen_ = 0;
+        std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
+        bool saidShown_ = false;
         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
         Button *undo_ = nullptr, *redo_ = nullptr;
         // the cockpit

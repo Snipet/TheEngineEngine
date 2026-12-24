@@ -116,6 +116,12 @@ namespace tee::ui::garage
         // For a question about the unsaved changes, answered later: says then whether the document is still as it is now
         // (the bake's own writes aside), or a person or Claude has changed it since. Not told: it is.
         virtual std::function<bool()> stillThis() { return [] { return true; }; }
+        // What was found as the current build was loaded, a line each, in the person's units: what was cut to its range,
+        // what this program does not know (docs/handoffs/fp-load-warnings.md). GARAGE shows them under WHEN IT WAS LOADED.
+        virtual std::vector<std::string> loadNotes() const { return {}; }
+        // What a save would write over: the file's own values that the load cut, in words ("The file has Idle trim 1500;
+        // this build has 800."). The view asks before save() (`name` empty) or saveAs(name) while it is not "".
+        virtual std::string wouldLose(const std::string& /*name*/) const { return {}; }
         // The current build's notes (kept with it, saved with it).
         virtual std::string notes() const = 0;
         virtual void setNotes(const std::string& text) = 0;

@@ -195,6 +195,8 @@ namespace tee::ui
         sentence_ = &make<Label>([this] { return engineSentence(); }, kWidgetText, Label::Ink::text);
         // The status line, cut at whole fields ("   " apart) then whole words to its room: never part of a word.
         status_ = &make<Label>([this] {
+            if (!loadSaid_.empty())
+                return loadSaidLines(status_ != nullptr ? status_->bounds().w : 0.0f).first;
             // The calibration's bake first while it works (the lead's ruling: a person on any workspace knows something
             // is happening), then the application's line.
             std::string line = services_.app.status ? firstLine(services_.app.status()) : std::string();
@@ -219,6 +221,8 @@ namespace tee::ui
         // Under it, while the bake runs with the engine on the tables from before an edit (card C's option 1): which,
         // in the label's ink (information, not a warning), cut at whole words to its room.
         staleLine_ = &make<Label>([this] {
+            if (!loadSaid_.empty())
+                return loadSaidLines(staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f).second;
             std::string line = bakeStaleLine(bakeStatus());
             const float room = staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f;
             while (!line.empty() && funkgui::text::width(funkgui::FontService::get().atlas(), line.c_str(), kWidgetSmall) > room)
@@ -1645,7 +1649,8 @@ namespace tee::ui
         float statusW = 0.0f;
         bakeShown_ = !bakeWords().empty();
         staleShown_ = !bakeStaleLine(bakeStatus()).empty();
-        if (load_->verdict() < 1)
+        saidShown_ = !loadSaid_.empty();
+        if (load_->verdict() < 1 && !saidShown_)
         {
             // The build does not fit (tight or over): the sentence and QUALITY in the status line's place, the name and
             // the engine's sentence keep at least 170 px.
@@ -1668,7 +1673,12 @@ namespace tee::ui
             if (staleShown_ || bakeWords().find("   ") != std::string::npos)
                 statusW = std::max(statusW, std::min(420.0f, x - left - 200.0f));
             // two lines while old tables play (the bake, then which tables), else the one line where it always was
-            const bool two = staleShown_;
+            bool two = staleShown_;
+            if (saidShown_)   // what a load changed: whole, in one line or two, the name keeping 170
+            {
+                statusW = std::max(statusW, std::min(420.0f, x - left - 182.0f));
+                two = !loadSaidLines(statusW).second.empty();
+            }
             status_->setPlace({ x - statusW, two ? 9.0f : 18.0f, statusW, 14.0f }, statusW > 60.0f);
             staleLine_->setPlace({ x - statusW, 27.0f, statusW, 14.0f }, two && statusW > 60.0f);
         }
@@ -2197,13 +2207,44 @@ namespace tee::ui
         }
         if (bakeWords().empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_)
             arrange();   // a bake began or ended, or old tables came into play or left: the status line's room
-        if ((load_->verdict() < 1) != advice_->shown())
+        if (services_.loads && services_.loads() != loadsSeen_)
+        {
+            loadsSeen_ = services_.loads();
+            loadSaidLeft_ = kSaidSeconds;
+        }
+        const std::vector<std::string> said =
+            std::exchange(loadSaid_, loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>());
+        loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
+        if (loadSaid_ != said || loadSaid_.empty() == saidShown_)
+            arrange();   // (another sentence may want two lines where the last had one)
+        if ((load_->verdict() < 1 && !saidShown_) != advice_->shown())
             arrange();   // the build stopped fitting, or fits again: the sentence comes or goes by itself
         if (engineBrakeState(*ctx_).shown != brake_->shown())
             arrange();   // a truck loaded, or one put away: its brake's lamps
         Board::tick(dt);
         if (Board::wantsFullRate())
             dirty_ = true;
+    }
+
+    std::pair<std::string, std::string> AppFrame::loadSaidLines(float room) const
+    {
+        const auto fits = [&](const std::string& t) {
+            return funkgui::text::width(funkgui::FontService::get().atlas(), t.c_str(), kWidgetSmall) <= room;
+        };
+        for (const std::string& form : loadSaid_)
+        {
+            if (fits(form))
+                return { form, {} };
+            // as many whole words as fit on the first line, if the rest then fits on the second
+            for (std::size_t at = form.rfind(' '); at != std::string::npos && at > 0; at = form.rfind(' ', at - 1))
+                if (fits(form.substr(0, at)))
+                {
+                    if (std::string rest = form.substr(at + 1); fits(rest))
+                        return { form.substr(0, at), std::move(rest) };
+                    break;
+                }
+        }
+        return loadSaid_.empty() ? std::pair<std::string, std::string>() : std::pair{ loadSaid_.back(), std::string() };
     }
 
     bool AppFrame::wantsFullRate() const

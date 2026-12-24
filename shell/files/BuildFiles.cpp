@@ -249,7 +249,7 @@ namespace tee::files
     BuildFile::BuildFile(tee::Build& build) : build_(build)
     {
         last_ = build_.document();
-        papers_[last_] = { {}, now(), last_ };
+        papers_[last_] = { {}, now(), false, last_ };
     }
 
     BuildFile::Paper& BuildFile::here() const
@@ -259,7 +259,8 @@ namespace tee::files
         if (at == papers_.end())
         {
             // (a whole build loaded by someone else than open(): the file stays the last one's, and what it holds)
-            const Paper was = papers_[last_];
+            Paper was = papers_[last_];
+            was.asRead = false;
             last_ = document;
             return papers_[document] = was;
         }
@@ -279,8 +280,10 @@ namespace tee::files
                 if (other.line != mine.line)
                     other.file.clear();
                 other.clean = other.line == mine.line ? holds : Mark{};
+                other.asRead = false;
             }
         mine.file = file;
+        mine.asRead = false;
         mine.clean = std::move(holds);
     }
 
@@ -321,12 +324,43 @@ namespace tee::files
         return s;
     }
 
+    namespace
+    {
+        // As nameFile names it: ".json" when it has no extension
+        fs::path named(fs::path file)
+        {
+            if (!file.has_extension())
+                file += ".json";
+            return file;
+        }
+    }
+
+    std::vector<LoadNote> BuildFile::cutIn(const fs::path& file) const
+    {
+        const Paper& mine = here();
+        std::vector<LoadNote> out;
+        if (!mine.asRead || mine.file.empty() || file.empty() || !samePath(mine.file, named(file)))
+            return out;
+        for (const LoadNote& n : build_.loadNotes())
+            if (n.file && n.changed() && build_.stands(n))
+                out.push_back(n);
+        return out;
+    }
+
+    std::vector<LoadNote> BuildFile::cutIn(const Taken& taken, const fs::path& file) const
+    {
+        if (taken.cut.empty() || file.empty() || !samePath(taken.cutFile, named(file)))
+            return {};
+        const auto at = papers_.find(taken.document);
+        return at != papers_.end() && at->second.asRead ? taken.cut : std::vector<LoadNote>{};
+    }
+
     void BuildFile::makeNew()
     {
         build_.reset(BuildPart::Whole);
         build_.name.clear();
         build_.notes.clear();
-        papers_[build_.document()] = { {}, now(), build_.document() };
+        papers_[build_.document()] = { {}, now(), false, build_.document() };
     }
 
     bool BuildFile::open(const fs::path& file, BuildPart part, std::vector<std::string>& warnings, std::string& error)
@@ -344,7 +378,7 @@ namespace tee::files
             for (const auto& [id, had] : papers_)
                 if (id != document && !had.file.empty() && samePath(had.file, file))
                     line = had.line;
-            papers_[document] = { file, now(), line };
+            papers_[document] = { file, now(), true, line };
         }
         recent_.add(file);
         return true;
@@ -398,6 +432,8 @@ namespace tee::files
         t.seen = see();
         here();
         t.document = build_.document();
+        t.cutFile = here().file;
+        t.cut = cutIn(t.cutFile);
         return t;
     }
 
@@ -895,6 +931,7 @@ namespace tee::files
         if (!scratch.loadFile(file, BuildPart::Whole, warnings, error))
             return false;
         const Fields& fields = build.fields();
+        std::vector<int> set;
         build.beginGesture();
         for (const int i : contents.fields)
         {
@@ -902,7 +939,9 @@ namespace tee::files
             if (part != BuildPart::Whole && !inPart(sectionOf(fields, f), part))
                 continue;
             build.setValues(i, scratch.values(i));
+            set.push_back(i);
         }
+        build.noteLoaded(set, scratch.loadNotes());
         build.endGesture();
         return true;
     }

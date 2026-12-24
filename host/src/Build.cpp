@@ -434,11 +434,12 @@ namespace tee
         const bool held = std::any_of(gesture_.begin(), gesture_.end(), [](const Change& c) { return !c.paper.empty(); });
         if (!held)
         {
-            Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}};
-            c.paper.push_back({name, notes, unknown_, document_});
+            Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}, {}, {}};
+            c.paper.push_back({name, notes, unknown_, document_, notes_});
             gesture_.push_back(std::move(c));
         }
         document_ = nextDocument_++;
+        notes_.clear();
     }
 
     void Build::swapPaper(Paper& other) noexcept
@@ -447,6 +448,67 @@ namespace tee
         notes.swap(other.notes);
         unknown_.swap(other.unknown);
         std::swap(document_, other.document);
+        notes_.swap(other.loadNotes);
+    }
+
+    // ---- what a load found ------------------------------------------------------------------------------------------
+    void Build::addNote(LoadNote note)
+    {
+        note.load = loads_;
+        note.id = nextNote_++;
+        notes_.push_back(std::move(note));
+    }
+
+    void Build::replaceNotes(std::vector<LoadNote> next)
+    {
+        // (an empty list for an empty one too: the load's lines come after, and undo has to have this one to go back to)
+        Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}, {}, {}};
+        c.loadNotes.push_back(std::move(next));
+        gesture_.push_back(std::move(c));
+        notes_.swap(gesture_.back().loadNotes.front());
+    }
+
+    void Build::setSpent(const std::vector<std::uint64_t>& ids, bool spent) noexcept
+    {
+        for (LoadNote& n : notes_)
+            if (std::find(ids.begin(), ids.end(), n.id) != ids.end())
+                n.spent = spent;
+    }
+
+    bool Build::stands(const LoadNote& n) const noexcept
+    {
+        if (n.spent || !n.changed())
+            return !n.spent;
+        const int f = fieldOf(n.path);
+        if (f < 0)
+            return true;
+        const std::vector<double>& v = values_[static_cast<std::size_t>(f)];
+        if (n.kind == LoadNote::Kind::kind || n.kind == LoadNote::Kind::shortened)
+            return v == n.made;
+        return n.index < v.size() && v[n.index] == n.has;
+    }
+
+    void Build::noteLoaded(const std::vector<int>& fields, const std::vector<LoadNote>& read)
+    {
+        const auto ours = [&](const LoadNote& n) {
+            const int i = n.path.empty() ? -1 : fields_->indexOf(n.path);
+            return i >= 0 && std::find(fields.begin(), fields.end(), i) != fields.end();
+        };
+        ++loads_;
+        std::vector<LoadNote> next;
+        for (const LoadNote& n : notes_)
+            if (!ours(n))
+                next.push_back(n);
+        beginGesture();
+        replaceNotes(std::move(next));
+        endGesture();
+        for (LoadNote n : read)
+            if (ours(n) || n.kind == LoadNote::Kind::other)
+            {
+                n.file = false;
+                n.spent = false;
+                addNote(std::move(n));
+            }
     }
 
     void Build::reset(BuildPart part)
@@ -478,7 +540,13 @@ namespace tee
         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
         // abandonGesture, takes it back and sends again.
-        Change c{field, now, after, {}, std::nullopt, std::nullopt, false, {}};
+        Change c{field, now, after, {}, std::nullopt, std::nullopt, false, {}, {}, {}};
+        // and it spends what a load said of the value it changes: the value is the person's own from here
+        for (const LoadNote& n : notes_)
+            if (!n.spent && n.path == f.path
+                && (n.kind == LoadNote::Kind::shortened || n.kind == LoadNote::Kind::kind
+                    || (n.index < now.size() && now[n.index] != after[n.index])))
+                c.spent.push_back(n.id);
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
         std::string path = sourcePathOf(f);
@@ -508,6 +576,7 @@ namespace tee
                 if (had.field == field)
                 {
                     merge = &had;
+                    merge->spent.reserve(merge->spent.size() + c.spent.size());
                     break;
                 }
         }
@@ -522,6 +591,7 @@ namespace tee
         keptHash_.forget();
         now = std::move(after);
         dropRedo();
+        setSpent(c.spent, true);
         if (at != sources_.end())
             sources_.erase(at);
         if (gestureDepth_ > 0)
@@ -535,6 +605,7 @@ namespace tee
             if (merge != nullptr)
             {
                 merge->after.swap(c.after);
+                merge->spent.insert(merge->spent.end(), c.spent.begin(), c.spent.end());   // (its room made above)
                 if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
                 {
                     merge->sourcePath = std::move(c.sourcePath);
@@ -628,12 +699,42 @@ namespace tee
                 c.sourceBefore.reset();
                 c.sourceByEdit = false;
             }
+        // (and so with what a load said of a value that is back where it was)
+        for (Change& c : gesture_)
+            if (!c.spent.empty())
+                for (LoadNote& n : notes_)
+                    if ((c.before == c.after
+                         || (n.kind != LoadNote::Kind::shortened && n.kind != LoadNote::Kind::kind
+                             && n.index < c.before.size() && c.before[n.index] == c.after[n.index]))
+                        && std::find(c.spent.begin(), c.spent.end(), n.id) != c.spent.end())
+                    {
+                        n.spent = false;
+                        std::erase(c.spent, n.id);   // (and its redo does not spend it)
+                    }
+        // A change about to go cannot give back what it spent of a list this gesture has put aside (a load after it, in the
+        // same gesture): given back there now, for the undo that brings that list back.
+        for (const Change& c : gesture_)
+            if (!c.spent.empty() && c.before == c.after)
+                for (Change& held : gesture_)
+                {
+                    const auto giveBack = [&c](std::vector<LoadNote>& list) {
+                        for (LoadNote& n : list)
+                            if (std::find(c.spent.begin(), c.spent.end(), n.id) != c.spent.end())
+                                n.spent = false;
+                    };
+                    for (Paper& p : held.paper)
+                        giveBack(p.loadNotes);
+                    for (std::vector<LoadNote>& list : held.loadNotes)
+                        giveBack(list);
+                }
         std::erase_if(gesture_, [](const Change& c) {
-            return c.paper.empty() && (c.field < 0 || c.before == c.after)
+            return c.paper.empty() && c.loadNotes.empty() && (c.field < 0 || c.before == c.after)
                    && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
         });
         // a load of what the build already was: another document, and no step for a person to take back
-        if (gesture_.size() == 1 && !gesture_.front().paper.empty())
+        // (nor for a part's load that changed only what is said of it)
+        if (std::all_of(gesture_.begin(), gesture_.end(),
+                        [](const Change& c) { return !c.paper.empty() || !c.loadNotes.empty(); }))
             gesture_.clear();
     }
 
@@ -740,6 +841,10 @@ namespace tee
             }
             if (!it->sourcePath.empty())
                 putSource(it->sourcePath, it->sourceBefore);
+            if (!it->spent.empty())
+                setSpent(it->spent, false);
+            if (!it->loadNotes.empty())
+                notes_.swap(it->loadNotes.front());
             if (!it->paper.empty())
                 swapPaper(it->paper.front());
         }
@@ -817,6 +922,10 @@ namespace tee
             }
             if (!c.sourcePath.empty())
                 putSource(c.sourcePath, c.sourceAfter);
+            if (!c.spent.empty())
+                setSpent(c.spent, true);
+            if (!c.loadNotes.empty())
+                notes_.swap(c.loadNotes.front());
         }
         undo_.push_back(std::move(step));
         return true;
@@ -895,11 +1004,11 @@ namespace tee
                     had.sourceByEdit = false;
                     return;
                 }
-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}});
+            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}, {}, {}});
         }
         else
         {
-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}}});
+            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}, {}, {}}});
             undoIds_.push_back(nextStep_++);
         }
     }
@@ -1251,9 +1360,17 @@ namespace tee
             error = "its \"format\" is not \"tee-build\"";
             return false;
         }
+        std::vector<LoadNote> found;   // (loadNotes: the same as `warnings`, as data)
+        using Note = LoadNote::Kind;
+        const auto ofFile = [&](std::string line) {
+            LoadNote n;
+            n.line = line;
+            found.push_back(std::move(n));
+            warnings.push_back(std::move(line));
+        };
         if (root.value("version", 0) > 1)
-            warnings.push_back("a build of version " + std::to_string(root.value("version", 0))
-                               + ", newer than this application's (1): read as far as it goes");
+            ofFile("a build of version " + std::to_string(root.value("version", 0))
+                   + ", newer than this application's (1): read as far as it goes");
         BuildPart filePart = BuildPart::Whole;
         if (root.contains("part") && !partFromName(root.value("part", std::string()), filePart))
         {
@@ -1281,7 +1398,7 @@ namespace tee
         if (const auto it = root.find("sources"); it != root.end())
         {
             if (!it->is_object())
-                warnings.push_back("its \"sources\" is not an object: not read");
+                ofFile("its \"sources\" is not an object: not read");
             else
                 for (const auto& [path, entry] : it->items())
                     if (!path.empty() && inPart(split(path).front(), part))
@@ -1295,7 +1412,20 @@ namespace tee
             name = root.value("name", std::string());
             notes = root.value("notes", std::string());
         }
-        std::vector<std::string> outOfRange;
+        std::vector<std::string> outOfRange;   // each with its numbers: "spec.engine.idleTrim 1500 to 800"
+        const auto note = [&](Note kind, const FieldInfo& f, std::size_t index, double had, double has) {
+            LoadNote n;
+            n.kind = kind;
+            n.path = f.path;
+            n.index = index;
+            n.had = had;
+            n.has = has;
+            found.push_back(std::move(n));
+        };
+        const auto shortened = [&](const FieldInfo& f, std::size_t had, std::size_t has) {
+            note(Note::shortened, f, 0, static_cast<double>(had), static_cast<double>(has));
+            warnings.push_back(f.path + ": " + std::to_string(had) + " entries, the first " + std::to_string(has) + " read");
+        };
         for (std::size_t i = 0; i < values_.size(); ++i)
         {
             const FieldInfo& f = fields_->all()[i];
@@ -1323,18 +1453,47 @@ namespace tee
                 bool ok = true;
                 if (f.kind == FieldKind::Curve || f.kind == FieldKind::Map)
                 {
+                    // A point or a cell that is not a number, or is missing, is a table of the wrong kind: left out, the
+                    // rest would stand beside it one place off.
+                    constexpr std::size_t kMost = 16;
+                    const auto numbers = [](const ordered_json& list) {
+                        return list.is_array() && std::all_of(list.begin(), list.end(), [](const ordered_json& e) { return e.is_number(); });
+                    };
                     const auto axis = [&](const char* key, std::vector<double>& out) {
                         out.clear();
-                        if (!at->is_object() || !at->contains(key) || !(*at)[key].is_array())
+                        if (!at->is_object() || !at->contains(key) || !numbers((*at)[key]))
                             return false;
-                        for (const ordered_json& x : (*at)[key])
-                            if (x.is_number() && out.size() < 16)
-                                out.push_back(x.get<double>());
+                        for (const ordered_json& e : (*at)[key])
+                            if (out.size() < kMost)
+                                out.push_back(e.get<double>());
                         return true;
                     };
                     std::vector<double> x, y;
                     ok = axis("x", x) && axis("y", y);
-                    if (ok && f.kind == FieldKind::Curve && x.size() == y.size())
+                    std::size_t had = 0, read = kMost;   // more than there is room for
+                    if (ok)
+                        had = std::max((*at)["x"].size(), (*at)["y"].size());
+                    if (ok && f.kind == FieldKind::Curve)
+                        ok = (*at)["x"].size() == (*at)["y"].size();
+                    else if (ok)
+                    {
+                        const std::size_t nx = (*at)["x"].size(), ny = (*at)["y"].size();
+                        ok = at->contains("z") && (*at)["z"].is_array() && (*at)["z"].size() >= nx;
+                        std::size_t cells = 0;
+                        if (ok)
+                            for (const ordered_json& row : (*at)["z"])
+                            {
+                                ok = ok && numbers(row) && row.size() >= ny;
+                                cells = std::max(cells, row.size());
+                            }
+                        if (ok && had <= kMost && (*at)["z"].size() > nx)   // rows, or cells, no point stands for
+                            had = (*at)["z"].size(), read = nx;
+                        else if (ok && had <= kMost && cells > ny)
+                            had = cells, read = ny;
+                    }
+                    if (ok && had > read)
+                        shortened(f, had, read);
+                    if (ok && f.kind == FieldKind::Curve)
                     {
                         for (std::size_t k = 0; k < x.size(); ++k)
                         {
@@ -1343,7 +1502,7 @@ namespace tee
                         }
                         v[leafIndex(f, "n")] = static_cast<double>(x.size());
                     }
-                    else if (ok && f.kind == FieldKind::Map && (*at).contains("z") && (*at)["z"].is_array())
+                    else if (ok)
                     {
                         for (std::size_t k = 0; k < x.size(); ++k)
                             v[leafIndex(f, "x") + k] = x[k];
@@ -1351,20 +1510,19 @@ namespace tee
                             v[leafIndex(f, "y") + k] = y[k];
                         const ordered_json& z = (*at)["z"];
                         for (std::size_t a = 0; a < x.size() && a < z.size(); ++a)
-                            for (std::size_t b = 0; b < y.size() && z[a].is_array() && b < z[a].size(); ++b)
-                                if (z[a][b].is_number())
-                                    v[leafIndex(f, "z") + a * 16 + b] = z[a][b].get<double>();
+                            for (std::size_t b = 0; b < y.size() && b < z[a].size(); ++b)
+                                v[leafIndex(f, "z") + a * 16 + b] = z[a][b].get<double>();
                         v[leafIndex(f, "nx")] = static_cast<double>(x.size());
                         v[leafIndex(f, "ny")] = static_cast<double>(y.size());
                     }
-                    else
-                        ok = false;
                 }
                 else if (f.kind == FieldKind::Array)
                 {
                     ok = at->is_array();
                     for (std::size_t k = 0; ok && k < at->size() && k < v.size(); ++k)
                         ok = number((*at)[k], v[k]);
+                    if (ok && at->size() > v.size())
+                        shortened(f, at->size(), v.size());
                 }
                 else
                     ok = number(*at, v[0]);
@@ -1372,18 +1530,15 @@ namespace tee
                 {
                     warnings.push_back(f.path + ": not a value of its kind (" + kindName(f.kind) + "): its default");
                     v = defaultsOf(f);
+                    note(Note::kind, f, 0, 0.0, v.empty() ? 0.0 : v.front());
                 }
                 else if (!f.table())
                 {
-                    for (const double x : v)
-                        if (f.clamp(x) != x)
+                    for (std::size_t k = 0; k < v.size(); ++k)
+                        if (underStatedLeast(f.path, v[k]))
                         {
-                            outOfRange.push_back(f.path);
-                            break;
-                        }
-                    for (const double x : v)
-                        if (underStatedLeast(f.path, x))
-                        {
+                            const double x = v[k];
+                            note(Note::refused, f, k, x, 0.0);
                             char line[200];
                             std::snprintf(line, sizeof line,
                                           ": %.4g m is under the least stated bore, %.3g m: refused, derived (0)", x,
@@ -1392,9 +1547,22 @@ namespace tee
                             v = defaultsOf(f);
                             break;
                         }
+                    for (std::size_t k = 0; k < v.size(); ++k)
+                        if (const double has = f.clamp(v[k]); has != v[k])
+                        {
+                            const bool out = f.hasRange() && (v[k] < std::min(*f.minimum, *f.maximum)
+                                                              || v[k] > std::max(*f.minimum, *f.maximum));
+                            note(out ? Note::cut : Note::whole, f, k, v[k], has);
+                            char numbers[80];
+                            std::snprintf(numbers, sizeof numbers, " %.6g to %.6g", v[k], has);
+                            outOfRange.push_back(f.path + (v.size() > 1 ? "[" + std::to_string(k) + "]" : "") + numbers);
+                        }
                 }
             }
             change(static_cast<int>(i), std::move(v));
+            for (LoadNote& n : found)
+                if (n.path == f.path && (n.kind == Note::kind || n.kind == Note::shortened))
+                    n.made = values_[i];
         }
         // the sources as the file states them (after the values, whose changes removed their fields' entries: these
         // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
@@ -1412,7 +1580,22 @@ namespace tee
             for (auto& [path, text] : fileSources)
                 changeSource(path, std::move(text));
         }
+        ++loads_;
+        if (part != BuildPart::Whole)
+        {
+            // (a part's: the lines of its own sections go, with what is said of the file before; the rest stand)
+            std::vector<LoadNote> next;
+            for (const LoadNote& n : notes_)   // (a note's path, when it has one, begins "spec.")
+                if (!n.path.empty() && !inPart(split(n.path.substr(5)).front(), part))
+                    next.push_back(n);
+            replaceNotes(std::move(next));
+        }
         endGesture();
+        for (LoadNote& n : found)
+        {
+            n.file = part == BuildPart::Whole;
+            addNote(std::move(n));
+        }
         if (!outOfRange.empty())
         {
             std::string list;
@@ -1465,6 +1648,11 @@ namespace tee
                 continue;
             unknown_[leaf] = at->dump();
             kept.push_back(path);
+            LoadNote n;
+            n.kind = Note::kept;
+            n.path = path;
+            n.file = part == BuildPart::Whole;
+            addNote(std::move(n));
         }
         if (!kept.empty())
         {

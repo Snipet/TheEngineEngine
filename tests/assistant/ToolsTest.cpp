@@ -1722,6 +1722,42 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
         REQUIRE(r.value["warnings"].size() == 1);
         CHECK(r.value["warnings"][0] == "1 field this program does not know, kept and written back; their names are not shown");
     }
+    // what the load changed, as data with both numbers (docs/handoffs/fp-load-warnings.md): forty at the most, then how many
+    {
+        json root = saved;
+        int out = 0;
+        for (const FieldInfo& f : rig.build().fields().all())
+        {
+            if (f.block != "spec" || f.kind != FieldKind::Number || f.table() || !f.hasRange() || f.hidden)
+                continue;
+            json* at = &root;
+            std::stringstream parts(f.path);
+            for (std::string p; at != nullptr && std::getline(parts, p, '.');)
+                at = at->contains(p) ? &(*at)[p] : nullptr;
+            if (at == nullptr || !at->is_number())
+                continue;
+            *at = *f.maximum + 1.0;
+            ++out;
+        }
+        REQUIRE(out > 40);
+        write("over", root);
+        const Result r = load("over");
+        REQUIRE(r.value.contains("changedFromTheFile"));
+        const json& list = r.value["changedFromTheFile"];
+        CHECK(list.size() == 40);
+        CHECK(r.value["changedFromTheFileMore"] == out - 40);
+        for (const json& one : list)
+        {
+            INFO(one.dump());
+            CHECK(one["file"].get<double>() == one["build"].get<double>() + 1.0);
+            CHECK(one["why"] == "out of its range, cut to it");
+            CHECK(one["path"].get<std::string>().rfind("spec.", 0) != 0);
+        }
+        write("fine", saved);
+        const Result fine = rig.call("load_build", {{"name", "fine"}});
+        INFO(fine.text());
+        CHECK_FALSE(fine.value.contains("changedFromTheFile"));
+    }
     // forty unknown fields: one line, cut
     {
         json root = saved;

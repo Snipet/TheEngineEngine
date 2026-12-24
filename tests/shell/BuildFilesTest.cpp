@@ -308,6 +308,95 @@ TEST_CASE("shell: undo across an open: each build its own file, and a file writt
     CHECK(doc.dirty());
 }
 
+namespace
+{
+    std::string textOf(const fs::path& file)
+    {
+        std::ifstream in(file, std::ios::binary);
+        return { std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+    }
+
+    // The build as it is, saved, with its trim of the idle (its range: -400 to 800) 1500 in the file
+    void writeCut(tee::Build& build, const fs::path& file)
+    {
+        REQUIRE(build.set("engine.idleTrim", 123.0));
+        std::string text = build.save(), error;
+        const std::string had = "\"idleTrim\": 123";
+        const std::size_t at = text.find(had);
+        REQUIRE(at != std::string::npos);
+        std::size_t end = at + had.size();
+        while (end < text.size() && (text[end] == '.' || text[end] == '0'))
+            ++end;
+        text.replace(at, end - at, "\"idleTrim\": 1500");
+        std::ofstream(file, std::ios::binary) << text;
+    }
+}
+
+// What Save would lose (docs/handoffs/fp-load-warnings.md): the caller asks while cutIn says something, and saves on a yes.
+TEST_CASE("shell: a file whose value was cut on opening: asked of until it is written, never of another name, not of an "
+          "edited value", "[shell][files][sharedsim]")
+{
+    const fs::path dir = freshFolder("cut");
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    writeCut(build, dir / "Over.json");
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto open = [&] { REQUIRE(doc.open(dir / "Over.json", BuildPart::Whole, warnings, error)); };
+    open();
+    CHECK(build.get("engine.idleTrim") == 800.0);
+    CHECK_FALSE(doc.dirty());   // (the lead's ruling: read as saved)
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    CHECK(doc.cutIn(doc.file())[0].had == 1500.0);
+    CHECK(doc.cutIn(dir / "Over").size() == 1);          // the same file, by the name a chooser may give it
+    CHECK(doc.cutIn(dir / "Other.json").empty());
+
+    // edited since: the person's own; and undone, the question again
+    REQUIRE(build.set("engine.idleTrim", 700.0));
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+
+    // the same file opened again there makes no step, and the edit redone after it is still the person's own (VER-S)
+    open();
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(build.redo());
+    REQUIRE(build.get("engine.idleTrim") == 700.0);
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+
+    // saved as another: the first keeps its value, and neither is asked of
+    REQUIRE(doc.saveAs(dir / "Other.json", BuildPart::Whole, error));
+    CHECK(textOf(dir / "Over.json").find("\"idleTrim\": 1500") != std::string::npos);
+    CHECK(doc.cutIn(doc.file()).empty());
+
+    // written over: not asked again, nor by an undo and a redo of the open, nor of an earlier reading of the same file
+    open();
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.25));
+    open();
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(doc.save(error));
+    CHECK(textOf(dir / "Over.json").find("\"idleTrim\": 1500") == std::string::npos);
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+    REQUIRE(build.redo());
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+
+    // a save whose name comes later (the chooser's): of the build it was asked for
+    writeCut(build, dir / "Over.json");
+    open();
+    const files::BuildFile::Taken taken = doc.take();
+    CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
+    CHECK(doc.cutIn(taken, dir / "Else.json").empty());
+    doc.makeNew();
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+    CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
+}
+
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
 {
     const fs::path dir = freshFolder("recent");

@@ -457,6 +457,18 @@ namespace tee::app
         return ok;
     }
 
+    fs::path GarageLibrary::fileOf(const std::string& name) const
+    {
+        return user_ / files::pathOf(fileName(name) + ".json");
+    }
+
+    std::string GarageLibrary::wouldLose(const std::string& name) const
+    {
+        if (!words_.cut || (!name.empty() && user_.empty()))
+            return {};
+        return words_.cut(document_.cutIn(name.empty() ? document_.file() : fileOf(name)));
+    }
+
     bool GarageLibrary::saveAs(const std::string& name, std::string& error)
     {
         if (user_.empty())
@@ -466,7 +478,7 @@ namespace tee::app
         }
         const std::string was = document_.build().name;
         document_.build().name = name;
-        const bool ok = document_.saveAs(user_ / files::pathOf(fileName(name) + ".json"), BuildPart::Whole, error);
+        const bool ok = document_.saveAs(fileOf(name), BuildPart::Whole, error);
         if (!ok)
             document_.build().name = was;
         rescan();

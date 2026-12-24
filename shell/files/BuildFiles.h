@@ -113,6 +113,11 @@ namespace tee::files
         std::shared_ptr<const Seen> see();
         bool still(const Seen& seen) const { return now() == seen.mark; }
 
+        // The values `file` still has that this build does not, since the load cut or refused them, when `file` is the one
+        // the build came from: a save over it would lose them, so the caller asks once (docs/handoffs/fp-load-warnings.md).
+        // Empty for any other file, once it was written, and for a value edited since the load (the person's own now).
+        std::vector<LoadNote> cutIn(const fs::path& file) const;
+
         // Every field to its default, no file, clean (one undo step, as Build::reset).
         void makeNew();
         // Reads a whole build, or a part's file into its sections (`part` must be the file's own, else it is refused).
@@ -133,8 +138,11 @@ namespace tee::files
             std::string text;              // Build::save, the whole build
             std::shared_ptr<const Seen> seen;
             std::uint64_t document = 0;
+            fs::path cutFile;              // the file `cut` is of
+            std::vector<LoadNote> cut;     // what cutIn said then
         };
         Taken take();
+        std::vector<LoadNote> cutIn(const Taken& taken, const fs::path& file) const;
         enum class Saved
         {
             no,         // not written: `error`
@@ -159,6 +167,7 @@ namespace tee::files
         {
             fs::path file;
             Mark clean;
+            bool asRead = false;      // the file as it was read: nothing was written over it since
             std::uint64_t line = 0;   // the document this one is a reading of: a file opened again keeps its first's
         };
         Paper& here() const;                                                        // the build's own now

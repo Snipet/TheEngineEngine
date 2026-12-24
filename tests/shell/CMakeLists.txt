@@ -123,6 +123,7 @@ set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref 
 # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
 if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
+                                       "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
                                        "${PROJECT_SOURCE_DIR}/app/GarageLibrary.cpp")
   tee_target_defaults(tee-shell-frame-tests)
   target_include_directories(tee-shell-frame-tests PRIVATE "${PROJECT_SOURCE_DIR}/app" "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -192,7 +193,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[settled]~[nightly]~[pilot]" "-garage" "shell;app" 2)
+  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[settled]~[nightly]~[pilot]" "-garage" "shell;app" 3)
   # (a build opened during the first prediction: one case, a whole prediction waited out)
   tee_shell_app_entry(shell.app.settled "[garage][settled]" "-settled" "shell;app" 1)
   # (the owner's Undo past a bake: one case, half a minute)
@@ -204,7 +205,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
-  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
+  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
   tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
   add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
            "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")

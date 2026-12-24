@@ -361,6 +361,99 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
 }
 
+// Save over a file whose value the load cut asks once (docs/handoffs/fp-load-warnings.md): the file has the person's
+// 1500, this build 800. A save under another name is not that file, and is never asked of.
+TEST_CASE("app: Save over a file whose value the load cut asks first", "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    Build& b = doc.build();
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    ctx.cutWords = rig.shown.cutWords;
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "save-cut";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    const fs::path file = dir / "over.json", other = dir / "other.json";
+    std::string over;
+    {
+        Build c(b.fields());
+        REQUIRE(c.set("engine.idleTrim", 700.0));
+        over = c.save();
+        const std::string had = "\"idleTrim\": 700.0";
+        const std::size_t at = over.find(had);
+        REQUIRE(at != std::string::npos);
+        over.replace(at, had.size(), "\"idleTrim\": 1500.0");
+    }
+    const auto has1500 = [](const fs::path& f) {
+        std::ifstream in(f, std::ios::binary);
+        const std::string text{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+        return text.find("\"idleTrim\": 1500") != std::string::npos;
+    };
+    const auto open = [&] {
+        std::ofstream(file, std::ios::binary) << over;
+        commands.openDropped({ file.string() });
+        if (rig.host->pendingMenu() != nullptr)
+            REQUIRE(rig.host->chooseMenuItem("Discard them and open over.json"));
+        REQUIRE(doc.file() == file);
+        REQUIRE(b.get("engine.idleTrim") == 800.0);
+    };
+    const auto asked = [&] {
+        const auto* menu = rig.host->pendingMenu();
+        REQUIRE(menu != nullptr);
+        CHECK(menu->items.front().label == "The file has Idle trim 1500; this build has 800. Save over it?");
+    };
+    open();
+    CHECK_FALSE(doc.dirty());
+    commands.save();
+    asked();
+    REQUIRE(rig.host->cancelMenu());
+    CHECK(has1500(file));
+    CHECK(said.back() == "file: not saved (the file is as it was)");
+    // changed while it was asked
+    commands.save();
+    asked();
+    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
+    REQUIRE(rig.host->chooseMenuItem("Save over it"));
+    CHECK(has1500(file));
+    CHECK(said.back() == "file: the build changed while you were asked: nothing was saved");
+    // yes: written, and not asked again
+    commands.save();
+    asked();
+    REQUIRE(rig.host->chooseMenuItem("Save over it"));
+    CHECK_FALSE(has1500(file));
+    CHECK_FALSE(doc.dirty());
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+
+    // Save as: another name is not asked of; the file's own name, chosen, is
+    open();
+    commands.saveAs();
+    REQUIRE(rig.host->returnFiles({ file.string() }));
+    asked();
+    REQUIRE(rig.host->chooseMenuItem("Save as another file..."));
+    REQUIRE(rig.host->returnFiles({ other.string() }));
+    CHECK(rig.host->pendingMenu() == nullptr);
+    CHECK(doc.file() == other);
+    CHECK(has1500(file));
+    CHECK_FALSE(has1500(other));
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+
+    // the person's own value there since: theirs, and saved
+    open();
+    REQUIRE(b.set("engine.idleTrim", 650.0));
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+    CHECK_FALSE(has1500(file));
+}
+
 // The menu over unsaved changes stays open while the build can still be changed (Claude's edits): "discard them" is said of
 // the changes there were (docs/handoffs/fp-stamps.md, row 6). A change made since is kept, and that is said.
 TEST_CASE("app: New and a dropped build do not discard a change made after they asked", "[shell][app][window-commands]")

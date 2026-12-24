@@ -61,6 +61,34 @@ namespace tee
 
     class Build;
 
+    // A line of what the last load of a build found in its file (Build::loadNotes): a value the build could not take as the
+    // file has it, or something the file holds that this program does not know.
+    struct LoadNote
+    {
+        enum class Kind : unsigned char
+        {
+            cut,         // out of its range, cut to it: `had`, `has`
+            whole,       // in its range and not a whole number, where the field takes one: `had`, `has`
+            kind,        // not a value of its kind: the default, `has` (`had` is not a number)
+            refused,     // a bore under the least stated: derived, 0
+            shortened,   // a list longer than the field: `had` entries, the first `has` read
+            kept,        // a field this program does not know, kept and written back
+            other        // what is said of the file and not of a field: `line`
+        };
+        Kind kind = Kind::other;
+        std::string path;              // the field's ("spec.engine.idleTrim"); empty for `other`
+        std::size_t index = 0;         // the element, in an array
+        double had = 0.0, has = 0.0;
+        std::vector<double> made;      // `kind` and `shortened`: the whole field as the load left it
+        std::string line;              // `other`'s words
+        bool file = false;             // came with a whole build (not with a part loaded into it)
+        bool spent = false;            // the field was edited since: its value is the person's own (undo: the note again)
+        std::uint64_t load = 0;        // the load it came with (Build::loads)
+        std::uint64_t id = 0;          // its own number, never given again
+        // The build's value is not the file's.
+        bool changed() const noexcept { return kind != Kind::kept && kind != Kind::other; }
+    };
+
     // A gesture held by its owner's lifetime (the lead's ruling, 22 Dec, on IE-1's find: a row remade under the wheel's
     // burst left its gesture open for good, and with undo refused in a gesture, Undo was dead for the session). Made by
     // Build::gesture(), which begins it; ended once, by end() or by the scope's end, whichever comes first: a row that
@@ -195,6 +223,18 @@ namespace tee
         bool load(std::string_view json, BuildPart part, std::vector<std::string>& warnings, std::string& error);
         bool loadFile(const std::filesystem::path& file, BuildPart part, std::vector<std::string>& warnings,
                       std::string& error);
+        // What the loads of this document found, whichever way it was loaded: a whole build's lines, a part's in place of
+        // those of its sections. They go with the document: undo of a load brings back the list there was (redo: the new
+        // one). An edit of a field spends its line, in the edit's own step; the bake's writes (setValuesOutside) do not.
+        const std::vector<LoadNote>& loadNotes() const noexcept { return notes_; }
+        // Whether the build still has what that load made of the value: the line is not spent, and the value is that one. (A
+        // load of what the build already was makes no step, so undo and redo may pass over it with an earlier list's edits.)
+        bool stands(const LoadNote& note) const noexcept;
+        // How many loads were made into this build (undo takes none back): moves when there is something new to say.
+        std::uint64_t loads() const noexcept { return loads_; }
+        // For a caller that read the file with a build of its own and set these `fields` from it (files::applyFields), in
+        // its gesture: `read`'s lines about them, in place of those there were.
+        void noteLoaded(const std::vector<int>& fields, const std::vector<LoadNote>& read);
         std::string save(BuildPart part = BuildPart::Whole) const;
         bool saveFile(const std::filesystem::path& file, BuildPart part, std::string& error) const;
         // What the build holds that the program does not know: dotted paths under "spec", each with its JSON (a '.', a '['
@@ -274,6 +314,7 @@ namespace tee
             std::string name, notes;
             std::map<std::string, std::string> unknown;
             std::uint64_t document = 0;
+            std::vector<LoadNote> loadNotes;
         };
         struct Change
         {
@@ -283,6 +324,8 @@ namespace tee
             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
             bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
             std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
+            std::vector<std::vector<LoadNote>> loadNotes;    // one, in a part's load: the list on the other side of it
+            std::vector<std::uint64_t> spent;                // the ids of the load's lines this edit spent
         };
 
         // A knock-limit table as it is used (its axes and cells, its key), and those of its cells that still knock
@@ -305,6 +348,9 @@ namespace tee
         // The build is another document from here on (in an open gesture): the one it was, kept in the gesture.
         void nextDocument();
         void swapPaper(Paper& other) noexcept;
+        void addNote(LoadNote note);
+        void replaceNotes(std::vector<LoadNote> next);   // journaled (a part's load, in its gesture)
+        void setSpent(const std::vector<std::uint64_t>& ids, bool spent) noexcept;
         // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
         void dropUnchanged();
         // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
@@ -340,6 +386,8 @@ namespace tee
         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
         std::uint64_t nextStep_ = 1;
         std::uint64_t document_ = 1, nextDocument_ = 2;
+        std::vector<LoadNote> notes_;
+        std::uint64_t loads_ = 0, nextNote_ = 1;
         std::vector<Knocking> knocking_;   // one a table
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;

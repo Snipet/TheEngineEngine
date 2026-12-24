@@ -6,25 +6,36 @@
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
+#include "Script.h"
 
 #include "files/BuildFiles.h"
 #include "input/Controls.h"
 #include "player/SimAdapter.h"
 
+#include "Launch.h"
+#include "WindowCommands.h"
 #include "WindowState.h"
 
 #include "app/AppFrame.h"
+#include "kit/bind/host/BuildDoc.h"
+#include "kit/bind/host/LoadWords.h"
 #include "views/garage/GarageView.h"
 #include "views/garage/GarageWorkspace.h"
 #include "tee/Build.h"
+#include "tee/assistant/Session.h"
+#include "tee/assistant/Tools.h"
 
 #include <funkgui/panel/HeadlessHost.h>
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/TextFit.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
+#include <future>
 #include <memory>
 #include <thread>
 #include <string>
@@ -550,4 +561,387 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still 
     REQUIRE(build.removeSource("engine.bore"));
     CHECK(build.sourcesText() == rig.markedSources);
     CHECK(rig.shown.document->dirty());
+}
+
+// What a load changed of its file (docs/handoffs/fp-load-warnings.md): said by every way of loading alike, in the status
+// line's place and in GARAGE under WHEN IT WAS LOADED; and a save over such a file asks once.
+namespace
+{
+    constexpr const char* kSaid = "1 value was out of its range and was cut: Idle trim 1500 to 800 rpm";
+    constexpr const char* kLine = "Idle trim: 1500 in the file, out of its range; cut to 800 rpm";
+    constexpr const char* kKept = "nosuch.thing: this version does not know it; kept, and written back when you save";
+    constexpr const char* kAsks = "The file has Idle trim 1500; this build has 800. Save over it?";
+
+    std::string fileText(const std::filesystem::path& file)
+    {
+        std::ifstream in(file, std::ios::binary);
+        return { std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+    }
+    bool has1500(const std::filesystem::path& file) { return fileText(file).find("\"idleTrim\": 1500") != std::string::npos; }
+
+    // A build of the person's own whose idle trim (-400 to 800) is 1500 in the file, and a field nobody knows
+    std::filesystem::path writeOver(const Fields& fields)
+    {
+        namespace fs = std::filesystem;
+        Build b(fields);
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(b.loadFile(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "economy-four-15.json",
+                           BuildPart::Whole, warnings, error));
+        b.name = "Over";
+        std::string text = b.save();
+        const auto at = text.find("\"idleTrim\": ");
+        REQUIRE(at != std::string::npos);
+        text.replace(at, text.find_first_of(",\n", at) - at, "\"idleTrim\": 1500");
+        const auto spec = text.find("\"spec\": {");
+        REQUIRE(spec != std::string::npos);
+        text.insert(spec + 9, "\n    \"nosuch\": {\"thing\": 3},");
+        const fs::path file = Presets::userDirectory() / "Over.json";
+        fs::create_directories(file.parent_path());
+        std::ofstream(file, std::ios::binary) << text;
+        return file;
+    }
+
+    // Everything a screen reader is given that begins so, whole
+    std::vector<std::string> read(Rig& rig, const std::string& begins)
+    {
+        std::vector<std::string> out;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            for (const std::string* t : { &it.title, &it.value })
+                if (t->rfind(begins, 0) == 0 && (out.empty() || out.back() != *t))
+                    out.push_back(*t);
+        return out;
+    }
+    bool reads(Rig& rig, const std::string& all)
+    {
+        const std::vector<std::string> r = read(rig, all);
+        return std::find(r.begin(), r.end(), all) != r.end();
+    }
+
+    // The status line's sentence, whole: in one line, or in two with nothing of it cut
+    bool statusSays(Rig& rig)
+    {
+        const std::string all = kSaid;
+        for (const std::string& first : read(rig, "1 value"))
+            if (first == all || (all.rfind(first + " ", 0) == 0 && reads(rig, all.substr(first.size() + 1))))
+                return true;
+        return false;
+    }
+
+    std::string message(const Rig& rig) { return rig.garage != nullptr ? rig.garage->message() : rig.view->message(); }
+
+    void chooseFile(Rig& rig, const std::filesystem::path& file)
+    {
+        rig.library().tick(10.0f);   // (the folder looked at again now, not in some seconds)
+        std::string id;
+        for (const ui::garage::BuildSummary& b : rig.library().builds())
+            if (std::filesystem::path(b.id).filename() == file.filename())
+                id = b.id;
+        REQUIRE_FALSE(id.empty());
+        rig.choose(id);
+        rig.tick(2);
+    }
+
+    void saidEachWay(bool pilot)
+    {
+        Rig rig(pilot);
+        files::BuildFile& doc = *rig.shown.document;
+        const std::filesystem::path file = writeOver(doc.build().fields());
+        std::vector<std::string> said;
+        app::WindowCommands::Context ctx;
+        ctx.document = &doc;
+        ctx.library = rig.shown.library;
+        ctx.say = [&said](const std::string& l) { said.push_back(l); };
+        app::WindowCommands commands(std::move(ctx));
+        commands.attach(rig.host.get());
+        if (rig.shown.loadSaid)
+            rig.shown.loadSaid();
+
+        const auto check = [&](const char* way, bool part = false) {
+            rig.tick(3);
+            INFO((pilot ? "the pilot, " : "the workspace, ") << way);
+            CHECK(doc.build().get("engine.idleTrim") == 800.0);
+            CHECK(statusSays(rig));
+            CHECK(rig.shown.loadSaid() == kSaid);      // the window's status bar and console: once a load
+            CHECK(rig.shown.loadSaid().empty());
+            const bool untitled = doc.file().empty() || doc.file().parent_path() != file.parent_path();
+            std::string current, other;
+            for (const ui::garage::BuildSummary& b : rig.library().builds())
+                (b.current ? current : other) = b.id;
+            CHECK(current.empty() == untitled);
+            rig.choose(other);                         // whichever card is chosen, the open build's list stands
+            rig.tick(2);
+            CHECK(reads(rig, "WHEN THE OPEN BUILD WAS LOADED"));
+            CHECK(reads(rig, kLine));
+            if (!untitled)
+                rig.choose(current);
+            rig.tick(2);
+            const std::vector<std::string> found = rig.library().loadNotes();
+            CHECK(std::find(found.begin(), found.end(), kLine) != found.end());
+            CHECK(reads(rig, untitled ? "WHEN THE OPEN BUILD WAS LOADED" : "WHEN IT WAS LOADED"));
+            CHECK(reads(rig, kLine));
+            if (!part)
+            {
+                CHECK(reads(rig, kKept));
+                CHECK_FALSE(doc.dirty());
+            }
+            // a new build in its place: nothing of it is said any more
+            commands.newBuild();
+            if (rig.host->pendingMenu() != nullptr)
+                REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
+            rig.tick(2);
+            CHECK(read(rig, "1 value").empty());
+            CHECK(read(rig, "WHEN ").empty());
+            CHECK(rig.library().loadNotes().empty());
+        };
+        commands.newBuild();
+        rig.tick(2);
+        chooseFile(rig, file);
+        REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+        rig.tick(2);
+        CHECK(reads(rig, "Loaded Over"));              // GARAGE's own word too is given to a screen reader
+        check("GARAGE's LOAD");
+        chooseFile(rig, file);
+        REQUIRE(clickOn(*rig.host, "ITS TUNE"));       // (its tune has no such value: nothing to say)
+        rig.tick(3);
+        CHECK(read(rig, "1 value").empty());
+        CHECK(rig.library().loadNotes().empty());
+        REQUIRE(clickOn(*rig.host, "ITS ENGINE"));
+        check("GARAGE's ITS ENGINE", true);
+
+        commands.open();
+        REQUIRE(rig.host->returnFiles({ file.string() }));
+        check("File, Open");
+        commands.openDropped({ file.string() });
+        check("dropped");
+        const std::filesystem::path elsewhere = file.parent_path().parent_path() / "Over, elsewhere.json";
+        std::filesystem::copy_file(file, elsewhere, std::filesystem::copy_options::overwrite_existing);
+        commands.openDropped({ elsewhere.string() });
+        check("dropped, from outside the builds' folders");
+        commands.fileMenu();
+        REQUIRE(rig.host->chooseMenuItem("Over"));
+        check("the File menu's Builds");
+        app::ScriptEvent script;
+        script.name = file.string();
+        REQUIRE(app::openInScript(&doc, script) == 0);   // as Main opens a launch's build: the document's own open()
+        check("a script's open");
+        std::string error;
+        std::vector<std::string> warnings;
+        REQUIRE(doc.open(file, BuildPart::Whole, warnings, error));
+        REQUIRE(rig.library().revert(error));
+        check("REVERT");
+        {
+            assistant::Session* s = rig.shown.assistant;
+            auto call = std::async(std::launch::async, [s] { return s->tools().call("load_build", { { "name", "Over" } }); });
+            while (call.wait_for(std::chrono::milliseconds(2)) != std::future_status::ready)
+                rig.tick(1);
+            const assistant::Result r = call.get();
+            INFO(r.value.dump());
+            REQUIRE_FALSE(r.isError);
+            REQUIRE(r.value.contains("changedFromTheFile"));
+            REQUIRE(r.value["changedFromTheFile"].size() == 1);
+            const nlohmann::json one = r.value["changedFromTheFile"][0];
+            CHECK(one["path"] == "engine.idleTrim");
+            CHECK(one["file"] == 1500.0);
+            CHECK(one["build"] == 800.0);
+            CHECK(one["unit"] == "rpm");
+            check("the assistant's");
+        }
+    }
+
+    // SAVE over such a file: asked once a document; no keeps the file and the question, yes writes it and ends it; another
+    // name never asks; a value the person has set since is theirs.
+    void saveAsks(bool pilot)
+    {
+        Rig rig(pilot);
+        files::BuildFile& doc = *rig.shown.document;
+        const Fields& fields = doc.build().fields();
+        const std::filesystem::path file = writeOver(fields);
+        const auto load = [&] {
+            std::vector<std::string> warnings;
+            std::string error;
+            REQUIRE(doc.open(writeOver(fields), BuildPart::Whole, warnings, error));
+            rig.tick(2);
+            chooseFile(rig, file);
+        };
+        const auto save = [&] {
+            REQUIRE(clickOn(*rig.host, "SAVE"));
+            rig.tick(2);
+        };
+        const auto answer = [&](bool yes) {
+            REQUIRE(rig.frame()->askOpen());
+            CHECK(rig.frame()->askDialog()->question() == kAsks);
+            rig.frame()->askDialog()->answer(yes);
+            rig.tick(3);
+        };
+        load();
+        CHECK_FALSE(doc.dirty());
+        save();
+        answer(false);
+        CHECK(has1500(file));
+        CHECK(message(rig) == "Kept the file as it was: nothing was saved.");
+        save();
+        answer(true);
+        CHECK_FALSE(has1500(file));
+        CHECK(fileText(file).find("\"thing\": 3") != std::string::npos);
+        save();
+        CHECK_FALSE(rig.frame()->askOpen());
+        CHECK(message(rig) == "Saved Over");
+
+        // changed while it was asked: the yes was not to that build
+        load();
+        save();
+        REQUIRE(doc.build().set("spec.car.mass", doc.build().get("spec.car.mass") + 9.0));
+        answer(true);
+        CHECK(has1500(file));
+        CHECK(message(rig) == "This build changed while you were asked: nothing was saved.");
+        // the person's own value there now: nothing to ask
+        REQUIRE(doc.build().set("engine.idleTrim", 700.0));
+        rig.tick(2);
+        CHECK_FALSE(reads(rig, kLine));
+        save();
+        CHECK_FALSE(rig.frame()->askOpen());
+        CHECK_FALSE(has1500(file));
+
+        // SAVE AS: as the build's own name it is that file, and asked of; as another, never
+        load();
+        const auto saveAs = [&](const std::string& name) {
+            bool typed = false;
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (!typed && it.title == "Save as" && !it.bounds.isEmpty())
+                {
+                    rig.host->click(it.bounds.centreX(), it.bounds.centreY());
+                    typed = true;
+                }
+            REQUIRE(typed);
+            rig.tick(2);
+            rig.host->type(name.c_str());
+            rig.host->keys("return");
+            rig.tick(3);
+        };
+        saveAs("Over");
+        answer(false);
+        CHECK(has1500(file));
+        saveAs("Elsewhere");
+        CHECK_FALSE(rig.frame()->askOpen());
+        CHECK(doc.file().filename() == "Elsewhere.json");
+        CHECK(has1500(file));
+        chooseFile(rig, doc.file());
+        save();
+        CHECK_FALSE(rig.frame()->askOpen());
+        std::error_code ec;
+        std::filesystem::remove(doc.file(), ec);
+        std::filesystem::remove(file, ec);
+    }
+}
+
+TEST_CASE("GARAGE: a value the load cut is said the same by every way of loading", "[app][garage][load-notes]")
+{
+    saidEachWay(false);
+}
+
+TEST_CASE("GARAGE, the pilot: a value the load cut is said the same by every way of loading", "[app][garage][pilot][load-notes]")
+{
+    saidEachWay(true);
+}
+
+TEST_CASE("GARAGE: SAVE over a file whose value the load cut asks once", "[app][garage][load-notes]")
+{
+    saveAsks(false);
+}
+
+TEST_CASE("GARAGE, the pilot: SAVE over a file whose value the load cut asks once", "[app][garage][pilot][load-notes]")
+{
+    saveAsks(true);
+}
+
+// At the smallest window what a load says is whole, and with several values it ends with where the rest is (the lead, 24
+// Dec: it was cut at a word before "see GARAGE").
+TEST_CASE("the status line at the smallest window: three values cut, the sentence whole to its \"see GARAGE\"",
+          "[app][garage][load-notes]")
+{
+    Rig rig;
+    rig.host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
+    Build& b = rig.shown.document->build();
+    const ui::BuildDoc doc(b);
+    const ui::Units units;
+    // the two lines as the screen has them, joined
+    const auto status = [&] {
+        rig.host->tick(1);
+        // the words there within their own room; a second line right under the first (GARAGE alone is on the rail as well)
+        const auto onScreen = [&rig](const std::string& words, const funkgui::Rect* over = nullptr) {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == words && it.bounds.h > 0.0f && it.bounds.y < 48.0f
+                    && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(), ui::kWidgetSmall) <= it.bounds.w
+                    && (over == nullptr || (it.bounds.x == over->x && it.bounds.y >= over->bottom())))
+                    return it.bounds;
+            return funkgui::Rect{};
+        };
+        for (const std::string& form : ui::loadSentences(b, doc, units))
+        {
+            if (!onScreen(form).isEmpty())
+                return form;
+            for (std::size_t at = form.find(' '); at != std::string::npos; at = form.find(' ', at + 1))
+                if (const funkgui::Rect first = onScreen(form.substr(0, at)); !first.isEmpty())
+                    if (!onScreen(form.substr(at + 1), &first).isEmpty())
+                        return form;
+        }
+        return std::string("not whole on the screen");
+    };
+    const auto load = [&](const std::string& spec) {
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "spec": )" + spec + "}", BuildPart::Whole, warnings, error));
+    };
+    load(R"({"engine": {"idleTrim": 1500}, "car": {"mass": 1, "wheelbase": 900}})");
+    REQUIRE(b.loadNotes().size() == 3);
+    CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
+
+    // a sentence in the place of one that stands is laid out anew: one line's place does not hold two (VER-E, 24 Dec)
+    for (const int width : { 1260, 1310, 1600 })
+    {
+        rig.host->resize(width, ui::AppFrame::kMinH);
+        INFO(width);
+        load(R"({"engine": {"idleTrim": 100}})");   // (nothing to say, so that the next is laid out as the first is)
+        rig.host->tick(2);
+        CHECK(read(rig, "1 value").empty());
+        load(R"({"engine": {"idleTrim": 1500}})");
+        rig.host->tick(5);
+        CHECK(status().rfind("1 value was ", 0) == 0);
+        load(R"({"engine": {"idleTrim": 1500}, "car": {"mass": 1, "wheelbase": 900}})");
+        CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
+        REQUIRE(b.set("engine.idleTrim", 700.0));   // (its line goes, and the sentence is another)
+        CHECK(status().ends_with(", and 1 more: see GARAGE"));
+        REQUIRE(b.undo());
+        CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
+    }
+    rig.host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
+
+    // every number a build has, one alone and as the first of three: always a whole form
+    int fields = 0, numbers = 0, alone = 0;
+    std::string longest;
+    for (const FieldInfo& info : b.fields().all())
+    {
+        if (info.block != "spec" || info.hidden || info.kind != FieldKind::Number || !info.hasRange())
+            continue;
+        const std::size_t dot = info.path.find('.', 5);
+        const std::string section = info.path.substr(5, dot - 5), name = info.path.substr(dot + 1);
+        if (dot == std::string::npos || name.find('.') != std::string::npos || section == "car")
+            continue;
+        const std::string value = std::to_string(*info.maximum * 3.0 + 1.0);
+        load("{\"" + section + "\": {\"" + name + "\": " + value + "}, \"car\": {\"mass\": 1, \"wheelbase\": 900}}");
+        std::string s = status();
+        INFO(s);
+        CHECK(s.ends_with("see GARAGE"));
+        ++fields;
+        numbers += s.find(" more: ") != std::string::npos ? 1 : 0;
+        load("{\"" + section + "\": {\"" + name + "\": " + value + "}}");
+        s = status();
+        CHECK(s.rfind("1 value ", 0) == 0);
+        alone += s.find(" to ") != std::string::npos ? 1 : 0;
+    }
+    CHECK(fields > 50);
+    CHECK(numbers * 10 >= fields * 9);   // (the rest: the count, and see GARAGE)
+    std::printf("load words at 1100: of %d numbers, the first of three with its numbers %d, alone with its numbers %d\n", fields,
+                numbers, alone);
 }

@@ -2,6 +2,7 @@
 // the same for the workspace and its pilot. The answer comes later, on a frame of GARAGE's own; until then the build can
 // change (Claude's edits come through no control of the window) and another workspace can be shown. So the question keeps
 // what it is of, and a yes loads only while that stands (docs/handoffs/fp-stamps.md, rows 4 and 5).
+// SaveQuestion: the same before a save over a file whose value the load cut (docs/handoffs/fp-load-warnings.md).
 #pragma once
 
 #include "app/Workspace.h"
@@ -62,5 +63,57 @@ namespace tee::ui::garage
         std::future<bool> answer_;
         std::string id_;
         std::function<bool()> still_;   // the build is the one asked about
+    };
+
+    class SaveQuestion
+    {
+    public:
+        enum class Answer
+        {
+            none,
+            save,      // SAVE OVER IT: save now, as name() ("": the build's own file)
+            kept,      // the file left as it is, or no answer
+            changed    // a yes, of a build that has changed since
+        };
+
+        bool open() const noexcept { return answer_.valid(); }
+        const std::string& name() const noexcept { return name_; }
+
+        // Asks when a save (as `name`; "": over the build's own file) would lose something, and says whether it did:
+        // false, and the save is the caller's to make now.
+        bool ask(const WorkspaceContext& ctx, Library& library, const std::string& name)
+        {
+            const std::string loses = library.wouldLose(name);
+            if (loses.empty() || !ctx.ask)
+                return false;
+            if (open())
+                return true;
+            name_ = name;
+            still_ = library.stillThis();
+            answer_ = ctx.ask(loses + " Save over it?", "Save", "Keep the file");
+            return true;
+        }
+
+        Answer take()
+        {
+            if (!open() || answer_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+                return Answer::none;
+            if (!answer_.get())
+                return Answer::kept;
+            return still_ && still_() ? Answer::save : Answer::changed;
+        }
+
+        void forget() { answer_ = {}; }
+
+        static const char* words(Answer a) noexcept
+        {
+            return a == Answer::changed ? "This build changed while you were asked: nothing was saved."
+                                        : "Kept the file as it was: nothing was saved.";
+        }
+
+    private:
+        std::future<bool> answer_;
+        std::string name_;
+        std::function<bool()> still_;
     };
 }

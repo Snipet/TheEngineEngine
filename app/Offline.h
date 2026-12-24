@@ -20,6 +20,8 @@
 #include <utility>
 #include <vector>
 
+namespace tee { struct LoadNote; }
+
 namespace tee::input
 {
     class Controls;
@@ -77,6 +79,10 @@ namespace tee::app
         // A control of the frame is being dragged with the pointer (AppFrame::dragOpen): a Shift pressed then is the
         // drag's, not the driver's (app/WindowEvents.h).
         std::function<bool()> dragOpen;
+        // What the last load changed of its file's values, once a load, for the status bar and the console ("": nothing new
+        // to say; docs/handoffs/fp-load-warnings.md), and what a save would lose, in words. Empty functions: no frame.
+        std::function<std::string()> loadSaid;
+        std::function<std::string(const std::vector<LoadNote>&)> cutWords;
         // A question of the application's own to the owner, through the frame's dialog (AppFrame::ask: the words for
         // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
         std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;

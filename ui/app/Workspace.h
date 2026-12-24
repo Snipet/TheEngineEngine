@@ -349,6 +349,11 @@ namespace tee::ui
         std::function<bool(const std::string& name, std::string& error)> load;
         std::function<bool(const std::string& name, std::string& error)> save;   // as that name
         std::function<float()> outputLevel;                       // 0..1; none: the telemetry's output peak
+        // How many loads were made into the build, and what the last one changed of its file's values, a sentence in the
+        // forms it can take, the longest first (none: nothing, or that load was undone): the status line says the first that
+        // fits whole, for a while (docs/handoffs/fp-load-warnings.md).
+        std::function<std::uint64_t()> loads;
+        std::function<std::vector<std::string>()> loadSaid;
         // U1
         std::function<bool()> unsaved;                            // the build differs from what was loaded or saved
         std::function<float()> simLoad;                           // the simulator's share of its time budget, 0..1+

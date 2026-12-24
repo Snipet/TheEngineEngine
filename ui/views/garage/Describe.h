@@ -42,6 +42,12 @@ namespace tee::ui::garage
     // too), in the document's order; tables compared as wholes.
     std::vector<Difference> differences(const BuildSummary& a, const BuildSummary& b, const FieldDoc& doc,
                                         const Units& units);
+    // The heading of what a load found (Library::loadNotes): of the card chosen, or, while another is chosen or the open
+    // build has no card (a file from elsewhere, one never saved), of the open build by that name.
+    inline const char* loadNotesHead(const BuildSummary* chosen) noexcept
+    {
+        return chosen != nullptr && chosen->current ? "WHEN IT WAS LOADED" : "WHEN THE OPEN BUILD WAS LOADED";
+    }
     // A section's word for a heading ("engine" "ENGINE", "ecu" "TUNE").
     std::string sectionWord(std::string_view section);
 }

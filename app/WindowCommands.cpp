@@ -41,7 +41,7 @@ namespace tee::app
         // The menus' ids: a range a kind.
         enum : int
         {
-            kNew = 1, kOpen, kSave, kSaveAs, kDiscardAndNew, kDiscardAndOpen,
+            kNew = 1, kOpen, kSave, kSaveAs, kDiscardAndNew, kDiscardAndOpen, kSaveOver,
             kRecent = 100,          // + index
             kLibrary = 200,         // + index
             kLoadPart = 400,        // + part (1 engine, 2 car, 3 tune)
@@ -177,10 +177,10 @@ namespace tee::app
             say("file: " + path + " was not opened: " + error);
             return;
         }
+        // (what the load changed is said after this line, as for every way of loading: app/Main.cpp, Shown::loadSaid)
         for (const std::string& w : warnings)
             std::fprintf(stderr, "file: %s: %s\n", path.c_str(), w.c_str());
-        say(std::string("file: ") + (part == 0 ? "opened " : std::string("the ") + partWord(part) + " loaded from ") + path
-            + (warnings.empty() ? "" : " (" + std::to_string(warnings.size()) + " notes in the console)"));
+        say(std::string("file: ") + (part == 0 ? "opened " : std::string("the ") + partWord(part) + " loaded from ") + path);
         if (ctx_.settings != nullptr && part == 0)
             ctx_.settings->lastBuild = path;
     }
@@ -307,11 +307,44 @@ namespace tee::app
             saveAs();
             return;
         }
-        std::string error;
-        if (ctx_.document->save(error))
-            say("file: saved " + files::utf8(ctx_.document->file()));
-        else
-            say("file: not saved: " + error);
+        const auto write = [this] {
+            std::string error;
+            if (ctx_.document->save(error))
+                say("file: saved " + files::utf8(ctx_.document->file()));
+            else
+                say("file: not saved: " + error);
+        };
+        askThenWrite(ctx_.document->cutIn(ctx_.document->file()), [this, write, asked = ctx_.document->see()] {
+            if (ctx_.document->still(*asked))
+                write();
+            else
+                say("file: the build changed while you were asked: nothing was saved");
+        });
+    }
+
+    // Over a file whose value the load cut, a save asks once: it would write the build's in its place.
+    void WindowCommands::askThenWrite(const std::vector<LoadNote>& cut, std::function<void()> write)
+    {
+        if (cut.empty() || host_ == nullptr)
+        {
+            write();
+            return;
+        }
+        std::string words = ctx_.cutWords ? ctx_.cutWords(cut) : std::string();
+        if (words.empty())
+            words = "The file has values this build could not take.";
+        std::vector<funkgui::MenuItem> items;
+        items.push_back({ .label = words + " Save over it?", .header = true });
+        items.push_back({ kSaveOver, "Save over it" });
+        items.push_back({ kSaveAs, "Save as another file..." });
+        host_->showMenu(request(*host_, std::move(items)), [this, write = std::move(write)](int id) {
+            if (id == kSaveOver)
+                write();
+            else if (id == kSaveAs)
+                saveAs();
+            else
+                say("file: not saved (the file is as it was)");
+        });
     }
 
     void WindowCommands::saveAs()
@@ -328,17 +361,20 @@ namespace tee::app
         host_->chooseFiles(r, [this, taken = ctx_.document->take()](const std::vector<std::string>& paths) {
             if (paths.empty())
                 return;
-            using Saved = files::BuildFile::Saved;
-            std::string error;
-            const Saved saved = ctx_.document->saveAs(taken, files::pathOf(paths.front()), BuildPart::Whole, error);
-            if (saved == Saved::no)
-                return say("file: not saved: " + error);
-            if (saved == Saved::other)
-                return say("file: saved " + paths.front() + " (the build it was asked for; another is open now)");
-            say("file: saved " + files::utf8(ctx_.document->file())
-                + (saved == Saved::earlier ? " (as it was when asked; what changed since is unsaved)" : ""));
-            if (ctx_.settings != nullptr)
-                ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
+            const std::filesystem::path file = files::pathOf(paths.front());
+            askThenWrite(ctx_.document->cutIn(taken, file), [this, taken, file, name = paths.front()] {
+                using Saved = files::BuildFile::Saved;
+                std::string error;
+                const Saved saved = ctx_.document->saveAs(taken, file, BuildPart::Whole, error);
+                if (saved == Saved::no)
+                    return say("file: not saved: " + error);
+                if (saved == Saved::other)
+                    return say("file: saved " + name + " (the build it was asked for; another is open now)");
+                say("file: saved " + files::utf8(ctx_.document->file())
+                    + (saved == Saved::earlier ? " (as it was when asked; what changed since is unsaved)" : ""));
+                if (ctx_.settings != nullptr)
+                    ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
+            });
         });
     }
 
