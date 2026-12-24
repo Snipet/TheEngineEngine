@@ -39,6 +39,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
+| `n2-scroll-feed.patch` `ec32a645` | **GO WITH** its third case moved to the content's commit, a turbo four in the first case, and the warning's words for two and four turbos; in one landing with the content (section 24) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -597,7 +598,30 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 
 **`fp-frame-last` `630bea50`: GO.** The last frame drawn is no longer said to have lost its split when undrawn turns follow it; on the same made-up turns nothing else on the page changes. The bound of four has a case now. Of my three breaks one fails (nothing excused); two pass, LOW: the frame before the last excused too, and a frame drawn but not given taken for the last.
 
-## 24. Not shown
+## 24. The twin scroll fed by one collector
+
+**`n2-scroll-feed` `ec32a645`, on `69d3ff74`: the simulator's part GO; GO WITH three things on its cases and words, none in `sim/`.** MEASURED here, beside the same tree without it.
+
+*N2's claims:*
+
+- **(1) As one scroll in content: holds.** The turbo four at 2000, 3000, 4500 and 6500 rpm: 237.0 for 236.9 N m, 390.1 for 391.2, 367.1 for 366.6, 287.6 for 287.8. One run of the straight six differs by 1.9 %; that is its own spread. Seven nudged copies each way (means, N m): six 562.6 and 565.2 (sd 7.1 and 5.0), hot vee 755.4 and 755.7, flat plane 761.4 and 761.8, turbo four at 2000 233.4 and 233.7.
+- **(2) The hashes: hold.** The four twin-scroll archetypes and `first.json` move, no other line.
+- **(3) Divided, to the byte: holds**, on a pull of my own; also with an external gate, sequential, compound, and one turbo on the V6 and on the hot vee.
+- **(4) The third case is red on exactly the five.** 101 s.
+- **(5) "4 of 15" is no coin.** The case has 15 checks; the break fails the same four each time (both speeds, the warning and the torque): three runs, the same figures to the digit.
+
+*In a running engine* (the turbo four held at 3000): the manifold divided and undivided again, either way first: the rule is taken anew within 5 ms of the rebuild and changes at no other moment; the rebuild's own click is no larger than without the patch. A/R, target and turbo size dragged: no change of the bit, the same as one scroll. A turbo no pipe reaches (four turbos on the hot vee): unchanged, bit 128 as before; the two that are fed on one scroll say 256 beside it.
+
+*Before it lands:*
+
+- **MEDIUM: the third case does not belong in this file.** It is red by design until the content is there: it goes in the content's commit. It also takes 101 s for a bit that is right from the first block, and it does not look at `content/builds/parts`, where eight more files say "Twin scroll" (four engines, four turbos).
+- **MEDIUM: no case has one turbo.** Broken for a single turbo alone, the default engine's own layout, both cases pass; once the content says one scroll, nothing is left to see it. The turbo four asked for two scrolls against itself with one would.
+- **MEDIUM: the ruled words cannot be followed with two turbos on one bank, or four.** `housingOf` gives such a turbo one scroll whatever the manifold: the straight six (1-3 and 4-6 on a turbo each) and any quad would be told to "divide the manifold to use both" and could not. Words for those: "choose a single scroll".
+- **The landing's own reds**, beside `host.sim.bakes`: `calibration.boost.warn` (GateTest.cpp:239, the turbo four's mismatch 256 for 0) and `host.sim.cases` (EngineTest.cpp:891, `first.json` at 1503 rpm 24 N m off its 224.7; and :636 and :637). N2's page names none of these. The first goes with the content; the second wants its figures again.
+
+*Breaks:* the rule undone, always one scroll, the decision not cleared by a configure: fail. The volume left at half, compound and sequential brought under the rule, a quad or a single turbo left out: pass, LOW but the last.
+
+## 25. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
