@@ -28,7 +28,7 @@
 
 - **The tally is watched for a value that is not a number, and 1e12.**
 - **Every other bound was measured, not only this one.** The first bounds rested on four builds at full throttle. Now each of the 52 stores was read at every sample of the long run's 400 builds and of the shipped builds (a tour each; a pull for those that are not parts). Any bound less than about a hundred times the most a store held is moved out.
-- **A cylinder's gas is derived:** 1e10 Pa, the pressure's bound, in the largest cylinder the Spec has (30 l) at 200 K is 5200 kg, so 1e4.
+- **A cylinder's gas is derived:** 1e10 Pa, the pressure's bound, in the largest cylinder the Spec has (30 l) at 200 K is 5200 kg, so 1e4. (30 l is the top of `engine.displacement`'s range for a whole engine, `sim/spec/engine.fm:43`, taken as one cylinder. A custom engine's bore and stroke, 0.25 m each at most, give 12.3 l. With the chamber at the lowest compression, 6, it is 36 l and 6300 kg: under 1e4 still.)
 - **Cases:** the tally may climb (fails today); not-a-number planted in both masses; corner 247 cut to one second, in the fast tier (fails today, 43 restarts).
 
 **It changes nothing that was approved:**
@@ -41,7 +41,7 @@
 
 **The long run's own entries:** #222 and #224, red before, pass; so do the other fuzz entries of the nightly (six in all: seeds 1 to 6, and 100 to 299 random and at the corners).
 
-**The tier and the nightlies of the valves, core, ECU and boost: running on this file as I write; the line comes here.**
+**The whole tier on this file** (sha256 `04e6dd4925ceed304d096899354c5d7b0ef6e77ee47d108b0a6ca9076318a4e9`, on 132e7de, dev, Linux, 24 Dec 04:57 UTC): 1052 of 1053 pass, no compiler warning. The red one is `host.sim.bakes`, whose table waits for the bake of keys. **The nightlies of the valves, core, ECU, boost and the fuzz:** 27 of 27 pass.
 
 ## Why mend it, and not take the guard back
 
@@ -52,6 +52,12 @@
 ## How it got through
 
 I ran the tier and the nightlies of the valves, core, ECU and boost. I did not run the long fuzz, and neither did the integrator's final check nor the lead's. **Entries #222 and #224 on my patch alone would have shown it:** the seeds are fixed, and c8c2b694 by itself fails them. VER-S found no fault on 400 random builds, but not with these seeds. My page gave the nearest margin as 0.16, from four healthy engines: that was a guess about "any engine".
+
+**Before you file any change to `carried()`, or to anything it watches, run these three:**
+
+1. `ctest --test-dir build-dev -R "nightly fuzz"`: all six entries, 10 minutes on four cores. A build the guard stops is a red row that names its seed; `tee-fuzz --seed N [--corners] --seconds 10` plays that one alone.
+2. **A new store, or a new bound:** its margin over the 400 builds of seeds 100 to 299, random and at the corners (`probes/s1-guard-margins.diff.txt` is the scratch change that prints it; some 35 minutes). Under a hundred times, the bound is a guess: move it, or derive it. **A sum that only grows is no state: watch it for not-a-number.**
+3. The `[.simhash]` census against the simulator before: 0 of 306 may move. A guard that does not trip changes nothing.
 
 ## Found on the way
 

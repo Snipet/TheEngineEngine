@@ -127,3 +127,25 @@ After `git am`: sim `afc2e329`, tests `3b982cb0` (the case's commit amended: bel
 - The older tail lands at 1.1035, 0.35 % under (1.12²)^0.45 = 1.1074. By reading (not measured), this is the swept
   volume's clamp at the layout's (`kPipe = max(scale, 1)^0.45`): the stated 82.5 × 92.8 mm sit some 0.8 % under
   first's own swept volume, so the first part of the bore's rise owes the tail nothing.
+
+## The older exhaust's half held by itself (24 Dec 05:02Z, the lead's ruling of 04:58): `g-solve-open-older-held.patch`
+
+Tests only, for the next `ui/`-`tests/` round. One commit, sha256
+`a68ef04b08909dd86110bbcb8edd132410e4ae8d500211a615f08688e0601bb8`, on the branch's tip `5d99c215` (where this patch's
+first three are): tree `347e14eb`, tests `3e02771f`, sim `108c8099` unchanged (`git am` checked on a fresh tree).
+
+IE-1's measures and VER-E's breaks: with N1's pipes' ramp in, the older-exhaust case read 1.92 against its 6 with
+`exhaust.fm`'s half taken out (21.10 only with the ramp cut too): the half could be lost with every case green.
+
+- **The case**, "an engine bore typed on the older exhaust, its tail moved 8 times faster than the ramp, is not heard as
+  a tick" (`RadiateTest.cpp`, [exhaust][engine][radiate][part-2]): `first.json` on the older exhaust, the bore +12 %
+  typed at 4 s; once the engine's own ramp of the tail's bore runs, its time is advanced 7 × 16/48000 s more each
+  control step (the case plays 16-sample chunks then), so the tail moves in some 0.25 s, the factor 8 stated before
+  the run; the pipe's ramp at its own pace. Bound under 6 times the engine's own corner, stated before the run.
+- **Measured:** with the half 3.31; with it taken out 26.22 (fails at `:246`). Predicted 2 to 5 and 10 to 60: held.
+  `[radiate]` 3 of 3; lint ok.
+- **A miss on the way, kept:** the tail landed in ONE control step reads 1454 times with the half and 5158 without (I
+  had predicted under 3 and over 10). The half takes three quarters of it; the rest is, by my reading, the older
+  exhaust's own junction before the tail. So a much shorter ramp would click on the older exhaust with the half or
+  without it until that junction is mended (for N1's ramp table). The one-step form is kept in G's scratch for the day
+  the junction's mend lands (the lead's (b)).

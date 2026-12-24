@@ -46,7 +46,7 @@
 | `m3-picture-folder.patch` | `8cc9076f…` | **GO** (section 22); void: `4ee73427…` |
 | `fp-stamps-tables.patch` | `d9aef05c…` | **GO** (section 23) |
 | `fp-stamps-asked-v2.patch`, `fp-stamps-run-fails-v2.patch`, `fp-stamps-one-run-v2.patch` | `292b2256…`, `ad1fe8ba…`, `bf1dfc5e…` | **GO** each (section 23); void: `6862afac…`, `f36ce051…` (a MEDIUM each), `93a8e925…` |
-| `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `33fb552f…` | **GO** each (section 23); void: `6e43639c…` |
+| `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `95d07e7d…` | **GO** each (section 23); void: `6e43639c…`, `33fb552f…` (the same code) |
 | `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
@@ -848,7 +848,8 @@ It mends the MEDIUM of section 22. **Broken by me, 7, all caught**, the swipe ca
 | The open end's mend (`2a4626dd`) | 0.49, green |
 | Both | **4.60, red** at 10, 25 and 45 px |
 
-  So one of the two can be lost and this case will not say so. Each has its own case in `tests/sim` by its message (READ, not run by me).
+  So one of the two can be lost and this case will not say so. I had READ that each has its own case in `tests/sim`; IE-1 ran it, and it is not so for all: the ramp cut to 0.08 s, and `exhaust.fm`'s half of the open end's mend, fail nothing there alone (IE-1's measure, `ie1.md`; the lead has put it to N1 and G).
+  **Refiled as `95d07e7d2425840986f39ce153bce74690fb137cd88fc94842064746766cb627`: GO (04:55 UTC).** The head's comment and the message alone moved, and say this; no code.
 
 ### N2: AIR's line for a twin-scroll housing on one collector (`n2-scroll-feed-ui` `c70c52fc`): GO WITH
 
