@@ -739,7 +739,7 @@ Prediction, before the run: written with both elements, the written run settles 
 the given does (eighths within 25 % of the given's, late difference under 5 % of the
 given's rms), on first and on the hot vee.
 
-Read (18:55Z), both elements written: first's bits unchanged (3.40, 2.60, 2.56: its
+Read (18:54Z), both elements written: first's bits unchanged (3.40, 2.60, 2.56: its
 element 1 is not used), so on first the write IS the given's edit, and the written run
 still settles at 2.5–3.2 against the given's 17–25. The 18:45Z finding stands for
 first, measured with the same edit. The hot vee, both written: settles at 2.0–2.95
