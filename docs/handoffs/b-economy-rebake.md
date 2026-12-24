@@ -137,3 +137,17 @@ then `fp-rest-words` (001002b7, FP's 032476cc here).
   entries 35 of 35.
 
 **The tier on v3's commit (12dd303d), green, from empty trees, 08:40 to 09:07 UTC:** lint ok (743 sources); the `dev` tree with no warning of ours, 1068 of 1068; the app tree on CI's lines with no warning of ours, its window step 20 of 20 and its other `shell.` entries 35 of 35.
+
+## (2)(b) v4, the file the round names (24 Dec, 10:13 UTC): over FP's 26 and A's `a-fault-stop-bound`; v3 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v4.patch`: 17803 bytes, sha256
+`9959adb747627de904f347d43e1877d3e580d00cd7bb8993f626086d6b3d0b07`.** One commit (be3cd479). It goes over FP's 26 (through
+`fp-draw-checked` 987be65a, every sum as filed) and then A's `a-fault-stop-bound` d8bd3abb, which applied clean. It
+replaces v3 (`404154db6abf5f327409abfb1aa9343a4119e1fd39f7b99df85c412232ba1617`). VER-S's GO was given on v3.
+
+- **The code is unchanged.** `git patch-id --stable` of `app/` is 2150f32f11d9, the same in v3 and v4. The case
+  (`tests/shell/app/QualityBakeTest.cpp`) is the same too: 70412883f047.
+- **What changed: the one list line in `tests/shell/CMakeLists.txt`.** It now keeps FP's `FaultStopTest.cpp` and adds
+  `QualityBakeTest.cpp` beside it. A's patch adds no line there.
+- **Runs on v4's tree:** lint ok (744 sources); the app tree built with no warning of ours; the window step 21 of 21;
+  the other `shell.` entries 35 of 35. v3's tier, on the same code, stands for the rest.
