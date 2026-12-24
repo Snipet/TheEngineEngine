@@ -25,9 +25,9 @@ of 46 idle on. Rotary-3 and rotary-4 stop with no load at all (section 5). So th
 `v16-45`; then w16 and w12 3 of 4, rotary-4 2 of 4, `v10-90` and `ref-16-rotary-2` 1 of 4. Of the 45 that could be read.
 
 **Against VER-F's 15:** all agree but one I cannot read (rotary-3, already stopped). I add three, `w12`, `v10-90` and
-`ref-16-rotary-2`: they stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer` is a
-disagreement:** VER-F has it live, mine stalls 4 of 4. VER-F cranks 1 s to my 2 and reads another tree (1bd45250); the
-same sequence on both trees would split it.
+`ref-16-rotary-2`: they stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer`, live
+in VER-F's one run, stalls:** 4 of 4 here, 6 of 6 with VER-F's 1 s of crank (six more switch times), and 14 of 16 in
+VER-F's own second reading (READ, its message). The tree is the same in both (sim 108c8099); the crank's length is not it.
 
 | of VER-F's 15 (14 readable) | still stall |
 |---|---|
@@ -131,7 +131,8 @@ from 1000 rpm up.** At the crank it is multiplied by the pulley ratio.
 A constant 18 N·m at the crank is my working figure from these, near Bemporad's 16. It is 1320 W at 700 rpm and 3770 W at 2000.
 
 ## 5. Seen on the way: the rotaries among the own geometries
-**The lead to name the owner.** Both are on the unmodified tree.
+**Owner: N1** (named by the lead, who reads it as N1's finding that the rotary's shared-port solve makes gas; I have not
+traced it). Both are on the unmodified tree.
 1. **They do not idle steadily.** `ref-16-rotary-2` swings between about 600 and 1700 rpm; rotary-3 and rotary-4 can stop
    by themselves within 11 to 20 s.
 2. **Lifting the pedal raises the torque.** On the dyno at 1100 rpm, 4 to 5 s of full pedal and then the pedal up:
