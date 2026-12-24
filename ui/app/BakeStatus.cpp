@@ -114,6 +114,20 @@ namespace tee::ui
         return line;
     }
 
+    std::vector<std::string> bakeDoingForms(const BakeStatus& b)
+    {
+        const std::string whole = capital(bakeDoing(b));
+        if (whole.empty())
+            return {};
+        std::vector<std::string> forms{ whole };
+        if (const std::size_t the = whole.find(" the "); the != std::string::npos && !countOf(b).empty())
+        {
+            forms.push_back(whole.substr(0, the) + whole.substr(the + 4));
+            forms.push_back(whole.substr(0, the) + countOf(b));
+        }
+        return forms;
+    }
+
     std::vector<std::string> bakeReasonForms(const BakeStatus& b)
     {
         if (b.phase == BakeStatus::Phase::failed || !b.working())

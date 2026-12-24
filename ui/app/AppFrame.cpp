@@ -212,6 +212,10 @@ namespace tee::ui
             while (!line.empty() && !fits(line))
             {
                 std::size_t cut = line.rfind("   ");
+                if (cut == std::string::npos)   // (the bake's doing: a shorter form of it, its count never without the total)
+                    if (const std::vector<std::string> forms = bakeDoingForms(bakeStatus()); !forms.empty() && line == forms.front())
+                        if (const auto form = std::find_if(forms.begin(), forms.end(), fits); form != forms.end())
+                            return *form;
                 if (cut == std::string::npos)
                     cut = line.rfind(' ');
                 line = cut == std::string::npos ? std::string() : line.substr(0, line.find_last_not_of(' ', cut) + 1);

@@ -151,6 +151,15 @@ namespace
             return {};
         }
 
+        // any of the stop's words, whatever the host says now
+        bool saysStopped() const
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.bounds.h > 0.0f && it.bounds.y < 48.0f && it.title.find("press start") != std::string::npos)
+                    return true;
+            return false;
+        }
+
         assistant::Result call(const std::string& tool, const nlohmann::json& args)
         {
             assistant::Session* s = shown.assistant;
@@ -244,7 +253,15 @@ TEST_CASE("app: an engine its faults stopped: said on the screen, started by STA
     trim(0.0);
     rig.run(0.5);
     CHECK(stopped());
-    rig.holdStart(2.0);
+    CHECK(rig.saysStopped());
+    const funkgui::Rect start = rig.startButton();   // (its words go with the stop, not a moment later: VER-E)
+    rig.host->moveTo(start.centreX(), start.centreY());
+    rig.host->press(start.centreX(), start.centreY());
+    REQUIRE(rig.runUntil(2.0, [&] { return !stopped(); }));
+    rig.run(3.0 / 60.0);
+    CHECK_FALSE(rig.saysStopped());
+    rig.run(2.0);
+    rig.host->release();
     REQUIRE(rig.runUntil(6.0, [&] { return rig.controls->engineState() == "running"; }));
     rig.run(2.0);
     CHECK(rig.controls->engineState() == "running");

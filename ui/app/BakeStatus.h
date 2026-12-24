@@ -54,6 +54,9 @@ namespace tee::ui
     //   "Baking the cam 3 of 56   spark map kept, still current"
     //   "Taking in the baked tables" (done, written at the next tick)
     std::string bakeLine(const BakeStatus& b);
+    // Its doing alone, in the forms it can take where the line has less room, the longest first, each with the count and its
+    // total: "Baking the spark map again 22 of 64", "Baking spark map again 22 of 64", "Baking 22 of 64"; none when not working.
+    std::vector<std::string> bakeDoingForms(const BakeStatus& b);
     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
     std::string bakeStaleLine(const BakeStatus& b);
