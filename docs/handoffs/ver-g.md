@@ -824,13 +824,13 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 |---|---|
 | to a tail of 1 mm (the delay's own least, 2 samples), another bore, no muffler | 32 of 32 |
 | from such a tail to another end | 32 of 32 |
-| to open stacks 20 mm long | 23 of 32 |
-| to open stacks 1 mm long | 23 of 32 |
+| to open stacks 20 mm long | 21 of 32 |
+| to open stacks 1 mm long | 21 of 32 |
 | from open stacks back to a system | 32 of 32 |
 | 5 ms into a primary's glide, open stacks 20 mm long | **0 of 32** |
 
 - **The author's reason holds for the tail and not for a stack:** a wave from the engine must cross the whole system to reach the tail, but an open primary ends 20 mm from a valve that may be open.
-- **It is not heard as a click:** in 24 of those rebuilds at 96 kHz v4's sharpest corner is within 4 % of v3's. The rule here is the bits, and they differ.
+- **It is not heard as a click:** in 48 rebuilds at 96 kHz (the stacks and the glide) v4's sharpest corner is within 4 % of v3's. The rule here is the bits, and they differ.
 - **Still owed in the patch:** the case that types a size on a build where the area losses act, red with the ramp back.
 
 ## 33. The car's noises held at a level
