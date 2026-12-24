@@ -306,6 +306,12 @@ TEST_CASE("app: the assistant's load answered over a bake's write loads; over an
     rig.dirty();
     auto edited = asked("v10");
     REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
+    {
+        // the bake of that edit writes before the answer: it does not carry the question over the edit (VER-E)
+        const std::uint64_t was = b.hash();
+        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12344.0 }));
+        doc.absorbBake(was, b.hash());
+    }
     const std::uint64_t mine = b.hash();
     const fs::path file = doc.file();
     REQUIRE(clickOn(*rig.host, "Load"));

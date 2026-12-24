@@ -216,6 +216,34 @@ TEST_CASE("shell: the bake's write keeps a build clean only when nothing was uns
     }
 }
 
+// What a question was asked about moves on with the bake's writes only from what it was: an edit made since is not carried
+// along by the bake that answers it (VER-E, 24 Dec: no case held it, and the edit would have gone with the yes).
+TEST_CASE("shell: a build asked about is still that build after a bake's write, not after an edit and then the bake's",
+          "[shell][files][sharedsim]")
+{
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    double key = 100.0;
+    const auto bakes = [&] {
+        const std::uint64_t before = build.hash();
+        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { key += 1.0 }));
+        doc.absorbBake(before, build.hash());
+    };
+    const auto asked = doc.see();
+    bakes();
+    bakes();
+    CHECK(doc.still(*asked));
+    REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.5));
+    CHECK_FALSE(doc.still(*asked));
+    bakes();
+    CHECK_FALSE(doc.still(*asked));
+    const auto again = doc.see();        // asked anew, of the build as it now is
+    bakes();
+    CHECK(doc.still(*again));
+    CHECK_FALSE(doc.still(*asked));
+}
+
 // A document's file goes with it across undo (the lead, 24 Dec), and a file holds one document: written by another, it is
 // no longer the first's. The same file opened again is the same document's at another time.
 TEST_CASE("shell: undo across an open: each build its own file, and a file written over is no more its first's",
