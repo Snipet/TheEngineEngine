@@ -454,6 +454,66 @@ engine's torque is within about a per cent of Full, either way, except a turbo b
 several per cent more until the boost machine's mend". `SimHost.h:192`'s "within some 1.2 %" is C's comment (the lead
 tells C).
 
+## The truck's purge: how loud a source bears it (the lead, 13:41; no patch before a figure)
+
+**The source.** Commission Delegated Regulation (EU) No 540/2014, Annex V, "Compressed air noise"
+([legislation.gov.uk](https://www.legislation.gov.uk/eur/2014/540/annex/V/2020-01-31), read 24 Dec):
+- "The noise during venting the pressure regulator is measured with the engine at idling speed", that is, the
+  governor's cut-out and its purge.
+- It is measured with the vehicle stationary, "at a distance of 7 m from the contour of the vehicles and at 1,2 m
+  above ground"; the "highest A-weighted sound level shall be registered"; "the metre reading is reduced by 1
+  dB(A)".
+- "The sound level shall not exceed the limit of 72 dB(A)."
+
+**An idling heavy truck at a stated distance:** 64–65 dB Lmax at 50 ft (15 m), from the University of California, Santa
+Cruz, 2021 Long Range Development Plan EIR, section 3.12 (noise), "idling 18-wheel heavy truck". A warehouse-traffic
+paper (INCE, 2023) has measured idles "as low as 64 dBA at fifty (50) feet". At 7 m that is about 71 dB(A) (6 dB a
+doubling of distance, a free field). **So a purge that meets the limit is within about a dB of the idle at 7 m**, a few
+dB over it at most for a quieter idle. It is not tens.
+
+**Ours** (archetypes/tractor-15-inline-six, `p-idle-warm` held 160 s, `autoLevel 0`; the purge comes at 116 s, from
+600 to 830 kPa). The level is taken over 125 ms windows: the median of 60–100 s for the idle, the loudest window of
+110–124 s for the purge (an Lmax, as a meter reads it; the 1 s windows HEAT used read the same at 96 kHz, +25.0 at the
+tailpipe, but move by several dB with where the burst falls).
+
+| Camera | idle, 96 kHz | purge Lmax | over the idle | peak |
+|---|---|---|---|---|
+| Tailpipe | −55.7 dB(A) | −25.0 | **+30.7** | 0.73 FS |
+| Chase | −53.0 | −22.2 | **+30.8** | 0.58 |
+| Driver | −48.0 | −39.6 | +8.4 | 0.14 |
+
+**Well over what the source bears outside:** about 30 dB over the idle, against about a dB. Inside, +8 dB at the
+driver's seat (the cab's walls take the rest). Our cameras are not at 7 m, and the tailpipe hears the exhaust's near
+field, but no distance makes 30 dB of 1.
+
+**The proposal, with its figure:**
+- The purge enters at `sim/engine.fm:2262`, `listen.extra(LS_PLACE_RIGHT, 10.0f * air.lastPurge)`, "(judgement: a
+  purge is as loud as an idling truck nearby)". The judgement is the source's; the 10 is not.
+- 10 to 0.3 (−30 dB) puts the purge's Lmax at about the idle's at Tailpipe and Chase, as the regulation's limit bears.
+  The driver's seat then hears it some 20 dB under the idle; whether a cab should hear a purge at all is a judgement
+  of its own.
+- The line is in `engine.fm` (D's), and the truck's air is D2's model (given to me today for its rate form only). It
+  moves the truck builds' sound at 96 kHz (their census hashes, as the purge falls in or out of the census's 3 s
+  window; not yet counted). For the lead to place.
+
+**At 48 kHz, as a person on Economy heard it this morning (the tip) and with `m-rate-noise`.** The purge's peak sits
+at 0.70 to 0.73 of full scale at every rate, near the listener's own ceiling, so the rates compare roughly:
+
+| Camera | 96 kHz | 48 kHz, tip | 48 kHz, mended |
+|---|---|---|---|
+| Tailpipe, Lmax | −25.0 | −25.0 | −26.7 |
+| Tailpipe, burst exposure | −30.4 | −29.1 | −31.1 |
+| Chase, Lmax | −22.2 | −20.8 | −20.8 |
+| Chase, burst exposure | −27.8 | −25.0 | −26.0 |
+| Driver, Lmax | −39.6 | −33.6 | −40.4 |
+| Driver, burst exposure | −47.6 | −40.4 | −51.8 |
+
+- **On the tip at 48 kHz:** outside, the purge was about as loud at its peak and 1 to 3 dB more in energy. Inside it
+  was 6 to 7 dB louder. The idle under it was 4.6 to 5.8 dB louder at every camera: the strikes, which
+  `m-rate-strikes` mends.
+- **With `m-rate-noise` at 48 kHz:** within about 2 dB of 96 kHz outside, either way. One burst in a noise near the
+  ceiling is not a measure finer than that. The rig's steady comparison, −0.39 dB, is the mend's own figure.
+
 ## What it needs
 
 The lead's read, and VER-G's for the sound. It touches only `sim/sound/**` and `tests/sim/sound/**`, so it lands in
