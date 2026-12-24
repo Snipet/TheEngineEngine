@@ -1283,3 +1283,8 @@ checks, before the run: the tier all but host.sim.bakes; the census against glid
 moves exactly the 28 (the hash of c5's sim, which is this head's); ref.* 2/2; [rebuild]
 default green; the three nightly cases green; junction nightly 2/2; fuzz 6/6; [guard]
 green.
+
+Read (23:28Z), g-rebuild-pack's whole checks on 4b3a7240: tier 1052 of 1053 (only
+host.sim.bakes); census 28 of 306 moved against glide v4, the 28 exactly (the same bits
+as c5's sim); ref.* 2/2; [rebuild] default 4/4; the three nightly cases 3/3; junction
+nightly 2/2; fuzz 6/6; [guard] 11/11 and 4/4. All as predicted.

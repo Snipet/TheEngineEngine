@@ -1,10 +1,11 @@
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
-**Refiled 24 Dec (the commit b96a64b; the file sha256 40fb587dc5e2ef18…) over the lead's whole stack** (its 42, then
+**Refiled 24 Dec (the commit 5f1e0cf; the file sha256 00839d19325258a6…) over the lead's whole stack** (its 42, then
 the round after's six; base 228d61c): VER's reading mended by the lead's rulings of 19:38, 20:18 and 20:24 (a shared
-full-rate program, FullRateProgram.h; below), with the lent QUALITY case (B's two lines) as before. Lent lines besides:
-app/Main.cpp's two finishAll calls (B's file) and tests/shell/support/SharedSim.h's one. Earlier: df780aca (the commit
-065c92d7), taken, then reopened for VER's (1).
+full-rate program, FullRateProgram.h), and VER's interim of 21:54 (the compile and the bake below the audio,
+ThreadPriority.h; the paced case against its own control; the hand-in's race closed), with FP's lint finding (a friend
+named in full) and the lent QUALITY case (B's two lines). Lent lines besides: app/Main.cpp's two finishAll calls and
+tests/shell/support/SharedSim.h's one (B's GO on both). Earlier: 40fb587d (commit b96a64b), df780aca (065c92d7).
 
 The lead's ruling of 09:13 and form of 09:28, on N3's measures (`n3-economy.md`): a table is a function of the build,
 not of the quality it is played at.
@@ -42,12 +43,14 @@ B's patch takes it out; a service made for a new program says "restarted: the si
 
 ## Proof of this refile
 
-- Whole default tier on that stack, alone: **passed 1093, failed 0, skipped 0 of 1093** (2886 s). Five pass on a
+- Whole default tier on that stack, alone: **passed 1093, failed 0, skipped 0 of 1093** (2687 s). Five pass on a
   required regular expression in their output, not an exit code (combo.fast-tags, listen.sim-tags,
-  shell.headless.short, shell.headless.says, shell.workspace.all): VER's five, none skipped. No Catch case skipped
-  inside an entry.
+  shell.headless.short, shell.headless.says, shell.workspace.all), none skipped. No Catch case skipped inside an entry.
+- The bake at SCHED_IDLE beside the tier's parallel cases: host.sim.bakes 213 s against 186 s on the refile before
+  (host.sim.cases, which bakes nothing, 235 against 217: part of it the container's own).
+- scripts/lint.sh on the patched tree: ok.
 - The lent QUALITY case's break (the keys holding the rate): QualityBakeTest.cpp:160-164 red on both switches.
-- tsan (the default keys case, the nightly Economy case, the quit case): 11077 assertions, no report; asan: 10229, no
+- tsan (the default keys case, the nightly Economy case, the quit case): 9250 assertions, no report; asan: 9695, no
   report. The paced player is not run under them (its timing does not hold at a sanitizer's speed).
 
 ## The refile of VER's reading (the lead's rulings of 19:38, 20:18 and 20:24)
@@ -86,3 +89,27 @@ the process itself ends when the compile does (10.5 s here).
 
 Not held by a case: the full-rate program freed when idle (VER's 4b), and the one-worker rule at Economy (4c, held
 only by the nightly case's three points being the full-rate service's to the bit).
+
+## VER's interim (the lead's 21:54)
+
+- **The audio first.** The compile's thread, the bake's coordinator and the predictor's workers it starts ran as the
+  player's equals: nothing in the host lowered a thread. Now they run at the platform's lowest class
+  (`host/include/tee/ThreadPriority.h`): Linux `SCHED_IDLE` (no privilege; granted here and passed to the threads it
+  starts), macOS `QOS_CLASS_BACKGROUND`, Windows `THREAD_PRIORITY_IDLE` (not passed on: the predictor's pool lowers its
+  own). macOS's and Windows' are not run here.
+- **The paced case, against its own control.** The same player alone for 20 s, then beside the let-go compile and the
+  second bake. The margin, stated first: beside may come late at most 2 blocks more than alone's rate over as many
+  blocks, and its 99.9th-centile block within 2 ms of alone's. Three runs here, green:
+
+| Run | Alone: blocks, late, worst, 99.9th | Beside: blocks, late, worst, 99.9th |
+|---|---|---|
+| 1 | 1875, 0, 8.34 ms, 6.35 ms | 10416, 0, 9.91 ms, 8.11 ms |
+| 2 | 1875, 1, 11.27 ms, 8.77 ms | 9120, 1, 12.49 ms, 6.22 ms |
+| 3 | 1875, 0, 10.63 ms, 7.96 ms | 9733, 0, 8.56 ms, 7.12 ms |
+
+  The player alone came late once on this container: a late block here is not the bake's by itself, which is why the
+  case judges beside against alone. **The audio's safety beside a compile is measured against a control, on Linux.**
+- **The hand-in's race, closed.** The compile's thread finishes its object whatever holds it, so every object made for
+  a compile is finished, once, by its own thread; an `of()` between the hand-in and the finish waits microseconds,
+  never for good. Closed by construction; no case provokes it.
+

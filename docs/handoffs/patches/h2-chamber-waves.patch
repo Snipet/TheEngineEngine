@@ -1,4 +1,4 @@
-From 5669f0702fd196a468a2ef1cc683ab20fd75e15a Mon Sep 17 00:00:00 2001
+From 349a0baba2e436292ccfa2765284cb5ca063b41b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:10:37 +0000
 Subject: [PATCH] two-stroke: a dragged pipe's waves go on through its rebuilds
@@ -98,10 +98,10 @@ index 60720ac3..f3581765 100644
          }
          pSet = pAir;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 8b05f91e..eac1dde7 100644
+index 95ea1e5b..c3380cb6 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -1054,7 +1054,7 @@ module Engine
+@@ -1074,7 +1074,7 @@ module Engine
  
      // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
      // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
@@ -110,7 +110,7 @@ index 8b05f91e..eac1dde7 100644
      float tsLayoutOf(const EngineSpec* s)
      {
          return (float)s->tsCylinders * 1.1f + (float)s->tsFiring * 2.3f;
-@@ -1111,7 +1111,7 @@ module Engine
+@@ -1131,7 +1131,7 @@ module Engine
          if (tsDue(2, tsPipeSig, tsPipeUsed, d16) != 0)
          {
              for (int c = 0; c < two.n; ++c)
