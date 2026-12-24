@@ -389,3 +389,93 @@ TEST_CASE("app: with no audio after the assistant's start, the old stop is not s
     CHECK_FALSE(r.value.contains("refused"));
     CHECK(r.value["pressed"] == true);
 }
+
+TEST_CASE("app: the owner takes the key from the assistant's start over a faults' stop, and the assistant is told why it had stopped", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+
+    // the assistant's start, and the owner's own press of START while Claude's is down: Claude's is let go
+    assistant::Session* s = rig.shown.assistant;
+    auto f = std::async(std::launch::async, [s] { return s->tools().call("engine", { { "action", "start" } }); });
+    // (only once Claude's press is down, the first of this Controls': on a loaded machine the call's job may come late, FP)
+    for (int i = 0; i < 600 && rig.controls->pressOutcome(1) != "pressing"
+                    && f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready; ++i)
+        rig.frame();
+    REQUIRE(rig.controls->pressOutcome(1) == "pressing");
+    const funkgui::Rect b = rig.startButton();
+    rig.host->moveTo(b.centreX(), b.centreY());
+    rig.host->press(b.centreX(), b.centreY());
+    while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+        rig.frame();
+    rig.host->release();
+    rig.run(0.1);
+    const assistant::Result r = f.get();
+    INFO(r.value.dump());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["taken"] == true);
+    CHECK(r.value["pressed"] == true);
+    CHECK(r.value["wasStoppedByFaults"] == kReason);
+}
+
+// A copy of the host's counts read at the press that is not to be had (the audio thread writing just then) or a block
+// behind the stop (the flag is set within the block, the copy at its end): nothing is pressed until one with the stop in
+// it is read, so the old stop's faults are never taken for new ones (VER-S's and FP's, 24 Dec)
+TEST_CASE("app: the assistant's start over a faults' stop waits for a true read of the host's counts", "[shell][app]")
+{
+    for (const bool behind : { false, true })
+    {
+        INFO((behind ? "a copy a block behind" : "a read that fails"));
+        Rig rig;
+        const auto stopped = [&] { return rig.sim().faultStopped(); };
+        REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+        rig.holdStart(0.2);
+        REQUIRE(rig.runUntil(8.0, stopped));
+        rig.run(0.2);
+
+        auto left = std::make_shared<std::atomic<int>>(5);
+        rig.shown.assistant->tools().setHostRead([left, behind](SimHost& h, TelemetryFrame& t) {
+            if (left->load() <= 0)
+                return h.telemetry(t);
+            --*left;
+            if (!behind)
+                return false;
+            if (!h.telemetry(t))
+                return false;
+            t.host.faultStopped = 0;   // the stop's own block not yet in the copy
+            --t.host.engineFaults;
+            return true;
+        });
+        // the fault put right, then the call: no audio while the reads are untrue and for 30 frames after (where a
+        // press made on an untrue read would take the old stop for a new one: "its faults stopped it again"), then
+        // the audio again: the press made on a true read starts the engine, and nothing was armed
+        REQUIRE(rig.build().set("engine.idleTrim", 0.0));
+        assistant::Session* s = rig.shown.assistant;
+        auto f = std::async(std::launch::async, [s] { return s->tools().call("engine", { { "action", "start" } }); });
+        int after = 0;
+        while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+        {
+            if (left->load() > 0 || after < 30)
+            {
+                after += left->load() <= 0 ? 1 : 0;
+                rig.engine.frame();
+                rig.shown.frame();
+                rig.controls->tick(1.0f / 60.0f);
+                rig.host->tick(1);
+            }
+            else
+                rig.frame();
+        }
+        const assistant::Result r = f.get();
+        INFO(r.value.dump());
+        CHECK(left->load() <= 0);
+        REQUIRE_FALSE(r.isError);
+        CHECK(r.value["engine"] == "running");
+        CHECK(r.value["pressed"] == true);
+        CHECK(r.value["wasStoppedByFaults"] == kReason);
+    }
+}
