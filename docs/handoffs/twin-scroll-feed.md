@@ -37,6 +37,20 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
     no case does;
   - the volume left at half;
   - `ratioK[1]` left behind.
+- **What turns each of the series' reds green at the landing** (the lead's 09:47; each has its patch named):
+  - `calibration.boost.warn` (GateTest.cpp:239, the turbo four's 256): **the content patch.** The four goes to one
+    scroll, as both forms in §3l do. The same patch carries the "no shipped build warns" case and the eight
+    `content/builds/parts` files that say "Twin scroll".
+  - `host.sim.bakes` (EngineTest.cpp:1422, knockLimitCurrent on the turbo builds): **the bake** on the landed model
+    and content (P's), whose keys the case reads.
+  - `host.sim.cases` :891 (first.json at 1503 rpm against 224.7): **restated on the mended model by a measure, not by
+    taking the new number.** It is N1's two holds (20 s and 40 s within 2 % of their mean) run again on the landed
+    model, content and bake, and the figure set to their mean with the run named. That goes in the content patch,
+    since it is first.json's own figure.
+  - `host.sim.cases` :636/:637 (the top's boost hunting): **C's `c-hunt-census`**, which lands earlier and narrows the
+    coin. If it is still red after that, it is read on the series before the window is called.
+- **Where the stack lands (the lead's 09:47):** the simulator window after "the tables' faults" at the earliest,
+  together with the content (after the owner's word on the principle and (c) on the zc mend) and its bake.
 - **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
   §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
 - **Standing figures:**
