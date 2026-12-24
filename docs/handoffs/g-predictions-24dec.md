@@ -1174,3 +1174,47 @@ Put right (21:50Z): the hot vee IS one of the 24 (a non-inlet main pipe scatters
 300 of 300 blocks from the key). So on glide v4 the six crossKind switches' references
 held the wrong scattering, and so did the typed runs. On the mend both are right, and
 the six agree with the right reference (green there). first's switches had no such pipe.
+
+## 21:55Z the four explained (the lead, 21:50Z: tree against tree, then which side is right)
+
+Each of the four played on the census's own drive and in its own load order (Bench:
+reset at the rate with the Spec at its defaults, then the build applied, so the default
+build is configured first and the build after it), before and after, every used pipe's
+flags each block:
+- parts/exhausts/stock-quiet, glide v4 → commit 1: at block 0, packOn 1 on the three-pass's
+  slots 53, 55, 68, 70 (glide) → 0 (commit 1). The three-pass is unpacked by design:
+  COMMIT 1 IS RIGHT (reading (i)).
+- exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
+  parts/exhausts/h-pipe-dual, commit 1 → commit 2: at block 0, pipes 48 and 63 (side 0's and
+  side 1's main pipes in these layouts) backOn 1, bComp 39.88 → 0. Their muffler inlets:
+  52/67 (dual-x, its bypass on; glasspack) and 49/64 (h-pipe-dual). So neither 48 nor 63
+  is any side's inlet. COMMIT 2 IS RIGHT (reading (i)), on none is it (ii).
+- Why my probes missed them: they reset with the Spec kept (one configure), and the
+  census configures the default first. The stale flags here come from that first
+  configure, the same fault's shape. My 306-count also assumed side 1's main pipe is 64;
+  in these layouts it is 63. Both are faults of the probe, said.
+All 28 now have a reason: the stale flag on 24 seen in a single configure, on these 4
+in the census's order. Each is cleared by the mend, and the mend is right by the model's
+rule each time.
+
+## 21:56Z g-rebuild-pack's two more cases (the lead, 21:55Z), before their run
+
+(1) The rule itself, nightly: every shipped build (content/builds, as the census finds
+    them, sorted), loaded as the census loads it (reset at the rate, the build applied),
+    on the census's drive (1 s key, 1.5 s idle, 1 s idle, 1 s full, 1 s off), read every
+    10 blocks:
+    - no side's main pipe (XD_SIDE + 15 s) scatters unless it is some side's muffler
+      inlet (prevMuf of a side on, without a bypass);
+    - no three-pass slot (XO_MUF + 0..3 of a side with muf 3) packed.
+    Predicted: green on the mend; red on glide v4 (the 28's main pipes and stock-quiet's
+    slots).
+(2) The load's history, nightly: every used pipe's flags (dUse, packOn, backOn, wallOn)
+    of a build loaded after another equal to the same build loaded alone (one configure:
+    reset with its Spec kept), read 1 s after the key:
+    - all 306 after the default (the census's and the application's order);
+    - a dozen pairs chosen to differ most: a three-pass after a chambered; a chambered
+      after a three-pass; a straight-through after a chambered; a plain after each
+      resonator; a single side after a dual with an X; a dual-X after a single; a stepped
+      primary after a plain; a bypass after none; model 0 after model 1 and back.
+    Flags exactly. Predicted: green on the mend; red on glide v4 for the four (and the
+    pairs whose kinds the two mends touch).
