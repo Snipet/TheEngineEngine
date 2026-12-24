@@ -479,3 +479,33 @@ TEST_CASE("app: the assistant's start over a faults' stop waits for a true read 
         CHECK(r.value["wasStoppedByFaults"] == kReason);
     }
 }
+
+// The host's counts never to be had over a faults' stop (every read fails): the call ends at its limit with words that
+// say so, nothing pressed, for a start and for a stop (VER-S, 24 Dec). It asserts nothing of the clock: the answer and
+// that nothing was pressed, however long the machine takes over the 10 s. Nightly: it waits 20 s of real time, and the
+// default tier's "waits for a true read" holds the wait itself
+TEST_CASE("app: over a faults' stop, a host that cannot be read is said so and nothing is pressed", "[shell][app][nightly]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+    rig.shown.assistant->tools().setHostRead([](SimHost&, TelemetryFrame&) { return false; });
+    const std::uint32_t before = rig.engine.sim->hostStats().restarts;
+    for (const char* action : { "start", "stop" })
+    {
+        INFO(action);
+        const assistant::Result r = rig.call("engine", { { "action", action } });
+        INFO(r.value.dump());
+        CHECK(r.isError);
+        CHECK(r.value["error"] == "the engine's state could not be read; nothing was pressed");
+        CHECK(r.value["pressed"] == false);
+        CHECK(r.value["stoppedByFaults"] == kReason);
+        rig.run(0.5);
+        CHECK(stopped());
+        CHECK(rig.engine.sim->hostStats().restarts == before);
+    }
+    rig.shown.assistant->tools().setHostRead(nullptr);
+}
