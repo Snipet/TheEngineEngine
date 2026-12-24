@@ -3,6 +3,8 @@
 The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minutes, through SimHost as the application plays it: cold start at 288 K, 15 minutes of idle, a blip, 5 minutes at 100 km/h, a minute of full pedal, a stop, idle, key off 30 s, start, 2 minutes of idle.
 **Twice:** the tip as it is (0b024f94), and the stack about to land (it, with `s1-guard-bounds`, `heat-coolant` 755552d3 and `h2-idle-law` 9d4a4305). Table by build: `docs/measurements/2026-12-24-long-quiet.md`; every minute: `2026-12-24-long-quiet-minutes.csv`.
 
+**The stack held H2's idle law in the file 9d4a4305** (rebuilt from the patches, 24 Dec 13:43: the same tree to the byte). **H2 has since withdrawn it.** Every "stack" figure here about the restart, the stops and the idle is that file's, not its successor's.
+
 ## The answer, by what a person would notice
 
 | | what | tip | stack | whose |
@@ -62,7 +64,7 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 | 0.50 | 376 | 8 | 1.0 | 63 |
 
 - **It knocks at light load, stops, and knocks again at high load.** At light load the spark is asked 22 to 29 degrees early.
-- **The bake cannot see it.** It starts at full pedal and steps down only while a cell still knocks (`Bake.cpp`, "still knocking: the next pedal down is run here"). At 0.3 pedal it finds none and stops, and the table reads 0 below. *Read, not run in the bake.*
+- **WITHDRAWN (13:45 UTC): "the bake cannot see it, and the table reads 0 below".** I read the table's rows as loads; they are speeds. At 1675 rpm and 0.97 atm the table holds some 4.5 degrees already, from its 1000 rpm row (26.5 there), and nothing at 1814. The bake and the cells are being measured now.
 - So knock control does by ear, all day, what the table should. Whether the light-load spark is too early or the end gas too ready is not looked at. The turbo four is the same in kind: 1.1 at 0.13 pedal, 0 at 0.20.
 
 ## 5. The V12
