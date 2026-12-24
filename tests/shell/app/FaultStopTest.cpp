@@ -3,6 +3,7 @@
 // screen, whole; START starts the engine again, held or tapped; the assistant is told why it stopped
 // (docs/handoffs/fp-stop.md). The simulator is sim/ with one line added: FLAG_FAULT told in every block the engine runs
 // while spec.engine.idleTrim is over 700, so the document says whether a start faults.
+#include "CaseName.h"
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -39,7 +40,7 @@ namespace
 {
     fs::path faultySim()
     {
-        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim";
+        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim" / test::caseName();
         std::error_code ec;
         fs::remove_all(out, ec);
         fs::create_directories(out.parent_path());

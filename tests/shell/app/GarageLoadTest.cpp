@@ -3,6 +3,7 @@
 // (app::makePanel over the simulator, as tee-headless makes it): the frame's question (AppFrame::ask, LOAD or KEEP, the
 // one Claude's load_build asks); KEEP leaves the document exactly as it was, unsaved; LOAD loads the build asked of.
 // A part (its engine, its car, its tune) stays one undo step with no question.
+#include "CaseName.h"
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -169,7 +170,7 @@ namespace
             REQUIRE(build.fieldOf("ecu.maps.knockLimitKey") >= 0);
             const double key = build.get("ecu.maps.knockLimitKey");
             REQUIRE(build.set("ecu.maps.knockLimitKey", key + 1.0));
-            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale.json";
+            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale" / (test::caseName() + ".json");
             std::filesystem::create_directories(staleFile.parent_path());
             std::string error;
             REQUIRE(shown.document->saveAs(staleFile, BuildPart::Whole, error));
