@@ -1107,3 +1107,12 @@ once a pass (two pipes); the inlets' calls after it set theirs. Predictions:
 (1) the census: the same bits as commit 1 alone (305 of 306 against glide v4, only
     stock-quiet moved);
 (2) the 34-switch case green, the resonator's three flags equal.
+
+Read (21:10Z): with the reset moved before the side loop, the census moves the SAME 28
+(the 27 again, and stock-quiet again against commit 1). MISSED: my reading (the other
+side's inlet) was wrong. Any back() on the main pipe moves them. back() ends in
+setDelay(dNom), which snaps the delay; the returning waves are read at bdi whether
+scattering is on or not (duct.fm:492, 578).
+The mend, before the run: the flag put right without back(): backOn = 0, bComp = 0 on
+each side's main pipe before the side loop. At rest the main pipe is then as configure
+leaves it. Predictions: the census the same bits as commit 1 (306 of 306); the 34 green.
