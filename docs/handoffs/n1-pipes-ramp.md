@@ -218,3 +218,45 @@ left alone.)
 the older exhaust's ramp is 1 s and the newer's 0.25 s. That is a change to `pipesGlide` (the ramp's length chosen by
 `Exhaust::wanted()`), so the `sim/` patch-id moves and VER-F's read of the ramp would need redoing. Then the older case
 goes warm with its bound from these warm runs, and the refile carries the number the table gives.
+
+## 7. The rate law, measured with VER-F's drives (24 Dec, the lead's hypothesis of 17:13; scratch, nothing filed)
+
+**The law, in a scratch sim** (`docs/handoffs/data/n1-ramp-law-scratch.diff`): each new target's length is
+clamp(|target − x| / x / rate, least, 2 s), held along its cubic. Rates come from the warm +12 % column: bore +12 %
+moves the pipes +10.7 % (kPipe = scale^0.45).
+- Newer: least 0.25 s, rate 0.43 per s.
+- Older: least 1 s, rate 0.107 per s.
+
+So +30 % (pipes +26.6 %) takes 0.62 s on the newer and the 2 s cap on the older. The field's largest step, to 250 mm
+(+203 %), takes the 2 s cap on both.
+
+**Drives:** warm, first.json, the same 20 moments; typed (one write), dragged (over 1 s) and VER-F's wheel (8 equal
+notches of the whole change, 10 a second). Each is read over the louder of the engine left alone and the engine it
+becomes (started at the new bore, the same moment). Raw lines are in `data/n1-ramp-law.txt` (the law) and
+`data/n1-ramp-law-tip2s.txt` (the tip's constant 2 s, the same drives).
+
+| model | change | law: typed / dragged / wheel (worst) | tip's 2 s: typed / dragged / wheel |
+|---|---|---|---|
+| newer | +12 % | 1.29 / 1.10 / 1.22 | not run |
+| newer | +30 % | 1.34 / 1.63 / 1.67 | 1.29 / 1.05 / 1.03 |
+| newer | +203 % | 4.28 / 1.85 / 3.44 | **4.28 / 1.85 / 3.44** |
+| older | +12 % | 1.19 / 1.23 / 1.18 | not run |
+| older | +30 % | 1.68 / 1.21 / 1.54 | 1.68 / 1.26 / 1.26 |
+| older | +203 % | 3.17 / 3.71 / 18.23 | **3.17 / 3.71 / 18.23** |
+
+**What it says:**
+- At the field's largest step, the tip's own 2 s ticks the same, to every digit. That includes the older wheel's 18.23,
+  with 4 to 16 kHz up 15.8 dB. The law caps there at the tip's length, so this tick is not the ramp's. It is the tip's
+  own, a separate source that a large bore change sets off however slowly the pipes move. My prediction (the tip ticks
+  there too, the older wheel over 5) held. The source is not found yet. Candidates: the cylinder's own shape glide,
+  and the valves, the masses and `sizesInPlace` re-run at 0.5 s while the shape still moves.
+- At +12 % and +30 %, the law stays within 1.7 on every drive and both models, against the tip's 1.0 to 1.7. On the
+  newer exhaust, the drag and the wheel at +30 % read 1.6 to 1.7 against the tip's 1.0. That is the price of following
+  the hand at the 0.25 s least.
+- The bounds of section 5 were drawn over the engine left alone, at +12 %. At +30 % the engine it becomes is itself 1.2
+  to 1.3 times as loud, so those figures here are over the louder. The tip's +12 % on the louder basis was not run.
+  It is owed before any bound is restated.
+
+**Owed, beside the ruling:** the source of the large-step tick (the tip's own), which cannot be cured by any ramp
+length up to 2 s; VER-F's arrival case; G's case's dependence on the length (section 4's correction: it reads 2.12,
+3.15 and 3.31 at 0.25, 1 and 2 s).
