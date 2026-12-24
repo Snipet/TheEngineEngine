@@ -168,3 +168,35 @@ the pedal gives all the air the idle needs, so the law empties the valve; the li
 - **Stops, driving:** the big-block 7.4 at 0.05 and the supercharged V8 6.2 at 0.08. On the bench both fall nearly to a stand and catch.
 - **Deep dips at 0.05:** V12 606 to 620 rpm under its idle, V10 416 to 432, most other large engines 310 to 430.
 - At 0.02 and 0.03 the dip is 37 to 142.
+
+## 7. The V8 (`content/builds/v8.json`) after a key start: the lead's question
+**It is not one of the latched, and it does not come down by itself at the air its file states, −40 °C (233 K).** It is not one
+of the 31 either: it runs on the reference's ECU (`ecu.fm`), where the restart latch is the Maps ECU's.
+
+Key on 1 s, crank 1 s, nothing touched after; rpm, means of 1 s, one run each. The idle's target is 1050 throughout.
+
+| | 2 s | 3 s | 5 s | 10 s | 20 s | 60 s | later |
+|---|---|---|---|---|---|---|---|
+| **as shipped, 233 K, warm engine, bench** | 924 | 1530 | 1547 | 1597 | 1531 | 1590 | 1510 to 1600 to 120 s |
+| the same in 263 K air | 905 | 1308 | 1281 | 1288 | 1288 | 1287 | |
+| **the same in 293 K air** | 968 | 1242 | 1204 | 1214 | 1213 | **1212** | |
+| `combo/v8.json` (states 293 K) | 968 | 1242 | 1204 | 1214 | 1213 | 1213 | 1213 at 120 s |
+| `combo/v8.json` in 233 K air | 924 | 1530 | 1547 | 1597 | 1531 | 1590 | |
+| as shipped, driving mode | 965 | 1477 | 1392 | 1394 | 1393 | 1393 | |
+| 293 K, driving mode | 1149 | 1251 | 1235 | 1258 | 1261 | 1258 | |
+| as shipped, **cold** engine, driving mode | 539 | 1712 | 1715 | 1611 | 1559 | 1352 | 1225 at 120 s, 1266 at 150 s |
+
+- **Why it is over its target at all:** the idle valve is shut (0.000) and only the spark holds it. The race cam's engine makes
+  more than its friction on the closed plate's leak, and denser air gives it more.
+- **Why 1510 to 1600 and unsteady, on the bench at 233 K:** at the target + 450 rpm (1500) the bench's spark trim steps
+  back to full (READ, `ecu.fm`, beside `trim =`), so it rides on that step. Driving mode has no step, and it is steady at 1393.
+- **It is no latch:** dragged to 1190 rpm it is back at 1546 in 2 s; and the combo V8 put to 1600 is back at 1211 in 3 s.
+- **1221 is the reference's 293 K warm figure;** 1213 here is within 8 rpm of it.
+- **D's climb (1130 at 2 s to 1502 at 4.95) I have not reproduced:** mine is over 1500 by 3 s at 233 K and never over
+  1265 at 293 K when warm. D's air temperature and the engine's warmth at the key would split it.
+
+**Any other build still climbing at 5 s:** of the 31 archetypes, none away from its target. After the start's sag seventeen are
+still 3 rpm or more under it, the furthest `diesel-20-common-rail` (763 on 800), the tractor (679 on 700), the straight-six 3.2
+(832 on 850) and the 6.7 diesel (733 on 750); by 8 s all are within some 1 %. Of the other top-level builds read, `large-diesel` climbs to 1259 at 5 s, then falls to 1056 by 15 s on 1034.
+Not under their targets but settled above: `v10` 1236 on 964 and `combo/turbo-v8-dual` 1198 on 1050, valves shut, the V8's reason.
+`diesel-marine-v12` holds 745 to 763 on 669. The bikes and the other diesels start high and come down in 5 to 15 s.
