@@ -1,4 +1,4 @@
-From 8f37adf0c7c0ad80ec126b2dea2ad2e9cd7196c2 Mon Sep 17 00:00:00 2001
+From e610139fb784b55191cbd0f53185b8e9d419b88e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:51:03 +0000
 Subject: [PATCH] VALVES: a second exhaust event the engine does not start with
@@ -18,11 +18,14 @@ all the shipped builds (docs/handoffs/v-cams-start.md, section 7): only the
 Lab model, and nothing on two-strokes and rotaries, which were not measured.
 
 Every amber line of the page is a text to a screen reader now, whole, "Check: "
-before it, and the reader is told when they change.
+before it, and the reader is told when they change. The lines are made again
+only when the build, the units or what the simulator says of the float move,
+and the lift's axis only with the build: a tick of today's stage costs 0.002 ms
+for 0.24 before this, the pilot's 0.27 for 0.51 (v10-52).
 
 The golden valves.lab moves: its picture has the event on at its defaults, and
 has the line now, 44 letters. Cases: valves.second.rule, .line and .spoken,
-and build.valves.second over the 114 shipped engines.
+valves.axis.follows, and build.valves.second over the 114 shipped engines.
 
 The rule and the words are the model's (auxFault, auxFaultWords), for another
 page that has to say why an engine does not start.
@@ -35,13 +38,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
  docs/manual/workspaces/valves.md          |   5 +-
- tests/ui/build/ValvesSecondEventTests.cpp |  56 +++++++
- tests/ui/views/ValvesSecondEventTests.cpp | 181 ++++++++++++++++++++++
+ tests/ui/build/ValvesSecondEventTests.cpp |  59 ++++++
+ tests/ui/views/ValvesSecondEventTests.cpp | 232 ++++++++++++++++++++++
  tests/ui/views/golden/valves.lab.txt      |   6 +-
- ui/views/valves/ValvesModel.cpp           |  32 ++++
+ ui/views/valves/ValvesModel.cpp           |  32 +++
  ui/views/valves/ValvesModel.h             |  14 ++
- ui/views/valves/ValvesWorkspace.cpp       |  87 +++++++++--
- 7 files changed, 368 insertions(+), 13 deletions(-)
+ ui/views/valves/ValvesWorkspace.cpp       | 102 +++++++++-
+ 7 files changed, 435 insertions(+), 15 deletions(-)
  create mode 100644 tests/ui/build/ValvesSecondEventTests.cpp
  create mode 100644 tests/ui/views/ValvesSecondEventTests.cpp
 
@@ -63,10 +66,10 @@ index 286c532..44a3c9a 100644
  the editor draws that dial's curves (224 degrees on 112 when mild to 300 on 106 when wild) and has no handles.
 diff --git a/tests/ui/build/ValvesSecondEventTests.cpp b/tests/ui/build/ValvesSecondEventTests.cpp
 new file mode 100644
-index 0000000..fdd2fe2
+index 0000000..288e322
 --- /dev/null
 +++ b/tests/ui/build/ValvesSecondEventTests.cpp
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,59 @@
 +// tests/ui/build/ValvesSecondEventTests.cpp: VALVES' amber line for a second exhaust event the engine does not start with, over the
 +// shipped builds and the real Spec (package IE-C; the rule: docs/handoffs/v-cams-start.md, section 7).
 +//
@@ -107,10 +110,13 @@ index 0000000..fdd2fe2
 +                if (f >= 0)
 +                    doc.set(f, v);
 +            };
++            const bool rotary = tee::ui::engine::layoutOf(doc).rotors > 0, two = tee::ui::engine::twoStrokeOf(doc).on;
++            if (rotary || two)   // (with the Lab model on: silent for what they are, and not for their model)
++                set("valve.model", 1.0);
 +            set("valve.auxOn", 1.0);
 +            set("valve.auxOpen", doc.info(doc.find("valve.auxOpen")).def);
 +            set("valve.auxDur", doc.info(doc.find("valve.auxDur")).def);
-+            const bool rotary = tee::ui::engine::layoutOf(doc).rotors > 0, two = tee::ui::engine::twoStrokeOf(doc).on, dial = doc.get(doc.find("valve.model")) < 0.5;
++            const bool dial = doc.get(doc.find("valve.model")) < 0.5;
 +            const vv::AuxFault says = vv::auxFault(doc);
 +            CHECK_MSG(says == (rotary || two || dial ? vv::AuxFault::none : vv::AuxFault::cannotStart), name + " with the event on: " + std::to_string(static_cast<int>(says)));
 +            rotaries += rotary;
@@ -125,10 +131,10 @@ index 0000000..fdd2fe2
 +}
 diff --git a/tests/ui/views/ValvesSecondEventTests.cpp b/tests/ui/views/ValvesSecondEventTests.cpp
 new file mode 100644
-index 0000000..98dd953
+index 0000000..a246f5c
 --- /dev/null
 +++ b/tests/ui/views/ValvesSecondEventTests.cpp
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,232 @@
 +// tests/ui/views/ValvesSecondEventTests.cpp: a second exhaust event the engine does not start with is said in amber on VALVES
 +// (package IE-C; the rule is V's, docs/handoffs/v-cams-start.md, section 7).
 +//
@@ -136,7 +142,9 @@ index 0000000..98dd953
 +//                          event is off or under the Reference model
 +//   valves.second.line     drawn whole on both stages, or in fewer words where the whole has no room, never as a bare count, at
 +//                          every size of the window; first of the lines; gone when the event is moved or turned off
-+//   valves.second.spoken   a screen reader has it whole, is told when it comes and goes, and has the pilot's other lines too
++//   valves.second.spoken   a screen reader has it whole, is told when it comes and goes, and has the pilot's other lines too,
++//                          as the build or the simulator moves them
++//   valves.axis.follows    the lift's axis follows the build, though it is made only when the build has moved
 +#include "ViewKit.h"
 +
 +#include "app/Look.h"
@@ -178,7 +186,7 @@ index 0000000..98dd953
 +            AuxFault says;
 +        };
 +        for (const At& a : { At{ 680, 60, AuxFault::cannotStart }, { 660, 60, AuxFault::cannotStart }, { 659, 60, AuxFault::mayNotStart }, { 0, 20, AuxFault::cannotStart },
-+                             { 720, 20, AuxFault::cannotStart }, { 1, 20, AuxFault::mayNotStart }, { 39, 60, AuxFault::mayNotStart }, { 40, 60, AuxFault::none },
++                             { 720, 20, AuxFault::cannotStart }, { 1, 20, AuxFault::mayNotStart }, { 40, 20, AuxFault::mayNotStart }, { 59, 60, AuxFault::mayNotStart }, { 60, 60, AuxFault::none },
 +                             { 601, 60, AuxFault::mayNotStart }, { 600, 60, AuxFault::none }, { 580, 60, AuxFault::none }, { 470, 190, AuxFault::none }, { 470, 191, AuxFault::mayNotStart },
 +                             { 460, 60, AuxFault::breathesExhaust }, { 461, 60, AuxFault::none }, { 400, 60, AuxFault::breathesExhaust }, { 399, 60, AuxFault::none },
 +                             { 460, 200, AuxFault::breathesExhaust }, { 300, 160, AuxFault::breathesExhaust }, { 200, 100, AuxFault::none } })
@@ -263,6 +271,35 @@ index 0000000..98dd953
 +        return 0;
 +    }
 +
++    // The lift's axis is made again when the build moves, however it moves, and not for every frame: a lobe's top stands under the
++    // plot's, at the same share of it, for a lift set and for one let go of after a drag.
++    VIEW_TEST(testValvesAxisFollows, "valves.axis.follows")
++    {
++        for (const auto make : { tee::ui::makeValvesWorkspace, tee::ui::makeValvesPilotWorkspace })
++        {
++            StageRig rig(make, FrameSize::large, 1.0f);
++            set(rig, "valve.model", 1.0);
++            const auto higher = [&](double lift) {
++                for (const char* f : { "valve.inLift", "valve.exLift", "valve.inLiftB", "valve.exLiftB" })   // (the greatest of them makes the axis)
++                    set(rig, f, lift);
++                rig.host->tick(2);
++                return tee::ui::valvesHandle(*rig.ws, 0).y;
++            };
++            const float low = higher(0.008), high = higher(0.014);
++            CHECK_MSG(std::fabs(low - high) < 0.01f, "the top of an 8 mm lobe at " + std::to_string(low) + ", of a 14 mm one at " + std::to_string(high));
++            // a drag holds the axis, and its end lets it follow
++            const funkgui::Point top = tee::ui::valvesHandle(*rig.ws, 0);
++            rig.host->press(top.x, top.y);
++            rig.host->moveTo(top.x, top.y - 40.0f, 5);
++            const float held = tee::ui::valvesHandle(*rig.ws, 0).y;
++            CHECK_MSG(std::fabs(held - top.y + 40.0f) < 2.0f, "the mark is not under the hand: " + std::to_string(held - top.y));
++            rig.host->release();
++            rig.host->tick(3);
++            CHECK_MSG(std::fabs(tee::ui::valvesHandle(*rig.ws, 0).y - high) < 0.01f, "let go, the axis stands as it was: " + std::to_string(tee::ui::valvesHandle(*rig.ws, 0).y));
++        }
++        return 0;
++    }
++
 +    VIEW_TEST(testValvesSecondSpoken, "valves.second.spoken")
 +    {
 +        for (const auto make : { tee::ui::makeValvesWorkspace, tee::ui::makeValvesPilotWorkspace })
@@ -294,6 +331,8 @@ index 0000000..98dd953
 +                CHECK(items[0].role == funkgui::A11yRole::staticText && items[0].readOnly && rig.ws->stage().contains({ items[0].bounds.x, items[0].bounds.y }) && items[0].bounds.w > 200.0f);
 +            rig.host->tick(30);
 +            CHECK_MSG(rig.ws->a11yRevision() == told, "told again of nothing new");
++            for (const funkgui::A11yItem& it : rig.host->accessibility())   // (its id is nobody else's, past every item's)
++                CHECK(it.title.rfind("Check: ", 0) == 0 || (!items.empty() && it.id < items[0].id));
 +            if (pilot)   // a line more, which the smallest window has no room for
 +            {
 +                set(rig, "valve.inDur1mm", 150.0);
@@ -306,6 +345,24 @@ index 0000000..98dd953
 +            set(rig, "valve.auxOn", 0.0);
 +            news("off");
 +            CHECK(heard().size() == (pilot ? 1u : 0u));
++            if (pilot)   // what the simulator says alone moves: the build stands
++            {
++                const auto floats = [&](double rpm) {
++                    rig.demo.engine.set("engine.redline", 6000.0 * vv::kPi / 30.0);
++                    rig.demo.engine.set("valve.floatSpeed", rpm * vv::kPi / 30.0);
++                    rig.demo.ctx.live.reset();
++                };
++                floats(9000.0);
++                rig.host->tick(3);
++                told = rig.ws->a11yRevision();
++                floats(5350.0);
++                news("floats");
++                items = heard();
++                CHECK_MSG(items.size() == 2 && items[0].title.rfind("Check: Intake valves float from 5350", 0) == 0, items.empty() ? "nothing" : items[0].title);
++                floats(9000.0);
++                news("floats no more");
++                CHECK(heard().size() == 1);
++            }
 +        }
 +        return 0;
 +    }
@@ -327,7 +384,7 @@ index 929600a..3f39f7f 100644
  segments 2412
  areas 1320
 diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
-index 9c26903..096e5ab 100644
+index 9c26903..3f5f279 100644
 --- a/ui/views/valves/ValvesModel.cpp
 +++ b/ui/views/valves/ValvesModel.cpp
 @@ -1,6 +1,9 @@
@@ -353,7 +410,7 @@ index 9c26903..096e5ab 100644
 +        const double open = v(VF::auxOpen), end = open + v(VF::auxDur);   // degrees of the cycle, 0 and 720 the firing top
 +        if (end >= 720.0 || open <= 0.0)
 +            return AuxFault::cannotStart;
-+        if (end > 660.0 || open < 40.0)
++        if (end > 660.0 || open < 60.0)   // (within 60 degrees of the firing top, before it or after)
 +            return AuxFault::mayNotStart;
 +        return open <= 460.0 && end >= 460.0 ? AuxFault::breathesExhaust : AuxFault::none;
 +    }
@@ -402,7 +459,7 @@ index c13cc8c..8efde25 100644
      // cam's four, and the two stages' own when both valves are.
      std::vector<VF> unreadByFree(const FieldDoc& doc);
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 903eeed..1cdd1ea 100644
+index 903eeed..fd3fddd 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -82,6 +82,24 @@ namespace tee::ui
@@ -430,26 +487,41 @@ index 903eeed..1cdd1ea 100644
          }
  
          const char* id() const override { return "valves"; }
-@@ -498,6 +516,18 @@ namespace tee::ui
+@@ -498,9 +516,31 @@ namespace tee::ui
                      readPortScope();
                  }
              }
-+            // what a screen reader has of the amber lines, and that they changed
+-            // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
+-            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)))
++            // What a screen reader has of the amber lines, and that they changed. Made again only when what they are made of has moved: the
++            // build, the units, and what the simulator says of the float (the cams' solve is half a millisecond: not for every frame).
 +            {
-+                std::vector<std::string> now;
-+                if (!two_)
-+                    for (const Warning& w : warnings(train()))
-+                        now.push_back(spoken(w.words));
-+                if (now != said_)
++                DrawKey k;
++                k.mix(ctx_.doc.revision()).mix(ctx_.units.revision()).mix(two_);
++                for (const char* n : { kTelFloat, kTelFloatEx, en::kTelRedline })
++                    k.mix(static_cast<float>(ctx_.live.get(n)));
++                if (k.h != saidOf_)
 +                {
-+                    said_ = std::move(now);
-+                    bump();
++                    saidOf_ = k.h;
++                    std::vector<std::string> now;
++                    if (!two_)
++                        for (const Warning& w : warnings(train()))
++                            now.push_back(spoken(w.words));
++                    if (now != said_)
++                    {
++                        said_ = std::move(now);
++                        bump();
++                    }
 +                }
 +            }
-             // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
-             if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)))
++            // the lift axis: the larger lobe and a quarter, of the build as it is; held still while a handle is dragged
++            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)) && axisOf_ != ctx_.doc.revision())
              {
-@@ -1000,6 +1030,18 @@ namespace tee::ui
++                axisOf_ = ctx_.doc.revision();
+                 const Train t = train();
+                 double most = 0.0;
+                 for (const Lobe* l : { &t.in, &t.ex, &t.inB, &t.exB })
+@@ -1000,6 +1040,18 @@ namespace tee::ui
              return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
          }
  
@@ -468,7 +540,7 @@ index 903eeed..1cdd1ea 100644
          // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
          std::string remadeWords(const Lobe& l) const
          {
-@@ -1007,8 +1049,24 @@ namespace tee::ui
+@@ -1007,8 +1059,24 @@ namespace tee::ui
                  return "runs " + deg(l.span) + " deg, not " + deg(l.durSeat) + ": its flanks need " + deg(l.flank) + " each";
              return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
          }
@@ -495,7 +567,7 @@ index 903eeed..1cdd1ea 100644
          {
              std::vector<std::string> w;
              const double red = ctx_.live.get(en::kTelRedline);
-@@ -1066,7 +1124,13 @@ namespace tee::ui
+@@ -1066,7 +1134,13 @@ namespace tee::ui
              const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
              return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
          }
@@ -510,7 +582,7 @@ index 903eeed..1cdd1ea 100644
          std::string followWords(int g) const
          {
              std::string w;
-@@ -1350,18 +1414,21 @@ namespace tee::ui
+@@ -1350,18 +1424,21 @@ namespace tee::ui
              }
              put(c, inM ? std::string("LIFT, ") + u.unit(Quantity::length).name : "LIFT, %", plot_.x - 44.0f, plot_.y - 16.0f,
                  lk::kCaps, p.label);
@@ -538,12 +610,13 @@ index 903eeed..1cdd1ea 100644
                      if (!fits)
                          break;
                      right -= w + 16.0f;
-@@ -2246,6 +2313,8 @@ namespace tee::ui
+@@ -2246,6 +2323,9 @@ namespace tee::ui
          }
  
          int drag_ = -1, hot_ = -1;
 +        std::vector<std::string> said_;        // the amber lines as a screen reader has them (step())
 +        std::uint32_t a11yBase_ = 0;
++        std::uint64_t saidOf_ = 0, axisOf_ = ~std::uint64_t{ 0 };   // what those lines, and the lift's axis, were made of
          // the drag's: the press, whether it has moved since; the stage it was taken on, where the mark stood (degrees) and
          // the fields as they were
          Point taken_{};
