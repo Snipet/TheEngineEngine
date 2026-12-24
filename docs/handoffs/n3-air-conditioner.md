@@ -1,6 +1,6 @@
 # N3: the air conditioner's stall at idle, and the idle law's second hand so far
 
-24 Dec, to 12:40 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
+24 Dec, to 12:26 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
 Figures are MEASURED unless marked READ.
 
 **The tree:** sim 108c8099 (source hash 3252d30a5361488f), content 58040c4a, SimHost at 96 kHz, bench, warm, 288 K,
@@ -24,8 +24,8 @@ of 46 idle on. Rotary-3 and rotary-4 stop with no load at all (section 5). So th
 **18 builds stalled at least once today**, 13 of the 46 every time: eleven bikes of VER-F's, `bike-v4-screamer` and
 `v16-45`; then w16 and w12 3 of 4, rotary-4 2 of 4, `v10-90` and `ref-16-rotary-2` 1 of 4. Of the 45 that could be read.
 
-**Against VER-F's 15:** all agree but one I cannot read (rotary-3, already stopped). I add four: `w12`, `v10-90` and
-`ref-16-rotary-2` stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer` is a
+**Against VER-F's 15:** all agree but one I cannot read (rotary-3, already stopped). I add three, `w12`, `v10-90` and
+`ref-16-rotary-2`: they stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer` is a
 disagreement:** VER-F has it live, mine stalls 4 of 4. VER-F cranks 1 s to my 2 and reads another tree (1bd45250); the
 same sequence on both trees would split it.
 
@@ -34,7 +34,7 @@ same sequence on both trees would split it.
 | (a) the load is over the idle valve's whole reserve | 1: `bike-single` (18.3 against 14); at it: `bike-i4-600` (18.3 against 18) |
 | the load is over the open throttle's reserve | 0 (`bike-single` 18.3 against 20) |
 | (b) a constant 11.9 N·m | 2: `bike-twin-180`, `bike-twin-270`, 2 of 2 each |
-| the load each has today, but constant as it slows | 8 (`bike-twin-360` and `w16` 1 of 2) |
+| the load each has today, but constant as it slows | 9 (`bike-twin-360` and `w16` 1 of 2) |
 | (c) today's load, the valve stepped with the switch | 5: `bike-single`, `v16-45`, `w16`; `bike-twin-360` and `bike-vtwin-90` 1 of 2 |
 | the same, the valve stepped 0.2 s before the load | 4: `bike-single`, `v16-45`, `w16`; rotary-4 1 of 2 |
 | a constant 18 N·m, the valve stepped with it | 0 (`ref-16-rotary-2`, not of the 15, 1 of 2) |
@@ -134,7 +134,7 @@ A constant 18 N·m at the crank is my working figure from these, near Bemporad's
 **The lead to name the owner.** Both are on the unmodified tree.
 1. **They do not idle steadily.** `ref-16-rotary-2` swings between about 600 and 1700 rpm; rotary-3 and rotary-4 can stop
    by themselves within 11 to 20 s.
-2. **Lifting the pedal raises the torque.** On the dyno at 1100 rpm, 5 s of full pedal and then the pedal up:
+2. **Lifting the pedal raises the torque.** On the dyno at 1100 rpm, 4 to 5 s of full pedal and then the pedal up:
 
 | | pedal up, before | full pedal | pedal up again, 12 s | manifold then |
 |---|---|---|---|---|
