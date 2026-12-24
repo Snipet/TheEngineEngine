@@ -142,7 +142,7 @@ engine warms only by running. One run a cell.
 
 | flagged warm | from cold |
 |---|---|
-| the diesels' small cycle, 20 cells | on 16 within a fifth, or larger (tractor 0.15@700: 6 to 11 kPa). The four of 5 to 6 kPa fall to 1 to 3 |
+| the diesels' small cycle, 20 cells | on 15 within a fifth, or larger (tractor 0.15@700: 6 to 11 kPa). The other five, 5 to 6 kPa warm, fall to 1 to 3 |
 | the diesels' large cycles | tractor 1@921 and 1@810: 49 and 40 kPa. Pickup 1@1559: 59. **The 2.0 at 2014 rpm: gone,** 140.0 kPa steady after about 50 s |
 | the diesels' reversing flow, 23 cells | 20 still. Gone at the 2.0's 1@2014, the pickup's 0.5@952 and the tractor's 0.5@921 |
 | half-pedal surge | hot vee at both speeds, flat-plane at 2809: the same. **Flat-plane 0.5@3445: gone** |
@@ -155,17 +155,17 @@ engine warms only by running. One run a cell.
 | events lost or doubled, 292 cells | 279 still |
 | reversal at low spool, 57 cells | 53 still |
 
-**So nearly every flag is the engine's, not the warm start's.** The two that need a warm start are the 2.0 diesel's large
-cycle and the flat-plane's half-pedal surge at 3445 rpm.
+**So nearly every flag is the engine's, not the warm start's.** The clearest exceptions are the 2.0 diesel's large cycle
+and the flat-plane's half-pedal surge at 3445 rpm, which this start does not give.
 
 ### The coolant runs to its stop
-- **158 of these readings end with the coolant at 420 K** (147 C). READ: 420 is a clamp (heat.fm:155). The census proper
+- **133 of the 507 readings end with the coolant at 420 K** (147 C). READ: 420 is a clamp (heat.fm:155). The census proper
   did not see it, because the rig holds the coolant at 368 K.
 - It happens in the car too: the V6 pickup, from a cold start, 45 s on the road with full pedal from 4.6 s, ends at 420 K
   with its oil at 308 K. At 0.3 pedal, 381 K.
 - READ, the arithmetic: 40 % of the burn's heat goes to the coolant, and the radiator at its most passes about 1.46 kW a
   kelvin for this engine, some 190 kW at the stop.
-- What it costs: on the V6 pickup at 2559 rpm every firing knocks at 420 K, against 53 % with the coolant held, and the
+- What it costs: on the V6 pickup at 2559 rpm every firing knocks with the coolant at 418 K, against 53 % with the coolant held, and the
   torque is 603 N m against 639. The application starts warm but, by VER's reading, does not hold: not tested here.
 
 ## 9. Owed, if wanted
