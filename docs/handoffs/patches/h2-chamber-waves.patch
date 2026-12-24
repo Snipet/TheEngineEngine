@@ -1,4 +1,4 @@
-From e7b8485d95a704c127e7366c61878d0cccb4883c Mon Sep 17 00:00:00 2001
+From 5669f0702fd196a468a2ef1cc683ab20fd75e15a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:10:37 +0000
 Subject: [PATCH] two-stroke: a dragged pipe's waves go on through its rebuilds
@@ -8,41 +8,49 @@ cleared every wave in it: what stood in the pipe went to nothing in one sample, 
 own largest step at a light load. The case that listens to such a drag passed because the idle before was itself loud; on
 the slide's stop's quieter idle (the next patch) it fails, by this click.
 
-With as many sections as before the waves are kept, as they are when the gas's temperature retunes the pipe. A drag that
-changes the number of sections, and every start, clear them as before. A new case measures the step at four points of the
-turn; made to clear again, it fails at each.
+With as many sections as before the waves are kept, in their new lengths and bores. A drag that changes the number of
+sections, and every start, clear them as before. A gain, not a cure: of 120 drags of a length 81 stepped over 1.15 times the
+engine's own largest, and 8 do, the header's at 7 of 48 points (the worst 2.3 times), the stinger's at 1 of 24; no bore's and
+no belly's, diffuser's or baffle's does (VER-F's count). A line is read at its new length at once: a glide would be a card of
+its own. New cases: the step under a belly's drag at four points of the turn; the waves kept in as many sections, cleared in
+another number and by a reset.
 
 Moves the simulator's source, so it lands with a bake; no shipped build's sound moves until its pipe is dragged.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- sim/core/twostroke/chamber.fm          | 24 ++++++++++++++---------
+ sim/core/twostroke/chamber.fm          | 26 ++++++++++++++++---------
  sim/core/twostroke/twostroke.fm        |  4 ++--
  sim/engine.fm                          |  4 ++--
  tests/sim/core/GeometryInPlaceTest.cpp | 27 ++++++++++++++++++++++++++
- 4 files changed, 46 insertions(+), 13 deletions(-)
+ tests/sim/twostroke/PipeTest.cpp       | 20 +++++++++++++++++++
+ tests/sim/twostroke/Ts.h               |  6 ++++++
+ tests/sim/twostroke/rig2.fm            | 25 ++++++++++++++++++++++++
+ 7 files changed, 99 insertions(+), 13 deletions(-)
 
 diff --git a/sim/core/twostroke/chamber.fm b/sim/core/twostroke/chamber.fm
-index bdf26ee9..b10b2026 100644
+index bdf26ee9..e3458961 100644
 --- a/sim/core/twostroke/chamber.fm
 +++ b/sim/core/twostroke/chamber.fm
-@@ -114,9 +114,12 @@ module ExpansionChamber
+@@ -114,9 +114,14 @@ module ExpansionChamber
          return i + 2;
      }
  
 -    // The pipe for a spec, its gas's sound speed (m/s). Clears every wave.
 -    void build(const EngineSpec* s, float cIn)
 +    // The pipe for a spec, its gas's sound speed (m/s). Clears every wave, but with keep 1 and as many sections as before:
-+    // its waves go on in the new lengths and bores, as over retune. Cleared, every half second of a drag cut what stood in
-+    // the pipe to nothing in one sample: a click of up to twice the firing's own step (card H2, 24 Dec)
++    // its waves are kept in the new lengths and bores. Cleared, every half second of a drag cut what stood in the pipe to
++    // nothing in one sample: a click of up to twice the firing's own step (card H2, 24 Dec). Kept, no bore's drag and no
++    // belly's, diffuser's or baffle's length steps; the header's length does at 7 of 48 points tried (39 cleared), by up to
++    // 2.3 times the engine's own, and the stinger's at 1 of 24 (20): a line is read at its new length at once (VER-F)
 +    void build(const EngineSpec* s, float cIn, int keep)
      {
 +        const int nWas = n;
          c = cIn;
          const int k = s->tsConeSteps < 1 ? 1 : (s->tsConeSteps > TS_MAX_STEPS ? TS_MAX_STEPS : s->tsConeSteps);
          if (s->tsChamber == 0)
-@@ -156,14 +159,17 @@ module ExpansionChamber
+@@ -156,14 +161,17 @@ module ExpansionChamber
              n = silence(s, i, c);
              tuned = s->tsHeaderLen + s->tsDiffuserLen + s->tsBellyLen + 0.5f * s->tsBaffleLen;
          }
@@ -90,10 +98,10 @@ index 60720ac3..f3581765 100644
          }
          pSet = pAir;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7e..1549dba1 100644
+index 8b05f91e..eac1dde7 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -1052,7 +1052,7 @@ module Engine
+@@ -1054,7 +1054,7 @@ module Engine
  
      // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
      // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
@@ -102,7 +110,7 @@ index 307e3c7e..1549dba1 100644
      float tsLayoutOf(const EngineSpec* s)
      {
          return (float)s->tsCylinders * 1.1f + (float)s->tsFiring * 2.3f;
-@@ -1109,7 +1109,7 @@ module Engine
+@@ -1111,7 +1111,7 @@ module Engine
          if (tsDue(2, tsPipeSig, tsPipeUsed, d16) != 0)
          {
              for (int c = 0; c < two.n; ++c)
@@ -149,6 +157,94 @@ index c0f4726f..6ba8551c 100644
  // VER-G's dyno drive (23 Dec 02:28): 3000 rpm, full throttle, the bore +12 % in a second (60 writes); each 0.1 s's mean
  // boost from the drag's start to 6 s after it, against the engine left alone through the same blocks
  namespace
+diff --git a/tests/sim/twostroke/PipeTest.cpp b/tests/sim/twostroke/PipeTest.cpp
+index 3c22cbb5..802fdc19 100644
+--- a/tests/sim/twostroke/PipeTest.cpp
++++ b/tests/sim/twostroke/PipeTest.cpp
+@@ -150,3 +150,23 @@ TEST_CASE("how many steps a cone needs before the tuned speed stops moving", "[t
+     CHECK(settled > 0);
+     CHECK(settled <= 8);    // the default
+ }
++
++TEST_CASE("a pipe built again keeps its waves only in as many sections, and a start clears them", "[twostroke]")
++{
++    Rig rig;
++    rig.build();
++    const auto loud = [&] { rig.run(9000.0, 1.0, 0.3, 10); return rig.standing(); };
++    CHECK(loud() > 0.0);
++    rig.set("spec.tsBellyLen", rig.get("spec.tsBellyLen") + 0.02);
++    rig.pipe(true);                                         // (a drag, as many sections: they go on)
++    CHECK(rig.standing() > 0.0);
++    rig.pipe(false);                                        // (a start's)
++    CHECK(rig.standing() == 0.0);
++    CHECK(loud() > 0.0);
++    rig.set("spec.tsConeSteps", 5);                         // (another number of sections: each is now another part)
++    rig.pipe(true);
++    CHECK(rig.standing() == 0.0);
++    CHECK(loud() > 0.0);
++    rig.again();                                            // (the engine reset as it stands)
++    CHECK(rig.standing() == 0.0);
++}
+diff --git a/tests/sim/twostroke/Ts.h b/tests/sim/twostroke/Ts.h
+index 45c4b6f5..52f982cc 100644
+--- a/tests/sim/twostroke/Ts.h
++++ b/tests/sim/twostroke/Ts.h
+@@ -35,6 +35,7 @@ namespace tee::test::twostroke
+                 for (const auto& entry : std::filesystem::directory_iterator(root / "sim" / dir))
+                     if (entry.path().extension() == ".fm")
+                         files[std::string(dir) + "/" + entry.path().filename().string()] = readFile(entry.path());
++            files["lib/noise.fm"] = readFile(root / "sim" / "lib" / "noise.fm");
+             files["exhaust/duct.fm"] = readFile(root / "sim" / "exhaust" / "duct.fm");
+             files["rig2.fm"] = readFile(root / "tests" / "sim" / "twostroke" / "rig2.fm");
+             std::string errors;
+@@ -102,6 +103,11 @@ namespace tee::test::twostroke
+ 
+         void build(double tPipe = 800.0) { method<void(void*, float)>("build")(data(), float(tPipe)); }
+ 
++        void ports() { method<void(void*)>("ports")(data()); }
++        void pipe(bool keep) { method<void(void*, int)>("pipe")(data(), keep ? 1 : 0); }
++        void again() { method<void(void*)>("again")(data()); }
++        double standing() { return method<double(void*)>("standing")(data()); }
++
+         // a run at a speed: about `seconds` of it, the last `tail` cycles measured
+         void run(double rpm, double throttle, double seconds = 0.6, int tail = 40)
+         {
+diff --git a/tests/sim/twostroke/rig2.fm b/tests/sim/twostroke/rig2.fm
+index 9682c9c0..09087d50 100644
+--- a/tests/sim/twostroke/rig2.fm
++++ b/tests/sim/twostroke/rig2.fm
+@@ -71,6 +71,31 @@ module TsRig
+         exDur = eng.exDur;
+     }
+ 
++    // The pipe built again for the spec as it stands, as a drag does it (keep 1) or a start (0)
++    void pipe(int keep)
++    {
++        eng.ch[0].build(&spec, eng.cSet, keep);
++    }
++
++    // The engine reset as it stands, its crank at theta
++    void again()
++    {
++        eng.reset(&spec, theta, 101325.0f, 300.0f);
++    }
++
++    // What stands in the pipe: every section's arriving waves, and its junctions' flows and slow parts, their sizes summed
++    double standing()
++    {
++        double sum = 0.0;
++        for (int k = 0; k < 64; ++k)
++        {
++            eng.ch[0].read();
++            for (int i = 0; i < eng.ch[0].n; ++i)
++                sum += (double)(fabsf(eng.ch[0].seg[i].near) + fabsf(eng.ch[0].seg[i].far) + fabsf(eng.ch[0].sl[i]) + fabsf(eng.ch[0].q[i]));
++        }
++        return sum;
++    }
++
+     // n samples at rpm and throttle; the last `tail` cycles measured
+     void run(int n, float rpm, float throttle, int tail)
+     {
 -- 
 2.43.0
 

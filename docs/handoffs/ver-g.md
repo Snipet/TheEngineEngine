@@ -48,6 +48,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
 | `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
 | `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
+| `m-rate-noise.patch` `f1a7dfe2` | **GO**: the noises at 48 kHz are 96's, by thirds of an octave and in the whole car (section 31) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -753,7 +754,39 @@ The whole engine in the engine bay (Places, true levels), 48 kHz over 96, dB(A),
 - **Breaks:** of eighteen, a scale taken out or made wrong each time, ten are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
 - Not repeated by me: the author's census at 96 kHz.
 
-## 31. Not shown
+## 31. The noises at 48 kHz
+
+**`m-rate-noise` `f1a7dfe2`, over `m-rate-strikes` `a37e75f0` and its cases, on `4ea69de9`: GO.** MEASURED, Linux, unless marked. The strikes' refile changes no line of `sim/` from the one read in section 30.
+
+**The whole car.** `first` with an automatic at 0.35 of pedal, 24 to 30 s, 48.6 and 48.8 m/s; everything sounding; Places, true levels; 48 kHz over 96, dB(A), before -> after:
+
+| camera | dB(A) | octaves 250 Hz to 4 kHz, after |
+|---|---|---|
+| Chase | +2.6 -> -0.3 | within 0.3 |
+| Driver | +1.8 -> -0.1 | within 0.5 |
+| Rear | +1.7 -> -0.1 | within 0.3 |
+
+At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with the patch and without.
+
+**Each noise alone,** in the author's rig, 60 s of it (the air: 60 bursts), 48 kHz over 96, below 20 kHz:
+
+| | all | by thirds, within 15 dB of the loudest |
+|---|---|---|
+| tyres' rumble | 0.0 | within 0.2 to 6.4 kHz, +0.8 at 12.8 |
+| squeal | +0.05 | within 0.1 |
+| wind past the car | +0.15 | within 0.2 to 8 kHz, +0.7 at 12.8 |
+| truck's air | -0.48 | -0.4 to -0.7 throughout |
+| grind, 40 Hz and 300 Hz | +0.07, 0.0 | within 0.2 |
+| listener's wind | -0.22 | within 0.3 to 6.4 kHz, -1.8 at 12.8 |
+
+- **The measure is fair** (my judgement): the output is at 48 kHz whichever rate the engine runs at, so what lies above 24 kHz is never played. The thirds need no such choice, and they agree.
+- **sqrt(rate) is the right law** for white noise drawn a sample at a time: the thirds are flat at 48 and at 192 kHz.
+- **The squeal's +0.28 is chance,** not a fault: one second of a band some 100 Hz wide is read to about half a decibel. Over 60 s it is +0.05.
+- **The air's -0.39 is real, and flat.** A one-pole high-pass of that form passes 2a / (1 + a) at the top: 0.947 with a = 0.9, 0.895 with 0.81, -0.49 dB by arithmetic. One factor would take it out. Nobody would hear it: not asked for.
+- **Breaks:** eleven, ten red, among them each noise unscaled and the two new lines. The green one makes the car's noises 3 dB louder at both rates, which a comparison of rates cannot see. I did not look for another case that does.
+- `null|sound`: 45 of 45. Not repeated by me: the census, the whole tier, the fuzz entries. The truck's air, the squeal and the grind were not heard in a whole vehicle.
+
+## 32. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
