@@ -872,6 +872,128 @@ were written first (scratchpad sp/pred.txt, 03:20 and 03:26):
    the mended model (§3b's single scroll at A/R 0.45, and the source's own housing), before the owner's table.
 - Not measured here: the top from a step at 4500, any other build, sound.
 
+## 3k. THE STAGE LAW AS A PATCH: identities, the tier, the census, the surge rows, the vane diesels (04:36 UTC; the lead's 03:42 (1))
+
+**The patch:** docs/handoffs/patches/n2-stage-law.patch, a `git format-patch` commit (1a66f871) on d843aef9 (its sim/
+the same as 69d3ff74's). sha256 9b7e0461566d4de189d249e103392059533d3280376bf11a564438aebd27e422, patch-id
+4e482eaa827c. Reader: VER-G (VER for the diesels' loop if asked).
+- `BoostTurbine.stageShare(r)` and `nozzleFlow()` (turbine.fm). The three places the model takes the nozzle's flow
+  call `nozzleFlow()` in place of `nozzle()` (machine.fm: the downpipe's solve, the scrolls' split, the compound's
+  first turbine). The law's comment and docs/models/boost.md say what was read where, what k is, and what is left open.
+- No line of OpenWAM is copied or translated. The share is a quartic fitted (by me, scratchpad stage/fit.py) to the
+  two nozzle equations' pair.
+- **The `zc` sag (N3, machine.fm:781) is untouched:** the law does not touch those lines, so by N3's condition 4 it is
+  named, not mended.
+- **No case of its own yet: OWED.** A case with bite wants the turbine alone at held ratios (N3's rig, which calls
+  BoostMachine with a stiff source and sink): shares under 0.72 at 1.2 and 0.92 at 1.5, which today's orifice fails
+  (0.78, 0.97). Asked of N3, or written before the refile.
+
+**Identities, by `[.simhash]`, one binary each tree:** 143 of 167 builds bit-identical. The 24 that move are exactly
+the Machine-model turbo builds. The 12 Reference-model turbo builds (the trucks, the marine V12, the combo sixes and
+others) do not move: the law is not in that model. No supercharged or natural build moves.
+
+**The null test and the tier, on the patched tree** (`ctest --preset dev`, whole default tier): 1044 of 1047. Every
+`ref.null` case passes. The three reds, each the landing's own:
+- `host.sim.bakes`: EngineTest.cpp:1422, `knockLimitCurrent` false on five turbo builds. **Needs the bake.**
+- `host.sim.cases`: EngineTest.cpp:891, first.json at 1503 rpm 17.0 N m off its 224.7. **Needs the figure measured
+  again on the landed model and content** (the same check the feed's patch reds).
+- `calibration.boost.rest`: GateTest.cpp:81, the turbo four's exhaust-port to intake-port ratio at 6500 rpm **1.73
+  against the bound 1.7** (shipped 1.70; 3500: 1.17, 5000: 1.44). The bound is not loosened. The stage law raises the
+  back pressure a starved half-area scroll already pushes to the edge. It is read again with the feed and the re-match
+  (the whole area), where it falls. If it does not, it is a finding about the law.
+- So, as for the feed: green by its own cases, not by the tier, until the content and the bake come with it.
+
+**The census, every Machine-model turbo build, before and after, one binary** (tee-calib-boost on the engine dyno,
+held warm; a full-load sweep from below over 0.15 to 0.95 of the redline, 6 s settle, 1 s window; the threshold the
+first speed at 90 % of the sweep's top boost; a take-up at shipped's threshold, 30 windows of 0.5 s, t90 to 90 % of
+its last 2 s). Builds with no redline in their content swept to 6000 rpm (petrol) or 3000 (diesel), and said so.
+Predictions first (scratchpad stage/census-pred.txt, 03:53):
+
+| build | threshold, rpm | top kPa | peak torque, N m @ rpm | take-up at shipped's threshold: t90 s |
+|---|---|---|---|---|
+| boxer-four-turbo-unequal | 3500 → 3150 | 100 → 100 | 404 @ 4200 → 398 @ 3500 (-1.6 %) | 4.0 → 3.5 (at 3500) |
+| diesel-20-common-rail | 3600 → 3400 | 169 → 169 | 321 @ 2550 → 321 @ 2350 (+0.1 %) | 2.5 → 2.5 (at 3600) |
+| flat-plane-v8-39-twin-turbo | 3200 → 3200 | 130 → 130 | 752 @ 3200 → 726 @ 3200 (-3.5 %) | 4.0 → 3.5 (at 3200) |
+| inline-five-turbo-rally | 3150 → 3150 | 130 → 130 | 430 @ 3850 → 428 @ 3850 (-0.4 %) | 13.5 → 8.0 (at 3150) |
+| kei-660-triple-turbo | 3600 → 3600 | 65 → 65 | 94 @ 3600 → 93 @ 3600 (-0.7 %) | 9.5 → 4.5 (at 3600) |
+| pickup-diesel-67-inline-six | 1850 → 1850 | 201 → 200 | 1025 @ 2600 → 1024 @ 2600 (-0.1 %) | 4.0 → 4.0 (at 1850) |
+| rotary-twin-13 | 2400 → 2400 | 70 → 70 | 314 @ 2400 → 313 @ 2400 (-0.3 %) | 4.0 → 3.5 (at 2400) |
+| straight-six-twin-turbo-30 | 2100 → 2100 | 100 → 100 | 554 @ 2800 → 552 @ 2100 (-0.4 %) | 8.5 → 7.0 (at 2100) |
+| three-cylinder-10-turbo | 2900 → 2900 | 100 → 100 | 178 @ 2900 → 176 @ 2900 (-1.0 %) | 9.5 → 5.0 (at 2900) |
+| tractor-15-inline-six | 1100 → 1100 | 261 → 261 | 2820 @ 1400 → 2810 @ 1400 (-0.3 %) | 4.0 → 4.0 (at 1100) |
+| turbo-four-20-gdi | 2050 → 2050 | 122 → 120 | 391 @ 2400 → 385 @ 2050 (-1.7 %) | 10.0 → 6.5 (at 2050) |
+| twin-turbo-hot-vee-v8-40 | 2400 → 2700 | 120 → 120 | 732 @ 3400 → 716 @ 3400 (-2.1 %) | 11.0 → 6.5 (at 2400) |
+| v6-35-twin-turbo-pickup | 2400 → 2400 | 101 → 100 | 645 @ 2400 → 640 @ 2400 (-0.7 %) | 7.5 → 5.0 (at 2400) |
+| boost/turbo-four | 3600 → 3300 | 70 → 70 | 309 @ 4500 → 308 @ 4500 (-0.5 %) | 4.0 → 3.0 (at 3600) |
+| boost/twin-turbo-v8 | 3300 → 3000 | 57 → 59 | 806 @ 3300 → 815 @ 3000 (+1.2 %) | 4.5 → 3.0 (at 3300) |
+| combo/findings/x004-six-launch | 1800 → 1800 | 68 → 68 | 426 @ 2700 → 424 @ 2700 (-0.4 %) | 8.0 → 4.5 (at 1800) |
+| combo/findings/x021-diesel-boost-vehicle | 1950 → 1800 | 53 → 55 | 874 @ 1950 → 910 @ 1800 (+4.2 %) | 4.0 → 3.5 (at 1950) |
+| combo/findings/x024-tiny-engine-huge-inducer | 3900 → 3900 | 6 → 7 | 17 @ 4500 → 17 @ 4500 (+0.1 %) | 14.0 → 13.5 (at 3900) |
+| combo/findings/x036-random103 | 900 → 900 | 42 → 45 | -73 @ 3000 → -69 @ 2100 (+0.0 %) | 0.5 → 0.5 (at 900) |
+| combo/pack/large-diesel-all | 1500 → 1500 | 53 → 53 | 1595 @ 1500 → 1594 @ 1500 (-0.1 %) | 4.5 → 3.5 (at 1500) |
+| combo/pack/turbo-six-all | 1800 → 1800 | 68 → 68 | 426 @ 2700 → 424 @ 2700 (-0.4 %) | 8.0 → 4.5 (at 1800) |
+| combo/pack/turbo-six-boost | 1800 → 1800 | 74 → 74 | 427 @ 2100 → 420 @ 1800 (-1.6 %) | 5.0 → 4.0 (at 1800) |
+| combo/pack/turbo-v8-dual-all | 1800 → 1800 | 63 → 64 | 884 @ 2100 → 881 @ 2100 (-0.3 %) | 9.0 → 4.5 (at 1800) |
+| first | 2050 → 2050 | 122 → 120 | 391 @ 2400 → 385 @ 2050 (-1.7 %) | 10.0 → 6.5 (at 2050) |
+
+- **Against the predictions:**
+  - The take-up is shorter or equal everywhere. Most petrol builds shorten by 12 to 53 %; x024 (a tiny engine at 6 kPa)
+    by 4 %, and x036 (a random combo) not at all. The vane diesels' (the 2.0, the pickup, the tractor) are unchanged
+    (the vanes' loop takes the area up): met.
+  - The top boost is unchanged within 2 % wherever a target is reached: met. The combos x021 and x036 sit under their
+    targets and rise 2 to 3 kPa.
+  - The threshold is the same or earlier on 23 of 24: met there. **The hot vee's moves one step LATER** (2400 → 2700)
+    against "none later". At 2400 it reads 104 against shipped's 111 kPa, under the 90 % line; at 2050 it reads 47
+    against 30. The crossing moved, not the rise: a knife edge on a starved twin scroll. Prediction MISSED as worded.
+  - Peak torque within −2 / +3 %: missed on three. **The flat-plane −3.5 %** and **the hot vee −2.1 %**, both at the
+    same 120 to 130 kPa: the stage law's extra back pressure on a half-area starved scroll costs pumping at the top
+    (the flat-plane loses 15 to 26 N m from 2800 to 7600 rpm). And x021 +4.2 % (a combo under its target, which rises).
+  - So the two starved V8s lose top-end torque with the law alone. Like GateTest:81, that is half a turbine's back
+    pressure, read again with the feed.
+
+**The surge rows** (§2b part 5 of n2-the-gate.md: its own set-up, (a)+(b), the settles pressed, held 130 s, read 120
+to 130 s; simPHI3 against the same with the stage law). Predictions first (stage/held/pred.txt, 04:26):
+
+| row | swing, mean kPa | least φ/φK (turbo 0 / 1) | share of rows flagged | boost kPa | torque N m |
+|---|---|---|---|---|---|
+| hot vee 2918 | 24.8 → 28.6 | −0.49 / −0.52 → −0.50 / −0.51 | 0.24 → 0.02 | 119.5 → 119.9 | 692.7 → 676.7 |
+| hot vee 2445 | 13.4 → 13.1 | −0.52 / −0.52 → −0.52 / −0.52 | 0.50 → 0.50 | 108.7 → 110.3 | 644.9 → 630.6 |
+| flat-plane 2664 | 15.7 → 15.4 | −0.52 / −0.51 → −0.52 / −0.51 | 0.52 → 0.53 | 109.7 → 113.6 | 618.6 → 602.3 |
+| straight-six 1991 | 14.0 → 6.8 | −0.48 / −0.52 → −0.36 / −0.37 | 0.72 → 0.81 | 100 → 100 | 538.6 → 534.1 |
+| straight-six 2482 | 9.7 → 5.9 | −0.35 / −0.33 → −0.32 / −0.36 | 0.52 → 0.73 | 100 → 100 | 524.7 → 521.2 |
+| straight-six 2973 | 10.3 → 9.3 | −0.29 / −0.28 → −0.33 / −0.32 | 0.04 → 0.37 | 100 → 100 | 523.8 → 499.0 |
+| V6 3100 | 9.8 → 12.0 | −0.25 / −0.25 → −0.32 / +0.89 | 0.02 → 0.01 | 100 → 100 | 581.9 → 574.8 |
+
+- Drift between the window halves at most 0.6 kPa on every row (torque up to 7 N m, on the six's S1 rows).
+- **Against the predictions:** no row goes from deep to none: met, every row still reverses. The swing within a factor
+  of 2 either way: met on six of the seven rows, just over on the straight-six's 1991 (14.0 → 6.8). The six's swings differ from part 5's (6.0 and
+  5.9 there): today's tree, the same set-up. S1's lost charges make those rows chaotic (part 5); the comparison is the
+  pair in one run.
+- So the stage law neither cures nor worsens the surge census. The deep rows are still three of the four twin-scroll
+  starved builds and the six's S1 rows; they are read again with the feed.
+
+**The three vane diesels** (the application's path: warm start, no presses; held 130 s, read 120 to 130 s; shipped
+sim/ against the patched tree; predictions at 04:26 and about 04:33, stage/held/pred.txt):
+- **The 2.0's large cycle at 2014 rpm, seven copies** (the ambient nudged by 0, ±0.01, ±0.02, ±0.03 K):
+  - shipped: **7 of 7 cycle**, swing 64.5 to 69.5 kPa at 2.3 to 2.6 Hz, boost 133 to 137 (target 140), 306 to 312 N m;
+  - with the law: **4 of 7 steady** (swing 2.6 to 5.8 kPa, 140.0 kPa, 320 N m, vanes 0.49) and **3 of 7 cycle** as
+    shipped (65.7 to 68.1 kPa, vanes 0.44).
+  - So the law makes the steady state reachable at 2014, but which state a start lands in is still chosen by the start.
+    It is no cure. My first prediction ("it stays") missed on the first draw; the second ("steady on most") is 4 of 7.
+  - First read of the cycle (the vanes' loop against the surge line) stays open (head, item 7).
+- **The small cycle** (N3's: the back-pressure limit's integral against the shaft):
+  - at full pedal, the 2.0 at 1711 is 1.1 → 1.9 kPa, the pickup at 2000 2.3 → 1.8, the tractor at 1300 1.1 → 1.6.
+    Small either way;
+  - at N3's 0.15 pedal: **the 2.0 at 1711 is 11.1 kPa shipped (N3's 11.5) → 0.55 with the law**. The pickup at 2000
+    (0.37 → 0.42) and the tractor at 1300 (0.42 → 0.54) do not cycle at 0.15 in either, at these speeds.
+  - Prediction "within a factor of 2" MISSED on the 2.0: the law takes its small cycle away at that point, one draw.
+    Only shown at that one point; not a mend claimed for the loop.
+- The pickup's and the tractor's held points move under 0.5 % in boost and torque.
+
+**What is next, as ruled:** the match read again on both (the feed's patch and this one), the default engine first,
+with the housing a person would find on the source's turbo, and the owner's table on that model. GateTest:81, the two
+V8s' top and the surge rows are read again there.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base

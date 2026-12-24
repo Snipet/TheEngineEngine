@@ -1,0 +1,119 @@
+From 1a66f871f6f04d9808012f12a6af41e1d352421d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:25:39 +0000
+Subject: [PATCH] boost: the turbine swallows as a stage, two nozzles in series
+ as one equivalent area
+
+The nozzle's area times a share of the expansion ratio: the pair's flow (stator,
+then rotor at 1.5 times its area) over one orifice's, each over its own choke flow,
+so the choke flow and the match are today's. k fitted once at a ratio of 1.5; no
+centrifugal term. Every build without a Machine-model turbo is bit-identical.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
+---
+ docs/models/boost.md | 21 +++++++++++++++++++++
+ sim/boost/machine.fm |  6 +++---
+ sim/boost/turbine.fm | 23 +++++++++++++++++++++++
+ 3 files changed, 47 insertions(+), 3 deletions(-)
+
+diff --git a/docs/models/boost.md b/docs/models/boost.md
+index dd5cc5e6..32a360ba 100644
+--- a/docs/models/boost.md
++++ b/docs/models/boost.md
+@@ -78,6 +78,27 @@ housing A/R, peak efficiency.
+   Several turbines on one downpipe: two Gauss-Seidel sweeps. A twin scroll: one solve at the scrolls' mean state, the
+   flow shared by each scroll's own orifice law at the solved end pressure, the residual spread by area (so what leaves
+   the housings is what the pipe takes).
++- **The stage** (`BoostTurbine.stageShare`): the nozzle's area times a share of the expansion ratio r (downstream over
++  upstream, the turbine's last), so that the turbine swallows as a stage rather than as one orifice. The stage is two
++  isentropic nozzles in series, stator then rotor, the gas's speed lost between them, the rotor's area k times the
++  stator's: the form of the stage split read in OpenWAM (CMT-UPV, `Source/ODModels/TIsoSpeedLine.cpp`), after Serrano
++  et al. 2008 and Payri et al. 2012 (not read; the form is taken from the program that implements them), written here
++  from the nozzle equations. It is taken as one equivalent nozzle "with an effective area which changes with respect
++  to the flow conditions in the turbine" (Galindo, Serrano et al., Frontiers in Mech. Eng. 6:601368, 2021, p.18). The
++  share is the pair's flow over the single orifice's at the same r, each over its own choke flow: 1 below r = 0.36,
++  0.853 at rest. So the choke flow, and the matched nozzle (choked at 2.4 bar), are unchanged. A quartic in
++  u = (r - 0.36)/0.64 fits the share within 0.22 %. It is applied to the nozzle wherever its flow is taken; the gate
++  stays an orifice beside it.
++  - **k = 1.5, the one number not on a housing's data:** fitted once to the published maps' share of their plateau at
++    r = 1/1.5 (the firm reading), where the pair's share is lowest at k = 1.5 (0.880; no k gives less). That is a
++    reaction of 0.37 at 1.5 (Baines and Dubitsky: "a reaction of about 0.5").
++  - **A part of the cure, not all of it:** Garrett's 47 to 53 mm wheels pass 0.83 to 0.87 of their plateau at 1.5 and
++    0.60 to 0.65 at 1.2, where the stage passes 0.88 and 0.68 (one orifice: 0.96 and 0.77); 54 mm wheels pass 0.75 to
++    0.80 at 1.5 and still rise past 2.5.
++  - **Left open:** one k gives every housing the same shape, so the smaller housing of one wheel does not rise later
++    as published ones do. The wheel's speed is not in it: there is no centrifugal term, since no speed-line map of a
++    small wheel was found. The housing's own give past choke (`zc`, a 2 to 3 % sag past 1.85 in a small housing,
++    N3) is untouched. docs/handoffs/twin-scroll-feed.md §3g to §3j.
+ - Work `P = m cp T (1 - r^0.25) eta`, `eta = etaMax x (2 - x)`, `x = (U_t / c_s) / 0.7`, `c_s = sqrt(2 cp T (1 -
+   r^0.25))`: the textbook parabola peaking at a blade speed ratio of 0.7 (Watson and Janota, *Turbocharging the
+   Internal Combustion Engine*, ch. 5). The torque `m c_s r etaMax (2 - x) / 1.4` is finite at rest (the stall torque),
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8b..482797d3 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -768,7 +768,7 @@ module BoostMachine
+                 if (turbOut[t] >= 0 || sideOf(t) != s)
+                     continue;
+                 const int h = 2 * t;
+-                const float area = turb[t].nozzle() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
++                const float area = turb[t].nozzleFlow() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
+                 float pc = house[h].p;
+                 float tc = house[h].t;
+                 float vh = house[h].vol;
+@@ -791,7 +791,7 @@ module BoostMachine
+             if (turbOut[t] >= 0 || sideOf(t) != s)
+                 continue;
+             const int h0 = 2 * t;
+-            const float an = turb[t].nozzle() / (float)scrolls;
++            const float an = turb[t].nozzleFlow() / (float)scrolls;
+             const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f);
+             const float q = qSrc[h0];
+             const float tc = scrolls == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
+@@ -986,7 +986,7 @@ module BoostMachine
+                 float area = 0.0f;
+                 if (layout == BOOST_COMPOUND)
+                 {
+-                    an = turb[0].nozzle() / (float)scrolls;
++                    an = turb[0].nozzleFlow() / (float)scrolls;
+                     area = an + turb[0].aGate * turb[0].liftAt / (float)scrolls;
+                 }
+                 else
+diff --git a/sim/boost/turbine.fm b/sim/boost/turbine.fm
+index f26c47f2..006d212a 100644
+--- a/sim/boost/turbine.fm
++++ b/sim/boost/turbine.fm
+@@ -125,6 +125,29 @@ module BoostTurbine
+         return aNoz * (vgt != 0 ? vanesAt : 1.0f);
+     }
+ 
++    // The share of the nozzle's area the gas sees through the stage at expansion ratio r (downstream over upstream,
++    // the last flow's). The stage is two isentropic nozzles in series, the stator (the inlet's total pressure to the
++    // gap's, the gas's speed lost in the gap) and the rotor (the gap to the outlet), the rotor's area k times the
++    // stator's: the form of the stage split read in OpenWAM (CMT-UPV, Source/ODModels/TIsoSpeedLine.cpp; after
++    // Serrano et al. 2008 and Payri et al. 2012, not read), written here from the two nozzle equations. Taken as one
++    // equivalent nozzle "with an effective area which changes with respect to the flow conditions" (Galindo, Serrano
++    // et al. 2021, p.18): the pair's flow over the single orifice's at the same ratio, each over its own choke flow, so
++    // the choke flow, and the match's choked nozzle, are today's. k = 1.5, fitted once to the published maps' share of
++    // their plateau at a ratio of 1.5 (the pair's lowest there: 0.880; Garrett's 47 to 53 mm wheels 0.83 to 0.87): a
++    // reaction of 0.37 at 1.5. The share is 1 below r = 0.36 and 0.853 at rest; the quartic in u is fitted to it
++    // within 0.22 %. No centrifugal term (no speed-line source). docs/handoffs/twin-scroll-feed.md 3j.
++    float stageShare(float r)
++    {
++        const float u = fminf(fmaxf((r - 0.36f) * (1.0f / 0.64f), 0.0f), 1.0f);
++        return 1.0f + u * u * (-0.8213f + u * (1.1920f - 0.5174f * u));
++    }
++
++    // the nozzle's area as the flow sees it now: the area, by the stage's share at the last ratio
++    float nozzleFlow()
++    {
++        return nozzle() * stageShare(ratio);
++    }
++
+     // The wheel's work (W) on mass flow m (kg/s) from gas at t (K) expanding by ratio r, at shaft speed omega; its
+     // torque is added to `torque` and its power to `power`
+     float work(float m, float t, float r, float omega)
+-- 
+2.43.0
+
