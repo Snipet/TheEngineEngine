@@ -1,6 +1,6 @@
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
-**Refiled 24 Dec (065c92d7) over the lead's whole stack** (its 42, s1-guard-bounds ... k-soak-warnings, then the round
+**Refiled 24 Dec (the commit 065c92d7; the file sha256 df780aca6518d6c2…) over the lead's whole stack** (its 42, s1-guard-bounds ... k-soak-warnings, then the round
 after: a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, k-app-cases-shards;
 base 228d61c), off the gate: host and tests only. With FP's guard on `preparing`, the made define's case, and the case
 lent to C (the lead's 17:30, B's two lines of 18:05): QualityBakeTest's step (2) says a change of QUALITY starts no
