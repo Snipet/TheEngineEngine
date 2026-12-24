@@ -583,3 +583,12 @@ g-rebuild-glide over v6 (e407db1e): the whole tier every entry but host.sim.bake
 v3's sim and 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; its own case 0 of
 588; over 04e6dd49 the six fuzz entries 6 of 6 and [guard] green.
 ```
+
+## Written 18:15:04Z: g-rebuild-glide over v6 (e407db1e): its tier, as read: A RED (the case's own)
+
+```
+The whole tier 1051 of 1053: host.sim.bakes, and exhaust.engine-2: MISS. The red is the glide patch's own case: on
+v6's tree, at 6 s, ends[0] is still in a design move (its rTo and rInc in use: 14 fields), and the case counted
+fields in use as left behind. What is "left behind" is a move's target and step once its count says it has ended
+(zJN 0, rN 0). The case is mended to that (tests only); the run stopped; the patch's checks run again on it.
+```
