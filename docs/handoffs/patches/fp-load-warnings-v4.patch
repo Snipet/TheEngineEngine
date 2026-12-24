@@ -1,4 +1,4 @@
-From eef54c251a8ce708876b1fa8cc738fdc821abcb0 Mon Sep 17 00:00:00 2001
+From 99ee505f3e303f006c3fb94df68716034c0d9ce4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:49:10 +0000
 Subject: [PATCH] What a load changed of its file is said, whichever way it was
@@ -33,16 +33,16 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  assistant/src/ToolTable.cpp         |   7 +-
  assistant/src/Tools.cpp             |  44 ++++
  docs/formats.md                     |   3 +-
- docs/manual/build-files.md          |  10 +-
+ docs/manual/build-files.md          |  12 +-
  docs/manual/claude.md               |   3 +-
  docs/manual/workspaces/garage.md    |   9 +
- host/include/tee/Build.h            |  44 ++++
- host/src/Build.cpp                  | 173 +++++++++++--
+ host/include/tee/Build.h            |  48 ++++
+ host/src/Build.cpp                  | 247 +++++++++++++++---
  shell/files/BuildFiles.cpp          |  47 +++-
  shell/files/BuildFiles.h            |   9 +
  tests/assistant/ToolsTest.cpp       |  36 +++
- tests/host/BuildTest.cpp            | 210 ++++++++++++++++
- tests/shell/BuildFilesTest.cpp      |  80 ++++++
+ tests/host/BuildTest.cpp            | 325 ++++++++++++++++++++++++
+ tests/shell/BuildFilesTest.cpp      |  89 +++++++
  tests/shell/CMakeLists.txt          |   5 +-
  tests/shell/app/GarageLoadTest.cpp  | 371 ++++++++++++++++++++++++++++
  tests/shell/app/WindowStateTest.cpp |  93 +++++++
@@ -60,7 +60,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  ui/views/garage/GarageWorkspace.h   |  10 +
  ui/views/garage/Library.h           |   6 +
  ui/views/garage/LoadQuestion.h      |  53 ++++
- 37 files changed, 1841 insertions(+), 75 deletions(-)
+ 37 files changed, 2034 insertions(+), 86 deletions(-)
  create mode 100644 tests/shell/frame/LoadWordsTest.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.h
@@ -443,7 +443,7 @@ index 8fb399f..f62b05b 100644
    nothing), with one warning (whatever its name holds: a `.`, a `[` or a backslash in the name itself is shown with a
    backslash before it, `spec.engine.a\.b`). A field marked `ui::hidden` is neither read nor written.
 diff --git a/docs/manual/build-files.md b/docs/manual/build-files.md
-index fbda503..6cb9bac 100644
+index fbda503..f457f71 100644
 --- a/docs/manual/build-files.md
 +++ b/docs/manual/build-files.md
 @@ -186,8 +186,9 @@ pressure is absolute (sea level is `101325`).
@@ -451,8 +451,9 @@ index fbda503..6cb9bac 100644
  | a `"part"` other than `engine`, `car`, `tune`, or a part's file opened as another part | refuses it |
  | a field it lacks | gives that field its default |
 -| a value outside its field's range | clamps it to the range, with one warning naming every such field |
+-| a value of the wrong kind (a choice's name misspelled, a string for a number, a number for an array) | gives that field its default, with a warning naming it |
 +| a value outside its field's range | clamps it to the range, with one warning naming every such field, its number and the one it became |
- | a value of the wrong kind (a choice's name misspelled, a string for a number, a number for an array) | gives that field its default, with a warning naming it |
++| a value of the wrong kind (a choice's name misspelled, a string for a number, a number for an array, a table with a point or a cell missing or not a number) | gives that field its default, with a warning naming it |
 +| a list longer than the field, or a table of more than 16 points | reads the first of them, with a warning |
  | a pipe or runner bore under the least stated (10 mm for the exhaust's pipes and the snorkel, 8 mm for a runner) | refuses that value: the field is set to 0, derived from the rest, with a warning |
  | a field the program does not know | keeps it and writes it back when the build is saved, with one warning (a build from a newer application loses nothing in an older one) |
@@ -509,10 +510,10 @@ index 7e59961..c4bc73f 100644
  build solid and the other dashed, with a legend. Under it, every setting that differs between the two, grouped by
  section, with both values.
 diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
-index 9e7efba..e2b1484 100644
+index 9e7efba..2ccab6c 100644
 --- a/host/include/tee/Build.h
 +++ b/host/include/tee/Build.h
-@@ -61,6 +61,33 @@ namespace tee
+@@ -61,6 +61,34 @@ namespace tee
  
      class Build;
  
@@ -534,6 +535,7 @@ index 9e7efba..e2b1484 100644
 +        std::string path;              // the field's ("spec.engine.idleTrim"); empty for `other`
 +        std::size_t index = 0;         // the element, in an array
 +        double had = 0.0, has = 0.0;
++        std::vector<double> made;      // `kind` and `shortened`: the whole field as the load left it
 +        std::string line;              // `other`'s words
 +        bool file = false;             // came with a whole build (not with a part loaded into it)
 +        bool spent = false;            // the field was edited since: its value is the person's own (undo: the note again)
@@ -546,7 +548,7 @@ index 9e7efba..e2b1484 100644
      // A gesture held by its owner's lifetime (the lead's ruling, 22 Dec, on IE-1's find: a row remade under the wheel's
      // burst left its gesture open for good, and with undo refused in a gesture, Undo was dead for the session). Made by
      // Build::gesture(), which begins it; ended once, by end() or by the scope's end, whichever comes first: a row that
-@@ -195,6 +222,15 @@ namespace tee
+@@ -195,6 +223,18 @@ namespace tee
          bool load(std::string_view json, BuildPart part, std::vector<std::string>& warnings, std::string& error);
          bool loadFile(const std::filesystem::path& file, BuildPart part, std::vector<std::string>& warnings,
                        std::string& error);
@@ -554,6 +556,9 @@ index 9e7efba..e2b1484 100644
 +        // those of its sections. They go with the document: undo of a load brings back the list there was (redo: the new
 +        // one). An edit of a field spends its line, in the edit's own step; the bake's writes (setValuesOutside) do not.
 +        const std::vector<LoadNote>& loadNotes() const noexcept { return notes_; }
++        // Whether the build still has what that load made of the value: the line is not spent, and the value is that one. (A
++        // load of what the build already was makes no step, so undo and redo may pass over it with an earlier list's edits.)
++        bool stands(const LoadNote& note) const noexcept;
 +        // How many loads were made into this build (undo takes none back): moves when there is something new to say.
 +        std::uint64_t loads() const noexcept { return loads_; }
 +        // For a caller that read the file with a build of its own and set these `fields` from it (files::applyFields), in
@@ -562,7 +567,7 @@ index 9e7efba..e2b1484 100644
          std::string save(BuildPart part = BuildPart::Whole) const;
          bool saveFile(const std::filesystem::path& file, BuildPart part, std::string& error) const;
          // What the build holds that the program does not know: dotted paths under "spec", each with its JSON (a '.', a '['
-@@ -274,6 +310,7 @@ namespace tee
+@@ -274,6 +314,7 @@ namespace tee
              std::string name, notes;
              std::map<std::string, std::string> unknown;
              std::uint64_t document = 0;
@@ -570,7 +575,7 @@ index 9e7efba..e2b1484 100644
          };
          struct Change
          {
-@@ -283,6 +320,8 @@ namespace tee
+@@ -283,6 +324,8 @@ namespace tee
              std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
              bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
              std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
@@ -579,7 +584,7 @@ index 9e7efba..e2b1484 100644
          };
  
          // A knock-limit table as it is used (its axes and cells, its key), and those of its cells that still knock
-@@ -305,6 +344,9 @@ namespace tee
+@@ -305,6 +348,9 @@ namespace tee
          // The build is another document from here on (in an open gesture): the one it was, kept in the gesture.
          void nextDocument();
          void swapPaper(Paper& other) noexcept;
@@ -589,7 +594,7 @@ index 9e7efba..e2b1484 100644
          // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
          void dropUnchanged();
          // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
-@@ -340,6 +382,8 @@ namespace tee
+@@ -340,6 +386,8 @@ namespace tee
          std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
          std::uint64_t nextStep_ = 1;
          std::uint64_t document_ = 1, nextDocument_ = 2;
@@ -599,7 +604,7 @@ index 9e7efba..e2b1484 100644
          std::vector<Change> gesture_;
          int gestureDepth_ = 0;
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index 176156c..86d33b6 100644
+index 176156c..bc6b8f1 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
 @@ -434,11 +434,12 @@ namespace tee
@@ -617,7 +622,7 @@ index 176156c..86d33b6 100644
      }
  
      void Build::swapPaper(Paper& other) noexcept
-@@ -447,6 +448,54 @@ namespace tee
+@@ -447,6 +448,67 @@ namespace tee
          notes.swap(other.notes);
          unknown_.swap(other.unknown);
          std::swap(document_, other.document);
@@ -648,6 +653,19 @@ index 176156c..86d33b6 100644
 +                n.spent = spent;
 +    }
 +
++    bool Build::stands(const LoadNote& n) const noexcept
++    {
++        if (n.spent || !n.changed())
++            return !n.spent;
++        const int f = fieldOf(n.path);
++        if (f < 0)
++            return true;
++        const std::vector<double>& v = values_[static_cast<std::size_t>(f)];
++        if (n.kind == LoadNote::Kind::kind || n.kind == LoadNote::Kind::shortened)
++            return v == n.made;
++        return n.index < v.size() && v[n.index] == n.has;
++    }
++
 +    void Build::noteLoaded(const std::vector<int>& fields, const std::vector<LoadNote>& read)
 +    {
 +        const auto ours = [&](const LoadNote& n) {
@@ -672,7 +690,7 @@ index 176156c..86d33b6 100644
      }
  
      void Build::reset(BuildPart part)
-@@ -478,7 +527,13 @@ namespace tee
+@@ -478,7 +540,13 @@ namespace tee
          // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
          // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
          // abandonGesture, takes it back and sends again.
@@ -687,7 +705,7 @@ index 176156c..86d33b6 100644
          // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
          // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
          std::string path = sourcePathOf(f);
-@@ -508,6 +563,7 @@ namespace tee
+@@ -508,6 +576,7 @@ namespace tee
                  if (had.field == field)
                  {
                      merge = &had;
@@ -695,7 +713,7 @@ index 176156c..86d33b6 100644
                      break;
                  }
          }
-@@ -522,6 +578,7 @@ namespace tee
+@@ -522,6 +591,7 @@ namespace tee
          keptHash_.forget();
          now = std::move(after);
          dropRedo();
@@ -703,7 +721,7 @@ index 176156c..86d33b6 100644
          if (at != sources_.end())
              sources_.erase(at);
          if (gestureDepth_ > 0)
-@@ -535,6 +592,7 @@ namespace tee
+@@ -535,6 +605,7 @@ namespace tee
              if (merge != nullptr)
              {
                  merge->after.swap(c.after);
@@ -711,7 +729,7 @@ index 176156c..86d33b6 100644
                  if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
                  {
                      merge->sourcePath = std::move(c.sourcePath);
-@@ -628,12 +686,26 @@ namespace tee
+@@ -628,12 +699,42 @@ namespace tee
                  c.sourceBefore.reset();
                  c.sourceByEdit = false;
              }
@@ -727,6 +745,22 @@ index 176156c..86d33b6 100644
 +                        n.spent = false;
 +                        std::erase(c.spent, n.id);   // (and its redo does not spend it)
 +                    }
++        // A change about to go cannot give back what it spent of a list this gesture has put aside (a load after it, in the
++        // same gesture): given back there now, for the undo that brings that list back.
++        for (const Change& c : gesture_)
++            if (!c.spent.empty() && c.before == c.after)
++                for (Change& held : gesture_)
++                {
++                    const auto giveBack = [&c](std::vector<LoadNote>& list) {
++                        for (LoadNote& n : list)
++                            if (std::find(c.spent.begin(), c.spent.end(), n.id) != c.spent.end())
++                                n.spent = false;
++                    };
++                    for (Paper& p : held.paper)
++                        giveBack(p.loadNotes);
++                    for (std::vector<LoadNote>& list : held.loadNotes)
++                        giveBack(list);
++                }
          std::erase_if(gesture_, [](const Change& c) {
 -            return c.paper.empty() && (c.field < 0 || c.before == c.after)
 +            return c.paper.empty() && c.loadNotes.empty() && (c.field < 0 || c.before == c.after)
@@ -740,7 +774,7 @@ index 176156c..86d33b6 100644
              gesture_.clear();
      }
  
-@@ -740,6 +812,10 @@ namespace tee
+@@ -740,6 +841,10 @@ namespace tee
              }
              if (!it->sourcePath.empty())
                  putSource(it->sourcePath, it->sourceBefore);
@@ -751,7 +785,7 @@ index 176156c..86d33b6 100644
              if (!it->paper.empty())
                  swapPaper(it->paper.front());
          }
-@@ -817,6 +893,10 @@ namespace tee
+@@ -817,6 +922,10 @@ namespace tee
              }
              if (!c.sourcePath.empty())
                  putSource(c.sourcePath, c.sourceAfter);
@@ -762,7 +796,7 @@ index 176156c..86d33b6 100644
          }
          undo_.push_back(std::move(step));
          return true;
-@@ -895,11 +975,11 @@ namespace tee
+@@ -895,11 +1004,11 @@ namespace tee
                      had.sourceByEdit = false;
                      return;
                  }
@@ -776,7 +810,7 @@ index 176156c..86d33b6 100644
              undoIds_.push_back(nextStep_++);
          }
      }
-@@ -1251,9 +1331,17 @@ namespace tee
+@@ -1251,9 +1360,17 @@ namespace tee
              error = "its \"format\" is not \"tee-build\"";
              return false;
          }
@@ -796,7 +830,7 @@ index 176156c..86d33b6 100644
          BuildPart filePart = BuildPart::Whole;
          if (root.contains("part") && !partFromName(root.value("part", std::string()), filePart))
          {
-@@ -1281,7 +1369,7 @@ namespace tee
+@@ -1281,7 +1398,7 @@ namespace tee
          if (const auto it = root.find("sources"); it != root.end())
          {
              if (!it->is_object())
@@ -805,7 +839,7 @@ index 176156c..86d33b6 100644
              else
                  for (const auto& [path, entry] : it->items())
                      if (!path.empty() && inPart(split(path).front(), part))
-@@ -1295,7 +1383,20 @@ namespace tee
+@@ -1295,7 +1412,20 @@ namespace tee
              name = root.value("name", std::string());
              notes = root.value("notes", std::string());
          }
@@ -827,29 +861,84 @@ index 176156c..86d33b6 100644
          for (std::size_t i = 0; i < values_.size(); ++i)
          {
              const FieldInfo& f = fields_->all()[i];
-@@ -1323,17 +1424,20 @@ namespace tee
+@@ -1323,18 +1453,46 @@ namespace tee
                  bool ok = true;
                  if (f.kind == FieldKind::Curve || f.kind == FieldKind::Map)
                  {
++                    // A point or a cell that is not a number, or is missing, is a table of the wrong kind: left out, the
++                    // rest would stand beside it one place off.
 +                    constexpr std::size_t kMost = 16;
++                    const auto numbers = [](const ordered_json& list) {
++                        return list.is_array() && std::all_of(list.begin(), list.end(), [](const ordered_json& e) { return e.is_number(); });
++                    };
                      const auto axis = [&](const char* key, std::vector<double>& out) {
                          out.clear();
-                         if (!at->is_object() || !at->contains(key) || !(*at)[key].is_array())
+-                        if (!at->is_object() || !at->contains(key) || !(*at)[key].is_array())
++                        if (!at->is_object() || !at->contains(key) || !numbers((*at)[key]))
                              return false;
-                         for (const ordered_json& x : (*at)[key])
+-                        for (const ordered_json& x : (*at)[key])
 -                            if (x.is_number() && out.size() < 16)
-+                            if (x.is_number() && out.size() < kMost)
-                                 out.push_back(x.get<double>());
+-                                out.push_back(x.get<double>());
++                        for (const ordered_json& e : (*at)[key])
++                            if (out.size() < kMost)
++                                out.push_back(e.get<double>());
                          return true;
                      };
                      std::vector<double> x, y;
                      ok = axis("x", x) && axis("y", y);
-+                    if (const std::size_t most = ok ? std::max((*at)["x"].size(), (*at)["y"].size()) : 0; most > kMost)
-+                        shortened(f, most, kMost);
-                     if (ok && f.kind == FieldKind::Curve && x.size() == y.size())
+-                    if (ok && f.kind == FieldKind::Curve && x.size() == y.size())
++                    std::size_t had = 0, read = kMost;   // more than there is room for
++                    if (ok)
++                        had = std::max((*at)["x"].size(), (*at)["y"].size());
++                    if (ok && f.kind == FieldKind::Curve)
++                        ok = (*at)["x"].size() == (*at)["y"].size();
++                    else if (ok)
++                    {
++                        const std::size_t nx = (*at)["x"].size(), ny = (*at)["y"].size();
++                        ok = at->contains("z") && (*at)["z"].is_array() && (*at)["z"].size() >= nx;
++                        std::size_t cells = 0;
++                        for (const ordered_json& row : ok ? (*at)["z"] : ordered_json::array())
++                        {
++                            ok = ok && numbers(row) && row.size() >= ny;
++                            cells = std::max(cells, row.size());
++                        }
++                        if (ok && had <= kMost && (*at)["z"].size() > nx)   // rows, or cells, no point stands for
++                            had = (*at)["z"].size(), read = nx;
++                        else if (ok && had <= kMost && cells > ny)
++                            had = cells, read = ny;
++                    }
++                    if (ok && had > read)
++                        shortened(f, had, read);
++                    if (ok && f.kind == FieldKind::Curve)
                      {
                          for (std::size_t k = 0; k < x.size(); ++k)
-@@ -1365,6 +1469,8 @@ namespace tee
+                         {
+@@ -1343,7 +1501,7 @@ namespace tee
+                         }
+                         v[leafIndex(f, "n")] = static_cast<double>(x.size());
+                     }
+-                    else if (ok && f.kind == FieldKind::Map && (*at).contains("z") && (*at)["z"].is_array())
++                    else if (ok)
+                     {
+                         for (std::size_t k = 0; k < x.size(); ++k)
+                             v[leafIndex(f, "x") + k] = x[k];
+@@ -1351,20 +1509,19 @@ namespace tee
+                             v[leafIndex(f, "y") + k] = y[k];
+                         const ordered_json& z = (*at)["z"];
+                         for (std::size_t a = 0; a < x.size() && a < z.size(); ++a)
+-                            for (std::size_t b = 0; b < y.size() && z[a].is_array() && b < z[a].size(); ++b)
+-                                if (z[a][b].is_number())
+-                                    v[leafIndex(f, "z") + a * 16 + b] = z[a][b].get<double>();
++                            for (std::size_t b = 0; b < y.size() && b < z[a].size(); ++b)
++                                v[leafIndex(f, "z") + a * 16 + b] = z[a][b].get<double>();
+                         v[leafIndex(f, "nx")] = static_cast<double>(x.size());
+                         v[leafIndex(f, "ny")] = static_cast<double>(y.size());
+                     }
+-                    else
+-                        ok = false;
+                 }
+                 else if (f.kind == FieldKind::Array)
+                 {
                      ok = at->is_array();
                      for (std::size_t k = 0; ok && k < at->size() && k < v.size(); ++k)
                          ok = number((*at)[k], v[k]);
@@ -858,7 +947,7 @@ index 176156c..86d33b6 100644
                  }
                  else
                      ok = number(*at, v[0]);
-@@ -1372,18 +1478,15 @@ namespace tee
+@@ -1372,18 +1529,15 @@ namespace tee
                  {
                      warnings.push_back(f.path + ": not a value of its kind (" + kindName(f.kind) + "): its default");
                      v = defaultsOf(f);
@@ -882,7 +971,7 @@ index 176156c..86d33b6 100644
                              char line[200];
                              std::snprintf(line, sizeof line,
                                            ": %.4g m is under the least stated bore, %.3g m: refused, derived (0)", x,
-@@ -1392,6 +1495,16 @@ namespace tee
+@@ -1392,9 +1546,22 @@ namespace tee
                              v = defaultsOf(f);
                              break;
                          }
@@ -899,7 +988,13 @@ index 176156c..86d33b6 100644
                  }
              }
              change(static_cast<int>(i), std::move(v));
-@@ -1412,7 +1525,22 @@ namespace tee
++            for (LoadNote& n : found)
++                if (n.path == f.path && (n.kind == Note::kind || n.kind == Note::shortened))
++                    n.made = values_[i];
+         }
+         // the sources as the file states them (after the values, whose changes removed their fields' entries: these
+         // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
+@@ -1412,7 +1579,22 @@ namespace tee
              for (auto& [path, text] : fileSources)
                  changeSource(path, std::move(text));
          }
@@ -922,7 +1017,7 @@ index 176156c..86d33b6 100644
          if (!outOfRange.empty())
          {
              std::string list;
-@@ -1465,6 +1593,11 @@ namespace tee
+@@ -1465,6 +1647,11 @@ namespace tee
                  continue;
              unknown_[leaf] = at->dump();
              kept.push_back(path);
@@ -935,7 +1030,7 @@ index 176156c..86d33b6 100644
          if (!kept.empty())
          {
 diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
-index 59c29cf..740ff1d 100644
+index 59c29cf..7801282 100644
 --- a/shell/files/BuildFiles.cpp
 +++ b/shell/files/BuildFiles.cpp
 @@ -249,7 +249,7 @@ namespace tee::files
@@ -990,7 +1085,7 @@ index 59c29cf..740ff1d 100644
 +        if (!mine.asRead || mine.file.empty() || file.empty() || !samePath(mine.file, named(file)))
 +            return out;
 +        for (const LoadNote& n : build_.loadNotes())
-+            if (n.file && n.changed() && !n.spent)
++            if (n.file && n.changed() && build_.stands(n))
 +                out.push_back(n);
 +        return out;
 +    }
@@ -1133,10 +1228,10 @@ index cba7270..77091ad 100644
      {
          json root = saved;
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index 9d91223..260059d 100644
+index 9d91223..3def4d7 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
-@@ -1452,3 +1452,213 @@ TEST_CASE("sources move no hash: two builds that differ only in their sources ha
+@@ -1452,3 +1452,328 @@ TEST_CASE("sources move no hash: two builds that differ only in their sources ha
      REQUIRE(c.load(b.save(), BuildPart::Whole, warnings, error));
      CHECK(c.hash() == a.hash());
  }
@@ -1350,11 +1445,126 @@ index 9d91223..260059d 100644
 +    REQUIRE(live(b).size() == 1);
 +    CHECK(live(b)[0].index == 0);
 +}
++
++// VER-S, 24 Dec: a point that was not a number was left out without a word, and every later one stood one row off its cells
++TEST_CASE("a table with a point or a cell that is not a number, or is missing, is not read in part: said, and its default",
++          "[build][json][notes]")
++{
++    const auto sim = standinSim();
++    using K = LoadNote::Kind;
++    const auto spark = [&](const std::string& table, const std::string& path = "ecu.spark") {
++        Build b(sim->fields());
++        const std::size_t dot = path.find('.');
++        put(b, "{\"" + path.substr(0, dot) + "\": {\"" + path.substr(dot + 1) + "\": " + table + "}}");
++        return b;
++    };
++    const Build plain(sim->fields());
++    for (const char* odd : {R"({"x": [100, null, 300], "y": [0, 1], "z": [[1, 2], [3, 4], [5, 6]]})",
++                            R"({"x": [100, 200], "y": [0, true], "z": [[1, 2], [3, 4]]})",
++                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], 3]})",
++                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, "4"]]})",
++                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2]]})",
++                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3]]})",
++                            R"({"x": [100, 200], "y": [0, 1]})"})
++    {
++        INFO(odd);
++        const Build b = spark(odd);
++        REQUIRE(b.loadNotes().size() == 1);
++        CHECK(b.loadNotes()[0].kind == K::kind);
++        CHECK(b.loadNotes()[0].path == "spec.ecu.spark");
++        CHECK(b.hash() == plain.hash());
++    }
++    for (const char* odd : {R"({"x": [0, "300", 600], "y": [1, 2, 3]})", R"({"x": [0, 300, 600], "y": [1, 2]})"})
++    {
++        INFO(odd);
++        const Build b = spark(odd, "engine.torqueShape");
++        REQUIRE(b.loadNotes().size() == 1);
++        CHECK(b.loadNotes()[0].kind == K::kind);
++        CHECK(b.hash() == plain.hash());
++    }
++    // rows, or cells, that no point stands for: the table is read, and what was left out is said
++    for (const char* more : {R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4], [5, 6]]})",
++                             R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4, 5]]})"})
++    {
++        INFO(more);
++        const Build b = spark(more);
++        REQUIRE(b.loadNotes().size() == 1);
++        CHECK(b.loadNotes()[0].kind == K::shortened);
++        CHECK(b.loadNotes()[0].had == 3.0);
++        CHECK(b.loadNotes()[0].has == 2.0);
++        CHECK(b.get("ecu.spark", 32 + 17) == 4.0);
++    }
++    const Build whole = spark(R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4]]})");
++    CHECK(whole.loadNotes().empty());
++    CHECK(whole.get("ecu.spark", 32 + 17) == 4.0);
++}
++
++// VER-S, 24 Dec: the edit's change ended where it began and went, and the first list, put aside by the load, stayed spent
++TEST_CASE("a cut field edited, then a build loaded in the same gesture, undone: the first list's line stands", "[build][notes][undo]")
++{
++    const auto sim = standinSim();
++    for (const BuildPart part : {BuildPart::Whole, BuildPart::Engine})
++    {
++        Build b(sim->fields());
++        put(b, R"({"engine": {"idle": 5}})");
++        b.beginGesture();
++        REQUIRE(b.set("engine.idle", 60));
++        put(b, R"({"engine": {"idle": 6, "redline": 700}})", part);
++        b.endGesture();
++        REQUIRE(live(b).size() == 1);
++        CHECK(live(b)[0].had == 6.0);
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.idle") == 40.0);
++        REQUIRE(live(b).size() == 1);
++        CHECK(live(b)[0].had == 5.0);
++    }
++}
++
++// VER-S, 24 Dec: the same file loaded again makes no step, and the redo's edit was of the list before it
++TEST_CASE("an edit redone, or undone to, past a load that made no step: the line does not stand for another value",
++          "[build][notes][undo]")
++{
++    const auto sim = standinSim();
++    const char* file = R"({"engine": {"idle": 5, "torqueShape": 3}})";
++    Build b(sim->fields());
++    const auto standing = [&] {
++        int n = 0;
++        for (const LoadNote& note : b.loadNotes())
++            n += b.stands(note) ? 1 : 0;
++        return n;
++    };
++    put(b, file);
++    REQUIRE(standing() == 2);
++    REQUIRE(b.set("engine.idle", 60));
++    REQUIRE(b.setCurve("engine.torqueShape", {0, 300}, {1, 1}));
++    CHECK(standing() == 0);
++    REQUIRE(b.undo());
++    REQUIRE(b.undo());
++    put(b, file);
++    CHECK(standing() == 2);
++    REQUIRE(b.redo());
++    CHECK(b.get("engine.idle") == 60.0);
++    CHECK(standing() == 1);
++    REQUIRE(b.redo());
++    CHECK(standing() == 0);
++
++    // edited, and by hand back to what the load had made; loaded again; undone to the edit
++    Build c(sim->fields());
++    put(c, R"({"engine": {"idle": 5}})");
++    REQUIRE(c.set("engine.idle", 60));
++    REQUIRE(c.set("engine.idle", 40));
++    put(c, R"({"engine": {"idle": 5}})");
++    REQUIRE(c.loadNotes().size() == 1);
++    CHECK(c.stands(c.loadNotes()[0]));
++    REQUIRE(c.undo());
++    CHECK(c.get("engine.idle") == 60.0);
++    CHECK_FALSE(c.stands(c.loadNotes()[0]));
++}
 diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
-index b403bc0..3f0f1e6 100644
+index b403bc0..2b4af71 100644
 --- a/tests/shell/BuildFilesTest.cpp
 +++ b/tests/shell/BuildFilesTest.cpp
-@@ -308,6 +308,86 @@ TEST_CASE("shell: undo across an open: each build its own file, and a file writt
+@@ -308,6 +308,95 @@ TEST_CASE("shell: undo across an open: each build its own file, and a file writt
      CHECK(doc.dirty());
  }
  
@@ -1404,6 +1614,15 @@ index b403bc0..3f0f1e6 100644
 +
 +    // edited since: the person's own; and undone, the question again
 +    REQUIRE(build.set("engine.idleTrim", 700.0));
++    CHECK(doc.cutIn(doc.file()).empty());
++    REQUIRE(build.undo());
++    CHECK(doc.cutIn(doc.file()).size() == 1);
++
++    // the same file opened again there makes no step, and the edit redone after it is still the person's own (VER-S)
++    open();
++    CHECK(doc.cutIn(doc.file()).size() == 1);
++    REQUIRE(build.redo());
++    REQUIRE(build.get("engine.idleTrim") == 700.0);
 +    CHECK(doc.cutIn(doc.file()).empty());
 +    REQUIRE(build.undo());
 +    CHECK(doc.cutIn(doc.file()).size() == 1);
@@ -2248,7 +2467,7 @@ index a907235..0faed0a 100644
          std::function<float()> simLoad;                           // the simulator's share of its time budget, 0..1+
 diff --git a/ui/kit/bind/host/LoadWords.cpp b/ui/kit/bind/host/LoadWords.cpp
 new file mode 100644
-index 0000000..b71c785
+index 0000000..109a8ee
 --- /dev/null
 +++ b/ui/kit/bind/host/LoadWords.cpp
 @@ -0,0 +1,180 @@
@@ -2376,7 +2595,7 @@ index 0000000..b71c785
 +        std::vector<std::string> out;
 +        for (const bool changed : { true, false })   // (what differs from the file first)
 +            for (const LoadNote& n : build.loadNotes())
-+                if (!n.spent && n.changed() == changed)
++                if (build.stands(n) && n.changed() == changed)
 +                    out.push_back(loadNoteLine(n, doc, units));
 +        return out;
 +    }
@@ -2387,7 +2606,7 @@ index 0000000..b71c785
 +        std::size_t count = 0;
 +        bool cut = true;
 +        for (const LoadNote& n : build.loadNotes())
-+            if (n.load == build.loads() && n.changed() && !n.spent)
++            if (n.load == build.loads() && n.changed() && build.stands(n))
 +            {
 +                if (first == nullptr)
 +                    first = &n;
