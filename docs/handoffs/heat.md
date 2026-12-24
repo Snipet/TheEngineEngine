@@ -423,8 +423,8 @@ sawtooth, the same ten holds and 10 s windows:
 | 3314 rpm, full pedal | 0.562 | 0.568 | 0.577 |
 | 3314 rpm, 0.75 pedal | 0.431 | 0.461 | 0.489 |
 
-Frozen tf5 and tf6 cannot be told apart (p 0.47, 0.62, 0.29). tf5 and frozen tf5 can, at 2543 rpm (+0.040, p 0.002). So the patched engine reads what the old one reads when the bake's 368 K is truly held. At 3314 and 0.75 the frozen tree stands between the two and ten holds do not separate it from either. *Not known:* how so small a sawtooth takes
-0.04 degrees off the knock.
+Frozen tf5 and tf6 cannot be told apart (p 0.47, 0.62, 0.29). tf5 and frozen tf5 can, at 2543 rpm (+0.040, p 0.002). So the patched engine reads what the old one reads when the bake's 368 K is truly held. At 3314 and 0.75 the frozen tree stands between the two and ten holds do not separate it from either. **The road from the coolant to the knock is the charge's heating in the manifold and ports** (`sim/intake/intake.fm`: the walls stand at the coolant's temperature, a rise of about 0.25 of the difference). With the intake alone given 368 K and the
+heat model left to ripple, tf5 reads 0.470 at 2543 rpm, the frozen tree's figure (p 0.67) and not tf5's (p 0.001). So any change to the coolant's model reaches a baked table through the intake air, by a few hundredths of a kelvin. *Not known:* why a sawtooth that small lowers the knock's mean.
 
 **6. Does this engine truly run cooler?** Yes, with nobody holding it (dyno, 3314 rpm, after 200 s): 366.9 K for 372.1 at 0.25 pedal, 368.0 for 375.8 at full. The bake never sees that: it holds 368 K on both. In this model the "coolant" of an air-cooled engine is its head and case: there is no separate path for fins.
 

@@ -202,6 +202,48 @@ deepest goes from 1.7 to 2.4 dB, no other by 0.1.
 **I would keep 40.** A corner under the lowest firing line of a shipped idle is a corner under **20 Hz** (the 1.0 three at 19.9 Hz, the kei at 21.0, the fours at 25 to 28), and the pickup's oscillation is at 18: no corner spares the one and stops the other. At 25 a third of the pickup's fault is left. At 60 the staging moves twice as
 far and firing lines people do hear start to go uncounted. An idle's firing at 25 to 37 Hz is itself hardly heard, which is why the 15 petrol idles rise: the same fault, not a side effect.
 
+## E. The same fault elsewhere in the listener: a page, no patch (24 Dec 09:25 UTC)
+
+The lead's card: every other place model 1 measures a level or a peak and acts on it, and whether a sound nobody hears can drive it. Read in `sim/listen/`, measured with the refiled high-pass in, on the 45 builds. **One other place has it badly: the Auto setting's exposure.**
+
+| what acts | what it listens to | can the inaudible drive it? | how much |
+|---|---|---|---|
+| **Auto's exposure** (`autoLevel`) | the peaks after the stage, whole band; and, by the refile, a stage that is unfiltered on Auto | **yes** | **idle held down by up to 6.6 dB** (below) |
+| the look-ahead limiter | the peak of the whole band | a little | mean under 1.6 dB, on the rev limiter |
+| the soft ceiling, the last clamp | each sample, after the limiter | only past it | guards; not reached |
+| the loudness stage | its level, high-passed at 40 Hz | mended for true levels | parts A to D |
+| the hall, the place's reflections | nothing: set by the dials and the place | no | |
+| the wind; the rider's and cabin's voices | the car's speed; the engine's shaking | no level is measured | |
+| `tel.sound`'s levels | whole band | they only report | a meter of them reads infrasound too |
+
+### Auto
+
+Warm idle, Tailpipe camera, 20 s settled, Auto as it is against its peaks taken through a 30 Hz high-pass (a scratch copy; the stage left as it is): **21 of 45 idles are held down by over 1 dB; median 0.9, most 6.6.** In the engine bay (6 s settled) 17 of 45, most 5.1.
+
+| the most, Tailpipe | dB | | dB |
+|---|---|---|---|
+| economy four 1.5 | 6.6 | twin-turbo hot-vee V8 | 4.5 |
+| four-cam V8 | 5.4 | twin-cam roadster | 4.0 |
+| 1.0 three turbo | 5.2 | pickup 6.7 (oscillating) | 3.2 |
+| straight-six twin turbo | 4.9 | first.json | 2.9 |
+
+- **A rev out of idle does not duck with it:** the four-cam V8's four seconds come +0.4 to +2.3 dB, the economy four's +0.9 to +1.4, the V12's within 0.2. That is the other way from what the high-pass did in the stage alone, since here the exposure stops counting the rumble in the first place.
+- **Four builds go the other way,** the two-stage-cam 2.0 by 3.2 dB. A peak depends on phase and the filter turns it, so taking sound out can raise one: my reading, not traced. **So this filter is a probe, not a design.** A level in place of a peak might be the better measure for an exposure.
+- Auto is not the default. Whether to mend it is worth a card only if the owner uses it.
+
+### The limiter
+
+At idle it works on one build and owes nothing to the inaudible. On a pull the mean owed is 0.14 dB at most. Every build: `docs/measurements/sound/2026-12-24-limiter-under-30hz.md`.
+
+- **The tractor's pull** at Driver, Trackside and Chase: its deepest moments, 1.9 to 2.1 dB, are **all** owed to what is under 30 Hz; without it the limiter does not work there. They are moments: 0.1 dB in the mean.
+- **On the rev limiter** (a held full pedal, the cut's bounce): the big-bore V8 most, 1.6 dB of 5.6 in the mean at Driver, 0.9 of 4.6 in the bay; the big-block, the V10 and the four-cam V8 work it in places only for that reason, by 0.2 to 1.2 dB at the deepest.
+- **I would leave it.** It is a guard on the samples that leave, and an inaudible peak clips as well as any other. If it is ever to do less, the cure is to take the infrasound out of what is played, which is the owner's sound and another question.
+
+### DC and drift
+
+The mean over 12 s of idle, each camera, and over each pull and rev limiter, against the same stretch's rms. **No camera carries a standing offset:** at idle the most is 33 dB under the rms (38 at the Tailpipe). On a pull the mean stands as high as 19 dB under it (the pickup at Driver), which is the slow swell of the pull itself, not an offset.
+Twelve seconds, not the minute asked for: a drift slower than that would not show.
+
 ## What I would do
 
 1. **The back pressure at a diesel's idle, N2's,** first, by its vanes' floor. It gives back less than "vanes open" does here, and nothing found says how much exhaust there should be.
