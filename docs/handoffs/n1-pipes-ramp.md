@@ -350,7 +350,8 @@ was redrawn.
 
 **Checks:** the exhaust binary's default cases (`~[nightly]`) on the tip with v2, and on the tip with `s1-guard-bounds`
 and v2. Of the round's patches before G's, only the guard's touches `sim/`, and none touches the exhaust's tests.
-Both are running. G reads it; VER-G confirms in G's place if G's word is late.
+Both done: 45 of 45 test cases and 64249 assertions on each, the guard's base at sim 45adf5c7. G: GO, by reading (18:44Z).
+The lead: in the rehearsed tree of the round in a68ef04b's place, the exhaust's default entries 41 of 41; the round's 40th.
 
 ## 11. `n1-pipes-ramp-law.patch` over v2, NOT FILED (24 Dec 18:46Z), for X's judge and VER-F's hand
 
