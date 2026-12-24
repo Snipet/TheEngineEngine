@@ -135,9 +135,9 @@ The two manual errors I had left alone are mended on the branch (1dcba232, docum
 | | Test | What the engine does |
 |---|---|---|
 | **CANNOT START** | `end >= 720` or `auxOpen <= 0`: open at the firing top itself | never started in 521 of 525 runs |
-| **MAY NOT START** | else `end > 660` or `auxOpen < 40`: open within 60 degrees before the top or 40 after it | 274 of 575 never started |
+| **MAY NOT START** | else `end > 660` or `auxOpen < 60`: open within 60 degrees of the top, before it or after it | 300 of 2667 never started, 62 more died |
 | **MAY NOT START** | else `auxOpen <= 460` and `end >= 460`: open late in the intake stroke | 101 of 1034 never started, 336 more died after starting |
-| silent | none of these | **none of 2455 failed to start**; 58 started and died later |
+| silent | none of these | **none of 3266 failed to start**; 56 started and died later |
 
 Speak only while `auxOn` is 1 and the Lab valvetrain is the one running (`valve.model` 1); with the reference valvetrain the event does nothing. The exhaust phaser does not move this event (READ: `lab.fm`, `shiftOf`),
 so no phase enters.
@@ -145,7 +145,20 @@ so no phase enters.
 **If one line only is wanted,** the first two rows as one, "MAY NOT START". They catch every dead start whose cause is lost compression. My advice is to have both words: the field's own defaults (680 to 740) are
 in the first row, and there "may not" would be too mild.
 
-**How it was measured.** 4589 runs with the event On: seven engines on a full grid (the V8, a four, a six, a turbo four, a single, a 600 bike, the V8 truck diesel), then wider sets, and four events tried on all 126 whole builds outside
+**The edge after the top was 40 until 24 Dec; it is 60 now, on VER-G's finding** (`ver-g.md`: `v12-65` never started with short events opening 40 to 50 degrees after the top, where my rule was silent). The first sets had only events of 60 and 200 degrees there on the 126 builds, and
+short ones on the seven. 2903 further runs, short events (20 to 60 degrees) on all 126 builds, and in steps of 2 on the five that failed:
+
+| Opens after the top | Runs | Never started | Started, then died |
+|---|---:|---:|---:|
+| 40 to 59 | 2092 | 26 | 57 |
+| 60 to 80 | 1033 | 0 | 0 |
+
+- **It is not the V12 alone.** `straight-six-twin-turbo-30`, `supercharged-v8-62`, `v16-45` and `w16` fail to start there too; the other 121 did not. The latest opening that stopped a start was 48 degrees here and 50 in VER-G's runs; the V12 still dies at 56; from 58 on nothing failed.
+- **60 and not 55:** 55 would cover the starts; 60 covers the deaths as well, leaves a margin, and is the same number on both sides of the top. The price: it speaks on some 2000 runs between 40 and 59 that were fine, hence "may".
+- **The edge before the top holds for short events:** 252 of 252 closing at 60 before it ran.
+- Why these five I did not trace. A neighbour's firing 60 degrees away does not explain it: the V8 and the six fire further apart.
+
+**How the rest was measured.** 4589 runs with the event On: seven engines on a full grid (the V8, a four, a six, a turbo four, a single, a 600 bike, the V8 truck diesel), then wider sets, and four events tried on all 126 whole builds outside
 `combo/`. Lifts 0.5 to 10 mm, lengths 20 to 200 degrees. Warm, no pedal, the key held 4 s, 9 s in all; "died" is under 60 rpm in the last 3 s. Probe: `probes/v-cams-rule.cpp.txt`.
 
 - **Lift hardly matters.** 0.5 mm is enough. The four that ran with the event open at the top are all the V8 truck diesel at that least lift.
@@ -154,10 +167,9 @@ in the first row, and there "may not" would be too mild.
 - **The third row is another fault, and the 126 builds found it.** My first rule was the window at the top alone, and it had no miss on the seven engines. A 200-degree event that closes 60 before the top then stopped 15 builds, 13 of them
   outside the seven and nearly all bikes, because it is open while the piston draws in: the cylinder breathes exhaust. Which engines suffer is a matter of the engine: the truck diesel never did. A real engine may use such an event on purpose, small and
   short, so the word there must be "may".
-- **The 58 that started and died in the silent region: it is the event, not those engines' own idle.** They are 15 builds: the default V8 (15 runs), `bike-v4-bigbang` and `bike-twin-180` (6 each), `straight-six-32-high-rev` (6), `bike-supersport-600` (5), `v12-65`
-  and `bike-superbike` (4 each), `bike-small-single` and `large-diesel` (3 each), and one each of `straight-six-twin-turbo-30`, `bike-naked-twin`, `bike-triple`, `bike-single`, `bike-twin-270` and `bike-vtwin-90`. With the event off all 15 hold their idle
-  for 60 s, and none is one of H2's four cams or the rotary. With it on, all 58 stood within 10 s when run again. 37 of them open between 470 and 500 degrees, just past the third row.
-  **So silence means "it will start", not "it will idle":** the line must not say that all is well. If IE-C wants fewer such misses, `auxOpen <= 480` in the third row leaves 24 in place of 58, and speaks on 213 more runs that were fine. I would keep 460.
+- **The 56 that started and died in the silent region: it is the event, not those engines' own idle.** They are 14 builds: the default V8 (15 runs), `bike-v4-bigbang` and `bike-twin-180` (6 each), `straight-six-32-high-rev` (6), `bike-supersport-600` (5), `bike-superbike` (4), `v12-65`, `bike-small-single` and `large-diesel` (3 each), and one each of `bike-naked-twin`, `bike-triple`, `bike-single`, `bike-twin-270` and `bike-vtwin-90`. With the event off all of them hold their idle
+  for 60 s, and none is one of H2's four cams or the rotary. With it on, all 56 stood within 10 s when run again. 37 of them open between 470 and 500 degrees, just past the third row.
+  **So silence means "it will start", not "it will idle":** the line must not say that all is well. If IE-C wants fewer such misses, `auxOpen <= 480` in the third row leaves 22 in place of 56, and speaks on 213 more runs that were fine. I would keep 460.
 - **Not covered:** a cold start; a pedal held (it did not help this file, section 1); engines that die for other reasons. What the event does on two-strokes and rotaries I did not look at.
 
 ## 8. Should the default values move to where the event does no harm? No
