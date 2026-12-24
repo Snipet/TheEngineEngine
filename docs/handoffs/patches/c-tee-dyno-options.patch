@@ -1,0 +1,470 @@
+From 690275dde497a1395b135d7a66712be376f9631c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:18:32 +0000
+Subject: [PATCH] tools: tee-dyno's bakes run on each bake's own options,
+ changing only the switches given; --bake-calibration runs the application's
+ own bake
+
+The lead's ruling, 24 Dec (C's reading of the two sets of options): tee-dyno replaced each bake's PredictOptions with
+its own (--bake-spark: KnockBakeOptions::predict = tee-dyno's; --bake-cam: CamBakeOptions::predict = tee-dyno's, the
+points put back to 8 by hand, the redline margin not), so cams.py's chain and the application's CalibrationBakeService
+(LateBake: the default options) baked on the same options only while two sets of defaults agreed. Now each predictor
+switch is kept as its own change: --predict applies them to PredictOptions' defaults as before, a bake to its own
+options' predict, so a bake with no switches runs on exactly the options the application's service runs on.
+
+--bake-calibration --build B [--save F]: the application's own bake, CalibrationBakeService with LateBake's options
+(the defaults, no cache directory): the stages it runs as it runs them ("baking: spark map", "cam", "spark map again"),
+the keys, the knock-limit table and the cam map applied; the predictor's switches change both bakes' points.
+
+Case (EngineTest, nightly: 29 s): tee-dyno --bake-spark --points 2 --save on the V12 equals, to the bit, the host's
+bake with CalibrationBakeOptions' spark options and those two changed. A break that lets a bake's default drift from
+PredictOptions' (KnockBakeOptions' redline margin 350 rpm): the old tee-dyno fails at EngineTest.cpp:3025, this one
+passes. Run by hand: --bake-calibration on the economy four with its compression edited, --points 3: three stages in
+14.4 s, both tables applied and saved.
+
+The whole default tier, alone, on 6d3c5d3b: 100% tests passed, 0 tests failed out of 1047 (947 s). Not run: nightly.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp |  48 +++++++
+ tools/tee-dyno/main.cpp   | 263 +++++++++++++++++++++++++++++++++-----
+ 2 files changed, 278 insertions(+), 33 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..8aa82d59 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -2977,3 +2977,51 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+     REQUIRE(build.set("fuel.octane", 95.0));
+     CHECK_FALSE(knockLimitCurrent(build, *sim));
+ }
++
++// tee-dyno's bakes run on the bake's own options and change only the switches given (the lead's, 24 Dec: it replaced
++// each bake's predict with its own, and its options agreed with the application's service only while two sets of
++// defaults did): its spark bake with --points 2 is, to the bit, the host's bake with its own options and those two
++// changed (the grid's speeds and the predictor's points), the rest the service's (CalibrationBakeOptions' spark). The
++// V12, as the small case above.
++TEST_CASE("tee-dyno --bake-spark runs on the bake's own options and changes only the switches given",
++          "[engine][sim][bake][tools][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
++                           BuildPart::Whole, warnings, error));
++    unbaked(build);
++    const std::filesystem::path out = std::filesystem::temp_directory_path() / "tee-dyno-bake-options";
++    std::filesystem::create_directories(out);
++    REQUIRE(build.saveFile(out / "in.json", BuildPart::Whole, error));
++
++    KnockBakeOptions k = CalibrationBakeOptions{}.spark;   // the service's
++    k.speeds = 2;
++    k.predict.points = 2;
++    KnockBakeResult r;
++    REQUIRE(bakeKnockLimit(sim, build, k, r, error));
++    REQUIRE(applyKnockLimit(build, r, error));
++
++    std::filesystem::remove(out / "out.json");
++    const std::string command = std::string("\"") + TEE_BIN_DIR + "/tee-dyno\" --sim \"" + simDir().string()
++                                + "\" --build \"" + (out / "in.json").string() + "\" --bake-spark --points 2 --save \""
++                                + (out / "out.json").string() + "\" > \"" + (out / "log.txt").string() + "\"";
++#if defined(_WIN32)
++    const std::string line = "\"" + command + "\"";   // cmd /c strips the outer pair of quotes
++#else
++    const std::string& line = command;
++#endif
++    REQUIRE(std::system(line.c_str()) == 0);
++    Build tool(sim->fields());
++    REQUIRE(tool.loadFile(out / "out.json", BuildPart::Whole, warnings, error));
++    for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.maps.knockLimitKey"})
++    {
++        CAPTURE(path);
++        CHECK(tool.values(tool.fieldOf(path)) == build.values(build.fieldOf(path)));
++    }
++}
+diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
+index c594cfff..ba64d504 100644
+--- a/tools/tee-dyno/main.cpp
++++ b/tools/tee-dyno/main.cpp
+@@ -12,6 +12,11 @@
+ //   tee-dyno --bake-cam --build B [--from W --to W --points N] [--refine] [--save FILE]   the intake cam swept, best
+ //            advance by speed (Bake.h); --save writes the build with it applied (ecu.maps.camIn with its load axis,
+ //            camInAuto off) only if it passes the idle gate (tee::checkIdle, P's: warm and cold), else exits 2
++//   tee-dyno --bake-calibration --build B [--save FILE]   the application's own bake (CalibrationBakeService, with the
++//            options its LateBake gives it: the defaults, no cache): the stages it runs (the spark map, the cam, the spark
++//            map again; a stage current already is kept), then the tables applied; the predictor's switches above
++//            change both bakes' points as they do --bake-spark's and --bake-cam's. Beside cams.py's chain: the same
++//            build gives the same tables (EngineTest's nightly control)
+ //   tee-dyno --bake-spark --build B [--points N] [--inner-rate HZ] [--save FILE]   the knock limit baked (Bake.h);
+ //            --save writes the build with it applied (ecu.maps.knockLimit, knockLimitAuto off, its key)
+ //            [--ramp A]                                     and against a slow sweep at A rad/s^2 with the same brake
+@@ -26,6 +31,7 @@
+ #include <cmath>
+ #include <cstdio>
+ #include <fstream>
++#include <functional>
+ #include <thread>
+ #include <sstream>
+ 
+@@ -57,6 +63,42 @@ namespace
+         return w * 30.0 / 3.14159265358979323846;
+     }
+ 
++    // A map field of the build (its x by y grid of z), as the program lays it out: nx, ny, x, y, z[16][16]
++    void printMap(const tee::Build& build, const char* path)
++    {
++        const int f = build.fieldOf(path);
++        if (f < 0)
++            return;
++        const tee::FieldInfo& info = build.fields().all()[static_cast<std::size_t>(f)];
++        const std::vector<double>& v = build.values(f);
++        std::size_t at = 0, x = 0, y = 0, z = 0, nx = 0, ny = 0;
++        for (const tee::FieldInfo::Leaf& leaf : info.leaves)
++        {
++            if (leaf.name == "x")
++                x = at;
++            else if (leaf.name == "y")
++                y = at;
++            else if (leaf.name == "z")
++                z = at;
++            else if (leaf.name == "nx" && at < v.size())
++                nx = static_cast<std::size_t>(v[at]);
++            else if (leaf.name == "ny" && at < v.size())
++                ny = static_cast<std::size_t>(v[at]);
++            at += leaf.count;
++        }
++        std::printf("%s (rpm by load):\n%8s", path, "");
++        for (std::size_t j = 0; j < ny && j < 16; ++j)
++            std::printf(" %6.2f", v[y + j]);
++        std::printf("\n");
++        for (std::size_t i = 0; i < nx && i < 16; ++i)
++        {
++            std::printf("%8.0f", rpm(v[x + i]));
++            for (std::size_t j = 0; j < ny && j < 16; ++j)
++                std::printf(" %6.1f", v[z + i * 16 + j]);
++            std::printf("\n");
++        }
++    }
++
+     // The ribbon's path, timed as the interface would see it: requested, then polled every millisecond.
+     int predict(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build, const tee::PredictOptions& options,
+                 double rampRate, bool history, int repeat)
+@@ -165,6 +207,20 @@ int main(int argc, char** argv)
+     tee::Sim::Options options;
+     tee::DynoPlan plan;
+     tee::PredictOptions predictOptions;
++    // The predictor's switches as given, each kept as its own change: --predict applies them to PredictOptions' defaults,
++    // a bake to its own options' predict (KnockBakeOptions', CamBakeOptions', CalibrationBakeOptions'), so a bake with
++    // no switches runs on exactly the options the application's bake service runs on, from one place (the lead's,
++    // 24 Dec: tee-dyno replaced each bake's predict with its own, and the two agreed only while two defaults did)
++    std::vector<std::function<void(tee::PredictOptions&)>> predictSwitches;
++    const auto given = [&](std::function<void(tee::PredictOptions&)> change) {
++        change(predictOptions);
++        predictSwitches.push_back(std::move(change));
++    };
++    const auto applyGiven = [&](tee::PredictOptions& to) {
++        for (const auto& change : predictSwitches)
++            change(to);
++    };
++    bool pointsGiven = false, bakeCalibration = false;
+     bool quiet = false, predictMode = false, history = false, bakeCam = false, bakeSpark = false, refine = false;
+     std::string saveFile;
+     double rampRate = 0.0, repeat = 1.0;
+@@ -174,10 +230,6 @@ int main(int argc, char** argv)
+         out = std::strtod(value.c_str(), nullptr);
+         return true;
+     };
+-    const auto number0 = [](double& out, double v) {
+-        out = v;
+-        return true;
+-    };
+     const auto whole = [&](int& out) {
+         double v = 0.0;
+         if (!number(v))
+@@ -197,9 +249,17 @@ int main(int argc, char** argv)
+         else if (args.is("--csv"))
+             ok = args.value(csv);
+         else if (args.is("--from"))
+-            ok = number(plan.from) && number0(predictOptions.from, plan.from);
++        {
++            ok = number(plan.from);
++            const double v = plan.from;
++            given([v](tee::PredictOptions& o) { o.from = v; });
++        }
+         else if (args.is("--to"))
+-            ok = number(plan.to) && number0(predictOptions.to, plan.to);
++        {
++            ok = number(plan.to);
++            const double v = plan.to;
++            given([v](tee::PredictOptions& o) { o.to = v; });
++        }
+         else if (args.is("--rate"))
+             ok = number(plan.rate);
+         else if (args.is("--spacing"))
+@@ -230,7 +290,8 @@ int main(int argc, char** argv)
+         {
+             ok = args.value(value);
+             plan.fields = list(value);
+-            predictOptions.fields = plan.fields;
++            const std::vector<std::string> v = plan.fields;
++            given([v](tee::PredictOptions& o) { o.fields = v; });
+         }
+         else if (args.is("--torque"))
+             ok = args.value(plan.torque);
+@@ -246,55 +307,126 @@ int main(int argc, char** argv)
+             refine = true;
+         else if (args.is("--bake-spark"))
+             bakeSpark = true;
++        else if (args.is("--bake-calibration"))
++            bakeCalibration = true;
+         else if (args.is("--save"))
+             ok = args.value(saveFile);
+         else if (args.is("--history"))
+             history = true;
+         else if (args.is("--cold"))
+-            predictOptions.warm = false;
++            given([](tee::PredictOptions& o) { o.warm = false; });
+         else if (args.is("--ramp"))
+             ok = number(rampRate);
+         else if (args.is("--repeat"))
+             ok = number(repeat);
+         else if (args.is("--no-settle"))
+         {
+-            predictOptions.settleExhaust = false;
++            given([](tee::PredictOptions& o) { o.settleExhaust = false; });
+             plan.settleExhaust = false;
+         }
+         else if (args.is("--inner-rate"))
+-            ok = number(predictOptions.innerRate);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.innerRate = v; });
++        }
+         else if (args.is("--brake"))
+-            ok = args.value(predictOptions.brake);
++        {
++            ok = args.value(value);
++            const std::string v = value;
++            given([v](tee::PredictOptions& o) { o.brake = v; });
++        }
+         else if (args.is("--hold"))
+-            ok = number(predictOptions.holdSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.holdSeconds = v; });
++        }
+         else if (args.is("--min-hold"))
+-            ok = number(predictOptions.minHoldSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.minHoldSeconds = v; });
++        }
+         else if (args.is("--boost-hunt"))
+-            ok = number(predictOptions.boostHuntSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.boostHuntSeconds = v; });
++        }
+         else if (args.is("--window"))
+-            ok = number(predictOptions.knockWindowSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.knockWindowSeconds = v; });
++        }
+         else if (args.is("--most"))
+-            ok = number(predictOptions.knockMostSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.knockMostSeconds = v; });
++        }
+         else if (args.is("--redline-margin"))
+-            ok = number(predictOptions.redlineMarginRpm);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.redlineMarginRpm = v; });
++        }
+         else if (args.is("--top-point"))
+-            ok = number(predictOptions.topPointRpm);   // rpm under the redline; 0: none
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.topPointRpm = v; });
++        }
+         else if (args.is("--warmup-seconds"))
+-            ok = number(predictOptions.warmupSeconds);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.warmupSeconds = v; });
++        }
+         else if (args.is("--tolerance"))
+-            ok = number(predictOptions.tolerance);
++        {
++            double v = 0.0;
++            ok = number(v);
++            given([v](tee::PredictOptions& o) { o.tolerance = v; });
++        }
+         else if (args.is("--threads"))
+-            ok = whole(predictOptions.threads);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.threads = v; });
++        }
+         else if (args.is("--shares"))
+-            ok = whole(predictOptions.shares);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.shares = v; });
++        }
+         else if (args.is("--points"))
+-            ok = whole(predictOptions.points);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.points = v; });
++            pointsGiven = true;
++        }
+         else if (args.is("--coarse"))
+-            ok = whole(predictOptions.coarse);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.coarse = v; });
++        }
+         else if (args.is("--min-cycles"))
+-            ok = whole(predictOptions.minCycles);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.minCycles = v; });
++        }
+         else if (args.is("--max-cycles"))
+-            ok = whole(predictOptions.maxCycles);
++        {
++            int v = 0;
++            ok = whole(v);
++            given([v](tee::PredictOptions& o) { o.maxCycles = v; });
++        }
+         else
+             return usage();
+         if (!ok)
+@@ -302,7 +434,7 @@ int main(int argc, char** argv)
+     }
+     // the curve's file: named now, and last run's removed before anything can fail, so a failed run never leaves the
+     // last one's behind to be read as this one's
+-    if (!predictMode && !bakeCam && !bakeSpark)
++    if (!predictMode && !bakeCam && !bakeSpark && !bakeCalibration)
+     {
+         if (csv.empty())
+         {
+@@ -334,12 +466,79 @@ int main(int argc, char** argv)
+         for (const std::string& w : warnings)
+             std::fprintf(stderr, "tee-dyno: warning: %s\n", w.c_str());
+     }
++    if (bakeCalibration)
++    {
++        // the application's own bake, with the options LateBake gives it (no cache directory: every stage measured)
++        tee::CalibrationBakeOptions bake;
++        applyGiven(bake.spark.predict);
++        applyGiven(bake.cam.predict);
++        if (pointsGiven)
++            bake.spark.speeds = bake.spark.predict.points;
++        bake.cam.refine = refine;
++        bake.debounceSeconds = 0.0;
++        tee::CalibrationBakeService service(compiled, bake);
++        const auto t0 = std::chrono::steady_clock::now();
++        const tee::KnockBakeState first = service.consider(build);
++        if (first == tee::KnockBakeState::NoTable)
++        {
++            std::fprintf(stderr, "tee-dyno: the program has no knock-limit table to bake\n");
++            return 1;
++        }
++        if (first == tee::KnockBakeState::Current)
++            std::printf("the build's tables are current: nothing to bake\n");
++        else
++        {
++            std::string stage;
++            for (;;)
++            {
++                if (service.state() == tee::KnockBakeState::Failed)
++                {
++                    std::fprintf(stderr, "tee-dyno: %s\n", service.error().c_str());
++                    return 1;
++                }
++                if (const std::string now = service.stage(); !now.empty() && now != stage)
++                {
++                    stage = now;
++                    std::printf("baking: %s (%.0f s)\n", stage.c_str(),
++                                std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++                    std::fflush(stdout);
++                }
++                if (service.takeAndApply(build, errors))
++                    break;
++                if (!errors.empty())
++                {
++                    std::fprintf(stderr, "tee-dyno: %s\n", errors.c_str());
++                    return 1;
++                }
++                std::this_thread::sleep_for(std::chrono::milliseconds(100));
++            }
++            std::printf("baked in %.1f s; knock limit key %lld, intake cam key %lld\n",
++                        std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(),
++                        static_cast<long long>(build.fieldOf("ecu.maps.knockLimitKey") >= 0
++                                                   ? build.get("ecu.maps.knockLimitKey") : 0.0),
++                        static_cast<long long>(build.fieldOf("ecu.maps.camInKey") >= 0 ? build.get("ecu.maps.camInKey")
++                                                                                       : 0.0));
++        }
++        printMap(build, "ecu.maps.knockLimit");
++        if (build.fieldOf("ecu.maps.camInAuto") >= 0 && build.get("ecu.maps.camInAuto") == 0.0)
++            printMap(build, "ecu.maps.camIn");
++        if (!saveFile.empty())
++        {
++            if (!build.saveFile(saveFile, tee::BuildPart::Whole, errors))
++            {
++                std::fprintf(stderr, "tee-dyno: %s\n", errors.c_str());
++                return 1;
++            }
++            std::printf("saved with its tables: %s\n", saveFile.c_str());
++        }
++        return 0;
++    }
+     if (bakeSpark)
+     {
+         tee::KnockBakeOptions bake;
+-        bake.predict = predictOptions;
+-        if (predictOptions.points != tee::PredictOptions{}.points)
+-            bake.speeds = predictOptions.points;
++        applyGiven(bake.predict);
++        if (pointsGiven)
++            bake.speeds = bake.predict.points;
+         tee::KnockBakeResult r;
+         if (!tee::bakeKnockLimit(compiled, build, bake, r, errors))
+         {
+@@ -394,9 +593,7 @@ int main(int argc, char** argv)
+     if (bakeCam)
+     {
+         tee::CamBakeOptions bake;
+-        bake.predict = predictOptions;
+-        if (bake.predict.points == tee::PredictOptions{}.points)
+-            bake.predict.points = bake.predict.coarse = 8;
++        applyGiven(bake.predict);
+         bake.refine = refine;
+         tee::CamBakeResult r;
+         if (!tee::bakeIntakeCam(compiled, build, bake, r, errors))
+-- 
+2.43.0
+
