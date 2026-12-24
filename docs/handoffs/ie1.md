@@ -265,6 +265,8 @@ sha256 `bcf2609b7e7dcff91dc8b644ac7a32e6a24cf5688ae09884455602c5ce35004e`. VER-E
 - **By reading, no case:** a swipe still going when a page is turned by the keys is not carried on to the page that comes; its wheel waits for the pointer.
 - **Run, Linux:** `ui.*` and `docs.*` 485 of 485; under `asan` 484 of 484, no report; lint 0; the whole tier 1036 of 1036; the application's tree, no warning; window 18 of 18; nightly 16 of 16.
 
+**`ie1-settings-lines` HAS LANDED: dff2a2ff, 24 Dec 01:01 UTC, on the lead's word.**
+
 ## One line less, and one with its reason: `ie1-settings-lines.patch`, REFILED 23 Dec, 23:33 UTC (before it 4f8c1d1d, not to land), over b3323aa5
 
 sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The lead's ruling, 23:31.
@@ -280,7 +282,7 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
-- `ie1-settings-lines`: refiled, above; for the round over the fourth window, if VER-E confirms it in time.
+- `ie1-list-again`: filed, above; for the round after, with VER-E.
 - `build.listen.held` stands at 0.89 of its tick's bound, within the room of 0.9. It is NOT to be named in `Bounds::filed` while it does: `Listen.h` fails a named row that reads within the room. Name it only if a window brings it to 0.90 or over with nothing wrong in the interface.
 - Bore's long drags: played always once `n1-pipes-smooth` is in.
 
