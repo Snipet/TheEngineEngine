@@ -10,6 +10,7 @@
 #include "core/friction.fm"
 #include "core/work.fm"
 #include "core/dyno.fm"
+#include "core/heat.fm"
 
 module Rig
 {
@@ -36,6 +37,27 @@ module Rig
     int count;
     double absSum;
     double engSum;
+
+    Heat ht;                // the engine's heat alone (HeatTest): its hand-overs written, then stepped as Engine does
+
+    void heatSetup()
+    {
+        ht.setup();
+    }
+
+    // `seconds` of a running engine of vTotal m3, every 16 samples at 96 kHz, in air at `ambF`; the reference's burn and
+    // rubbing heat (W) given beside the walls' (ht.wallW, ht.portW)
+    void heatRun(float seconds, float vTotal, float ambF, float burnW, float fricW)
+    {
+        const float d16 = 16.0f / 96000.0f;
+        const int n = (int)(seconds / d16);
+        for (int i = 0; i < n; ++i)
+        {
+            ht.heatJ += burnW * d16;
+            ht.fricJ += fricW * d16;
+            ht.control(d16, ambF, vTotal, 2, 3000.0f, 314.0f);
+        }
+    }
 
     void build(float b, float s, float rod, float cr, float fly)
     {

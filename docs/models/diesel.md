@@ -252,11 +252,16 @@ study (Appl. Sci. 2019, doi 10.3390/app9102032), unread.
 | Idle | mechanical 640-809 rpm (169 swing); electronic 681-685 | |
 | Pilot 4 %, 1200 rpm full load | rise 15.6 -> 8.0 bar/deg; noise 244 -> 179 Pa | a pilot ~halves it (Heywood ch. 10) |
 | Injection 6 degrees later | rise 8.1 bar/deg | |
+| The same, its noise, warm and settled (24 Dec) | 124 -> 132 Pa: **it does not fall** | OPEN, below |
 | Over-fuel 30 %, no limiter, 1400 rpm | 2780 -> 3326 N m; 1.3 -> 7.2 FSN | |
 | Tuned pickup floored at 1600 rpm | 10 FSN while spooling (25 kPa), 1.4 spooled; stock 1.8 / 0.1 | |
 | Cold start (all governors, H's models 0 and 1; asserted per case) | 253 K: 0.5-1.9 s cranking; 233 K: 1.1-5.2 s | |
 | 36 t rig | 0-50 km/h 17.6 s; 6 %: 57.8 km/h at 407 kW (power and weight: 55.8); down 6 % from 45 km/h: free to 53.4, braked to 31.6 | 36-40 t, 400-450 kW: 45-60 km/h on 6 % (judgement) |
 | Card F's turbos at 1300 rpm | big single 208 kPa, 90 % in 2.80 s; VGT 209 kPa in 2.60 s; compound 213 kPa in 1.90 s | |
+
+**Open: later timing and the noise.** Warm and settled, a later timing does NOT lower the noise on this model (132 Pa against 124,
+1200 rpm, full load; 131 against 126 before the coolant's change of that day), where a real engine's falls. The rate of rise does fall. `InjectionTest` said the noise did too, on one
+instant of a cold engine; since 24 Dec it prints both figures as a census and checks neither against the other. Why is not traced.
 
 **Limits**: the reference turbo limits low-speed torque (peak 2000 N m at 1400-1600 rpm, not 1000-1200); a 15 L's
 brake sits at the low edge of published figures. The model takes at most 30 L and 16 cylinders, a diesel's redline

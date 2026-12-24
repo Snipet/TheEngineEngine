@@ -18,7 +18,7 @@ target_compile_definitions(tee-tests-diesel PRIVATE
 # a group up to 90 s). The full forms, [nightly], one entry a case, labelled nightly (left out of the dev runs).
 foreach(_group IN ITEMS
     "brakes|[brake]~[nightly]"
-    "governor-injection|[governor],[injection]"
+    "governor-injection|[governor]~[nightly],[injection]~[nightly]"
     "builds-cold-soak|[builds]~[nightly],[cold]~[nightly],[soak]"
     "truck|[truck]~[nightly],[truckparts]"
     "turbo|[turbo]~[brake]~[nightly]")

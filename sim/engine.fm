@@ -934,6 +934,30 @@ module Engine
         }
     }
 
+    // The heat the cylinders' walls take from the gas now, W (Heat's wallW): each one's hA (T - Tw), as its own step takes
+    // it, read every 16 samples
+    float wallsHeat()
+    {
+        float q = 0.0f;
+        if (cycleUse != 0)
+            for (int c = 0; c < two.n; ++c)
+                q += two.cy[c].hA0 * (0.6f + crank.rpm / 2500.0f) * (two.cy[c].t - two.cy[c].tWall);
+        else
+            for (int c = 0; c < lay.n; ++c)
+                q += cyl[c].hA * (cyl[c].t - cyl[c].tw);
+        return q;
+    }
+
+    // About the engine's most power, W, from the build at rest, never from a run (Heat sizes its radiator by it): 12 bar of
+    // BMEP and 0.74 of that more for each bar of the boost's target, a diesel 0.6 of it (its smoke limit), at 0.9 of
+    // the redline. The four are judgement: over the 31 archetypes it is 0.8 to 2.0 of the published peak, the most on the
+    // two old low-revving V8s; a radiator too large only holds its thermostat
+    float ratedPower()
+    {
+        const float over = spec.boost.model != 0 && spec.boost.kind != 0 ? 0.74f * spec.boost.target * 1.0e-5f : 0.0f;
+        return 12.0e5f * (1.0f + over) * (fuelUse != 0 ? 0.6f : 1.0f) * machineVd() * 0.9f * ecu.redRef / 120.0f;
+    }
+
     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
     // and a two-stroke's cylinders once a turn, twice vTotal
     float machineVd()
@@ -1587,7 +1611,12 @@ module Engine
         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
         // only under the physical switches, the road's under car.model 1 (the lead's ruling, 24 Nov)
         heat.fanGate = woschniWalls() ? 1 : 0;
-        heat.roadSpeed = set.drive != 0 && spec.car.model != 0 ? fabsf(car.speedNow()) : 0.0f;
+        // (either car's: the reference car's radiator had no road air; card D, 24 Dec. Read under the gate alone)
+        heat.roadSpeed = set.drive != 0 ? fabsf(car.speedNow()) : 0.0f;
+        heat.wallW = wallsHeat();
+        heat.portW = cycleUse != 0 ? 0.0f : exh.qCool;
+        heat.ratedW = ratedPower();
+        heat.cell = dynoOn;
         heat.fan16(d16, spec.voices.fan, spec.voices.fanOn, crank.omega * 0.15915494f, ctl.ignition != IGN_OFF ? 1 : 0);
         heat.control(d16, set.ambF, vTotal, ecu.state, crank.rpm, crank.omega);
         for (int c = 0; c < lay.n; ++c)

@@ -1087,9 +1087,9 @@ TEST_CASE("a key on with the engine standing is silent with every voice silenced
 TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices leave it as it was", "[core][engine][heat]")
 {
     // (the lead's ruling, 24 Nov: the electric fan's thermoswitch is Heat's, on at 373 K and off 5 K lower with the key
-    // on; under the physical switches (engine.wallHeat 1) the radiator has `still` 0.05 of a full fan's air with its
-    // fan off. Measured over 600 s from 368 K ([.fan]): the default idling in still air cycles 367 to 373 K, 8
-    // switchings. Here from just over the switch: the fan comes on, cools the coolant 5 K, goes off and the coolant
+    // on; under the physical switches (engine.wallHeat 1) the radiator has `still` 0.02 of its air at 20 m/s with its
+    // fan off (0.05 of the smaller radiator before 24 Dec's, which on this one never lets the fan come on). Measured over
+    // 600 s from 368 K ([.fan]): the default idling in still air cycles 367.7 to 373 K, 8 switchings, as before. Here from just over the switch: the fan comes on, cools the coolant 5 K, goes off and the coolant
     // warms again; the same to the bit with voices on and off)
     double onAt[2] = {-1, -1}, offAt[2] = {-1, -1}, end[2] = {0, 0}, low[2] = {1e9, 1e9};
     for (int vo = 0; vo < 2; ++vo)
@@ -1102,7 +1102,7 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
         b.write("heat.tCool", 373.5); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); b.write("heat.warm", 1.0); b.write("heat.warmS", 1.0);
         double t = 0.0;
         int last = 0;
-        b.play(10.0, [&] {
+        b.play(14.0, [&] {
             t += 512.0 / 48000.0;
             const int on = int(b.field("heat.fanSwitch"));
             if (on != 0 && last == 0 && onAt[vo] < 0)
@@ -1113,7 +1113,7 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
             low[vo] = std::min(low[vo], b.field("heat.tCool"));
         });
         end[vo] = b.field("heat.tCool");
-        std::printf("fan, voices %d: on at %.1f s, off at %.1f s, the coolant down to %.3f K, %.3f K at 10 s\n", vo, onAt[vo],
+        std::printf("fan, voices %d: on at %.1f s, off at %.1f s, the coolant down to %.3f K, %.3f K at 14 s\n", vo, onAt[vo],
                     offAt[vo], low[vo], end[vo]);
     }
     CHECK(onAt[0] > 0.0);
@@ -1121,9 +1121,8 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
     // (the property is that it cycles: on, off, then warming again in still air toward its switch. The switch's own
     // points (on at 373 K, off 5 K lower) make the off happen; how far under 368 the coolant overshoots and how fast it
     // warms back are the heat model's and move with other packages' work, so no kelvin is bound: only that it turned
-    // and is warming again by 10 s (measured 25 Nov over 30 s: low 367.08 K, 369.16 K at 30 s; 26 Nov the low is at
-    // some 6 s and 10 s reads 367.39 K, so 10 s holds the property at a third of the cost: the budget); the steward's
-    // near-bound survey)
+    // and is warming again by 14 s (it was 10; the block holds 2.4 times the heat since 24 Dec, so the fan goes off at
+    // 8.3 s where it did at some 5 and the low comes after 10); the steward's near-bound survey)
     CHECK(end[0] > low[0]);
     CHECK(onAt[1] == onAt[0]);
     CHECK(offAt[1] == offAt[0]);
@@ -1131,11 +1130,15 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
     CHECK(low[1] == low[0]);
 }
 
-TEST_CASE("a 2 L engine warms from 20 to 90 C in some 5 minutes at idle, the fan's switch not reached", "[core][engine][heat][nightly]")
+TEST_CASE("a 2 L engine warms from 20 to 90 C in some 10 minutes at idle, the fan's switch not reached", "[core][engine][heat][nightly]")
 {
-    // (sim/core/heat.fm's documented warm-up, under the physical switches (engine.wallHeat 1), the radiator's air the
-    // fan's: the thermostat opens from 363 K, so the fan, at 373, never comes in on the way. Measured 24 Nov: 289 s
-    // (4.8 min) on the 2 L turbo four, the same with the reference's walls; heat.fm first said some 8 minutes, now some 5)
+    // (under the physical walls (engine.wallHeat 1); the thermostat opens from 363 K, so the fan, at 373, never comes in on
+    // the way. The band was 3.5 to 8 minutes about the 4.8 of 24 Nov's model, a judgement about a capacity that was one
+    // too. RESTATED 24 Dec, on purpose (the lead's ruling, 02:01): the capacity is now the published masses' (heat.fm, [B] and
+    // [M]), and the centre is what follows from it. Its width is judgement: the three engines' masses give 19 to 28 kJ/K
+    // a litre about the 22 used, 8.5 to 12.5 minutes. No published idle warm-up curve was found. Two end points, both
+    // slower: 30 minutes from -10 to 80 C (Natural Resources Canada, FleetSmart, no size given); 1118 s to 80 C for a
+    // 1.0 L turbo on a bench (Energies 17 (2024) 4556, its speed not given))
     Bench b("archetypes/turbo-four-20-gdi");
     std::string e;
     REQUIRE(b.player().setSpec("engine.wallHeat", 1, e));
@@ -1144,14 +1147,15 @@ TEST_CASE("a 2 L engine warms from 20 to 90 C in some 5 minutes at idle, the fan
     b.start();
     double t = 0.0, at90 = -1.0;
     int fan = 0;
-    b.play(900.0, [&] {
+    b.play(840.0, [&] {
         t += 512.0 / 48000.0;
         if (at90 < 0.0 && b.field("heat.tCool") >= 363.15)
             at90 = t;
-        fan |= int(b.field("heat.fanSwitch"));
+        if (at90 < 0.0)   // (on the way: a hot idle goes on to cycle its fan)
+            fan |= int(b.field("heat.fanSwitch"));
     });
     std::printf("2 L at idle from 20 C: 90 C at %.0f s (%.1f min), the fan %s\n", at90, at90 / 60.0, fan ? "came on" : "stayed off");
-    CHECK(at90 > 3.5 * 60.0);
-    CHECK(at90 < 8.0 * 60.0);
+    CHECK(at90 > 8.0 * 60.0);
+    CHECK(at90 < 13.0 * 60.0);
     CHECK(fan == 0);
 }

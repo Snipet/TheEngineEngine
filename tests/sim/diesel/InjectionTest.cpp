@@ -41,9 +41,35 @@ namespace
                     rpm, pilot, soiAdd, overFuel, afc, p.rise / 1e5, p.hf, p.torque, p.smoke, e.tel("boost.pressure") / 1000.0);
         return p;
     }
+    // The combustion noise at 1200 rpm, full load, held warm (Warm.h) and settled: its mean over 2 s after 10
+    double warmNoise(double soiAdd)
+    {
+        Engine e("truck-15l-six");
+        e.spec("ecu.governor", 2);
+        e.spec("fuel.model", 1);
+        e.spec("fuel.grade", 6);
+        e.spec("fuel.pilot", 0.0);
+        e.spec("fuel.soiAdd", soiAdd);
+        e.spec("fuel.overFuel", 0.0);
+        e.spec("ecu.afc", 0.8);
+        e.spec("ecu.torqueMax", 0.0);
+        e.spec("ecu.powerMax", 0.0);
+        e.start();
+        e.dyno(1200.0, 1.0f);
+        double sum = 0.0;
+        for (int i = 0; i < 120; ++i)
+        {
+            e.holdWarm();
+            if (i < 100)
+                REQUIRE(e.run(0.1));
+            else
+                sum += e.mean("ecu.pressureHf", 0.1);
+        }
+        return sum / 20.0;
+    }
 } // namespace
 
-TEST_CASE("diesel injection: a pilot and later timing lower the rate of pressure rise and the combustion noise",
+TEST_CASE("diesel injection: a pilot lowers the rate of pressure rise and the combustion noise, later timing the rate of rise",
           "[diesel][injection]")
 {
     // Published: a direct-injection diesel's most rate of pressure rise is some 3 to 10 bar a degree without a pilot;
@@ -55,8 +81,15 @@ TEST_CASE("diesel injection: a pilot and later timing lower the rate of pressure
     CHECK(pilot.rise < 0.8 * base.rise);
     CHECK(late.rise < 0.9 * base.rise);
     CHECK(pilot.hf < base.hf);
-    CHECK(late.hf < base.hf);
     CHECK(base.rise > 1.0e5);
+    // Later timing and the noise: a CENSUS, not a check (the lead's ruling, 24 Dec). OPEN: warm and settled, a later timing
+    // does NOT lower the noise on this model (132 Pa against 124; on the simulator before it, 131 against 126), where a real engine's falls. This case said it did, on
+    // one instant of a cold engine (127 against 137 Pa); docs/models/diesel.md, "Open"
+    const double on = warmNoise(0.0), later = warmNoise(-6.0);
+    std::printf("CENSUS, warm and settled, 1200 rpm: noise %.1f Pa at the timing, %.1f with it 6 degrees later: it %s\n", on, later,
+                later < on ? "FALLS, as a real engine's" : "does NOT fall (open)");
+    CHECK(on > 0.0);
+    CHECK(later > 0.0);
 }
 
 TEST_CASE("diesel injection: more fuel, more torque and more smoke; the smoke limiter caps it", "[diesel][injection]")
