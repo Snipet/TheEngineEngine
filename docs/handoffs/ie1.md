@@ -255,9 +255,23 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
-## Bore's long drags are played always: `ie1-long-drags.patch`, REFILED 24 Dec, 01:59 UTC (before it 6e43639c, not to be used), for VER-E, over dff2a2ff; for a later round
+## Bore's long drags are played always: `ie1-long-drags.patch`, REFILED 24 Dec, 04:52 UTC (before it 33fb552f and 6e43639c, not to be used), over dff2a2ff; for a later round
 
-sha256 `33fb552f36516f5ddbb24e9e50154ee853a24d79e67efa45d58a21d72b54e6bc`. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every one, also with the room at 0.9; no bound moved.
+sha256 `95d07e7d2425840986f39ce153bce74690fb137cd88fc94842064746766cb627`: against 33fb552f, which has VER-E's GO, only the head's comment and the commit's message move. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every one, also with the room at 0.9; no bound moved.
+
+**Two mends ended the tick, not N1's alone (VER-E's LOW), and one of them is not held.** Each taken out of the simulator in turn on dff2a2ff's `sim/`, MEASURED here 24 Dec, Linux; my own case hears it only with both lost (VER-E: 0.52, 0.49, 4.60 of the bound). "Radiate" is `RadiateTest.cpp`'s two cases; "geometry" is `GeometryInPlaceTest.cpp`'s:
+
+| Taken out | Radiate | Geometry | `ui.*listen*`, 11 entries (dff2a2ff's cases with 33fb552f's) |
+|---|---|---|---|
+| Nothing | green: 3.22 (the builder, bound 6), 0.98 (the older exhaust, bound 6) | green, by day | green |
+| The open end's mend, both halves | **red** on the builder, 26.92; the older exhaust GREEN, 1.92 | green, by day | not run |
+| The pipes' ramp, 0.08 s for 2 s | green: 3.22, 2.20 | **GREEN, by day (21 cases) and nightly (4)** | **GREEN** |
+| The pipes stepped at once (0.0001 s) | not run | red, 3 cases | red, `ui.build.listen` |
+| The ramp at 0.08 s and the open end's | red, 26.92 and 21.10 | red, the high band | not run (VER-E: 4.60) |
+
+- **The open end's half in `network.fm`** is held alone: "a tail bore typed while idling is not heard as a tick".
+- **Its half in `exhaust.fm`** is held only with the ramp cut as well: its case read 24 without the half before the pipes went smoothly, and reads 1.92 now.
+- **That there is a ramp** is held; **that it lasts 2 s is held by nothing I ran.** The high band stands at most 2.7 dB over its null at 0.08 s (bound 5): with the open end mended the ear hardly needs the 2 s. Whether 2 s is still wanted, or a case for it, is N1's and the lead's to say.
 
 Times the FIRST idle's own, to set beside the old figures: tick 1.12, 1.17 and 1.26 at 10, 25 and 45 px (4.5, 11.3, 15.2 before; bound 3); thump 1.08, 1.20, 1.35 (2.12 before at 45 px; bound 1.7).
 
