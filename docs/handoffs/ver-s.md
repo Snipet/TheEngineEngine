@@ -590,9 +590,9 @@ By hand on the old code: Save as for A, B opened meanwhile: the file has B. On t
 84 whole builds (72 ran) through starts, blips, the dyno, a lugged drive, the bench, a fault and a restart: none that could turn by itself stood under 2 rad/s in state 2. 63 stood for about 1 s and turned again, each held at 0 by the engine dyno. Hence the two together:
 `h2-dyno-hold` never asks for 0.
 
-## Breaks: 58, one at a time; 44 fail a case
+## Breaks: 58, one at a time; 45 fail a case
 
-The fourteen that pass:
+The thirteen that pass:
 
 | The break | |
 |---|---|
