@@ -33,7 +33,7 @@ New and the drop each asked before the burst rests, a bake's write between. By s
 **`run-fails-v2`.** VER-E: `LateDyno::runError`, by which the application hears of a failure, could be taken out and no test failed. *Case:* `DynoFailTest.cpp`, DYNO's page over `LateDyno` itself; red with that line gone. It takes a
 run's plan as an argument, for the case.
 
-**`errors-v3`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 15 tries more; red on v1, 4 runs of 4. (v2 had 40, and took 13.5 s of an entry that has none to spare.)
+**`errors-v3`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 15 tries more; red on v1, 4 runs of 4. (v2 had 40, and took 13.5 s of an entry that has none to spare.) **What the case's 30 tries still catch, where v2 had 100:** both of its breaks, an older run's error given to the newer request and an older run left going behind a cached one, each red 4 runs of 4.
 
 ### A document and its file: `fp-document-file.patch`
 
