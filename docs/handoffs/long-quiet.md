@@ -1,0 +1,82 @@
+# The long, quiet things a person meets and no case plays (HEAT, 24 Dec 2026; measured only, no patch)
+
+The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minutes, through SimHost as the application plays it: cold start at 288 K, 15 minutes of idle, a blip, 5 minutes at 100 km/h, a minute of full pedal, a stop, idle, key off 30 s, start, 2 minutes of idle.
+**Twice:** the tip as it is (0b024f94), and the stack about to land (it, with `s1-guard-bounds`, `heat-coolant` 755552d3 and `h2-idle-law` 9d4a4305). Table by build: `docs/measurements/2026-12-24-long-quiet.md`; every minute: `2026-12-24-long-quiet-minutes.csv`.
+
+## The answer, by what a person would notice
+
+| | what | tip | stack | whose |
+|---|---|---|---|---|
+| **1** | **Q from first to neutral at a stand kills the engine.** Manual boxes, on the keys | **10 of 16** manual cars from a cold stand still in first; 11 after a 50 km/h stop | the same: neither patch touches it | **new:** the gearbox's (D as integrator; card I's vehicle) |
+| 2 | the idle 510 to 690 rpm high for good after a restart, 4 to 14 dB(A) louder | 16 of 31 | **0** | known; H2's patch **cures it** |
+| 3 | the coolant on the 420 K stop in a minute of full pedal | 20 of 31 | **0**, hottest 373 K | known; mine **cures it** |
+| 4 | **knock all the way through a steady cruise:** straight-six twin turbo, 9.8 degrees held back for five minutes at 100 km/h; turbo four, 2.1 | 2 | 2 | **new:** C's bake, and whoever owns the spark map |
+| 5 | the V12 dies as it is braked hard to a stop | 0 in the script, 5 of 5 in the short hard stops | 1 in the script, 0 of 1 in the short one | **new**, not traced: the idle's air (H2) first |
+| 6 | the truck's dryer purges once, 105 s into its idle: a second some 25 dB over it | yes | yes | as written (D2's); is it as loud as wanted? |
+| 7 | after a cold start the idle takes longer to come down | 2 to 4 minutes | **3 to 9** | mine: the larger heat capacity, meant |
+
+**What did not happen:** no fault, no guard trip, no clipped block in 62 runs. **All 31 idle as steadily in the fifteenth minute as in the fifth** (sd within 1 rpm or so), so the utility's sag in its seventh minute has no fellow here. Boost, level and oil settle and stay.
+
+**The two patches together: nothing between them went wrong in the script.** Each does what it says with the other in. With the coolant off its stop most turbo and big engines also pull harder at the end of the minute, and 15 cars end 3 to 7 km/h faster.
+
+## 1. First to neutral, standing
+
+**What a person does:** a manual car on the keyboard: E for first, wait, Q back to neutral. Or stops at a light in first and presses Q. The engine dies.
+
+**Not my driver's fault, as I first feared:** the same stop LEFT IN GEAR stalls nobody at 0.3 brake (0 of 30 cars). It is the press.
+
+| warm, tip | stalled |
+|---|---|
+| 50 km/h to a stop at 0.3 brake, left in first | 0 of 30 |
+| the same, Q at the stop | 12 of 30 |
+| the same, Q three seconds later | 11 of 30 |
+| at 0.5 brake, Q at the stop | 16 of 30 |
+| never moved: start, E, five seconds, Q | 10 of 23 (16 manual, 6 dual clutch, 1 sequential) |
+
+All ten of the last row are manuals. No automatic in any row.
+
+**Traced** (the 5.7 V8, every 11 ms): 700 rpm at the press; the car, standing, is pushed to 1.7 km/h while the engine is dragged to under 200 rpm in a fifth of a second. The clutch is closing on first gear.
+
+**Why,** two lines that do not know of each other:
+- `sim/vehicle/gearbox.fm`, the manual's paddle shift: `robot = (to != 0 ? launch : 1.0f) * open;`. For neutral the clutch is told to close fully: right if nothing is in gear.
+- `sim/vehicle/vehicle.fm`, the couplings: `gIn = box.shifting ? box.ratioOf(box.from) : ...`. For the shift's whole 210 ms the clutch still turns the gear being left. `tel.car.gear` already says 0.
+
+So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on the other box:** the sequential was mended on 27 Nov ("a closed clutch here pulled a standing car through the dogs and stalled the engine").
+
+**Shown by one change in a scratch copy** (`robot = launch * open`, whatever the shift goes to): 34 of 35 runs survive, every manual among them, in both the standing and the braked forms. The one left is the V12, a dual clutch: row 5. Not proposed as the mend: its effect on a shift to neutral at speed was not looked at.
+
+## 4. Knock at a cruise
+
+**Straight-six twin turbo, 1675 rpm, warm, held** (the coolant's patch changes nothing: 9.8 against 9.6 in the car):
+
+| pedal | torque, N m | spark asked, degrees | retard, degrees | knocks counted |
+|---|---|---|---|---|
+| 0.05 | 8 | 33 | 0 | 1 |
+| 0.10 | 37 | 29 | 4.8 | 118 |
+| **0.14** (the cruise) | 79 | 22 | **7.9** | 119 |
+| 0.17 | 118 | 16 | 3.7 | 103 |
+| 0.20 | 161 | 11 | 0.2 | 66 |
+| 0.30 | 309 | 7 | 0 | 0 |
+| 0.50 | 376 | 8 | 1.0 | 63 |
+
+- **It knocks at light load, stops, and knocks again at high load.** At light load the spark is asked 22 to 29 degrees early.
+- **The bake cannot see it.** It starts at full pedal and steps down only while a cell still knocks (`Bake.cpp`, "still knocking: the next pedal down is run here"). At 0.3 pedal it finds none and stops, and the table reads 0 below. *Read, not run in the bake.*
+- So knock control does by ear, all day, what the table should. Whether the light-load spark is too early or the end gas too ready is not looked at. The turbo four is the same in kind: 1.1 at 0.13 pedal, 0 at 0.20.
+
+## 5. The V12
+
+Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hunts once and dies, in gear or out of it. At 0.3 brake it lives. The only one of 30 that dies in gear at 0.5 brake. With the stack it lived in the one short run and died in the script: an edge.
+
+## 7. Warming
+
+- **The diesels do not finish warming at idle with the stack:** 347 to 349 K after 15 minutes, for 368 to 371 on the tip. Their idle comes down in the 8th or 9th minute for the 4th. It is the capacity's ruling (22 kJ/K a litre), and a diesel idling long to warm is not wrong in kind; no source here for these three.
+- The petrol cars settle in the 3rd to 6th minute for the 2nd to 4th.
+
+## Limits
+
+- One run of each, so a coin (the V12, `n3`'s and H2's idles) shows as one face. My 16 latched restarts and N3's 20 come from different scripts.
+- **The truck** cruised and pulled on the engine dyno (1300 and 1500 rpm): its box wants a foot no script has.
+- Full pedal was held in top from 100 km/h, so it is a run to top speed; the cars on their rev limiter by then were not at full torque.
+- "The worst step in the sound" was read each second (a sample's jump over the level around it): nothing stands out but the truck's purge and starts from silence, where the measure divides by nothing. It is not X's judge.
+- The stored tables were stale under the stack's `sim/`; both rounds played them as they are.
+- 48 kHz out, the engine at 96 inside. The rear and other cameras not read.
