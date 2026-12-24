@@ -526,3 +526,11 @@ first lands a ramp under way (its last step, then the clearing v4 already does o
 the output of that drive identical to the bit to v4's (VER-G: "the sound the same to the bit"); the census 306 of 306
 identical to v4's.
 ```
+
+## Written 16:14:52Z: the four fields, as read
+
+```
+VER-G's drive on first (tailD 0.05 at 4 s, 0.065 at 5 s, mufLen 0.5 at 5.02 s), 588 fields read at 6 s: v4 leaves 2
+not 0 (exh.b.net.d[59].zJTo 184869, .zJInc -5.24; no end's rTo or rInc in this drive); with the mend, 0 (held); the
+output's hash the same on both, 861c81e6c2a94c94 (held: the sound unchanged by the mend). The census is next.
+```
