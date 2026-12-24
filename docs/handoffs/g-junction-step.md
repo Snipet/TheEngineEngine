@@ -1,11 +1,47 @@
 # G: the junction family: a size gliding steps what a junction and an end see once a control step
 
-Card G. Predictions 24 Dec 05:54Z (below, kept as written); **filed 08:16Z** (the next section). A SIMULATOR patch, a
+Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## Filed: `patches/g-junction-step.patch`, parts (1) and (2) only
+## Refiled 24 Dec 12:28Z: three commits; the first filing (`66b878eb`) was red in the default tier
 
-- **The patch:** `docs/handoffs/patches/g-junction-step.patch`, two commits, sha256
+**The first filing failed the geometry-in-place cases** ("lands on the fresh start's engine to the bit": 5 of 25, 105
+assertions, every one in the new duct fields `zJTo` and `zJInc`; N1's find, 10:29Z). A size that had glided and landed
+left the move's last target and step behind, where a fresh start has 0. I had run the exhaust's cases, `ref.*`, the
+census, the fuzz and `[guard]`, but not the whole default tier. That was my miss.
+
+- **The patch now:** `docs/handoffs/patches/g-junction-step.patch`, three commits, sha256
+  `0b11fb898dd61d2231461e47ecd255882d546600a8abf2c23abc7c2cdc301c33`, on `9c15a372` (`git am` on a fresh tree: tree
+  `26535f2c`, sim `49c80400`). It applies on the tip and over `g-leave-layout.patch`, and that one over it. (It was
+  first made at 11:40Z as `99666ab2...d6fc`, the same tree; a container restart lost that copy before it was pushed,
+  and it was made again from the same commits' content.)
+- **Commit 3** (`sim/exhaust/` only): once a junction's impedance, an area loss or the open end's design has landed,
+  the move's targets and steps are cleared. The ramp's count also lands in the older exhaust's pipes (`readRaw`, now
+  `Duct::moveJ` from both reads). Those pipes never read `zJ`, so their sound is untouched. With the clearing alone,
+  4 fields were left (`exh.prim[].zJN`, the older pipes); with both, geometry in place reads 25 of 25 (11627
+  assertions). The builder's sound is unchanged: the census and the cases read as before.
+- **Measured on the refiled tree (26535f2c):** the WHOLE default tier 1046 of 1047. The red is `host.sim.bakes`: the
+  shipped V12's knock table is keyed to the program, so any simulator change leaves it stale until the keys are baked;
+  S1's patch has the same red. The census: 302 of 306, the same four as below. `ref.*` 43 of 43.
+  Over `s1-guard-bounds.patch` (`04e6dd49`), `git am` on it: the six nightly fuzz entries 6 of 6 on a quiet machine
+  (260 to 271 s each), `[guard]` green (`tee-tests-core` 11 cases, `tee-host-tests` 4).
+- **Its place (VER-G, 09:46Z):** it is the fourth of a set. Alone on today's tree, a WIDER tail bore still clicks 18
+  to 48 times on `first` and the hot vee: the wall filter's click, which `g-wall-switch` mends. Over `g-wall-switch`
+  (`e8a9d9a4`), `g-filter-order` (`ff47b355`) and `g-wall-rise` (`251f60f3`), the wider bore reads `first` 1.29 to
+  0.76 of the engine's own corner, and the hot vee 2.07 to 0.75. The four land together, the walls' three first.
+- **The area losses' part (VER-G's LOW): no case can hold it, measured.** Six sizes typed 4/3 (`primD colD mainD
+  tailD resD crossD`), five starts, `first` and the hot vee, at idle and at full throttle: with the losses set at once,
+  every figure reads the same as the mend to four places. On `first` with `mainD` typed, the two sounds are identical
+  to the bit (431616 samples). With every area loss set to 0, `first`'s sound is also identical to the bit: on that
+  build the junctions' area losses (`areaLoss` in `shape()`) do not reach the sound at all. Whether the part stays is
+  put to the lead. VER-G's other breaks: six of the eight pass (a node solving with `zJ` and sending with `z`; the
+  end's `kOut`/`kIn` out of the move; `zJInc` halved; `dLast` kept at a new end; `nKRamp` not set back; the losses
+  stepped); the pair sending with one side's `z` fails.
+- The predictions and results of 24 Dec are in `g-predictions-24dec.md` (the scratch log, rebuilt after the restart).
+
+## Filed 08:16Z (the first filing): `patches/g-junction-step.patch`, parts (1) and (2) only
+
+- **The patch (first filing, replaced):** two commits, sha256
   `66b878eb6d48a56cc30184c4bf89564d8ee1ba92bc5b099ff18dab6ce9c2b138`. It goes on `9c15a372` (`git am`, checked on a
   fresh tree: tree `6483152f`, sim `ac77ec9b`); `git apply --check` clean on the tip `03dd97ad`, whose `sim/`,
   `content/` and `tests/sim/exhaust/` are those of `9c15a372`. `scripts/lint.sh` ok on the tree.
