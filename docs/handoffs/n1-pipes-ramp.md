@@ -422,3 +422,26 @@ the target again at 5.30 s. The pipes' diameter is logged every control step (ra
   target that holds still"). It is the same before and after the mend, and it is a kink in rate, not in value: a
   property of the Ramp since 23 Dec, not of the law. Whether a reversal should glide through zero is for the lead. It
   is not in this patch.
+
+**X's judge on the two rows, warm** (the lead's ruling of 19:00: X's harness runs from a cold start, so its measure on
+my warm renders decides). The newer exhaust, first.json warm, the bore +30 %, dragged over 1 s and by the wheel, at
+each of my twenty moments. X's measure, as X gave it (19:04Z) and as `tests/sim/combo/Combo.cpp` has it, copied into a
+scratch probe:
+- flip windows 0.3 s long from each 0.1 s step, from the first write to 0.25 s after the last;
+- in each window, the worst sample of either channel's step profile, and its `excessAt` over its ±4 firing periods,
+  the firing rate from `engine.speed` / π;
+- the worst window's excess.
+
+The bound is 1.76 times the median over 20 reference copies: no write, the air nudged 0 and ±0.005 to ±0.045 K and
++0.05 K around 293.15 K. Each row is judged by the median of 5 copies (dT 0, −0.07, −0.03, +0.03, +0.07 K). Raw lines are
+in `data/n1-ramp-judge-warm.txt.gz`.
+
+| row | the tip's 2 s | the law at 0.43 | at 0.30 |
+|---|---|---|---|
+| dragged: the median over moments / the worst moment, as a share of the bound | 0.543 / 0.561 | 0.540 / 0.561 | 0.541 / 0.561 |
+| by the wheel | 0.544 / 0.576 | 0.539 / 0.569 | 0.538 / 0.574 |
+
+No moment is over 0.85 of its bound. Warm as cold (X's 0.57 to 0.58), the judge hears the law's drag and wheel as it
+hears the tip's: each row reads what a row identical to its reference reads. So by the lead's ruling the law at 0.43 a
+second is final, and these two rows are its stated price. They are over 1.5 times their own tip row by the corner's
+measure, and passed by the judge, warm.
