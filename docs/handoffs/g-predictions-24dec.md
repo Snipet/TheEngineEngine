@@ -647,7 +647,7 @@ an edit that changes the sound is from here max(alone, given), and it will be
 stated so on the page. Whether 2× is a tick is still open: the bound will be set
 from the rows of edits that do not change the graph before it is read.
 
-## 19:0xZ correction to 18:42Z: the given build is NOT the floor
+## 18:45Z correction to 18:42Z: the given build is NOT the floor
 
 Read by eighths of a second after the write (first, mufKind 3), the written run settles
 at 2.5–3.2 times alone's corner, the given build (mufKind 3 from the start) at 17–25.
@@ -665,7 +665,7 @@ Sim copy with xfCross 0.024 s (1152 samples) in place of 0.012. If the step is m
 the crossover's end, it moves from about 3040 to about 3616 samples (±60) and stays
 over 10 times alone. If it stays near 3040, it is the new system's own, not the end's.
 
-Read (18:5xZ): the step stays at 3040 (3035–3041) and halves: 20.81, 5.41, 20.65 (were
+Read (18:46Z–18:47Z): the step stays at 3040 (3035–3041) and halves: 20.81, 5.41, 20.65 (were
 41.00, 10.79, 40.13). So it is not the crossover's end. Doubled, the crossover runs
 2416–3568 and g at 3040 is 0.54, and 0.54 × 41 ≈ 22. So it is the new system's own
 step at a fixed time after the write, heard by the share g gives it.
@@ -674,7 +674,7 @@ Prediction, before the run: with xfAhead 0.10 s (4800) in place of 0.05, the new
 system's step at 3040 falls in the run-ahead, unheard: the first eighth's corner falls
 under 4 times alone (the settled 2.5–3.2), unless it has a twin later.
 
-Read (19:0xZ): with xfAhead 0.10 s the step moves to 5436–5442 (29.40, 40.21, 18.77).
+Read (18:47Z–18:48Z): with xfAhead 0.10 s the step moves to 5436–5442 (29.40, 40.21, 18.77).
 With the run-ahead doubled it moved, and with the crossover doubled it did not. So it
 comes a fixed 624 samples (13 ms) after the crossover BEGINS, in the new system's
 share. (The 18:5x read "a fixed time after the write" is wrong: it was a fixed time
@@ -690,7 +690,7 @@ Prediction, before the run, two sim copies:
 I expect (i): the coupling is the only thing that changes what the engine's ports see
 at the crossover's start by the share g.
 
-Read (19:1xZ): both (i) nearz and (ii) engview read the same bits, 41.00, 10.79 and
+Read (18:48Z–18:49Z): both (i) nearz and (ii) engview read the same bits, 41.00, 10.79 and
 40.13. Neither is it; my expectation (i) missed.
 
 The reading since: first.json is turbocharged. In turbinesTwo the shadow takes the
@@ -705,3 +705,18 @@ gatePipePeek: the same solve, no state moved, BoostEnd's ratio put back: lent, N
 files, for N2 to read) and the first eighth falls under 4 times alone on first's
 three. A non-turbo build's mufKind edit (the economy four) read 2.64–2.81 already,
 which is consistent.
+
+(Stamps: four headings above were first written as guesses, "18:5xZ", "19:0xZ",
+"19:1xZ" and "19:0xZ correction". The clock read 18:46Z to 18:49Z for them; they
+are put right in place.)
+
+Read (18:49Z), the downpipe and gate peeks alone: 21.50, 4.13, 10.65 at 3036–3042.
+Half the step, not under 4: the prediction missed in part. What was left: the
+turbines' one state (housings, rotor, downpipes' sources) moved on the old system's
+waves all through the run-ahead and on the new one's from the crossover's first
+sample.
+
+Read (18:50Z), with the peeks AND the state moved on the two systems' waves crossed
+over by g (each system given the answer to its own waves; at g 0 this is the
+run-ahead's own call, bit for bit by reading: answer() is solve()'s return):
+first eighth 3.40, 2.60, 2.56, the settled 2.5–3.2. Under 4 on first's three.
