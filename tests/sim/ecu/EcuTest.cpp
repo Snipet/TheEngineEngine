@@ -263,6 +263,30 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the 
     CHECK(after(0.08, 100, 0, 10, kFree, 1) < 0.04);
 }
 
+TEST_CASE("the idle valve's integral gives nothing back in the first three seconds after a start", "[h][ecu][idle]")
+{
+    Fm fm = engine();
+    fm.set("coolant", 360.0);
+    fm.set("in.key", 2);
+    for (int i = 0; i < 400 && fm.get("ecu.key.state") != 2.0; ++i)
+        fm.call<void>("OneLine::run", 0.01f);
+    REQUIRE(fm.get("ecu.key.state") == 2.0);
+    fm.set("in.key", 1);
+    // the start's flare, held at 250 rpm over the idle
+    const auto flare = [&](double seconds) {
+        for (int i = 0; i < int(seconds * 100.0); ++i)
+        {
+            fm.set("omega", (fm.get("ecu.idle.target") + 250.0) * 3.14159265358979 / 30.0);
+            fm.call<void>("OneLine::run", 0.01f);
+        }
+        return fm.get("ecu.idle.integral");
+    };
+    fm.set("ecu.idle.integral", 0.3);
+    const double kept = flare(0.5);                                 // (the smoothed speed has come up to it)
+    CHECK(std::fabs(flare(1.5) - kept) < 1e-6);
+    CHECK(flare(3.0) < kept - 0.15);
+}
+
 TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
 {
     Fm fm = engine();

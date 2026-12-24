@@ -165,8 +165,10 @@ TEST_CASE("a warm engine started again idles where its first start did", "[core]
 // it stood there
 TEST_CASE("an idle valve wound open comes back to its idle", "[core][engine][idle]")
 {
-    struct Wound { const char* build; const char* field; };
-    for (const Wound& w : {Wound{"first", "ecu.one.idle.integral"}, Wound{"engines/bike-twin-270", "ecu.idleInt"}})
+    // (and with the car in gear, its clutch held down: it turns as freely)
+    struct Wound { const char* build; const char* field; bool gear; };
+    for (const Wound& w : {Wound{"first", "ecu.one.idle.integral", false}, Wound{"engines/bike-twin-270", "ecu.idleInt", false},
+                           Wound{"first", "ecu.one.idle.integral", true}})
     {
         INFO(w.build);
         Bench b(w.build);
@@ -176,6 +178,16 @@ TEST_CASE("an idle valve wound open comes back to its idle", "[core][engine][idl
         b.ctl().mode = 1;
         b.start(10.0);
         const double asked = b.field("ecu.idleRpm");
+        if (w.gear)
+        {
+            b.ctl().clutch = 1.0f;
+            b.ctl().brake = 1.0f;
+            b.play(0.3);
+            b.ctl().shiftUp += 1;
+            b.play(1.0);
+            REQUIRE(b.tel("car.gear") == 1.0);
+            CHECK(b.field("ecu.in1.held") == 0.0);                   // (IDLE_FREE: nothing holds its speed)
+        }
         b.write(w.field, 0.7);
         double t = 0.0, off = 0.0, most = 0.0;
         b.play(12.0, [&] {
@@ -185,7 +197,8 @@ TEST_CASE("an idle valve wound open comes back to its idle", "[core][engine][idl
             if (std::fabs(rpm - asked) > 100.0)
                 off = t;
         });
-        std::printf("%-24s asked %4.0f: its valve wound to 0.7: to %4.0f, back in %.1f s\n", w.build, asked, most, off);
+        std::printf("%-24s asked %4.0f: its valve wound to 0.7%s: to %4.0f, back in %.1f s\n", w.build, asked,
+                    w.gear ? ", in first on the clutch" : "", most, off);
         CHECK(most > asked + 400.0);
         CHECK(off < 8.0);
     }
@@ -474,4 +487,80 @@ TEST_CASE("the continuous lift idles on its least lift and comes back from a bli
     CHECK(std::fabs(r.mean - r.asked) < 30.0);
     CHECK(r.least > 0.85 * r.asked);
     CHECK(r.settled < 4.0);
+}
+
+// A diesel's idle valve is its fuel, and keeps the reference's gain on its own geometry too: a petrol engine's quarter is for
+// the wait of its air
+TEST_CASE("a diesel on its own geometry keeps the reference's idle loop", "[core][engine][idle]")
+{
+    Bench b("archetypes/diesel-20-common-rail");
+    std::string error;
+    REQUIRE(b.player().setSpec("ecu.model", 0.0, error));
+    REQUIRE(b.player().setSpec("engine.custom", 1.0, error));
+    for (const tee::HeldValue& h : tee::warmEngine())
+        b.player().instance().write(b.player().schema(), h.path, h.value, error);
+    b.start(6.0);
+    REQUIRE(b.field("ecu.ownGeometry") == 1.0);
+    double worst = 0.0, asked = 0.0;
+    REQUIRE(b.player().setSpec("engine.idleTrim", 150.0, error));       // (off its idle, so that the gain shows)
+    b.play(0.6, [&] {
+        const double ie = (b.field("ecu.idleRpm") - b.field("ecu.rpmAvg")) * 0.001;
+        const double want = std::clamp(b.field("ecu.idleInt") + 0.5 * (ie - 0.0002 * b.field("ecu.rpmRate")), 0.0, 1.0);
+        worst = std::max(worst, std::fabs(b.field("ecu.bypass") - want));
+        asked = std::max(asked, ie);
+    });
+    CHECK(asked > 0.08);
+    CHECK(worst < 1.0e-3);
+}
+
+// The second hand of the idle's loop goes by the longest wait between firings: whole on an eight, a tenth on a big twin, which
+// more would set hunting (docs/handoffs/h2.md, 13b)
+TEST_CASE("the idle valve's second hand is whole on an eight and a tenth on a big twin", "[core][engine][idle]")
+{
+    struct Hand { const char* build; double share; };
+    for (const Hand& h : {Hand{"engines/ref-12-v8-cross", 1.0}, Hand{"engines/twin-180", 0.1}})
+    {
+        INFO(h.build);
+        Bench b(h.build);
+        std::string error;
+        for (const tee::HeldValue& v : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), v.path, v.value, error);
+        b.start(8.0);
+        REQUIRE(b.player().setSpec("engine.idleTrim", 200.0, error));       // (its idle asked 200 higher: under it by so much)
+        double most = 0.0, worst = 0.0;
+        b.play(0.3, [&] {
+            const double ie = (b.field("ecu.idleRpm") - b.field("ecu.rpmAvg")) * 0.001;
+            const double iep = ie - 0.0002 * b.field("ecu.rpmRate");
+            const double catching = 0.6 * std::max(iep - 0.3e-3 * b.field("ecu.idleRpm"), 0.0);
+            const double second = b.field("ecu.bypass") - b.field("ecu.idleInt") - 0.125 * iep - catching;
+            if (iep > 0.12)
+            {
+                most = std::max(most, iep);
+                worst = std::max(worst, std::fabs(second - 0.375 * h.share * (iep - 0.08)));
+            }
+        });
+        CHECK(most > 0.15);
+        CHECK(worst < 1.0e-3);
+    }
+}
+
+// Kept over a stand, a wound integral started the engine high
+TEST_CASE("at a stand the idle valve's integral goes back to its start's value", "[core][engine][idle]")
+{
+    struct Stood { const char* build; const char* field; double value; };
+    for (const Stood& s : {Stood{"first", "ecu.one.idle.integral", 0.0}, Stood{"engines/twin-180", "ecu.idleInt", 0.15}})
+    {
+        INFO(s.build);
+        Bench b(s.build);
+        std::string error;
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.start(4.0);
+        b.write(s.field, 0.6);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+        for (int i = 0; i < 1500 && b.tel("engine.state") != 0.0; ++i)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        b.play(0.1);
+        CHECK(std::fabs(b.field(s.field) - s.value) < 1.0e-6);
+    }
 }
