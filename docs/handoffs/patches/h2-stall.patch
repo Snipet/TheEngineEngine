@@ -1,0 +1,386 @@
+From 34a5522e7bab9a1007ba9324fae9248e77451252 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:52:03 +0000
+Subject: [PATCH] shell/input: an engine that says it runs at 0 rpm has
+ stalled: the key goes off, and START starts it
+
+The simulator tests for a stall only in a vehicle (ecu.fm's control0, as the reference does). The application's mode
+button also has BENCH, and there an engine that stopped (the V10 at the idle speed's least, the V12 on its lightest
+flywheel after a few blips) went on saying it ran at 0 rpm: START did nothing, and the assistant was told "running".
+The way out was to hold START for a second, let go, and press it again (N3's finding, 23 Dec).
+
+The shell sees it instead: engine.state 2 with the crank under 2 rad/s (the simulator's own bound for rest) for 0.1 s.
+The Driver then says ignition 0 until the engine says it is off, as a second's hold on the key does. A press made
+meanwhile cranks the engine once it is off; a key held since before the stall does not. The assistant is told
+"stopped". No file of the simulator changes, so no table goes stale and nothing moves while an engine turns.
+
+Cases: four over an engine that never notices, and shell.headless.stall, the V10 in the application's own frame.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ docs/controls.md                    |   3 +-
+ shell/input/Controls.cpp            |  11 +-
+ shell/input/Controls.h              |   7 ++
+ shell/input/Driver.cpp              |  21 +++-
+ shell/input/Driver.h                |   5 +
+ tests/shell/CMakeLists.txt          |   7 ++
+ tests/shell/ControlsTest.cpp        | 156 ++++++++++++++++++++++++++++
+ tests/shell/scripts/bench-stall.txt |  17 +++
+ 8 files changed, 224 insertions(+), 3 deletions(-)
+ create mode 100644 tests/shell/scripts/bench-stall.txt
+
+diff --git a/docs/controls.md b/docs/controls.md
+index 2a29d58..0bb5939 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -32,7 +32,8 @@ asks (below), and Z and X then toggle from there.
+ 
+ **The start key.** Press it and the starter cranks the engine; it goes on cranking by itself until the engine
+ runs (two seconds at the most: an engine that will not catch is left on, not cranking; press again). Hold it for a second while the engine runs and the engine is switched off. A tap is enough to start: a press
+-shorter than a frame is still held for 0.15 s.
++shorter than a frame is still held for 0.15 s. An engine that stalls is switched off, on the BENCH as in the
++car: press START again.
+ 
+ **The gears.** The clutch is the driver's setting, not the car's (the settings file's `driver.autoClutch` and
+ `driver.shifterLever`, never in a build), three ways, switched at once by F9, "Clutch", with a line of what it means
+diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
+index 8308c6f..0f247fe 100644
+--- a/shell/input/Controls.cpp
++++ b/shell/input/Controls.cpp
+@@ -191,7 +191,7 @@ namespace tee::input
+         const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
+         const long state = std::isfinite(s) ? std::lround(s) : 0;
+         // the engine's own word first: a key held on a running engine (anyone's) cranks nothing
+-        if (state == 2)
++        if (state == 2 && !stalled_)
+             return "running";
+         if (state == 1 || driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
+             return "starting";
+@@ -236,6 +236,15 @@ namespace tee::input
+         EngineSeen seen;
+         if (stateHandle_ >= 0)
+             seen.running = std::lround(read(stateHandle_)) == 2;
++        // stalled: said to run, and the crank under the speed the simulator itself calls rest. No engine runs there: one
++        // is said to run from some 550 rpm (a big diesel from half its idle), and a stall in a vehicle is seen at 250
++        const double turning = speedHandle_ >= 0 ? telemetry_->value(speedHandle_) : std::nan("");
++        if (seen.running && std::isfinite(turning) && std::fabs(turning) < kRestSpeed)
++            stoodFor_ = stoodFor_ < 0.0f ? 0.0f : stoodFor_ + dt;
++        else
++            stoodFor_ = -1.0f;
++        stalled_ = stoodFor_ >= kStallSeconds;
++        seen.stalled = stalled_;
+         // a gearbox answers only while the engine is in a vehicle
+         const bool driven = drivenHandle_ < 0 || read(drivenHandle_) > 0.5;
+         if (gearHandle_ >= 0 && driven)
+diff --git a/shell/input/Controls.h b/shell/input/Controls.h
+index 78de48c..a8c9af4 100644
+--- a/shell/input/Controls.h
++++ b/shell/input/Controls.h
+@@ -68,6 +68,10 @@ namespace tee::input
+         // after Claude's press is let go and no crank goes on, how long the engine's state has to follow before the line
+         // says the press did not start (or stop) it
+         static constexpr float kOutcomeSeconds = 0.5f;
++        // a crank slower than this (rad/s) stands still: the simulator's own bound for an engine that has run down
++        // (sim/ecu/ecu.fm); and how long it stands, said to be running, before it has stalled (the ECU's 0.08 s and a frame)
++        static constexpr double kRestSpeed = 2.0;
++        static constexpr float kStallSeconds = 0.1f;
+         std::uint64_t assistantPress(bool start, std::string& why);
+         // Let go of that press now (idempotent; any token: nothing).
+         void assistantRelease(std::uint64_t token);
+@@ -103,6 +107,9 @@ namespace tee::input
+         std::string status_;
+         bool typing_ = false;
+         int speedHandle_ = -1;                          // engine.speed (rad/s)
++        // the engine says it runs and its crank stands still: for how long (-1: it turns), and long enough to be a stall
++        float stoodFor_ = -1.0f;
++        bool stalled_ = false;
+         // the assistant's press (one at a time), and when a frame last ticked
+         enum class PressState : std::uint8_t { none, pressing, done, taken };
+         PressState pressState_ = PressState::none;
+diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
+index 75db993..ecb96c6 100644
+--- a/shell/input/Driver.cpp
++++ b/shell/input/Driver.cpp
+@@ -351,7 +351,11 @@ namespace tee::input
+         // a tap is enough, and a key let go early (the window losing the keyboard as it opens) does not cut it short
+         if (seen.running)
+             crankLeft_ = 0.0f;
+-        const bool start = startEnabled_ && (held(Action::start) || startLatch_ > 0.0f || crankLeft_ > 0.0f);
++        if (!held(Action::start))
++            startSpent_ = false;
++        const bool start = startEnabled_ && !startSpent_
++                           && (held(Action::start) || startLatch_ > 0.0f || crankLeft_ > 0.0f);
++        const bool startWas = startWas_;
+         if (startLatchFresh_)
+             startLatchFresh_ = false;
+         else
+@@ -382,6 +386,21 @@ namespace tee::input
+             ignition_ = startOnRunning_ && startHeld_ >= settings_.offHold ? 0 : 1;
+         }
+         startWas_ = start;
++        // stalled, and still said to run: the key off until the engine says so too. A press made meanwhile waits for that
++        // and is then a press on a stopped engine; one from before the stall is spent
++        if (seen.stalled)
++        {
++            if (start && startWas)
++            {
++                startSpent_ = true;
++                startLatch_ = 0.0f;
++            }
++            else if (start)
++                startLatch_ = settings_.startLeast;
++            crankLeft_ = 0.0f;
++            startWas_ = false;
++            ignition_ = 0;
++        }
+ 
+         // a gear key, with the automatic clutch: a press of the shift at a time until the gearbox is there
+         if (seeking_)
+diff --git a/shell/input/Driver.h b/shell/input/Driver.h
+index 186d191..fb82031 100644
+--- a/shell/input/Driver.h
++++ b/shell/input/Driver.h
+@@ -9,6 +9,9 @@
+ // for offHold seconds on an engine that was running when it went down, it says 0 (off). The reference engine applies
+ // the same second itself while its start key is held (sim/ref/engine.fm, "the start key held a second switches it
+ // off"), which is why the frame goes on saying 2 until the key comes up: the two clocks never race.
++// An engine that has stalled but still says it runs (EngineSeen::stalled: the simulator tests for a stall only in a
++// vehicle, not on the BENCH) is switched off here, as a second's hold would: the frame says 0 until the engine says it is
++// off. A press made on the stalled engine then cranks it; a key that was already down when it stalled does not.
+ //
+ // The gears. The shift keys count presses (shiftUp, shiftDown). With the automatic clutch on (the default) a gear key
+ // asks for that gear through the same presses, one at a time until the gearbox says it is there, so the lever stays in
+@@ -94,6 +97,7 @@ namespace tee::input
+     struct EngineSeen
+     {
+         bool running = false;
++        bool stalled = false;       // it says it runs, and its crank stands still (Controls::tick)
+         bool gearKnown = false;     // false: no gearbox to ask (the gear keys then do nothing with the automatic clutch)
+         int gear = 0;
+         float kmh = 0.0f;           // the car's speed (car.speed), for the selector's step out of D
+@@ -189,6 +193,7 @@ namespace tee::input
+         // the start key
+         bool startWas_ = false;
+         bool startOnRunning_ = false;
++        bool startSpent_ = false;   // the engine stalled under a held start key: that press cranks nothing more
+         float startHeld_ = 0;
+         float startLatch_ = 0;
+         bool startLatchFresh_ = false;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9e3bcd9..abd6d9e 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -54,6 +54,13 @@ add_test(NAME shell.headless.sim
+   COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/sim-start-rev-stop.txt"
+           --wav "${_out}/sim-start-rev-stop.wav" --shot "${_out}/sim-end.png"
+   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++# An engine stalled on the BENCH is switched off, and START starts it again (scripts/bench-stall.txt; the V10, which
++# stops at the idle speed's least)
++add_test(NAME shell.headless.stall
++  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim"
++          --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
++  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
+ # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
+ # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
+ add_test(NAME shell.headless.hold
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index 58a115d..bd21985 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -7,8 +7,10 @@
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <cstdint>
+ #include <initializer_list>
++#include <limits>
+ #include <string>
+ #include <string_view>
+ #include <vector>
+@@ -850,3 +852,157 @@ TEST_CASE("shell: Claude's start key: a stop's hold is stopping, a second press
+         CHECK(controls.pressOutcome(start) == "done");
+     }
+ }
++
++// The simulator tests for a stall only in a vehicle (sim/ecu/ecu.fm, as the reference does): on the BENCH an engine that
++// has stopped goes on saying it runs, and its start key does nothing until the ignition has been off (N3, 23 Dec). Seen
++// here, by its crank standing still, and switched off. An engine of that kind: it says 2 until it is switched off.
++namespace
++{
++    struct BenchEngine final : ControlSink, TelemetrySource
++    {
++        double state = 0.0, speed = 0.0;
++        int cranked = 0;            // starts from rest
++        int late = 0;               // frames the engine takes to hear the key (the audio's blocks)
++        std::vector<int> keys;      // the ignition of every frame
++        void setControls(const ControlsFrame& f) override
++        {
++            keys.push_back(f.ignition);
++            const int heard = keys.size() > static_cast<std::size_t>(late) ? keys[keys.size() - 1 - static_cast<std::size_t>(late)] : 1;
++            if (heard == 0)
++                state = speed = 0.0;
++            else if (heard == 2 && state == 0.0)
++            {
++                state = 2.0;
++                speed = 80.0;
++                ++cranked;
++            }
++        }
++        int findValue(std::string_view name) const override
++        {
++            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : -1;
++        }
++        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : 0.0; }
++        float outputPeak() const override { return 0.0f; }
++    };
++
++    struct BenchRig
++    {
++        BenchEngine engine;
++        Controls controls{ engine, engine };
++        void frames(int n)
++        {
++            for (int i = 0; i < n; ++i)
++                controls.tick(1.0f / 60.0f);
++        }
++        void tap()
++        {
++            controls.key(key::kReturn, true);
++            frames(6);
++            controls.key(key::kReturn, false);
++            frames(30);
++        }
++        void running()
++        {
++            tap();
++            REQUIRE(engine.state == 2.0);
++            REQUIRE(engine.cranked == 1);
++        }
++    };
++}
++
++TEST_CASE("shell: an engine that says it runs and stands still has stalled: it is switched off, and a tap starts it again",
++          "[shell][input][stall]")
++{
++    for (const int late : { 0, 12 })                        // (12 frames: a fifth of a second of audio in between)
++    {
++        INFO("the engine hears the key " << late << " frames late");
++        BenchRig rig;
++        rig.running();
++        rig.engine.late = late;
++        rig.engine.speed = 0.0;                             // stalled, and it goes on saying 2
++        rig.frames(30);
++        CHECK(rig.engine.state == 0.0);
++        CHECK(rig.controls.engineState() == "stopped");
++        rig.tap();
++        CHECK(rig.engine.state == 2.0);
++        CHECK(rig.engine.cranked == 2);
++        CHECK(rig.controls.engineState() == "running");
++    }
++}
++
++TEST_CASE("shell: a stalled engine's start key: pressed before it is off it cranks it; down since before the stall it does not",
++          "[shell][input][stall]")
++{
++    SECTION("a tap while the engine has not heard it is off yet")
++    {
++        BenchRig rig;
++        rig.running();
++        rig.engine.late = 30;
++        rig.engine.speed = 0.0;
++        rig.frames(10);                                     // seen, and the engine has not heard
++        REQUIRE(rig.engine.state == 2.0);
++        rig.controls.key(key::kReturn, true);
++        rig.frames(3);
++        rig.controls.key(key::kReturn, false);
++        rig.frames(90);
++        CHECK(rig.engine.cranked == 2);
++        CHECK(rig.engine.state == 2.0);
++    }
++    SECTION("held to stop it, and it stalls under the hold")
++    {
++        BenchRig rig;
++        rig.running();
++        rig.controls.key(key::kReturn, true);
++        rig.frames(20);
++        rig.engine.speed = 0.0;
++        rig.frames(60);                                     // still held
++        CHECK(rig.engine.state == 0.0);
++        rig.controls.key(key::kReturn, false);
++        rig.frames(60);
++        CHECK(rig.engine.state == 0.0);
++        CHECK(rig.engine.cranked == 1);
++        rig.tap();                                          // and the next press is a press
++        CHECK(rig.engine.cranked == 2);
++    }
++}
++
++TEST_CASE("shell: an engine that turns is never switched off for a stall: slow, for a moment at rest, or its speed unknown",
++          "[shell][input][stall]")
++{
++    BenchRig rig;
++    rig.running();
++    const auto neverOff = [&] { return std::count(rig.engine.keys.begin(), rig.engine.keys.end(), 0) == 0; };
++    rig.engine.speed = 2.5;                                 // slow, and turning
++    rig.frames(120);
++    rig.engine.speed = -2.5;
++    rig.frames(120);
++    for (int i = 0; i < 20; ++i)                            // through rest for less than a tenth of a second, again and again
++    {
++        rig.engine.speed = 0.0;
++        rig.frames(5);
++        rig.engine.speed = 30.0;
++        rig.frames(1);
++    }
++    rig.engine.speed = std::numeric_limits<double>::quiet_NaN();
++    rig.frames(60);
++    CHECK(neverOff());
++    CHECK(rig.engine.state == 2.0);
++}
++
++TEST_CASE("shell: a stalled engine is stopped to the assistant too, and its start is a press", "[shell][input][stall][assistant]")
++{
++    BenchRig rig;
++    rig.running();
++    rig.engine.late = 60;                                   // the engine not off yet: the shell's own word
++    rig.engine.speed = 0.0;
++    rig.frames(10);
++    REQUIRE(rig.engine.state == 2.0);
++    CHECK(rig.controls.engineState() == "stopped");
++    std::string why;
++    CHECK(rig.controls.assistantPress(false, why) == 0);
++    CHECK(why == "already stopped");
++    CHECK(rig.controls.assistantPress(true, why) != 0);
++    rig.frames(150);
++    CHECK(rig.engine.cranked == 2);
++    CHECK(rig.controls.engineState() == "running");
++}
+diff --git a/tests/shell/scripts/bench-stall.txt b/tests/shell/scripts/bench-stall.txt
+new file mode 100644
+index 0000000..1383147
+--- /dev/null
++++ b/tests/shell/scripts/bench-stall.txt
+@@ -0,0 +1,17 @@
++# An engine stalled on the BENCH, as a person can (N3's finding, 23 Dec): START, the mode button to BENCH, the idle speed
++# turned to its least. The simulator tests for a stall only in a vehicle, so it went on saying it ran at 0 rpm and START
++# did nothing. shell.headless.stall runs this with the V10.
++0.20 key return down
++0.50 key return up
++2.50 expect engine.state == 2
++2.60 pointer click 134 760
++3.00 set ecu.idle.speed 0.1
++3.10 expect sent ecu.idle.speed < 1
++6.50 expect rpm < 1
++6.50 expect engine.state == 0
++6.60 set ecu.idle.speed 0
++6.70 key return down
++6.90 key return up
++9.50 expect engine.state == 2
++9.50 expect rpm > 400
++9.60 end
+-- 
+2.43.0
+
