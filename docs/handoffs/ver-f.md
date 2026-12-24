@@ -54,6 +54,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50); read again on the fourth window's own stack (section 53) |
 | `iex-listen-tail-length.patch` (`210ee5b8…`) | **GO**, in one push with `g-wall-switch` `e8a9d9a4…`, with or without `g-wall-rise` over it (section 51) |
 | `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
+| `h2-two-stroke-idle.patch` (`c71a6964…`, then `2a85871d…`) | **NO-GO** as filed; H2 takes all six findings, a third file follows (section 54) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -899,3 +900,50 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 | **The builder's half of `g-solve-open` away** (the room at 1) | **7 of 94** | the tail's bore, typed, at every named moment of `first` (3) and the V8 (4), nothing else |
 
 - **Not run on this stack:** the other rows at the starts the case does not name. With the wall switch in they were all under the room (section 51).
+
+## 54. `h2-two-stroke-idle.patch` (`c71a6964…`, refiled `2a85871d…`): NO-GO as filed; the way is right
+
+- **Run on:** `c4103419` (`sim/` `94ada067`) and, refiled, on `8dceadbc` (`a799b253`); the old simulator beside it, `108c8099`. Clean, no warning in the two-strokes' target. A minute's idle of each of the five is the same to the bit in both filings, so the figures below are of both. **Not run by me:** the whole tier and `[.simhash]`, both stopped as H2 withdrew the file.
+- **I measure; I do not hear.** Whether it is a two-stroke's idle, and whether it tires, is for a person: a before and after of the five has gone to the owner.
+
+**What is right**
+- **The old idle was a hunt, the new one fires turn by turn, unevenly.** One cylinder, `#` a charge that lit:
+
+| | Before | After |
+|---|---|---|
+| kart | `###...............##............###....` | `#..#...#..#....#....#...#..##...#..#...` |
+| utility | `##.#................##.#...............` | `#....#....#....#....#...#....#......#..` |
+
+- The gaps between firings vary by 0.24 to 0.35 of their mean on the singles; the longest silence is 0.20 s, where it was 0.31 to 0.39. The cylinders of the twin and the triple fire independently (correlation -0.01 to 0.11; before, 0.59 to 0.80).
+- **Nothing clicks at idle that is not a firing:** the 60 sharpest corners of each engine's minute fall 5 to 12 ms after one, all of them.
+- **A full pedal is the same to the bit** on the rig: 15 of 15, three inlets at five speeds.
+- **The old ceiling of `idleTrim`:** of 5955 numbers in the shipped content set against 302 ranges, only the kart's and the utility's were over.
+
+**Findings (all MEASURED; H2 takes them all, 04:30)**
+1. **MEDIUM: the utility does not hold its idle.** Warm: 3050, 2735, and after 35 to 40 s 2370, for the five minutes run, on 2800 asked; the same from three starts. It has steps, and its screw of 0.9 stands on an edge: 0.8 gives 2230, 0.92 2740, 0.94 3060, 1.0 3090. The nightly case listens for 30 s and passes at 2824.
+2. **MEDIUM: at a low idle a screw of 1 stalls.** At `idleTrim` 0, the field's default, the kart, the mx125 and the utility stall, and the triple on its own 1.7; at -400, all five. The old simulator idles the five at -400. The help says that 1 "leaves the opening an engine of this size and idle takes".
+3. **MEDIUM: thin air.** The triple stalls at 80 kPa, the road twin at 70; at 70 both idle in the old one. Edits that stall one engine: the triple at a mixture of 16 or with one cylinder, the road twin on a piston port.
+4. **MEDIUM, the page: the light pedal's fall is not the slide's leak alone.** The old idle valve stands at 0.35 at any pedal once over idle (`ecu.fm:252`), 4.2 % of the bore more:
+
+| Brake torque, N m | Before | Before, no valve | The patch |
+|---|---|---|---|
+| utility, 7000 rpm, 10 % | 1.303 | 0.899 | 0.740 |
+| road twin, 7000, 5 % | 8.444 | 5.935 | 3.900 |
+| mx125, 9000, 5 % (every charge lit) | 5.552 | 4.244 | 3.278 |
+
+   So the new figures are right in kind, a carburettor having no such valve, and not a hole; the odds take 2 % at the utility's cell, 10 % at the road twin's.
+5. **LOW: no test holds the full pedal** (the break below).
+6. **LOW, older than the patch: `AirTest.cpp:97`** reads the reed's flow at one instant, and is red when it is shut then: on four breaks that change nothing it checks.
+
+| Break | What fails |
+|---|---|
+| **The stop's opening added at a full pedal too** | **NO TEST FAILS** (`[idle]`, `[fourstroke]`, `[engine]`, nightly ones among them) |
+| **Every engine taken for a carburetted one** | none of the same; those hold two-strokes only, and I did not run the rest |
+| The idle valve back | `EngineTest:29`, `IdleTest:94` |
+| The stop blind to the idle asked | `IdleTest:93`, `:94`, `:136`, `:194` |
+| The choke left on when warm | `:94` |
+| The draws under odds of 0.6 only | `:223` |
+| The draws by a clock | `:102`, `:136`, `:223`, `:247` |
+
+- **JUDGEMENT:** a slower overrun is right with no fuel cut: from high speed the mx125 is at 4240 rpm after 3 s for 3000, the utility at 4830 for 2970. Its first second is nearly silent of firings, then lone pops ten to twenty turns apart.
+- **JUDGEMENT:** free, ours miss 64 to 80 % of charges and nobody has a figure to set beside it. H2's own reading under load (2000 rpm, 1.5 bar: 25 to 37 % for a published 22 %) says the law is near. If an ear finds it ragged, H2 names the constant.
