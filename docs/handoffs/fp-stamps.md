@@ -25,8 +25,8 @@ The readers' findings are in. The sections below tell each patch's story; where 
 | 10 | **`fp-stamps-recorder-v2`** | `shell`, `tests` | `412626caa8f6db51abf7ef2a396cc65a3c4332b5d0f8948127ec4323d4270aa2` | VER-S: GO (24 Dec, 05:51 UTC) |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 **VER-E: GO** |
 | 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S **VER-S: GO** |
-| 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code |
-| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW, VER-E to read **C: GO** for `host` |
+| 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code **VER-E: GO** |
+| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW **VER-E: GO** **C: GO** for `host` |
 | 15 | **`fp-stamps-after-ver-s-v2`** | `shell`, `tests` | `a120393e0fddf51a4040c4478920aea916e38171235d49147e8164819a40d77c` | VER-S: GO (24 Dec, 05:51 UTC) |
 
 **C's read of the `host` parts of 4, 6, 9 and 14 (24 Dec, 06:05 UTC; by the code, no new case run): GO, all four.** A LOW of C's on 14: the tables whose cells still knock (`Build::knocking_`) are never dropped, one more a bake, and TUNE compares with every one each frame.
