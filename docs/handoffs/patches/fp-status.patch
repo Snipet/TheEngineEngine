@@ -1,0 +1,269 @@
+From 6ac67f768535ce53a8ff17db9864775061fcfcef Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 06:45:41 +0000
+Subject: [PATCH] An engine restarted by the host's guard is not said to be
+ stopped
+
+The host's guard, its bounds check and its loop budget each put a fresh instance in the engine's place at once and keep
+their words. The application took the words for a stop, and read them only while it had none: the status line then said
+"error: the program was stopped", over an engine running again, in place of every other word until it was closed.
+
+Those are a stop's words only when the fresh instance failed too. A stop is read each frame, and gone when it is over; the
+restart is said as the simulator's own is, for five seconds. tee-headless still fails a run in which the guard tripped.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/Main.cpp                          | 26 +++++++++++----
+ app/Offline.cpp                       |  7 ++++
+ shell/player/SimAdapter.cpp           | 10 +++++-
+ tests/shell/CMakeLists.txt            | 15 +++++++++
+ tests/shell/SimAdapterTest.cpp        | 46 +++++++++++++++++++++++++++
+ tests/shell/fixtures/faulty-sim.cmake | 15 +++++++++
+ tests/shell/scripts/faulted.txt       | 10 ++++++
+ 7 files changed, 121 insertions(+), 8 deletions(-)
+ create mode 100644 tests/shell/fixtures/faulty-sim.cmake
+ create mode 100644 tests/shell/scripts/faulted.txt
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 6a3d60f..86ec7aa 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -512,7 +512,8 @@ namespace
+         std::string wheelLine;           // the racing wheel's status ("wheel: switching to its full mode"), when it says one
+         bool wheelChanged = true;
+         std::string claudeSaid;          // the status line's Claude Desktop part, as last said
+-        std::uint32_t clippedSeen = 0, faultsSeen = 0;
++        std::uint32_t clippedSeen = 0, faultsSeen = 0, tripsSeen = 0;
++        bool diverged = false;           // the last fault was the simulator's own (else the host's guard's)
+         double clampedLeft = 0.0, faultLeft = 0.0, loadHigh = 0.0, suggestLeft = 0.0;
+         bool suggested = false;
+         std::string compiling;          // "compiling the engine: 3 s" while the machine code is being made
+@@ -1192,10 +1193,12 @@ namespace
+ #endif
+             if (changed)
+                 audioLine = device.isOpen() ? device.info().line() : "the audio device went away: waiting for one";
+-            if (stopped.empty())
++            // (as the engine says it now: a stop that is over is not said any more)
++            if (std::string says = engine.stopped(); says != stopped)
+             {
+-                stopped = engine.stopped();
+-                changed = changed || !stopped.empty();
++                stopped = std::move(says);
++                std::printf("engine: %s\n", stopped.empty() ? "running again" : ("stopped: " + stopped).c_str());
++                changed = true;
+             }
+             if (engine.sim != nullptr)
+             {
+@@ -1205,11 +1208,15 @@ namespace
+                     clippedSeen = stats.clippedBlocks;
+                     clampedLeft = 2.0;
+                 }
+-                if (stats.engineFaults != faultsSeen)
++                // put at rest and restarted, by the simulator itself or by the host's guard over what it plays
++                if (stats.engineFaults != faultsSeen || stats.guardTrips != tripsSeen)
+                 {
++                    diverged = stats.engineFaults != faultsSeen;
+                     faultsSeen = stats.engineFaults;
++                    tripsSeen = stats.guardTrips;
+                     if (faultLeft <= 0.0)       // (said once an episode: again after five quiet seconds)
+-                        std::fprintf(stderr, "engine: it diverged and was restarted (%u times since load)\n", faultsSeen);
++                        std::fprintf(stderr, "engine: it %s and was restarted (%u times since load)\n",
++                                     diverged ? "diverged" : "faulted", diverged ? faultsSeen : tripsSeen);
+                     faultLeft = 5.0;
+                 }
+                 clampedLeft = std::max(0.0, clampedLeft - static_cast<double>(dt));
+@@ -1226,7 +1233,8 @@ namespace
+                 }
+                 suggestLeft = std::max(0.0, suggestLeft - static_cast<double>(dt));
+                 const std::string qualityError = engine.sim->qualityError();
+-                const std::string said = faultLeft > 0.0      ? std::string("the engine diverged and was restarted")
++                const std::string said = faultLeft > 0.0      ? std::string(diverged ? "the engine diverged and was restarted"
++                                                                              : "the engine faulted and was restarted")
+                                         : engine.sim->qualitySwitching()
+                                             ? std::string(engine.sim->quality() == 1 ? "switching to economy: compiling"
+                                                                                      : "switching to full: compiling")
+@@ -2067,6 +2075,10 @@ namespace
+         if (machine && shown.document != nullptr)
+         {
+             std::printf("%s\n", app::launchReadBack(*shown.document, engine.sim).c_str());
++            // (the status line as the Panel has it: tests/shell/CMakeLists.txt, shell.window.faulted)
++            std::string status = controls.status();
++            std::replace(status.begin(), status.end(), '\n', ' ');
++            std::printf("status: %s\n", status.c_str());
+             const bool card = !now.tryFirstSeen && !tryFirstFile.empty() && shown.document->file() == tryFirstFile;
+             std::printf("try-first: %s\n", card ? "the card is wanted" : "no card");
+             std::printf("title: %s\n", titleSaid.c_str());
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index d51c6ce..55ec45d 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -849,6 +849,13 @@ namespace tee::app
+             std::fprintf(stderr, "FAILED: the engine diverged and was restarted %u times (FLAG_FAULT)\n", faults);
+             ++failures;
+         }
++        // one the host's guard caught and restarted is no stop (SimAdapter::why), and fails the run too
++        if (const unsigned trips = engine.sim != nullptr ? engine.sim->hostStats().guardTrips : 0u; trips != 0)
++        {
++            std::fprintf(stderr, "FAILED: the engine faulted and was restarted %u times: %s\n", trips,
++                         engine.sim->host().stopReason().c_str());
++            ++failures;
++        }
+         if (!whole.finite)
+         {
+             std::fprintf(stderr, "FAILED: the output held a sample that is not finite\n");
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index 06feb7c..af4a313 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -342,8 +342,16 @@ namespace tee::player
+             return std::string();
+         // (an engine that diverged is put at rest and restarted by the host: no stop, said apart from the stops:
+         // HostStats::engineFaults)
++        // So is one the host's guard, its bounds check or its loop budget caught: the host has a fresh instance playing in
++        // its place at once (HostStats::guardTrips), and keeps the words. They are a stop's only when that failed too.
+         const std::string reason = host_->stopReason();
+-        return reason.rfind("the engine diverged", 0) == 0 ? std::string() : reason;
++        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
++        const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
++                               || (reason.rfind("stopped:", 0) != 0
++                                   && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
++        if (reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
++            return std::string();
++        return reason;
+     }
+ 
+     const ParamInfo& SimAdapter::info(int i) const
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 3041c3c..f19173e 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -490,6 +490,21 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
++    # An engine the host's guard caught and restarted is running, and the status line says so and no more (24 Dec: it said
++    # "error: the program was stopped" until the application was closed, in place of every other word). The simulator is
++    # sim/ with one line added: a sample past the guard while the pedal is on the floor (faulty-sim.cmake).
++    add_test(NAME shell.window.faulted.sim
++      COMMAND "${CMAKE_COMMAND}" "-DSIM=${PROJECT_SOURCE_DIR}/sim" "-DOUT=${_out}/faulty-sim"
++              -P "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/faulty-sim.cmake")
++    set_tests_properties(shell.window.faulted.sim PROPERTIES TIMEOUT 60 LABELS "shell;window" FIXTURES_SETUP faulty-sim)
++    add_test(NAME shell.window.faulted
++      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
++              --sim "${_out}/faulty-sim" --script "${_scripts}/faulted.txt" --frames 10
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.window.faulted PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
++      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
++      PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 3, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
++      FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
+     # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
+     # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
+     # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
+diff --git a/tests/shell/SimAdapterTest.cpp b/tests/shell/SimAdapterTest.cpp
+index e468404..6ac469d 100644
+--- a/tests/shell/SimAdapterTest.cpp
++++ b/tests/shell/SimAdapterTest.cpp
+@@ -13,9 +13,12 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <chrono>
+ #include <filesystem>
++#include <limits>
+ #include <memory>
+ #include <string>
++#include <thread>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -126,6 +129,49 @@ TEST_CASE("shell: the simulator's Spec as parameters, its telemetry by name, and
+     CHECK(sim->why().empty());
+ }
+ 
++// The host's guard restarts an engine whose sample is not finite, at once, and keeps its words. That is no stop: the
++// application said "the program was stopped" of an engine running again, until it was closed (24 Dec).
++TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped", "[shell][sim]")
++{
++    // (the stand-in: the simulator itself silences a sample that is not finite before the guard sees it)
++    player::SimAdapter::Options o;
++    o.directory = std::filesystem::path(TEE_SOURCE_DIR) / "tests" / "host" / "fixtures" / "standin";
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(o, errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    sim->prepare(48000.0, 256);
++    REQUIRE(sim->waitReady(600.0));
++    std::vector<float> l(256), r(256);
++    const auto run = [&](int blocks) {
++        for (int i = 0; i < blocks; ++i)
++        {
++            sim->process(l.data(), r.data(), 256);
++            sim->host().service();
++            sim->frame();
++            CHECK(sim->why().empty());
++        }
++    };
++    run(10);
++    std::string why;
++    const FieldRef level = sim->host().fields().ref("spec.sound.level", why);
++    REQUIRE(why.empty());
++    const auto was = static_cast<float>(sim->host().readSpec(level));
++    const float nan = std::numeric_limits<float>::quiet_NaN();
++    REQUIRE(sim->host().setBytes(level, &nan, sizeof nan));
++    ControlsFrame frame;
++    frame.ignition = 2;
++    sim->setControls(frame);
++    run(200);
++    REQUIRE(sim->hostStats().guardTrips >= 1);
++    REQUIRE(sim->host().stopReason().find("output guard") != std::string::npos);   // (the host keeps them)
++    REQUIRE(sim->host().setBytes(level, &was, sizeof was));
++    std::this_thread::sleep_for(std::chrono::milliseconds(300));   // (its next fresh instance: four a second at the most)
++    run(400);
++    CHECK(sim->hostStats().faulted == 0);
++    CHECK(sim->why().empty());
++}
++
+ // A quality change compiles the program again, and the host then takes only writes resolved against the new
+ // program's Fields: the document follows it at the next frame, so that an engine changed after it is heard, and its
+ // undo stays (the same layout).
+diff --git a/tests/shell/fixtures/faulty-sim.cmake b/tests/shell/fixtures/faulty-sim.cmake
+new file mode 100644
+index 0000000..629c493
+--- /dev/null
++++ b/tests/shell/fixtures/faulty-sim.cmake
+@@ -0,0 +1,15 @@
++# faulty-sim.cmake: a copy of sim/ (SIM) in OUT whose engine writes one sample far past full scale in every block played
++# with the pedal on the floor, so that the host's guard refuses the block and restarts it.
++file(REMOVE_RECURSE "${OUT}")
++file(COPY "${SIM}/" DESTINATION "${OUT}")
++file(READ "${OUT}/engine.fm" _text)
++set(_last "        writeTelemetry(peak);\n")
++string(FIND "${_text}" "${_last}" _at REVERSE)
++if(_at LESS 0)
++  message(FATAL_ERROR "sim/engine.fm no longer ends its process() with writeTelemetry(peak)")
++endif()
++string(LENGTH "${_last}" _length)
++math(EXPR _after "${_at} + ${_length}")
++string(SUBSTRING "${_text}" 0 ${_after} _before)
++string(SUBSTRING "${_text}" ${_after} -1 _rest)
++file(WRITE "${OUT}/engine.fm" "${_before}        if (ctl.throttle > 0.95f && n > 0)\n            left[0] = 1.0e30f;\n${_rest}")
+diff --git a/tests/shell/scripts/faulted.txt b/tests/shell/scripts/faulted.txt
+new file mode 100644
+index 0000000..93b838d
+--- /dev/null
++++ b/tests/shell/scripts/faulted.txt
+@@ -0,0 +1,10 @@
++# The host's guard catches the engine and restarts it (fixtures/faulty-sim.cmake: a bad sample while the pedal is on the
++# floor); the pedal let go, it runs on. Five seconds after the last fault nothing is said of it any more.
++0.30  key return down
++0.60  key return up
++0.60  await engine.state == 2 within 8
++1.50  key w down
++3.00  key w up
++4.00  await engine.state == 2 within 8
++10.00 expect engine.state == 2
++10.10 end
+-- 
+2.43.0
+
