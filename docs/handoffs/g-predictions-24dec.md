@@ -493,3 +493,13 @@ redesigned at another bore) and by crossD 0.05, on first, the roadster and the e
 the bit everywhere: the new system starts at rest, and a first wave still has the whole system from the ports to
 cross before it reaches the end, however short the tail. Form 3 (not built) is said on the page by reading only.
 ```
+
+## Written 16:11:14Z: (d) where its reason is weakest, as read
+
+```
+48 runs (48 and 96 kHz; tails 0.02 and 0.05 m; the rebuild by tailD 0.05 and by crossD 0.05; first, the roadster, the
+economy four; v3 and v4): in all 24 pairs v3's and v4's output hashes are identical (held). So (d) out stands. With
+VER-G's 54 rebuilds against it (another muffler, exits, sides, a bypass, two rebuilds 5 ms apart, rebuilds 20 and 60 ms
+into a glide: 138 of 138 the same bits). Form 3 is not built: by reading, a new system there runs ahead silently for
+30 to 60 ms before it is heard, so a stale end design would have ramped out long before; its own check comes with it.
+```
