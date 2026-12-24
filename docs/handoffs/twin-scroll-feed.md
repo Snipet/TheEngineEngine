@@ -30,6 +30,13 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
   5. n2-scroll-feed-apply fac7ef8f, b3d36e13.
   Worktree: scratchpad feed2wt; its sim is the scratchpad's sp/simB5M plus patch 5. Tier 1044/1047; the reds are
   warn :239 (content), bakes, cases :891 and :636/:637 (C's coin).
+- **VER-G on the series (09:46): GO** (the ui patch is VER-E's). A twin scroll fed by one collector runs as one scroll
+  to every digit, held and dragged, over ten layouts; each of the three new cases fails under its break. Its tier reads
+  1050 of 1053 with the same three reds. LOWs that pass every case:
+  - `if (scr[t] < 1)` alone: on a divided manifold, a twin scroll asked down to one would keep two. The key holds it;
+    no case does;
+  - the volume left at half;
+  - `ratioK[1]` left behind.
 - **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
   §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
 - **Standing figures:**
