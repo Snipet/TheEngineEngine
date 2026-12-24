@@ -47,7 +47,7 @@
 | `fp-stamps-tables.patch` | `d9aef05c…` | **GO** (section 23) |
 | `fp-stamps-asked-v2.patch`, `fp-stamps-run-fails-v2.patch`, `fp-stamps-one-run-v2.patch` | `292b2256…`, `ad1fe8ba…`, `bf1dfc5e…` | **GO** each (section 23); void: `6862afac…`, `f36ce051…` (a MEDIUM each), `93a8e925…` |
 | `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `33fb552f…` | **GO** each (section 23); void: `6e43639c…` |
-| `n2-scroll-feed-ui.patch` | `c70c52fc…` | **GO WITH** a shorter sentence and a case (section 23) |
+| `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -858,3 +858,32 @@ The bit is free and stands in its place. **MEDIUM, MEASURED:** the sentence is c
 
 - **A default tier of 1,297, never reported:** an old build folder listed 475 entries twice, and halves of such a list leave some out: 921 of 1,059 had run. The tiers of sections 21 and 22 were looked at for the same: every entry once. From here the run counts what was listed against what ran.
 - A default tier stopped at its time limit, and one begun again and stopped as FP refiled: no result of either is used.
+
+## 24. AIR's warnings on a low stage, and N2's line over them (verdicts 04:41 UTC, 24 Dec)
+
+**GO for `iex-air-warnings` `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96`** (IE-X), alone or first. **GO for `n2-scroll-feed-ui` `9f8433c614a26d28eceab77e01d1d2e41308da5b1113b11ba6a3633a08347184`** over it (`git am -3`), with `iex-air-warnings-n2` `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1`: section 23's two MEDIUMs on N2's line are closed, and its LOWs.
+
+- **Run, the three on `9c9f973e` (`d9ab36e2`):** no warning, lint ok (731); the default tier 1,055 of 1,055, each once; nightly 18 of 18 (those of section 8); the `ui.` entries under `asan` 495 of 495, no report. No golden moved.
+  **Not run:** the application's tree and its window cases (the patches touch AIR and its tests alone); macOS, Windows, a real window, a real screen reader.
+
+### The scan (MEASURED)
+
+Every one of the 128 sets of warnings, N2's among them; six widths, 640 to 1290; heights 440 to 599, each for the fullest sets and one in three for the rest; five builds, still and running: 433,800 frames.
+
+| | The map without the 1.00 on its axis | A word off its card |
+|---|---|---|
+| Without the patch | 4,500 | 1,092 |
+| The cards' least at 85 px | 1,260 | 816 |
+| **As filed, 86 px** | **0** | 816 |
+
+The word is SURGING, at the most 2.5 px, at three heights of 640 px wide (593 to 595, 558 to 560), with no warning too: LOW, older. `build.overprint.heights` does not see it, for it never surges.
+
+### The press (MEASURED)
+
+6,000 random actions on a real build in a window of AIR's own, 1,174 of them a turn (509 by the pointer, 481 by the reader's action, 184 by Tab with Enter or Space), the size and the warnings changing between: every turn changed what is shown, was drawn, and moved the reader's revision; none moved the selection, the build's hash or its undo step. The lines on the screen and the button's value together were all the warnings, each once, every time.
+
+**What the reader's item can and cannot tell.** It is one button, titled "and 5 more: press for the next", its value the hidden warnings joined by "; ". One of them has a "; " in its own words, so the ear cannot always tell where one ends. The warnings that ARE on the screen are in no item: the value alone does not have them, and AIR gives them to no reader, as before the patch (LOW, READ). Whether a reader speaks a button's value, and speaks it again as it changes, only a real one says.
+
+### Broken by me: 9, 4 caught
+
+Caught: the first line kept past a shorter list's end; the outline for the shown alone; a turn not in the draw key; 85 px. Not caught: a held key turns on and on (LOW); the focus ring gone (LOW: the one sign of where the keyboard is); a press with the menu's button turns (LOW). Nothing to see: one line at the least for two (no size there is comes to it); the hits asked before the line (none lies under it).

@@ -1,4 +1,4 @@
-From 1a66f871f6f04d9808012f12a6af41e1d352421d Mon Sep 17 00:00:00 2001
+From 98ce32f95ae85f2bbf75cb50e99539bee97bfbf3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 04:25:39 +0000
 Subject: [PATCH] boost: the turbine swallows as a stage, two nozzles in series
@@ -9,13 +9,19 @@ then rotor at 1.5 times its area) over one orifice's, each over its own choke fl
 so the choke flow and the match are today's. k fitted once at a ratio of 1.5; no
 centrifugal term. Every build without a Machine-model turbo is bit-identical.
 
+Its own case: the turbine alone at held ratios (SwallowRig, after N3's rig) passes
+under 0.72 of its plateau at 1.2 and under 0.92 at 1.5 and is still rising at 2.0;
+the law put back to an orifice fails it (0.78, 0.97, 1.00).
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
 ---
- docs/models/boost.md | 21 +++++++++++++++++++++
- sim/boost/machine.fm |  6 +++---
- sim/boost/turbine.fm | 23 +++++++++++++++++++++++
- 3 files changed, 47 insertions(+), 3 deletions(-)
+ docs/models/boost.md          | 21 +++++++++++++
+ sim/boost/machine.fm          |  6 ++--
+ sim/boost/turbine.fm          | 23 ++++++++++++++
+ tests/sim/boost/TurboTest.cpp | 59 +++++++++++++++++++++++++++++++++++
+ tests/sim/boost/rig.fm        | 51 ++++++++++++++++++++++++++++++
+ 5 files changed, 157 insertions(+), 3 deletions(-)
 
 diff --git a/docs/models/boost.md b/docs/models/boost.md
 index dd5cc5e6..32a360ba 100644
@@ -114,6 +120,132 @@ index f26c47f2..006d212a 100644
      // The wheel's work (W) on mass flow m (kg/s) from gas at t (K) expanding by ratio r, at shaft speed omega; its
      // torque is added to `torque` and its power to `power`
      float work(float m, float t, float r, float omega)
+diff --git a/tests/sim/boost/TurboTest.cpp b/tests/sim/boost/TurboTest.cpp
+index d0bd5740..9aa7d2fb 100644
+--- a/tests/sim/boost/TurboTest.cpp
++++ b/tests/sim/boost/TurboTest.cpp
+@@ -246,3 +246,62 @@ TEST_CASE("boost: the wastegate holds a target across speeds, and its spring hol
+         }
+     CHECK(sprung >= 5);
+ }
++
++TEST_CASE("boost: the turbine swallows as a stage: under its choke flow at the low ratios, as published maps do",
++          "[boost][turbo][stage]")
++{
++    // The turbine alone (SwallowRig): its corrected flow m sqrt(t0) / p0 at held expansion ratios, as a share of its
++    // plateau (the mean at 2.5 and 3.0). One orifice passes 0.78 of it at 1.2 and 0.97 at 1.5 (N3, n3-boost-edges.md
++    // section 9); Garrett's 47 to 53 mm wheels 0.60 to 0.65 and 0.83 to 0.87; the stage (two nozzles in series,
++    // k = 1.5) 0.68 and 0.88 (docs/handoffs/twin-scroll-feed.md 3j). The housing at its largest (3 L), so that its own
++    // give past choke does not sag the plateau (N3's zc). And the plateau is the single nozzle's choke flow of the same
++    // area: the stage keeps the match's choked nozzle.
++    using tee::test::boost::Module;
++    Module rig("SwallowRig");
++    rig.defaults("spec");
++    {
++        const tee::ScopedFlushDenormals flush;
++        rig.method<void(void*)>("init")(rig.data());
++    }
++    auto* start = rig.method<void(void*)>("start");
++    auto* run = rig.method<void(void*, int)>("run");
++    for (int scrolls = 1; scrolls <= 2; ++scrolls)
++    {
++        rig.set("spec.kind", 1);
++        rig.set("spec.model", 1);
++        rig.set("spec.scrolls", scrolls);
++        rig.set("spec.turbWheel", 0.05);
++        rig.set("spec.turbAR", 0.45);
++        rig.set("spec.housingVolume", 0.003);
++        rig.set("t0", 873.0);
++        rig.set("zd", 100.0);
++        rig.set("settle", 2000);
++        const double pOut = rig.get("boost.pOut");
++        auto corrected = [&](double ratio) {
++            rig.set("p0", pOut * ratio);
++            {
++                const tee::ScopedFlushDenormals flush;
++                start(rig.data());
++                run(rig.data(), 8000);
++            }
++            const double m = rig.get("mSum") / rig.get("n");
++            CHECK(std::fabs(rig.get("gSum")) <= 1.0e-5 * rig.get("mSum"));   // the gate shut: all through the wheel
++            REQUIRE(m > 0.0);
++            return m * std::sqrt(873.0) / (pOut * ratio);
++        };
++        const double plateau = 0.5 * (corrected(2.5) + corrected(3.0));
++        const double at12 = corrected(1.2) / plateau;
++        const double at15 = corrected(1.5) / plateau;
++        const double at20 = corrected(2.0) / plateau;
++        // the single nozzle's choke flow of the nozzle's area, corrected: A psi* / sqrt(R), gamma 1.333 (gas.fm)
++        const double choke = rig.get("boost.turb[0].aNoz") * 0.66726 / std::sqrt(287.0);
++        std::printf("turbine alone, %d scroll(s), 343 mm2: share of its plateau at 1.2 %.3f, 1.5 %.3f, 2.0 %.3f; plateau "
++                    "%.4g against one orifice's choke %.4g\n", scrolls, at12, at15, at20, plateau, choke);
++        CHECK(at12 < 0.72);
++        CHECK(at15 < 0.92);
++        CHECK(at12 > 0.60);   // not below the published curves
++        CHECK(at15 > 0.80);
++        CHECK(at20 < 0.99);   // still rising at 2.0, past the one orifice's choke at 1.85
++        CHECK(plateau == Catch::Approx(choke).epsilon(0.03));
++    }
++}
+diff --git a/tests/sim/boost/rig.fm b/tests/sim/boost/rig.fm
+index c9763c40..922041dc 100644
+--- a/tests/sim/boost/rig.fm
++++ b/tests/sim/boost/rig.fm
+@@ -342,3 +342,54 @@ module PassRig
+         }
+     }
+ };
++
++// The turbine alone, as a map is measured: turbo 0's housing held at a total pressure p0 and temperature t0 each
++// sample (a stiff source, both scrolls), the downpipe's end at the outside's pressure (anechoic, nearly no impedance:
++// a stiff sink), the wheel locked, the gate shut, control() never run. mSum / n is the nozzle's mean mass flow over
++// the run after `settle` samples (N3's rig of n3-boost-edges.md section 9, in this rig's own code).
++module SwallowRig
++{
++    BoostSpec spec;
++    BoostMachine boost;
++    float p0;
++    float t0;
++    float zd;
++    int settle;
++    double mSum;
++    double gSum;
++    int n;
++
++    void init()
++    {
++        boost.setup(96000.0f, 0.002f, 7000.0f);
++    }
++
++    void start()
++    {
++        boost.apply(&spec);
++        boost.reset();
++        boost.shaft[0].locked = 1;
++        mSum = 0.0;
++        gSum = 0.0;
++        n = 0;
++    }
++
++    void run(int count) [[clang::nonblocking]]
++    {
++        for (int i = 0; i < count; ++i)
++        {
++            boost.house[0].p = p0;
++            boost.house[0].t = t0;
++            boost.house[1].p = p0;
++            boost.house[1].t = t0;
++            boost.turb[0].begin();
++            boost.downpipe(0, 0.0f, zd);
++            if (i >= settle)
++            {
++                mSum += (double)boost.turb[0].mNoz;
++                gSum += (double)boost.turb[0].mGate;
++                n += 1;
++            }
++        }
++    }
++};
 -- 
 2.43.0
 

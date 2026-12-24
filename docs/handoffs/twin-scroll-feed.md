@@ -874,9 +874,10 @@ were written first (scratchpad sp/pred.txt, 03:20 and 03:26):
 
 ## 3k. THE STAGE LAW AS A PATCH: identities, the tier, the census, the surge rows, the vane diesels (04:36 UTC; the lead's 03:42 (1))
 
-**The patch:** docs/handoffs/patches/n2-stage-law.patch, a `git format-patch` commit (1a66f871) on d843aef9 (its sim/
-the same as 69d3ff74's). sha256 9b7e0461566d4de189d249e103392059533d3280376bf11a564438aebd27e422, patch-id
-4e482eaa827c. Reader: VER-G (VER for the diesels' loop if asked).
+**The patch:** docs/handoffs/patches/n2-stage-law.patch, a `git format-patch` commit (**98ce32f9**, refiled 04:42 with
+its own case; it replaces 1a66f871 / 9b7e0461) on d843aef9 (its sim/ the same as 69d3ff74's). sha256
+3e77f73208e879ad180504cf3486e622239e246c9205f6a9ad1308a4b47b0f2d, patch-id 924a8d1271f3. Reader: VER-G (VER for the
+diesels' loop if asked).
 - `BoostTurbine.stageShare(r)` and `nozzleFlow()` (turbine.fm). The three places the model takes the nozzle's flow
   call `nozzleFlow()` in place of `nozzle()` (machine.fm: the downpipe's solve, the scrolls' split, the compound's
   first turbine). The law's comment and docs/models/boost.md say what was read where, what k is, and what is left open.
@@ -884,9 +885,20 @@ the same as 69d3ff74's). sha256 9b7e0461566d4de189d249e103392059533d3280376bf11a
   two nozzle equations' pair.
 - **The `zc` sag (N3, machine.fm:781) is untouched:** the law does not touch those lines, so by N3's condition 4 it is
   named, not mended.
-- **No case of its own yet: OWED.** A case with bite wants the turbine alone at held ratios (N3's rig, which calls
-  BoostMachine with a stiff source and sink): shares under 0.72 at 1.2 and 0.92 at 1.5, which today's orifice fails
-  (0.78, 0.97). Asked of N3, or written before the refile.
+- **Its own case (the lead's condition of the file, 04:37), in the refile:** `boost: the turbine swallows as a stage`
+  (tests/sim/boost/TurboTest.cpp, tags [boost][turbo][stage], in ctest's `boost` [turbo] group; 0.6 s).
+  - The turbine alone: `SwallowRig` (tests/sim/boost/rig.fm), after N3's §9 rig, in the rig's own code. The housing is
+    held at a stiff total pressure and 873 K on both scrolls, the downpipe at the outside's pressure, the wheel locked,
+    the gate shut. The housing is 3 L, so its own give does not sag the plateau.
+  - It checks the corrected flow's share of the plateau (2.5 to 3.0), at one scroll and at two: under 0.72 at 1.2
+    and under 0.92 at 1.5; over 0.60 and 0.80 (not below the published curves); under 0.99 at 2.0 (still rising past
+    the orifice's choke); and the plateau within 3 % of one orifice's choke flow of the same area.
+  - Predicted (stage/case-pred.txt, 04:39): 0.68 / 0.88 / 0.97. Measured: **0.685 / 0.885 / 0.974**, plateau 1.347e-5
+    against the orifice's 1.351e-5.
+  - **The break, the lead's named one (the law put back to an orifice: `nozzleFlow()` back to `nozzle()`), turns it
+    red:** 0.778 / 0.966 / 1.000, so 6 of 159 checks fail, the three shape bounds at each scroll count. N3's own rig
+    read 0.78 / 0.97 on that law: two rigs agree.
+  - `boost.*` on the patched tree: 6 of 6.
 
 **Identities, by `[.simhash]`, one binary each tree:** 143 of 167 builds bit-identical. The 24 that move are exactly
 the Machine-model turbo builds. The 12 Reference-model turbo builds (the trucks, the marine V12, the combo sixes and
