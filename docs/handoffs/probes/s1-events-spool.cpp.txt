@@ -1,0 +1,17 @@
+#include "tee/EnginePlayer.h"
+#include "tee/Schema.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+#include <sstream>
+using P=tee::EnginePlayer;
+TEST_CASE("c"){auto env=[](const char*n,const char*d){const char*v=std::getenv(n);return std::string(v?v:d);};std::string e,w,root=env("TK_ROOT",""),bl=env("CB","first");double rpm=std::atof(env("CR","3000").c_str());int secs=std::atoi(env("CS","30").c_str()),every=std::atoi(env("CE","3").c_str());double frz=std::atof(env("FAT","-1").c_str());
+ P::Options o;o.directory=root+"/sim";o.sampleRate=96000;auto p=P::create(o,e);if(!p){printf("Z %s\n",e.c_str());return;}tee::EngineBuild b;if(!tee::loadBuild(*p,root+"/content/builds/"+bl+".json",b,e,w)){printf("Z %s\n",e.c_str());return;}tee::applyBuild(*p,b);if(!p->setSpec("env.temperature",288.15+std::atof(env("CT","0").c_str()),e))printf("Z %s\n",e.c_str());
+ std::vector<float>l(9600),r(9600);auto run=[&](double s){for(int i=0;i<int(s*10+.5);i++)p->process(l.data(),r.data(),9600);};
+ p->controls().ignition=P::kIgnitionStart;run(1);p->controls().ignition=P::kIgnitionOn;run(.5);if(env("COLD","").empty()){for(auto x:{"heat.tCool","heat.tOil"})p->instance().write(p->schema(),x,363,e);p->instance().write(p->schema(),"heat.tSurf",450,e);}
+ p->controls().mode=2;p->controls().dynoSpeed=float(rpm*.10471975512);p->controls().throttle=1;
+ std::vector<std::string>F;std::stringstream ss(env("CF",""));std::string x;while(std::getline(ss,x,','))F.push_back(x);std::vector<tee::Schema::Handle>h(F.size());for(size_t i=0;i<F.size();i++)if(!p->schema().find(F[i],h[i],e))printf("Z %s\n",e.c_str());
+ for(int s=0;s<secs;s+=every){if(s>=std::atof(env("TAT","1e9").c_str()))p->controls().throttle=float(std::atof(env("TTO","1").c_str()));if(frz>=0&&s>=frz){p->instance().write(p->schema(),"vt.lab.phIn.rate",0,e);p->instance().write(p->schema(),"vt.lab.phEx.rate",0,e);}std::vector<double>m(F.size());int N=every*96000/64;for(int i=0;i<N;i++){p->process(l.data(),r.data(),64);for(size_t k=0;k<F.size();k++)m[k]+=p->instance().read(h[k])/N;}printf("R %3d",s+every);for(auto v:m)printf(" %9.4g",v);printf("\n");fflush(stdout);}}
