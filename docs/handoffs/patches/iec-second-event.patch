@@ -1,4 +1,4 @@
-From 41e5def47e62352f8a8a1a02b3a5f35884e8c2f3 Mon Sep 17 00:00:00 2001
+From d29e5008a6fe91d36704397b2fb0b3dd92242883 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:51:03 +0000
 Subject: [PATCH] VALVES: a second exhaust event the engine does not start with
@@ -46,7 +46,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  create mode 100644 tests/ui/views/ValvesSecondEventTests.cpp
 
 diff --git a/docs/manual/workspaces/valves.md b/docs/manual/workspaces/valves.md
-index b704156..3bcf92c 100644
+index 286c532..35e7631 100644
 --- a/docs/manual/workspaces/valves.md
 +++ b/docs/manual/workspaces/valves.md
 @@ -40,7 +40,10 @@ centreline (`valve.inCentre`), Intake lobe fatness, and the same for the exhaust
@@ -70,9 +70,9 @@ index b704156..3bcf92c 100644
 +- The Second exhaust event acts on every cycle, starting included: for a compression brake leave it off. A diesel's
 +  **Engine brake** (TUNE) is the same event with a switch, the J key: it takes this lobe's opening, duration and lift,
 +  and acts only with the pedal up and the clutch in.
- - None of the shipped builds uses cylinder deactivation or continuous lift; the settings are there to try.
+ - Cylinder deactivation and continuous lift are each shown by one shipped build only: `cams/cylinder-deactivation.json`
+   and `cams/continuous-lift.json`, both on the default V8. No archetype uses them.
  - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
- - The room above the piston assumes a flat-top piston with no valve pockets: an estimate.
 diff --git a/tests/ui/build/ValvesSecondEventTests.cpp b/tests/ui/build/ValvesSecondEventTests.cpp
 new file mode 100644
 index 0000000..fdd2fe2
