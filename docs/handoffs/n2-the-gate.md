@@ -1836,6 +1836,31 @@ gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotar
       for good). N3 read the unmodified simulator, each cell held until quiet or 130 s. The difference is the set-up
       (the presses, the start, the order of cells), asked of N3. The link stays open until one set-up shows both.
     - **Not measured,** kept in this one place: the spool from idle with the floor opened; the bake's low points.
+  - **What flips the 2.0 diesel's cell at 2014 rpm between steady and N3's cycle, measured** (00:14 UTC; the lead's
+    00:10). My probe (scratchpad hunt/n2phi5.patch), one cell, each run a fresh engine started at 2014 rpm, the
+    settles pressed at 3 and 5 s, held 130 s, read 120 to 130 s, the shipped simulator, the shipped build, full pedal:
+
+    | rate, block, start | boost, the halves kPa | torque N m | least flow | flagged | cycle-mean swing kPa |
+    |---|---|---|---|---|---|
+    | 48 kHz, 32 (mine), cold start | 139.96 / 140.07 | 319.5 / 320.0 | +0.065 | 0 | 4.1 |
+    | 96 kHz, 32 | 140.03 / 139.93 | 319.9 / 319.6 | +0.065 | 0 | 5.1 |
+    | 48 kHz, 256 | 139.96 / 140.07 | 319.5 / 320.0 | +0.066 | 0 | 4.3 |
+    | 48 kHz, 512 | 139.96 / 140.07 | 319.5 / 320.0 | +0.066 | 0 | 4.6 |
+    | 48 kHz, 32, held warm (LoadOptions::hold = warmEngine()) | 140.07 / 139.94 | 320.3 / 320.2 | +0.066 | 0 | 3.3 |
+    | **48 kHz, 32, STARTED warm (LoadOptions::initial = warmEngine())** | **134.87 / 136.54** | **308.6 / 312.3** | **−0.033** | **0.195** | **68.9** |
+    | 96 kHz, 32, started and held warm (N3's) | 136.28 / 135.69 | 309.8 / 309.2 | −0.033 | 0.193 | 64.3 |
+
+    - **Measured: the start's temperature flips it.** The rate (48 or 96 kHz) and the block (32, 256 or 512) do not.
+      The warm hold alone does not.
+    - A cold-started engine settles on the steady state at 140 kPa. An engine started at its working temperatures
+      falls into the cycle and is still in it at 130 s.
+    - So both are states of the same shipped engine, the start choosing, as N3 found. My prediction (the rate) was
+      wrong.
+    - **For a person:** the application's own path decides which they get. Timeline.h:60-61 says tee-render and
+      tee-validate set LoadOptions::hold, not initial. Whether the application starts warm (initial) is VER's third
+      hand.
+    - Untraced: what the warm start carries that the warm hold does not (the walls' heat, the exhaust's, or the
+      shaft's speed at the first boost). That is the first thing to read in the window.
 
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);
