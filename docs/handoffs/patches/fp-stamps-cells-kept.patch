@@ -1,0 +1,382 @@
+From 7e09b8d6b8a2ee6821f328377d5f48c2c4640c68 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:09:14 +0000
+Subject: [PATCH] The cells still knocking are kept with their table, in the
+ build and its file
+
+A baked knock-limit table can keep cells that still knock. Only the bake's
+service knew them, until the application closed: started again on the build so
+saved, TUNE marked none and counted none. tee::Build keeps them beside the
+table, says them only of that table in use, writes them in its file and reads
+them back; every way of applying a bake tells it.
+(docs/handoffs/fp-stamps.md. Reader: VER-E; C for host)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ docs/formats.md                    | 11 ++++
+ host/include/tee/Build.h           | 17 ++++++
+ host/src/Bake.cpp                  |  4 ++
+ host/src/Build.cpp                 | 75 +++++++++++++++++++++++++
+ tests/host/BuildTest.cpp           | 88 ++++++++++++++++++++++++++++++
+ tests/ui/build/BakeTablesTests.cpp | 11 ++++
+ ui/app/host/HostSources.cpp        | 12 +---
+ ui/app/host/HostSources.h          |  5 +-
+ 8 files changed, 209 insertions(+), 14 deletions(-)
+
+diff --git a/docs/formats.md b/docs/formats.md
+index 3f9dae2..8fb399f 100644
+--- a/docs/formats.md
++++ b/docs/formats.md
+@@ -165,6 +165,17 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+   - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
+     object, a path that is no field of the program, or a file that is no JSON fails it.
+ 
++- **`"stillKnocking"`** (optional): the cells of the build's knock-limit table (`spec.ecu.maps.knockLimit`) that still knocked
++  after its bake's corrections, by speed and load on the table's own grid, counted from 0, under the table's key:
++
++  ```json
++  "stillKnocking": {"key": 1208261038, "cells": [[0, 2], [1, 3]]}
++  ```
++
++  Written with the table by whatever applied a bake, when there are any, and read back only if `key` is the file's
++  `knockLimitKey`. TUNE marks and counts them. A file without it says nothing of them: none knock, or its table was baked
++  before files carried this (the shipped builds, until they are baked again).
++
+ ## A scenario: `tee-scenario`, version 1
+ 
+ A build, a rate and a block size, a timeline of the driver's controls and Spec changes, and assertions. `content/
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 0356c9d..9e7efba 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -255,6 +255,14 @@ namespace tee
+         // when the new Fields have the same fields in the same order (a quality change), else dropped.
+         void rebind(const Fields& fields);
+ 
++        // The cells of the knock-limit table (ecu.maps.knockLimit) that still knocked when it was baked, after the bake's
++        // corrections: [speed][load] on its grid. Kept with the table, not a value of the build (not in hash(), no undo
++        // step): told by whoever applies a bake (`cells` are of the table the build has now), written in the file beside
++        // it ("stillKnocking", docs/formats.md) and read back, and said only while the build has that very table in use,
++        // whichever way it came back to it. Empty: none knocked, or nobody has said (a table baked before files did).
++        void rememberKnocking(const std::vector<std::vector<bool>>& cells);
++        std::vector<std::vector<bool>> stillKnocking() const;
++
+         // The bytes of a field as the simulator lays it out (the field's size).
+         std::vector<unsigned char> bytes(int field) const;
+ 
+@@ -277,6 +285,14 @@ namespace tee
+             std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
+         };
+ 
++        // A knock-limit table as it is used (its axes and cells, its key), and those of its cells that still knock
++        struct Knocking
++        {
++            std::vector<double> table;
++            std::vector<std::vector<bool>> cells;
++        };
++        std::vector<double> knockTable() const;   // empty: no such table, or it is set aside
++
+         void defaults();
+         std::vector<double> defaultsOf(const FieldInfo& f) const;
+         void change(int field, std::vector<double> after);
+@@ -324,6 +340,7 @@ namespace tee
+         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
+         std::uint64_t nextStep_ = 1;
+         std::uint64_t document_ = 1, nextDocument_ = 2;
++        std::vector<Knocking> knocking_;   // one a table
+         std::vector<Change> gesture_;
+         int gestureDepth_ = 0;
+         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 33f2d5a..48f0443 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -1309,6 +1309,8 @@ namespace tee
+         build.endGesture();
+         if (!ok)
+             error = "the baked knock limit does not fit ecu.maps.knockLimit";
++        else
++            build.rememberKnocking(result.stillKnocking);
+         return ok;
+     }
+ 
+@@ -1359,6 +1361,8 @@ namespace tee
+             }
+             if (!ok)
+                 error = "a baked table does not fit this program's fields";
++            else if (!baked.stillKnocking.empty())   // (a spark's: the cam's has none to say)
++                build.rememberKnocking(baked.stillKnocking);
+             return ok;
+         }
+ 
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 9dd69e9..176156c 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -1071,6 +1071,49 @@ namespace tee
+ 
+     // ---- files ------------------------------------------------------------------------------------------------------
+ 
++    std::vector<double> Build::knockTable() const
++    {
++        const int f = fieldOf("ecu.maps.knockLimit"), aside = fieldOf("ecu.maps.knockLimitAuto"), key = fieldOf("ecu.maps.knockLimitKey");
++        if (f < 0 || aside < 0 || key < 0 || values_[static_cast<std::size_t>(aside)][0] != 0.0)
++            return {};
++        const FieldInfo& info = fields_->all()[static_cast<std::size_t>(f)];
++        const std::vector<double>& v = values_[static_cast<std::size_t>(f)];
++        const auto extent = [&](const char* leaf) {
++            return static_cast<std::size_t>(std::clamp(v[leafIndex(info, leaf)], 0.0, 16.0));
++        };
++        const std::size_t nx = extent("nx"), ny = extent("ny"), x = leafIndex(info, "x"), y = leafIndex(info, "y"), z = leafIndex(info, "z");
++        // (what a file keeps of it, so that the table read back is the table written)
++        std::vector<double> out{values_[static_cast<std::size_t>(key)][0], static_cast<double>(nx), static_cast<double>(ny)};
++        for (std::size_t i = 0; i < nx; ++i)
++            out.push_back(v[x + i]);
++        for (std::size_t j = 0; j < ny; ++j)
++            out.push_back(v[y + j]);
++        for (std::size_t i = 0; i < nx; ++i)
++            for (std::size_t j = 0; j < ny; ++j)
++                out.push_back(v[z + i * 16 + j]);
++        return out;
++    }
++
++    void Build::rememberKnocking(const std::vector<std::vector<bool>>& cells)
++    {
++        std::vector<double> table = knockTable();
++        if (table.empty())
++            return;
++        std::erase_if(knocking_, [&](const Knocking& k) { return k.table == table; });
++        knocking_.push_back({std::move(table), cells});
++    }
++
++    std::vector<std::vector<bool>> Build::stillKnocking() const
++    {
++        if (knocking_.empty())
++            return {};
++        const std::vector<double> table = knockTable();
++        for (const Knocking& k : knocking_)
++            if (k.table == table)
++                return k.cells;
++        return {};
++    }
++
+     std::string Build::save(BuildPart part) const
+     {
+         ordered_json root;
+@@ -1170,6 +1213,18 @@ namespace tee
+                 case FieldKind::Rev: at = v[0]; break;
+             }
+         }
++        // the knock-limit table's cells that still knock, by [speed, load] on its grid, under the table's key
++        if (inPart("ecu", part))
++        {
++            const std::vector<std::vector<bool>> still = stillKnocking();
++            ordered_json cells = ordered_json::array();
++            for (std::size_t i = 0; i < still.size(); ++i)
++                for (std::size_t j = 0; j < still[i].size(); ++j)
++                    if (still[i][j])
++                        cells.push_back(ordered_json::array({i, j}));
++            if (!cells.empty())
++                root["stillKnocking"] = {{"key", std::llround(get("ecu.maps.knockLimitKey"))}, {"cells", cells}};
++        }
+         // what this program does not know, where the file had it
+         for (const auto& [path, text] : unknown_)
+         {
+@@ -1366,6 +1421,26 @@ namespace tee
+             warnings.push_back("outside their ranges, clamped: " + list);
+         }
+ 
++        // the cells of its knock-limit table that still knock: of the table with that key, which is the one just read
++        if (const auto at = root.find("stillKnocking"); at != root.end() && inPart("ecu", part) && at->is_object()
++                                                        && at->contains("key") && (*at)["key"].is_number()
++                                                        && at->contains("cells") && (*at)["cells"].is_array()
++                                                        && (*at)["key"].get<double>() == get("ecu.maps.knockLimitKey"))
++        {
++            std::vector<std::vector<bool>> still;
++            for (const ordered_json& c : (*at)["cells"])
++                if (c.is_array() && c.size() == 2 && c[0].is_number_unsigned() && c[1].is_number_unsigned())
++                {
++                    const auto i = c[0].get<std::size_t>(), j = c[1].get<std::size_t>();
++                    if (i >= 16 || j >= 16)
++                        continue;
++                    if (still.size() <= i)
++                        still.resize(i + 1, std::vector<bool>(16, false));
++                    still[i][j] = true;
++                }
++            rememberKnocking(still);
++        }
++
+         // what the program does not know: kept, and written back
+         std::vector<std::string> leaves;
+         leavesOf(*spec, "", leaves);
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index b1fbfe3..9d91223 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -1,6 +1,7 @@
+ // tests/host/BuildTest.cpp: the document (card C, section 3): JSON round trips, unknown fields kept, a part loaded
+ // alone, undo and redo by gesture, the diff, the hash, and what reaches the simulator.
+ #include "Support.h"
++#include "tee/Bake.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+@@ -269,6 +270,93 @@ TEST_CASE("undo across a load brings back the document: its name, its notes, its
+     CHECK(b.document() != one);
+ }
+ 
++// The cells of a baked knock-limit table that still knock go where the table goes: into its file and back, across undo, and
++// not to another table (VER-E, 24 Dec: the application started again on a build so saved said none).
++TEST_CASE("the cells still knocking are kept with their table: a file, a part, undo, another table", "[build][sim][bake]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    std::vector<std::string> warnings;
++    Build b(sim->fields());
++    const auto bake = [&](Build& to, double key, std::vector<std::vector<bool>> cells) {
++        KnockBakeResult r;
++        r.speeds = {100.0, 200.0, 300.0};
++        r.loads = {0.4, 0.8};
++        r.limit = {{0.0, 1.5}, {0.25, 2.0 / 3.0}, {0.0, 0.1}};
++        r.stillKnocking = std::move(cells);
++        r.key = static_cast<std::int64_t>(key);
++        REQUIRE(applyKnockLimit(to, r, error));
++    };
++    const std::vector<std::vector<bool>> cells = {{false, true}, {false, false}, {true, false}};
++    const auto marked = [](const Build& of) {
++        std::vector<std::pair<int, int>> out;
++        const auto still = of.stillKnocking();
++        for (std::size_t i = 0; i < still.size(); ++i)
++            for (std::size_t j = 0; j < still[i].size(); ++j)
++                if (still[i][j])
++                    out.emplace_back(static_cast<int>(i), static_cast<int>(j));
++        return out;
++    };
++    const std::vector<std::pair<int, int>> two = {{0, 1}, {2, 0}};
++    CHECK(marked(b).empty());
++    CHECK(b.save().find("stillKnocking") == std::string::npos);
++    const std::uint64_t before = b.hash();
++    bake(b, 1234.0, cells);
++    CHECK(marked(b) == two);
++    CHECK(b.hash() != before);
++
++    // a file, whole and the tune alone; not the engine's part
++    const std::string text = b.save();
++    Build read(sim->fields());
++    REQUIRE(read.load(text, BuildPart::Whole, warnings, error));
++    CHECK(marked(read) == two);
++    CHECK(read.save() == text);
++    CHECK(read.hash() == b.hash());
++    CHECK(b.save(BuildPart::Engine).find("stillKnocking") == std::string::npos);
++    Build tuned(sim->fields());
++    REQUIRE(tuned.load(b.save(BuildPart::Tune), BuildPart::Tune, warnings, error));
++    CHECK(marked(tuned) == two);
++    CHECK(warnings.empty());
++
++    // set aside, or a cell of it set by hand: not that table; back again by undo: it is
++    REQUIRE(b.set("ecu.maps.knockLimitAuto", 1.0));
++    CHECK(marked(b).empty());
++    REQUIRE(b.undo());
++    CHECK(marked(b) == two);
++    REQUIRE(b.setMap("ecu.maps.knockLimit", {100.0, 200.0, 300.0}, {0.4, 0.8}, {{0.0, 1.5}, {0.25, 0.7}, {0.0, 0.1}}));
++    CHECK(marked(b).empty());
++    REQUIRE(b.undo());
++    CHECK(marked(b) == two);
++    // another bake of the same table that leaves none; and one never told of
++    bake(b, 1234.0, {{false, false}, {false, false}, {false, false}});
++    CHECK(marked(b).empty());
++    CHECK(b.save().find("stillKnocking") == std::string::npos);
++
++    // a record under another key is another table's; one that is malformed is none, and nothing is lost by it
++    std::string other = text;
++    const auto at = other.find("\"key\": 1234");
++    REQUIRE(at != std::string::npos);
++    other.replace(at, 11, "\"key\": 1235");
++    Build stranger(sim->fields());
++    REQUIRE(stranger.load(other, BuildPart::Whole, warnings, error));
++    CHECK(stranger.hash() == read.hash());
++    CHECK(marked(stranger).empty());
++    for (const char* odd : {"7", "{}", "{\"key\": \"x\", \"cells\": [[0,1]]}", "{\"key\": 1234, \"cells\": [[0], [\"a\", 1], [-1, 2], [99, 99], 3]}"})
++    {
++        std::string bad = tuned.save();
++        const auto from = bad.find("\"stillKnocking\": "), to = bad.find("\"spec\"");
++        REQUIRE((from != std::string::npos && to != std::string::npos));
++        const std::string rest = from < to ? bad.substr(to) : bad.substr(bad.rfind('}'));
++        bad = bad.substr(0, from) + "\"stillKnocking\": " + odd + (from < to ? ", " : "") + rest;
++        Build fresh(sim->fields());
++        INFO(odd);
++        REQUIRE(fresh.load(bad, BuildPart::Tune, warnings, error));
++        CHECK(marked(fresh).empty());
++        CHECK(fresh.hash() == tuned.hash());
++    }
++}
++
+ // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
+ // joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
+ // after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
+diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
+index dcc36f1..ee02252 100644
+--- a/tests/ui/build/BakeTablesTests.cpp
++++ b/tests/ui/build/BakeTablesTests.cpp
+@@ -98,6 +98,17 @@ namespace
+         bake.tick();
+         host.tick(3);
+         CHECK(bake.stillKnockingCells() == 6 && says() == "6 still knock");
++        // saved, and the application started again on the file: a service that has baked nothing, and the same cells
++        const fs::path file = fs::path(TEE_UI_OUT_DIR) / "bake-tables" / "saved.json";
++        CHECK_MSG(rig.build->saveFile(file, tee::BuildPart::Whole, error), error);
++        {
++            tee::Build again(rig.sim->fields());
++            CHECK_MSG(again.loadFile(file, tee::BuildPart::Whole, warnings, error), error);
++            tee::ui::ServiceBake started(rig.sim, again, options);
++            started.tick();
++            CHECK(started.state() == "baked");
++            CHECK_MSG(started.stillKnockingCells() == 6, "after a restart: " + std::to_string(started.stillKnockingCells()));
++        }
+         // its table set by hand: not the table the bake measured
+         std::vector<double> table = rig.build->values(rig.build->fieldOf("ecu.maps.knockLimit"));
+         table.back() += 1.0;
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 6395628..d94949d 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -380,17 +380,7 @@ namespace tee::ui
+         return b;
+     }
+ 
+-    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const
+-    {
+-        tee::BakedFields last;
+-        if (!bakes_.lastSpark(last))
+-            return {};
+-        // the build has that table now (its values, its key, not set aside), not another build's or one of its own
+-        for (const auto& [path, values] : last.fields)
+-            if (const int f = build_.fieldOf(path); f < 0 || build_.values(f) != values)
+-                return {};
+-        return last.stillKnocking;
+-    }
++    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const { return build_.stillKnocking(); }
+ 
+     int ServiceBake::stillKnockingCells() const
+     {
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 2cf7847..73908f1 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -130,9 +130,8 @@ namespace tee::ui
+         // The same as fields, for the words (app/BakeStatus.h; card C's tee::BakeStatus mapped: the stale tables in play,
+         // the rest, a restart's field by its label, the stages kept). FrameServices::bakeStatus serves it.
+         BakeStatus status() const;
+-        // The build's knock-limit table, while it is the one last applied here: its cells still knocking after the
+-        // corrections, [speed][load] on its grid (empty: none, or a table this service did not make, whose cells it does
+-        // not know); and how many.
++        // The build's knock-limit table's cells still knocking after its bake's corrections, [speed][load] on its grid, as
++        // the build keeps them with the table (tee::Build::stillKnocking); and how many.
+         std::vector<std::vector<bool>> stillKnocking() const;
+         int stillKnockingCells() const;
+         std::string error() const;
+-- 
+2.43.0
+

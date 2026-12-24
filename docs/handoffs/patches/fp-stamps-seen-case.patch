@@ -1,0 +1,77 @@
+From 7f3f7ca4df6a661fa8b4acf6f28d3aebcc44c729 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 04:09:14 +0000
+Subject: [PATCH] tests/shell: a question is not carried over an edit by the
+ bake that follows it
+
+BuildFile::absorbBake moves on only what was the build just before its write.
+Moved on regardless, a person's or Claude's edit made while a question stood
+would have gone with its yes, and no case failed (VER-E).
+(docs/handoffs/fp-stamps.md. Reader: VER-E)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/BuildFilesTest.cpp   | 28 ++++++++++++++++++++++++++++
+ tests/shell/app/AskChainTest.cpp |  6 ++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index acca218..fb980b4 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -216,6 +216,34 @@ TEST_CASE("shell: the bake's write keeps a build clean only when nothing was uns
+     }
+ }
+ 
++// What a question was asked about moves on with the bake's writes only from what it was: an edit made since is not carried
++// along by the bake that answers it (VER-E, 24 Dec: no case held it, and the edit would have gone with the yes).
++TEST_CASE("shell: a build asked about is still that build after a bake's write, not after an edit and then the bake's",
++          "[shell][files][sharedsim]")
++{
++    const auto sim = simulator();
++    tee::Build& build = sim->build();
++    files::BuildFile doc(build);
++    double key = 100.0;
++    const auto bakes = [&] {
++        const std::uint64_t before = build.hash();
++        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { key += 1.0 }));
++        doc.absorbBake(before, build.hash());
++    };
++    const auto asked = doc.see();
++    bakes();
++    bakes();
++    CHECK(doc.still(*asked));
++    REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.5));
++    CHECK_FALSE(doc.still(*asked));
++    bakes();
++    CHECK_FALSE(doc.still(*asked));
++    const auto again = doc.see();        // asked anew, of the build as it now is
++    bakes();
++    CHECK(doc.still(*again));
++    CHECK_FALSE(doc.still(*asked));
++}
++
+ // A document's file goes with it across undo (the lead, 24 Dec), and a file holds one document: written by another, it is
+ // no longer the first's. The same file opened again is the same document's at another time.
+ TEST_CASE("shell: undo across an open: each build its own file, and a file written over is no more its first's",
+diff --git a/tests/shell/app/AskChainTest.cpp b/tests/shell/app/AskChainTest.cpp
+index 4c18426..97a3da5 100644
+--- a/tests/shell/app/AskChainTest.cpp
++++ b/tests/shell/app/AskChainTest.cpp
+@@ -306,6 +306,12 @@ TEST_CASE("app: the assistant's load answered over a bake's write loads; over an
+     rig.dirty();
+     auto edited = asked("v10");
+     REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
++    {
++        // the bake of that edit writes before the answer: it does not carry the question over the edit (VER-E)
++        const std::uint64_t was = b.hash();
++        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12344.0 }));
++        doc.absorbBake(was, b.hash());
++    }
+     const std::uint64_t mine = b.hash();
+     const fs::path file = doc.file();
+     REQUIRE(clickOn(*rig.host, "Load"));
+-- 
+2.43.0
+
