@@ -833,3 +833,22 @@ Read (19:06Z): with the three views crossed by g, the hot vee reads the same bit
 9.67, 6.48; first unlike at 2583). MISSED: they are not it (mufKind is downstream of
 all three). Taken out again; the patch keeps only what a measure moved. The hot vee's
 two spikes stay OPEN, a row of the page.
+
+## 19:10Z the rebuilt three-pass found: the chambered's packing left on
+
+Read (19:08Z–19:10Z), first at 5 s, the written build (mufKind 3 both, typed at 4 s)
+against the given (3 from the start), 1346 fields of the pipes: the same graph, delays,
+lengths and bores. The temperatures differ a little, and one flag differs: packOn on
+pipes 53 and 55 (the muffler's slots +0 and +2) is 0 given and 1 written. The three-pass
+is "unpacked" (slots.fm) and never calls pack(); packOn is put to 0 only at configure.
+So a rebuild from the chambered (which packs +0 and +2) or the straight-through (+0)
+keeps the old kind's packing. The rebuilt one is wrong; the given is the design.
+
+Patch apart (g-rebuild-pack, on glide v4 fda90b36): the three-pass's four pipes given
+pack(700, 0, 4000, 0): packOn 0, one steady key (pack's cache holds).
+Predictions, before the run:
+- its case: first, mufKind 3 typed at 4 s: at 5 s packOn on the muffler's four slots
+  equal to the given's (0); red on fda90b36 (1 on +0 and +2).
+- the settled corner of the written run then within 25 % of the given's (17–25 times the
+  chambered's), not 2.5–3.2.
+- the census 306 of 306 the same bits (configure already puts packOn to 0).
