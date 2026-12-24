@@ -247,8 +247,11 @@ TEST_CASE("an engine the simulator found diverged (FLAG_FAULT) is counted, said 
         broken.service();
     }
     REQUIRE(broken.telemetry(t));
-    CHECK(t.host.engineFaults > 0);
-    CHECK(broken.stopReason().find("the engine diverged and was restarted") != std::string::npos);
+    // (the restart policy, LoadOptions::faultsToStop: the third in a row stops it, and the words say so)
+    CHECK(t.host.engineFaults == 3);
+    CHECK(t.host.faultStopped == 1);
+    CHECK(broken.stopReason().rfind("stopped: the engine faulted 3 times in a row (the simulator put a diverged engine "
+                                    "at rest (FLAG_FAULT))", 0) == 0);
     for (const float v : l)
         CHECK(std::isfinite(v));
 }

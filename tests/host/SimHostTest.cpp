@@ -701,3 +701,233 @@ TEST_CASE("after a fault's fresh instance, an ignition left on cranks it back to
     if (AllocationCounter::available())
         CHECK(allocations == 0);
 }
+
+// ---- the restart policy (LoadOptions::faultsToStop; the lead's ruling of 24 Dec, #69) -------------------------------
+namespace
+{
+    constexpr const char* kStopped = "stopped: the engine faulted";
+
+    // plays one block and counts the times the stop's words were newly said
+    struct Watch
+    {
+        SimHost& host;
+        Blocks& b;
+        int told = 0;
+        std::string last;
+        void play(int blocks = 1, int sleepMicros = 0)
+        {
+            for (int i = 0; i < blocks; ++i)
+            {
+                b.play(host);
+                const std::string now = host.stopReason();
+                if (now != last && now.rfind(kStopped, 0) == 0)
+                    ++told;
+                last = now;
+                if (sleepMicros > 0)
+                    std::this_thread::sleep_for(std::chrono::microseconds(sleepMicros));
+            }
+        }
+    };
+
+    // the driver lets go of the key and turns it to start again: a press
+    void pressStart(SimHost& host, Watch& w)
+    {
+        host.setControls(keyOn());
+        w.play();
+        host.setControls(running());
+    }
+
+    // the stand-in, made to say FLAG_FAULT on a block whose pedal is past 0.95 (a fault a test can make without an edit)
+    std::shared_ptr<Sim> faultingStandin()
+    {
+        Program::Files files = standinFiles();
+        std::string& text = files["engine.fm"];
+        const std::string was = "tel.engine.flags = cut;";
+        const std::size_t at = text.find(was);
+        REQUIRE(at != std::string::npos);
+        text.replace(at, was.size(), "tel.engine.flags = ctl.throttle > 0.95f ? 4 : cut;");
+        std::string error;
+        auto sim = Sim::compileFiles(std::move(files), {}, error);
+        INFO(error);
+        REQUIRE(sim != nullptr);
+        return sim;
+    }
+} // namespace
+
+TEST_CASE("three guard trips in a row stop the engine: told once, silent, no crank; a press of start cranks it again",
+          "[simhost][guard][policy]")
+{
+    SimHost host;
+    std::string errors;
+    REQUIRE(host.attach(standinSim(), offline(), errors));
+    host.setControls(running());
+    Blocks b(512);
+    Watch w{host, b, 0, {}};
+    w.play(100);
+    REQUIRE(b.peak() > 0.01);
+
+    // a Spec every fresh instance faults on (setBytes is not clamped): each restart trips again
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const FieldRef level = ref(host, "spec.sound.level");
+    REQUIRE(host.setBytes(level, &nan, sizeof nan));
+    for (int i = 0; i < 600 && !host.faultStopped(); ++i)
+        w.play(1, 1500);   // (the restart is rate-limited to 4 a second)
+    REQUIRE(host.faultStopped());
+    TelemetryFrame t;
+    w.play();
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.faultStopped == 1);
+    CHECK(t.host.faultsInARow == 3);
+    CHECK(t.host.guardTrips == 3);
+    CHECK(host.stopReason()
+          == "stopped: the engine faulted 3 times in a row (a sample not finite, or beyond 16 times full scale): press start");
+    const std::uint32_t restarts = t.host.restarts;
+    CHECK(restarts == 2);
+    // and its frame says so: off and at rest, not the last block's running engine (the Driver, the gauges, the assistant)
+    CHECK(tel(host, t, "tel.engine.state") == 0);
+    CHECK(tel(host, t, "tel.engine.speed") == 0);
+    CHECK(tel(host, t, "tel.engine.torque") == 0);
+
+    // stopped: no fresh instance, no crank, silence, the words said once
+    for (int i = 0; i < 200; ++i)
+    {
+        w.play(1, 1500);
+        CHECK(b.peak() == 0.0);
+    }
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.restarts == restarts);
+    CHECK(t.host.guardTrips == 3);
+    CHECK(t.host.restarting == 0);
+    CHECK(w.told == 1);
+
+    // an edit clears the count and starts nothing
+    CHECK(host.set(level, 0.3));
+    w.play(50, 1500);
+    CHECK(host.faultStopped());
+    CHECK(b.peak() == 0.0);
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.faultsInARow == 0);
+
+    // the driver's press of start: a fresh instance, cranked, running, the stop's words gone
+    pressStart(host, w);
+    for (int i = 0; i < 300; ++i)
+        w.play(1, 1500);
+    CHECK_FALSE(host.faultStopped());
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.faultStopped == 0);
+    CHECK(t.host.restarts == restarts + 1);
+    CHECK(tel(host, t, "tel.engine.state") == 2);
+    CHECK(host.stopReason().rfind(kStopped, 0) != 0);
+    CHECK(b.peak() > 0.01);
+
+    // and a Spec that faults again stops it again after three, said again (once)
+    REQUIRE(host.setBytes(level, &nan, sizeof nan));
+    for (int i = 0; i < 600 && !host.faultStopped(); ++i)
+        w.play(1, 1500);
+    CHECK(host.faultStopped());
+    w.play(20, 1500);
+    CHECK(w.told == 2);
+    CHECK(b.peak() == 0.0);
+}
+
+TEST_CASE("offline, faster than real time, three guard trips stop it too: the restart's limit is the audio's clock",
+          "[simhost][guard][policy]")
+{
+    // (VER, 24 Dec: the limit on wall time let an offline run's trips fall more than quietSeconds of samples apart)
+    SimHost host;
+    std::string errors;
+    REQUIRE(host.attach(standinSim(), offline(), errors));
+    host.setControls(running());
+    Blocks b(512);
+    b.play(host, 100);
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const FieldRef level = ref(host, "spec.sound.level");
+    REQUIRE(host.setBytes(level, &nan, sizeof nan));
+    int blocks = 0;
+    for (; blocks < 2000 && !host.faultStopped(); ++blocks)
+        b.play(host);   // no sleep: as fast as the machine runs
+    CAPTURE(blocks);
+    REQUIRE(host.faultStopped());
+    CHECK(blocks < 100);   // two restarts a quarter second of audio apart: some 50 blocks of 512
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.guardTrips == 3);
+    CHECK(t.host.restarts == 2);
+}
+
+TEST_CASE("FLAG_FAULT counts too: two then 5 s of quiet running is no stop, an edit clears the count, three in a row stop it",
+          "[simhost][guard][policy]")
+{
+    SimHost host;
+    std::string errors;
+    REQUIRE(host.attach(faultingStandin(), offline(), errors));
+    SimControls c = running();
+    host.setControls(c);
+    Blocks b(512);
+    Watch w{host, b, 0, {}};
+    w.play(100);
+    REQUIRE(b.peak() > 0.01);
+    const auto fault = [&] {
+        c.throttle = 1.0f;
+        host.setControls(c);
+        w.play();
+        c.throttle = 0.4f;
+        host.setControls(c);
+        w.play(4);
+    };
+    const auto inARow = [&] {
+        TelemetryFrame t;
+        REQUIRE(host.telemetry(t));
+        return static_cast<int>(t.host.faultsInARow);
+    };
+
+    fault();
+    fault();
+    CHECK(inARow() == 2);
+    w.play(470);   // 5.0 s of running at 48 kHz in blocks of 512
+    CHECK(inARow() == 0);
+    fault();
+    CHECK(inARow() == 1);
+    CHECK_FALSE(host.faultStopped());
+
+    const FieldRef level = ref(host, "spec.sound.level");
+    fault();
+    CHECK(inARow() == 2);
+    CHECK(host.set(level, 0.31));   // an edit: from 0
+    w.play();
+    CHECK(inARow() == 0);
+    fault();
+    CHECK(inARow() == 1);
+    CHECK_FALSE(host.faultStopped());
+
+    fault();
+    fault();
+    CHECK(host.faultStopped());
+    CHECK(inARow() == 3);
+    CHECK(host.stopReason()
+          == "stopped: the engine faulted 3 times in a row (the simulator put a diverged engine at rest (FLAG_FAULT)): "
+             "press start");
+    w.play(100);
+    CHECK(b.peak() == 0.0);
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    CHECK(t.host.restarting == 0);
+    CHECK(t.host.restarts == 0);
+    CHECK(w.told == 1);
+
+    // faultsToStop 0: never stopped, as before the policy
+    SimHost old;
+    LoadOptions never = offline();
+    never.faultsToStop = 0;
+    REQUIRE(old.attach(faultingStandin(), never, errors));
+    old.setControls(running());
+    Blocks ob(512);
+    for (int i = 0; i < 100; ++i)
+        ob.play(old);
+    SimControls full = running();
+    full.throttle = 1.0f;
+    old.setControls(full);
+    for (int i = 0; i < 10; ++i)
+        ob.play(old);
+    CHECK_FALSE(old.faultStopped());
+}
