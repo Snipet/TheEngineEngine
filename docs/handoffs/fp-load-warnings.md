@@ -67,4 +67,4 @@ MEASURED at 1100, each of 224 number fields at over three times its range's top,
 
 **Cases:** `BuildTest.cpp` (six), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, 2 of the smallest window on v2), and C's three red before their cure. Lint clean.
 **Running now:** the whole default tier and `asan`. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
-**Readers:** VER-E for `ui/`, VER-S for the rest, C for `host`.
+**Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC). VER-E for `ui/` and VER-S for the rest: to read.
