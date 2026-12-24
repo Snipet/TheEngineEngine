@@ -1,4 +1,4 @@
-From 065c92d7c643151f2bb63663b3dd34f319121d7a Mon Sep 17 00:00:00 2001
+From b96a64b270150bcce0a0417c229e7fe22c11c3fd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 12:34:29 +0000
 Subject: [PATCH] bake: the tables' keys do not hold the engine's rate; a bake
@@ -14,10 +14,10 @@ do not move: no shipped table goes stale, and no window bake is needed for this.
 sets nothing aside (LateBake makes a service on the new program; the build's tables are current on it).
 
 A bake at Economy: the service whose program has a rate define (Sim::rateDefined) compiles the same program without it
-when a job starts (fullRateOf: its directory, its options less the define), sets BakeStatus::preparing meanwhile (the
+when a job starts (FullRateProgram, below: its directory, its options less the define), sets BakeStatus::preparing meanwhile (the
 state Baking, no stage yet: the line says "baking the calibration" rather than nothing; "Preparing to bake" is U1's
 words to choose from the new field), measures every stage and check on it, runs its predictor on one worker
-(the workers decide only how many shares run at once: the same points), and frees it when idle (the coordinator's wait).
+(the workers decide only how many shares run at once: the same points), and lets it go when idle (the coordinator's wait).
 A program that will not compile fails the bake with its words; it never bakes at the other rate instead.
 
 Cases: "the bake's keys do not hold the engine's rate: a quality change bakes nothing" (default, 22 s): the economy four's
@@ -40,11 +40,12 @@ beside it as the application starts one; scratch, not committed):
   Economy player raised it from 133 to 198 MB at peak (+65 MB), freed when the service is idle.
 Not measured: a machine slower than this one, where the player's own block nears its period (here it is 18 % of it).
 
-Docs: formats.md (the cache entry's key), Bake.h, Sim.h.
+Docs: formats.md (the cache entry's key), Bake.h, Sim.h, FullRateProgram.h.
 
 Needs nothing of the gate (the lead's 12:04): over the lead's whole stack of 42 (s1-guard-bounds ... k-soak-warnings)
 and the round after (a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys,
-k-app-cases-shards), host and tests only, no sim/.
+k-app-cases-shards), host and tests, and the lent lines (app/Main.cpp's two finishAll calls, B's file;
+tests/shell/support/SharedSim.h's one), no sim/.
 
 The case lent to C (the lead's 17:30): b-quality-reason-v4's QualityBakeTest step (2) says the new truth: a change of
 QUALITY (to Economy at 1100 wide, back at 1400) starts no bake and sets nothing aside. After the switch has ended, ten
@@ -58,23 +59,92 @@ nightly one): an Economy service shown a current build while it prepares: Curren
 past the compile's end. Break: the give-up path's clear taken out: red at EngineTest.cpp:3152, :3158. The made define's
 check moved to the nightly case (its compiles took the default case to 47 s on this container; it is 23 s without).
 
-The whole default tier on that stack, alone: 100% tests passed, 0 tests failed out of 1093 (2874 s); no red by design.
-tsan (its preset, the two Economy cases): 9917 assertions, no report; asan (its own ASAN_OPTIONS): 8957, no report. Not
-run: the nightly tier but the new case.
+VER's reading (24 Dec, by the lead's rulings of 19:38 and 20:18, mended here): (1) a service dropped while it
+prepared held its dropper for the rest of the compile (the destructor joins the coordinator; Sim::compile has no
+cancel; VER measured 9.05, 7.89 and 6.92 s on df780aca), and LateBake drops it on the frame's thread when the quality
+changes, as the application does on close. Now the full-rate program is FullRateProgram's (host/include/tee/
+FullRateProgram.h, new): one object per program less its rate (bakeHash, entry, module, directory, optimisation,
+checks), so a Full program and its Economy twin are one (B's: the DYNO card and GARAGE, its next readers, hold the
+Full one; a switch to Economy then compiles nothing, and while anyone holds it every of() gives the same object and
+the same program()); at most one compile in flight for a program, on a thread of its own that holds copies of the
+directory and options only, and a compile let go by its asker is taken by the next. The registry is never destroyed
+and owns no program (the macOS rule): weak references, and while a compile runs the object it will fill; the thread
+hands its program in under the lock, or frees it itself when no one holds the object. FullRateProgram::finishAll()
+joins the compiles still running: app/Main.cpp calls it before main's two returns, the window and device closed (lent
+by the lead, B's word with it), the host tests' listener and tests/shell/support/SharedSim.h's (lent) at the run's
+end, and the registry registers it with atexit at its first ask as the net for an exit that passes neither (its order
+against statics' destructors run on Linux only). The bake service holds the object while it bakes, waits for it in
+20 ms steps that it leaves at once on cancel_ (an edit, or its end), and lets it go when idle.
+Worst case: one compile on one core and one full-rate program (about 84 MB) per program; toggling QUALITY never
+changes the program; only an edit of sim/ itself during a compile makes another (each saved version its own key).
+Cases: (default) the Full program and its Economy twin one object, no compile; an Economy service dropped while it
+prepares: under 0.1 s (on df780aca 11.26 s; with the wait made to ignore cancel_, 10.13 s: red at EngineTest.cpp
+:3120-3121; with the Full program unregistered: red at :3087-3090). (nightly) ten QUALITY toggles with an edit between,
+each service let go mid-compile under 0.1 s: one compile (compiles never shared: 10, red at :3222); (4a) a full-rate
+program that cannot be made (a program compiled from memory) fails the bake: Failed, its words, no table written (the
+48 kHz program in its place: red at :3186-3187); a 48 kHz player paced as a device (blocks of 512 due every 10.67 ms)
+beside a compile let go and a second service's bake taking it: 9489 blocks, worst 8.33 ms, none late, one compile; a
+quit within a compile (the test program run again, through /proc/self/exe, Linux): its process ends 10.5 s after its
+case returned, the compile's end. Not held by a case: (4b) the full-rate program freed when idle; (4c) the one-worker
+rule at Economy (held only by the nightly's three points being the full-rate service's to the bit).
+
+The whole default tier on that stack, alone: passed 1093, failed 0, skipped 0 of 1093 (2886 s); five of them pass on
+a required regular expression in their output rather than an exit code (combo.fast-tags, listen.sim-tags,
+shell.headless.short, shell.headless.says, shell.workspace.all: VER's five of the 1093, none skipped); no Catch case
+skipped inside an entry. tsan (its preset; the default keys case, the nightly Economy case, the quit case): 11077
+assertions, no report; asan (its own ASAN_OPTIONS): 10229, no report. The paced player is not run under them (its
+blocks' timing does not hold at a sanitizer's speed). Not run: the nightly tier but the new cases.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
+ app/Main.cpp                        |  10 +-
  docs/formats.md                     |   4 +-
- host/include/tee/Bake.h             |  11 +-
- host/include/tee/Sim.h              |  13 ++
+ host/include/tee/Bake.h             |  17 +-
+ host/include/tee/FullRateProgram.h  |  69 +++++
+ host/include/tee/Sim.h              |  13 +
  host/include/tee/SimHost.h          |   6 +-
- host/src/Bake.cpp                   | 107 +++++++++++++---
- host/src/Sim.cpp                    |  24 +++-
- tests/host/EngineTest.cpp           | 182 ++++++++++++++++++++++++++++
- tests/shell/app/QualityBakeTest.cpp |  79 ++++--------
- 8 files changed, 346 insertions(+), 80 deletions(-)
+ host/src/Bake.cpp                   | 107 ++++++-
+ host/src/FullRateProgram.cpp        | 197 ++++++++++++
+ host/src/Sim.cpp                    |  24 +-
+ tests/host/EngineTest.cpp           | 456 ++++++++++++++++++++++++++++
+ tests/host/FullRateListener.cpp     |  19 ++
+ tests/shell/app/QualityBakeTest.cpp |  79 ++---
+ tests/shell/support/SharedSim.h     |   7 +-
+ 13 files changed, 926 insertions(+), 82 deletions(-)
+ create mode 100644 host/include/tee/FullRateProgram.h
+ create mode 100644 host/src/FullRateProgram.cpp
+ create mode 100644 tests/host/FullRateListener.cpp
 
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 9eeb841..d881f6e 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -38,6 +38,7 @@
+ #include "player/SimAdapter.h"
+ #include "settings/Settings.h"
+ #include "tee/Build.h"
++#include "tee/FullRateProgram.h"
+ #include "tee/Telemetry.h"
+ #if defined(TEE_HAS_UI_FRAME)
+  #include "app/Detached.h"   // DetachedWorkspace::keysLost: SCOPE's window losing the keyboard
+@@ -2120,8 +2121,15 @@ int main(int argc, char** argv)
+         return 0;
+     }
+     if (options.seconds >= 0.0)
+-        return tee::app::runOffline(options);       // no window, no device
++    {
++        const int offline = tee::app::runOffline(options);   // no window, no device
++        tee::FullRateProgram::finishAll();   // (as below)
++        return offline;
++    }
+     const int code = run(options);
++    // A full-rate compile still running (a bake asked at Economy) is waited for here, the window and the device
++    // closed: no program is freed after main returns (the macOS rule, docs/plan/01-rules.md; FullRateProgram.h)
++    tee::FullRateProgram::finishAll();
+     // A workspace in a window of its own (FG3): said once run() has returned, so after both windows closed, the App
+     // (and the detached Panel it owned) and the frame destroyed, the device closed and the settings written. Its tests
+     // judge the exit code (tests/shell/CMakeLists.txt): a crash anywhere in that close is a failure, not a green.
 diff --git a/docs/formats.md b/docs/formats.md
 index a7ae451..24de51d 100644
 --- a/docs/formats.md
@@ -91,10 +161,19 @@ index a7ae451..24de51d 100644
  
  ```json
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
-index bcf72aa..c0c1662 100644
+index bcf72aa..8b4e797 100644
 --- a/host/include/tee/Bake.h
 +++ b/host/include/tee/Bake.h
-@@ -227,8 +227,8 @@ namespace tee
+@@ -29,6 +29,8 @@
+ 
+ namespace tee
+ {
++    class FullRateProgram;
++
+     struct CamBakeOptions
+     {
+         double step = 10.0;           // degrees of advance between cells, from 0 to spec.valve.inPhaseRange
+@@ -227,8 +229,8 @@ namespace tee
      // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
      // so the table's speeds (redlineSpeed, redlineTrim, ecu.limiter.speed); the fuel's kind, grade and model, and its
      // octane number when not 0; the boost section and the valve section, whole; the boost, lambda, cam and spark maps with
@@ -105,7 +184,7 @@ index bcf72aa..c0c1662 100644
      // nor ecu.timing (the person's offset, on top). A 31-bit number, as spec.ecu.maps.knockLimitKey holds it.
      std::int64_t knockLimitKey(const Build& build, const Sim& sim);
      // The same without the cam maps (ecu.maps.camIn, camInAuto, camEx, camExAuto): what the intake cam's bake key
-@@ -236,7 +236,7 @@ namespace tee
+@@ -236,7 +238,7 @@ namespace tee
      // does not make the cam stale in turn: spark, cam, spark, and it ends. Hidden fields (the heatSettle counters)
      // are in neither.
      std::int64_t knockLimitBaseKey(const Build& build, const Sim& sim);
@@ -114,7 +193,7 @@ index bcf72aa..c0c1662 100644
      std::int64_t knockLimitFieldsKey(const Build& build);
      std::int64_t knockLimitBaseFieldsKey(const Build& build);
      // Whether the build's bake is in use and current: knockLimitAuto off and its key this build's (false when the
-@@ -383,6 +383,9 @@ namespace tee
+@@ -383,6 +385,9 @@ namespace tee
          // Stages of this bake taken without a measure: from the cache by their key, or current already ("spark map")
          std::vector<std::string> kept;
          int bakesStarted = 0;           // bakes this service has started (a wait that ended in a bake)
@@ -124,15 +203,94 @@ index bcf72aa..c0c1662 100644
          double secondsPerPoint = 0.0;   // the rate the waits are reckoned from (0: none measured yet)
      };
  
-@@ -487,6 +490,8 @@ namespace tee
+@@ -487,6 +492,12 @@ namespace tee
          int camPointsOf(const Build& b) const;
          bool haveLast_ = false;
          bool lastChecked_ = false;
 +        bool preparing_ = false;        // BakeStatus::preparing
-+        std::shared_ptr<Sim> full_;     // the full-rate program a bake at Economy measures on (the bake's thread only)
++        // The full-rate program a bake at Economy measures on (the bake's thread only; FullRateProgram.h): asked when a
++        // job first wants it, waited for in steps it leaves at once on cancel_ (an edit, or this service's end: the
++        // compile goes on alone and the next asker takes it), let go when the service is idle (VER, 24 Dec: a
++        // service dropped while it prepared held its dropper for the rest of the compile)
++        std::shared_ptr<FullRateProgram> fullRate_;
          BakedFields last_;
          bool ready_ = false;
          CalibrationBakeResult done_;
+diff --git a/host/include/tee/FullRateProgram.h b/host/include/tee/FullRateProgram.h
+new file mode 100644
+index 0000000..95ade2b
+--- /dev/null
++++ b/host/include/tee/FullRateProgram.h
+@@ -0,0 +1,69 @@
++// host/include/tee/FullRateProgram.h: the engine's program at its own full rate, one for each program, shared by all
++// who ask for it. A Sim compiled with a rate define (the Economy quality: TEE_ENGINE_RATE_48000) plays at another
++// rate inside; a table is baked at the full rate (the lead's ruling, 24 Dec), and the bake (CalibrationBakeService)
++// asks for that program here. The DYNO card and GARAGE are its next readers (B's, lent): one owner, not three.
++//
++//   auto full = tee::FullRateProgram::of(sim);       // never blocks; a compile begun, or the one already there
++//   while (!full->waitFor(std::chrono::milliseconds(20)) && !cancelled) {}   // (or poll ready() each frame)
++//   if (full->ready() && full->program()) use(full->program()); else report(full->error());
++//
++// One program, one object: the key is the program less its rate (its bakeHash, entry, module, directory,
++// optimisation and checks), so a Full program and its Economy twin meet. While anyone holds the object of() gives,
++// every of() for that program gives the same object, and so the same program(): two readers whose program() compare
++// equal (the same shared_ptr<Sim>) hold the same full-rate program and may keep what they made of it.
++//
++//   - A Sim with no rate define is its own full-rate program: ready at once, no compile, and found by its Economy
++//     twin's of() while it is held.
++//   - With a rate define, the program is compiled on a thread of its own. At most one compile is in flight for one
++//     program: an asker while it runs, or after its first asker let it go, takes the same object. The thread reads
++//     only its own copies of the directory and the options. Once compiled, the object lives while anyone holds it and
++//     its program is freed with its last holder (when no one holds it as the compile ends, on the compile's thread).
++//   - A Sim compiled from memory (Sim::compileFiles: no directory) cannot be compiled again: ready at once, failed,
++//     its words in error().
++//
++// The process's end: no static owns a program (the macOS rule, docs/plan/01-rules.md). A compile still running when
++// main is about to return is waited for by finishAll(), which main calls after its window and audio device are gone
++// (and the tests' run, at its end): a quit within a compile lingers for that compile's seconds, nothing else.
++#pragma once
++
++#include "tee/Sim.h"
++
++#include <chrono>
++#include <condition_variable>
++#include <memory>
++#include <mutex>
++#include <string>
++
++namespace tee
++{
++    class FullRateProgram
++    {
++    public:
++        // The full-rate program of `sim`. Never blocks (a compile it starts runs on a thread of its own).
++        static std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim);
++
++        bool ready() const;                                   // compiled, or failed
++        bool waitFor(std::chrono::milliseconds most) const;   // ready within `most`
++        std::shared_ptr<Sim> program() const;                 // nullptr until ready, and when it failed
++        std::string error() const;                            // why it failed
++
++        // Waits for every compile still running (their programs let go when no one holds them). Main, before it
++        // returns; after it, of() still works.
++        static void finishAll();
++        // How many compiles this process began (cases: ten askers in turn, one compile)
++        static int compilesStarted() noexcept;
++
++        struct Made;   // (of()'s own)
++        explicit FullRateProgram(const Made&);
++
++    private:
++        friend struct FullRateCompiles;
++        void finish(std::shared_ptr<Sim> program, std::string error);
++
++        mutable std::mutex mutex_;
++        mutable std::condition_variable ready_;
++        bool done_ = false;
++        std::shared_ptr<Sim> program_;
++        std::string error_;
++    };
++} // namespace tee
 diff --git a/host/include/tee/Sim.h b/host/include/tee/Sim.h
 index 8a7e336..0183a6c 100644
 --- a/host/include/tee/Sim.h
@@ -189,10 +347,17 @@ index 5027351..41caa14 100644
          // carried, the engine's state is not (its rates differ), and an ignition left on cranks it back. Never
          // switched by the host itself. False, with `errors`, when the program does not compile, was compiled from
 diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
-index 48f0443..5b6f442 100644
+index 48f0443..7f00fef 100644
 --- a/host/src/Bake.cpp
 +++ b/host/src/Bake.cpp
-@@ -12,6 +12,7 @@
+@@ -1,5 +1,6 @@
+ // host/src/Bake.cpp: the intake cam baked by a sweep of the fast dyno (Bake.h).
+ #include "tee/Bake.h"
++#include "tee/FullRateProgram.h"
+ #include "tee/PathText.h"
+ 
+ #include <nlohmann/json.hpp>
+@@ -12,6 +13,7 @@
  #include <cmath>
  #include <cstdio>
  #include <fstream>
@@ -200,7 +365,7 @@ index 48f0443..5b6f442 100644
  #include <cstring>
  #include <limits>
  
-@@ -139,7 +140,7 @@ namespace tee
+@@ -139,7 +141,7 @@ namespace tee
                  h *= 1099511628211ull;
              }
          };
@@ -209,7 +374,7 @@ index 48f0443..5b6f442 100644
          mixIn(&program, sizeof program);
          const int version = kCamBakeVersion;   // (the bake's own rules: a map baked by older rules reads stale)
          mixIn(&version, sizeof version);
-@@ -931,7 +932,7 @@ namespace tee
+@@ -931,7 +933,7 @@ namespace tee
                      h *= 1099511628211ull;
                  }
              };
@@ -218,7 +383,7 @@ index 48f0443..5b6f442 100644
              mixIn(&program, sizeof program);
              const int version = kKnockBakeVersion;
              mixIn(&version, sizeof version);
-@@ -1710,6 +1711,7 @@ namespace tee
+@@ -1710,6 +1712,7 @@ namespace tee
              if (asked_ || state_ == KnockBakeState::Waiting || state_ == KnockBakeState::Baking
                  || state_ == KnockBakeState::Checking)
                  cancel_ = true;   // what runs is for another build: not wanted
@@ -226,7 +391,7 @@ index 48f0443..5b6f442 100644
              asked_ = false;
              ready_ = false;
              sparkStale_ = camStale_ = false;
-@@ -1836,6 +1838,7 @@ namespace tee
+@@ -1836,6 +1839,7 @@ namespace tee
          due_ = std::chrono::steady_clock::now()
                 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(wait));
          cancel_ = true;   // a bake running is of an older build
@@ -234,7 +399,7 @@ index 48f0443..5b6f442 100644
          setState(KnockBakeState::Waiting);
          wake_.notify_all();
          return state_;
-@@ -1862,6 +1865,7 @@ namespace tee
+@@ -1862,6 +1866,7 @@ namespace tee
          s.sparkStale = sparkStale_;
          s.camStale = camStale_;
          s.sparkSetAsideBy = sparkSetAsideBy_;
@@ -242,39 +407,13 @@ index 48f0443..5b6f442 100644
          s.camSetAsideBy = camSetAsideBy_;
          s.waiting = state_ == KnockBakeState::Waiting && asked_;
          s.waitSeconds = waitSeconds_;
-@@ -2014,6 +2018,25 @@ namespace tee
-         return error_;
-     }
- 
-+    namespace
-+    {
-+        // The program `sim` compiled again without its rate's define (Sim::bakeHash leaves out the same): the engine at
-+        // its own full rate, for a bake asked at Economy. nullptr, with `error`, when it does not compile or `sim` was
-+        // compiled from files given and not a directory.
-+        std::shared_ptr<Sim> fullRateOf(const Sim& sim, std::string& error)
-+        {
-+            if (sim.directory().empty())
-+            {
-+                error = "the program was compiled from memory, not from a directory";
-+                return nullptr;
-+            }
-+            Sim::Options o = sim.options();
-+            for (auto it = o.defines.begin(); it != o.defines.end();)
-+                it = it->first.rfind(kEngineRateDefine, 0) == 0 ? o.defines.erase(it) : std::next(it);
-+            return Sim::compile(sim.directory(), o, error);
-+        }
-+    } // namespace
-+
-     void CalibrationBakeService::coordinator()
-     {
-         std::unique_lock<std::mutex> lock(mutex_);
-@@ -2021,6 +2044,14 @@ namespace tee
+@@ -2021,6 +2026,14 @@ namespace tee
          {
              if (!asked_)
              {
-+                if (full_)   // idle: the full-rate program a bake measured on is freed (its compile is seconds)
-+                {
-+                    std::shared_ptr<Sim> freed = std::move(full_);
++                if (fullRate_)   // idle: the full-rate program a bake measured on is let go (its compile is
++                {                // seconds; freed here unless another holds it), a compile still running with it
++                    std::shared_ptr<FullRateProgram> freed = std::move(fullRate_);
 +                    lock.unlock();
 +                    freed.reset();
 +                    lock.lock();
@@ -283,7 +422,7 @@ index 48f0443..5b6f442 100644
                  wake_.wait(lock);
                  continue;
              }
-@@ -2044,6 +2075,50 @@ namespace tee
+@@ -2044,6 +2057,68 @@ namespace tee
              // under the lock (cancel_ raised, the state its own: Current, or Waiting for the next) and the worker comes to
              // it later: a word said after that stood for a bake that was no more, and Checking stood for good, with
              // nothing running to end it (FP, 23 Dec: docs/handoffs/fp-stamps.md, row 3).
@@ -298,7 +437,9 @@ index 48f0443..5b6f442 100644
 +            std::string prepareError;
 +            if (economy)
 +            {
-+                if (!full_)
++                if (!fullRate_)   // the full-rate program: this program's, shared (one compile in flight for it)
++                    fullRate_ = FullRateProgram::of(sim_);
++                if (!fullRate_->ready())
 +                {
 +                    {
 +                        // (said only while the bake is wanted, as every word below: FP's, 24 Dec)
@@ -310,15 +451,31 @@ index 48f0443..5b6f442 100644
 +                            ++revision_;
 +                        }
 +                    }
-+                    full_ = fullRateOf(*sim_, prepareError);
-+                    const std::lock_guard<std::mutex> guard(mutex_);
-+                    if (preparing_)
++                    // waited for in steps, left at once on cancel_ (an edit, or the service's end): the compile goes
++                    // on alone, and the next asker (this service's next job, or another service) takes it
++                    while (!fullRate_->waitFor(std::chrono::milliseconds(20)) && !cancel_.load())
 +                    {
-+                        preparing_ = false;
-+                        ++revision_;
++                    }
++                    {
++                        const std::lock_guard<std::mutex> guard(mutex_);
++                        if (preparing_)
++                        {
++                            preparing_ = false;
++                            ++revision_;
++                        }
++                    }
++                    if (!fullRate_->ready())
++                    {
++                        lock.lock();   // given up: its giver has said so (consider(), or the end)
++                        continue;
 +                    }
 +                }
-+                m = full_;
++                m = fullRate_->program();
++                if (m == nullptr)   // failed: asked afresh by the next job
++                {
++                    prepareError = fullRate_->error();
++                    fullRate_.reset();
++                }
 +            }
 +            if (m == nullptr)   // the full-rate program would not compile: no bake at another rate in its place
 +            {
@@ -455,6 +612,209 @@ index 48f0443..5b6f442 100644
                  {
                      ok = sparkStage("spark map again");
                      result.hasSpark = ok;
+diff --git a/host/src/FullRateProgram.cpp b/host/src/FullRateProgram.cpp
+new file mode 100644
+index 0000000..1fd9d1b
+--- /dev/null
++++ b/host/src/FullRateProgram.cpp
+@@ -0,0 +1,197 @@
++// host/src/FullRateProgram.cpp: see the header.
++#include "tee/FullRateProgram.h"
++
++#include "tee/PathText.h"
++
++#include <atomic>
++#include <cstdlib>
++#include <map>
++#include <thread>
++#include <tuple>
++#include <utility>
++#include <vector>
++
++namespace tee
++{
++    struct FullRateProgram::Made
++    {
++    };
++
++    namespace
++    {
++        std::atomic<int> compilesStarted_{0};
++
++        // The program asked of, less its rate: what makes two askers' full-rate programs one (a Full program and its
++        // Economy twin among them)
++        using Key = std::tuple<std::uint64_t, std::string, std::string, std::string, int, bool>;
++
++        Key keyOf(const Sim& sim)
++        {
++            const Sim::Options& o = sim.options();
++            return {sim.bakeHash(), pathText(sim.directory()), o.entry, o.module, o.optimisation, o.checks};
++        }
++
++        Sim::Options fullRateOptions(const Sim& sim)
++        {
++            Sim::Options o = sim.options();
++            for (auto it = o.defines.begin(); it != o.defines.end();)
++                it = it->first.rfind(kEngineRateDefine, 0) == 0 ? o.defines.erase(it) : std::next(it);
++            return o;
++        }
++    } // namespace
++
++    // The process's register of the programs asked, and the threads compiling them. Never destroyed (the macOS rule,
++    // docs/plan/01-rules.md: no static that owns a Program may be destroyed at exit): it owns no program. Each entry
++    // is a weak reference (the program lives while someone holds it) and, while its compile runs, the object the
++    // compile will fill (no program in it yet), so that a compile let go by its asker is still found by the next.
++    // The compile's thread hands its program in under the lock; when no one holds the object then, the program is
++    // freed on that thread, never by a static.
++    struct FullRateCompiles
++    {
++        struct Entry
++        {
++            std::weak_ptr<FullRateProgram> program;
++            std::shared_ptr<FullRateProgram> compiling;   // while its compile runs (it holds no program yet)
++        };
++        std::mutex mutex;
++        std::map<Key, Entry> programs;
++        struct Thread
++        {
++            std::thread thread;
++            std::shared_ptr<std::atomic<bool>> ended;
++        };
++        std::vector<Thread> threads;
++
++        // Made at the first ask, never deleted (see above). Its finishAll is registered with atexit then: a process
++        // whose main did not call it still waits for its compiles, before any static made before that first ask (FMinus's
++        // and LLVM's among them, the program asked of having been compiled already) is destroyed.
++        static FullRateCompiles& the()
++        {
++            static FullRateCompiles* const compiles = [] {
++                auto* made = new FullRateCompiles();
++                std::atexit([] { FullRateCompiles::the().finishAll(); });
++                return made;
++            }();
++            return *compiles;
++        }
++
++        // (under mutex) the ended threads joined, and entries no one holds forgotten
++        void tidy()
++        {
++            for (auto it = threads.begin(); it != threads.end();)
++                if (it->ended->load())
++                {
++                    it->thread.join();
++                    it = threads.erase(it);
++                }
++                else
++                    ++it;
++            for (auto it = programs.begin(); it != programs.end();)
++                it = it->second.program.expired() && !it->second.compiling ? programs.erase(it) : std::next(it);
++        }
++
++        std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim)
++        {
++            const Key key = keyOf(*sim);
++            const std::lock_guard<std::mutex> lock(mutex);
++            tidy();
++            Entry& entry = programs[key];
++            if (auto found = entry.program.lock())
++                return found;
++            auto made = std::make_shared<FullRateProgram>(FullRateProgram::Made{});
++            entry.program = made;
++            if (!sim->rateDefined())   // its own full-rate program: ready at once, and found by its Economy twin
++            {
++                made->finish(sim, std::string());
++                return made;
++            }
++            if (sim->directory().empty())
++            {
++                made->finish(nullptr, "the program was compiled from memory, not from a directory");
++                return made;
++            }
++            entry.compiling = made;
++            ++compilesStarted_;
++            auto ended = std::make_shared<std::atomic<bool>>(false);
++            // (the thread holds copies of the directory and the options, never the Sim asked of nor the object)
++            std::thread compile([this, key, ended, directory = sim->directory(), o = fullRateOptions(*sim)] {
++                std::string error;
++                std::shared_ptr<Sim> full = Sim::compile(directory, o, error);
++                std::shared_ptr<FullRateProgram> into;
++                {
++                    const std::lock_guard<std::mutex> handIn(mutex);
++                    if (auto it = programs.find(key); it != programs.end())
++                        into = std::move(it->second.compiling);
++                }
++                if (into && into.use_count() > 1)   // someone holds it: the program handed in
++                    into->finish(std::move(full), std::move(error));
++                into.reset();
++                full.reset();   // (no one waits: freed here, on this thread)
++                ended->store(true);
++            });
++            threads.push_back({std::move(compile), std::move(ended)});
++            return made;
++        }
++
++        void finishAll()
++        {
++            std::vector<Thread> running;
++            {
++                const std::lock_guard<std::mutex> lock(mutex);
++                running.swap(threads);
++            }
++            for (Thread& t : running)
++                t.thread.join();
++        }
++    };
++
++    FullRateProgram::FullRateProgram(const Made&) {}
++
++    std::shared_ptr<FullRateProgram> FullRateProgram::of(const std::shared_ptr<Sim>& sim)
++    {
++        return FullRateCompiles::the().of(sim);
++    }
++
++    void FullRateProgram::finishAll()
++    {
++        FullRateCompiles::the().finishAll();
++    }
++
++    void FullRateProgram::finish(std::shared_ptr<Sim> program, std::string error)
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        program_ = std::move(program);
++        error_ = program_ ? std::string() : std::move(error);
++        done_ = true;
++        ready_.notify_all();
++    }
++
++    bool FullRateProgram::ready() const
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        return done_;
++    }
++
++    bool FullRateProgram::waitFor(std::chrono::milliseconds most) const
++    {
++        std::unique_lock<std::mutex> lock(mutex_);
++        return ready_.wait_for(lock, most, [this] { return done_; });
++    }
++
++    std::shared_ptr<Sim> FullRateProgram::program() const
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        return program_;
++    }
++
++    std::string FullRateProgram::error() const
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        return error_;
++    }
++
++    int FullRateProgram::compilesStarted() noexcept
++    {
++        return compilesStarted_.load();
++    }
++} // namespace tee
 diff --git a/host/src/Sim.cpp b/host/src/Sim.cpp
 index 589d6eb..700ac82 100644
 --- a/host/src/Sim.cpp
@@ -523,10 +883,30 @@ index 589d6eb..700ac82 100644
      }
  
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 069c18e..85e20fd 100644
+index 069c18e..6eec75f 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -3015,3 +3015,185 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+@@ -5,14 +5,19 @@
+ #include "EngineTwin.h"
+ #include "tee/Bake.h"
+ #include "tee/Dyno.h"
++#include "tee/FullRateProgram.h"
+ #include "tee/Timeline.h"
+ #include "tee/EnginePlayer.h"
+ 
++#include <atomic>
+ #include <chrono>
++#include <cstdio>
+ #include <fstream>
+ #include <iterator>
+ #include <limits>
++#include <memory>
+ #include <set>
++#include <sstream>
+ #include <thread>
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+@@ -3015,3 +3020,454 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
      REQUIRE(build.set("fuel.octane", 95.0));
      CHECK_FALSE(knockLimitCurrent(build, *sim));
  }
@@ -585,6 +965,51 @@ index 069c18e..85e20fd 100644
 +        CHECK(s.bakesStarted == 0);
 +        CHECK(b.save() == build.save());   // nothing written
 +    }
++
++    // a Full program and its Economy twin are one full-rate program (B's, 24 Dec: the DYNO card and GARAGE hold the
++    // Full one; a switch to Economy then compiles nothing, and their curves stand: program() the same shared_ptr)
++    {
++        const int compilesThen = FullRateProgram::compilesStarted();
++        const auto own = FullRateProgram::of(full);
++        REQUIRE(own->ready());
++        CHECK(own->program() == full);
++        const auto twin = FullRateProgram::of(economy);
++        CHECK(twin == own);
++        CHECK(twin->ready());
++        CHECK(twin->program() == full);
++        CHECK(FullRateProgram::compilesStarted() == compilesThen);
++    }   // (let go: the case below finds no full-rate program held)
++
++    // an Economy service dropped while it prepares returns at once (VER's, 24 Dec: LateBake drops it on the frame's
++    // thread when the quality changes, and the application on close; it waited out the full-rate compile, seconds):
++    // the compile goes on alone and its service does not wait for it
++    {
++        Build edited(economy->fields());
++        REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
++        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));   // both tables stale
++        CalibrationBakeOptions quick;
++        quick.debounceSeconds = 0.0;
++        const int compilesBefore = FullRateProgram::compilesStarted();
++        const auto dropWhilePreparing = [&] {
++            auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
++            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
++            bool preparing = false;
++            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++            while (!preparing && std::chrono::steady_clock::now() < until)
++            {
++                preparing = bakes->status().preparing;
++                std::this_thread::sleep_for(std::chrono::milliseconds(2));
++            }
++            REQUIRE(preparing);
++            const auto from = std::chrono::steady_clock::now();
++            bakes.reset();
++            return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
++        };
++        const double seconds = dropWhilePreparing();
++        CAPTURE(seconds);
++        CHECK(seconds < 0.1);
++        CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
++    }
 +}
 +
 +// A bake asked while the engine plays at Economy measures on the program at its full rate (the lead's ruling, 24 Dec:
@@ -615,6 +1040,76 @@ index 069c18e..85e20fd 100644
 +        const auto madeEconomy = compiled(simDir(), other, error);
 +        REQUIRE(madeEconomy != nullptr);
 +        CHECK(madeEconomy->bakeHash() == made->bakeHash());   // and the rate still left out beside it
++    }
++    // a full-rate program that cannot be made fails the bake, with its words, and nothing is baked at 48 kHz in its
++    // place (VER's, 24 Dec): the program compiled from memory, its files given (no directory to compile again)
++    {
++        Program::Files files;
++        for (const auto& entry : std::filesystem::recursive_directory_iterator(simDir()))
++            if (entry.is_regular_file() && entry.path().extension() == ".fm")
++            {
++                std::ifstream in(entry.path(), std::ios::binary);
++                std::ostringstream text;
++                text << in.rdbuf();
++                files[std::filesystem::relative(entry.path(), simDir()).generic_string()] = text.str();
++            }
++        Sim::Options rate;
++        rate.defines["TEE_ENGINE_RATE_48000"] = "1";
++        const auto fromMemory = Sim::compileFiles(std::move(files), rate, error);
++        REQUIRE(fromMemory != nullptr);
++        REQUIRE(fromMemory->rateDefined());
++        REQUIRE(fromMemory->directory().empty());
++        Build b(fromMemory->fields());
++        std::vector<std::string> loaded;
++        REQUIRE(b.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, loaded, error));
++        REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.1));
++        Build before(fromMemory->fields());
++        REQUIRE(before.load(b.save(), BuildPart::Whole, loaded, error));
++        CalibrationBakeOptions quick;
++        quick.debounceSeconds = 0.0;
++        CalibrationBakeService bakes(fromMemory, quick);
++        REQUIRE(bakes.consider(b) != KnockBakeState::Current);
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++        while (bakes.state() != KnockBakeState::Failed && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(10));
++        CHECK(bakes.state() == KnockBakeState::Failed);
++        CHECK(bakes.error().find("compiled from memory") != std::string::npos);
++        CHECK_FALSE(bakes.status().preparing);
++        CHECK_FALSE(bakes.takeAndApply(b, error));
++        // no table written (the stale tables are set aside as at any bake's start: their Autos on, the formula played)
++        for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey"})
++        {
++            CAPTURE(path);
++            CHECK(b.values(b.fieldOf(path)) == before.values(before.fieldOf(path)));
++        }
++    }
++    // what can pile up is bounded (the lead's, 19:38): QUALITY toggled with an edit between, ten times (Economy, an
++    // edit, Full ...), each Economy service let go mid-compile: the next takes the compile still running; one compile,
++    // not ten, and each let go at once
++    {
++        Build edited(economy->fields());
++        std::vector<std::string> loaded;
++        REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                                BuildPart::Whole, loaded, error));
++        CalibrationBakeOptions quick;
++        quick.debounceSeconds = 0.0;
++        const int compilesBefore = FullRateProgram::compilesStarted();
++        for (int toggle = 0; toggle < 10; ++toggle)
++        {
++            CAPTURE(toggle);
++            REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));   // the edit between
++            auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
++            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
++            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++            while (!bakes->status().preparing && std::chrono::steady_clock::now() < until)
++                std::this_thread::sleep_for(std::chrono::milliseconds(2));
++            REQUIRE(bakes->status().preparing);
++            const auto from = std::chrono::steady_clock::now();
++            bakes.reset();
++            CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() < 0.1);
++        }
++        CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
 +    }
 +
 +    CalibrationBakeOptions options;
@@ -712,6 +1207,185 @@ index 069c18e..85e20fd 100644
 +        }
 +    }
 +}
++
++// An Economy player keeps its blocks while the bake works beside it (the lead's, 19:38): the 48 kHz engine played as
++// a device plays it (blocks of 512, each due 10.67 ms after the last), a service let go mid-compile (its compile going
++// on alone), and a new service's bake taking that compile and running to its end. No block's work longer than its
++// period. The economy four at 0.3 throttle; the bake small.
++TEST_CASE("an Economy player keeps its blocks beside a compile let go and a bake taking it",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    if (economy == nullptr)
++        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    std::vector<std::string> warnings;
++    Build build(economy->fields());
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, warnings, error));
++
++    SimHost host;
++    LoadOptions lo;
++    lo.sampleRate = 48000.0;
++    lo.maxBlock = 512;
++    REQUIRE(host.attach(economy, lo, error));
++    host.prepare(48000.0, 512);
++    SimControls c;
++    c.ignition = 2;
++    host.setControls(c);
++    std::atomic<bool> playing{true};
++    std::atomic<int> late{0}, blocks{0};
++    std::atomic<double> worst{0.0};
++    std::thread device([&] {
++        std::vector<float> l(512), r(512);
++        const auto period = std::chrono::nanoseconds(10'666'667);
++        auto due = std::chrono::steady_clock::now();
++        while (playing.load())
++        {
++            const auto from = std::chrono::steady_clock::now();
++            host.process(l.data(), r.data(), 512);
++            const auto took = std::chrono::steady_clock::now() - from;
++            const double ms = std::chrono::duration<double, std::milli>(took).count();
++            if (ms > worst.load())
++                worst.store(ms);
++            if (took > period)
++                ++late;
++            ++blocks;
++            due += period;
++            std::this_thread::sleep_until(due);
++        }
++    });
++    std::this_thread::sleep_for(std::chrono::seconds(2));
++    c.ignition = 1;
++    c.throttle = 0.3f;
++    host.setControls(c);
++
++    CalibrationBakeOptions options;
++    options.spark.speeds = 3;
++    options.spark.predict.points = 3;
++    options.cam.predict.points = options.cam.predict.coarse = 3;
++    options.debounceSeconds = 0.0;
++    Build edited(economy->fields());
++    REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
++    REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
++    const int compilesBefore = FullRateProgram::compilesStarted();
++    {
++        auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
++        REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++        while (!dropped->status().preparing && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(2));
++        REQUIRE(dropped->status().preparing);
++    }   // let go mid-compile
++    CalibrationBakeService bakes(economy, options);
++    REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++    bool applied = false;
++    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(900);
++    while (!applied && std::chrono::steady_clock::now() < until)
++    {
++        REQUIRE(bakes.state() != KnockBakeState::Failed);
++        applied = bakes.takeAndApply(edited, error);
++        std::this_thread::sleep_for(std::chrono::milliseconds(20));
++    }
++    playing = false;
++    device.join();
++    REQUIRE(applied);
++    CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);   // the second service took the first's compile
++    INFO("blocks " << blocks.load() << ", worst " << worst.load() << " ms of 10.67");
++    CHECK(blocks.load() > 1000);
++    CHECK(late.load() == 0);
++    WARN("the player beside the compile and bake: " << blocks.load() << " blocks, worst " << worst.load() << " ms");
++}
++
++// The quit within a compile (the lead's, 19:38): the application closes its window and its audio device in run() and
++// returns; a full-rate compile still running is joined at the process's end (FullRateProgram's holder). Run in a
++// process of its own by the case below: an Economy service asked a bake and let go while it prepares, then the case
++// returns, saying when.
++TEST_CASE("a quit within a compile: its process (run by the case below)", "[.][quit-within-compile]")
++{
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    REQUIRE(economy != nullptr);
++    std::vector<std::string> warnings;
++    Build b(economy->fields());
++    REQUIRE(b.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                       BuildPart::Whole, warnings, error));
++    REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.1));
++    CalibrationBakeOptions quick;
++    quick.debounceSeconds = 0.0;
++    {
++        CalibrationBakeService bakes(economy, quick);
++        REQUIRE(bakes.consider(b) != KnockBakeState::Current);
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
++        while (!bakes.status().preparing && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(2));
++        REQUIRE(bakes.status().preparing);
++    }
++    const double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
++    std::printf("quit-case-returned-at %.3f\n", now);
++    std::fflush(stdout);
++}
++
++// ... the process ends: the holder's join bounded by the compile (seconds), its exit clean
++TEST_CASE("a quit within a compile: the process ends once the compile does", "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++#if !defined(__linux__)
++    SKIP("the case runs itself again through /proc/self/exe (Linux)");
++#else
++    const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe");
++    const std::string command = "\"" + self.string() + "\" \"a quit within a compile: its process*\" 2>&1";
++    FILE* child = popen(command.c_str(), "r");
++    REQUIRE(child != nullptr);
++    std::string out;
++    char line[512];
++    while (std::fgets(line, sizeof line, child) != nullptr)
++        out += line;
++    const int status = pclose(child);
++    const double ended = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
++    INFO(out);
++    CHECK(status == 0);
++    const auto at = out.find("quit-case-returned-at ");
++    REQUIRE(at != std::string::npos);
++    const double returned = std::stod(out.substr(at + 22));
++    const double lingered = ended - returned;
++    CHECK(lingered >= 0.0);
++    CHECK(lingered < 60.0);   // the compile's seconds, never a hang
++    WARN("the process lingered " << lingered << " s past its case, its compile's end");
++#endif
++}
+diff --git a/tests/host/FullRateListener.cpp b/tests/host/FullRateListener.cpp
+new file mode 100644
+index 0000000..6d3bf1a
+--- /dev/null
++++ b/tests/host/FullRateListener.cpp
+@@ -0,0 +1,19 @@
++// tests/host/FullRateListener.cpp: the tests' run waits, at its end, for every full-rate compile still running
++// (FullRateProgram::finishAll), so that no compile runs on into the process's static teardown (the macOS rule,
++// docs/plan/01-rules.md), as the application's main does after its window and device are gone.
++#include "tee/FullRateProgram.h"
++
++#include <catch2/reporters/catch_reporter_event_listener.hpp>
++#include <catch2/reporters/catch_reporter_registrars.hpp>
++
++namespace
++{
++    class FullRateListener : public Catch::EventListenerBase
++    {
++    public:
++        using Catch::EventListenerBase::EventListenerBase;
++        void testRunEnded(const Catch::TestRunStats&) override { tee::FullRateProgram::finishAll(); }
++    };
++} // namespace
++
++CATCH_REGISTER_LISTENER(FullRateListener)
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
 index 5d3360c..3b636ba 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
@@ -816,6 +1490,31 @@ index 5d3360c..3b636ba 100644
  
      // (3) after it, an edit's bake never names QUALITY
      Build& b = rig.shown.document->build();
+diff --git a/tests/shell/support/SharedSim.h b/tests/shell/support/SharedSim.h
+index 54818f1..1216ea2 100644
+--- a/tests/shell/support/SharedSim.h
++++ b/tests/shell/support/SharedSim.h
+@@ -8,6 +8,7 @@
+ #pragma once
+ 
+ #include "player/SimAdapter.h"
++#include "tee/FullRateProgram.h"
+ #include "tee/Sim.h"
+ 
+ #include <catch2/reporters/catch_reporter_event_listener.hpp>
+@@ -50,7 +51,11 @@ namespace tee::test
+     {
+     public:
+         using Catch::EventListenerBase::EventListenerBase;
+-        void testRunEnded(const Catch::TestRunStats&) override { sharedSimSlot().reset(); }
++        void testRunEnded(const Catch::TestRunStats&) override
++        {
++            sharedSimSlot().reset();
++            FullRateProgram::finishAll();   // a full-rate compile still running: joined before main returns
++        }
+     };
+ }
+ 
 -- 
 2.43.0
 
