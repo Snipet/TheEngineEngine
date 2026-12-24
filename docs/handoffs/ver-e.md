@@ -58,6 +58,7 @@
 | `fp-own-keys.patch`, `fp-preparing.patch` | `827aa858…`, `701e2e26…` | **GO**, both (section 31) |
 | `fp-text-past-v2.patch` | `26a90c00…` | **GO** (section 32); void: `581b0806…`, a MEDIUM |
 | `fp-gears-chart.patch` | `5b0226e4…` | **GO** (section 33); a MEDIUM each for the label and the rotary's clutch, both older |
+| `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1037,3 +1038,11 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **MEDIUM, older, seen in a picture: "TOP SPEED 153 km/h (LIMITER)" covers part of another word at the small widths.** It stands on an opaque ground and runs past the limiter's line. All six of twelve builds held by their limiter, 1100 to 1140 wide: the top of the top gear's speed cut by 1.6 px, or on the V12 "LIMITER 8900 rpm" by 7 px, there to 1340. No text check sees it: none draws CAR with a predicted curve.
 - **Pictures:** the V8 at 1440; the CVT and the eighteen-speed at 1100; the flat-plane V8 (its own ratios) at 1280; the tractor at 1920. Right, but for the label above.
 - **Broken by me, 12; 2 caught by day** (the shift points, the gear beside the top speed). LOW, no case of the day: the page told when the simulator comes; a new program asked again; a program with the checks left alone; the belt's fan, its count of gears and its live gear; the reference car's drag and rolling (159 of 216 builds; READ right against `car.fm`; the V8's road case judges them once D's mend is in). The limiter's end is held by the nightly's truck (FP's). The search's end shows nothing in any window.
+
+## 34. The road's case waits for a warm engine (verdict 23:09 UTC, 24 Dec)
+
+**GO for `fp-gears-road` `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610`**, over `fp-gears-chart`. One test file; applied as filed. READ, no fault.
+
+- **Run** (`2c8ecf86`): no warning, lint ok (749); `build.gearsnightly.road` green in 403 s (its entry's limit is 1,800 s), every figure FP's to 0.1 km/h: truck -2.9 %, CVT +3.3, flat-plane +2.8, automatic +1.9, bike +3.5; the V8 +16.4, driven and not judged. The rest of the tier not run again: no other case is touched.
+- **Broken by me, 3, each as it should be:** the limiter's end taken out: red (the truck -7.5 %); the drag a tenth less: red three times (+6.4 to +7.2 %), the truck and the automatic not moved, as FP says; the guard of the platform taken as another's with half the drag: +28.7 % reported, passed. On macOS and Windows itself: not run.
+- **To know:** a drive that never holds its speed in 600 s would be judged where it stands, without a word; none of the six comes near (329 s the longest).
