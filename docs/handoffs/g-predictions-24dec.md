@@ -482,3 +482,14 @@ the difference is one more system's instructions a sample. Builds: exhausts/dual
 exhaust I know of), first, the hot vee. Predicted: one more system adds 30 to 60 % of the whole sample's instructions
 (the exhaust is most of the engine's sample on a builder build), most on the dual X.
 ```
+
+## Written 16:09:09Z: (d) where its reason is weakest (the lead, 14:39Z), predicted
+
+```
+The rebuild probe (a write that rebuilds, at idle; the output's hash and its sharpest corner), v3's sim (the two lines
+in) against v4's (out), with the tail stated 0.02 m and 0.05 m long (some 0.04 and 0.1 ms of travel: 2 and 5 samples
+at 48 kHz, 4 and 10 at 96: under the end's 16-sample ramp), at 48 and 96 kHz, the rebuild by tailD 0.05 (the end
+redesigned at another bore) and by crossD 0.05, on first, the roadster and the economy four. Predicted: identical to
+the bit everywhere: the new system starts at rest, and a first wave still has the whole system from the ports to
+cross before it reaches the end, however short the tail. Form 3 (not built) is said on the page by reading only.
+```
