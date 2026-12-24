@@ -1,6 +1,6 @@
 # Charges lost and given twice while a cam's phase moves (S1, 24 Dec)
 
-*[`patches/s1-cam-events.patch`](patches/s1-cam-events.patch), for the steady bake's window, not applied. N3 found the lost charges. All figures are mine unless a name stands by them, on the unmodified simulator of the tip (sim of b458b75), dev build, Linux.*
+*[`patches/s1-cam-events.patch`](patches/s1-cam-events.patch), for the steady bake's window, not applied. VER: GO. N3 found the lost charges. All figures are mine unless a name stands by them, on the unmodified simulator of the tip (sim of b458b75), dev build, Linux.*
 
 **The answer.** On 13 of the 17 shipped four-strokes whose cams move or switch, `first.json` among them, about one cycle in a hundred at some speeds had no charge, or had it twice. The simulator found a valve's closing by asking whether the crank passed its angle between two samples, and the cam's phaser moves that angle. The patch makes each event come once a cycle. **No shipped build I counted loses or doubles one with it.**
 
@@ -142,9 +142,94 @@ Of the nightlies I ran the 20 of the valves, core, ECU and boost: all pass. **On
 - **The other 13 builds:** their knock tables move about as much as the nudged ones do (largest: 2.9 deg on the V12, against 1.8 nudged; 2.6 on the turbo four and on the V6 without turbos, against 2.6 and 3.0).
 - **The cam sweep alone** holds each phase still, so it loses little: no torque in it moves by more than 2.5 N m. The phase chosen moves at 6 speeds of 5 builds, by 1 to 11 degrees, where the torque is flat. No nudge was run on that sweep.
 
-## A second patch follows
+## A second thing: the phase never rested
 
-The phaser never rests at a held speed, because the cams' maps are read at each moment's speed and load. That is its own patch, on this one; its last measures are running. It is for being right, not for the sound: with the events mended I could measure nothing it costs.
+*The second patch: [`patches/s1-cam-maps-smoothed.patch`](patches/s1-cam-maps-smoothed.patch), on the first. H2 read the ECU ahead of it and found the load's part; its account is `h2.md`, section 7.*
+
+**At a held speed the phaser moved all the time,** at 95 to 199 degrees a second. The cams' maps were read every 16 samples against the crank's speed and the manifold's pressure *of that moment*. Both swing with each firing, and the maps are steep in both: 15 degrees over 700 rpm on the V6, 1.5 to 3.25 degrees for each hundredth of load between 0.75 and 0.95 (H2). The phaser followed as fast as it can. N3 saw the same by its own hand: the phase asked swings 48.1 to 50.0 degrees on the V6, at the same crank angles every firing.
+
+**What it costs with the events mended: nothing I can measure.** At six full-pedal holds the torque moves by 0.3 N m or less and the cycles' levels by 0.01 dB. This patch is for being right, not for the sound.
+
+**A real phaser (judgement, no source looked up)** has about the pace the model gives it, 200 degrees a second by default. Its ECU reads a speed and a load averaged over a good part of a cycle, so it would not be asked to follow a firing.
+
+### What of the ECU a ripple moves: the cams alone
+
+The spread of what each map asks for at four full-pedal holds, the events mended (the 5th to the 95th part in a hundred, about its mean):
+
+| | V6, 3014 rpm | Straight six, 1814 | 1.5 four, 1500 | Turbo three, 1800 |
+|---|---|---|---|---|
+| Crank speed (rpm) | 69 | 82 | 133 | 202 |
+| **Intake phase asked (degrees)** | **0.68** | **0.66** | 0.00 | 0.00 |
+| Spark, each charge's (degrees) | 0.03 | 0.06 | 0.07 | 0.04 |
+| Mixture (lambda) | 0.0003 | 0.0003 | 0.015 | 0.004 |
+| Exhaust phase, lift, boost target, plate | 0 | 0 | 0 | 0 |
+
+The spark looked the likeliest and is not moved: it is read once a charge, at the same crank angle of each firing.
+
+### The mend
+
+- **The two cams' maps** (`sim/ecu/ecu1.fm`) are read at `speed.avg`, the smoothed speed the idle and the driver already use, and at a load smoothed over the same 35 ms.
+- **The valvetrain's own schedule** (`lab.fm:456`), which a build with no cam map runs, is handed the smoothed speed (`ecu.rpmAvg`, so it holds under the reference's ECU too).
+- **Nothing else changes** (the lead's ruling, 23:11): the other maps, the limiter, the launch, the anti-lag, the nitrous, the traction's gate, the idle, the key, the change of stage, the deactivation and the float read what they did. `default` and the hot hatch, which have no cam map, give the same output to the sample through 3 s on the limiter.
+
+**How far the phase travels in a second** (8 s settled, 288.15 K):
+
+| Held point | Before | After |
+|---|---|---|
+| V6 pickup, 3014 rpm, full pedal | 151 | 5 |
+| 3.2 six, 2000 rpm, 0.15 | 145 | 7 |
+| V12, 6675 rpm, full | 158 | 2 |
+| V12, 2086 rpm, 0.3 | 196 | 10 |
+| `cams/dohc-vvt` (no map), 2275 rpm, full and 0.2 | 175, 58 | 5, 2 |
+| **V6 pickup, 3014 rpm, 0.2** | 199 | **54** |
+| **Turbo four, 2900 rpm, 0.15** | 199 | **119** |
+
+**Every shipped build with a phaser, held at full pedal** (35, 55 and 75 % of the redline, 2 s after 3 s; how fast the phase moves, in degrees a second: the first patch alone, then with this one):
+
+| | 35 % | 55 % | 75 % |
+|---|---|---|---|
+| Boxer four turbo | 140, 7 | 97, 3 | 165, 3 |
+| Economy four | 0, 0 | 44, 1 | 0, 0 |
+| Flat-plane V8 twin turbo | 0, 0 | 87, 1 | 0, 0 |
+| Flat-plane V8 4.5 | 144, 3 | 0, 0 | 198, **32** |
+| Four-cam V8 | 0, 0 | 108, 2 | 51, 1 |
+| High-rev six | 0, 0 | 0, 0 | 67, 1 |
+| Straight six twin turbo | 197, 12 | 169, 4 | 0, 0 |
+| Three-cylinder turbo | 0, 0 | 193, 10 | 0, 0 |
+| Turbo four, and `first.json` | 147, 8 | 185, 9 | 36, 0 |
+| Hot-vee V8 | 0, 0 | 101, 2 | 0, 0 |
+| V10 | 37, 1 | 154, 2 | 193, 6 |
+| V12 | 0, 0 | 155, 2 | 157, 2 |
+| V6 without turbos | 0, 0 | 0, 0 | 35, 1 |
+| V6 pickup | 0, 0 | 197, 12 | 0, 0 |
+| `cams/continuous-lift` | 178, 5 | 173, 3 | 0, 0 |
+| `cams/dohc-vvt` | 176, 5 | 173, 3 | 0, 0 |
+
+The phase then stays within 0.2 degrees over the hold, at the same mean within 0.15; the torque moves by 2.2 N m at most. The flat-plane V8 at 6750 rpm still moves, by 0.1 degree; I have not traced it.
+
+### What it does not reach
+
+**The last two rows still move.** Their manifolds swing by 4 and 8 % of the outside's pressure with each firing, on the steepest part of the map, and 35 ms is only 0.85 of a cycle at 2900 rpm: it lessens the ripple and does not remove it. The case holds both to no worse (its bounds from twelve holds each). No event slips there with the first patch in.
+
+**The turbo four's 6 degrees that H2 saw is mostly a drift,** not a ripple: the turbo is still spooling, the manifold's pressure rises, and the map turns that into phase. Its range over 4 s is 7.2 degrees after 2 s of settling, 1.9 after 8 s, 1.5 after 30 s and 1.3 after 60 s.
+
+**The V12 at full pedal was the load's from the start** (its manifold stands at 0.933 of the outside, on the map's step). One firing's trace, with the speed alone smoothed: the manifold falls from 0.9329 to 0.9320 and comes back, and the phase asked from 35.56 to 35.37 with it, while the smoothed speed stands at 698.9 rad/s. With the load smoothed too it rests.
+
+**Open, a better form:** the mean over one whole cycle, for the speed and the load. It is what an engine computer that samples by crank angle reads, and a firing's ripple is nothing in it at any speed. It would take, in `Ecu1`: the crank's angle handed in, two sums and their count, and a new mean each time a cycle has turned (the value held between). It is late by about a cycle in all (half for the mean, half for the holding): 41 ms at 2900 rpm and 185 at a 650 rpm idle, against 35 everywhere now. The idle, the held-speed driver and the overrun should **not** be moved to it unasked: their gains are set for 35 ms, and at an idle it is slower. A later patch, if the owner's ear or a measure asks for it.
+
+### Its case
+
+Seven held points: a map steep in speed, two steep in load at part pedal, the schedule at full and part pedal, and the two that still move. All seven fail before the patch; with the speed alone smoothed, four do. The events' cases of the first patch can no longer lean on the maps' own motion, so two of them now move the phases themselves; with the old intake test put back they still fail.
+
+**Counts:** N3's table again, 0 lost and 0 twice in all 185 cells. The census: 45 of the 306 builds move from the first patch (17 of 167, 28 of 139 parts), every one with a cam that moves; the other 261 are the same to the bit.
+
+**The bake** (`cams.py`, whole, against the first patch's): it moves tables of the 14 builds with a phaser and none of the other 14. The cam maps move by 5 to 15 degrees in some cells; the knock tables by more than a degree in four cells, on four builds, the largest 10.2 on the turbo four. P's nudges move both as much, so I read nothing into it. This patch and the first want one bake, together.
+
+**The tests** (1044, dev, Linux, on d076499 with both patches): 12 failed. The 21 nightlies of the valves, core, ECU and boost pass.
+
+- **Ten of the valvetrain: my fault, mended.** The patch gives `ValveLab::control` one more number, and that file's bench calls it directly. The patch now brings its 17 calls along, each given the same speed twice. The 36 valvetrain tests then pass. Only that test file changed, so I ran the rest no second time.
+- **`host.sim.bakes`:** its table waits for the window's bake, as before.
+- **`host.sim.cases`, "a boost-hunting point carries its size": a coin in the predicted curve, not this patch.** It wants the turbo four's top point, 6700 rpm, told as hunting. The engine hunts there on all three simulators alike, some 25 to 30 kPa over a hold of 40 s. But the predictor sometimes calls the point settled at about 90 cycles, just past the 1.5 s it waits. With the rod changed by a millionth to a hundred-thousandth, six copies each: **not told as hunting in 4 of 6 with the first patch alone, and in 3 of 6 with both.** So the case can go red at any change of the simulator. Its cure is in `Predict.cpp`, the host's. I have not touched it.
 
 ## Not done
 
