@@ -1,6 +1,6 @@
-From 6b20744dea6922d61d209a21acc9c145ffab446c Mon Sep 17 00:00:00 2001
+From ee335ba6aa53a898b3fab3f96b28b10645b424a2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 12:02:37 +0000
+Date: Thu, 24 Dec 2026 12:34:29 +0000
 Subject: [PATCH] bake: the tables' keys do not hold the engine's rate; a bake
  asked at Economy measures at the full rate
 
@@ -20,14 +20,15 @@ words to choose from the new field), measures every stage and check on it, runs 
 (the workers decide only how many shares run at once: the same points), and frees it when idle (the coordinator's wait).
 A program that will not compile fails the bake with its words; it never bakes at the other rate instead.
 
-Cases: "the bake's keys do not hold the engine's rate: a quality change bakes nothing" (default, 11 s): the economy four's
-keys equal on the program at 96 and 48 kHz, full's bakeHash its sourceHash, and services on full, Economy and full again
-reading Current with nothing set aside, no bake started, nothing written. Break: the keys on sourceHash again: red at
-EngineTest.cpp:3328-3332, :3342, :3344, :3345, :3347. "a bake asked at Economy measures at the full rate: the full-rate
+Cases: "the bake's keys do not hold the engine's rate: a quality change bakes nothing" (default, 22 s): the economy four's
+keys equal on the program at 96 and 48 kHz, full's bakeHash its sourceHash; a made define (TEE_C_CASE_OTHER_DEFINE, read
+by nothing) moves bakeHash, and the rate beside it still does not; services on full, Economy and full again reading
+Current with nothing set aside, no bake started, nothing written. Breaks: the keys on sourceHash again: red (on the gate's
+stack, before the rebase) at its keys' and services' checks; bakeHash dropping every define: red at EngineTest.cpp:3009. "a bake asked at Economy measures at the full rate: the full-rate
 service's tables to the bit" (nightly, 60 s beside another run): the economy four edited, baked by a service on each
 program: the six owned fields equal, preparing seen only on the Economy service (about 5.0 s). Break: the Economy
-service measuring on its own program: red at :3418 (the knock table differs; the cam map does not). Not held: that the
-rate's define ALONE is left out (no other define is used by the cases).
+service measuring on its own program: red (on the gate's stack) at the tables' comparison (the knock table differs; the
+cam map does not).
 
 Measured (this container, the 48 kHz player paced as an audio device, 512 frames a block, 10.67 ms each, the bake
 beside it as the application starts one; scratch, not committed):
@@ -41,27 +42,38 @@ Not measured: a machine slower than this one, where the player's own block nears
 
 Docs: formats.md (the cache entry's key), Bake.h, Sim.h.
 
-On c-idle-gate (this stack: c-tee-dyno-options, c-cam-both-lobes, c-idle-gate). The whole default tier, alone: 99% tests
-passed, 1 tests failed out of 1047 (959 s): host.sim.bakes, only at EngineTest.cpp:1505 (the shipped cams stale under
-kCamBakeVersion 6, by design until the window's bake); the new default case runs inside it and passes. Not run: the
-nightly tier but the new case; tsan and asan.
+Needs nothing of the gate (the lead's 12:04): over the application's round in FP's order (its 28, B's
+b-quality-reason-v4, a-fault-stop-cases-v2, fp-followup, fp-true-stop-v2), host and tests only, no sim/.
+
+FP's (24 Dec): the two preparing words are said only while the bake is wanted (cancel_ asked first, as every word since
+fp-stamps-given-up), and consider()'s give-up paths clear preparing_, so it never outlives its bake. Case (in the
+nightly one): an Economy service shown a current build while it prepares: Current, preparing false, and so it stays
+past the compile's end. Break: the give-up path's clear taken out: red at EngineTest.cpp:3152, :3158. The made define's
+check moved to the nightly case (its compiles took the default case to 47 s on this container; it is 23 s without).
+
+The whole default tier on that stack, alone: 99% tests passed, 1 tests failed out of 1079 (3309 s): shell.app.cases.5,
+QualityBakeTest.cpp:183, b-quality-reason-v4's case waiting for a bake that a change of QUALITY no longer starts: red
+by this patch's design; B's small patch over it (agreed, "restarted: the simulator changed", and the case's QUALITY
+change baking nothing) is its cure. tsan (its preset, the two Economy cases): 9577 assertions, no report; asan (its own
+ASAN_OPTIONS): 9829, no report. Not run: the nightly tier but the new case.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- docs/formats.md           |   4 +-
- host/include/tee/Bake.h   |  11 +++-
- host/include/tee/Sim.h    |  13 ++++
- host/src/Bake.cpp         |  99 ++++++++++++++++++++++++-----
- host/src/Sim.cpp          |  24 +++++--
- tests/host/EngineTest.cpp | 129 ++++++++++++++++++++++++++++++++++++++
- 6 files changed, 256 insertions(+), 24 deletions(-)
+ docs/formats.md            |   4 +-
+ host/include/tee/Bake.h    |  11 ++-
+ host/include/tee/Sim.h     |  13 +++
+ host/include/tee/SimHost.h |   6 +-
+ host/src/Bake.cpp          | 107 +++++++++++++++++++---
+ host/src/Sim.cpp           |  24 ++++-
+ tests/host/EngineTest.cpp  | 182 +++++++++++++++++++++++++++++++++++++
+ 7 files changed, 322 insertions(+), 25 deletions(-)
 
 diff --git a/docs/formats.md b/docs/formats.md
-index 94ffed0b..972602f1 100644
+index 8ed222b..7d9ddb5 100644
 --- a/docs/formats.md
 +++ b/docs/formats.md
-@@ -323,7 +323,9 @@ another layout is refused when an offset fits no field).
+@@ -332,7 +332,9 @@ another layout is refused when an offset fits no field).
  
  `CalibrationBakeOptions::cacheDirectory` holds one file per table baked (host/include/tee/Bake.h):
  `spark-<key>.json` for a knock-limit table and `cam-<key>.json` for an intake cam map. `<key>` is the table's exact
@@ -73,10 +85,10 @@ index 94ffed0b..972602f1 100644
  
  ```json
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
-index 5407f9ee..3bb761be 100644
+index bcf72aa..c0c1662 100644
 --- a/host/include/tee/Bake.h
 +++ b/host/include/tee/Bake.h
-@@ -251,8 +251,8 @@ namespace tee
+@@ -227,8 +227,8 @@ namespace tee
      // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
      // so the table's speeds (redlineSpeed, redlineTrim, ecu.limiter.speed); the fuel's kind, grade and model, and its
      // octane number when not 0; the boost section and the valve section, whole; the boost, lambda, cam and spark maps with
@@ -87,7 +99,7 @@ index 5407f9ee..3bb761be 100644
      // nor ecu.timing (the person's offset, on top). A 31-bit number, as spec.ecu.maps.knockLimitKey holds it.
      std::int64_t knockLimitKey(const Build& build, const Sim& sim);
      // The same without the cam maps (ecu.maps.camIn, camInAuto, camEx, camExAuto): what the intake cam's bake key
-@@ -260,7 +260,7 @@ namespace tee
+@@ -236,7 +236,7 @@ namespace tee
      // does not make the cam stale in turn: spark, cam, spark, and it ends. Hidden fields (the heatSettle counters)
      // are in neither.
      std::int64_t knockLimitBaseKey(const Build& build, const Sim& sim);
@@ -96,27 +108,27 @@ index 5407f9ee..3bb761be 100644
      std::int64_t knockLimitFieldsKey(const Build& build);
      std::int64_t knockLimitBaseFieldsKey(const Build& build);
      // Whether the build's bake is in use and current: knockLimitAuto off and its key this build's (false when the
-@@ -415,6 +415,9 @@ namespace tee
-         // The cam last baked here was applied with its idle unchecked: the service has no idle scenarios (an application
-         // with no content folder found, app/Offline.cpp): "not checked for idle"
-         bool camIdleUnchecked = false;
+@@ -383,6 +383,9 @@ namespace tee
+         // Stages of this bake taken without a measure: from the cache by their key, or current already ("spark map")
+         std::vector<std::string> kept;
+         int bakesStarted = 0;           // bakes this service has started (a wait that ended in a bake)
 +        // Compiling the engine's program at its full rate, before a bake asked at Economy (seconds; the state Baking
 +        // with no stage yet): "Preparing to bake"
 +        bool preparing = false;
          double secondsPerPoint = 0.0;   // the rate the waits are reckoned from (0: none measured yet)
      };
  
-@@ -521,6 +524,8 @@ namespace tee
+@@ -487,6 +490,8 @@ namespace tee
+         int camPointsOf(const Build& b) const;
+         bool haveLast_ = false;
          bool lastChecked_ = false;
-         std::string camRefused_;   // BakeStatus::camRefused
-         bool camIdleUnchecked_ = false;
 +        bool preparing_ = false;        // BakeStatus::preparing
 +        std::shared_ptr<Sim> full_;     // the full-rate program a bake at Economy measures on (the bake's thread only)
          BakedFields last_;
          bool ready_ = false;
          CalibrationBakeResult done_;
 diff --git a/host/include/tee/Sim.h b/host/include/tee/Sim.h
-index 8a7e3360..0183a6c0 100644
+index 8a7e336..0183a6c 100644
 --- a/host/include/tee/Sim.h
 +++ b/host/include/tee/Sim.h
 @@ -24,6 +24,9 @@
@@ -153,8 +165,25 @@ index 8a7e3360..0183a6c0 100644
          mutable std::atomic<bool> claimed_{false};
      };
  } // namespace tee
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 5027351..41caa14 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -202,8 +202,10 @@ namespace tee
+         bool reload(std::shared_ptr<Sim> next, std::string& errors);
+ 
+         // The engine's quality (the lead's decision, Q's measures): Full, the simulator at 96 kHz inside (the
+-        // default); Economy, at 48 kHz (sim/engine.fm with TEE_ENGINE_RATE_48000: 0.49 of the work, torque within
+-        // some 1.2 %, the top octave lost: bands from about 10 kHz 13 to 24 dB down). A change compiles the program
++        // default); Economy, at 48 kHz (sim/engine.fm with TEE_ENGINE_RATE_48000: 0.49 of the work; torque about a per
++        // cent either way unboosted, more on a turbo below its target, up to +7.6 % (M's table); the top octave lost:
++        // bands from about 10 kHz 13 to 24 dB down). The bakes measure at Full whatever plays (Bake.h, Sim::bakeHash).
++        // A change compiles the program
+         // again (seconds: call it off the UI thread too) and swaps it in under the reload's crossfade: the Spec is
+         // carried, the engine's state is not (its rates differ), and an ignition left on cranks it back. Never
+         // switched by the host itself. False, with `errors`, when the program does not compile, was compiled from
 diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
-index 9cecd8d3..efc80ec6 100644
+index 48f0443..5b6f442 100644
 --- a/host/src/Bake.cpp
 +++ b/host/src/Bake.cpp
 @@ -12,6 +12,7 @@
@@ -174,7 +203,7 @@ index 9cecd8d3..efc80ec6 100644
          mixIn(&program, sizeof program);
          const int version = kCamBakeVersion;   // (the bake's own rules: a map baked by older rules reads stale)
          mixIn(&version, sizeof version);
-@@ -977,7 +978,7 @@ namespace tee
+@@ -931,7 +932,7 @@ namespace tee
                      h *= 1099511628211ull;
                  }
              };
@@ -183,15 +212,31 @@ index 9cecd8d3..efc80ec6 100644
              mixIn(&program, sizeof program);
              const int version = kKnockBakeVersion;
              mixIn(&version, sizeof version);
-@@ -1906,6 +1907,7 @@ namespace tee
+@@ -1710,6 +1711,7 @@ namespace tee
+             if (asked_ || state_ == KnockBakeState::Waiting || state_ == KnockBakeState::Baking
+                 || state_ == KnockBakeState::Checking)
+                 cancel_ = true;   // what runs is for another build: not wanted
++            preparing_ = false;   // (a compile for that bake is not this build's: never said past its bake, FP's)
+             asked_ = false;
+             ready_ = false;
+             sparkStale_ = camStale_ = false;
+@@ -1836,6 +1838,7 @@ namespace tee
+         due_ = std::chrono::steady_clock::now()
+                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(wait));
+         cancel_ = true;   // a bake running is of an older build
++        preparing_ = false;
+         setState(KnockBakeState::Waiting);
+         wake_.notify_all();
+         return state_;
+@@ -1862,6 +1865,7 @@ namespace tee
+         s.sparkStale = sparkStale_;
+         s.camStale = camStale_;
          s.sparkSetAsideBy = sparkSetAsideBy_;
-         s.camRefused = camRefused_;
-         s.camIdleUnchecked = camIdleUnchecked_;
 +        s.preparing = preparing_;
          s.camSetAsideBy = camSetAsideBy_;
          s.waiting = state_ == KnockBakeState::Waiting && asked_;
          s.waitSeconds = waitSeconds_;
-@@ -2064,6 +2066,25 @@ namespace tee
+@@ -2014,6 +2018,25 @@ namespace tee
          return error_;
      }
  
@@ -217,7 +262,7 @@ index 9cecd8d3..efc80ec6 100644
      void CalibrationBakeService::coordinator()
      {
          std::unique_lock<std::mutex> lock(mutex_);
-@@ -2071,6 +2092,14 @@ namespace tee
+@@ -2021,6 +2044,14 @@ namespace tee
          {
              if (!asked_)
              {
@@ -232,10 +277,11 @@ index 9cecd8d3..efc80ec6 100644
                  wake_.wait(lock);
                  continue;
              }
-@@ -2090,6 +2119,42 @@ namespace tee
-             // its key does neither, and the status line never says "baking" for a check)
-             lock.unlock();
- 
+@@ -2044,6 +2075,50 @@ namespace tee
+             // under the lock (cancel_ raised, the state its own: Current, or Waiting for the next) and the worker comes to
+             // it later: a word said after that stood for a bake that was no more, and Checking stood for good, with
+             // nothing running to end it (FP, 23 Dec: docs/handoffs/fp-stamps.md, row 3).
++
 +            // The program the bake measures on: the engine's own at its full rate, whatever quality the engine plays
 +            // at (the lead's ruling, 24 Dec: a table is a function of the build, not of a preference; Economy's own
 +            // bakes are the worse, N3's measures). At Economy that is a program of its own, compiled here when a bake
@@ -249,15 +295,22 @@ index 9cecd8d3..efc80ec6 100644
 +                if (!full_)
 +                {
 +                    {
++                        // (said only while the bake is wanted, as every word below: FP's, 24 Dec)
 +                        const std::lock_guard<std::mutex> guard(mutex_);
-+                        preparing_ = true;
-+                        setState(KnockBakeState::Baking);
-+                        ++revision_;
++                        if (!cancel_.load())
++                        {
++                            preparing_ = true;
++                            setState(KnockBakeState::Baking);
++                            ++revision_;
++                        }
 +                    }
 +                    full_ = fullRateOf(*sim_, prepareError);
 +                    const std::lock_guard<std::mutex> guard(mutex_);
-+                    preparing_ = false;
-+                    ++revision_;
++                    if (preparing_)
++                    {
++                        preparing_ = false;
++                        ++revision_;
++                    }
 +                }
 +                m = full_;
 +            }
@@ -275,7 +328,7 @@ index 9cecd8d3..efc80ec6 100644
              // a stage taken without a measure (from the cache, or current already), for the status
              const auto keep = [&](const std::string& stage) {
                  const std::lock_guard<std::mutex> guard(mutex_);
-@@ -2136,6 +2201,8 @@ namespace tee
+@@ -2096,6 +2171,8 @@ namespace tee
              CamBakeOptions cam = options_.cam;
              cam.predict.onPoint = onPoint;
              cam.onPlan = onPlan;
@@ -284,7 +337,7 @@ index 9cecd8d3..efc80ec6 100644
              const auto sparkPoints = [&](const Build& b) {
                  const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
                  return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
-@@ -2146,7 +2213,7 @@ namespace tee
+@@ -2106,7 +2183,7 @@ namespace tee
              };
              CalibrationBakeResult result;
              std::string error;
@@ -293,7 +346,7 @@ index 9cecd8d3..efc80ec6 100644
              std::vector<std::string> warnings;
              bool ok = build.load(json, BuildPart::Whole, warnings, error);
              // a stage: taken from the cache by its key, else baked, applied to the copy, and kept
-@@ -2168,7 +2235,7 @@ namespace tee
+@@ -2129,7 +2206,7 @@ namespace tee
                      return false;   // a cam is not reused with its idle unchecked
                  doing(KnockBakeState::Checking);
                  at(name, static_cast<int>(candidate.check.speeds.size()));
@@ -302,7 +355,7 @@ index 9cecd8d3..efc80ec6 100644
                  std::vector<std::string> w;
                  std::string e;
                  if (!trial.load(build.save(), BuildPart::Whole, w, e) || !applyFields(trial, candidate, e)
-@@ -2176,14 +2243,14 @@ namespace tee
+@@ -2137,14 +2214,14 @@ namespace tee
                      return false;
                  BakeCheck now;
                  std::string why;
@@ -319,7 +372,7 @@ index 9cecd8d3..efc80ec6 100644
                               && std::fabs(ic.warmMean - ic.asked) <= 100.0 && ic.warmSd < 25.0;
                  }
                  if (!agrees)
-@@ -2203,7 +2270,7 @@ namespace tee
+@@ -2164,7 +2241,7 @@ namespace tee
                  return true;
              };
              const auto sparkStage = [&](const char* name) {
@@ -328,7 +381,7 @@ index 9cecd8d3..efc80ec6 100644
                  if (cacheRead(cache, "spark", key, result.spark))
                  {
                      keep(name);
-@@ -2220,7 +2287,7 @@ namespace tee
+@@ -2181,7 +2258,7 @@ namespace tee
                      return false;
                  doing(KnockBakeState::Baking);
                  at(name, sparkPoints(build));
@@ -337,7 +390,7 @@ index 9cecd8d3..efc80ec6 100644
                      || !applyKnockLimit(build, result.sparkMeasured, error))
                      return false;
                  result.spark = capture(build, kSparkFields, result.sparkMeasured.key);
-@@ -2230,7 +2297,7 @@ namespace tee
+@@ -2191,7 +2268,7 @@ namespace tee
                  if (!cache.empty() && options_.verifiedReuse)
                  {
                      planCheck(result.sparkMeasured.speeds);
@@ -346,7 +399,7 @@ index 9cecd8d3..efc80ec6 100644
                                        &cancel_))
                          return false;
                  }
-@@ -2239,7 +2306,7 @@ namespace tee
+@@ -2200,7 +2277,7 @@ namespace tee
                  return true;
              };
              const auto camStage = [&] {
@@ -355,18 +408,16 @@ index 9cecd8d3..efc80ec6 100644
                  if (cacheRead(cache, "cam", key, result.cam))
                  {
                      keep("cam");
-@@ -2260,8 +2327,8 @@ namespace tee
-                 // kept, the formula is, for these fields (the lead's ruling, 24 Dec: the chain ships the formula, so the
-                 // service must give it)
-                 CamGate gate;
--                if (!bakeIntakeCam(sim_, build, cam, result.camMeasured, error, &cancel_)
--                    || !applyIntakeCamGated(sim_, build, result.camMeasured, options_.idleScenarios, gate, error))
-+                if (!bakeIntakeCam(m, build, cam, result.camMeasured, error, &cancel_)
-+                    || !applyIntakeCamGated(m, build, result.camMeasured, options_.idleScenarios, gate, error))
+@@ -2217,7 +2294,7 @@ namespace tee
                      return false;
-                 result.camRefused = gate.words;
-                 result.camIdleUnchecked = !gate.checked;
-@@ -2270,7 +2337,7 @@ namespace tee
+                 doing(KnockBakeState::Baking);
+                 at("cam", camPoints(build));
+-                if (!bakeIntakeCam(sim_, build, cam, result.camMeasured, error, &cancel_)
++                if (!bakeIntakeCam(m, build, cam, result.camMeasured, error, &cancel_)
+                     || !applyIntakeCam(build, result.camMeasured, error))
+                     return false;
+                 result.cam = capture(build, kCamFields, result.camMeasured.key);
+@@ -2225,7 +2302,7 @@ namespace tee
                  if (!cache.empty() && options_.verifiedReuse)
                  {
                      planCheck(result.camMeasured.speeds);
@@ -375,7 +426,7 @@ index 9cecd8d3..efc80ec6 100644
                                        &cancel_))
                          return false;
                  }
-@@ -2279,7 +2346,7 @@ namespace tee
+@@ -2234,7 +2311,7 @@ namespace tee
                  return true;
              };
              // the spark, if wanted and stale, applied to the copy
@@ -384,7 +435,7 @@ index 9cecd8d3..efc80ec6 100644
              {
                  ok = sparkStage("spark map");
                  result.hasSpark = ok;
-@@ -2287,11 +2354,11 @@ namespace tee
+@@ -2242,11 +2319,11 @@ namespace tee
              else if (ok && sparkWanted(build))
                  keep("spark map");   // current already: the edit moved the cam alone
              // the cam on that spark, if wanted and stale, applied to the copy; the spark again if that made it stale
@@ -399,7 +450,7 @@ index 9cecd8d3..efc80ec6 100644
                      ok = sparkStage("spark map again");
                      result.hasSpark = ok;
 diff --git a/host/src/Sim.cpp b/host/src/Sim.cpp
-index 589d6eb9..700ac829 100644
+index 589d6eb..700ac82 100644
 --- a/host/src/Sim.cpp
 +++ b/host/src/Sim.cpp
 @@ -23,14 +23,18 @@ namespace tee
@@ -466,19 +517,20 @@ index 589d6eb9..700ac829 100644
      }
  
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 589f53f3..22287a53 100644
+index 741215f..1e4b5bd 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -3291,3 +3291,132 @@ TEST_CASE("the idle gate: a cam map that would not idle leaves the formula, keye
-     CHECK(third.status().camRefused.empty());
-     CHECK(plain.get("ecu.maps.camInAuto") == 0.0);   // the map applied, as before the gate
+@@ -2980,3 +2980,185 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+     REQUIRE(build.set("fuel.octane", 95.0));
+     CHECK_FALSE(knockLimitCurrent(build, *sim));
  }
 +
 +// A table is a function of the build, not of the quality it is played at (the lead's ruling, 24 Dec, on N3's measures):
 +// the bakes' keys hold the program (Sim::bakeHash) without the engine's rate's define, and nothing else is left out, so
 +// the same build's keys are equal on the program compiled at 96 and at 48 kHz, equal to the full-rate program's keys as
 +// they were (its bakeHash is its sourceHash), and a service across full, Economy and full again bakes nothing and sets
-+// nothing aside. The economy four, its tables stamped current at full.
++// nothing aside (that any other define still moves them: the nightly case below, its compiles too slow for this tier).
++// The economy four, its tables stamped current at full.
 +TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes nothing", "[engine][sim][bake]")
 +{
 +    if (!haveSim())
@@ -494,7 +546,6 @@ index 589f53f3..22287a53 100644
 +    CHECK(economy->sourceHash() != full->sourceHash());   // the program as compiled differs
 +    CHECK(full->bakeHash() == full->sourceHash());        // the full-rate keys as they were
 +    CHECK(economy->bakeHash() == full->bakeHash());
-+
 +    Build build(full->fields());
 +    std::vector<std::string> warnings;
 +    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
@@ -545,6 +596,21 @@ index 589f53f3..22287a53 100644
 +    const auto economy = simAtInnerRate(full, 48000.0, error);
 +    if (economy == nullptr)
 +        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    // the rate's define alone is left out: any other define is the program's, and moves the keys (the lead's 12:04: red
++    // if bakeHash dropped the defines wholesale). A made define, read by nothing in the program
++    {
++        Sim::Options other;
++        other.defines["TEE_C_CASE_OTHER_DEFINE"] = "1";
++        const auto made = compiled(simDir(), other, error);
++        REQUIRE(made != nullptr);
++        CHECK_FALSE(made->rateDefined());
++        CHECK(made->bakeHash() != full->bakeHash());
++        other.defines["TEE_ENGINE_RATE_48000"] = "1";
++        const auto madeEconomy = compiled(simDir(), other, error);
++        REQUIRE(madeEconomy != nullptr);
++        CHECK(madeEconomy->bakeHash() == made->bakeHash());   // and the rate still left out beside it
++    }
++
 +    CalibrationBakeOptions options;
 +    options.spark.speeds = 3;
 +    options.spark.predict.points = 3;
@@ -601,6 +667,44 @@ index 589f53f3..22287a53 100644
 +    }
 +    CHECK(knockLimitCurrent(e, *full));
 +    CHECK(intakeCamCurrent(e, *full));
++
++    // a bake given up while it prepares says nothing more (FP's, 24 Dec: a word said after consider() gave it up stood
++    // for good): an Economy service asked a bake, then shown a build current while preparing; Current, preparing false,
++    // and so it stays past the compile's end
++    {
++        Build edited(economy->fields());
++        REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                                BuildPart::Whole, warnings, error));
++        Build current(economy->fields());
++        REQUIRE(current.load(edited.save(), BuildPart::Whole, warnings, error));
++        REQUIRE(current.set("ecu.maps.knockLimitAuto", 0.0));
++        REQUIRE(current.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(current, *economy))));
++        REQUIRE(current.set("ecu.maps.camInAuto", 0.0));
++        REQUIRE(current.set("ecu.maps.camInKey", static_cast<double>(intakeCamKey(current, *economy))));
++        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
++        CalibrationBakeService bakes(economy, options);
++        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++        bool preparing = false;
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(120);
++        while (!preparing && std::chrono::steady_clock::now() < until)
++        {
++            preparing = bakes.status().preparing;
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++        REQUIRE(preparing);
++        CHECK(bakes.consider(current) == KnockBakeState::Current);
++        CHECK_FALSE(bakes.status().preparing);
++        const auto watch = std::chrono::steady_clock::now() + std::chrono::seconds(20);   // past the compile's end
++        while (std::chrono::steady_clock::now() < watch)
++        {
++            const BakeStatus s = bakes.status();
++            CHECK(s.state == KnockBakeState::Current);
++            CHECK_FALSE(s.preparing);
++            if (s.state != KnockBakeState::Current || s.preparing)
++                break;
++            std::this_thread::sleep_for(std::chrono::milliseconds(50));
++        }
++    }
 +}
 -- 
 2.43.0

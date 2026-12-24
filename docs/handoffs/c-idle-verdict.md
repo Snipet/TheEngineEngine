@@ -123,6 +123,18 @@ stale the moment it was ruled: two idles more after every bake, for ever. The ta
 through the cam's key and the spark's base key. Also left out: the air (the idles run at the bake's air) and
 `camInAuto` (the verdict is of the map, in use or not). Nothing else is left out.
 
+**Why the knock limit's table cannot be in the verdict's key, and what VER measured (24 Dec).** The chain's spark-again
+stage writes the knock table after the gate has ruled. With the table in the key, every verdict would be stale the
+moment it was written: two idles more after every bake, for ever, and the last stage's write would never settle. So a
+hand's edit to that table moves no key. The door exists: VER added +25, +45 and +80 degrees to every cell, and switched
+its Auto: "cam: current, in use; verdict: current" each time. Does it reach the idle? On the economy four, no, measured
+by the gate's own scenarios: kept, 750 rpm sd 6.2 warm and 994 sd 5.0 cold; at +80, 750 sd 5.8 and 986 sd 5.6. The table
+bites elsewhere: 141.7 to 79.8 N m at 2900 rpm with +45. The idle's loop holds the speed with air, and the spark's clamp
+there is at 6 degrees. It would matter on a build whose idle loop has little air authority, so that a retarded spark
+at idle loads cells the loop cannot make up. VER rates it LOW, a judgement; such a build was not tried. The spark map
+and its Auto are in a key (through the knock fields into the cam's key), so a spark map drawn by hand costs a cam's bake:
+over-included, safe.
+
 **The count (iv), from docs/parameters.md.** Of the 445 non-hidden Spec fields, the cam's key holds 248: engine 82,
 valve 53, intake 12, boost 48, exhaust 50, and the fuel's kind, grade and octane. The verdict's key adds 192: fuel 8,
 ecu 65, car 69, env 3, sound 17, voices 30. An edit of any of those 192 on a build with a phased cam reruns the two
@@ -170,4 +182,7 @@ the field and both keys.
   - the verdict key reduced to the cam's: :3286, :3288;
   - the words unkeyed: :3494, :3499;
   - the re-check speaking (Waiting): :3468.
-- Not tried: a person's switch off over a refusal whose re-check FAILS (their switch kept, the refusal kept).
+- A person's switch off over a refusal whose re-check FAILS: tried by VER (the final drive's efficiency moved, the
+  idle still 250: two idles, their switch stands, refused 1, the words this build's, nothing more runs) and by FP with a
+  real bake (the idle to 240). Five of the 107 ranged fields drawn at random by VER each moved the verdict's key and ran
+  two idles, no stage, no bake; `sound.distance` among them, the over-inclusion chosen.

@@ -1,5 +1,10 @@
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
+**Refiled 24 Dec over the application's round** (FP's order: its 28, B's b-quality-reason-v4, a-fault-stop-cases-v2,
+fp-followup, fp-true-stop-v2), off the gate: host and tests only. With FP's guard on `preparing`, the made define's
+case, tsan and asan; B's small patch over it takes the QUALITY reason out (its case at QualityBakeTest.cpp:183 is red
+by this patch until then).
+
 The lead's ruling of 09:13 and form of 09:28, on N3's measures (`n3-economy.md`): a table is a function of the build,
 not of the quality it is played at.
 

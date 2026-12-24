@@ -1,8 +1,8 @@
-From a63f49f209f763499d0d7df35eebea0a5b9e3cb4 Mon Sep 17 00:00:00 2001
+From 0e8672b39c795ed03675c6dd1fa7b81cd92775a0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 16:16:05 +0000
-Subject: [PATCH 1/2] ui, assistant: the idle gate's verdict on the baked cam
- map is said: the status line, TUNE, get_status
+Date: Thu, 24 Dec 2026 17:32:14 +0000
+Subject: [PATCH] ui, assistant: the idle gate's verdict on the baked cam map
+ is said: the status line, TUNE, get_status
 
 A map that did not hold the idle asked is not used, and a person is told: once in the status line, whole at 1100 with the
 warm idle's figures, and in TUNE and get_status for as long as it is so. One switched on by a person all the same is said
@@ -16,18 +16,19 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  assistant/src/ToolTable.cpp        |   5 +-
  assistant/src/Tools.cpp            |   9 ++
  tests/assistant/ToolsTest.cpp      |  24 ++++
- tests/ui/build/BakeTablesTests.cpp | 214 +++++++++++++++++++++++++++++
+ tests/ui/build/BakeTablesTests.cpp | 209 ++++++++++++++++++++++++++++-
+ tests/ui/build/TuneFuelTests.cpp   |  29 ++++
  tests/ui/build/TuneRowsTests.cpp   |   3 +-
- tests/ui/views/FrameTests.cpp      | 125 +++++++++++++++++
- ui/app/AppFrame.cpp                |  15 ++
+ tests/ui/views/FrameTests.cpp      | 143 ++++++++++++++++++++
+ ui/app/AppFrame.cpp                |  17 +++
  ui/app/AppFrame.h                  |   4 +
  ui/app/BakeStatus.cpp              |  24 ++++
  ui/app/BakeStatus.h                |  16 +++
  ui/app/host/HostSources.cpp        |  13 ++
  ui/app/host/HostSources.h          |   2 +
  ui/views/tune/Tune.h               |   3 +
- ui/views/tune/TuneWorkspace.cpp    |  47 ++++++-
- 14 files changed, 500 insertions(+), 4 deletions(-)
+ ui/views/tune/TuneWorkspace.cpp    |  49 ++++++-
+ 15 files changed, 543 insertions(+), 7 deletions(-)
 
 diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
 index 268c464..7993b13 100644
@@ -46,7 +47,7 @@ index 268c464..7993b13 100644
                        {{"type", "number"},
                         {"minimum", 0},
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index ef13b80..9b68109 100644
+index ef13b80..d106586 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -5,6 +5,7 @@
@@ -67,13 +68,13 @@ index ef13b80..9b68109 100644
 +                    if (intakeCamRefused(build, *sim))
 +                        s["intakeCam"] = "automatic: the map baked for this build did not hold the idle asked, so it is not used";
 +                    else if (intakeCamOverRefusal(build, *sim))
-+                        s["intakeCam"] = "the map baked for this build, by the owner's own switch, though it did not hold the idle asked";
++                        s["intakeCam"] = "in use: the map baked for this build, by the owner's own switch, though it did not hold the idle asked";
 +                }
                  TelemetryFrame frame;
                  if (sh == nullptr || !sh->telemetry(frame))
                  {
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 9e4c5c5..7cb0667 100644
+index 9e4c5c5..163ad54 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -5,6 +5,7 @@
@@ -108,46 +109,32 @@ index 9e4c5c5..7cb0667 100644
 +    };
 +    CHECK(says(0.0, 0.0).empty());   // in use
 +    CHECK(says(1.0, 1.0) == "automatic: the map baked for this build did not hold the idle asked, so it is not used");
-+    CHECK(says(0.0, 1.0) == "the map baked for this build, by the owner's own switch, though it did not hold the idle asked");
++    CHECK(says(0.0, 1.0) == "in use: the map baked for this build, by the owner's own switch, though it did not hold the idle asked");
 +    CHECK(says(1.0, 0.0).empty());   // the owner's own switch to the formula
 +}
 diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
-index 5f4570f..299c140 100644
+index 864c9ce..b1c6710 100644
 --- a/tests/ui/build/BakeTablesTests.cpp
 +++ b/tests/ui/build/BakeTablesTests.cpp
-@@ -24,6 +24,15 @@ namespace
+@@ -24,13 +24,15 @@ namespace
                                tee::BuildPart::Whole, warnings, error);
      }
  
-+    // The cam's and the spark's keys, and the idle gate's verdict's, the build's own: nothing to bake, nothing to idle
-+    void current(tee::Build& b, const tee::Sim& sim)
-+    {
-+        b.set("ecu.maps.knockLimitAuto", 0.0);
-+        b.set("ecu.maps.camInKey", static_cast<double>(tee::intakeCamKey(b, sim)));
-+        b.set("ecu.maps.knockLimitKey", static_cast<double>(tee::knockLimitKey(b, sim)));
+-    // The cam's and the spark's keys the build's own: nothing to bake. A shipped build's are so, but after a change under
+-    // sim/ only once that window's bake is in, and that is host.sim.bakes' to say, not a case's here.
++    // The cam's and the spark's keys, and the idle gate's verdict's, the build's own: nothing to bake, nothing to idle. A
++    // shipped build's are so, but after a change under sim/ only once that window's bake is in, and that is
++    // host.sim.bakes' to say, not a case's here.
+     void current(tee::Build& b, const tee::Sim& sim)
+     {
+         b.set("ecu.maps.knockLimitAuto", 0.0);
+         b.set("ecu.maps.camInKey", static_cast<double>(tee::intakeCamKey(b, sim)));
+         b.set("ecu.maps.knockLimitKey", static_cast<double>(tee::knockLimitKey(b, sim)));
 +        b.set("ecu.maps.camInIdleKey", static_cast<double>(tee::intakeCamIdleKey(b, sim)));
-+    }
-+
+     }
+ 
      // The bake's cache with one spark table in it for `build` (its own values), every one of its first 3 x 2 cells still
-     // knocking: under `key`, or (key 1: no program's) as one baked for these fields under another program, to check.
-     fs::path cacheWith(const tee::Build& build, std::int64_t key, std::int64_t fieldsKey, const char* folder)
-@@ -85,6 +94,7 @@ namespace
-         // another build opened, its shipped table current: nothing is baked, and nothing is said of it
-         const tee::Build baked = *rig.build;
-         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
-+        current(*rig.build, *rig.sim);   // (as shipped it is, but after a change under sim/ only once the window's bake is in)
-         bake.tick();
-         host.tick(3);
-         CHECK(bake.state() == "baked");
-@@ -152,6 +162,7 @@ namespace
-         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::checked);
-         const tee::Build baked = *rig.build;
-         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
-+        current(*rig.build, *rig.sim);   // (as shipped it is, but after a change under sim/ only once the window's bake is in)
-         bake.tick();
-         CHECK_MSG(bake.state() == "baked", "of a build nobody checked: " + bake.state());
-         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::baked);
-@@ -162,4 +173,207 @@ namespace
+@@ -173,4 +175,207 @@ namespace
          CHECK(bake.state() == "calibration checked");
          return 0;
      }
@@ -355,6 +342,51 @@ index 5f4570f..299c140 100644
 +        return 0;
 +    }
  }
+diff --git a/tests/ui/build/TuneFuelTests.cpp b/tests/ui/build/TuneFuelTests.cpp
+index 06d327d..4c634df 100644
+--- a/tests/ui/build/TuneFuelTests.cpp
++++ b/tests/ui/build/TuneFuelTests.cpp
+@@ -4,6 +4,8 @@
+ // octane numbers of the simulator's fuel table (sim/combustion/fuels.fm, served as the application serves it).
+ #include "build/BuildKit.h"
+ 
++#include "TextInk.h"
++
+ #include "tee/Bake.h"
+ #include "views/tune/Tune.h"
+ 
+@@ -73,4 +75,31 @@ namespace
+         CHECK_MSG(t.rfind("Premium (91) | AKI 95   RON 100   MON 90 |", 0) == 0, t);
+         return 0;
+     }
++
++    // Before an engine plays there is no telemetry, and TUNE's cards say so: inside themselves, from the smallest window up
++    // (VER-E, 24 Dec: "not in this program yet" ran 15 px past the knock card at 1100). The text cases have an engine
++    // started, and ask of a word over a word: this one lay over nothing.
++    BUILD_TEST(tuneNoSignal, "build.tune.nosignal")
++    {
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services, nullptr, nullptr, tee::ui::defaultSlots(), 1100, 700);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("tune"));
++        for (int w = 1100; w <= 1920; w += 41)
++        {
++            host.resize(w, w * 7 / 11);
++            host.tick(5);
++            const funkgui::Rect stage = frame.stageRect();
++            const float edge = stage.right() - 16.0f;   // (the cards' right edge)
++            bool said = false;
++            for (const tee::test::InkWord& word : tee::test::inkWords(TEE_DRAW(host)))
++            {
++                said = said || word.text.find("program") != std::string::npos;
++                CHECK_MSG(word.x0 >= edge || word.x1 <= edge || word.y0 < stage.y || word.y0 >= stage.bottom(),
++                          std::to_string(w) + ": \"" + word.text + "\" ends " + std::to_string(word.x1 - edge) + " px past its card");
++            }
++            CHECK_MSG(said, std::to_string(w) + ": the words are gone");
++        }
++        return 0;
++    }
+ }
 diff --git a/tests/ui/build/TuneRowsTests.cpp b/tests/ui/build/TuneRowsTests.cpp
 index 23b66d8..ae61864 100644
 --- a/tests/ui/build/TuneRowsTests.cpp
@@ -370,10 +402,10 @@ index 23b66d8..ae61864 100644
          }
          return true;
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index c96d5e4..585173c 100644
+index c96d5e4..3633863 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
-@@ -850,6 +850,84 @@ namespace
+@@ -850,6 +850,98 @@ namespace
                                || lines() == "Baking" + count, lines());
                  std::printf("  1100: %s\n", lines().c_str());
              }
@@ -434,6 +466,20 @@ index c96d5e4..585173c 100644
 +                const std::vector<std::string> overForms = tee::ui::camNewsForms(over);
 +                CHECK(overForms.size() == 2 && overForms[0] == "Cam map did not hold the idle asked (warm 350 rpm against 300): see TUNE"
 +                      && overForms[1] == "Cam map did not hold the idle asked: see TUNE");
++                // (the refusal's news over, then switched on, off and on: the same verdict, so nothing is said)
++                refused.camRefusedWords = over.camRefusedWords = "cam map not used: it did not hold the idle asked (warm 351 rpm against 300)";
++                rig.bake = refused;
++                rig.host->tick(21 * 60);
++                for (const B* now : { &over, &refused, &over })
++                {
++                    rig.bake = *now;
++                    rig.host->tick(3);
++                    CHECK_MSG(says().find("Cam map") == std::string::npos, "a person's switch: " + says());
++                }
++                over.camRefusedWords = "cam map not used: it did not hold the idle asked (warm 352 rpm against 300)";
++                rig.bake = over;   // judged again
++                rig.host->tick(3);
++                CHECK_MSG(says() == "Cam map did not hold the idle asked (warm 352 rpm against 300): see TUNE", says());
 +                // the idle put right: one quiet line, and get_status waits for a verdict being measured
 +                B lifted = made(B::Phase::baked, "", 0, 0, false, false);
 +                lifted.checkingIdle = true;
@@ -458,7 +504,7 @@ index c96d5e4..585173c 100644
              rig.bake = why;
              rig.host->tick(3);
              // and wide enough, all on the one line, with the tables under it, as it was
-@@ -929,6 +1007,53 @@ namespace
+@@ -929,6 +1021,57 @@ namespace
          tune.settle();
          w = tee::ui::tuneBakeWords(*tune.ws);
          CHECK_MSG(camAuto < 0 || w == "Intake cam: baking the cam 3 of 56; old table in use", w);
@@ -479,6 +525,10 @@ index c96d5e4..585173c 100644
 +        w = tee::ui::tuneBakeWords(*tune.ws);
 +        CHECK_MSG(w == "Intake cam: baked; in use; did not hold the idle asked", w);
 +        CHECK_MSG(tee::ui::tuneMapDrawn(*tune.ws) == "Did not hold the idle asked | ", tee::ui::tuneMapDrawn(*tune.ws));
++        tee::ui::tuneChoose(*tune.ws, 7);   // (of the cam's map alone)
++        tune.settle();
++        CHECK_MSG(tee::ui::tuneBakeWords(*tune.ws).find("did not hold") == std::string::npos, tee::ui::tuneBakeWords(*tune.ws));
++        tee::ui::tuneChoose(*tune.ws, 3);
 +        now.camOverRefusal = false;
 +        now.camUnchecked = true;   // (its map in use, baked with no idle check: no content folder)
 +        tune.settle();
@@ -513,7 +563,7 @@ index c96d5e4..585173c 100644
      }
  
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 65303e9..90ee783 100644
+index 65303e9..8887033 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
 @@ -507,6 +507,8 @@ namespace tee::ui
@@ -525,13 +575,15 @@ index 65303e9..90ee783 100644
          if (!out.empty() && !ticking)
              out = bake ? "the window is minimised: the bake is asked for and taken in only while the window is shown, so it "
                           "does not finish until then (" + out + ")"
-@@ -2249,6 +2251,19 @@ namespace tee::ui
+@@ -2249,6 +2251,21 @@ namespace tee::ui
          if (loadSaid_.empty() && loadSaidLeft_ > 0.0f && services_.loadSaid)
              loadSaid_ = services_.loadSaid();
          loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
 +        if (std::vector<std::string> cam = camNewsForms(bakeStatus()); !bakeStatus().working())
 +        {
-+            if (std::string is = cam.empty() ? std::string() : cam.front(); is != camSeen_)
++            // (news is a verdict's, not a person's: one who switches a refused map on is not told it as new; VER-E, 24 Dec)
++            const BakeStatus b = bakeStatus();
++            if (std::string is = cam.empty() ? std::string() : b.camRefusedWords.empty() ? cam.front() : b.camRefusedWords; is != camSeen_)
 +            {
 +                camSeen_ = std::move(is);
 +                camSaidLeft_ = kSaidSeconds;
@@ -684,7 +736,7 @@ index 817db93..d28cfc7 100644
 +    std::string tuneMapDrawn(Workspace& w);
  }
 diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
-index 2c81e54..86324bd 100644
+index 2c81e54..ed66947 100644
 --- a/ui/views/tune/TuneWorkspace.cpp
 +++ b/ui/views/tune/TuneWorkspace.cpp
 @@ -456,6 +456,7 @@ namespace tee::ui
@@ -788,6 +840,15 @@ index 2c81e54..86324bd 100644
              return k.h;
          }
  
+@@ -1636,7 +1673,7 @@ namespace tee::ui
+                 }
+             if (!any)
+             {
+-                c.text("-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, look::kUnit, p.dim);
++                chart::wrap(c, "-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, lamps_.w - 12.0f, look::kUnit, p.dim, 13.0f, 2);
+                 return;
+             }
+             const float x0 = lamps_.x + 6.0f, w = lamps_.w - 12.0f, gap = 2.0f;
 @@ -1743,6 +1780,7 @@ namespace tee::ui
          float bakeSeen_ = -1.0f;
          std::uint64_t slicesKey_ = 0;
@@ -808,98 +869,6 @@ index 2c81e54..86324bd 100644
      int tuneShownMap(Workspace& w)
      {
          auto* t = dynamic_cast<TuneWorkspace*>(&w);
--- 
-2.43.0
-
-
-From a5c8c2fb0c45e16c50af86bd2c5f76f26b2129ed Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 16:37:26 +0000
-Subject: [PATCH 2/2] WIP v3: news is a verdict's; A's nit
-
----
- assistant/src/Tools.cpp       |  2 +-
- tests/assistant/ToolsTest.cpp |  2 +-
- tests/ui/views/FrameTests.cpp | 18 ++++++++++++++++++
- ui/app/AppFrame.cpp           |  4 +++-
- 4 files changed, 23 insertions(+), 3 deletions(-)
-
-diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index 9b68109..d106586 100644
---- a/assistant/src/Tools.cpp
-+++ b/assistant/src/Tools.cpp
-@@ -559,7 +559,7 @@ namespace tee::assistant
-                     if (intakeCamRefused(build, *sim))
-                         s["intakeCam"] = "automatic: the map baked for this build did not hold the idle asked, so it is not used";
-                     else if (intakeCamOverRefusal(build, *sim))
--                        s["intakeCam"] = "the map baked for this build, by the owner's own switch, though it did not hold the idle asked";
-+                        s["intakeCam"] = "in use: the map baked for this build, by the owner's own switch, though it did not hold the idle asked";
-                 }
-                 TelemetryFrame frame;
-                 if (sh == nullptr || !sh->telemetry(frame))
-diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 7cb0667..163ad54 100644
---- a/tests/assistant/ToolsTest.cpp
-+++ b/tests/assistant/ToolsTest.cpp
-@@ -2406,6 +2406,6 @@ TEST_CASE("assistant: get_status says a cam map the idle gate refused, and not t
-     };
-     CHECK(says(0.0, 0.0).empty());   // in use
-     CHECK(says(1.0, 1.0) == "automatic: the map baked for this build did not hold the idle asked, so it is not used");
--    CHECK(says(0.0, 1.0) == "the map baked for this build, by the owner's own switch, though it did not hold the idle asked");
-+    CHECK(says(0.0, 1.0) == "in use: the map baked for this build, by the owner's own switch, though it did not hold the idle asked");
-     CHECK(says(1.0, 0.0).empty());   // the owner's own switch to the formula
- }
-diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index 585173c..3633863 100644
---- a/tests/ui/views/FrameTests.cpp
-+++ b/tests/ui/views/FrameTests.cpp
-@@ -907,6 +907,20 @@ namespace
-                 const std::vector<std::string> overForms = tee::ui::camNewsForms(over);
-                 CHECK(overForms.size() == 2 && overForms[0] == "Cam map did not hold the idle asked (warm 350 rpm against 300): see TUNE"
-                       && overForms[1] == "Cam map did not hold the idle asked: see TUNE");
-+                // (the refusal's news over, then switched on, off and on: the same verdict, so nothing is said)
-+                refused.camRefusedWords = over.camRefusedWords = "cam map not used: it did not hold the idle asked (warm 351 rpm against 300)";
-+                rig.bake = refused;
-+                rig.host->tick(21 * 60);
-+                for (const B* now : { &over, &refused, &over })
-+                {
-+                    rig.bake = *now;
-+                    rig.host->tick(3);
-+                    CHECK_MSG(says().find("Cam map") == std::string::npos, "a person's switch: " + says());
-+                }
-+                over.camRefusedWords = "cam map not used: it did not hold the idle asked (warm 352 rpm against 300)";
-+                rig.bake = over;   // judged again
-+                rig.host->tick(3);
-+                CHECK_MSG(says() == "Cam map did not hold the idle asked (warm 352 rpm against 300): see TUNE", says());
-                 // the idle put right: one quiet line, and get_status waits for a verdict being measured
-                 B lifted = made(B::Phase::baked, "", 0, 0, false, false);
-                 lifted.checkingIdle = true;
-@@ -1024,6 +1038,10 @@ namespace
-         w = tee::ui::tuneBakeWords(*tune.ws);
-         CHECK_MSG(w == "Intake cam: baked; in use; did not hold the idle asked", w);
-         CHECK_MSG(tee::ui::tuneMapDrawn(*tune.ws) == "Did not hold the idle asked | ", tee::ui::tuneMapDrawn(*tune.ws));
-+        tee::ui::tuneChoose(*tune.ws, 7);   // (of the cam's map alone)
-+        tune.settle();
-+        CHECK_MSG(tee::ui::tuneBakeWords(*tune.ws).find("did not hold") == std::string::npos, tee::ui::tuneBakeWords(*tune.ws));
-+        tee::ui::tuneChoose(*tune.ws, 3);
-         now.camOverRefusal = false;
-         now.camUnchecked = true;   // (its map in use, baked with no idle check: no content folder)
-         tune.settle();
-diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 90ee783..8887033 100644
---- a/ui/app/AppFrame.cpp
-+++ b/ui/app/AppFrame.cpp
-@@ -2253,7 +2253,9 @@ namespace tee::ui
-         loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
-         if (std::vector<std::string> cam = camNewsForms(bakeStatus()); !bakeStatus().working())
-         {
--            if (std::string is = cam.empty() ? std::string() : cam.front(); is != camSeen_)
-+            // (news is a verdict's, not a person's: one who switches a refused map on is not told it as new; VER-E, 24 Dec)
-+            const BakeStatus b = bakeStatus();
-+            if (std::string is = cam.empty() ? std::string() : b.camRefusedWords.empty() ? cam.front() : b.camRefusedWords; is != camSeen_)
-             {
-                 camSeen_ = std::move(is);
-                 camSaidLeft_ = kSaidSeconds;
 -- 
 2.43.0
 
