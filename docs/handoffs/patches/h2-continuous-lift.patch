@@ -1,4 +1,4 @@
-From 5f40e6e7055929118762c111db213b9af67f76ee Mon Sep 17 00:00:00 2001
+From ba508529b409ec0ce75248d07fb777c40d35fa8c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 12:28:21 +0000
 Subject: [PATCH] builds: the continuous lift's least lift is 0.29 mm, and it
@@ -36,10 +36,10 @@ index 78010079..6d1a19c4 100644
    } }
  }
 diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
-index c89341e3..b2bd3a14 100644
+index 6b113ca4..de7e56d9 100644
 --- a/tests/sim/core/OwnIdleTest.cpp
 +++ b/tests/sim/core/OwnIdleTest.cpp
-@@ -352,3 +352,13 @@ TEST_CASE("every archetype started again idles where its first start did, after
+@@ -465,3 +465,13 @@ TEST_CASE("every archetype started again idles where its first start did, after
          }
      CHECK(n >= 31);
  }

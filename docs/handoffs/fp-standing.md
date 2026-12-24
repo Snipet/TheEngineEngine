@@ -9,3 +9,4 @@
 **NOT FILED, work in hand, kept here only against a lost machine (not to be read, not to be landed):**
 - The cam words' v3 (`patches/wip-fp-cam-refused-v3-NOT-FILED.patch`): over C's gate's third form, which comes over `c-economy-keys`. **Owed:** its sum when C files; the tier and `asan`.
 - **Owed on the round after:** the one run that counts, when C's keys are refiled and B's shared program is filed.
+- **Filed 24 Dec, about 21:05:** `fp-gears-chart.patch`, after `fp-text-past-v2` (`fp-gears-chart.md`); owed: its tier's line, and the unread rows of CAR's page (section 3) on the lead's word.
