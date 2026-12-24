@@ -1,7 +1,7 @@
 # M: m-rate-strikes: a strike the same event at any rate (N3's 48 kHz find, 24 Dec)
 
 `docs/handoffs/patches/m-rate-strikes.patch` (one commit, `git format-patch`; sha256 `a37e75f0b4863a4e…`; sim
-tree `6dd0b430`, tests tree `58af7d4f`). **Refiled at 10:50 UTC** in place of 2b59e31c. The only change is a comment
+tree `6dd0b430`, tests tree `58af7d4f`). **Refiled at 10:46 UTC** in place of 2b59e31c. The only change is a comment
 in `RateTest.cpp`, which carried this page's first, wrong account of the rattle; the trailing blank line went with
 it. The sim tree is the same. The checks below ran on 2b59e31c's commit, 741f9754; on the refile, the rate case was
 run again and passed. It is based on the tip a980f475 with `s1-guard-bounds.patch` (04e6dd49) applied
