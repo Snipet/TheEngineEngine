@@ -116,3 +116,24 @@ FP's top commit here 7114e776). The code is v1's. The case is longer:
 before its bake" while the bake rests, and "the bake's tables being taken in" while its tables are taken in. For a
 QUALITY bake the first is also untrue: no edit was made. The case checks only the baking and checking phases, and prints
 the other two.
+
+## (2)(b) v3, over `fp-rest-words` (24 Dec, 08:40 UTC): this one is to land; v2 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v3.patch`: 17973 bytes, sha256
+`404154db6abf5f327409abfb1aa9343a4119e1fd39f7b99df85c412232ba1617`.** One commit (12dd303d). It goes over FP's twenty,
+then `fp-rest-words` (001002b7, FP's 032476cc here).
+
+- The code is v2's, unchanged. Only the case grows.
+- `waitingOn()` must carry "restarted: QUALITY changed" in EVERY phase of the bake: resting, baking or checking, and
+  taking in its tables. The case checks that each phase was seen.
+- No phase, on the line or in `waitingOn()`, may speak of an edit.
+- It passes in 33 s, with 39 assertions.
+- The mark never set fails `:189`, `:190`, `:191` and `:194` at both widths; the mark never cleared fails `:212`.
+
+**The tier on v2's commit (c2afe502), green, from empty trees, 07:49 to 08:35 UTC:**
+- Lint is ok (743 sources).
+- The `dev` tree builds with no warning of ours, and its whole `ctest -LE nightly` passes: 1068 of 1068.
+- The app tree, on CI's lines, builds with no warning of ours. Its window step passes 20 of 20, and its other `shell.`
+  entries 35 of 35.
+
+The same tier is running on v3's commit now.
