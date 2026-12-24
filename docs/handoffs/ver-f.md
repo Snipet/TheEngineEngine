@@ -57,6 +57,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-two-stroke-idle.patch` | `c71a6964…`, `2a85871d…`: **NO-GO** (section 54). As refiled, `6d52f022…`: **GO WITH** two sentences of H2's page put right, in one push after the next (section 55) |
 | `h2-chamber-waves.patch` (`77b77d36…`) | **GO WITH** its words narrowed: a header's length still clicks, though far less often (section 55) |
 | `h2-idle-law.patch` (`9d4a4305…`) | withdrawn by H2 on my early reads, no verdict; what I measured, and what the next form has to answer (section 56) |
+| `h2-idle-law.patch` refiled (`86e949b1…`) | **GO**, with D's `d-neutral-paddle` (section 58) |
+| `h2-continuous-lift.patch` (`fe85b868…`) | **GO WITH** its cold idle named (section 58) |
 | `n1-pipes-ramp.patch` (`e69dbddb…`), then N1's rate law (`n1-pipes-ramp-law.patch` `7973a32f…`, not filed) | the first: **not to land** (0.25 s for every change ticks on a warm engine); the law passes my measures, a GO waits on its refile (section 57) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -1090,3 +1092,53 @@ table under finding 1 is replaced by this one: the 46 builds, each at 9, 9.3, 10
 | **The plenum's gas not following its volume** | **NO TEST FAILS** |
 
 N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases warm, and on the older at twenty moments or more with a +6 % row; the whole tier; the words that still say 2 s.
+
+## 58. `h2-idle-law.patch` (`86e949b1…`): GO; `h2-continuous-lift.patch` (`fe85b868…`): GO WITH its cold named
+
+- **Run on:** `b7c42321`, over C's `c-hunt-census` (`d1a03170…`), clean, no hunk moved; both shas the same on the branch as I write. **Whole tier 1053 of 1054,** the one red `host.sim.bakes` (five cases, the tables' keys). No compiler warning; lint ok (732 sources). Hashes, 167 builds without the parts: 96 move, no diesel archetype, no two-stroke.
+  The nightly idle and own-geometry cases of the core package, by me: 7 of 7. **Not run by me:** P's idle gates, the fuzz, D's and HEAT's roads (theirs are on their pages).
+- **All MEASURED at 288 K and warm unless said, the tip without the patch beside it on one program.**
+
+**Against the rule, "no more stalls than the tip", on the table of section 56** (46 builds, four instants, runs of 184):
+
+| At idle | Tip | Withdrawn | This | Builds the tip never lost that die here |
+|---|---|---|---|---|
+| air conditioner on | 64 | 71 | **54** | none |
+| bench load to 1 | 7 | 13 | **2** | none |
+| `valve.cam` 0.9 to 0.1 in 1 s | 25 | 71 | **22** | none |
+| the same in 3 s | 25 | 40 | **23** | none |
+
+- **At other instants four are a little worse, as H2's page says of two:** under the air conditioner `bike-vtwin-45` dies 2 of 12 for 0, and `bike-i4-crossplane`, `bike-superbike` and the big-bang V4 12 of 12 for 10, 10 and 11: the compressor's own cure is ruled. `v10-90` under the drag 4 of 4 for 2; the T-plane triple, H2's 1 of 4, none of 4 by me.
+- **The rule is met on its rows. I hold these for coins that fell the other way, and not for a reason to wait** (JUDGEMENT).
+
+**What else holds**
+- **Restarts, driving:** all 31 archetypes after 1 s, seven unlike builds after 60 s and after a stall: back within 100 rpm in 4.1 s at most.
+- **The dyno's holds** of section 56, 60 s at 100, 70, 45 and 20 under and 60 and 450 over, seven builds: 42 of 42 come back, in 3.6 s at most. Those that felled `9d4a4305` are among them.
+- **A dragging clutch in first, five ways, seven builds:** none dies. The tip's V12 dies in all five.
+- **The air conditioner on the 31 archetypes:** 5 stall, the same 5 as on the tip.
+- **Small twins and singles started again** are a gamble on both: on the bench 23 of 48 die for the tip's 17, driving 0 for 9. The bikes' own five: none.
+
+**Findings**
+1. **MEDIUM: the V12 let go by the dyno just under its idle.** 50 to 90 rpm under, `v12-65` often dies; over 60 holds at 17 distances, 10 for the tip's 11. The tip loses it elsewhere: at 100 and 200 over, 8 of 8, where this never does. So no worse in the sum, another place; `h2-dyno-hold` takes the speed at the click, near the idle, where 30 to 90 under is rarer than on it (JUDGEMENT). **The page says it dips and comes back: it is to say that it may die.**
+2. **LOW, N3's:** a race cam at 253 K, started again after a key-on stall, fails its first crank 9 of 32 for the tip's 0. A first start is as the tip's. H2 has it; a start's opening by the coolant is another patch, and if it goes into this one I read it again.
+3. **LOW: four things no test holds,** by day or, for the three I ran there, by night, below.
+
+| My break | Default tier |
+|---|---|
+| The shortest gap between firings for the longest | `OwnIdleTest:74`, `:77` |
+| The gap not scaled by the idle asked | `:272`, `:273` |
+| The catch only at 60 % under | `:272`, `:273` |
+| The second hand over the idle as well as under it | `:272`, `:273` |
+| The Maps ECU never told what holds the speed | `:212`, `:243`, `:273` |
+| A wound valve shut twelve times slower | `:190`, `EcuTest:250` |
+| **The start's three seconds gone** | **NO TEST FAILS**, nor by night; P's warm idle gate may hold it, not run |
+| **The clutch's pedal not told, the gear alone** | **NO TEST FAILS**, nor by night |
+| **The tenth of a second hand the twins keep, gone** | **NO TEST FAILS**, nor by night |
+| **A diesel on its own geometry given the petrol loop** | **NO TEST FAILS** |
+| The own integral not reset at a stand | no test fails; near inert: it is kept from the last idle |
+
+**It lands with D's `d-neutral-paddle`,** by HEAT's stops (theirs): each cures what the other does not.
+
+**`h2-continuous-lift.patch`,** read and run on the law. Warm it is what it says: 710 rpm for 700, back from six blips in 1.5 s, restarts, the air conditioner and the full bench load all lived; the old least lift put back fails its case at three lines. No whole tier by me (H2: 1053 of 1054).
+- **MEDIUM (MEASURED): cold it has too little air.** Its valve stands full open: 606 rpm for 1160 at 253 K, 658 for 1096 at 263, 699 for 1030 at 273, 727 for 931 at 288; at 253 K a crank of one second does not start it, one of three does; at 243 neither does. The old lift started in all of these but one, and idled 400 to 600 high.
+  No single figure serves both: 0.04 idles 828 warm and still does not start at 253; 0.06 idles 1195 warm. A real one lifts more when cold (JUDGEMENT). **The note and the page are to say it; a lift by the coolant is a card of its own.**
