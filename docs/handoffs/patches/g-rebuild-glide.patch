@@ -1,4 +1,4 @@
-From cd223d26b7ea483692e9886683e54a6bff647b6f Mon Sep 17 00:00:00 2001
+From cf5546848dc3ed67f88c55b5084981ae2e97d170 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:47:29 +0000
 Subject: [PATCH 1/2] exhaust: a rebuild while a size glides leaves nothing of
@@ -35,7 +35,7 @@ index 83202682..244b7a39 100644
 2.43.0
 
 
-From 38e50744b5104dbdb6b41c71d3be1f30b528f262 Mon Sep 17 00:00:00 2001
+From e407db1e2b9e95c5b5703e7ca32813c5a56d9211 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 16:33:30 +0000
 Subject: [PATCH 2/2] tests: exhaust: a rebuild while a size glides leaves

@@ -573,3 +573,13 @@ run stopped. Next: the mend reduced to Duct::clear's two lines, which clear only
 two lines clear fields nothing reads); 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as
 v5's to the bit; the fuzz 6 of 6 and [guard] green over 04e6dd49.
 ```
+
+## Written 17:50:17Z: v6 and g-rebuild-glide over it, their checks predicted
+
+```
+v6 (a7911196; sim v3's, c4a2bd17): the three-pass case's rows as on v4 (first is no open stack: v3 and v4 the same
+bits there): 1.20 and 1.75, green; the exhaust's default entries (ctest -R ^exhaust. -LE nightly) all pass.
+g-rebuild-glide over v6 (e407db1e): the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to
+v3's sim and 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; its own case 0 of
+588; over 04e6dd49 the six fuzz entries 6 of 6 and [guard] green.
+```
