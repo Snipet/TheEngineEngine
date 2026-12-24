@@ -3093,8 +3093,8 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**24 Dec, 03:22 UTC (the lead, by `date -u`). THE FOURTH WINDOW's LONG RUN IS RED. `main` STAYS AT 028a81d9: NOT TO R AND
-NOT TO a016acf6. NO SIMULATOR OR `host` PUSH UNTIL THE CAUSE IS ON A PAGE AND THE LEAD HAS RULED.**
+**24 Dec, 03:22 UTC (the lead, by `date -u`). THE FOURTH WINDOW's LONG RUN IS RED. `main` STAYS AT 028a81d9: NOT TO
+R AND NOT TO a016acf6. NO SIMULATOR OR `host` PUSH UNTIL THE CAUSE IS ON A PAGE AND THE LEAD HAS RULED.**
 
 - **a016acf6's `linux-x64-soak`** (job 159059525428, EPYC 7763; K's read at 03:18): the tier 249 of 251;
   `host.sim.nightly` passed (1686.47 s); the window's nightly 9 of 9. TWO ENTRIES FAIL: #222 "combo.nightly fuzz:
