@@ -54,7 +54,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50); read again on the fourth window's own stack (section 53) |
 | `iex-listen-tail-length.patch` (`210ee5b8…`) | **GO**, in one push with `g-wall-switch` `e8a9d9a4…`, with or without `g-wall-rise` over it (section 51) |
 | `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
-| `h2-two-stroke-idle.patch` (`c71a6964…`, then `2a85871d…`) | **NO-GO** as filed; H2 takes all six findings, a third file follows (section 54) |
+| `h2-two-stroke-idle.patch` | `c71a6964…`, `2a85871d…`: **NO-GO** (section 54). As refiled, `6d52f022…`: **GO WITH** two sentences of H2's page put right, in one push after the next (section 55) |
+| `h2-chamber-waves.patch` (`77b77d36…`) | **GO WITH** its words narrowed: a header's length still clicks, though far less often (section 55) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -947,3 +948,58 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 
 - **JUDGEMENT:** a slower overrun is right with no fuel cut: from high speed the mx125 is at 4240 rpm after 3 s for 3000, the utility at 4830 for 2970. Its first second is nearly silent of firings, then lone pops ten to twenty turns apart.
 - **JUDGEMENT:** free, ours miss 64 to 80 % of charges and nobody has a figure to set beside it. H2's own reading under load (2000 rpm, 1.5 bar: 25 to 37 % for a published 22 %) says the law is near. If an ear finds it ragged, H2 names the constant.
+
+## 55. `h2-chamber-waves.patch` (`77b77d36…`) and `h2-two-stroke-idle.patch` (`6d52f022…`), the third file: GO WITH, for words; no figure of the simulator need change
+
+- **Run on:** `31fa7838`, the two in their order, clean, no hunk moved; both shas the same on the branch at 08:41 UTC. **Whole tier 1058 of 1059**, the one red `host.sim.bakes` (`EngineTest.cpp:1422`, five cases, the tables' keys). No compiler warning; lint ok (732 sources).
+  `[.simhash]` against the tip without them: 301 of 306 the same, the five two-strokes move. The two-strokes' own suite with its nightly cases: 32 of 32. **Not run by me:** a loaded idle and the dyno's light-pedal tables on this file (H2 says they are the second file's); no window.
+- **I measure; I do not hear.** A new before and after has gone to the owner.
+
+**The six findings of section 54:** 2 (a slower idle) and 3 (thin air) are better and what is left is named; 4 (the page's reason), 5 (the full pedal) and 6 (`AirTest`) are done; **1 (the utility) is not gone.**
+
+**What is right (MEASURED)**
+- **Ten minutes each, warm:** kart 2141 to 2195 rpm a minute (2100 asked), mx125 2292 to 2389 (2100), road twin 1635 to 1652 (1500), triple 1178 to 1192 (1100). None stalls. The utility is finding 1.
+- **From cold, two minutes at 233, 253 and 273 K:** all five catch and hold. **At 80, 70 and 60 kPa,** three minutes: all five hold; at 105 kPa and at 315 K too.
+- **Every one of the 60 sharpest corners of each engine's idle minute falls 5 to 12 ms after a firing.** Gaps between firings vary by 0.24 to 0.33 of their mean on the singles; the longest silence is 0.17 to 0.19 s, where it was 0.31 to 0.39.
+- **A full pedal is the same to the bit** as before both patches, on the rig: 15 of 15.
+- **The triple's screw stands clear of its edge:** 1.4 shipped; 1.35 and 1.3 hold for five minutes, 1.2 dies in the second. The triple at a mixture of 16 now lives.
+
+**Findings on the idle**
+1. **MEDIUM (MEASURED): the utility still falls to 2370 rpm.** Started warm: 2740 for six minutes, then 2370 from the seventh, on to 2345 in the fourteenth, on 2800 asked; the same from three settling times (5, 11, 20 s). It goes as its coolant falls through some 348 K. Started at 288 K it stands at 2280 for the whole fourteen.
+   H2's page says that it has two steps and "no longer" a third at 2370, and H2's own run did not show it. It is 15 % under what is asked, inside the nightly case's 25 %, and that case ends at 90 s. **The words are to change.** A cure, if the lead wants one: a screw of 1.05 held 3040 to 3075 for twelve minutes; 1.02 falls to 2720 and stays there.
+2. **LOW (MEASURED): the utility at `idleTrim` -400 does not live**: it dies in the third minute. So all five die there, as the page says of four. At 0 the kart dies in the second minute, as named; the triple held my three.
+3. **LOW (MEASURED): two edits still stall one engine,** the triple with one cylinder and the road twin on a piston port. The page names them as not run again: this is their run.
+
+**Findings on the pipe**
+4. **MEDIUM, the words (MEASURED): a header's length still clicks as it is dragged, with as many sections as before.** The mx125, each length dragged over 1.5 s, eight points of the turn each at idle, 0.3 of the pedal and full, 5730 rpm. A step over 1.15 of the engine's own largest:
+
+| Dragged | Cleared, as before | The patch | Its worst |
+|---|---|---|---|
+| header's length, both ways | 39 of 48 | **7 of 48** | **2.34** (idle), 1.71 (full) |
+| stinger's length | 20 of 24 | **1 of 24** | 2.08 (full) |
+| diffuser's length | 13 of 24 | 0 of 24 | 1.00 |
+| baffle's length | 9 of 24 | 0 of 24 | 1.00 |
+
+   So the patch is a plain gain, 81 of 120 down to 8, and no drag is worse in kind. But "the waves go on" is not "nothing steps", and the new case drags the belly alone. READ: `Duct::set` moves the place the kept line is read from at once, so the wave that arrives jumps.
+   The bores (header, belly, stinger) and the belly's length: none in 72. **Wanted:** the comment at `chamber.fm:117`, the commit's words and the page to say so; the glide of the length may be a card of its own.
+5. **LOW, as H2 said: what changes the number of sections clears them still.** At idle, a worst step of 3.5 (the belly to nothing), 3.9 (cone steps 8 to 2), 2.7 (the silencer off), 4.0 (the chamber to a straight pipe); under load up to 1.3. A silencer's bore dragged through twice the stinger's: 1.55 at full.
+
+| My break | What fails |
+|---|---|
+| Every engine taken for a carburetted one | 26 cases of `tee-tests-core`, `EngineTest:95` among them |
+| The stop's opening added at a full pedal | `IdleTest:246`, which section 54 found missing |
+| Thin air the wrong way round | `:224` (nightly) |
+| The choke never quite let go | `:94` |
+| The second figure 2000 rpm for 1000 | `EngineTest:29`, `:31`, `IdleTest:94`, `:138` |
+| The lighting curve twice as wide | `:198`, `:224` (nightly both) |
+| Draws under odds of 0.6 only | `:275` |
+| The draws by a clock | `:102`, `:139`, `:299` |
+| The pipe's outflow alone cleared at a rebuild | `GeometryInPlaceTest:84`, `:871` |
+| Cleared at every rebuild | the same two |
+| **The stop not held to the carburettor's bore** | **NO TEST FAILS**: only a small bore with the screw far out would reach it |
+| **The waves kept though the number of sections changed** | **NO TEST FAILS** in `[geometry]`: old waves would stand in sections that are now another part |
+| **The waves kept over the engine's reset** | **NO TEST FAILS** in the two-strokes' suite; I did not run the others |
+
+Thirteen breaks: ten caught, three not (LOW, all three).
+
+**To land:** the two in one push, the pipe's first, with a bake. The words of 1, 2 and 4 are wanted with them; the ones in `chamber.fm` move the tables' key, so they go in before the bake, not after.
