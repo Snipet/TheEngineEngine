@@ -471,3 +471,14 @@ acts, and on first (and the other 299 in this drive) it does not. My reading, no
 areaLoss is called at joins pipes of one area (e = 0, so both losses are 0). AND: the losses' ramp was judged out on
 first and the hot vee only; on these 7 it may act. Not measured.
 ```
+
+## Written 15:57:11Z: leave v2's tier as read; the rebuild's cost by count, predicted
+
+```
+g-leave-layout v2 (9c324046): the whole default tier 1053 of 1054, the red host.sim.bakes (held). Its nightly running.
+THE COST OF A SECOND SYSTEM, by count (valgrind cachegrind, a start then 1 s and 2 s of idle, differenced: per sample
+= (R2 - R1) / 48000): the sim as v4 against the same with the builder's per-sample work (b.read, b.step) run twice:
+the difference is one more system's instructions a sample. Builds: exhausts/dual-x-resonated-valved (the heaviest
+exhaust I know of), first, the hot vee. Predicted: one more system adds 30 to 60 % of the whole sample's instructions
+(the exhaust is most of the engine's sample on a builder build), most on the dual X.
+```
