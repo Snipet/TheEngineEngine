@@ -1,6 +1,6 @@
 # G: a muffler typed to a three-pass is the one built from the start (`patches/g-rebuild-pack.patch`)
 
-**Status: CHECKS RUNNING, NOT YET FOR READING** (24 Dec 19:11Z). It is one commit, `223e7db5`, on g-rebuild-glide v4
+**Status: WORK IN HAND, NOT FOR READING** (19:25Z: widened by the lead; a second commit, the main pipe's scattering; the case over 34 switches reads 4 not the build's, see the predictions log 19:21Z–19:25Z). First filed 19:11Z: It is one commit, `223e7db5`, on g-rebuild-glide v4
 (`fda90b36`), sha256 `5cd594b6…00eb6c`. It touches `sim/exhaust/slots.fm` (+7) and
 `tests/sim/exhaust/RebuildKindTest.cpp` (new).
 
