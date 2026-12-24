@@ -127,7 +127,10 @@ namespace tee::assistant
              "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
              "stopping, another call presses nothing and says why (Claude's press still down, or already on its way). An "
              "engine that faulted several times in a row stops itself: a start after that says what had stopped it "
-             "(wasStoppedByFaults), and fails if its faults stop it again (stoppedByFaults).",
+             "(wasStoppedByFaults), and fails if its faults stop it again (stoppedByFaults). After that a start is refused, "
+             "nothing pressed, while the engine stays stopped by its faults and the build's values are the same (a value "
+             "set and set back is the same build): a change to the build, or the owner's own press of START, lifts it, "
+             "and the owner asking in chat does not.",
              object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
         };
     }

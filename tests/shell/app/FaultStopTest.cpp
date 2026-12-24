@@ -158,6 +158,20 @@ namespace
                 frame();
             return f.get();
         }
+        // The same with no audio running: the window's frames, and no block of sound (a device lost or being changed)
+        assistant::Result callSilent(const std::string& tool, const nlohmann::json& args)
+        {
+            assistant::Session* s = shown.assistant;
+            auto f = std::async(std::launch::async, [s, tool, args] { return s->tools().call(tool, args); });
+            while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+            {
+                engine.frame();
+                shown.frame();
+                controls->tick(1.0f / 60.0f);
+                host->tick(1);
+            }
+            return f.get();
+        }
     };
 
     constexpr const char* kReason = "stopped: the engine faulted 3 times in a row (the simulator put a diverged engine at rest "
@@ -250,4 +264,127 @@ TEST_CASE("app: an engine its faults stopped: said on the screen, started by STA
     REQUIRE_FALSE(r.isError);
     CHECK(r.value["engine"] == "running");
     CHECK(r.value["wasStoppedByFaults"] == kReason);
+}
+
+TEST_CASE("app: a start of the assistant's that its faults stopped again is not made again on the same build", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    const auto trim = [&](double v) { REQUIRE(rig.build().set("engine.idleTrim", v)); };
+    const auto restarts = [&] { return rig.engine.sim->hostStats().restarts; };
+    trim(750.0);
+
+    // the owner's START: stopped by its faults
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+
+    // (ii) the first start of the assistant's after the stop is made, once, and it says what had stopped it
+    std::uint32_t before = restarts();
+    assistant::Result r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value["pressed"] == true);
+    CHECK(r.value["error"].get<std::string>().find("its faults stopped it again") != std::string::npos);
+    CHECK(r.value["stoppedByFaults"] == kReason);
+    CHECK(restarts() > before);
+    rig.run(4.0);
+    REQUIRE(stopped());
+
+    // the second is refused: nothing pressed, nothing restarted, and the words say why and what would lift it
+    before = restarts();
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value["pressed"] == false);
+    CHECK(r.value["refused"] == true);
+    CHECK(r.value["stoppedByFaults"] == kReason);
+    const std::string why = r.value["error"].get<std::string>();
+    CHECK(why.find("has not changed") != std::string::npos);
+    CHECK(why.find("the owner's own press of START") != std::string::npos);
+    rig.run(4.0);
+    CHECK(stopped());
+    CHECK(restarts() == before);
+    // a stop asked of it is still answered, and lifts nothing
+    r = rig.call("engine", { { "action", "stop" } });
+    CHECK_FALSE(r.isError);
+    CHECK(r.value["pressed"] == false);
+
+    // (i) a value set and set back is the same build: still refused
+    trim(760.0);
+    rig.run(0.2);
+    trim(750.0);
+    rig.run(0.2);
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.value["refused"] == true);
+    CHECK(restarts() == before);
+
+    // a real change to the build: the start is pressed, and runs
+    trim(0.0);
+    rig.run(0.5);
+    REQUIRE(stopped());
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["pressed"] == true);
+    CHECK(r.value["engine"] == "running");
+    CHECK(r.value["wasStoppedByFaults"] == kReason);
+}
+
+TEST_CASE("app: the owner's own START lifts the assistant's refusal; asking does not", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+
+    // the assistant's start, stopped again by its faults: the next is refused
+    assistant::Result r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value["pressed"] == true);
+    rig.run(4.0);
+    REQUIRE(stopped());
+    r = rig.call("engine", { { "action", "start" } });
+    CHECK(r.value["refused"] == true);
+
+    // the owner presses START on the same build: it faults and stops again, and the assistant's next start is made
+    const std::uint32_t owners = rig.engine.sim->hostStats().restarts;
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, [&] { return stopped() && rig.engine.sim->hostStats().restarts > owners; }));
+    rig.run(0.2);
+    const std::uint32_t before = rig.engine.sim->hostStats().restarts;
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK_FALSE(r.value.contains("refused"));
+    CHECK(r.value["pressed"] == true);
+    CHECK(rig.engine.sim->hostStats().restarts > before);
+}
+
+TEST_CASE("app: with no audio after the assistant's start, the old stop is not said to be a new one", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+
+    // pressed, and no block runs: nothing started and nothing faulted; the call runs to its limit and says so
+    assistant::Result r = rig.callSilent("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value["error"].get<std::string>().find("did not start within") != std::string::npos);
+    CHECK(r.value["wasStoppedByFaults"] == kReason);
+    rig.run(1.0);
+
+    // and the next start is not refused: the bound stands only on a stop that was seen to be new
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK_FALSE(r.value.contains("refused"));
+    CHECK(r.value["pressed"] == true);
 }

@@ -189,6 +189,16 @@ namespace tee::assistant
 
         Host host_;
         std::vector<ToolInfo> infos_;
+        // A start of Claude's that its faults stopped again (engine): the build's hash and the host's restarts then.
+        // Claude's next start is refused, nothing pressed, while the engine is still stopped by its faults, the build's
+        // values are the same and nobody has started it since (the owner's START is a restart). The frame thread's.
+        struct FaultBound
+        {
+            bool armed = false;
+            std::uint64_t hash = 0;
+            std::uint32_t restarts = 0;
+        };
+        FaultBound faultBound_;
         std::atomic<std::uint64_t> points_{0};
         std::atomic<bool> running_{false};
     };

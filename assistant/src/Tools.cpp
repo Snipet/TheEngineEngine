@@ -496,13 +496,30 @@ namespace tee::assistant
     {
         if (host == nullptr || !host->faultStopped())
             return {};
-        std::string words = host->stopReason();
+        std::string words = fileText(host->stopReason());
         if (words.rfind("stopped:", 0) != 0)
             words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
         const std::size_t from = words.find(" ("), to = words.rfind("): ");
         if (words.find_first_of("/\\") != std::string::npos && from != std::string::npos && to != std::string::npos && from < to)
             words.erase(from, to + 1 - from);
         return words;
+    }
+
+    // The host's restarts since load (HostStats::restarts): the owner's START after a faults' stop is one.
+    static std::uint32_t restartsOf(SimHost* host)
+    {
+        TelemetryFrame t;
+        return host != nullptr && host->telemetry(t) ? t.host.restarts : 0;
+    }
+
+    // The faults the restart policy counts, since load: the guard's trips (with the checks' stops) and the simulator's
+    // own FLAG_FAULT. A stop is a new one only when these have grown: no audio, no fault, whatever the clock says.
+    static std::uint64_t faultsOf(SimHost* host)
+    {
+        TelemetryFrame t;
+        return host != nullptr && host->telemetry(t)
+                   ? static_cast<std::uint64_t>(t.host.guardTrips) + t.host.engineFaults
+                   : 0;
     }
 
     Result Tools::status(const json& a, const std::atomic<bool>* cancel)
@@ -1226,7 +1243,7 @@ namespace tee::assistant
             std::atomic<bool> released{false};
             double since = 0.0;
             std::string stoppedBefore;    // the faults' stop there was at the press ("": none)
-            bool startedAgain = false;    // that stop has been seen over since
+            std::uint64_t faultsAt = 0;   // the host's faults at the press (faultsOf)
             double runningSince = -1.0;   // when it was first seen running, without a break (-1: it is not)
         };
         auto p = std::make_shared<Press>();
@@ -1247,10 +1264,25 @@ namespace tee::assistant
                     return v;
                 };
                 const std::uint64_t token = p->token.load();
-                const std::string fault = faultStop(host_.simHost ? host_.simHost() : nullptr);
+                SimHost* const sh = host_.simHost ? host_.simHost() : nullptr;
+                const std::string fault = faultStop(sh);
                 if (token == 0)
                 {
+                    // Claude's start that its faults stopped again is not made again on the same build: refused, nothing
+                    // pressed, until the build's values change or the engine has been started since (the owner's START).
+                    // (A set and a set back is the same build.) The owner asking in chat lifts nothing: their own press does
+                    FaultBound& bound = faultBound_;
+                    if (bound.armed
+                        && (fault.empty() || host_.document.build().hash() != bound.hash || restartsOf(sh) != bound.restarts))
+                        bound = FaultBound{};
+                    if (start && bound.armed)
+                        return Reply::failed("not started: Claude's last start ran into the engine's own faults, which "
+                                             "stopped it again, and the build has not changed since. Nothing was pressed. "
+                                             "A change to the build, or the owner's own press of START, would lift this; "
+                                             "asking in chat does not",
+                                             said("stopped", {{"pressed", false}, {"refused", true}, {"stoppedByFaults", fault}}));
                     p->stoppedBefore = fault;   // (what a start that is pressed now is told it started again after)
+                    p->faultsAt = faultsOf(sh);
                     if (!start && !fault.empty())
                         return Reply::of(said("stopped", {{"pressed", false},
                                                           {"stoppedByFaults", fault},
@@ -1279,21 +1311,28 @@ namespace tee::assistant
                     e.release(token);
                     p->released = true;
                 };
+                // what had stopped it, on every answer after a start that was pressed over a faults' stop
+                auto told = [&](json more) {
+                    if (start && !p->stoppedBefore.empty())
+                        more["wasStoppedByFaults"] = p->stoppedBefore;
+                    return more;
+                };
                 if (e.outcome && e.outcome(token) == "taken")
                 {
                     letGo();
-                    return Reply::of(said(state, {{"pressed", true},
-                                                  {"taken", true},
-                                                  {"note", "the owner took the key: Claude's press was let go"}}));
+                    return Reply::of(said(state, told({{"pressed", true},
+                                                       {"taken", true},
+                                                       {"note", "the owner took the key: Claude's press was let go"}})));
                 }
-                // stopped by its faults again: said now, not when the time runs out. (The old stop is over a block or two
-                // after the press; one that is there two seconds on is a new one, whether or not a frame fell between.)
-                p->startedAgain = p->startedAgain || fault.empty();
-                if (start && !fault.empty() && (p->startedAgain || this->now() - p->since >= 2.0))
+                // stopped by its faults again: said now, not when the time runs out. A stop is a new one only when the
+                // host has faulted since the press (VER-S, 24 Dec): with no audio running nothing started, and the old stop
+                // still there is not said to be new; the call then runs to its limit
+                if (start && !fault.empty() && faultsOf(sh) > p->faultsAt)
                 {
                     letGo();
-                    return Reply::failed("the engine was started and its faults stopped it again; do not start it again "
-                                         "until the build is changed or the owner asks",
+                    faultBound_ = FaultBound{true, host_.document.build().hash(), restartsOf(sh)};
+                    return Reply::failed("the engine was started and its faults stopped it again; another start of "
+                                         "Claude's is refused until the build is changed or the owner presses START",
                                          said("stopped", {{"pressed", true}, {"stoppedByFaults", fault}}));
                 }
                 // (one that had stopped by its faults has run for two seconds before it is said to run: it may fault at once)
@@ -1319,7 +1358,7 @@ namespace tee::assistant
                     const std::string secs = std::to_string(static_cast<int>(limit));
                     return Reply::failed(start ? "the engine did not start within " + secs + " s; Claude's press was let go"
                                                : "the engine did not stop within " + secs + " s; Claude's press was let go",
-                                         said(state, {{"pressed", true}}));
+                                         said(state, told({{"pressed", true}})));
                 }
                 return std::nullopt;
             },
