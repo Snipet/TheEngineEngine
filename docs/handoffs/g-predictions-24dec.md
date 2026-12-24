@@ -458,3 +458,16 @@ are identical by construction (model 0 does not call areaLoss). Predicted: most 
 (those whose branch has a smoothed drive and a flow through an area change at idle). If none of 114 moves: inert
 everywhere in the census's 3 s drive.
 ```
+
+## Written 15:53:33Z: the area loss's census, as read (two invalid runs first, said)
+
+```
+Two first runs were INVALID: my edit's anchor did not match the tip's areaLoss (it was the patched form's), then
+matched three lines (bKf is also set directly with fixed coefficients elsewhere); each time the "zero" sim was the
+tip's own and "0 moved" meant nothing. With areaLoss's own two lines times 0: 7 OF 306 MOVE:
+archetypes/inline-five-turbo-rally, archetypes/rotary-twin-na-side-port, archetypes/two-stage-cam-20, their three
+parts/engines copies, parts/exhausts/stock-quiet. So the area loss is NOT a dead term: it reaches the sound where it
+acts, and on first (and the other 299 in this drive) it does not. My reading, not shown: on first every junction
+areaLoss is called at joins pipes of one area (e = 0, so both losses are 0). AND: the losses' ramp was judged out on
+first and the hot vee only; on these 7 it may act. Not measured.
+```
