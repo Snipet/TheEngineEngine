@@ -409,3 +409,34 @@ Corrected gas turbine flow, lb/min, against "pressure ratio":
 - **That this is why the turbo engines come on boost late.** It works in that direction, but no engine was run with another
   flow law, and the unfed scroll acts on the same symptom. A run with the mended law and a fed scroll, each alone, would
   split them.
+
+## 10. N2's stage law on the same probe (N2's 04:38; 24 Dec, 04:38 to 04:40 UTC)
+**Two answers: the law does what its page says with both scrolls alike, and it goes wrong when a twin scroll's two
+pressures differ.** All MEASURED, one run each, on a scratch copy of sim 108c8099 with docs/handoffs/patches/n2-stage-law.patch
+(sha256 9b7e0461) applied; turbine.fm and machine.fm come out as the patch's own blobs (006d212a, 482797d3). The
+unpatched control printed section 9's table again byte for byte.
+
+**1. The shares** (gas at 873 K, both scrolls alike, over the mean at 2.5 and 3.0):
+
+| | at 1.2 | at 1.5 | the bounds N2 asks for |
+|---|---|---|---|
+| unpatched | 0.776 to 0.785 | 0.974 to 0.986 | fails both |
+| patched, five sizes | 0.684 to 0.692 | 0.893 to 0.904 | under 0.72 and 0.92: passes |
+| patched, the housing at 3 L (no sag) | 0.684 to 0.688 | 0.884 to 0.890 | passes |
+
+- At 1.5 the room under 0.92 is about 0.016. The plateau is unchanged.
+- The GT2052's sizes now pass 9.7 lb/min at 1.5, against 9.3 and 9.5 on its two charts (10.6 before).
+
+**2. A fault in the patch: one ratio is kept for two scrolls.** `stageShare(ratio)` reads `turb[t].ratio`, which work()
+writes for each scroll in turn, so both scrolls take the share of the last one to flow forward. Swapping the two scrolls'
+pressures should change nothing. The turbo four's turbine, inlet pressures over the outside's, total flow in kg/s:
+
+| scroll pressures | unpatched | swapped | patched | swapped | the patch's difference |
+|---|---|---|---|---|---|
+| 2.0 and 1.1 | 0.08687 | 0.08687 | 0.07556 | 0.08445 | 12 % |
+| 2.0 and 1.02 | 0.08379 | 0.08379 | 0.07199 | 0.08148 | 13 % |
+| 2.5 and 1.5 | 0.11372 | 0.11372 | 0.10429 | 0.11377 | 9 % |
+
+- A twin scroll fed as it should be has unequal scrolls at every pulse, so this bears on N2's runs with the feed and the
+  law together. How much it moves them is not measured. Single-scroll builds cannot show it.
+- Owner: N2.
