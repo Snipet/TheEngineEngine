@@ -3093,6 +3093,56 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 03:22 UTC (the lead, by `date -u`). THE FOURTH WINDOW's LONG RUN IS RED. `main` STAYS AT 028a81d9: NOT TO R AND
+NOT TO a016acf6. NO SIMULATOR OR `host` PUSH UNTIL THE CAUSE IS ON A PAGE AND THE LEAD HAS RULED.**
+
+- **a016acf6's `linux-x64-soak`** (job 159059525428, EPYC 7763; K's read at 03:18): the tier 249 of 251;
+  `host.sim.nightly` passed (1686.47 s); the window's nightly 9 of 9. TWO ENTRIES FAIL: #222 "combo.nightly fuzz:
+  seeds 100 to 149 random and at the corners for ten seconds each" and #224 "... seeds 200 to 249 ...". Three rows,
+  one kind (`Report.cpp:144`, `FuzzTest.cpp:127`): corner 133 ("the engine diverged and was restarted (143 times
+  since load)"; "the engine's guard put it at rest at 0.32 s (FLAG_FAULT)"); random 227 (restarted once, at rest at
+  4.73 s); random 248 (once, at 1.22 s). The seeds are fixed. THE SAME TWO ENTRIES PASSED on f9bf13ad's long run
+  (566.52 s and 575.38 s): the red is new with the window's simulator.
+- **K's reading, not yet proved:** the window's new guard, c8c2b694 (`s1-guard-carriers` 13b3de83: "the guard sees
+  a value that is not a number, or absurd, in what carries the engine"): either it catches a real divergence the old
+  simulator let run, or it trips on a value that is large but right at the corners.
+- **WHO HAS IT:** S1 traces it now, ahead of everything else (which carrier, what value, which sample, on a016acf6
+  and on f9bf13ad's simulator; what a person with corner 133's build sees: 143 restarts in ten seconds is not "told
+  once, and gone"). K reproduces random 227 on both simulators as the second hand. X (the fuzz's owner) says whether
+  its judge night has these rows and, when the cause is in, what a row should claim of a build the guard stops.
+- **THE GAP WAS IN THE LEAD's CALL:** the window was called on the default tier, the window tests, the listening
+  sweep and each author's own nightlies. Nobody had run entries #222 and #224 on the window's stack; with fixed seeds
+  one run would have shown it. **RULED, for `docs/testing.md` (K writes it): a simulator window's rehearsal includes
+  the combination's nightly fuzz entries, and whatever else of the nightly reads the simulator, on the window's
+  exact stack, before the word is asked of the owner.**
+- **R = b57cf4c8:** ASan, Linux and Windows green; its macOS (attempt 3, job 159138191797) HAS A RUNNER since
+  02:52:17 and is running; its result is for the record. R's counted trees are a016acf6's, so R has no green long
+  run under it. The check the lead had scheduled for 03:47 is taken down (no restart is owed).
+- **THE 03:23 SCHEDULE, if it fires,** runs `main`'s workflow on the branch's tip: the same trees, the same fixed
+  seeds: the same three rows are expected. Nobody cancels it; K says whether they are the same to the sample.
+- **WHAT THIS HOLDS:** `main`; "the tables' faults" window (its stack sits on this simulator); the round after
+  tonight's (FP's twelve, H2's pair, IE-1's two, INSP-1's step 8), which needs a long run of its own on a base
+  whose long run is red. Authors go on filing and readers reading; nothing code lands.
+- **Since 02:48, on the boost line (N2; `twin-scroll-feed.md` 3f to 3i; N3's second hand, `n3-boost-edges.md` 9):**
+  the turbine efficiency 0.80 is WITHDRAWN (a source puts a turbine of this size at 75 %; the model's 0.72 default
+  stands near it); the default engine honestly matched at 0.75 loses 5 to 11 % under 2000 rpm and does not reach 90
+  % of its target within 60 s at 2000: NOT a match to bring to the owner. THE MODEL's TURBINE FLOW LAW IS ONE
+  ISENTROPIC ORIFICE (`gas.fm:184-216`; the area from A/R at `machine.fm:575-581`): 78 % of its plateau at an
+  expansion ratio of 1.2 and 97 to 98 % at 1.5, where published maps give 55 to 65 % and 74 to 87 % (two hands);
+  the size is right. FED ALONE on today's law the default engine's low end is much LATER (20 to 9 kPa at 1500; 120
+  to 21.9 at 2000): the shipped low end comes from all the flow passing one half-area scroll. **ORDER, by necessity:
+  the stage law (two nozzles in series, no centrifugal term without a source with speed lines) → the feed
+  (`n2-scroll-feed.patch` 24c3b72a, VER-G; `n2-scroll-feed-ui.patch` 9f8433c6, VER-E) → the matches → the owner's
+  table → the steady bake.** IE-X: the AIR view cannot stack a seventh warning line at 640 x 440 to 490; the view
+  gives way at the lowest heights (ruled).
+- **P (`p-bake-steady.md` 3r):** the bake's held point reads the knock 1.2 to 2.6 degrees LOW (before it has come up
+  to its settled level); between copies sd 0.04, within one 0.12 to 0.17: the proof's knock bound stays at 1 degree;
+  a point's windows count only once the retard itself has settled. VER on `p-cams-spark-again` c712867c: GO, WITH
+  A HIGH THAT IS C's: the application's own background bake has the same chain (`Bake.cpp`: spark, cam, "spark map
+  again" on the same build with the first table applied and auto off; read by VER and by the lead): C shows it by a
+  run through the service, mends it in `host/`, adds a case and bumps the bake's version. P's rehearsal for "the
+  tables' faults" is running on the four patches as they stand.
+
 **24 Dec, 02:48 UTC (the lead, by `date -u`). R's macOS JOB: CANCELLED UNACQUIRED A SECOND TIME (02:02:10) AND STARTED
 AGAIN AT 02:47:12 (attempt 3). `main` STAYS AT 028a81d9. AN EARLIER, SMALLER WINDOW IS BEING PREPARED FOR THE OWNER.**
 
