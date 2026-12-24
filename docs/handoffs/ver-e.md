@@ -44,6 +44,10 @@
 | `insp1-rows-cases.patch` (6a), `insp1-no-text.patch` (6), `insp1-five-rows.patch` (7), `insp1-one-closer.patch` (8a), in this order | `184988ca…`, `759472ea…`, `e74e9d0c…`, `9f3a6821…` | **GO** (section 21) |
 | `ie1-settings-lines.patch` | `531650ca…` | **GO** (section 22); void: `4f8c1d1d…`, its GO withdrawn: the patch's own fault, which I had called LOW |
 | `m3-picture-folder.patch` | `8cc9076f…` | **GO** (section 22); void: `4ee73427…` |
+| `fp-stamps-tables.patch` | `d9aef05c…` | **GO** (section 23) |
+| `fp-stamps-asked-v2.patch`, `fp-stamps-run-fails-v2.patch`, `fp-stamps-one-run-v2.patch` | `292b2256…`, `ad1fe8ba…`, `bf1dfc5e…` | **GO** each (section 23); void: `6862afac…`, `f36ce051…` (a MEDIUM each), `93a8e925…` |
+| `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `33fb552f…` | **GO** each (section 23); void: `6e43639c…` |
+| `n2-scroll-feed-ui.patch` | `c70c52fc…` | **GO WITH** a shorter sentence and a case (section 23) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -797,3 +801,60 @@ Not run: macOS, Windows, a real window; the nightly cases outside `ui.` and `she
 - **Run on `f216c8a3`** (all six, with both refiled forms): the `ui.` entries under `asan` 493 of 493, no report, no warning; lint ok (728). The whole chain was not run again.
 - The entry is green with two FAIL lines in its log, which are meant; the line before them says so.
 - **Void:** the first run of these breaks, on a program that does not hold the case. From here a break counts only when the unbroken run has shown the case's own line from the same program.
+
+## 23. For the round after: four of FP's mends, two of IE-1's, one line of N2's (verdicts 04:04 UTC, 24 Dec)
+
+**The run, all of it together:** `67742ef0` = the tip `b71f9aef` with FP's twelve in FP's order, `ie1-list-again` and `ie1-long-drags` (its first form, `6e43639c`; the refiled one, which changes that one case, ran on `69641e83`). None needed a hand to apply.
+
+| | |
+|---|---|
+| Warnings, dev tree and application's tree | none |
+| Lint | ok (739) |
+| Default tier, from a build folder made anew | 1,059 of 1,059, each listed entry run once |
+| Window and probe cases; nightly (those of section 8) | 18 of 18; 18 of 18 |
+| `ui.` entries under `asan` | 494 of 494, no report |
+
+Of the twelve I read four; the others are other readers'. Not run: macOS, Windows, a real window.
+
+### FP: what the bake says is of the tables it made (`fp-stamps-tables` `d9aef05c`): GO
+
+- **Real bakes under it (MEASURED):** the twin-turbo six and the V12-65 keep 2 cells each, and TUNE is told 2; the big-block opened after either, 0; their own files opened again, 2. The economy four: 0.
+- **LOW, older, MEASURED:** the program started again on a file so saved says 0 where 2 still knock. The cells are not in the file, and the service "does not know" and says none.
+- **Broken by me, 5; 3 caught.** Not caught, LOW: the table's key not compared; the cam's table left out of "calibration checked".
+
+### FP: a yes is to the build it was asked of (`fp-stamps-asked-v2` `292b2256`): GO
+
+- **MEDIUM on the first form `6862afac`, closed:** a value turned by the wheel, Ctrl+N or a dropped file within half a second, "Discard them": refused, "the build changed while you were asked". The burst's step got its number after the question, and the question went by steps. By my own probe with a real wheel in the application's panel: refused on v1, done on v2 and on the code before, for New and for the drop.
+- **Broken by me, first form 8, 3 caught; v2 4, 2 caught.** Not caught, LOW all: a bake's write followed even over an edit made meanwhile (then Claude's edit goes with the yes; right today by one comparison in `absorbBake`, worth a case); the name and the notes not compared; GARAGE's words when it refuses, absent or the wrong ones; and, older, LOAD taking the card chosen now and not the one asked of, and a second question over the first (the dialog stands over both).
+
+### FP: a dyno run that fails is over (`fp-stamps-run-fails-v2` `ad1fe8ba`), and one run at a time (`fp-stamps-one-run-v2` `bf1dfc5e`): GO each
+
+- **MEDIUM on the first form `f36ce051`, closed:** `LateDyno::runError()`, by which the application hears of it, taken out, and no test failed. v2's case is red without it.
+- **Broken by me, first form 6, 2 caught.** The rest: `LateDyno`'s (above); the short words where the long have no room, LOW; two that change nothing a person can meet. One run at a time: 4, all caught.
+
+### IE-1: a list that comes again (`ie1-list-again` `bcf2609b`): GO
+
+It mends the MEDIUM of section 22. **Broken by me, 7, all caught**, the swipe carried over a page made again among them. With the cure out, the settings, the chat and another page are red and another workspace is green: IE-1's word that it has not the fault is right. A swipe still going as a page is turned: READ, as it was; no case wanted.
+
+### IE-1: Bore's long drags always listened to (`ie1-long-drags` `33fb552f`): GO
+
+- **Every moment of the cycle by my own run, the room at 0.9:** green; the most of any bound 0.68 (25 px, the thump, at 4640), as IE-1 says. The loudest sample 0.0552, the idle it comes to 0.0544.
+- **Does it still hear the tick?** Yes, and the head credits half of what cured it (LOW):
+
+| Taken out of the simulator | The worst tick, of its bound |
+|---|---|
+| Nothing | 0.38 |
+| The pipes' ramp (0.08 s for 2 s) | 0.52, green |
+| The open end's mend (`2a4626dd`) | 0.49, green |
+| Both | **4.60, red** at 10, 25 and 45 px |
+
+  So one of the two can be lost and this case will not say so. Each has its own case in `tests/sim` by its message (READ, not run by me).
+
+### N2: AIR's line for a twin-scroll housing on one collector (`n2-scroll-feed-ui` `c70c52fc`): GO WITH
+
+The bit is free and stands in its place. **MEDIUM, MEASURED:** the sentence is cut at the right edge of a window of 640 px, alone; at 696 it fits. **MEDIUM, READ:** no case in `tests/ui`: `air.mismatch.turbo` for 256 and 0, `air.cards` and `build.overprint.small` at 415 for 159. LOW: not in the others' form; the header's list of bits ends at 8; a bare diff, which `git am` does not take.
+
+### Runs of mine that were void
+
+- **A default tier of 1,297, never reported:** an old build folder listed 475 entries twice, and halves of such a list leave some out: 921 of 1,059 had run. The tiers of sections 21 and 22 were looked at for the same: every entry once. From here the run counts what was listed against what ran.
+- A default tier stopped at its time limit, and one begun again and stopped as FP refiled: no result of either is used.
