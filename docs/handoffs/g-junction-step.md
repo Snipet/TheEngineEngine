@@ -3,7 +3,7 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v5, 24 Dec 16:32Z: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
+## v5, 24 Dec 16:32Z, FOR READING: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
 
 **The patch:** `docs/handoffs/patches/g-junction-step.patch`, four commits, sha256
 `2b9d074d3cf39f1b4ac0ba78986380718905e8789a104c0d39fc72489922b7d6`, on `9c15a372`, tree `0d0f59ca`, sim `4f47eaf5`
@@ -20,7 +20,12 @@ in the default tier. Bounds drawn from v4's own ten by the week's rule (each pre
 
 On the rally five's straight-through muffler (one of the builds whose losses act) the ramp made no difference (1.53
 with it, 1.57 without, the tip 1.54), so it has no row: the ramp's fault was the three-pass branch's own. v5's whole
-tier and its nightly run with the patch that follows it (the four fields a rebuild in a glide leaves).
+tier and its nightly, as read on v5 itself:
+
+- **The whole default tier: 1052 of 1053 on `4e4aa537`** (v5). The red: `host.sim.bakes` (program-keyed).
+- **The junction nightly:** green, 490 assertions: the three-pass rows 1.2041 and 1.7546 (bounds 1.81, 2.63); the tail
+  rows as v4's (`first` 1.6759, the roadster 1.4164, the hot vee 1.4407). Its `sim/` is v4's, so v4's census
+  (302 of 306), `ref.*` (43 of 43), fuzz (6 of 6) and `[guard]` stand.
 
 ## v4, 24 Dec 15:30Z: (v5 above adds a case to it) (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
 

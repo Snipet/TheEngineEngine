@@ -167,3 +167,54 @@ measured cold too, so it is retaken here.
 - Newer, warm: under 1.5 at every ramp, because the builder's open end smooths its own impedance. I'm least sure of this
   one, since my earlier "nothing depends" was cold.
 - Cold, older: as before, about 1.6 to 1.8 at 0.25 s.
+
+## 6. The table (measured 24 Dec, finished 17:12Z): two ramps by model, by the rule of section 5
+
+Sim 772252c7 with `kPipesSettle` changed in each copy and nothing else; builds bc7f18e0; one binary (the scratch probe
+over 6bd1591). There are 20 moments a cell. The raw lines are in `docs/handoffs/data/n1-ramp-table.txt`. Each cell
+gives the corner over the engine left alone at the same moment, as median / worst, and the 4 to 16 kHz band over
+1.5 s, as the worst rise in dB.
+
+| model | ramp | warm typed | warm typed band | warm dragged | cold typed | cold dragged |
+|---|---|---|---|---|---|---|
+| older | 0.08 s | 6.33 / **7.57** | +4.2 | 3.50 / 4.59 | 4.28 / 5.00 | 2.29 / 2.57 |
+| older | 0.25 s | 2.39 / **3.63** | +1.8 | 1.53 / 2.41 | 1.73 / 1.76 | 1.26 / 1.48 |
+| older | 0.5 s | 1.59 / **2.53** | +1.0 | 1.23 / 1.52 | 1.24 / 1.43 | 1.04 / 1.22 |
+| older | 1 s | 1.24 / **1.34** | +0.5 | 1.26 / 1.38 | 1.08 / 1.18 | 0.96 / 1.08 |
+| older | 2 s | 1.10 / **1.23** | +0.05 | 1.19 / 1.26 | 1.02 / 1.10 | 0.99 / 1.03 |
+| newer | 0.08 s | 3.71 / **4.07** | +2.4 | 2.28 / 2.40 | 2.84 / 3.02 | 1.67 / 1.77 |
+| newer | 0.25 s | 1.51 / **1.60** | +0.7 | 1.26 / 1.36 | 1.20 / 1.30 | 1.09 / 1.20 |
+| newer | 0.5 s | 1.25 / **1.37** | +0.3 | 1.16 / 1.35 | 1.17 / 1.23 | 1.11 / 1.16 |
+| newer | 1 s | 1.22 / **1.35** | −0.2 | 1.21 / 1.36 | 1.13 / 1.21 | 1.07 / 1.19 |
+| newer | 2 s | 1.12 / **1.37** | −0.7 | 1.13 / 1.33 | 1.05 / 1.19 | 1.07 / 1.15 |
+
+(The band below 0 dB at the long ramps is the larger bore's own sound: the engine after the change is not the engine
+left alone.)
+
+**The rule, applied** (stated at 16:36Z, before the table):
+- **Older:** B = 1.5 × 1.23 = 1.85. The warm typed worst is 7.57, 3.63 and 2.53 at 0.08, 0.25 and 0.5 s, all over B,
+  and 1.34 at 1 s, under B. Dragged at 1 s: 1.38. So **1 s**.
+- **Newer:** B = 1.5 × 1.37 = 2.06. 4.07 at 0.08 s is over B; 1.60 at 0.25 s is under B. Dragged at 0.25 s: 1.36. So
+  **0.25 s**.
+- The answer is two ramps by model: 0.25 s on the newer exhaust (every one of the 31 archetypes) and 1 s on the older
+  (192 of the library's files).
+
+**My predictions against it:**
+- Older, warm, typed: 0.08 s 6 to 10 (7.57), 0.25 s 3 to 5 (3.63), 0.5 s 2 to 3 (2.53), 1 s 1.3 to 2 (1.34) and 2 s
+  1.0 to 1.3 (1.23): all held.
+- **Newer, warm, "under 1.5 at every ramp": wrong** at 0.08 s (4.07) and at 0.25 s (1.60). My earlier "nothing
+  depends on the ramp down to 0.08 s" on the newer exhaust was a cold engine's and a different drive. It does not hold
+  warm and typed, and it is withdrawn.
+- Cold, older, at 0.25 s: 1.73 / 1.76, as before.
+
+**Against VER-F's early figure** (older, warm, 0.25 s: median 2.39, worst 4.56, band +5.7 to 6.1 dB):
+- The medians agree (2.39 and 2.39).
+- VER-F's worst (4.56) is over mine (3.63). VER-F's denominator is the larger, so the cause is more likely the moments
+  than the reading.
+- VER-F's band rise is three times mine (+1.8 dB). My band is the energy over 1.5 s after the write, so a short tick
+  is diluted in it. VER-F's window is not known to me. Both readings rank the ramps the same way.
+
+**What this asks of `sim/`** (the lead's ruling, not mine to take): one ramp cannot serve both models. Under this rule
+the older exhaust's ramp is 1 s and the newer's 0.25 s. That is a change to `pipesGlide` (the ramp's length chosen by
+`Exhaust::wanted()`), so the `sim/` patch-id moves and VER-F's read of the ramp would need redoing. Then the older case
+goes warm with its bound from these warm runs, and the refile carries the number the table gives.
