@@ -36,9 +36,9 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-overprint-foot.patch` (tests only) | `iex-air-small-2`; in the same push | `8ffb737b3e266f05b8e7bb6b308c3671af037b27b38f9cfd0ba01aacaeec9c61` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
-| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96` |
-| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; not yet reviewed | `ec4404bc79caf2f3bbdd06d423c8e7640cc25fdadce30f599f3b2953aa73fcbe` |
-| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; not yet reviewed | `68580f6a0e3cb0255a4ddd06e61d5d5b4f133ef4f577da050f52a5d0429c5de9` |
+| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `445292733dee870d5608f4af3256ce3f47d5a6b08c29e791873d852c1287e447` |
+| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
+| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -355,9 +355,32 @@ Each warning takes a line under AIR's row, and past a point each line came off t
 - **SURGING, CHOKED or OVER-SPEED stood up to 2.5 px off the map's card** at three heights each: 558 to 560 (inline-five, tractor) and 593 to 595 (hot-vee) with no warning, from 586 with four. It comes up from the card's foot there. `overprint.heights` now surges too, with none, four and all of the warnings: 7.2 s, and 9.1 s with N2's 415 in it.
 - **Broken once each:** SURGING as before, `overprint.heights` 5; and in `mismatch.spoken`: the button first, 14; a turn's texts always the first two, 2; the texts a line too high, 2; one id for all, 7.
 - **Run:** no warning, lint ok, whole default tier **1056 of 1056**, no golden moved; nightly `ui.build.overprint.near.pictures` and `shell.workspace.air`, 2 of 2, the rest not run.
-- **Only a real reader can settle:** whether it speaks a changed warning by itself or only when moved to; whether "Check: " is wanted before every line; whether the button's long value is read whole or cut; and whether its focus stays on the button through a turn.
+- **Reviewed:** VER-E's GO for all three ([24, 25, 26](ver-e.md)). VER-E read them as `1886e0f5`, `ec4404bc` and `68580f6a`; filed again since with **the messages alone** changed (no reader hears the application yet; the fault is met in AIR's own window). The code is the same: `git patch-id --stable` before and after, `4f45aee4`, `ef05de40`, `821e1510`.
+- **Only a real reader can settle:** seven questions, below. **None can be asked today.**
 
 **With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves. The two lines for it are `iex-air-warnings-n2.patch`: without the cards' least, 4 of the 13 failures in `overprint.heights` are 415's.
+
+### With a real screen reader: not yet possible, and what to try when it is
+
+**A person with a screen reader hears nothing of the application today**, these patches in or out. The items are made and tested in our code, but nothing hands them to macOS or Windows: FunkGui 0.29.0 says of its desktop window "this release has no accessibility mirror" (`desktop/DesktopHost.h:60`, `App.h:231`). VoiceOver or Narrator finds a window with a title. The way to mend it waits on the owner's choice ([accessibility.md](../plan/accessibility.md)). Where this page says a reader "has", "hears" or "is told" something, read: its item says so.
+
+**And who meets the button:** in the main window every warning has room, so there are texts and no button. The button needs AIR in a window of its own at its lowest heights, and only the command line opens that (`--detach air`); OWN WINDOW is SCOPE's alone. That holds for `iex-air-small` and the heights' cure too.
+
+**To try, once there is a mirror; some five minutes.** The keys are the systems' usual ones, not tried here.
+
+1. Start the application from a terminal, in its folder, with a build whose turbo parts do not match (seen in the main window, offline: four warnings; the button and "and 2 more" in the page's own test at that size):
+   `--detach air --preset content/builds/archetypes/inline-five-turbo-rally.json --set boost.icFlow=0.05 --set boost.gateSpring=10000 --set boost.chargeVolume=0.0005 --set boost.turbAR=2`
+2. Make the AIR window as small as it goes (640 x 440). Under the row of parts: two lines, CHECK INTERCOOLER and CHECK GATE SPRING, then "and 2 more: press for the next".
+3. Turn the reader on. macOS: Cmd+F5; next item Ctrl+Option+Right; press Ctrl+Option+Space. Windows: Win+Ctrl+Enter; next item Caps Lock+Right; press Caps Lock+Enter.
+
+| | Do | Hoped for | If not, I would first try |
+|---|---|---|---|
+| 1 | Next item, until the warnings | "Check: INTERCOOLER rated 50.0 g/s, this engine's match ...", then GATE SPRING, then the button. **Can they be come to at all?** Tab goes to the button alone | the lines as a list's rows |
+| 2 | Listen to the words | "Check" helps and does not tire; "g/s", "kPa", "cm2", "A/R" and "-" (a value not known) make sense | the units and "not known" in full in the text for the reader alone |
+| 3 | Stand on the button | "and 2 more, press for the next, button", then both hidden warnings to their end (CHARGE PIPES, TURBINE) | the hidden words as the item's description, not its value |
+| 4 | Press it, by the reader's keys, then by Enter | it says that something changed, and stays on the button | an announcement of the new lines; the focus set again |
+| 5 | Stand on the first warning, then press the button with the mouse | the new words: the item is the PLACE, so its words change under the reader | an id for each warning, not each line |
+| 6 | Stand elsewhere; in the main window set the gate spring back to 80 kPa | the change said by itself, or only when come to: which is wanted? | an announcement for a new warning only |
 
 ## The pipes' sizes, listened to (`iex-exhaust-listen.patch`)
 

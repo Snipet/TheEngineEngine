@@ -1,4 +1,4 @@
-# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v2.patch`; NOT LANDED
+# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v3.patch`; NOT LANDED
 
 **The finding** (H2's): the build's loader makes warnings, for a value cut to its field's range and for what it kept unread, and the ways of loading drop or hide them. **The rule, the lead's:** a load that changed a value says so
 where the person is looking: the status line gives the count and the first in words ("1 value was out of its range and was cut: Idle trim 1500 to 800"); the full list stands somewhere a person can open without a
@@ -38,7 +38,7 @@ Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case f
 All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
 Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
 
-## The patch (24 Dec, 05:59 UTC): `fp-load-warnings-v2.patch`, sha256 `60a9134dd6be573096275455350c7f7ad8fabf9ec75d8b601f82970e19b6851d`
+## The patch (24 Dec, 06:06 UTC): `fp-load-warnings-v3.patch`, sha256 `c4185a30497da1e08b262bfeedd3e30cd708a6ed6d9f90deea8db742ecb97af3`
 
 Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It lands after them.
 
@@ -62,6 +62,9 @@ Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It
 
 MEASURED at 1100, each of 224 number fields at over three times its range's top, metric units: as the first of three, 216 show their numbers and 8 the count alone; alone, 223 show them. The case measures each line against its room on the screen, and goes red with the fitting left out and with the shorter forms left out (155 checks each).
 
-**Cases:** `BuildTest.cpp` (four), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, whose parts are unchanged, and the two of the smallest window). Lint clean.
+**C's two, mended in v3** (`host/src/Build.cpp` and its cases; nothing else moved). (1) MEDIUM: a part loaded into a build with no lines yet, then undone, left the load's lines standing over the person's own value: an empty list was not journaled. It is now, and a load that changes nothing still makes no step.
+(2) LOW: one element of a list moved and put back within a gesture had its line spent by the redo. *Cases:* C's own three, in two, red before the cure at `BuildTest.cpp:1622`, `1638` and `1662`.
+
+**Cases:** `BuildTest.cpp` (six), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, 2 of the smallest window on v2), and C's three red before their cure. Lint clean.
 **Running now:** the whole default tier and `asan`. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
-**Readers:** VER-E for `ui/`, VER-S for the rest, C for `host`.
+**Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC). VER-E for `ui/` and VER-S for the rest: to read.

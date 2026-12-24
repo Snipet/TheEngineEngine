@@ -1,11 +1,11 @@
-From c70ebb87307a5dbd50f21415c08d65d15064e0d4 Mon Sep 17 00:00:00 2001
+From 35539750b20facbb36679a0cc86862465be29453 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 04:43:24 +0000
-Subject: [PATCH] AIR: the hidden warnings' line: a full stop between them, and
- three things a case now holds
+Subject: [PATCH 2/3] AIR: the hidden warnings' line: a full stop between them,
+ and three things a case now holds
 
-A screen reader has the hidden warnings as one value, joined by "; ", and one of them (TURBO WITHOUT GAS) has a "; " of its own.
-They are joined by ". " now, which none has. Nothing drawn changes.
+The accessibility item of "and N more" has the hidden warnings as one value, joined by "; ", and one of them (TURBO WITHOUT GAS)
+has a "; " of its own. They are joined by ". " now, which none has. Nothing drawn changes.
 
 ui.air.mismatch.keys also asks that a held key is one press, that the menu's button is none, and that the focus ring shows when
 Tab comes to the line. All three were so and no case held them (VER-E's findings on the patch before).

@@ -3093,6 +3093,67 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 06:10 UTC (the lead, by `date -u`). THE GUARD's MEND HAS EVERY CHECK IN; THE INTEGRATOR ASKED THE OWNER IN
+ITS OWN SESSION AT 05:51 AND WAITS FOR THEIR WORD. `main` STAYS AT 028a81d9.**
+
+- **WHOSE STEP IT IS:** the integrator's rule, given by the owner, stands: nothing under `sim/` is pushed without the
+  owner's word in the integrator's OWN session; "Push the window" covered the fourth window's eleven commits only. The
+  lead's "land it without a new word" (said twice to the owner before 05:00) is WITHDRAWN and the owner told. No
+  session carries that step for the integrator, the lead included. If the owner says no or hold, the window waits.
+- **THE CHECKS ON `s1-guard-bounds.patch` 04e6dd49 AND P's KEYS-ONLY BAKE `p-guard-bounds-bake.patch` ea99a57e:** VER:
+  GO (`carried()` parsed: 52 terms, the same names and order, nothing but bounds; the six rows pass; 0 of 306 shipped
+  builds move; the guard kept). K's second hand: the six seeds pass; entries #222 and #224 pass whole (267.66 s,
+  288.99 s). P: the bake moves keys only (58 files, 128 lines, every one a `knockLimitKey` or `camInKey`; no value);
+  its tree's default tier 1047 of 1047. The integrator on the exact stack (tip e97ac65b + the mend + the bake,
+  `[soak]` on the last line): `[.simhash]` 306 of 306 identical; the fuzz entries #220 to #225 6 of 6; `[guard]` 11 of
+  11; its own parse (no bound moved inward); both trees no warning; lint 0 (731); THE WHOLE DEFAULT TIER 1047 OF 1047
+  with `host.sim.bakes` green; the window tests 18 of 18. NOT RE-RUN BEFORE THE PUSH, and said to the owner: the other
+  245 nightly entries (they passed under the stricter guard; the push's own long run plays them all).
+- **AFTER THE OWNER's YES:** ONE push by the integrator; the lead reads it back (patch-ids, trees, `[soak]` on the
+  head only); K reads its four jobs and the long run; the lead runs the 27 nightly-labelled `ui.` entries on that
+  head; then `main` is fast-forwarded to it, never forced.
+- **THE APPLICATION's ROUND (next; its own long run; each push called by name and read back):** FP's FIFTEEN, in the
+  order on `fp-stamps.md`, together green on 9f2523f (the tier 1078 of 1078; `asan` 494 of 494; Linux only):
+  `fp-settled-v2` 5933b166, `fp-stamps-tables` d9aef05c, `-asked-v2` 292b2256, `-given-up` 32c8f022, `-run-fails-v2`
+  ad1fe8ba, `-one-run-v2` bf1dfc5e, `fp-document-file` 2f40080e, `-card-curve` 6ee206b7, `-quality` c005aa0b,
+  `-errors-v3` 5d3ff62c, `-recorder-v2` 412626ca, `-assistant` 11ba978e, `-seen-case` 483a8168, `-cells-kept`
+  0d78bf51, `-after-ver-s-v2` a120393e. Read: VER-S GO on all of its share (recorder-v2 and after-ver-s-v2 confirmed
+  05:51); C GO on the four `host` parts; VER-E GO on its earlier four, with 13 and 14's `ui/` in hand. Over them
+  `fp-load-warnings-v3` c4185a30 (a load that changed a value says so; C's two mended; VER-E, VER-S and C read it) and
+  then a small patch keeping the last 32 still-knocking tables (C's LOW). WITH THEM: H2's pair (`h2-stall` 1e6b3434,
+  `h2-dyno-hold` 9a9b5178; VER-S GO); IE-1's `ie1-list-again` bcf2609b and `ie1-long-drags` 95d07e7d (VER-E GO);
+  IE-X's `iex-air-warnings` 1886e0f5, `-2` ec4404bc, `-3` 68580f6a (VER-E GO on all three); C's `c-hunt-census`
+  d1a03170 (VER: GO with 1 LOW, said open in the case); G's `g-solve-open-older-held` a68ef04b (VER-E GO; it holds
+  N1's ramp too: 0.08 s is red there at 67.78). INSP-1's step 8 is not filed.
+- **"THE TABLES' FAULTS" WINDOW (after that; today's bake form; the owner sees its table before any word):**
+  `s1-cam-events` b80186d3 (VER GO); `s1-cam-maps-smoothed` TO BE REFILED on the guard's new lines once the mend has
+  landed (S1 has it tested and holds it: tier 1051 of 1053, the six fuzz entries pass); `c-cam-both-lobes` refile
+  awaited (VER's 2 LOW); `p-cams-spark-again` c712867c (VER GO); `c-spark-no-table` bdc38969 (VER: GO, its LOW
+  closed); `p-cams-still-knocking` 479d6aa8; `heat-coolant` 755552d3 (VER: GO) and directly over it
+  `heat-diesel-noise` 6cb1631d (VER: GO; tests and documents). P runs the rehearsal's part 2 on today's stack now
+  (what moves by the three faults; what moves by the coolant alone; each against the copies' spread) and once more on
+  the new base. `c-hunt-census` lands in the round before, so C's coin is not red in this window.
+- **THE BOOST LINE:** `n2-stage-law` 010529dc: VER-G: GO (the twin-scroll fault gone: `first.json` -2.6 dB as first
+  filed, -0.1 now; the law held by its two new cases only). The feed's patch is refiled over it next. The default
+  engine's match table stands on the mended law (`twin-scroll-feed.md` 3l). X-092 IS ONE HARDER CUT, NOT MORE CUTS:
+  X's count of 23:59 was an artifact of the row count taking every event window, mended and withdrawn; the row's
+  second cut is 2.68 at the median against the reference's 1.50, its first no harder; N2 traces that cut. The count
+  check's null case is in the fast tier and is broken by the fault it is for (81 against 2).
+- **RULED SINCE 04:41:** the twins' idle: gain 0.125 for every own-geometry engine, on two conditions (the blip's dip
+  bounded with no stall; the big-bang V4's hang traced) before any filing; rotary 3 and rotary 4 die at idle as
+  shipped (H2's next). `content/builds/cams/compression-brake.json` never lets its engine start (H2, measured): to the
+  valves' owner: confirm, propose what the part should be, and one pass over every shipped cam. HEAT's third card: NO
+  PATCH to the diesel's burn (none of the three is heard; the delay is not short on the paper's own count); its
+  two-level warm idle on the pickup diesel is traced next. G: the junction family's three parts, predictions written
+  first (`g-junction-step.md`): GO, as patch files for a later window. FP's four steps past the ruling on load
+  warnings: accepted. C: the bake's measuring copy starts where `cams.py` starts (a table is a function of the build,
+  not of its history); the restart policy is its next patch. A simulator window's rehearsal plays the nightly that
+  reads the simulator on its exact stack before the owner's word (`docs/testing.md`, e2bb529d).
+- **WITH THE OWNER:** in the integrator's session: the guard's mend (asked 05:51). In the lead's: whether the turbo
+  engines' unpublished housing size is set to best match each real engine's published curve. For their ears, no hurry:
+  the two-strokes' uneven idle (a file in VER-F's session) and the diesels' knock against the exhaust note at idle
+  (six files in HEAT's session, rendered on the unlanded heat patches). Not raised: the parked stutter.
+
 **24 Dec, 04:41 UTC (the lead, by `date -u`). THE LONG RUN's RED IS TRACED AND ITS MEND FILED: `s1-guard-bounds.patch`
 04e6dd49. IT LANDS AS A SMALL WINDOW OF ITS OWN. `main` STAYS AT 028a81d9 UNTIL THAT WINDOW's LONG RUN IS GREEN.**
 

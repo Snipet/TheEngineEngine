@@ -49,6 +49,7 @@
 | `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `95d07e7d…` | **GO** each (section 23); void: `6e43639c…`, `33fb552f…` (the same code) |
 | `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
 | `iex-air-warnings-2.patch`; `g-solve-open-older-held.patch` | `ec4404bc…`; `a68ef04b…` | **GO** each (section 25) |
+| `iex-air-warnings-3.patch` | `68580f6a…` | **GO** (section 26) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -908,3 +909,14 @@ Caught: the first line kept past a shorter list's end; the outline for the shown
 | The ramp at 0.08 s | 2.20, green | **67.78** |
 
   So it holds what it says, and the ramp at 0.08 s with it, which no case held before (section 23). It leans on the ramp's 2 s, written in it as a number: another length, and the check that the tail has landed says so or the reading moves. One break fails nothing and is nothing to hear: the area remembered once only, so that the flow is read again at every sample.
+
+## 26. AIR's third patch: the warnings heard, SURGING on its card (verdict 06:08 UTC, 24 Dec)
+
+**GO for `iex-air-warnings-3` `68580f6a0e3cb0255a4ddd06e61d5d5b4f133ef4f577da050f52a5d0429c5de9`** (IE-X), after the first two. It cures section 24's two older LOWs.
+
+- **Run, on `5b396ab5` with IE-X's three, N2's line, `iex-air-warnings-n2` and G's case (`b8705a84`):** no warning in either tree, lint ok (731); the default tier 1,056 of 1,056, each once; window and probe cases 18 of 18; nightly 19 of 19 (those of section 8 and `overprint.near.pictures`); the `ui.` entries under `asan` 496 of 496, no report. Not run: macOS, Windows, a real window, a real reader.
+- **The scan of section 24 once more (MEASURED),** still, surging with the nitrous armed, CHOKED, OVER-SPEED and running plain, all 128 sets of warnings: 618,150 frames, **0** faults (816 before).
+- **What is heard (MEASURED):** in the application's window at two heights, none to seven warnings: each one text, over its own words, and no id twice among all the window's items. In AIR's own window over section 24's 6,000 actions: the texts are the lines on the stage, in order, every time; no id twice.
+- **Broken by me, 6, all caught:** the ids of the items under it; not read-only; the word at the card's very foot; the word 6 px higher, into the line above; the hidden ones as texts too; "Check: " gone.
+
+**What only a real reader can settle: IE-X's four, and three more (READ).** (1) A text's id is its place in the block, not its warning: after a turn the same id has other words. Does a reader that stands on it say them, or keep the old ones? (2) Can a text that takes no focus be come to at all in the window, by the reader's own keys, on each system? Tab goes to the button alone. (3) How the signs are said: "-" for a value not known, "kg/s", "cm2", "A/R".

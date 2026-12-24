@@ -1,0 +1,138 @@
+From b2f804f6560e1147730e023a12d184fc3abf667f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 06:13:46 +0000
+Subject: [PATCH] The still-knocking cells of the last thirty-two tables are
+ kept, not of every one
+
+Each bake kept one more table with its cells, without end, and TUNE compares the build's own with every one of them each
+frame. The last thirty-two are kept, counted by tables and not by builds; one told of again moves to the end. (C, 24 Dec)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ host/include/tee/Build.h           |  6 +++-
+ host/src/Build.cpp                 |  2 ++
+ tests/host/BuildTest.cpp           | 50 ++++++++++++++++++++++++++++++
+ tests/ui/build/BakeTablesTests.cpp | 15 +++++++++
+ 4 files changed, 72 insertions(+), 1 deletion(-)
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index e2b1484..f4b7ce5 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -384,7 +384,11 @@ namespace tee
+         std::uint64_t document_ = 1, nextDocument_ = 2;
+         std::vector<LoadNote> notes_;
+         std::uint64_t loads_ = 0, nextNote_ = 1;
+-        std::vector<Knocking> knocking_;   // one a table
++        // One a table, the last told of at the end: the last so many tables, whichever builds they were of (a bake whose table
++        // is one of them already moves it to the end and is no more). A build brought back by undo over a table older than
++        // that says nothing of its cells, as one whose file never did.
++        static constexpr std::size_t kKnockingKept = 32;
++        std::vector<Knocking> knocking_;
+         std::vector<Change> gesture_;
+         int gestureDepth_ = 0;
+         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 86d33b6..79ff30f 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -1180,6 +1180,8 @@ namespace tee
+         if (table.empty())
+             return;
+         std::erase_if(knocking_, [&](const Knocking& k) { return k.table == table; });
++        if (knocking_.size() >= kKnockingKept)
++            knocking_.erase(knocking_.begin());
+         knocking_.push_back({std::move(table), cells});
+     }
+ 
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 260059d..6553b0c 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -357,6 +357,56 @@ TEST_CASE("the cells still knocking are kept with their table: a file, a part, u
+     }
+ }
+ 
++// C, 24 Dec: one more table was kept each bake, without end, and each frame of TUNE compares with them all.
++TEST_CASE("the still-knocking cells of the last thirty-two tables are kept, and of the open build's always", "[build][sim][bake]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    Build b(sim->fields());
++    const auto bake = [&](int key, int cells) {
++        KnockBakeResult r;
++        r.speeds = {100.0, 200.0, 300.0};
++        r.loads = {0.4, 0.8};
++        r.limit = {{0.0, 1.5}, {0.25, 0.5}, {0.0, 0.1}};
++        r.stillKnocking.assign(3, std::vector<bool>(2, false));
++        for (int k = 0; k < cells; ++k)
++            r.stillKnocking[static_cast<std::size_t>(k / 2)][static_cast<std::size_t>(k % 2)] = true;
++        r.key = key;
++        REQUIRE(applyKnockLimit(b, r, error));
++    };
++    const auto count = [&] {
++        int n = 0;
++        for (const auto& speed : b.stillKnocking())
++            for (const bool cell : speed)
++                n += cell ? 1 : 0;
++        return n;
++    };
++    // the build over the table of that key (all else the same), as undo brings one back
++    const auto over = [&](int key) { REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), {static_cast<double>(key)})); };
++    for (int key = 1; key <= 32; ++key)
++    {
++        bake(key, 1 + key % 5);
++        CHECK(count() == 1 + key % 5);
++    }
++    over(1);
++    CHECK(count() == 2);          // thirty-two: the first still
++    bake(2, 5);                   // a table there already: told again, and none is dropped for it
++    over(1);
++    CHECK(count() == 2);
++    bake(33, 4);                  // the thirty-third table: the first goes, and it alone
++    CHECK(count() == 4);
++    over(1);
++    CHECK(count() == 0);
++    over(3);
++    CHECK(count() == 4);
++    bake(34, 1);                  // the next is the one told of longest ago: 3, not 2, which was told again
++    over(3);
++    CHECK(count() == 0);
++    over(2);
++    CHECK(count() == 5);
++}
++
+ // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
+ // joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
+ // after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
+diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
+index ee02252..5f4570f 100644
+--- a/tests/ui/build/BakeTablesTests.cpp
++++ b/tests/ui/build/BakeTablesTests.cpp
+@@ -109,6 +109,21 @@ namespace
+             CHECK(started.state() == "baked");
+             CHECK_MSG(started.stillKnockingCells() == 6, "after a restart: " + std::to_string(started.stillKnockingCells()));
+         }
++        // more tables than are kept (the last thirty-two), one after another as bakes make them: TUNE reads the open build's
++        {
++            const int key = rig.build->fieldOf("ecu.maps.knockLimitKey");
++            for (int k = 1; k <= 40; ++k)
++            {
++                CHECK(rig.build->setValuesOutside(key, { static_cast<double>(k) }));
++                rig.build->rememberKnocking({ { true, k % 2 == 0 } });
++                host.tick(1);
++                CHECK_MSG(says() == (k % 2 == 0 ? "2 still knock" : "1 still knock"),
++                          "after " + std::to_string(k) + " tables: '" + says() + "'");
++            }
++            CHECK(rig.build->load(baked.save(), tee::BuildPart::Whole, warnings, error));   // (its file has its own)
++            host.tick(1);
++            CHECK(bake.stillKnockingCells() == 6 && says() == "6 still knock");
++        }
+         // its table set by hand: not the table the bake measured
+         std::vector<double> table = rig.build->values(rig.build->fieldOf("ecu.maps.knockLimit"));
+         table.back() += 1.0;
+-- 
+2.43.0
+
