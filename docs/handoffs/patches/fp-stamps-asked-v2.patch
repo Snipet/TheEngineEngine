@@ -1,4 +1,4 @@
-From a2dca06c7bc0c2c22847784fbd69ebf9697d6bdd Mon Sep 17 00:00:00 2001
+From c7568232c1e13ca95e7709bed54b694ea1240acd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 23:10:49 +0000
 Subject: [PATCH] GARAGE, New and a drop: a yes is to the unsaved changes there
@@ -6,8 +6,9 @@ Subject: [PATCH] GARAGE, New and a drop: a yes is to the unsaved changes there
 
 The questions over unsaved changes stay open while the build can still change
 (Claude's edits come through no control of the window), and their yes discarded
-those too. Each now keeps the build's last edit and does nothing over another,
-as the assistant's load_build does; the bake's writes are no edit.
+those too. Each now keeps the build it was asked about (files::BuildFile::see)
+and does nothing over another, as the assistant's load_build does; the bake's
+writes are no change, nor is a wheel's burst that comes to rest meanwhile.
 
 GARAGE read its answer in its own frames only: answered as another workspace was
 shown, the load waited and came, unasked, when GARAGE was next shown. It is taken
@@ -17,33 +18,38 @@ as GARAGE is left, and a question still open then loads nothing.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- app/GarageLibrary.h                 |   1 +
+ app/GarageLibrary.h                 |   4 ++
  app/WindowCommands.cpp              |  16 +++--
- tests/shell/app/GarageLoadTest.cpp  | 102 ++++++++++++++++++++++++++++
- tests/shell/app/WindowStateTest.cpp |  51 ++++++++++++++
+ shell/files/BuildFiles.cpp          |  15 +++-
+ shell/files/BuildFiles.h            |  28 ++++++--
+ tests/shell/app/GarageLoadTest.cpp  | 103 ++++++++++++++++++++++++++++
+ tests/shell/app/WindowStateTest.cpp |  81 ++++++++++++++++++++++
  ui/views/garage/GarageView.cpp      |  59 +++++++++-------
  ui/views/garage/GarageView.h        |  10 +--
  ui/views/garage/GarageWorkspace.cpp |  51 ++++++++------
  ui/views/garage/GarageWorkspace.h   |   9 +--
  ui/views/garage/Library.h           |   4 ++
  ui/views/garage/LoadQuestion.h      |  66 ++++++++++++++++++
- 10 files changed, 312 insertions(+), 57 deletions(-)
+ 12 files changed, 381 insertions(+), 65 deletions(-)
  create mode 100644 ui/views/garage/LoadQuestion.h
 
 diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
-index 27075af..bb1ed34 100644
+index 27075af..e549220 100644
 --- a/app/GarageLibrary.h
 +++ b/app/GarageLibrary.h
-@@ -74,6 +74,7 @@ namespace tee::app
+@@ -74,6 +74,10 @@ namespace tee::app
          bool remove(const std::string& id, std::string& error) override;
          bool revert(std::string& error) override;
          bool unsaved() const override;
-+        std::uint64_t lastEdit() const override { return document_.build().undoStep(); }
++        std::function<bool()> stillThis() override
++        {
++            return [&document = document_, seen = document_.see()] { return document.still(*seen); };
++        }
          std::string notes() const override;
          void setNotes(const std::string& text) override;
          void prefer(const std::string& id) override;
 diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
-index 8fb3f0f..08ac424 100644
+index 8fb3f0f..d2b92d8 100644
 --- a/app/WindowCommands.cpp
 +++ b/app/WindowCommands.cpp
 @@ -26,6 +26,9 @@ namespace tee::app
@@ -62,8 +68,8 @@ index 8fb3f0f..08ac424 100644
          items.push_back({ kSaveAs, "Save it first..." });
 -        host_->showMenu(request(*host_, std::move(items)), [this](int id) {
 -            if (id == kDiscardAndNew)
-+        host_->showMenu(request(*host_, std::move(items)), [this, asked = ctx_.document->build().undoStep()](int id) {
-+            if (id == kDiscardAndNew && ctx_.document->build().undoStep() != asked)
++        host_->showMenu(request(*host_, std::move(items)), [this, asked = ctx_.document->see()](int id) {
++            if (id == kDiscardAndNew && !ctx_.document->still(*asked))
 +                say(kChanged);
 +            else if (id == kDiscardAndNew)
              {
@@ -76,15 +82,113 @@ index 8fb3f0f..08ac424 100644
 -        host_->showMenu(request(*host_, std::move(items)), [this, open, path, nameOf](int id) {
 -            if (id == kDiscardAndOpen)
 +        host_->showMenu(request(*host_, std::move(items)),
-+                        [this, open, path, nameOf, asked = ctx_.document->build().undoStep()](int id) {
-+            if (id == kDiscardAndOpen && ctx_.document->build().undoStep() != asked)
++                        [this, open, path, nameOf, asked = ctx_.document->see()](int id) {
++            if (id == kDiscardAndOpen && !ctx_.document->still(*asked))
 +                say(kChanged);
 +            else if (id == kDiscardAndOpen)
                  open();
              else if (id == kSaveAs)
                  saveAs();
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index 10a809e..d551e05 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -255,8 +255,7 @@ namespace tee::files
+ 
+     bool BuildFile::dirty() const
+     {
+-        const Mark m = now();
+-        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes || m.sources != clean_.sources;
++        return now() != clean_;
+     }
+ 
+     void BuildFile::markClean()
+@@ -271,6 +270,18 @@ namespace tee::files
+         if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
+             && build_.sourcesText() == clean_.sources)
+             clean_.hash = after;
++        for (const std::weak_ptr<Seen>& held : seen_)
++            if (const std::shared_ptr<Seen> s = held.lock(); s != nullptr && s->mark.hash == before)
++                s->mark.hash = after;
++    }
++
++    std::shared_ptr<const BuildFile::Seen> BuildFile::see()
++    {
++        std::erase_if(seen_, [](const std::weak_ptr<Seen>& s) { return s.expired(); });
++        const auto s = std::make_shared<Seen>();
++        s->mark = now();
++        seen_.push_back(s);
++        return s;
+     }
+ 
+     void BuildFile::makeNew()
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index 2fdca35..c22d1be 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -18,6 +18,7 @@
+ 
+ #include <cstdint>
+ #include <filesystem>
++#include <memory>
+ #include <string>
+ #include <string_view>
+ #include <vector>
+@@ -73,6 +74,14 @@ namespace tee::files
+ 
+     class BuildFile
+     {
++        struct Mark
++        {
++            std::uint64_t hash = 0;
++            std::string name, notes;
++            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
++            bool operator==(const Mark&) const = default;
++        };
++
+     public:
+         explicit BuildFile(tee::Build& build);
+ 
+@@ -89,6 +98,18 @@ namespace tee::files
+         // and the tables ride with its next save.
+         void absorbBake(std::uint64_t before, std::uint64_t after);
+ 
++        // The build as a person sees it now, for a question about it that is answered later ("discard the unsaved
++        // changes?"): still() says whether it is that build yet. The bake's own writes meanwhile change nothing of it
++        // (absorbBake moves it on, as the clean mark). By what the build holds, not by its undo steps: a wheel's burst
++        // still open at the question gets its step half a second after it, and nothing has changed (VER-E, 24 Dec).
++        class Seen
++        {
++            friend class ::tee::files::BuildFile;
++            Mark mark;
++        };
++        std::shared_ptr<const Seen> see();
++        bool still(const Seen& seen) const { return now() == seen.mark; }
++
+         // Every field to its default, no file, clean (one undo step, as Build::reset).
+         void makeNew();
+         // Reads a whole build, or a part's file into its sections (`part` must be the file's own, else it is refused).
+@@ -107,17 +128,12 @@ namespace tee::files
+         std::string title() const;
+ 
+     private:
+-        struct Mark
+-        {
+-            std::uint64_t hash = 0;
+-            std::string name, notes;
+-            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
+-        };
+         Mark now() const;
+ 
+         tee::Build& build_;
+         fs::path file_;
+         Mark clean_;
++        std::vector<std::weak_ptr<Seen>> seen_;   // those a question still holds
+         RecentFiles recent_;
+     };
+ 
 diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
-index cc17f34..228728e 100644
+index cc17f34..f9a5784 100644
 --- a/tests/shell/app/GarageLoadTest.cpp
 +++ b/tests/shell/app/GarageLoadTest.cpp
 @@ -22,6 +22,7 @@
@@ -95,7 +199,7 @@ index cc17f34..228728e 100644
  #include <chrono>
  #include <filesystem>
  #include <memory>
-@@ -251,6 +252,107 @@ TEST_CASE("GARAGE: LOAD BUILD with nothing unsaved loads at once, no question",
+@@ -251,6 +252,108 @@ TEST_CASE("GARAGE: LOAD BUILD with nothing unsaved loads at once, no question",
      loadWithNothingUnsaved(false);
  }
  
@@ -142,6 +246,7 @@ index cc17f34..228728e 100644
 +        const std::uint64_t hash = build.hash();
 +        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
 +        REQUIRE(build.hash() != hash);
++        rig.shown.document->absorbBake(hash, build.hash());   // (as ServiceBake's hook tells it)
 +        rig.frame()->askDialog()->answer(true);
 +        rig.host->tick(1);
 +        CHECK(rig.shown.document->file().string() == other);
@@ -204,10 +309,10 @@ index cc17f34..228728e 100644
  TEST_CASE("GARAGE, the pilot: LOAD BUILD over unsaved changes asks; KEEP keeps them, LOAD loads", "[app][garage][pilot]")
  {
 diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
-index bcbe1ca..60d1084 100644
+index bcbe1ca..7cced34 100644
 --- a/tests/shell/app/WindowStateTest.cpp
 +++ b/tests/shell/app/WindowStateTest.cpp
-@@ -360,6 +360,57 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
+@@ -360,6 +360,87 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
      CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
  }
  
@@ -249,14 +354,44 @@ index bcbe1ca..60d1084 100644
 +    CHECK(doc.file() != dropped);
 +    CHECK(said.back() == kKept);
 +
-+    // the bake's write while it is open is nobody's edit: discarded as asked, by both
++    // the bake's write while it is open is nobody's edit (told as ServiceBake's hook tells it), and a burst of the wheel
++    // still open at the question gets its step after it with nothing changed (VER-E): discarded as asked, by both
++    auto* frame = dynamic_cast<ui::AppFrame*>(rig.shown.panel.get());
++    REQUIRE(frame != nullptr);
++    const auto wheeled = [&] {   // a value turned in the application's own panel, its burst still open
++        frame->show(frame->find("engine"));
++        rig.host->tick(20);
++        if (frame->openInspectorValue("engine.compression") != ui::AppFrame::Opened::typing)
++            return false;
++        rig.host->keys("escape");
++        rig.host->tick(40);
++        const std::uint64_t was = b.hash();
++        const funkgui::Rect v = frame->inspectorValueRect("engine.compression");
++        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++        rig.host->tick(2);
++        return b.gestureOpen() && b.hash() != was;
++    };
++    const auto rests = [&] {
++        rig.host->tick(60);
++        return !b.gestureOpen();
++    };
++    const auto bakes = [&](double key) {
++        const std::uint64_t before = b.hash();
++        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { key }));
++        doc.absorbBake(before, b.hash());
++    };
++    REQUIRE(wheeled());
 +    commands.openDropped({ dropped.string() });
-+    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
++    const std::uint64_t step = b.undoStep();
++    REQUIRE(rests());
++    REQUIRE(b.undoStep() != step);
++    bakes(12345.0);
 +    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
 +    CHECK(doc.file() == dropped);
-+    REQUIRE(heavier());
++    REQUIRE(wheeled());
 +    commands.newBuild();
-+    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12346.0 }));
++    REQUIRE(rests());
++    bakes(12346.0);
 +    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
 +    CHECK(doc.file().empty());
 +    CHECK_FALSE(doc.dirty());
@@ -266,7 +401,7 @@ index bcbe1ca..60d1084 100644
  // hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
  // .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is
 diff --git a/ui/views/garage/GarageView.cpp b/ui/views/garage/GarageView.cpp
-index 29496f3..333838e 100644
+index 29496f3..20aa7de 100644
 --- a/ui/views/garage/GarageView.cpp
 +++ b/ui/views/garage/GarageView.cpp
 @@ -193,17 +193,39 @@ namespace tee::ui
@@ -288,7 +423,7 @@ index 29496f3..333838e 100644
 +    void GarageView::takeLoadAnswer()
 +    {
 +        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
-+        const garage::LoadQuestion::Answer answer = loadAsked_.take(*lib_);
++        const garage::LoadQuestion::Answer answer = loadAsked_.take();
 +        if (answer == garage::LoadQuestion::Answer::none)
 +            return;
 +        if (answer == garage::LoadQuestion::Answer::load)
@@ -394,7 +529,7 @@ index fe0bf8d..093318a 100644
          std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
          bool messageBad_ = false;
 diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
-index 9edea34..4bcc509 100644
+index 9edea34..bfddc78 100644
 --- a/ui/views/garage/GarageWorkspace.cpp
 +++ b/ui/views/garage/GarageWorkspace.cpp
 @@ -307,17 +307,39 @@ namespace tee::ui
@@ -416,7 +551,7 @@ index 9edea34..4bcc509 100644
 +    void GarageWorkspace::takeLoadAnswer()
 +    {
 +        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
-+        const garage::LoadQuestion::Answer answer = loadAsked_.take(*lib_);
++        const garage::LoadQuestion::Answer answer = loadAsked_.take();
 +        if (answer == garage::LoadQuestion::Answer::none)
 +            return;
 +        if (answer == garage::LoadQuestion::Answer::load)
@@ -512,23 +647,30 @@ index 3e04b8a..5d1d2e6 100644
          int columns() const noexcept;
          float contentHeight() const noexcept;
 diff --git a/ui/views/garage/Library.h b/ui/views/garage/Library.h
-index 7d08379..c42e775 100644
+index 7d08379..c7a6fc8 100644
 --- a/ui/views/garage/Library.h
 +++ b/ui/views/garage/Library.h
-@@ -112,6 +112,10 @@ namespace tee::ui::garage
+@@ -14,6 +14,7 @@
+ 
+ #include "app/Workspace.h"
+ 
++#include <functional>
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdint>
+@@ -112,6 +113,9 @@ namespace tee::ui::garage
          virtual bool revert(std::string& error) = 0;
          // Whether the document differs from what was last loaded or saved.
          virtual bool unsaved() const = 0;
-+        // Which edit of the document is its last (tee::Build::undoStep: a person's or Claude's; the bake's writes make
-+        // none). A question about the unsaved changes is about those there were: another step, and it is asked no more.
-+        // 0: not told.
-+        virtual std::uint64_t lastEdit() const { return 0; }
++        // For a question about the unsaved changes, answered later: says then whether the document is still as it is now
++        // (the bake's own writes aside), or a person or Claude has changed it since. Not told: it is.
++        virtual std::function<bool()> stillThis() { return [] { return true; }; }
          // The current build's notes (kept with it, saved with it).
          virtual std::string notes() const = 0;
          virtual void setNotes(const std::string& text) = 0;
 diff --git a/ui/views/garage/LoadQuestion.h b/ui/views/garage/LoadQuestion.h
 new file mode 100644
-index 0000000..255b972
+index 0000000..4eb2489
 --- /dev/null
 +++ b/ui/views/garage/LoadQuestion.h
 @@ -0,0 +1,66 @@
@@ -542,7 +684,7 @@ index 0000000..255b972
 +#include "views/garage/Library.h"
 +
 +#include <chrono>
-+#include <cstdint>
++#include <functional>
 +#include <future>
 +#include <string>
 +
@@ -563,23 +705,23 @@ index 0000000..255b972
 +        const std::string& id() const noexcept { return id_; }
 +
 +        // Asks for the load of build `id`, named `name`; nothing while a question is open.
-+        void ask(const WorkspaceContext& ctx, const Library& library, const std::string& id, const std::string& name)
++        void ask(const WorkspaceContext& ctx, Library& library, const std::string& id, const std::string& name)
 +        {
 +            if (open())
 +                return;
 +            id_ = id;
-+            edit_ = library.lastEdit();
++            still_ = library.stillThis();
 +            answer_ = ctx.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.", "Load", "Keep");
 +        }
 +
 +        // The answer, once.
-+        Answer take(const Library& library)
++        Answer take()
 +        {
 +            if (!open() || answer_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
 +                return Answer::none;
 +            if (!answer_.get())
 +                return Answer::kept;
-+            return library.lastEdit() == edit_ ? Answer::load : Answer::changed;
++            return still_ && still_() ? Answer::load : Answer::changed;
 +        }
 +
 +        // GARAGE is left with the question still open: whatever is answered later loads nothing.
@@ -595,7 +737,7 @@ index 0000000..255b972
 +    private:
 +        std::future<bool> answer_;
 +        std::string id_;
-+        std::uint64_t edit_ = 0;
++        std::function<bool()> still_;   // the build is the one asked about
 +    };
 +}
 -- 

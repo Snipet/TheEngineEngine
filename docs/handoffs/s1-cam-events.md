@@ -21,7 +21,8 @@ At a steady speed under full throttle, some engines had a stumble once or twice 
 - **What to listen for:** the V6 pickup (`v6-35-twin-turbo-pickup`) on the engine dyno at 3000 rpm, or the straight six (`straight-six-twin-turbo-30`) at 1800, full throttle, before and after. The flutter in the note is the fault.
 - **The turbo four and `first.json`** had the other face, a charge given twice. In what I measured that is neither heard nor felt: the second charge replaces the first before it burns. It counted its heat and its valve's click twice.
 - **The torque's steadiness:** its spread halves on the V6 (13.7 to 7.1 N m), the straight six (14.3 to 7.0) and the V8 (5.1 to 2.3).
-- **The straight six's mean does not rise**, though it lost the most charges. I do not know why; it was still so after 6 s of settling.
+- **The straight six's mean does not rise here** because 20 s is too soon: its turbos take two to three minutes to come up at that speed. Settled, it gains the most of all: the next section.
+- **A cam dial dragged while the engine runs** (VER: the V6 at 3014 rpm, the intake cam moved 20 degrees either way every half second, 20 times): 15 charges lost and 3 twice today, none with the patch.
 - **Nobody has listened.** These are levels of the left channel, a cycle at a time.
 
 **Which of the events a person meets: the lost charge alone.** One event dropped by hand in cylinder 1, against the same run without:
@@ -33,6 +34,32 @@ At a steady speed under full throttle, some engines had a stumble once or twice 
 | The exhaust's closing unseen | 0.00 | 0.00 | 0.00 |
 
 A cylinder whose exhaust opening goes unseen still blows down: the valve opens by its area table. Only the pipe's fire and its fuel account miss it (read). The cycles after differ by up to 10 N m, as they do when nothing but the random numbers is changed.
+
+## The torque it gives back
+
+**At the five speeds where P's census blames a missed charge** (`p-bake-steady.md`, 3j), full pedal, three runs each with the air nudged by 0.01 K; N m, the middle run:
+
+| | Today | With the patch | Gain |
+|---|---|---|---|
+| **Straight six twin turbo, 1833 rpm, settled 300 to 400 s** (two runs) | 477 to 489 | **549 to 550** | **+14 %** |
+| Straight six twin turbo, 2623 rpm | 535.4 | 548.8 | +2.5 % |
+| V6 pickup, 3008 rpm | 593.6 | 602.2 | +1.4 % |
+| High-rev six, 1959 rpm | 280.7 | 285.8 | +1.8 % |
+| Four-cam V8, 6314 rpm | 479.3 | 481.1 | +0.4 % |
+
+On the last four, the patched engine with its cam moving makes what it makes with the cam held still, within 0.2 %: nothing is left to give back.
+
+**The straight six at 1833 rpm: the lost charges push its turbos into surge, and they never leave it.** Each lost charge is a jolt in the air the engine draws. The compressors sit near their limit at that speed and start to blow back through themselves.
+
+| Settled, full pedal | Boost | Surging | Torque |
+|---|---|---|---|
+| Today | 67 to 70 kPa | yes, throughout | 477 to 489 N m |
+| With the patch | 100 kPa, the wastegate's setting | no | 550 N m |
+
+- **It holds itself up:** stopping the cam on today's engine once it surges stops the lost charges but not the surge; it settles at 77 kPa and 512 N m.
+- **It is slow:** for the first minute the two make the same torque, within 2 %, because surge spins the turbos a little faster. A hold of 20 s, mine or a bench's, does not see the difference.
+- At 2623 rpm today's engine surges on and off at full boost, and the V6 pickup now and then; with the patch neither does once on boost.
+- **Not cured by this patch:** at 0.15 pedal and 1814 rpm this six surges on both simulators. That is the engine's own match of turbo to speed.
 
 ## The cause
 
@@ -100,16 +127,18 @@ Of the nightlies I ran the 20 of the valves, core, ECU and boost: all pass. **On
 | A millionth shorter rod | -0.3 % (-5.2 to +2.6) | +0.01 deg (-0.3 to +0.4) |
 
 - **At full pedal the knock limit was measured right.** The mend moves it no more than a nudge does. The torque there was measured about 1 % low.
-- **On the straight six at part load it was wrong, and too careful.** The shipped table holds back spark the engine does not need. Two nudged copies of each simulator agree with it:
+- **On the straight six at part load the new table asks for less, and I do not trust all of it.** Two nudged copies of each simulator agree with their own:
 
 | Straight six twin turbo, degrees held back | Load 0.20 to 0.71 | 0.96 | 1.22 | 1.47 |
 |---|---|---|---|---|
 | 1814 rpm, shipped (and two nudged) | 5.2 (5.2, 5.2) | 7.2 (9.5, 8.7) | 4.6 (4.5, 4.6) | 7.5 (7.3, 7.3) |
-| 1814 rpm, mended (and two nudged) | **0.0** (0.0, 0.0) | **0.0** (0.0, 0.0) | 2.6 (2.5, 2.5) | 6.9 (6.8, 6.9) |
+| 1814 rpm, mended (and two nudged) | 0.0 (0.0, 0.0) | 0.0 (0.0, 0.0) | 2.6 (2.5, 2.5) | 6.9 (6.8, 6.9) |
 | 2629 rpm, shipped | 0.0 | 3.3 (4.1, 3.7) | 4.1 (3.9, 4.7) | 6.8 (6.8, 7.0) |
-| 2629 rpm, mended | 0.0 | **0.0** (0.0, 0.0) | 1.6 (1.7, 1.7) | 5.6 (5.7, 5.6) |
+| 2629 rpm, mended | 0.0 | 0.0 (0.0, 0.0) | 1.6 (1.7, 1.7) | 5.6 (5.7, 5.6) |
 
-  So with a new bake that engine gets more spark, and more pull, at part load below 3500 rpm. How a lost charge makes its neighbours knock I have not traced.
+  - **At load 1.22 the change is real:** at quarter pedal today's engine surges and breathes hotter air; the mended one does not.
+  - **At 0.96 and below, 1814 rpm, the new 0.0 is a gap in the bake, not a measurement.** The bake goes down the pedals and stops at a speed once it no longer knocks. Mended, it stops at 0.25 pedal. But at 0.15 pedal the engine surges and knocks again: held there, both simulators take back 11 degrees. The shipped table has a value there only because the fault kept the bake going one pedal further.
+  - So after a new bake the live knock control must catch that corner alone. **The bake should measure the pedals below, too.** *(The first filing of this page said the engine did not need that retard. That was wrong.)*
 - **The other 13 builds:** their knock tables move about as much as the nudged ones do (largest: 2.9 deg on the V12, against 1.8 nudged; 2.6 on the turbo four and on the V6 without turbos, against 2.6 and 3.0).
 - **The cam sweep alone** holds each phase still, so it loses little: no torque in it moves by more than 2.5 N m. The phase chosen moves at 6 speeds of 5 builds, by 1 to 11 degrees, where the torque is flat. No nudge was run on that sweep.
 
@@ -119,4 +148,4 @@ The phaser never rests at a held speed, because the cams' maps are read at each 
 
 ## Not done
 
-A car on the road; part throttle but for the tip-ins; a diesel; the 0.8 atm and hot-day points. Nobody has listened. The probes: `probes/s1-events-count.cpp.txt` (the counts), `s1-events-armed.cpp.txt` (the armed bit), `s1-events-sweeps.py.txt` (the sweeps compared).
+A car on the road; part throttle but for the tip-ins; a diesel; the 0.8 atm and hot-day points. Nobody has listened. The probes: `probes/s1-events-count.cpp.txt` (the counts), `s1-events-armed.cpp.txt` (the armed bit), `s1-events-sweeps.py.txt` (the sweeps compared), `s1-events-spool.cpp.txt` (the turbos coming up).

@@ -1,0 +1,356 @@
+From de6773796cacd455834d124e0d6c03d86f3af054 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:09:06 +0000
+Subject: [PATCH] shell/input: the mode button's DYNO holds the speed the
+ engine has at the click
+
+The button goes round DRIVE, BENCH and DYNO. In DYNO the simulator's absorber holds the crank at ctl.dynoSpeed, and
+nothing in the application set it: a running engine was dragged from 720 rpm to rest within a second of the click, full
+pedal or none, and anyone going back from BENCH to DRIVE by the button lost the engine on the way.
+
+The Driver takes the crank's speed as the mode is asked, never under the idle's, and the frame carries it in DYNO alone;
+an engine started in DYNO is held at its idle (the lead's ruling, 23 Dec: "hold me here, let me load it"). It is the only
+hand on that field: the DYNO page's runs are an engine of their own. No file of the simulator changes.
+
+Cases: the Driver's hold, the Controls' reading, and shell.headless.modes, the button's round on the first build: it runs
+in every mode, and a full pedal in DYNO moves it by the crank's ripple alone.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ docs/controls.md                   |  5 +++
+ shell/include/tee/app/Sources.h    |  2 +
+ shell/input/Controls.cpp           |  3 ++
+ shell/input/Controls.h             |  1 +
+ shell/input/Driver.cpp             |  6 +++
+ shell/input/Driver.h               |  7 +++-
+ shell/player/Boxes.h               |  4 +-
+ shell/player/SimAdapter.cpp        |  3 +-
+ tests/shell/CMakeLists.txt         |  5 +++
+ tests/shell/ControlsTest.cpp       | 67 ++++++++++++++++++++++++++++--
+ tests/shell/scripts/mode-round.txt | 34 +++++++++++++++
+ 11 files changed, 131 insertions(+), 6 deletions(-)
+ create mode 100644 tests/shell/scripts/mode-round.txt
+
+diff --git a/docs/controls.md b/docs/controls.md
+index 0bb5939..5ccdb01 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -35,6 +35,11 @@ runs (two seconds at the most: an engine that will not catch is left on, not cra
+ shorter than a frame is still held for 0.15 s. An engine that stalls is switched off, on the BENCH as in the
+ car: press START again.
+ 
++**The mode button** (beside START) goes round DRIVE, BENCH and DYNO. BENCH is the engine alone, free. DYNO holds it at the
++speed it has as you press, never under its idle, whatever the pedal; an engine started in DYNO is held at its idle. To hold
++another speed, take the engine there in BENCH and press again. (The DYNO page's runs are an engine of their own: they
++neither read nor move this speed.)
++
+ **The gears.** The clutch is the driver's setting, not the car's (the settings file's `driver.autoClutch` and
+ `driver.shifterLever`, never in a build), three ways, switched at once by F9, "Clutch", with a line of what it means
+ for the gearbox loaded (a row on the SETTINGS page is U1's, to come):
+diff --git a/shell/include/tee/app/Sources.h b/shell/include/tee/app/Sources.h
+index 20ae579..f204f3d 100644
+--- a/shell/include/tee/app/Sources.h
++++ b/shell/include/tee/app/Sources.h
+@@ -72,6 +72,7 @@ namespace tee
+         int shiftDown = 0;
+         int buttons = 0;      // held switches, a bit each
+         int mode = 0;
++        float dynoSpeed = 0;  // the speed DYNO (mode 2) holds the crank at, rad/s; 0 in the other modes
+     };
+ 
+     // Any thread; the newest frame wins.
+@@ -126,6 +127,7 @@ namespace tee
+     {
+         inline constexpr std::string_view kState = "engine.state";             // 0 off, 1 cranking, 2 running, 3 running down
+         inline constexpr std::string_view kSpeed = "engine.speed";             // the crank, rad/s
++        inline constexpr std::string_view kIdle = "engine.idle";               // the idle speed asked, rad/s
+         inline constexpr std::string_view kRedline = "engine.redline";         // rad/s
+         inline constexpr std::string_view kThrottle = "engine.throttle";       // the plate, 0 to 1
+         inline constexpr std::string_view kManifold = "engine.manifold";       // Pa absolute
+diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
+index 0f247fe..707a606 100644
+--- a/shell/input/Controls.cpp
++++ b/shell/input/Controls.cpp
+@@ -19,6 +19,7 @@ namespace tee::input
+         telemetry_ = &telemetry;
+         stateHandle_ = telemetry.findValue(telemetry::kState);
+         speedHandle_ = telemetry.findValue(telemetry::kSpeed);
++        idleHandle_ = telemetry.findValue(telemetry::kIdle);
+         gearHandle_ = telemetry.findValue(telemetry::kGear);
+         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
+         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
+@@ -245,6 +246,8 @@ namespace tee::input
+             stoodFor_ = -1.0f;
+         stalled_ = stoodFor_ >= kStallSeconds;
+         seen.stalled = stalled_;
++        seen.speed = speedHandle_ >= 0 ? static_cast<float>(read(speedHandle_)) : 0.0f;
++        seen.idle = idleHandle_ >= 0 ? static_cast<float>(read(idleHandle_)) : 0.0f;
+         // a gearbox answers only while the engine is in a vehicle
+         const bool driven = drivenHandle_ < 0 || read(drivenHandle_) > 0.5;
+         if (gearHandle_ >= 0 && driven)
+diff --git a/shell/input/Controls.h b/shell/input/Controls.h
+index a8c9af4..c6c26e8 100644
+--- a/shell/input/Controls.h
++++ b/shell/input/Controls.h
+@@ -107,6 +107,7 @@ namespace tee::input
+         std::string status_;
+         bool typing_ = false;
+         int speedHandle_ = -1;                          // engine.speed (rad/s)
++        int idleHandle_ = -1;                           // engine.idle (rad/s)
+         // the engine says it runs and its crank stands still: for how long (-1: it turns), and long enough to be a stall
+         float stoodFor_ = -1.0f;
+         bool stalled_ = false;
+diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
+index ecb96c6..3d8c082 100644
+--- a/shell/input/Driver.cpp
++++ b/shell/input/Driver.cpp
+@@ -442,6 +442,12 @@ namespace tee::input
+         frame_.shiftDown = shiftDown_;
+         frame_.buttons = latched_;
+         frame_.mode = settings_.mode;
++        // DYNO's hold: the speed taken while the mode was another, kept while the engine runs in DYNO. Sent in DYNO alone:
++        // in the others it would be a new frame of controls at every ripple of the crank
++        const bool dyno = settings_.mode == kModeDyno;
++        if (!dyno || !seen.running || dynoHold_ <= 0.0f)
++            dynoHold_ = seen.running ? std::max(seen.speed, seen.idle) : seen.idle;
++        frame_.dynoSpeed = dyno ? dynoHold_ : 0.0f;
+         return frame_;
+     }
+ }
+diff --git a/shell/input/Driver.h b/shell/input/Driver.h
+index fb82031..40a5f8b 100644
+--- a/shell/input/Driver.h
++++ b/shell/input/Driver.h
+@@ -60,6 +60,7 @@ namespace tee::input
+     //   automatic  everything sought and robotised, the shifter's gates too: a shifter without the pedal
+     //   yours      the keys move the lever too; the clutch is yours (Left Shift, or the wheel's pedal)
+     enum class ClutchMode : std::uint8_t { shifter, automatic, yours };
++    inline constexpr int kModeDyno = 2;        // ControlsFrame::mode's MODE_DYNO_ENGINE
+     inline constexpr float kCrawlKmh = 5.0f;   // the automatic's own crawl (gearbox.fm: into R only under it)
+ 
+     // Who holds an action: each source lets go of only what it pressed.
+@@ -97,6 +98,8 @@ namespace tee::input
+     struct EngineSeen
+     {
+         bool running = false;
++        float speed = 0.0f;         // the crank's (engine.speed) and the idle's (engine.idle), rad/s, for DYNO's hold
++        float idle = 0.0f;
+         bool stalled = false;       // it says it runs, and its crank stands still (Controls::tick)
+         bool gearKnown = false;     // false: no gearbox to ask (the gear keys then do nothing with the automatic clutch)
+         int gear = 0;
+@@ -158,7 +161,8 @@ namespace tee::input
+         void setStartEnabled(bool on) noexcept;
+         bool startEnabled() const noexcept { return startEnabled_; }
+ 
+-        // The frame's mode from now on (ControlsFrame::mode: MODE_BENCH 0, MODE_DRIVE 1, MODE_DYNO_ENGINE 2).
++        // The frame's mode from now on (ControlsFrame::mode: MODE_BENCH 0, MODE_DRIVE 1, MODE_DYNO_ENGINE 2). DYNO holds
++        // the crank at the speed it has as the mode is asked, never under the idle; an engine started in DYNO, at its idle
+         void setMode(int mode);
+ 
+         // The gearbox the presses drive (a change: the selector and the lever back to neutral, as the box goes).
+@@ -197,6 +201,7 @@ namespace tee::input
+         float startHeld_ = 0;
+         float startLatch_ = 0;
+         bool startLatchFresh_ = false;
++        float dynoHold_ = 0;        // the speed DYNO holds, rad/s
+         float crankLeft_ = 0;
+         bool startEnabled_ = true;
+         int latched_ = 0;               // the toggles' ctl.buttons bits (splitter, range, engine brake)           // seconds the starter still cranks a stopped engine after a press  // set by a press: the frame that sees it first does not count down      // seconds the start is still said after a press, whatever the key does
+diff --git a/shell/player/Boxes.h b/shell/player/Boxes.h
+index edcf242..fa40263 100644
+--- a/shell/player/Boxes.h
++++ b/shell/player/Boxes.h
+@@ -33,6 +33,7 @@ namespace tee::player
+             shiftDown_.store(f.shiftDown, std::memory_order_relaxed);
+             buttons_.store(f.buttons, std::memory_order_relaxed);
+             mode_.store(f.mode, std::memory_order_relaxed);
++            dynoSpeed_.store(f.dynoSpeed, std::memory_order_relaxed);
+         }
+ 
+         ControlsFrame get() const noexcept
+@@ -49,12 +50,13 @@ namespace tee::player
+             f.shiftDown = shiftDown_.load(std::memory_order_relaxed);
+             f.buttons = buttons_.load(std::memory_order_relaxed);
+             f.mode = mode_.load(std::memory_order_relaxed);
++            f.dynoSpeed = dynoSpeed_.load(std::memory_order_relaxed);
+             return f;
+         }
+ 
+     private:
+         std::atomic<int> ignition_{ 0 }, lever_{ 0 }, shiftUp_{ 0 }, shiftDown_{ 0 }, buttons_{ 0 }, mode_{ 0 };
+-        std::atomic<float> throttle_{ 0 }, brake_{ 0 }, clutch_{ 0 }, handbrake_{ 0 }, steer_{ 0 };
++        std::atomic<float> throttle_{ 0 }, brake_{ 0 }, clutch_{ 0 }, handbrake_{ 0 }, steer_{ 0 }, dynoSpeed_{ 0 };
+     };
+ 
+     // n values one thread writes and another reads (the parameters one way, the telemetry the other). A writer marks
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index 181214a..41aebbe 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -466,7 +466,7 @@ namespace tee::player
+     {
+         if (!ready())
+             return;                             // nothing plays yet: the driver's frame waits for the next one
+-        SimControls c = host_->controls();      // what the frame does not carry (the dyno's, the scope) stays
++        SimControls c = host_->controls();      // what the frame does not carry (the dyno's sweep, the scope) stays
+         c.ignition = f.ignition;
+         c.throttle = f.throttle;
+         c.brake = f.brake;
+@@ -478,6 +478,7 @@ namespace tee::player
+         c.shiftDown = f.shiftDown;
+         c.buttons = f.buttons;
+         c.mode = f.mode;
++        c.dynoSpeed = f.dynoSpeed;
+         host_->setControls(c);
+     }
+ 
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index abd6d9e..bea39c8 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -61,6 +61,11 @@ add_test(NAME shell.headless.stall
+           --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
+   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
++# The mode button's round on a running engine: it runs in each mode, and DYNO holds its speed (scripts/mode-round.txt)
++add_test(NAME shell.headless.modes
++  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/mode-round.txt"
++  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(shell.headless.modes PROPERTIES TIMEOUT 600 LABELS shell)
+ # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
+ # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
+ add_test(NAME shell.headless.hold
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index bd21985..c1f70f3 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -860,7 +860,7 @@ namespace
+ {
+     struct BenchEngine final : ControlSink, TelemetrySource
+     {
+-        double state = 0.0, speed = 0.0;
++        double state = 0.0, speed = 0.0, idle = 0.0;
+         int cranked = 0;            // starts from rest
+         int late = 0;               // frames the engine takes to hear the key (the audio's blocks)
+         std::vector<int> keys;      // the ignition of every frame
+@@ -879,9 +879,9 @@ namespace
+         }
+         int findValue(std::string_view name) const override
+         {
+-            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : -1;
++            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : name == telemetry::kIdle ? 2 : -1;
+         }
+-        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : 0.0; }
++        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : handle == 2 ? idle : 0.0; }
+         float outputPeak() const override { return 0.0f; }
+     };
+ 
+@@ -1006,3 +1006,64 @@ TEST_CASE("shell: a stalled engine is stopped to the assistant too, and its star
+     CHECK(rig.engine.cranked == 2);
+     CHECK(rig.controls.engineState() == "running");
+ }
++
++// The mode button's DYNO sent no speed for the dyno to hold, so it held 0: a running engine was dragged to rest at the
++// click, on the button's way from BENCH back to DRIVE (H2, 23 Dec). It holds the speed the engine has as it is pressed.
++TEST_CASE("shell: DYNO holds the speed the engine has as the mode is asked, never under its idle", "[shell][input][dyno]")
++{
++    Driver d;
++    EngineSeen seen;
++    seen.running = true;
++    seen.speed = 310.0f;
++    seen.idle = 80.0f;
++    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);             // DRIVE: nothing to hold, and no new frame at each ripple
++    d.setMode(0);
++    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
++    d.setMode(kModeDyno);
++    CHECK(d.advance(1.0f / 60.0f, seen).mode == kModeDyno);
++    CHECK(d.frame().dynoSpeed == Approx(310.0));            // in the frame that says DYNO, not a frame later
++    seen.speed = 330.0f;                                    // the crank's own ripple, a load coming: the hold stays
++    CHECK(run(d, 1.0, seen).dynoSpeed == Approx(310.0));
++    // round again at another speed: that one
++    d.setMode(1);
++    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
++    d.setMode(kModeDyno);
++    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(330.0));
++    // slower than its idle at the press (a dip, an idle hunting): the idle
++    d.setMode(0);
++    seen.speed = 60.0f;
++    run(d, 0.1, seen);
++    d.setMode(kModeDyno);
++    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(80.0));
++    // stopped in DYNO, and started again there: at the idle it now has
++    seen.running = false;
++    seen.speed = 0.0f;
++    seen.idle = 95.0f;
++    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(95.0));
++    seen.running = true;
++    seen.speed = 58.0f;                                     // as it catches
++    seen.idle = 90.0f;
++    CHECK(run(d, 0.5, seen).dynoSpeed == Approx(95.0));
++    // an engine whose idle was not known until it ran
++    Driver late;
++    late.setMode(kModeDyno);
++    CHECK(run(late, 0.1).dynoSpeed == 0.0f);
++    CHECK(run(late, 0.1, seen).dynoSpeed == Approx(90.0));
++}
++
++TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO", "[shell][input][dyno]")
++{
++    BenchRig rig;
++    rig.running();                                          // at 80 rad/s
++    rig.engine.idle = 90.0;
++    rig.frames(2);
++    rig.controls.driver().setMode(kModeDyno);
++    rig.frames(2);
++    CHECK(rig.controls.frame().dynoSpeed == Approx(90.0));
++    rig.controls.driver().setMode(0);
++    rig.engine.speed = 250.0;
++    rig.frames(2);
++    rig.controls.driver().setMode(kModeDyno);
++    rig.frames(2);
++    CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
++}
+diff --git a/tests/shell/scripts/mode-round.txt b/tests/shell/scripts/mode-round.txt
+new file mode 100644
+index 0000000..aaedead
+--- /dev/null
++++ b/tests/shell/scripts/mode-round.txt
+@@ -0,0 +1,34 @@
++# The mode button round on a running engine: DRIVE, BENCH, DYNO, DRIVE. It runs in each, and in DYNO a full pedal does not
++# move it: held at the speed it had at the click, never under its idle (the first build's, 700 rpm; 40 rpm either way is
++# the band, the crank's own ripple some 10). Then from a full pedal: held up there, the pedal down or let go. Before, DYNO
++# held the crank at 0. shell.headless.modes runs this.
++0.20 key return down
++0.50 key return up
++2.50 expect engine.state == 2
++2.60 pointer click 134 760
++3.60 expect engine.state == 2
++3.60 expect rpm > 500
++3.70 pointer click 134 760
++5.00 expect engine.state == 2
++5.00 expect rpm > 660
++5.00 expect rpm < 740
++5.10 key w down
++5.60 expect rpm < 740
++6.60 expect rpm > 660
++6.60 expect rpm < 740
++6.70 key w up
++7.50 expect engine.state == 2
++7.50 expect rpm > 660
++7.60 pointer click 134 760
++9.50 expect engine.state == 2
++9.50 expect rpm > 500
++9.60 pointer click 134 760
++9.70 key w down
++10.20 pointer click 134 760
++11.00 expect rpm > 3000
++11.10 key w up
++12.50 expect rpm > 3000
++12.60 pointer click 134 760
++15.50 expect engine.state == 2
++15.50 expect rpm < 2000
++15.50 end
+-- 
+2.43.0
+

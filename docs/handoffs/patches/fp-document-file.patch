@@ -1,0 +1,1094 @@
+From d199501f14200b817f6d260b51e0ebb2057ca93f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 01:25:37 +0000
+Subject: [PATCH] A document and its file are one thing: across Undo, Open and
+ Save as
+
+A build changed, another opened, Undo, and Save wrote the first over the second's
+file: the file stayed the last opened one's whatever build the document was. A
+whole load now carries the document in its undo step (Build::document, with its
+name, notes and unknown fields), and files::BuildFile keeps each document's file
+and what it holds, so an undo brings both back, by the menus, by GARAGE and by
+the assistant. File, Open, a recent file and the library's builds ask over
+unsaved changes, as New and a drop do.
+
+Save as, and Save a part, write the build their chooser was opened for, whatever
+is open when the name is given. A file written by one document is no longer
+another's: that one has no file and is unsaved.
+(docs/handoffs/fp-stamps.md, row 7 and "A document and its file". VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/WindowCommands.cpp              |  78 ++++++----
+ app/WindowCommands.h                |   1 +
+ host/include/tee/Build.h            |  20 ++-
+ host/src/Build.cpp                  |  46 +++++-
+ shell/files/BuildFiles.cpp          | 110 +++++++++++---
+ shell/files/BuildFiles.h            |  40 +++++-
+ tests/host/BuildTest.cpp            |  77 ++++++++++
+ tests/shell/BuildFilesTest.cpp      |  48 +++++++
+ tests/shell/app/AskChainTest.cpp    |   9 ++
+ tests/shell/app/GarageLoadTest.cpp  |  34 +++++
+ tests/shell/app/WindowStateTest.cpp | 216 ++++++++++++++++++++++++++++
+ 11 files changed, 621 insertions(+), 58 deletions(-)
+
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index d2b92d8..c0ddf2c 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -26,6 +26,14 @@ namespace tee::app
+     namespace
+     {
+         constexpr const char* kPattern = "*.json";
++
++        // A path's file name, as the menus and the status line say it (the path whole when it is not text)
++        std::string nameIn(const std::string& path)
++        {
++            const std::filesystem::path f = files::pathOf(path);
++            return f.empty() ? path : files::utf8(f.filename());
++        }
++
+         // A question over unsaved changes, answered after one more was made (Claude's edits come while a menu is open): its
+         // answer was not about that one, so it does nothing (docs/handoffs/fp-stamps.md, row 6).
+         constexpr const char* kChanged = "file: the build changed while you were asked: nothing was discarded";
+@@ -187,7 +195,7 @@ namespace tee::app
+         r.pattern = kPattern;
+         if (!host_->chooseFiles(r, [this](const std::vector<std::string>& paths) {
+                 if (!paths.empty())
+-                    openFile(paths.front(), 0);
++                    askThenOpen(nameIn(paths.front()), [this, path = paths.front()] { openFile(path, 0); });
+             }))
+             say("file: this window has no file chooser");
+     }
+@@ -217,10 +225,7 @@ namespace tee::app
+         // page. (std::filesystem::path(std::string) and .string() read the ANSI code page where it is in effect, and
+         // throw there on a byte it does not define. The application carries app/windows/utf8.manifest, which makes them
+         // UTF-8 on Windows 10 1903 and later; without it, or before, they are unsound. This takes that dependence away.)
+-        const auto nameOf = [](const std::string& p) {
+-            const std::filesystem::path f = files::pathOf(p);
+-            return f.empty() ? p : files::utf8(f.filename());
+-        };
++        const auto nameOf = nameIn;
+         if (!refused.empty())
+         {
+             say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
+@@ -250,19 +255,25 @@ namespace tee::app
+             if (!rest.empty())
+                 say("file: one build opens at a time: not opened: " + rest);
+         };
++        askThenOpen(nameOf(path), open);
++    }
++
++    // Any whole build opened in place of the one there is: File, Open, a recent one, one of the library's, one dropped.
++    void WindowCommands::askThenOpen(const std::string& name, std::function<void()> open)
++    {
+         if (!ctx_.document->dirty() || host_ == nullptr)
+         {
+             open();
+             return;
+         }
+-        // over unsaved changes: New's question (newBuild), the dropped build's name in it
++        // over unsaved changes: New's question (newBuild), that build's name in it
+         std::vector<funkgui::MenuItem> items;
+         items.push_back({ .label = "The build has unsaved changes", .header = true });
+-        items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
++        items.push_back({ kDiscardAndOpen, "Discard them and open " + name });
+         items.push_back({ kSaveAs, "Save it first..." });
+-        say("file: " + nameOf(path) + " waits: the build has unsaved changes");
++        say("file: " + name + " waits: the build has unsaved changes");
+         host_->showMenu(request(*host_, std::move(items)),
+-                        [this, open, path, nameOf, asked = ctx_.document->see()](int id) {
++                        [this, open = std::move(open), name, asked = ctx_.document->see()](int id) {
+             if (id == kDiscardAndOpen && !ctx_.document->still(*asked))
+                 say(kChanged);
+             else if (id == kDiscardAndOpen)
+@@ -270,7 +281,7 @@ namespace tee::app
+             else if (id == kSaveAs)
+                 saveAs();
+             else
+-                say("file: " + nameOf(path) + " not opened (the changes kept)");
++                say("file: " + name + " not opened (the changes kept)");
+         });
+     }
+ 
+@@ -313,18 +324,21 @@ namespace tee::app
+         r.pattern = kPattern;
+         const std::string name = ctx_.document->build().name;
+         r.suggestedName = (name.empty() ? std::string("Untitled") : name) + ".json";
+-        host_->chooseFiles(r, [this](const std::vector<std::string>& paths) {
++        // (the build is taken now, as saveText's text is: the name is for the one the person sees)
++        host_->chooseFiles(r, [this, taken = ctx_.document->take()](const std::vector<std::string>& paths) {
+             if (paths.empty())
+                 return;
++            using Saved = files::BuildFile::Saved;
+             std::string error;
+-            if (ctx_.document->saveAs(files::pathOf(paths.front()), BuildPart::Whole, error))
+-            {
+-                say("file: saved " + files::utf8(ctx_.document->file()));
+-                if (ctx_.settings != nullptr)
+-                    ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
+-            }
+-            else
+-                say("file: not saved: " + error);
++            const Saved saved = ctx_.document->saveAs(taken, files::pathOf(paths.front()), BuildPart::Whole, error);
++            if (saved == Saved::no)
++                return say("file: not saved: " + error);
++            if (saved == Saved::other)
++                return say("file: saved " + paths.front() + " (the build it was asked for; another is open now)");
++            say("file: saved " + files::utf8(ctx_.document->file())
++                + (saved == Saved::earlier ? " (as it was when asked; what changed since is unsaved)" : ""));
++            if (ctx_.settings != nullptr)
++                ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
+         });
+     }
+ 
+@@ -385,16 +399,21 @@ namespace tee::app
+             else if (id == kSaveAs)
+                 saveAs();
+             else if (id >= kRecent && id < kRecent + static_cast<int>(recent.size()))
+-                openFile(recent[static_cast<std::size_t>(id - kRecent)], 0);
++            {
++                const std::string path = recent[static_cast<std::size_t>(id - kRecent)];
++                askThenOpen(nameIn(path), [this, path] { openFile(path, 0); });
++            }
+             else if (id >= kLibrary && id < kLibrary + static_cast<int>(library.size()))
+             {
+-                std::vector<std::string> warnings;
+-                std::string error;
+-                const std::string& name = library[static_cast<std::size_t>(id - kLibrary)];
+-                if (ctx_.library->load(*ctx_.document, name, warnings, error))
+-                    say("file: the build " + name + " opened");
+-                else
+-                    say("file: " + name + " was not opened: " + error);
++                const std::string name = library[static_cast<std::size_t>(id - kLibrary)];
++                askThenOpen(name, [this, name] {
++                    std::vector<std::string> warnings;
++                    std::string error;
++                    if (ctx_.library->load(*ctx_.document, name, warnings, error))
++                        say("file: the build " + name + " opened");
++                    else
++                        say("file: " + name + " was not opened: " + error);
++                });
+             }
+             else if (id > kLoadPart && id <= kLoadPart + 3)
+             {
+@@ -416,11 +435,12 @@ namespace tee::app
+                 r.title = std::string("Save the ") + partWord(part) + " as";
+                 r.pattern = kPattern;
+                 r.suggestedName = std::string(partWord(part)) + ".json";
+-                host_->chooseFiles(r, [this, part](const std::vector<std::string>& paths) {
++                host_->chooseFiles(r, [this, part, taken = ctx_.document->take()](const std::vector<std::string>& paths) {
+                     if (paths.empty())
+                         return;
+                     std::string error;
+-                    if (ctx_.document->saveAs(files::pathOf(paths.front()), partOf(part), error))
++                    if (ctx_.document->saveAs(taken, files::pathOf(paths.front()), partOf(part), error)
++                        != files::BuildFile::Saved::no)
+                         say(std::string("file: the ") + partWord(part) + " saved to " + paths.front());
+                     else
+                         say("file: not saved: " + error);
+diff --git a/app/WindowCommands.h b/app/WindowCommands.h
+index a995250..8783cf9 100644
+--- a/app/WindowCommands.h
++++ b/app/WindowCommands.h
+@@ -128,6 +128,7 @@ namespace tee::app
+ 
+     private:
+         void openFile(const std::string& path, int part);
++        void askThenOpen(const std::string& name, std::function<void()> open);   // over unsaved changes it asks, as New does
+         void reopenAudio(const audio::Request&);
+         void say(const std::string& line) const;
+         bool shipped(const std::filesystem::path& file) const;      // under the library's shipped folder
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 661da43..0356c9d 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -152,6 +152,11 @@ namespace tee
+         // undoStep() answers the same id after it; one that drops the steps drops their ids (0 until the next step).
+         std::uint64_t undoStep() const noexcept { return undoIds_.empty() ? 0 : undoIds_.back(); }
+         std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
++        // Which document the build is: another number each time a whole build is loaded or reset into it, and the old one
++        // again when undo takes that load back (redo: the new one), with the name, the notes and the unknown fields the
++        // build had there. So what a caller keeps of a document (its file, whether it is saved: files::BuildFile) goes with
++        // it. A load whose every value was already so makes no step, and is not taken back.
++        std::uint64_t document() const noexcept { return document_; }
+         // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
+         bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
+         // How many levels are open: 0 at rest. For tests: a scripted interaction that leaves it above 0 has leaked one.
+@@ -254,6 +259,14 @@ namespace tee
+         std::vector<unsigned char> bytes(int field) const;
+ 
+     private:
++        // What a whole build has beside its values and sources, held by the step that replaced it: the other side's,
++        // swapped with the build's own at each undo and redo of it.
++        struct Paper
++        {
++            std::string name, notes;
++            std::map<std::string, std::string> unknown;
++            std::uint64_t document = 0;
++        };
+         struct Change
+         {
+             int field;                                       // -1: a source's change alone
+@@ -261,6 +274,7 @@ namespace tee
+             std::string sourcePath;                          // "" when no source moved
+             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
+             bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
++            std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
+         };
+ 
+         void defaults();
+@@ -271,7 +285,10 @@ namespace tee
+         void putSource(const std::string& path, const std::optional<std::string>& entry);
+         // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
+         // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
+-        void revert(const std::vector<Change>& step);
++        void revert(std::vector<Change>& step);
++        // The build is another document from here on (in an open gesture): the one it was, kept in the gesture.
++        void nextDocument();
++        void swapPaper(Paper& other) noexcept;
+         // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
+         void dropUnchanged();
+         // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
+@@ -306,6 +323,7 @@ namespace tee
+         std::vector<std::vector<Change>> undo_, redo_;
+         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
+         std::uint64_t nextStep_ = 1;
++        std::uint64_t document_ = 1, nextDocument_ = 2;
+         std::vector<Change> gesture_;
+         int gestureDepth_ = 0;
+         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index fb2eed2..9dd69e9 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -428,9 +428,32 @@ namespace tee
+         return true;
+     }
+ 
++    void Build::nextDocument()
++    {
++        // (a gesture that already holds one began on that document: undo goes back to it)
++        const bool held = std::any_of(gesture_.begin(), gesture_.end(), [](const Change& c) { return !c.paper.empty(); });
++        if (!held)
++        {
++            Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}};
++            c.paper.push_back({name, notes, unknown_, document_});
++            gesture_.push_back(std::move(c));
++        }
++        document_ = nextDocument_++;
++    }
++
++    void Build::swapPaper(Paper& other) noexcept
++    {
++        name.swap(other.name);
++        notes.swap(other.notes);
++        unknown_.swap(other.unknown);
++        std::swap(document_, other.document);
++    }
++
+     void Build::reset(BuildPart part)
+     {
+         beginGesture();
++        if (part == BuildPart::Whole)
++            nextDocument();
+         for (std::size_t i = 0; i < fields_->all().size(); ++i)
+         {
+             const FieldInfo& f = fields_->all()[i];
+@@ -455,7 +478,7 @@ namespace tee
+         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
+         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
+         // abandonGesture, takes it back and sends again.
+-        Change c{field, now, after, {}, std::nullopt, std::nullopt, false};
++        Change c{field, now, after, {}, std::nullopt, std::nullopt, false, {}};
+         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
+         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
+         std::string path = sourcePathOf(f);
+@@ -606,8 +629,12 @@ namespace tee
+                 c.sourceByEdit = false;
+             }
+         std::erase_if(gesture_, [](const Change& c) {
+-            return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
++            return c.paper.empty() && (c.field < 0 || c.before == c.after)
++                   && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
+         });
++        // a load of what the build already was: another document, and no step for a person to take back
++        if (gesture_.size() == 1 && !gesture_.front().paper.empty())
++            gesture_.clear();
+     }
+ 
+     GestureScope Build::gesture()
+@@ -692,7 +719,7 @@ namespace tee
+             forgetEnded();
+             return false;
+         }
+-        const std::vector<Change> step = std::move(undo_.back());
++        std::vector<Change> step = std::move(undo_.back());
+         undo_.pop_back();
+         undoIds_.pop_back();
+         revert(step);
+@@ -701,7 +728,7 @@ namespace tee
+         return true;
+     }
+ 
+-    void Build::revert(const std::vector<Change>& step)
++    void Build::revert(std::vector<Change>& step)
+     {
+         for (auto it = step.rbegin(); it != step.rend(); ++it)
+         {
+@@ -713,6 +740,8 @@ namespace tee
+             }
+             if (!it->sourcePath.empty())
+                 putSource(it->sourcePath, it->sourceBefore);
++            if (!it->paper.empty())
++                swapPaper(it->paper.front());
+         }
+     }
+ 
+@@ -776,8 +805,10 @@ namespace tee
+         redo_.pop_back();
+         undoIds_.push_back(redoIds_.back());
+         redoIds_.pop_back();
+-        for (const Change& c : step)
++        for (Change& c : step)
+         {
++            if (!c.paper.empty())
++                swapPaper(c.paper.front());
+             if (c.field >= 0)
+             {
+                 keptHash_.forget();
+@@ -864,11 +895,11 @@ namespace tee
+                     had.sourceByEdit = false;
+                     return;
+                 }
+-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false});
++            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}});
+         }
+         else
+         {
+-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false}});
++            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}}});
+             undoIds_.push_back(nextStep_++);
+         }
+     }
+@@ -1205,6 +1236,7 @@ namespace tee
+         beginGesture();
+         if (part == BuildPart::Whole)
+         {
++            nextDocument();
+             name = root.value("name", std::string());
+             notes = root.value("notes", std::string());
+         }
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index d551e05..ba4442f 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -246,7 +246,43 @@ namespace tee::files
+     }
+ 
+     // ---- BuildFile ----------------------------------------------------------------------------------------------
+-    BuildFile::BuildFile(tee::Build& build) : build_(build), clean_(now()) {}
++    BuildFile::BuildFile(tee::Build& build) : build_(build)
++    {
++        last_ = build_.document();
++        papers_[last_] = { {}, now(), last_ };
++    }
++
++    BuildFile::Paper& BuildFile::here() const
++    {
++        const std::uint64_t document = build_.document();
++        const auto at = papers_.find(document);
++        if (at == papers_.end())
++        {
++            // (a whole build loaded by someone else than open(): the file stays the last one's, and what it holds)
++            const Paper was = papers_[last_];
++            last_ = document;
++            return papers_[document] = was;
++        }
++        last_ = document;
++        return at->second;
++    }
++
++    void BuildFile::wrote(std::uint64_t document, const fs::path& file, Mark holds)
++    {
++        Paper& mine = papers_[document];
++        // A file holds one document. Another that had this one for its file (open now, or an undo away) has none any more,
++        // and what it holds is nowhere on the disk: Save asks for its name. Not a reading of the same file: that is this
++        // document at another time.
++        for (auto& [id, other] : papers_)
++            if (id != document && !other.file.empty() && samePath(other.file, file))
++            {
++                if (other.line != mine.line)
++                    other.file.clear();
++                other.clean = other.line == mine.line ? holds : Mark{};
++            }
++        mine.file = file;
++        mine.clean = std::move(holds);
++    }
+ 
+     BuildFile::Mark BuildFile::now() const
+     {
+@@ -255,21 +291,22 @@ namespace tee::files
+ 
+     bool BuildFile::dirty() const
+     {
+-        return now() != clean_;
++        return now() != here().clean;
+     }
+ 
+     void BuildFile::markClean()
+     {
+-        clean_ = now();
++        here().clean = now();
+     }
+ 
+     void BuildFile::absorbBake(std::uint64_t before, std::uint64_t after)
+     {
+         // clean just before the write: the name, the notes and the fields' sources as they were too (the bake writes
+         // none of them; the mark carries all four since c-sources-shell-mark)
+-        if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
+-            && build_.sourcesText() == clean_.sources)
+-            clean_.hash = after;
++        Mark& clean = here().clean;
++        if (clean.hash == before && build_.name == clean.name && build_.notes == clean.notes
++            && build_.sourcesText() == clean.sources)
++            clean.hash = after;
+         for (const std::weak_ptr<Seen>& held : seen_)
+             if (const std::shared_ptr<Seen> s = held.lock(); s != nullptr && s->mark.hash == before)
+                 s->mark.hash = after;
+@@ -289,20 +326,20 @@ namespace tee::files
+         build_.reset(BuildPart::Whole);
+         build_.name.clear();
+         build_.notes.clear();
+-        file_.clear();
+-        markClean();
++        papers_[build_.document()] = { {}, now(), build_.document() };
+     }
+ 
+     bool BuildFile::open(const fs::path& file, BuildPart part, std::vector<std::string>& warnings, std::string& error)
+     {
++        const Paper was = here();
+         if (!build_.loadFile(file, part, warnings, error))
+             return false;
+         if (part == BuildPart::Whole)
+         {
+-            file_ = file;
+             if (build_.name.empty())
+                 build_.name = utf8(file.stem());
+-            markClean();
++            const std::uint64_t document = build_.document();
++            papers_[document] = { file, now(), !was.file.empty() && samePath(was.file, file) ? was.line : document };
+         }
+         recent_.add(file);
+         return true;
+@@ -310,41 +347,78 @@ namespace tee::files
+ 
+     bool BuildFile::save(std::string& error)
+     {
+-        if (file_.empty())
++        const fs::path file = here().file;
++        if (file.empty())
+         {
+             error = "no file yet: save it as a file first";
+             return false;
+         }
+-        return saveAs(file_, BuildPart::Whole, error);
++        return saveAs(file, BuildPart::Whole, error);
+     }
+ 
+-    bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
++    bool BuildFile::nameFile(const fs::path& given, fs::path& file, std::string& error)
+     {
+         if (given.empty())
+         {
+             error = "no file is named (a name that is not text names none)";
+             return false;
+         }
+-        fs::path file = given;
++        file = given;
+         if (!file.has_extension())
+             file += ".json";
+         std::error_code ec;
+         if (file.has_parent_path())
+             fs::create_directories(file.parent_path(), ec);
+-        if (!build_.saveFile(file, part, error))
++        return true;
++    }
++
++    bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
++    {
++        fs::path file;
++        if (!nameFile(given, file, error) || !build_.saveFile(file, part, error))
+             return false;
+         if (part == BuildPart::Whole)
+         {
+-            file_ = file;
+-            markClean();
++            here();
++            wrote(build_.document(), file, now());
+         }
+         recent_.add(file);
+         return true;
+     }
+ 
++    BuildFile::Taken BuildFile::take()
++    {
++        Taken t;
++        t.text = build_.save();
++        t.seen = see();
++        here();
++        t.document = build_.document();
++        return t;
++    }
++
++    BuildFile::Saved BuildFile::saveAs(const Taken& taken, const fs::path& given, BuildPart part, std::string& error)
++    {
++        const bool same = taken.document == build_.document();
++        if (same && still(*taken.seen))
++            return saveAs(given, part, error) ? Saved::all : Saved::no;
++        tee::Build then(build_.fields());
++        std::vector<std::string> warnings;   // (of its own text, read back: nothing a person wrote)
++        fs::path file;
++        if (!then.load(taken.text, BuildPart::Whole, warnings, error) || !nameFile(given, file, error)
++            || !then.saveFile(file, part, error))
++            return Saved::no;
++        if (part == BuildPart::Whole)
++        {
++            here();
++            wrote(taken.document, file, { then.hash(), then.name, then.notes, then.sourcesText() });
++        }
++        recent_.add(file);
++        return same ? Saved::earlier : Saved::other;
++    }
++
+     std::string BuildFile::title() const
+     {
+-        std::string t = build_.name.empty() ? (file_.empty() ? std::string("Untitled") : utf8(file_.stem())) : build_.name;
++        std::string t = build_.name.empty() ? (file().empty() ? std::string("Untitled") : utf8(file().stem())) : build_.name;
+         return dirty() ? t + " *" : t;
+     }
+ 
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index c22d1be..6f4f47b 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -18,6 +18,7 @@
+ 
+ #include <cstdint>
+ #include <filesystem>
++#include <map>
+ #include <memory>
+ #include <string>
+ #include <string_view>
+@@ -87,7 +88,9 @@ namespace tee::files
+ 
+         tee::Build& build() noexcept { return build_; }
+         // The file the build was last opened from or saved to (empty: none yet, an untitled build).
+-        const fs::path& file() const noexcept { return file_; }
++        // It goes with the document: an undo that takes back an open, or a load, brings back the file of the build it
++        // brings back, and whether that one is saved (Build::document; docs/handoffs/fp-stamps.md).
++        const fs::path& file() const { return here().file; }
+         // Changed since it was loaded, saved or made new.
+         bool dirty() const;
+         // What dirty() compares with is the build as it is now (after a load the application makes itself).
+@@ -122,6 +125,26 @@ namespace tee::files
+         // part is written alone and changes neither the file nor the flag.
+         bool saveAs(const fs::path& file, BuildPart part, std::string& error);
+ 
++        // For a save whose name comes later (the system's chooser): the build as it is when it is asked for. Claude can
++        // change it, or load another, while the chooser is open; the name was given to this one.
++        class Taken
++        {
++            friend class ::tee::files::BuildFile;
++            std::string text;              // Build::save, the whole build
++            std::shared_ptr<const Seen> seen;
++            std::uint64_t document = 0;
++        };
++        Taken take();
++        enum class Saved
++        {
++            no,         // not written: `error`
++            all,        // the document as it is: as saveAs (the bake's tables written meanwhile ride with it)
++            earlier,    // the same build, edited since: that file is its file, and what came since is unsaved
++            other       // another build is open now: the one taken is written, and the open one is as it was; but if that
++                        // file was its own, it has none any more and is unsaved (its file holds the other)
++        };
++        Saved saveAs(const Taken& taken, const fs::path& file, BuildPart part, std::string& error);
++
+         RecentFiles& recent() noexcept { return recent_; }
+ 
+         // The window's title: "name *" (the star when dirty).
+@@ -129,10 +152,21 @@ namespace tee::files
+ 
+     private:
+         Mark now() const;
++        static bool nameFile(const fs::path& given, fs::path& file, std::string& error);   // ".json", its folder made
++
++        // A document the build is or was (an undo may bring it back): its file and what that file holds.
++        struct Paper
++        {
++            fs::path file;
++            Mark clean;
++            std::uint64_t line = 0;   // the document this one is a reading of: a file opened again keeps its first's
++        };
++        Paper& here() const;                                                        // the build's own now
++        void wrote(std::uint64_t document, const fs::path& file, Mark holds);       // `document` was saved there
+ 
+         tee::Build& build_;
+-        fs::path file_;
+-        Mark clean_;
++        mutable std::map<std::uint64_t, Paper> papers_;   // by Build::document
++        mutable std::uint64_t last_ = 0;                  // the one here() gave last
+         std::vector<std::weak_ptr<Seen>> seen_;   // those a question still holds
+         RecentFiles recent_;
+     };
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 6d7fc33..b1fbfe3 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -192,6 +192,83 @@ TEST_CASE("undo and redo go by gesture", "[build][undo]")
+     CHECK(b.get("engine.friction") == 0.2);
+ }
+ 
++// A whole build loaded is another document, and its undo brings the one before back whole: its number, its name, its notes
++// and the fields this program does not know, as they were when it was left (the lead, 24 Dec, on VER-S's finding: after
++// such an undo the application saved one build over another's file, under the other's name).
++TEST_CASE("undo across a load brings back the document: its name, its notes, its unknown fields", "[build][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    std::vector<std::string> warnings;
++    std::string error;
++    const auto load = [&](const char* text, BuildPart part = BuildPart::Whole) { return b.load(text, part, warnings, error); };
++    const char* const first = R"({"format": "tee-build", "name": "One", "spec": {"engine": {"idle": 90, "odd": 1}}})";
++    const char* const second = R"({"format": "tee-build", "name": "Two", "notes": "of two", "spec": {"engine": {"idle": 95, "even": 2}}})";
++    const std::uint64_t start = b.document();
++    REQUIRE(load(first));
++    const std::uint64_t one = b.document();
++    CHECK(one != start);
++    b.notes = "typed since";                    // (notes are no step of their own)
++    REQUIRE(b.set("engine.redline", 700));
++    CHECK(b.document() == one);                 // an edit is the same document
++    const std::string left = b.save();
++    REQUIRE(load(second));
++    const std::uint64_t two = b.document();
++    CHECK((two != one && two != start));
++    b.notes += ", and more";
++    const std::string there = b.save();
++
++    REQUIRE(b.undo());
++    CHECK(b.document() == one);
++    CHECK(b.name == "One");
++    CHECK(b.notes == "typed since");
++    CHECK(b.save() == left);                    // the unknown fields with it
++    REQUIRE(b.redo());
++    CHECK(b.document() == two);
++    CHECK(b.save() == there);
++    REQUIRE(b.undo());
++    REQUIRE(b.undo());                          // the edit
++    CHECK(b.document() == one);
++    REQUIRE(b.undo());                          // the first load
++    CHECK(b.document() == start);
++    CHECK(b.name.empty());
++
++    // a copy goes its own way
++    REQUIRE(b.redo());
++    Build copy = b;
++    REQUIRE(copy.undo());
++    CHECK((copy.document() == start && b.document() == one));
++    REQUIRE(b.undo());
++    REQUIRE(b.redo());
++    CHECK((b.document() == one && b.name == "One"));
++
++    // a reset is another document; two in one gesture are one step back to the first; a load taken back leaves none of it
++    b.beginGesture();
++    b.reset();
++    REQUIRE(load(second));
++    b.endGesture();
++    CHECK(b.name == "Two");
++    REQUIRE(b.undo());
++    CHECK((b.document() == one && b.name == "One"));
++    b.beginGesture();
++    REQUIRE(load(second));
++    REQUIRE(b.abandonGesture());
++    b.endGesture();
++    CHECK((b.document() == one && b.name == "One"));
++    REQUIRE(load(second));
++    REQUIRE(b.abandonGesture());                // (the step it just made)
++    CHECK((b.document() == one && b.name == "One"));
++
++    // a part is no other document; nor is there a step for a load of what the build already is, though it is another
++    REQUIRE(load(R"({"format": "tee-build", "part": "engine", "spec": {"engine": {"idle": 93}}})", BuildPart::Engine));
++    CHECK(b.document() == one);
++    const std::uint64_t step = b.undoStep();
++    const std::string same = b.save();
++    REQUIRE(load(same.c_str()));
++    CHECK(b.undoStep() == step);
++    CHECK(b.document() != one);
++}
++
+ // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
+ // joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
+ // after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index 689ff80..acca218 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -216,6 +216,54 @@ TEST_CASE("shell: the bake's write keeps a build clean only when nothing was uns
+     }
+ }
+ 
++// A document's file goes with it across undo (the lead, 24 Dec), and a file holds one document: written by another, it is
++// no longer the first's. The same file opened again is the same document's at another time.
++TEST_CASE("shell: undo across an open: each build its own file, and a file written over is no more its first's",
++          "[shell][files][sharedsim]")
++{
++    const fs::path dir = freshFolder("documents");
++    const auto sim = simulator();
++    tee::Build& build = sim->build();
++    files::BuildFile doc(build);
++    std::vector<std::string> warnings;
++    std::string error;
++    const auto heavier = [&build](double by) { return build.set("spec.car.mass", build.get("spec.car.mass") + by); };
++    REQUIRE(heavier(5.0));
++    REQUIRE(doc.saveAs(dir / "a.json", BuildPart::Whole, error));
++    REQUIRE(heavier(5.0));
++    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));    // the same document, renamed on the disk
++    CHECK(doc.file() == dir / "b.json");
++
++    // opened over, and saved into the first's file: the first has none any more, and says it is unsaved
++    REQUIRE(doc.open(dir / "a.json", BuildPart::Whole, warnings, error));
++    REQUIRE(heavier(100.0));
++    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));
++    REQUIRE(build.undo());
++    CHECK(doc.file() == dir / "b.json");
++    CHECK(doc.dirty());
++    REQUIRE(build.undo());
++    CHECK(doc.file().empty());
++    CHECK(doc.dirty());
++    CHECK_FALSE(doc.save(error));
++    REQUIRE(build.redo());
++    REQUIRE(build.redo());
++    CHECK(doc.file() == dir / "b.json");
++    CHECK_FALSE(doc.dirty());
++
++    // the same file opened again and saved: undone, the build is that file's still, and not what it holds
++    REQUIRE(heavier(3.0));
++    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
++    REQUIRE(heavier(9.0));
++    REQUIRE(doc.save(error));
++    REQUIRE(build.undo());
++    REQUIRE(build.undo());
++    CHECK(doc.file() == dir / "b.json");
++    CHECK(doc.dirty());
++    REQUIRE(build.undo());               // as b.json was before that save: it holds another now
++    CHECK(doc.file() == dir / "b.json");
++    CHECK(doc.dirty());
++}
++
+ TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
+ {
+     const fs::path dir = freshFolder("recent");
+diff --git a/tests/shell/app/AskChainTest.cpp b/tests/shell/app/AskChainTest.cpp
+index 7979e70..7beae01 100644
+--- a/tests/shell/app/AskChainTest.cpp
++++ b/tests/shell/app/AskChainTest.cpp
+@@ -216,6 +216,15 @@ TEST_CASE("app: the assistant's load over unsaved work asks through the frame's
+         CHECK(r.value.contains("undoStep"));
+         CHECK(noPath(r.value));
+     }
++    // taken back: the build, and its file and that it is unsaved with it, so a save is not into v10's (VER-S, 24 Dec)
++    CHECK(doc.file().stem() == "v10");
++    REQUIRE(doc.build().undo());
++    CHECK(doc.build().hash() == hashBefore);
++    CHECK(doc.file() == fileBefore);
++    CHECK(doc.dirty());
++    REQUIRE(doc.build().redo());
++    CHECK(doc.file().stem() == "v10");
++    CHECK_FALSE(doc.dirty());
+     CHECK(doc.file().stem() == "v10");
+     CHECK_FALSE(doc.dirty());
+     CHECK(doc.build().hash() != hashBefore);
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index f9a5784..1284a61 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -334,6 +334,40 @@ namespace
+     }
+ }
+ 
++namespace
++{
++    // LOAD taken back: the document's file is the one it had, so a save does not write it over the build loaded (VER-S)
++    void takenBack(bool pilot)
++    {
++        Rig rig(pilot);
++        files::BuildFile& doc = *rig.shown.document;
++        const std::string file = doc.file().string(), name = doc.build().name;
++        const std::string other = askLoad(rig);
++        const std::uint64_t mine = doc.build().hash();
++        rig.frame()->askDialog()->answer(true);
++        rig.host->tick(2);
++        REQUIRE(doc.file().string() == other);
++        REQUIRE(doc.build().undo());
++        CHECK(doc.build().hash() == mine);
++        CHECK(doc.file().string() == file);
++        CHECK(doc.build().name == name);
++        CHECK(doc.dirty());
++        rig.tick(3);
++        for (const ui::garage::BuildSummary& b : rig.library().builds())
++            CHECK_FALSE((b.current && b.id == other));
++    }
++}
++
++TEST_CASE("GARAGE: LOAD taken back gives the build its own file again", "[app][garage]")
++{
++    takenBack(false);
++}
++
++TEST_CASE("GARAGE, the pilot: LOAD taken back gives the build its own file again", "[app][garage][pilot]")
++{
++    takenBack(true);
++}
++
+ TEST_CASE("GARAGE: LOAD over a build that changed while it was asked loads nothing", "[app][garage]")
+ {
+     changedWhileAsked(false);
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 7cced34..b7be03d 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -21,6 +21,7 @@
+ #include "files/BuildFiles.h"
+ #include "input/Controls.h"
+ #include "player/SimAdapter.h"
++#include "settings/Settings.h"
+ 
+ #include "app/AppFrame.h"
+ #include "kit/gui/GuiPanel.h"
+@@ -506,6 +507,221 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
+     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+ }
+ 
++// The system's chooser stays open while the build can still be changed, or another loaded, by Claude: what is written under
++// the name given is the build the chooser was opened for (docs/handoffs/fp-stamps.md, row 7).
++TEST_CASE("app: Save as writes the build it was asked for, whatever is open when the name is given",
++          "[shell][app][window-commands]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    Build& b = doc.build();
++    settings::Settings settings;
++    std::vector<std::string> said;
++    app::WindowCommands::Context ctx;
++    ctx.document = &doc;
++    ctx.library = rig.shown.library;
++    ctx.settings = &settings;
++    ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "save-as-taken";
++    std::error_code ec;
++    fs::remove_all(dir, ec);
++    fs::create_directories(dir);
++    std::vector<std::string> warnings;
++    std::string error;
++    const auto open = [&](const char* name) { return doc.open(archetypes / name, BuildPart::Whole, warnings, error); };
++    const auto inFile = [&](const fs::path& file, BuildPart part = BuildPart::Whole) {
++        Build read(b.fields());
++        REQUIRE(read.loadFile(file, part, warnings, error));
++        return read;
++    };
++    const auto name = [&](const char* file) {
++        REQUIRE(rig.host->pendingFiles() != nullptr);
++        REQUIRE(rig.host->returnFiles({ (dir / file).string() }));
++        REQUIRE_FALSE(said.empty());
++    };
++
++    // nothing changed but by the bake (told as ServiceBake's hook tells it), and a wheel's burst that rested meanwhile and
++    // so got its step after the chooser opened: the document is that file, clean, its new table in it
++    REQUIRE(open("economy-four-15.json"));
++    b.beginGesture();
++    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 3.0));
++    commands.saveAs();
++    b.endGesture();
++    {
++        const std::uint64_t before = b.hash();
++        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
++        doc.absorbBake(before, b.hash());
++    }
++    name("same.json");
++    CHECK(said.back() == "file: saved " + files::utf8(dir / "same.json"));
++    CHECK(doc.file() == dir / "same.json");
++    CHECK_FALSE(doc.dirty());
++    CHECK(inFile(dir / "same.json").hash() == b.hash());
++    CHECK(settings.lastBuild == files::utf8(dir / "same.json"));
++
++    // edited meanwhile: the file has it as it was, the document is that file with the edit unsaved
++    const std::uint64_t asked = b.hash();
++    const double mass = b.get("spec.car.mass");
++    commands.saveAs();
++    REQUIRE(b.set("spec.car.mass", mass + 11.0));
++    name("earlier.json");
++    CHECK(inFile(dir / "earlier.json").hash() == asked);
++    CHECK(doc.file() == dir / "earlier.json");
++    CHECK(doc.dirty());
++    CHECK(b.get("spec.car.mass") == mass + 11.0);
++    CHECK(said.back().find("what changed since is unsaved") != std::string::npos);
++    REQUIRE(b.undo());
++    CHECK_FALSE(doc.dirty());          // back to what the file has
++
++    // another build loaded meanwhile: the file has the one asked for, the other keeps its own file and is clean
++    commands.saveAs();
++    REQUIRE(open("vr6-28.json"));
++    const std::uint64_t other = b.hash();
++    name("asked.json");
++    CHECK(inFile(dir / "asked.json").hash() == asked);
++    CHECK(b.hash() == other);
++    CHECK(doc.file() == archetypes / "vr6-28.json");
++    CHECK_FALSE(doc.dirty());
++    CHECK(settings.lastBuild == files::utf8(dir / "earlier.json"));
++    CHECK(said.back().find("another is open now") != std::string::npos);
++
++    // an untitled build, and a new one made meanwhile (neither has a file to tell them by): the new one stays untitled
++    doc.makeNew();
++    REQUIRE(b.set("spec.car.mass", mass + 22.0));
++    commands.saveAs();
++    doc.makeNew();
++    name("untitled.json");
++    CHECK(inFile(dir / "untitled.json").get("spec.car.mass") == mass + 22.0);
++    CHECK(doc.file().empty());
++
++    // a part's chooser the same: the car asked for, not the next build's
++    REQUIRE(open("economy-four-15.json"));
++    REQUIRE(b.set("spec.car.mass", mass + 33.0));
++    commands.fileMenu();
++    REQUIRE(rig.host->chooseMenuItem(412));               // Save a part, the car
++    REQUIRE(rig.host->log.lastFiles.mode == funkgui::FileRequest::Mode::save);
++    REQUIRE(open("vr6-28.json"));
++    name("car.json");
++    CHECK(inFile(dir / "car.json", BuildPart::Car).get("spec.car.mass") == mass + 33.0);
++    CHECK(doc.file() == archetypes / "vr6-28.json");
++}
++
++// A document and its file are one thing (the lead, 24 Dec, on VER-S's finding): a build changed, another opened, Undo, and
++// Save wrote the first over the second's file, with no question on the way.
++TEST_CASE("app: Undo across an Open brings the build's own file back, and Open asks over unsaved changes",
++          "[shell][app][window-commands]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    Build& b = doc.build();
++    std::vector<std::string> said;
++    app::WindowCommands::Context ctx;
++    ctx.document = &doc;
++    ctx.library = rig.shown.library;
++    ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "document-file";
++    std::error_code ec;
++    fs::remove_all(dir, ec);
++    fs::create_directories(dir);
++    const fs::path a = dir / "a.json", other = dir / "b.json";
++    fs::copy_file(archetypes / "economy-four-15.json", a);
++    fs::copy_file(archetypes / "vr6-28.json", other);
++    const auto bytes = [](const fs::path& f) {
++        std::ifstream in(f, std::ios::binary);
++        return std::string(std::istreambuf_iterator<char>(in), {});
++    };
++    const std::string otherBytes = bytes(other);
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(doc.open(a, BuildPart::Whole, warnings, error));
++    const auto heavier = [&b] { return b.set("spec.car.mass", b.get("spec.car.mass") + 7.0); };
++    const auto choose = [&](const fs::path& f) {
++        commands.open();
++        return rig.host->returnFiles({ f.string() });
++    };
++
++    // File, Open over an unsaved change: asked, kept when dismissed, opened when discarded
++    REQUIRE(heavier());
++    const std::uint64_t mine = b.hash();
++    REQUIRE(choose(other));
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    CHECK(b.hash() == mine);
++    REQUIRE(rig.host->cancelMenu());
++    CHECK(b.hash() == mine);
++    CHECK(said.back() == "file: b.json not opened (the changes kept)");
++    REQUIRE(choose(other));
++    REQUIRE(rig.host->chooseMenuItem("Discard them and open b.json"));
++    CHECK(doc.file() == other);
++    CHECK_FALSE(doc.dirty());
++
++    // taken back: the build with its file, its name and its unsaved change; Save writes there and nowhere else
++    REQUIRE(b.undo());
++    CHECK(b.hash() == mine);
++    CHECK(doc.file() == a);
++    CHECK(doc.dirty());
++    commands.save();
++    CHECK(said.back() == "file: saved " + files::utf8(a));
++    CHECK_FALSE(doc.dirty());
++    CHECK(bytes(other) == otherBytes);
++    // and forth again: the other, saved as it was; nothing unsaved, so nothing is asked
++    REQUIRE(b.redo());
++    CHECK(doc.file() == other);
++    CHECK_FALSE(doc.dirty());
++    REQUIRE(choose(a));
++    CHECK(rig.host->pendingMenu() == nullptr);
++    CHECK(doc.file() == a);
++    CHECK(b.hash() == mine);
++
++    // a build that never had a file: Save asks for a name, and the one opened over it is left alone
++    doc.makeNew();
++    REQUIRE(heavier());
++    REQUIRE(choose(other));
++    REQUIRE(rig.host->chooseMenuItem("Discard them and open b.json"));
++    REQUIRE(b.undo());
++    CHECK(doc.file().empty());
++    CHECK(doc.dirty());
++    commands.save();
++    REQUIRE(rig.host->pendingFiles() != nullptr);
++    CHECK(rig.host->cancelFiles());
++    CHECK(bytes(other) == otherBytes);
++
++    // the menu's recent files and builds ask as well
++    commands.fileMenu();
++    REQUIRE(rig.host->chooseMenuItem("b.json"));
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    CHECK(rig.host->pendingMenu()->items.front().label == "The build has unsaved changes");
++    REQUIRE(rig.host->cancelMenu());
++    commands.fileMenu();
++    REQUIRE(rig.host->chooseMenuItem("v8  (shipped)"));
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    REQUIRE(rig.host->cancelMenu());
++    CHECK(doc.file().empty());
++
++    // Save as for one build, the name given that of the file opened meanwhile: the file is the first's now, so the open
++    // build has no file and is unsaved, and Save asks for its name
++    REQUIRE(doc.open(a, BuildPart::Whole, warnings, error));
++    const std::uint64_t first = b.hash();
++    commands.saveAs();
++    REQUIRE(doc.open(other, BuildPart::Whole, warnings, error));
++    const std::uint64_t second = b.hash();
++    REQUIRE(rig.host->returnFiles({ other.string() }));
++    Build read(b.fields());
++    REQUIRE(read.loadFile(other, BuildPart::Whole, warnings, error));
++    CHECK(read.hash() == first);
++    CHECK(b.hash() == second);
++    CHECK(doc.file().empty());
++    CHECK(doc.dirty());
++    REQUIRE(b.undo());                  // the first again: that file is its, and it is saved
++    CHECK(doc.file() == other);
++    CHECK_FALSE(doc.dirty());
++}
++
+ // A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,
+ // and two lines are two drops (app/Main.cpp pushes them; shell.window.open reads the whole route in a window).
+ TEST_CASE("app: a script's drop line is one drop of all its files, as SDL delivers one", "[shell][app][window-commands]")
+-- 
+2.43.0
+

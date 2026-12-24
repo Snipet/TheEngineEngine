@@ -133,9 +133,43 @@ Up against down: three cells differed. The boxer at 3018 rpm is one level reache
 cycling cell; the flat-plane is row 11.
 
 ## 8. The flagged cells from a cold start
-Running at the time of this push.
+24 Dec 00:33 to 01:23 UTC. The same simulator and rig, started cold (coolant 288 K), nothing held, no settle pressed: the
+engine warms only by running. One run a cell.
+- **196 cells** (sections 2 and 3's causes) each on a cold engine of its own: started at the cell, held 130 s, then 10 s read.
+- **The cells with a known cause** (moving cams, the rotary, reversal at low spool) in 47 chains, each from one cold start,
+  15 s a cell: a lighter test.
+- first.json (the turbo four's engine again) and the limiter's cells were left out.
+
+| flagged warm | from cold |
+|---|---|
+| the diesels' small cycle, 20 cells | on 15 within a fifth, or larger (tractor 0.15@700: 6 to 11 kPa). The other five, 5 to 6 kPa warm, fall to 1 to 3 |
+| the diesels' large cycles | tractor 1@921 and 1@810: 49 and 40 kPa. Pickup 1@1559: 59. **The 2.0 at 2014 rpm: gone,** 140.0 kPa steady after about 50 s |
+| the diesels' reversing flow, 23 cells | 20 still. Gone at the 2.0's 1@2014, the pickup's 0.5@952 and the tractor's 0.5@921 |
+| half-pedal surge | hot vee at both speeds, flat-plane at 2809: the same. **Flat-plane 0.5@3445: gone** |
+| full-pedal surge (flat-plane 2809, hot vee 2300 and 2850) | the same |
+| V6 pickup's surge, 1@2082 and 0.5@2082 | gone, at 46 and 53 kPa where the warm engine holds 57 and 68 |
+| the default engine's hunt, 1@6700 | 24 kPa (28 warm) |
+| knock at its stop on full boost | all 14 cells still at 11.7 to 15.0 deg; more knocks on the hottest: see the coolant, below |
+| light pedal at idle speed | V12 still at 15.0 deg, 51 % of firings. Default engine 13.5 deg, 21 %, and 103 N m where the warm engine makes 70. Straight-six none; V6 pickup 11.2 deg |
+| uneven cylinders, 118 cells | 115 still over 12 % |
+| events lost or doubled, 292 cells | 279 still |
+| reversal at low spool, 57 cells | 53 still |
+
+**So nearly every flag is the engine's, not the warm start's.** The clearest exceptions are the 2.0 diesel's large cycle
+and the flat-plane's half-pedal surge at 3445 rpm, which this start does not give.
+
+### The coolant runs to its stop
+- **133 of the 507 readings end with the coolant at 420 K** (147 C). READ: 420 is a clamp (heat.fm:155). The census proper
+  did not see it, because the rig holds the coolant at 368 K.
+- It happens in the car too: the V6 pickup, from a cold start, 45 s on the road with full pedal from 4.6 s, ends at 420 K
+  with its oil at 308 K. At 0.3 pedal, 381 K.
+- READ, the arithmetic: 40 % of the burn's heat goes to the coolant, and the radiator at its most passes about 1.46 kW a
+  kelvin for this engine, some 190 kW at the stop.
+- What it costs: on the V6 pickup at 2559 rpm every firing knocks with the coolant at 418 K, against 53 % with the coolant held, and the
+  torque is 603 N m against 639. The application starts warm but, by VER's reading, does not hold: not tested here.
 
 ## 9. Owed, if wanted
 - Rows 2, 5, 8, 10 and 12 traced.
+- The coolant's stop, on the other builds in their cars and from a warm start.
 - The two rotaries' events counted by a three-turn cycle.
 - Every cell's figures are kept locally as they were read (about 1,900 cells), not in the repository.

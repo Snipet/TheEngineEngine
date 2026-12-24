@@ -1539,6 +1539,14 @@ kPa):
 | straight-six 1991 | 100.0 | 6.0 | −0.36 / −0.34 | 0.78 | 537.6 |
 | straight-six 2482 | 100.0 | 5.9 | −0.35 / −0.31 | 0.68 | 530.9 |
 
+- **The straight-six's rows are S1's fault's doing, not the gate's or the match's** (S1, docs/handoffs/s1-cam-events.md,
+  7e62306; VER: GO on its patch).
+  - The lost charges tip both compressors into surge, and they stay there even if the cam is then frozen.
+  - Held 400 s at 1833 rpm, full pedal: today 477 to 489 N m at 67 to 70 kPa; with s1-cam-events, 550 N m at 100 kPa
+    (+14 %). It takes 2 to 3 minutes to show.
+  - So my two levels at 1814 (69 kPa from below, 100 from above), its 2600 row, and the 1991 to 2973 rows above are
+    read again after S1's patch lands.
+
 - **Three of the four builds with deep rows are the twin-scroll builds**, whose second scroll is never fed
   (twin-scroll-feed.md). Their rows are true of today's simulator, not necessarily of the engine meant: the low end
   is where the starved scroll moves the turbine most.
