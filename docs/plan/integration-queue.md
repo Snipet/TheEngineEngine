@@ -3093,6 +3093,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 00:15 UTC (the lead, by `date -u`). THE FOURTH SIMULATOR WINDOW IS ON THE BRANCH: 66eb3725 (ten commits) AND
+a016acf6 (the keys-only bake, `[soak]`). ITS LONG RUN HAS A RUNNER. THE `ui/` ROUND GOES ABOVE IT; NOT YET CALLED.**
+
+- **THE OWNER's WORD, 23:27, in the integrator's session: "Push the window".** Pushed by the integrator at 00:13:12
+  (18c3a285..66eb3725, no `[soak]`) and 00:13:19 (66eb3725..a016acf6, `[soak]` alone on its last line: the only one).
+- **READ BACK BY THE LEAD FROM THE REPOSITORY:** the ten commits equal their filed patches by patch-id, one for one
+  (`s1-listen-notanumber` 7eb10097, `s1-guard-carriers` 13b3de83, `s1-reset-paths` 100df788, `n1-pipes-smooth-v2`
+  cdffd11c, `-2s` 257acbd7, `n1-remake-speed` 72e4fb01, `g-solve-open` 1fd397ae (three commits),
+  `iex-listen-tail-bore` 9ad422aa); every code tree at 66eb3725 equals the lead's own stack of the filed patches
+  (sim 108c8099, host 5ee0c2b2, tests e46dfb02, ui 7c015439); a016acf6 changes 58 files, all under `content/`, and
+  NOT ONE CHANGED LINE that is not a `knockLimitKey` or a `camInKey`; `bake-maps.json` f9ffcd99...76af1, the
+  integrator's and P's to the byte; content 58040c4a.
+- **THE INTEGRATOR's FINAL CHECK ON THE EXACT TREE:** no warning; lint 0 (729); the whole default tier 1038 of 1038
+  with `host.sim.bakes` green; window 18 of 18; the listening sweep (EVERY=80, room 0.9): VALVES the most 0.71,
+  ENGINE the most 0.62.
+- **CI AT 00:14:** run 51470893546 (a016acf6): `linux-x64-soak` IN PROGRESS; its fast jobs pending behind
+  66eb3725's (run 51470876183: ASan, Linux and Windows in progress; macOS queued, no runner: none served since
+  18:52:45 on 23 Dec).
+- **L IS 00:15 a016acf6 WHEN ITS LONG RUN IS GREEN.** `main` stays at 028a81d9. T2 = b3323aa5 is not a tip.
+- **THE `ui/`-`tests/` ROUND, above the window, NOT YET CALLED, every word in but the lead's run on the window's
+  tip (running: the lead's tree a9fd3abc = a016acf6 + the six):** in order: 6a `insp1-rows-cases` 184988ca; step
+  6 `insp1-no-text` 759472ea; step 7 `insp1-five-rows` e74e9d0c; 8a `insp1-one-closer` 9f3a6821;
+  `m3-picture-folder` 8cc9076f (refiled with the helper's own case); `ie1-settings-lines` 531650ca (REFILED:
+  the list's line KEPT with its reason and a case: it hid that the list under the settings is not ticked; the
+  first form 4f8c1d1d is void and VER-E's GO on it withdrawn); `k-schedule-trees` a919a49d (`.github`; the
+  night skips only when ten trees equal the last long run's; the lead found and K mended a step that ended red
+  when no long run was among the last 30 runs). VER-E: GO on all six in these forms (493 of 493 under the
+  sanitizer). Its LAST COMMIT R is the next tip for `main`: R's four, a016acf6's long run, the lead's 27 nightly
+  `ui.` entries on R.
+- **THE OWNER, 23:36, on the boost's direction: "Let's go with your recommendation":** the engines are matched to
+  their real-world sources (the turbo four and the straight six as one scroll; the two V8s with divided
+  manifolds; the kei to its class's 47 kW); the model handles two scrolls on one collector; NOTHING of a shipped
+  engine changes until they have seen the table (shipped, the best honest match, the source). N2:
+  `twin-scroll-feed.md`. VER reproduced N2's figures on the default engine within 1 %.
+- **FOR THE ROUND AFTER, with a long run (`app`, `shell`, `host`):** `fp-settled-v2` 5933b166; FP's audit
+  `fp-stamps.md`: (A) d9aef05c, (B) 6862afac, (C) 32c8f022, (D) f36ce051; H2's stall in BENCH and the mode
+  button's DYNO (to be filed); IE-1's `ie1-list-again` bcf2609b. Readers: VER-S, VER-E, C.
+- **OPEN BETWEEN HANDS:** the 2.0 diesel at 2014 rpm, full pedal: a steady state and a cycle of 68 kPa that never
+  dies, on N3's rig; N2's probe steady; the rig's rate and block suspected; VER asked on the application's path.
+
 **23 Dec, 23:25 UTC (the lead, by `date -u`). THE OWNER ACCEPTS THE STEADY BAKE's COST. THE FOURTH WINDOW IS CALLED
 BUT FOR TWO THINGS. THE NEXT TIP FOR `main` IS TO BE THE `ui/` ROUND's LAST COMMIT, NOT T2. THREE FAULTS FOUND.**
 
