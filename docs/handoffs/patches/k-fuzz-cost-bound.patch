@@ -1,19 +1,21 @@
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index 6a6eada7..06238f0b 100644
+index 6a6eada7..ecf6fc05 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
-@@ -1835,10 +1835,16 @@ namespace combo
+@@ -1835,10 +1835,18 @@ namespace combo
                  v.failures.push_back({"silent", b});
              }
          }
 -        // Far over budget: four times the reference's cost (the heaviest v1 build is 1.7 R: d-mechanics.md).
 +        // Far over budget: eight times the reference's cost (the heaviest v1 build is 1.7 R: d-mechanics.md). R is two
 +        // wall clocks, the build's and the reference's (measured once a process, at another moment), so it moves with
-+        // the machine's load; the bound sits above that spread so that only a build's own cost crosses it (K, 24 Dec:
-+        // random 158 reads 2.28 R quiet and 2.07 to 3.95 under a load of 5 on four cores, G's; 2.72 to 2.75 quiet and
-+        // 2.08 to 2.91 under load here, and the thread's CPU clock spreads as far, 2.13 to 3.00; X-016's corners 1 read
-+        // 2.1 to 4.9 against Q's quiet 2.1 to 2.4). At 4 R a loaded runner could fail a build of 2.3; at 8, only one of
-+        // 4.6 or more, which is over four times on a quiet machine too. The row prints R for every build.
++        // the machine's load; the bound sits above that spread so that only a build's own cost crosses it (K, 24 Dec):
++        // random 158 reads 2.28 R quiet and 2.07 to 3.95 under a load of 5 on four cores (G's); 2.72 to 2.75 quiet and
++        // 2.08 to 2.91 under load here, and the thread's CPU clock spreads as far, 2.13 to 3.00; on CI's 19 long runs of
++        // 20 to 24 Dec, random 104 read 2.19 to 3.94 and random 158 2.21 to 2.47; X-016's corners 1 read 2.1 to 4.9
++        // against Q's quiet 2.1 to 2.4. At 4 R a loaded runner could fail a build of 2.3; at 8, only one of 4.6 or more,
++        // which is over four times on a quiet machine too. The row prints R for every build, and a build over 4 R is
++        // warned of (costWarning, Report.cpp), so one between 4 and 8 is seen each night it happens without a failure.
          const double r = costOfR();
          v.costR = r > 0.0 ? v.coreShare / r : 0.0;
 -        if (v.costR > 4.0)
@@ -21,3 +23,81 @@ index 6a6eada7..06238f0b 100644
          {
              char b[128];
              std::snprintf(b, sizeof b, "cost %.1f R", v.costR);
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index 49942d7d..39e02a46 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -354,6 +354,8 @@ namespace combo
+     tee::test::Scenario fuzzScenario(const std::vector<Value>& spec, std::uint64_t seed, double seconds, Times& times);
+     // A fuzz run's own judge: finite, no guard, no blast, not silent while it says it runs, not far over budget.
+     Verdict judgeFuzz(const tee::test::Run& run, const Times& times);
++    // A fuzz row's cost between 4 R and its bound of 8 R: a warning with the row's name and R, never a failure
++    void costWarning(const Verdict& v, const std::string& name);
+     // A build file holding these values (for a finding's reproduction).
+     std::string buildJson(const std::vector<Value>& spec, const std::string& name, const std::string& notes);
+ } // namespace combo
+diff --git a/tests/sim/combo/FuzzTest.cpp b/tests/sim/combo/FuzzTest.cpp
+index 9479c44d..f7108699 100644
+--- a/tests/sim/combo/FuzzTest.cpp
++++ b/tests/sim/combo/FuzzTest.cpp
+@@ -56,6 +56,7 @@ namespace
+             }
+             const std::string name = std::string(corners ? "corners " : "random ") + std::to_string(seed);
+             report(v, name, "fuzz", corners ? "corners" : "random");
++            costWarning(v, name);
+         }
+     }
+ 
+@@ -88,7 +89,9 @@ namespace
+         Times tm;
+         tee::test::Scenario sc = fuzzScenario(spec, drive, seconds, tm);
+         const tee::test::Run r = sc.run(tm.end);
+-        report(judgeFuzz(r, tm), name + ", drive " + std::to_string(drive), "fuzz", "corners");
++        const Verdict v = judgeFuzz(r, tm);
++        report(v, name + ", drive " + std::to_string(drive), "fuzz", "corners");
++        costWarning(v, name + ", drive " + std::to_string(drive));
+     }
+ 
+     // The lead's eight-field reduction of corners 200 (docs/handoffs/patches/x-089-reduced-build.json): 50 cc on the
+diff --git a/tests/sim/combo/Known.h b/tests/sim/combo/Known.h
+index fb9a4737..f463efb0 100644
+--- a/tests/sim/combo/Known.h
++++ b/tests/sim/combo/Known.h
+@@ -4,11 +4,8 @@
+ 
+ const Known kKnown[] = {
+     // id, date, owner, combo, build, scenario, check, what
+-    {"X-016", "2026-11-24", "Q (cost; the heavy case of 02-contracts section 9)", "random 1", "fuzz", "random", "cost",
+-     "random Spec seed 1 is a four-rotor rotary (engine.custom, rotors 4: 12 faces on 4 shared ports, each solved twice "
+-     "a sample): 3.2 to 4.6 R; reported, not required in real time (Q: Economy or TEE_FAST)"},
+-    {"X-016", "2026-11-24", "Q (cost)", "corners 1", "fuzz", "corners", "cost",
+-     "the ranges' corners seed 1: 2.1 to 4.9 R (Q measured 2.1 to 2.4 on a quieter host); reported as the heavy case"},
++    // X-016's two cost records (random 1 and corners 1, 3.2 to 4.6 and 2.1 to 4.9 R, Q's, 24 Nov) left on 24 Dec: the
++    // fuzz's cost bound is 8 R (Combo.cpp, judgeFuzz), which neither reaches; their spread was the machine's load.
+     // The soak's reds of 25 Nov (e37feb24's run; bisected over sim trees with TEE_SIM_DIR). None is a pop: each reads
+     // the same with ecu.pops 0 (tee-fuzz --play ... --set ecu.pops=0). Closed by the click check's restatement (the
+     // lead's ruling, 17:24: a click is a step its neighbouring firing periods lack; Combo.cpp, judge), as a firing
+diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
+index 0118542a..efd76ee3 100644
+--- a/tests/sim/combo/Report.cpp
++++ b/tests/sim/combo/Report.cpp
+@@ -25,6 +25,19 @@ namespace combo
+     } // namespace
+ 
+ 
++    void costWarning(const Verdict& v, const std::string& name)
++    {
++        if (v.costR > 4.0 && v.costR <= 8.0)
++        {
++            // a GitHub annotation where the line reaches the job's log (a failing entry's output), and the entry's own
++            // log (LastTest.log, kept with the long run's tests) every night
++            std::printf("::warning::fuzz cost: %s at %.2f R, over 4 R (the bound is 8 R: Combo.cpp, judgeFuzz)\n",
++                        name.c_str(), v.costR);
++            std::fflush(stdout);
++            WARN("fuzz cost: " << name << " at " << v.costR << " R, over 4 R (the bound is 8 R)");
++        }
++    }
++
+     int report(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario)
+     {
+         // R costs three runs a process: measured only when a cost is judged (the fuzz, which asks for it) or asked

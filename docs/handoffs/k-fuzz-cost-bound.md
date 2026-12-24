@@ -1,0 +1,47 @@
+# The fuzz's cost bound: 8 R, with a warning from 4 (K, 24 Dec)
+
+*[`patches/k-fuzz-cost-bound.patch`](patches/k-fuzz-cost-bound.patch), not applied; tests only (`tests/sim/combo/`:
+Combo.cpp, Combo.h, Report.cpp, FuzzTest.cpp, Known.h). The lead's word and VER's go of 24 Dec 11:04/11:05; it rides
+in the application's round.*
+
+## What it changes
+
+- **`judgeFuzz` fails a build at 8 R, not 4.** R is two wall clocks: the build's, and the reference's, measured once
+  a process at another moment. A loaded machine moves it; the bound sits above that spread.
+- **From 4 R to 8 R a row is warned of, never failed** (`costWarning`, Report.cpp): `::warning::fuzz cost: <row> at
+  <R> R, over 4 R` and a Catch `WARN`, on every fuzz row and X-089's two plays.
+- **X-016's two `Known.h` records go out.** They recorded random 1 at 3.2 to 4.6 R and corners 1 at 2.1 to 4.9 R
+  (Q's, 24 Nov; Q measured corners 1 at 2.1 to 2.4 on a quieter host): the load's noise, written in November. At 8 R
+  neither can fire. Today they read 1.47 and 0.60 R here.
+
+## The figures
+
+| What | Reading |
+|---|---|
+| random 158, quiet, this machine | 2.72, 2.74, 2.75 R |
+| random 158, four other runs on four cores (load 4.9), this machine | 2.08 to 2.91 R (8 runs) |
+| the same, by the thread's CPU clock instead | 2.13 to 3.00 R: the load slows the work itself |
+| random 158, G's, quiet and loaded | 2.28; 2.07 to 3.95 R |
+| random 158, CI's 19 long runs, 20 to 24 Dec | 2.21 to 2.47 R |
+| random 104, CI's 19 long runs, 20 to 24 Dec | 2.19 to 3.94 R, median 3.07; five at 3.5 or more, none over 4 |
+| every fuzz row on CI, those 19 runs | 7828 rows, median 0.8 R, none over 4 |
+
+- **At 8 R** the worst spread measured (x1.73) fails only a build of 4.6 R quiet or more, over four times on a quiet
+  machine too.
+- **The only build the bound ever failed** was random 271 at 4.1 R (`x-bore-cap-read.md`), which the test excuses as
+  X-016's heavy case.
+
+## Where CI's R is read
+
+- **Every row's R is on CI**, passing or failing: in `build-release/Testing/Temporary/LastTest.log` inside the long
+  run's `tests-linux-x64-soak` artifact (kept 7 days). The step's own log carries a passing entry's output only on
+  failure. `out/combo/runs.csv` is written under the build directory and not uploaded, so the log is the record.
+- **So a warning reaches the job's log only when its entry fails**; on a green night it is in the artifact's log.
+  Surfacing it on a green night needs the workflow to read that log (a `grep '::warning::fuzz cost'` over
+  LastTest.log after the soak's Test step): a workflow change, proposed apart, not in this patch.
+
+## Checked
+
+- Built (tee-fuzz, tee-tests-combo); `combo.fast-*`, the two `combo.fuzz` nightly entries and X-089's two pass; #223
+  passed on the 8 R bound alone (304.94 s). The warning was seen to print with its threshold lowered to 1 R for one
+  local run (random 2 at 1.36 R), then put back.
