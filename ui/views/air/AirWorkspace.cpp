@@ -197,7 +197,7 @@ namespace tee::ui
                 std::string words;
                 for (int i = 0; i < static_cast<int>(warns_.size()); ++i)
                     if (i < warnFrom_ || i >= warnFrom_ + warnsShown())
-                        words += (words.empty() ? "" : "; ") + warns_[static_cast<std::size_t>(i)].text;
+                        words += (words.empty() ? "" : ". ") + warns_[static_cast<std::size_t>(i)].text;
                 return words;
             });
             more_->setShown(false);

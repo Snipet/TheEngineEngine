@@ -9,6 +9,7 @@
 #include "views/air/AirWorkspace.h"
 
 #include <funkgui/text/FontAtlasSdf.h>
+#include <funkgui/text/FontService.h>
 
 #include <algorithm>
 #include <array>
@@ -579,20 +580,45 @@ namespace
             std::string words;
             for (std::size_t i = 0; i < all.size(); ++i)
                 if (i < from || i >= from + 2)
-                    words += (words.empty() ? "" : "; ") + all[i];
+                    words += (words.empty() ? "" : ". ") + all[i];
             return words;
         };
         CHECK_MSG(spoken().title.rfind("and 4 more", 0) == 0 && spoken().value == rest(0), "\"" + spoken().title + "\", \"" + spoken().value + "\"");
+        for (const std::string& w : all)   // (one of them has a "; " of its own: the stop between two is in none)
+            CHECK_MSG(w.find(". ") == std::string::npos, w);
         std::uint32_t told = rig.ws->a11yRevision();
+        const auto line = [&] {   // (its pixels)
+            const funkgui::Image img = funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1);
+            const funkgui::Rect r = tee::ui::air::airMoreWarnings(*rig.ws);
+            std::vector<std::uint8_t> px;
+            for (int y = static_cast<int>(r.y); y < static_cast<int>(r.bottom()); ++y)
+                for (int i = static_cast<int>(r.x) * 4; i < static_cast<int>(r.right()) * 4; ++i)
+                    px.push_back(img.rgba[static_cast<std::size_t>(y * img.w * 4 + i)]);
+            return px;
+        };
         const auto turned = [&](std::size_t from, const char* how) {
             rig.host->tick(2);
             CHECK_MSG(tee::ui::air::airWarningsShown(*rig.ws).front() == all[from] && spoken().value == rest(from), std::string(how) + ": " + tee::ui::air::airWarningsShown(*rig.ws).front());
             CHECK_MSG(rig.ws->a11yRevision() != told, std::string(how) + ": a screen reader is not told");
             told = rig.ws->a11yRevision();
         };
+        // the ring says where the keyboard is
+        const std::vector<std::uint8_t> bare = line();
+        rig.host->tick(2);
+        CHECK(!bare.empty() && line() == bare);
         rig.host->keys("tab");
+        rig.host->tick(2);
+        CHECK(line() != bare);
         rig.host->keys("return");
         turned(2, "Enter");
+        // a held key is one press, and the menu's button none
+        funkgui::KeyEvent held{ funkgui::Key::enter };
+        held.repeat = true;
+        CHECK(rig.ws->key(held) && tee::ui::air::airWarningsShown(*rig.ws).front() == all[2]);
+        const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
+        rig.host->press(more.centreX(), more.centreY(), funkgui::Button::right);
+        rig.host->release();
+        CHECK(tee::ui::air::airWarningsShown(*rig.ws).front() == all[2]);
         rig.host->keys("space");
         turned(4, "Space");
         rig.ws->a11yAction(spoken().id, funkgui::A11yAction::press, 0.0);
