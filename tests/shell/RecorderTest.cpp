@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -15,6 +16,13 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
+
+#if !defined(_WIN32)
+ #include <csignal>
+ #include <ctime>
+ #include <sys/mman.h>
+ #include <unistd.h>
+#endif
 
 using namespace tee;
 
@@ -99,6 +107,125 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
     CHECK_FALSE(recorder.start((outFile("no-such-folder") / "x.wav").string(), 48000, why));
     CHECK_FALSE(recorder.recording());
 }
+
+// A block under way as the recording is stopped: held up for longer than stop() used to sleep (20 ms), it ended up at the
+// head of the next recording (docs/handoffs/fp-stamps.md, row 11). stop() waits for it, and it is in its own file.
+TEST_CASE("shell: a block begun before a recording stops is in that file, not in the next", "[shell][audio]")
+{
+    audio::Recorder recorder;
+    const std::filesystem::path first = outFile("test-block-first.wav"), next = outFile("test-block-next.wav");
+    std::string why;
+    const std::vector<float> old(256, 0.5f), fresh(128, -0.25f);
+    REQUIRE(recorder.start(first, 48000, why));
+    recorder.push(old.data(), old.data(), 256);
+
+    std::atomic<bool> stopped{ false };
+    std::thread user;
+    {
+        audio::Recorder::Block block(recorder);           // the audio thread's, begun and not yet written
+        user = std::thread([&] {
+            recorder.stop();
+            stopped = true;
+        });
+        while (recorder.recording())
+            std::this_thread::yield();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        CHECK_FALSE(stopped);
+        block.write(old.data(), old.data(), 256);
+    }
+    user.join();
+    CHECK(recorder.written() == 512);
+    CHECK(samplesOf(first) == std::vector<float>(1024, 0.5f));
+
+    {
+        audio::Recorder::Block between(recorder);         // begun with no recording: of none, though one starts now
+        REQUIRE(recorder.start(next, 48000, why));
+        between.write(old.data(), old.data(), 256);
+    }
+    recorder.push(fresh.data(), fresh.data(), 128);
+    CHECK(recorder.stop());
+    CHECK(samplesOf(next) == std::vector<float>(256, -0.25f));
+}
+
+#if !defined(_WIN32)
+// The same through push() itself, the audio thread's one call: its samples lie on a page that answers only when the case
+// lets it, so the thread stands still inside its copy (VER-S's way, 24 Dec), with nothing in the recorder for it. Without
+// the block that stop() waits for, stop() returns, and what push() was copying begins the next recording. (Windows has no
+// such signal.)
+namespace
+{
+    std::atomic<bool> gStalled{ false }, gAnswer{ false };
+    void* gPage = nullptr;
+    std::size_t gPageBytes = 0;
+
+    // The page's fault, on the thread that reads it: held until gAnswer, then the page is there and the read goes on.
+    void answerLate(int, siginfo_t* info, void*)
+    {
+        const char* at = static_cast<const char*>(info->si_addr);
+        const char* page = static_cast<const char*>(gPage);
+        if (at < page || at >= page + gPageBytes)
+            _exit(99);                                      // (a fault that is not ours)
+        gStalled.store(true);
+        const timespec ms{ 0, 1000000 };
+        while (!gAnswer.load())
+            nanosleep(&ms, nullptr);
+        mprotect(gPage, gPageBytes, PROT_READ | PROT_WRITE);
+    }
+}
+
+TEST_CASE("shell: a push() held up across a stop ends in its own recording, not in the next", "[shell][audio]")
+{
+    gPageBytes = static_cast<std::size_t>(sysconf(_SC_PAGESIZE));
+    gPage = mmap(nullptr, gPageBytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    REQUIRE(gPage != MAP_FAILED);
+    auto* late = static_cast<float*>(gPage);
+    for (int i = 0; i < 256; ++i)
+        late[i] = 0.5f;
+    gStalled = gAnswer = false;
+    // (a page not to be read is SIGSEGV on Linux and may be SIGBUS on a Mac)
+    struct sigaction ours{}, segv{}, bus{};
+    ours.sa_sigaction = answerLate;
+    ours.sa_flags = SA_SIGINFO;
+    sigemptyset(&ours.sa_mask);
+    sigaction(SIGSEGV, &ours, &segv);
+    sigaction(SIGBUS, &ours, &bus);
+    mprotect(gPage, gPageBytes, PROT_NONE);
+
+    audio::Recorder recorder;
+    const std::filesystem::path first = outFile("test-late-first.wav"), next = outFile("test-late-next.wav");
+    std::string why, whyNext;
+    const std::vector<float> fresh(128, -0.25f);
+    const bool started = recorder.start(first, 48000, why);
+    std::thread audio([&] { recorder.push(late, late, 256); });
+    while (started && !gStalled)
+        std::this_thread::yield();
+    std::atomic<bool> stopped{ false };
+    std::thread user([&] {
+        recorder.stop();
+        stopped = true;
+    });
+    for (int i = 0; i < 200 && !stopped; ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    const bool early = stopped;                             // it did not wait: the next begins with the push still in its copy
+    bool startedNext = early && recorder.start(next, 48000, whyNext);
+    gAnswer = true;
+    audio.join();
+    user.join();
+    sigaction(SIGSEGV, &segv, nullptr);
+    sigaction(SIGBUS, &bus, nullptr);
+    munmap(gPage, gPageBytes);
+    if (!early)
+        startedNext = recorder.start(next, 48000, whyNext);
+    recorder.push(fresh.data(), fresh.data(), 128);
+    recorder.stop();
+
+    REQUIRE(started);
+    REQUIRE(startedNext);
+    CHECK_FALSE(early);
+    CHECK(samplesOf(first) == std::vector<float>(512, 0.5f));
+    CHECK(samplesOf(next) == std::vector<float>(256, -0.25f));
+}
+#endif
 
 // A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
 // std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this
