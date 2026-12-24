@@ -1,4 +1,4 @@
-From 948112900293c3fff74df4930c66d81b50b9e723 Mon Sep 17 00:00:00 2001
+From feee1ef23c46703428e665432c56ea9e3ec9cb22 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 00:28:14 +0000
 Subject: [PATCH] ui/app/host: the dyno makes one run at a time

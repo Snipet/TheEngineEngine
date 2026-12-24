@@ -1,4 +1,4 @@
-From e19bb5d6a3a333025aa4313dcf57213f498db50a Mon Sep 17 00:00:00 2001
+From b43ba39795b3c1b04d91b8c1a2acfcda248a3b39 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 00:24:25 +0000
 Subject: [PATCH] host: the predictor's and the dyno service's error is the
@@ -12,17 +12,17 @@ run it had replaced.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- host/src/Dyno.cpp               |  6 ++-
+ host/src/Dyno.cpp               | 13 +++--
  host/src/Predict.cpp            |  1 +
- tests/host/ServiceErrorTest.cpp | 88 +++++++++++++++++++++++++++++++++
- 3 files changed, 93 insertions(+), 2 deletions(-)
+ tests/host/ServiceErrorTest.cpp | 98 +++++++++++++++++++++++++++++++++
+ 3 files changed, 108 insertions(+), 4 deletions(-)
  create mode 100644 tests/host/ServiceErrorTest.cpp
 
 diff --git a/host/src/Dyno.cpp b/host/src/Dyno.cpp
-index 0bc7c7a..9fb458a 100644
+index 0bc7c7a..9908d93 100644
 --- a/host/src/Dyno.cpp
 +++ b/host/src/Dyno.cpp
-@@ -702,8 +702,9 @@ namespace tee
+@@ -702,8 +702,14 @@ namespace tee
          const std::uint64_t key = build.hash() ^ (plan.hash() * 31u);
          const std::lock_guard<std::mutex> lock(mutex_);
          // a curve finished for an earlier request and not yet taken is no answer to this one (X-062: take() gave the
@@ -30,10 +30,25 @@ index 0bc7c7a..9fb458a 100644
 +        // dyno of the build before the owner's last edit); nor is an earlier request's error
          ready_ = false;
 +        error_.clear();
++        // the one running, or waiting, is older: dropped, whether this one is at hand or has to be run (VER-S, 24 Dec: with
++        // this one from the cache, an older run went on and could still say its own error)
++        key_ = key;
++        waiting_ = false;
++        cancel_ = true;
          if (auto it = cache_.find(key); it != cache_.end())
          {
              cached = it->second;
-@@ -764,7 +765,8 @@ namespace tee
+@@ -711,9 +717,7 @@ namespace tee
+         }
+         buildJson_ = build.save();
+         plan_ = plan;
+-        key_ = key;
+         waiting_ = true;
+-        cancel_ = true;   // the one running is older: dropped
+         wake_.notify_all();
+         return false;
+     }
+@@ -764,7 +768,8 @@ namespace tee
              const std::lock_guard<std::mutex> lock(mutex_);
              if (!ok)
              {
@@ -57,10 +72,10 @@ index feb8af3..5a388d6 100644
          return number;
 diff --git a/tests/host/ServiceErrorTest.cpp b/tests/host/ServiceErrorTest.cpp
 new file mode 100644
-index 0000000..abb81c8
+index 0000000..99ce047
 --- /dev/null
 +++ b/tests/host/ServiceErrorTest.cpp
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,98 @@
 +// tests/host/ServiceErrorTest.cpp: the predictor's and the dyno service's error is the newest request's
 +// (docs/handoffs/fp-stamps.md, row 10; FP, 24 Dec). A request answered "" only once its curve was in: until then the
 +// error of the one before was said of it. No bake, no whole curve: two speeds.
@@ -146,6 +161,16 @@ index 0000000..abb81c8
 +        good.pedal = 1.0 - 0.001 * (i + 1);   // (another plan each time, or the cache answers)
 +        REQUIRE_FALSE(dyno.request(build, good, curve));
 +        crossed = !until([&] { return !dyno.error().empty() || dyno.take(curve); }) || !dyno.error().empty();
++    }
++    CHECK_FALSE(crossed);
++    // and replaced by one from the cache, which runs nothing: the older one's curve or error is nobody's
++    for (int i = 0; i < 40 && !crossed; ++i)
++    {
++        REQUIRE_FALSE(dyno.request(build, bad, curve));
++        std::this_thread::sleep_for(std::chrono::microseconds(100 * i));
++        REQUIRE(dyno.request(build, good, curve));
++        std::this_thread::sleep_for(std::chrono::milliseconds(30));
++        crossed = !dyno.error().empty() || dyno.take(curve);
 +    }
 +    CHECK_FALSE(crossed);
 +}
