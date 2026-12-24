@@ -1,0 +1,183 @@
+From 3b8dcdec4ab519f680b05a083cf7ded85328316f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:24:25 +0000
+Subject: [PATCH] shell/audio: a recording's stop waits for the block under way
+
+It slept 20 ms on trust. A block the audio thread was held up in for longer
+ended up at the head of the next recording. The thread now says when it is in a
+block (two atomic stores, no wait on its side) and stop() waits for its end.
+(docs/handoffs/fp-stamps.md, row 11. Reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ shell/audio/Recorder.cpp     | 36 ++++++++++++++++++++++++++------
+ shell/audio/Recorder.h       | 19 +++++++++++++++++
+ tests/shell/RecorderTest.cpp | 40 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 89 insertions(+), 6 deletions(-)
+
+diff --git a/shell/audio/Recorder.cpp b/shell/audio/Recorder.cpp
+index 90d256a..eafcb09 100644
+--- a/shell/audio/Recorder.cpp
++++ b/shell/audio/Recorder.cpp
+@@ -35,17 +35,43 @@ namespace tee::audio
+     {
+         if (!worker_.joinable())
+             return whole_;
+-        active_.store(false, std::memory_order_release);    // a block the audio thread is pushing now still lands:
++        // No block begins from here on, and one begun is waited for (Block raises pushing_ and then reads active_; this
++        // lowers active_ and then reads pushing_: in one order for all, so one of the two sees the other). It took 20 ms'
++        // sleep on trust before: a block held up for longer ended up at the head of the next recording.
++        active_.store(false, std::memory_order_seq_cst);
++        while (pushing_.load(std::memory_order_seq_cst))
++            std::this_thread::sleep_for(std::chrono::microseconds(200));
+         quit_.store(true, std::memory_order_release);       // the worker drains once more after it sees quit
+         worker_.join();
+         whole_ = wav_.close() && whole_;
+         return whole_;
+     }
+ 
++    Recorder::Block::Block(Recorder& recorder) noexcept : recorder_(recorder)
++    {
++        recorder_.pushing_.store(true, std::memory_order_seq_cst);
++        recording_ = recorder_.active_.load(std::memory_order_seq_cst);
++    }
++
++    Recorder::Block::~Block()
++    {
++        recorder_.pushing_.store(false, std::memory_order_release);
++    }
++
++    void Recorder::Block::write(const float* l, const float* r, int n) noexcept
++    {
++        if (recording_ && n > 0)
++            recorder_.put(l, r, n);
++    }
++
+     void Recorder::push(const float* l, const float* r, int n) noexcept
+     {
+-        if (n <= 0 || !active_.load(std::memory_order_acquire))
+-            return;
++        Block block(*this);
++        block.write(l, r, n);
++    }
++
++    void Recorder::put(const float* l, const float* r, int n) noexcept
++    {
+         const std::uint64_t head = head_.load(std::memory_order_relaxed);
+         const std::uint64_t used = head - tail_.load(std::memory_order_acquire);
+         const std::uint64_t room = kFrames - used;
+@@ -90,8 +116,6 @@ namespace tee::audio
+             drain();
+             std::this_thread::sleep_for(std::chrono::milliseconds(20));
+         }
+-        // once more, after the last block the audio thread could still have been pushing when it was told to stop
+-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+-        drain();
++        drain();   // once more: every block of this recording is in the ring by now (stop())
+     }
+ }
+diff --git a/shell/audio/Recorder.h b/shell/audio/Recorder.h
+index 6eec374..165bd16 100644
+--- a/shell/audio/Recorder.h
++++ b/shell/audio/Recorder.h
+@@ -45,12 +45,30 @@ namespace tee::audio
+         // The audio thread: n frames of both channels, while recording() (nothing otherwise).
+         void push(const float* l, const float* r, int n) noexcept;
+ 
++        // A block on its way into the recording, push()'s two halves: begun, it is of the recording there was then, and
++        // stop() waits for its end, so a block begun before a stop is in that file and never the start of the next. No
++        // wait on the audio thread's side.
++        class Block
++        {
++        public:
++            explicit Block(Recorder& recorder) noexcept;
++            ~Block();
++            Block(const Block&) = delete;
++            Block& operator=(const Block&) = delete;
++            void write(const float* l, const float* r, int n) noexcept;
++
++        private:
++            Recorder& recorder_;
++            bool recording_;
++        };
++
+         // Frames written to the file so far, and frames the ring had no room for.
+         std::uint64_t written() const noexcept { return written_.load(std::memory_order_relaxed); }
+         std::uint64_t dropped() const noexcept { return dropped_.load(std::memory_order_relaxed); }
+ 
+     private:
+         static constexpr std::size_t kFrames = std::size_t{ 1 } << 17;      // a power of two
++        void put(const float* l, const float* r, int n) noexcept;
+         void work();
+         void drain();
+ 
+@@ -58,6 +76,7 @@ namespace tee::audio
+         std::atomic<std::uint64_t> head_{ 0 };          // frames pushed (the audio thread's)
+         std::atomic<std::uint64_t> tail_{ 0 };          // frames taken (the worker's)
+         std::atomic<bool> active_{ false };             // the audio thread pushes
++        std::atomic<bool> pushing_{ false };            // it is in a Block now
+         std::atomic<bool> quit_{ false };
+         std::atomic<std::uint64_t> written_{ 0 }, dropped_{ 0 };
+         std::thread worker_;
+diff --git a/tests/shell/RecorderTest.cpp b/tests/shell/RecorderTest.cpp
+index b14db1b..2805fd3 100644
+--- a/tests/shell/RecorderTest.cpp
++++ b/tests/shell/RecorderTest.cpp
+@@ -5,6 +5,7 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <atomic>
+ #include <chrono>
+ #include <cstdint>
+ #include <cstring>
+@@ -100,6 +101,45 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
+     CHECK_FALSE(recorder.recording());
+ }
+ 
++// A block under way as the recording is stopped: held up for longer than stop() used to sleep (20 ms), it ended up at the
++// head of the next recording (docs/handoffs/fp-stamps.md, row 11). stop() waits for it, and it is in its own file.
++TEST_CASE("shell: a block begun before a recording stops is in that file, not in the next", "[shell][audio]")
++{
++    audio::Recorder recorder;
++    const std::filesystem::path first = outFile("test-block-first.wav"), next = outFile("test-block-next.wav");
++    std::string why;
++    const std::vector<float> old(256, 0.5f), fresh(128, -0.25f);
++    REQUIRE(recorder.start(first, 48000, why));
++    recorder.push(old.data(), old.data(), 256);
++
++    std::atomic<bool> stopped{ false };
++    std::thread user;
++    {
++        audio::Recorder::Block block(recorder);           // the audio thread's, begun and not yet written
++        user = std::thread([&] {
++            recorder.stop();
++            stopped = true;
++        });
++        while (recorder.recording())
++            std::this_thread::yield();
++        std::this_thread::sleep_for(std::chrono::milliseconds(100));
++        CHECK_FALSE(stopped);
++        block.write(old.data(), old.data(), 256);
++    }
++    user.join();
++    CHECK(recorder.written() == 512);
++    CHECK(samplesOf(first) == std::vector<float>(1024, 0.5f));
++
++    {
++        audio::Recorder::Block between(recorder);         // begun with no recording: of none, though one starts now
++        REQUIRE(recorder.start(next, 48000, why));
++        between.write(old.data(), old.data(), 256);
++    }
++    recorder.push(fresh.data(), fresh.data(), 128);
++    CHECK(recorder.stop());
++    CHECK(samplesOf(next) == std::vector<float>(256, -0.25f));
++}
++
+ // A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
+ // std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this
+ // program's to show, on a Windows runner (it carries no app/windows/utf8.manifest). In the application no person met it:
+-- 
+2.43.0
+

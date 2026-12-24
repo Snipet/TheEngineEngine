@@ -1,0 +1,90 @@
+From 66c2693df9b61c3a4e929db9d789bfc677c6cdac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:24:24 +0000
+Subject: [PATCH] GARAGE: no curve is made of a file its card was not read from
+
+A file saved over after the scan had its curve made as it had become and kept
+under the values the card still had, so another file that still holds those
+values showed it. It is passed over until the folder is read again.
+(docs/handoffs/fp-stamps.md, row 8. Reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/GarageLibrary.cpp                   |  4 +++
+ tests/shell/frame/GarageLibraryTest.cpp | 47 +++++++++++++++++++++++++
+ 2 files changed, 51 insertions(+)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index 128206c..51a3d92 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -354,6 +354,10 @@ namespace tee::app
+             std::string error;
+             if (!scratch.loadFile(e.file, BuildPart::Whole, warnings, error))
+                 continue;
++            // written since its card was read: its curve would be kept under the values the card still has, which another
++            // file may hold (docs/handoffs/fp-stamps.md, row 8). The next look at the folder reads it, and it is asked then.
++            if (scratch.hash() != e.hash)
++                continue;
+             askedFor_ = e.hash;
+             asked_ = predict_->request(scratch);
+             ++curvesAsked_;
+diff --git a/tests/shell/frame/GarageLibraryTest.cpp b/tests/shell/frame/GarageLibraryTest.cpp
+index 507e912..00740e9 100644
+--- a/tests/shell/frame/GarageLibraryTest.cpp
++++ b/tests/shell/frame/GarageLibraryTest.cpp
+@@ -587,3 +587,50 @@ TEST_CASE("shell: GARAGE asks for the curve of a build named outside the code pa
+     CHECK(lib.curvesAsked() == 1);
+     CHECK(lib.lastAsked() == id);
+ }
++
++// A file saved over after its card was read, by something that does not tell this library (the frame's save, an editor):
++// its curve was made of the file as it had become and kept under the values the card still had, so another file that
++// still holds those values showed it (docs/handoffs/fp-stamps.md, row 8). Asked for only: no curve is waited for.
++TEST_CASE("shell: GARAGE asks for no curve of a file written since its card was read, until it has read it again",
++          "[shell][files][garage]")
++{
++    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
++    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-written-since";
++    std::error_code ec;
++    fs::remove_all(user, ec);
++    fs::create_directories(user, ec);
++    const fs::path file = user / "a.json", copy = user / "copy.json";
++    fs::copy_file(archetypes / "small-block-57-carb.json", file);
++    fs::copy_file(archetypes / "small-block-57-carb.json", copy);
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    app::GarageLibrary lib(doc, sim->host().sim(), fs::path(), user);
++    REQUIRE(lib.builds().size() == 2);
++    const std::string id = files::utf8(file);
++    fs::copy_file(archetypes / "vr6-28.json", file, fs::copy_options::overwrite_existing);
++
++    // chosen, so asked for first: passed over, and the one whose file is as it was read is asked for
++    lib.prefer(id);
++    for (int i = 0; i < 10; ++i)
++    {
++        lib.wanted({ id });
++        lib.tick(0.001f);
++    }
++    CHECK(lib.curvesAsked() == 1);
++    CHECK(lib.lastAsked() == files::utf8(copy));
++
++    // the folder looked at again: the card has the new values, and is asked for
++    lib.tick(60.0f);
++    REQUIRE(valueOf(*byFile(lib, file), "engine.cylinders") == 6.0);
++    lib.prefer(id);
++    for (int i = 0; i < 10 && lib.lastAsked() != id; ++i)
++    {
++        lib.wanted({ id });
++        lib.tick(0.001f);
++    }
++    CHECK(lib.lastAsked() == id);
++    CHECK(lib.curvesAsked() == 2);
++}
+-- 
+2.43.0
+

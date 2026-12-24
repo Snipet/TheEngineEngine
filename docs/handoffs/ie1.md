@@ -263,7 +263,7 @@ sha256 `bcf2609b7e7dcff91dc8b644ac7a32e6a24cf5688ae09884455602c5ce35004e`. VER-E
 - **The cure in one place:** `AppFrame::comesAgain()`: the wheel has rested, the pointer's place, no row its own. `listWaits()` asks it for every list that comes, the settings for the one they give back; so the line `ie1-settings-lines` keeps goes again, for its reason stands here. (One line in `listWaits()` alone would have left two tellers: the settings' old stand is given after it.)
 - **Case:** `build.page.stands.again`: the settings, the chat, another page, another workspace. The settings' case of `ie1-settings-lines` is the first of them. **Breaks, each caught:** the line out; `0.0f`; the settings not asking; `listWaits()` not asking.
 - **By reading, no case:** a swipe still going when a page is turned by the keys is not carried on to the page that comes; its wheel waits for the pointer.
-- **Run, Linux:** `ui.*` and `docs.*` 485 of 485; under `asan` 484 of 484, no report; lint 0. The whole tier, the application, window and nightly: running.
+- **Run, Linux:** `ui.*` and `docs.*` 485 of 485; under `asan` 484 of 484, no report; lint 0; the whole tier 1036 of 1036; the application's tree, no warning; window 18 of 18; nightly 16 of 16.
 
 ## One line less, and one with its reason: `ie1-settings-lines.patch`, REFILED 23 Dec, 23:33 UTC (before it 4f8c1d1d, not to land), over b3323aa5
 
@@ -272,7 +272,7 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 - **Out:** `settingsRest_ = 1.0f` in `listWaits()`: the settings page's clock runs on while it is closed; held by `frame.settings.over`.
 - **Stays, now with its reason beside it and a case:** `k.list->swipeRest = 1.0f` as the settings close. The first filing took it out as needless, and I said nobody could mind; VER-E read what it did: the list under the settings is not ticked, so its half second stood still while they were open, and a notch straight after closing scrolled the list.
 - **The case,** in `build.page.stands.settings`: a scroll, the settings open for ten seconds, closed, the pointer to Bore's value and a notch at once: the list does not scroll, Bore takes it. Red with the line out, and with `0.0f`. The settings page's clock stopped is red in `frame.settings.over`.
-- **Run on this filing:** lint 0, the two cases; `ui.*` plain and under `asan`, the whole tier, the application, window and nightly: running.
+- **Run on this filing, Linux:** `ui.*` and `docs.*` 485 of 485; under `asan` 484 of 484, no report; the whole tier 1036 of 1036; the application's tree, no warning; window 18 of 18; nightly 16 of 16; lint 0. VER-E's GO and the lead's build, 23 Dec 23:51 UTC.
 
 ## THE SETTINGS' THREE HAVE LANDED, 23 Dec, and one mend after them
 

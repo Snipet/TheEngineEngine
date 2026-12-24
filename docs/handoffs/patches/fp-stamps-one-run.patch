@@ -1,0 +1,102 @@
+From 948112900293c3fff74df4930c66d81b50b9e723 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:28:14 +0000
+Subject: [PATCH] ui/app/host: the dyno makes one run at a time
+
+Asked for a run in the cache while another was being made, ServiceDyno gave the
+other's curve this one's name when it landed. DYNO's page never asks so; the
+source now refuses it too. (docs/handoffs/fp-stamps.md. Reader: VER-E)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/DynoOneRunTests.cpp | 48 ++++++++++++++++++++++++++++++
+ ui/app/Workspace.h                 |  3 +-
+ ui/app/host/HostSources.cpp        |  2 ++
+ 3 files changed, 52 insertions(+), 1 deletion(-)
+ create mode 100644 tests/ui/build/DynoOneRunTests.cpp
+
+diff --git a/tests/ui/build/DynoOneRunTests.cpp b/tests/ui/build/DynoOneRunTests.cpp
+new file mode 100644
+index 0000000..d8c8aba
+--- /dev/null
++++ b/tests/ui/build/DynoOneRunTests.cpp
+@@ -0,0 +1,48 @@
++// tests/ui/build/DynoOneRunTests.cpp: the dyno makes one run at a time (docs/handoffs/fp-stamps.md; FP, 24 Dec). DYNO's page
++// asks for none over another; a source asked for one all the same gave the first run's curve the second's name.
++#include "BuildKit.h"
++
++#include "app/host/HostSources.h"
++
++#include <chrono>
++#include <cmath>
++#include <thread>
++
++namespace
++{
++    BUILD_TEST(dynoOneRunTest, "build.dyno.one")
++    {
++        tee::PredictOptions few;
++        few.coarse = few.points = 2;
++        tee::ui::ServiceDyno dyno(rig.sim, *rig.build, {}, few);
++        tee::ui::DynoRequest slow, quick;
++        quick.steps = { 300.0 };
++        quick.dwell = 0.2;
++        quick.settleExhaust = false;
++        quick.name = "300";
++        slow = quick;
++        slow.steps = { 400.0 };
++        slow.name = "400";
++        const auto landed = [&] {
++            for (int i = 0; i < 6000 && dyno.running(); ++i)
++            {
++                dyno.tick(0.01f);
++                std::this_thread::sleep_for(std::chrono::milliseconds(10));
++            }
++            return !dyno.running();
++        };
++        CHECK(dyno.startRun(quick) && landed() && dyno.runCount() == 1);
++        CHECK(dyno.startRun(slow));
++        // the first again, at hand in the cache, over the one being made: not taken
++        quick.name = "300 again";
++        CHECK_MSG(!dyno.startRun(quick), "a run started over another");
++        CHECK(landed() && dyno.runCount() == 2);
++        CHECK(dyno.startRun(quick) && dyno.runCount() == 3);
++        const double at[] = { 300.0, 400.0, 300.0 };
++        const char* const names[] = { "300", "400", "300 again" };
++        for (int i = 0; i < 3 && i < dyno.runCount(); ++i)
++            CHECK_MSG(dyno.run(i).name == names[i] && !dyno.run(i).empty() && std::fabs(dyno.run(i).speed.front() - at[i]) < 20.0,
++                      "run " + std::to_string(i) + " is \"" + dyno.run(i).name + "\"");
++        return 0;
++    }
++}
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index dea6127..a0b322d 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -275,7 +275,8 @@ namespace tee::ui
+         virtual std::uint64_t revision() const = 0;       // moves when any curve or the state above changes
+         // How many predicted curves were asked for so far (one drag: one request, after its quiet); 0: not counted.
+         virtual std::uint64_t requests() const { return 0; }
+-        // Runs (the DYNO workspace's): listed, started, stopped. A source with no runner has none and starts none.
++        // Runs (the DYNO workspace's): listed, started, stopped, one at a time (startRun says false over one still being
++        // made). A source with no runner has none and starts none.
+         virtual int runCount() const { return 0; }
+         virtual const DynoTrace& run(int i) const;
+         virtual bool startRun(const DynoRequest&) { return false; }
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index d292070..f2197ad 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -148,6 +148,8 @@ namespace tee::ui
+ 
+     bool ServiceDyno::startRun(const DynoRequest& r)
+     {
++        if (running_)
++            return false;   // its curve is still to come, and would land under this one's name
+         runError_.clear();
+         if (runner_ == nullptr)
+             runner_ = std::make_unique<tee::DynoService>(sim_);
+-- 
+2.43.0
+
