@@ -305,6 +305,7 @@ namespace tee::app
                 const std::string bake = kept->bake.state();
                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
             };
+            shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
             shown.frame = [kept, appBusy] {
                 kept->bake.tick();
                 kept->assistant.frame(appBusy());

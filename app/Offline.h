@@ -72,6 +72,9 @@ namespace tee::app
         std::function<std::string()> unitChoices;
         // Once a frame, before the Panel ticks (the Scope's copy made stale); empty: nothing to do.
         std::function<void()> frame;
+        // The bake's words as the status line says them while it works (ui::bakeLine of the frame's own bakeStatus: the
+        // same LateBake); "" while it rests or has baked. Empty function: no frame. (A test reads it: QualityBakeTest.)
+        std::function<std::string()> bakeWords;
         // The assistant's inbox drained on its own (the jobs its tools posted), for a window that does not tick
         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
         // change sent to it: X-066). Empty: no assistant.
