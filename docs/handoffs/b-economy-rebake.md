@@ -136,4 +136,4 @@ then `fp-rest-words` (001002b7, FP's 032476cc here).
 - The app tree, on CI's lines, builds with no warning of ours. Its window step passes 20 of 20, and its other `shell.`
   entries 35 of 35.
 
-The same tier is running on v3's commit now.
+**The tier on v3's commit (12dd303d), green, from empty trees, 08:40 to 09:07 UTC:** lint ok (743 sources); the `dev` tree with no warning of ours, 1068 of 1068; the app tree on CI's lines with no warning of ours, its window step 20 of 20 and its other `shell.` entries 35 of 35.
