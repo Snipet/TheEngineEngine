@@ -87,7 +87,7 @@ and the automatic hold their limiter, so none of those three moves them.
 VER-E's lows on `fp-text-past`: (5) `build.gears.list`, whole, every second and every third, in seven gears; (6) the search ends at n; (7) `car.window.past`, CAR alone at 640 to
 1000 wide. The text cases now draw CAR with the played gears, as the application does.
 
-**Run (Linux):** `ui.` 495 of 495 by day; lint clean. The whole tier and `asan`: RUNNING, the line follows here.
+**Run (Linux):** the cases above and `ui.car.*` green, lint clean. (The `ui.` entries once before the last change: 494 of 495, the red one `ui.car.stage`: my loop had met the demo's curve at other points; the loop was put back to the curve's own, the golden untouched, and it is green.) The whole tier and `asan`: RUNNING, the line follows here.
 
 ## 3. What the page still shows and the car does not play
 
