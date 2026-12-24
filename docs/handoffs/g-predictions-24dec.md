@@ -947,3 +947,12 @@ Read (19:29Z), the heat put equal at the write (all three arrays, seven sections
 On the hot vee no section's heat differed by 0.5 K or more at the write, yet putting it
 equal moved the settled rms 9 %. That is a sensitivity worth its line. Next, the control:
 the given itself with every wall 0.3 K warmer at 4 s, against the given.
+
+Read (19:31Z), the control: the given itself with every wall nudged at 4 s:
+- the hot vee crossKind 0→2's given: +0.3 K → rms 0.906, sharpest 0.882; −0.3 K → rms
+  1.062, sharpest 1.138. The hot vee's settled sound moves 6–9 % for 0.3 K. So its two
+  crossKind rows are what a rebuild rightly carries (the walls' heat), shown both ways:
+  the heat put equal brings them in, and the given moves as far for the same 0.3 K.
+- first mufKind 0→2's given: ±0.3 K → rms 0.997–0.998, sharpest 0.981–1.006. first is not
+  sensitive, so its 0.894 is NOT the heat: a third thing, as is bypass 0→1's 0.467.
+Next: every field of the build outside the network (XBuild's own), on those two.
