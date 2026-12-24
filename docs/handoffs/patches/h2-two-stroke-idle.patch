@@ -1,4 +1,4 @@
-From 499c585e18ffc6bf7e6dc4b8df473265743e3a4c Mon Sep 17 00:00:00 2001
+From 975e9972913d285e5eedb49e297f141e729b22ad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:10:59 +0000
 Subject: [PATCH] two-stroke: the idle on the slide's stop, no overrun fuel
@@ -25,7 +25,7 @@ Every baked table's key holds the simulator's source: this lands with a bake.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- content/builds/engines/two-stroke-kart.json   |   2 +-
+ content/builds/engines/two-stroke-kart.json   |   4 +-
  .../builds/engines/two-stroke-road-twin.json  |   1 +
  content/builds/engines/two-stroke-triple.json |   1 +
  .../builds/engines/two-stroke-utility.json    |   1 +
@@ -33,7 +33,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  docs/manual/parameters.md                     |   3 +-
  docs/models/twostroke.md                      |  17 +-
  docs/parameters.md                            |   3 +-
- sim/core/twostroke/cylinder2.fm               |  36 ++-
+ sim/core/twostroke/cylinder2.fm               |  48 +++-
  sim/core/twostroke/twostroke.fm               |  21 +-
  sim/ecu/ecu.fm                                |  10 +-
  sim/ecu/ecu1.fm                               |   3 +-
@@ -50,13 +50,22 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  tests/ui/build/SectionPagesTests.cpp          |   2 +-
  ui/views/engine/EngineDemo.cpp                |   1 +
  ui/views/valves/ValvesWorkspace.cpp           |   5 +-
- 25 files changed, 384 insertions(+), 49 deletions(-)
+ 25 files changed, 397 insertions(+), 50 deletions(-)
  create mode 100644 tests/sim/twostroke/IdleTest.cpp
 
 diff --git a/content/builds/engines/two-stroke-kart.json b/content/builds/engines/two-stroke-kart.json
-index 2f3bd0c..629d063 100644
+index 2f3bd0c..006acaa 100644
 --- a/content/builds/engines/two-stroke-kart.json
 +++ b/content/builds/engines/two-stroke-kart.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Two-stroke kart, 100 cc rotary disc",
+-  "notes": "A 100 cc racing kart engine: 50.6 x 49.6 mm (99.7 cc), a rotary disc opening 145 degrees before top dead centre for 200, exhaust 196, transfers 132, an expansion chamber tuned near 14,500 rpm, a straight-through silencer. Redline 17,500. Published figures for the class: some 20 kW near 17,000 rpm. Ports and pipe are judgement for the class.",
++  "notes": "A 100 cc racing kart engine: 50.6 x 49.6 mm (99.7 cc), a rotary disc opening 145 degrees before top dead centre for 200, exhaust 196, transfers 132, an expansion chamber tuned near 14,500 rpm, a straight-through silencer. Redline 17,500. Idle asked: 800 rpm over the single's 1300, the value it ran with, unsourced. Published figures for the class: some 20 kW near 17,000 rpm. Ports and pipe are judgement for the class.",
+   "spec": {
+     "engine": {
+       "layout": "Single",
 @@ -32,7 +32,7 @@
        "cycle": "Two-stroke",
        "tsCylinders": 1,
@@ -192,18 +201,34 @@ index 15c1e98..cd0e503 100644
  | `tsShortCircuit` | Short-circuited share | number | 0 to 0.5 | 0.1 | fraction | Of what the transfers deliver, what goes straight out of the exhaust. |
  | `tsSpark` | Spark | number | 0 to 40 | 18 | deg | Crank degrees before top dead centre. |
 diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
-index e3b941b..1f70f6e 100644
+index e3b941b..002bd69 100644
 --- a/sim/core/twostroke/cylinder2.fm
 +++ b/sim/core/twostroke/cylinder2.fm
-@@ -34,6 +34,7 @@
+@@ -34,8 +34,23 @@
  #pragma once
  #include "exhaust/duct.fm"
  #include "core/kinematics.fm"
 +#include "lib/noise.fm"
  #include "spec/engine.fm"
  
++// THE LIGHTING CURVE: how likely a two-stroke's charge is to light, by its dilution (the burned gas's share of what the
++// cylinder holds at the spark, 0 to 1). The reference's law of dilution (sim/ref/engine.fm, charge): surely under some
++// 0.45, evens at TS_LIGHT_EVEN, hardly past 0.65. How unevenly a two-stroke idles is set here and by how diluted it idles
++// (its slide's stop, its ports): evens later, or a wider step (TS_LIGHT_STEP), and it fires more evenly.
++// At TS_LIGHT_SURE and over nothing is drawn: the charge burns by its share, as a full pedal's always did
++const float TS_LIGHT_EVEN = 0.56f;
++const float TS_LIGHT_STEP = 0.035f;
++const float TS_LIGHT_SURE = 0.95f;
++
++float lightingOdds(float dilution)
++{
++    return 1.0f / (1.0f + expf((dilution - TS_LIGHT_EVEN) / TS_LIGHT_STEP));
++}
++
  module TwoStrokeCylinder
-@@ -85,7 +86,8 @@ module TwoStrokeCylinder
+ {
+     SliderCrank sc;
+@@ -85,7 +100,8 @@ module TwoStrokeCylinder
      float burnAt;       // degrees since the spark (negative: not burning)
      float xPrev;
      float qTot;
@@ -213,7 +238,7 @@ index e3b941b..1f70f6e 100644
      float ang;
      // the last exhaust port's closing: what it trapped
      float trapped;      // kg
-@@ -93,6 +95,7 @@ module TwoStrokeCylinder
+@@ -93,6 +109,7 @@ module TwoStrokeCylinder
      float purity;
      float delivered;    // the fresh charge the transfers delivered over the last cycle (kg), and so far this one
      float deliveredNow;
@@ -221,7 +246,7 @@ index e3b941b..1f70f6e 100644
      int misfires;       // cycles whose charge mostly did not burn (counted)
      int cycles;
      // this sample
-@@ -266,9 +269,12 @@ module TwoStrokeCylinder
+@@ -266,9 +283,12 @@ module TwoStrokeCylinder
          lastCap = capVol * 1.18f;
      }
  
@@ -236,7 +261,7 @@ index e3b941b..1f70f6e 100644
          ang = a;
          sc.atDeg(a);
          v = sc.vol;
-@@ -293,6 +299,7 @@ module TwoStrokeCylinder
+@@ -293,6 +313,7 @@ module TwoStrokeCylinder
          burnAt = -1.0f;
          xPrev = 0.0f;
          qTot = 0.0f;
@@ -244,7 +269,7 @@ index e3b941b..1f70f6e 100644
          cBurn = 1.0f;
          trapped = m;
          trappedFresh = m;
-@@ -325,10 +332,10 @@ module TwoStrokeCylinder
+@@ -325,10 +346,10 @@ module TwoStrokeCylinder
  
      // One sample. a: the crank's angle now (degrees from top dead centre, 0 to 360); dDeg: what it turned; dt: s; rpm;
      // the header's arriving wave (Pa over the air), impedance and gas temperature; the air's pressure and temperature
@@ -257,30 +282,28 @@ index e3b941b..1f70f6e 100644
      {
          const float before = ang;
          ang = a;
-@@ -357,11 +364,18 @@ module TwoStrokeCylinder
+@@ -357,11 +378,16 @@ module TwoStrokeCylinder
          }
          if (passed(before, a, sparkAt))
          {
 -            // the burn's share: the reference's law of dilution (sim/ref/engine.fm, charge): the flame takes all of a
 -            // charge whose burned share is under some 0.45, half of one at 0.56, little past 0.65 (without the
 -            // reference's scatter from cycle to cycle: here the irregularity comes from the recursion alone)
-+            // whether it lights: the reference's law of dilution (sim/ref/engine.fm, charge), whose share is 1 for a
-+            // charge whose burned share is under some 0.45, a half at 0.56, little past 0.65, taken as the odds that this
-+            // charge lights, and then all of it burns: the mean over many charges as diluted is the law's share. A
-+            // charge that does not light stays, so the next holds more fresh gas and its odds are better: the engine's
-+            // own pattern (one turn in 3 to 5 at idle, unevenly), not a rate. Taken as the share that burns (before),
-+            // a steady idle burnt the same weak quarter of every charge, turn after turn (card H2, 24 Dec).
-+            // Over 0.95 the share as it was, with no draw: a full pedal on the pipe is what it was to the bit
++            // whether it lights, by the odds its dilution gives (lightingOdds), and then all of it burns: the mean over
++            // many charges as diluted is the law's share. A charge that does not light stays, so the next holds more fresh
++            // gas and its odds are better: the engine's own pattern (one turn in 3 to 5 at idle, unevenly), not a rate.
++            // Taken as the share that burns (before), a steady idle burnt the same weak quarter of every charge, turn
++            // after turn (card H2, 24 Dec)
              const float dil = 1.0f - fresh / fmaxf(m, 1.0e-9f);
 -            cBurn = fire != 0 ? 1.0f / (1.0f + expf((dil - 0.56f) / 0.035f)) : 0.0f;
-+            odds = fire != 0 ? 1.0f / (1.0f + expf((dil - 0.56f) / 0.035f)) : 0.0f;
++            odds = fire != 0 ? lightingOdds(dil) : 0.0f;
 +            cBurn = odds;
-+            if (fire != 0 && odds < 0.95f)
++            if (fire != 0 && odds < TS_LIGHT_SURE)
 +                cBurn = 0.5f + 0.5f * dice.rnd() < odds ? 1.0f : 0.0f;
              qTot = cBurn * fresh / (1.0f + s->tsAfr) * lhv * 0.9f;
              freshSpark = fresh;
              if (cBurn < 0.5f)
-@@ -380,7 +394,9 @@ module TwoStrokeCylinder
+@@ -380,7 +406,9 @@ module TwoStrokeCylinder
          const float aE = x > xE ? tableAt(aTabE, x - xE0, dE) - aCutE : 0.0f;
          const float aT = tableAt(aTabT, x - xT, dT);
          // the inlet: the carburettor's throttle and the reed (or disc) in series
