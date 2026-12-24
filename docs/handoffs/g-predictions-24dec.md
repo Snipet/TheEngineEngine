@@ -458,3 +458,38 @@ are identical by construction (model 0 does not call areaLoss). Predicted: most 
 (those whose branch has a smoothed drive and a flow through an area change at idle). If none of 114 moves: inert
 everywhere in the census's 3 s drive.
 ```
+
+## Written 15:53:33Z: the area loss's census, as read (two invalid runs first, said)
+
+```
+Two first runs were INVALID: my edit's anchor did not match the tip's areaLoss (it was the patched form's), then
+matched three lines (bKf is also set directly with fixed coefficients elsewhere); each time the "zero" sim was the
+tip's own and "0 moved" meant nothing. With areaLoss's own two lines times 0: 7 OF 306 MOVE:
+archetypes/inline-five-turbo-rally, archetypes/rotary-twin-na-side-port, archetypes/two-stage-cam-20, their three
+parts/engines copies, parts/exhausts/stock-quiet. So the area loss is NOT a dead term: it reaches the sound where it
+acts, and on first (and the other 299 in this drive) it does not. My reading, not shown: on first every junction
+areaLoss is called at joins pipes of one area (e = 0, so both losses are 0). AND: the losses' ramp was judged out on
+first and the hot vee only; on these 7 it may act. Not measured.
+```
+
+## Written 15:57:11Z: leave v2's tier as read; the rebuild's cost by count, predicted
+
+```
+g-leave-layout v2 (9c324046): the whole default tier 1053 of 1054, the red host.sim.bakes (held). Its nightly running.
+THE COST OF A SECOND SYSTEM, by count (valgrind cachegrind, a start then 1 s and 2 s of idle, differenced: per sample
+= (R2 - R1) / 48000): the sim as v4 against the same with the builder's per-sample work (b.read, b.step) run twice:
+the difference is one more system's instructions a sample. Builds: exhausts/dual-x-resonated-valved (the heaviest
+exhaust I know of), first, the hot vee. Predicted: one more system adds 30 to 60 % of the whole sample's instructions
+(the exhaust is most of the engine's sample on a builder build), most on the dual X.
+```
+
+## Written 16:09:09Z: (d) where its reason is weakest (the lead, 14:39Z), predicted
+
+```
+The rebuild probe (a write that rebuilds, at idle; the output's hash and its sharpest corner), v3's sim (the two lines
+in) against v4's (out), with the tail stated 0.02 m and 0.05 m long (some 0.04 and 0.1 ms of travel: 2 and 5 samples
+at 48 kHz, 4 and 10 at 96: under the end's 16-sample ramp), at 48 and 96 kHz, the rebuild by tailD 0.05 (the end
+redesigned at another bore) and by crossD 0.05, on first, the roadster and the economy four. Predicted: identical to
+the bit everywhere: the new system starts at rest, and a first wave still has the whole system from the ports to
+cross before it reaches the end, however short the tail. Form 3 (not built) is said on the page by reading only.
+```

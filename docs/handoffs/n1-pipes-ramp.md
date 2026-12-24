@@ -126,6 +126,7 @@ sha256 `e69dbddb975917d57dccab554a7a031a9d4a13136bfe753af33813d88605da28`. One c
 **The nightly, on 78ebb69e (the same sim):** 102 of the first 104 passed before the run hit its 2-hour limit. The two
 reds are fuzz shards (seeds 100 to 149 and 200 to 249). Their output shows S1's guard putting the engine at rest
 (FLAG_FAULT: corners 202, 247, 248; random 227, 248), as on the tip. That tree has no `s1-guard-bounds`, and the fuzz
-over it is green, as above. The other 147 are running in two halves.
+over it is green, as above. The other 147 ran in two halves, 79 of 79 and 68 of 68. The whole nightly is 249 of
+251, and the only reds are those two shards.
 
-**Owed before filing:** G's word on the hunk, and the rest of the nightly.
+**Owed before filing:** G's word on the hunk.

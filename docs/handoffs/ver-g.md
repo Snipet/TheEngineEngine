@@ -43,10 +43,12 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-junction-step.patch` `66b878eb` | my GO was **WRONG**: red in the default tier, and it made a three-pass muffler click (section 32) |
 | the same, `0b11fb89` | **NO**: the three-pass muffler's click (section 32) |
 | the same, v3 `306d784a` | **GO** (section 32) |
+| the same, v4 `ba49a867` | **GO WITH** the three-pass case the lead ordered (section 32) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
 | `g-leave-layout.patch` `49127577` | **GO**: the bang of section 27 is gone (section 28) |
+| the same, v2 `47450ad6` | **GO**: my LOW closed, tests only (section 28) |
 | `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
 | `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
 | `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
@@ -707,6 +709,7 @@ The probe: `probes/verg-stage.cpp.txt`.
 - **Elsewhere:** 167 other fields that stand at 0, each given 0.4 of its range on an idling engine (`first`, the economy four): none over 1.4 but the bank angle on the economy four (2.1), a rebuild of the layout.
 - **Breaks:** the tail's length on the old glide, a wrong threshold, nothing gliding: red in the default tier. Taken at once and not held: red in the nightly only. **LOW:** the tail's bore, or the primaries' bore, back on the old glide alone fails nothing (1.79 and 1.44, under the bound).
 - Not run by me: the fuzz entry its author saw red once under load.
+- **v2 `47450ad6`, tests only (its `sim/` is the same tree, `c6a31b65`): GO.** The LOW is closed: a nightly case gives the primaries' bore and the tail's bore their own values over ten moments. MEASURED: green as filed (0.878 and 1.236, under 1.317 and 1.854); each put back on the old glide alone is red, on its own row (1.778 and 2.077).
 
 **`iec-second-event` `62429f7e`: GO.** MEASURED, Linux.
 
@@ -813,6 +816,11 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 
 - **LOW:** a rebuild that comes while a size is still gliding leaves the move's target and step behind (`zJTo`, `zJInc`, `rTo`, `rInc`: four fields on `first` with v3): `Duct::clear` and a new end set the count to 0 and not these. The sound does not read them. Set to 0 there, nothing is left and the sound is the same to the bit (24 of 24 runs, on `0b11fb89`).
 - **No case holds a size typed on a three-pass muffler,** which is how this passed two filings and me.
+
+**v4 `ba49a867` (sim `4f47eaf5`): GO WITH the case that types a size on a three-pass muffler,** which the lead ordered into the patch at 13:39 and which it does not have yet. Against v3 it drops two lines (a new end's `dLast` and `rN` set to 0) and adds a comment.
+
+- **The two lines were not needed.** MEASURED: v4 gives v3's bits in 138 of 138 runs. 54 are rebuilds I chose against it (another muffler, another exit, the two sides, a bypass, two rebuilds 5 ms apart, a rebuild 20 and 60 ms into a glide) on three builds, idle and at 3000 rpm; 84 are the seven layouts above.
+- The geometry, exhaust, `ref` and null cases of the default tier: 75 of 75. The whole tier on v4 is the author's, stated on the page (1052 of 1053).
 
 ## 33. The car's noises held at a level
 

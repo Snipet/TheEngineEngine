@@ -14,7 +14,7 @@ container restart about 12:10Z and rebuilt as `g-predictions-24dec.md`; the `duc
   whole (`build()` snaps it).
 - **Commit 2** (`tests/sim/exhaust/LeaveLayoutTest.cpp`, and `exhaust.engine-3` in its `CMakeLists.txt`): the case.
 
-## v2 IN PLACE 14:38Z, ITS CHECKS RUNNING: NOT YET FOR READING
+## v2, 24 Dec 16:07Z: FOR READING (a third commit, tests only: VER-G's LOW)
 
 The patch file is now v2: three commits, sha256 `47450ad65c71c7b3c1a89f007714afff502f216c5ff25938098677bb98bf3233`,
 on `dc132538`, tree `ebe27bf`, sim `c6a31b6` (the sim as filed): a third commit, tests only, VER-G's LOW. The
@@ -22,6 +22,14 @@ primaries' bore (0.048 m) on `first` and the tail's bore (0.052 m) on the econom
 a bound drawn from the mend's own ten by the week's rule (1.317, 1.854): the mend 0.878 and 1.236; the tip and each
 size's own break (that size alone on the old glide) 1.778 and 2.077: red. Nightly. At 0.7 and 1.0 of their ranges
 and on the other builds, the tip and the mend read alike at the case's moment (`g-predictions-24dec.md`).
+
+- **The whole default tier: 1053 of 1054 on `9c324046`** (v2). The red: `host.sim.bakes` (the program-keyed V12
+  table). (One entry more than the junction tree's: this patch's own `exhaust.engine-3`.)
+- **The nightly `[leavezero]` cases:** green, 271 assertions: the three builds both ways as before (first 0.928 /
+  1.015, the roadster 1.521 / 1.702, the economy four 0.929 / 1.046) and the two rows of their own bounds (0.878
+  against 1.317, 1.236 against 1.854).
+- **The sim is the one filed** (`c6a31b6`), so its census (306 of 306), `ref.*` (43 of 43), fuzz and `[guard]`
+  below stand.
 
 ## The fault
 
