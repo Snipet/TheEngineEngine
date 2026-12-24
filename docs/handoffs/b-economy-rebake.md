@@ -95,3 +95,24 @@ pushed as code: it lands over FP's stack, on the lead's word.
 - **Seen on the way.** While the bake rests the line reads "Bakes once your edits rest   restarted: QUALITY changed",
   though nobody edited anything. That doing-word is U1's and FP's, the same one the lead named for "restarted"/"baking
   again".
+
+## (2)(b) v2, over FP's stack (24 Dec, 07:47 UTC): this one is to land; v1 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v2.patch`: 17688 bytes, sha256
+`a632aa4485d9a48f38aef61abf8aa7cadb7e6c3f04681d5b45c920b01947b7cb`.** One commit (c2afe502). It goes over the tip FP
+named: the working branch with FP's twenty applied in `fp-stamps.md`'s order, through `fp-reason-line` (each sum as filed;
+FP's top commit here 7114e776). The code is v1's. The case is longer:
+
+- ECONOMY at 1100 wide: "Restarted: QUALITY changed" on the line under the bake, never beside the count.
+- FULL again at 1400: on the bake's own line, after the count.
+- At both widths, `AppFrame::waitingOn()` carries it while the bake bakes or checks.
+- The case reads the window's visible text, as FP's own case does.
+- During a QUALITY bake the tables are set aside, so "old tables in use" never claims the second line, and FP's six
+  seconds do not come into it.
+- It takes 44 s. The mark never set fails `:187`, `:188` and `:190` at both widths; the mark never cleared fails `:208`.
+- Lint is ok (743 sources). The app tree builds with no warning of ours. Every day-time `shell.app.` entry passes, 27 of 27.
+
+**For FP, measured here: two phases tell the assistant no reason, for any cause.** `waitingOn()` says "an edit resting
+before its bake" while the bake rests, and "the bake's tables being taken in" while its tables are taken in. For a
+QUALITY bake the first is also untrue: no edit was made. The case checks only the baking and checking phases, and prints
+the other two.
