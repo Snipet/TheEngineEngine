@@ -149,3 +149,30 @@ mechanism a row: the hold for what the old system plays until the switch, form 3
 - `g-leave-layout`'s hold stays (the lead: as said).
 - **And (d) again, from the lead (16:31Z):** a new system run ahead is NOT at rest when its end is first heard: the
   two lines in `XNet::open` stay (v3's sim), and form 3's own cases must try an open stack's end.
+
+## The load rule, ruled (the lead, 17:52Z): the three things before code (18:03Z)
+
+- **(1) How the engine learns the host's load: a control, set each block.** A new control, `ctl.hostLoad` (the
+  host's `loadPeak`, the audio callback's own measure: the largest share of its buffer's time over the last second),
+  written by the host into the Controls before each block as it writes the others (`EnginePlayer::writeControls`,
+  `SimHost`): the audio thread already holds the figure, so nothing waits on anything. The exhaust reads it at the
+  edit only. C's host: C gives its word on that hunk. **With no host** (the tools, the tests, `tee-render`) nothing
+  writes it, it reads 0, and the engine takes the TWO-SYSTEM form: an offline render has no real time to miss. So a
+  render and the application differ only where the application is loaded, and NOT IN SILENCE: the form taken at each
+  rebuild is told in `tel.exhaust.rebuildForm` (0 today's fade, 1 the carry, 2 two systems), and the app's status line
+  can say it.
+- **(2) The threshold held by a case, not by the arithmetic.** With a player paced as an audio device (C's, 24 Dec:
+  48 kHz, 512 frames, 10.67 ms a block; I ask C for its harness, or write the same in the case): the heaviest exhaust
+  (`exhausts/dual-x-resonated-valved`), its load brought just under the rule's line by a fixed burden in the case's
+  callback, twenty rebuilds: no late block; just over it: the fade is taken (the telemetry says 0 or 1). And `s` is
+  measured by count on that build with the two systems in the code (not my rough +51 %).
+- **(3) The peak, not the mean.** The rule reads `loadPeak` (the host's largest over the last second), not `load`:
+  a person who edits while the load is rising is judged by the worst block of the second before. (The `FitMeter`
+  holds its verdicts 2 s; the rule does not use the verdict, only the peak, so it acts at the first edit after a
+  rise, not 2 s later.)
+- **The four cases named before code:** (a) the books across the crossover (the same port flow into both: the mass
+  in and out of each, summed, equal); (b) finish then next (edits 30 ms apart: never three systems; every heard
+  switch after its run-ahead; the last edit's system heard); (c) the peek and `houseSeen` (the shadow's calls change
+  no rotor state and no `houseSeen`; `houseSeen` set by the new topology after the crossover); (d) the load's rule
+  (above); and X's window as a nightly row (the excess under 1.95 at the tailpipe on `first`), an open stack's end
+  among the rows ((d) of the breaks: a new system run ahead is not at rest when its end is first heard).
