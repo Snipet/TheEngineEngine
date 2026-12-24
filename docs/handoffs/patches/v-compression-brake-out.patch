@@ -1,4 +1,4 @@
-From 2cfd14d5c6344f1bc0b095ee789eb1731531a30a Mon Sep 17 00:00:00 2001
+From bc6d13d1e429207883b643ebf6e6e9e70cdfcd97 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:17:22 +0000
 Subject: [PATCH] content: the camshaft that never lets its engine start leaves
@@ -109,7 +109,7 @@ index ebd82cd4..3af24f9d 100644
    64 % at 1.25 times) has the right shape but has not been checked against a real engine.
  - The default valve diameters, phaser rates and stage conditions are judgement from typical engines.
 diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
-index 9b6cb89c..6700469b 100644
+index 15c1e98d..ec9eced6 100644
 --- a/docs/manual/parameters.md
 +++ b/docs/manual/parameters.md
 @@ -117,7 +117,7 @@
@@ -122,7 +122,7 @@ index 9b6cb89c..6700469b 100644
  | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
  | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |
 diff --git a/docs/manual/workspaces/valves.md b/docs/manual/workspaces/valves.md
-index b704156c..90b3ab00 100644
+index 286c5321..030bcdd0 100644
 --- a/docs/manual/workspaces/valves.md
 +++ b/docs/manual/workspaces/valves.md
 @@ -65,8 +65,9 @@ Reference is kept so the two models can be compared.
@@ -134,11 +134,11 @@ index b704156c..90b3ab00 100644
 +- The Second exhaust event has no switch while you drive: On, it acts on every cycle, and near the firing top it lets the
 +  compression out, so the engine does not start. The compression brake with a switch is TUNE's Engine brake
 +  (`ecu.engineBrake`), for a diesel; the J key turns it on and off.
- - None of the shipped builds uses cylinder deactivation or continuous lift; the settings are there to try.
+ - Cylinder deactivation and continuous lift are each shown by one shipped build only: `cams/cylinder-deactivation.json`
+   and `cams/continuous-lift.json`, both on the default V8. No archetype uses them.
  - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
- - The room above the piston assumes a flat-top piston with no valve pockets: an estimate.
 diff --git a/docs/parameters.md b/docs/parameters.md
-index 9b6cb89c..6700469b 100644
+index 15c1e98d..ec9eced6 100644
 --- a/docs/parameters.md
 +++ b/docs/parameters.md
 @@ -117,7 +117,7 @@
@@ -164,16 +164,18 @@ index 7ba84102..9291ce4f 100644
      float auxOpen [[fminus::range(0, 720)]] [[fminus::default(680)]] [[ui::label("Second event opens")]]
          [[ui::help("Where the second exhaust event opens, in degrees of the cycle")]] [[ui::quantity("angle")]];
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index 2863839c..79db6413 100644
+index cad57d84..51134b13 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-@@ -753,5 +753,5 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
+@@ -1062,7 +1062,7 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
              CHECK(v.lab.get("cam[3].reached") == 1.0);
          }
      }
 -    CHECK(files >= 10);
 +    CHECK(files >= 9);
  }
+ 
+ TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[valvetrain][float][stages]")
 -- 
 2.43.0
 
