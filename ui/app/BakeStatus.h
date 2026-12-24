@@ -17,6 +17,7 @@ namespace tee::ui
         {
             none,       // nothing to say: no table, or not served
             resting,    // waiting for the edits to rest before it bakes
+            preparing,  // at QUALITY Economy: the full-rate engine a bake measures on is being compiled (some seconds)
             baking,
             checking,   // a cached bake checked on this program (seconds, not minutes)
             applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
@@ -37,7 +38,7 @@ namespace tee::ui
         bool stale() const noexcept { return staleSpark || staleCam; }
         bool working() const noexcept
         {
-            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
+            return phase == Phase::resting || phase == Phase::preparing || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
         }
     };
 
@@ -49,6 +50,7 @@ namespace tee::ui
     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
     // end when short of room): what the bake does, then why it is where it is. "" when there is nothing to say.
     //   "Bakes in a moment" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
+    //   "Preparing to bake" (at QUALITY Economy, before the first stage)
     //   "Baking the spark map 12 of 80"
     //   "Baking the spark map 0 of 80   restarted: compression changed"
     //   "Baking the cam 3 of 56   spark map kept, still current"

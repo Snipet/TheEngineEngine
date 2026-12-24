@@ -173,4 +173,42 @@ namespace
         CHECK(bake.state() == "calibration checked");
         return 0;
     }
+
+    // A bake asked at QUALITY Economy, NIGHTLY (two compiles): while the full-rate engine it measures on is made, the status
+    // is "preparing" and working, then the first stage; never at the full rate.
+    BUILD_TEST(bakePreparingTest, "build.bake.preparing.pictures")
+    {
+        tee::Sim::Options at48;
+        at48.defines[std::string(tee::kEngineRateDefine) + "48000"] = "1";
+        std::string errors;
+        const auto economy = tee::Sim::compile(TEE_UI_SIM_DIR, at48, errors);
+        CHECK_MSG(economy != nullptr, errors);
+        if (economy == nullptr)
+            return 1;
+        for (const auto& sim : { economy, rig.sim })
+        {
+            tee::Build b(sim->fields());
+            CHECK(open(b, "economy-four-15"));
+            CHECK(b.set("engine.compression", b.get("engine.compression") + 0.1));
+            tee::CalibrationBakeOptions options;
+            options.debounceSeconds = 0.05;
+            tee::ui::ServiceBake bake(sim, b, options);
+            bool preparing = false;
+            tee::ui::BakeStatus s;
+            for (int i = 0; i < 6000 && s.stage.empty() && s.phase != tee::ui::BakeStatus::Phase::failed; ++i)
+            {
+                bake.tick();
+                s = bake.status();
+                if (s.phase == tee::ui::BakeStatus::Phase::preparing)
+                {
+                    preparing = true;
+                    CHECK(s.working() && tee::ui::bakeLine(s) == "Preparing to bake");
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            CHECK_MSG(preparing == (sim == economy), sim == economy ? "Economy: never said" : "said at the full rate");
+            CHECK_MSG(s.phase == tee::ui::BakeStatus::Phase::baking && !s.stage.empty(), tee::ui::bakeLine(s));
+        }
+        return 0;
+    }
 }

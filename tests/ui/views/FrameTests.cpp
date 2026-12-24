@@ -814,6 +814,18 @@ namespace
                           || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
             CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
                       lines() + "; " + rig.frame->waitingOn());
+            // at QUALITY Economy, while the full-rate engine is compiled: a bake begun, no count yet, and its reason (C, 24 Dec)
+            B preparing = made(B::Phase::preparing, "", 0, 0, false, false);
+            rig.bake = preparing;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Preparing to bake", lines());
+            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake)", rig.frame->waitingOn());
+            preparing.restartedBy = "compression";
+            rig.bake = preparing;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Preparing to bake / Restarted: compression changed"
+                          || lines() == "Preparing to bake   restarted: compression changed", lines());
+            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake, restarted: compression changed)", rig.frame->waitingOn());
             why.restartedBy = "Friction: rings and skirts by piston speed";
             rig.bake = why;
             rig.host->tick(3);

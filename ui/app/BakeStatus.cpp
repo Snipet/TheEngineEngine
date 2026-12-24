@@ -68,6 +68,8 @@ namespace tee::ui
         {
             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
                 return "bakes in a moment";
+            case BakeStatus::Phase::preparing:
+                return "preparing to bake";
             case BakeStatus::Phase::checking:
                 return "checking the calibration" + countOf(b);
             case BakeStatus::Phase::baking:
