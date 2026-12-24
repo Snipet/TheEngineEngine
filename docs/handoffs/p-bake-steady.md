@@ -676,6 +676,32 @@ The same setting lands on two levels, so that is the starved scroll's upper and 
 with the twin-scroll fault. The running engine from a cold start sits on the lower one (252 N·m at 31 kPa, both
 copies' tables alike).
 
+### 3n. The longer read, on C's v6c (01:56 to 02:23, `date -u`)
+
+C's c-k2-stack-scratch-v6c.patch (8ca07f76…): the held block's windows made floors, so a longer value of
+KnockBakeOptions::windowSeconds now reaches the held points; and TEE_BOOST_WINDOWS=1, the crest refused. The knock
+limit's first stage of first.json on the proof's five copies, with TEE_K2_HOLD=1 TEE_BOOST_ROUNDS=-1 TEE_KNOCK_MOST=16
+TEE_BOOST_WINDOWS=1:
+
+| windows | widest knock spread | cells over 1 deg | the 6500 rpm / 1.90 cell, by copy | a copy's wall time |
+|---|---|---|---|---|
+| 2 s (today) | 3.54 deg | 3 of 64 | 1.79 3.13 2.39 4.52 0.97 | 267 s |
+| 4 s | **1.63** | 3 | 3.24 2.92 3.42 4.07 3.63 (spread 1.15) | 388 s |
+| 8 s | 1.97 | 2 | 3.58 3.98 3.11 3.38 2.01 | 323 s |
+
+- **The longer read helps but does not reach the 1 deg bound.** 4 s halves the widest spread (3.54 → 1.63) for about
+  1.45 times the knock stage's time. 8 s buys no more.
+- **The retard varies at one held load, even over 8 s:** at 6500 rpm the 91 kPa step held at 1.90 atm reads 1.6, 2.0,
+  1.4 and 0.6 deg on the four copies that land there. That is about ±0.7 deg of the engine's own knock at a settled
+  point, and on K1's ramp it becomes about ±1 deg of cell.
+- **The hold still misses on some copies:** at 2 s, 1.79 / 1.83 / 1.71 against 1.90; at 4 s, 2.19 / 1.72; at 8 s,
+  1.68. That is C's.
+- The other cell over 1 deg, at 4143 rpm load 1.62, is K1's ramp with the retard's noise too (1.11 to 1.98 at 4 s).
+- **Proposed:** 4 s windows in the real form (the option made the one place for it, as the lead asks). Then the
+  knock's own scatter at a settled point sets a floor on how steady a cell can be, about ±0.7 deg of retard at this
+  cell. Either the bound is drawn from that scatter (say 1.5 deg), or the cell takes the median of several held reads.
+  The lead's to rule.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
