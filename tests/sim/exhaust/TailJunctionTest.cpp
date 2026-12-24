@@ -60,6 +60,70 @@ namespace
         return most;
     }
 
+    // A three-pass muffler (exhaust.mufKind 3) on first, the main pipe's bore stated 0.055 and typed 4/3 at 4 s, at idle
+    // on the bench or held at 3000 rpm at half throttle on the engine dyno: the sharpest corner from 4 s to 9 s (VER-G's
+    // drive, 24 Dec), the starter held `pre` samples longer
+    double cornerThreePass(EnginePlayer& p, bool held, int pre, bool typed)
+    {
+        EngineBuild b = test::engineBuild(p, "first");
+        b.values["exhaust.mufKind"] = std::vector<double>(2, 3.0);
+        b.values["exhaust.mainD"] = std::vector<double>(2, 0.055);
+        p.reset();
+        applyBuild(p, b);
+        p.reset(48000.0, true);
+        EnginePlayer::Controls& c = p.controls();
+        c.mode = held ? 2 : EnginePlayer::kModeBench;
+        c.dynoSpeed = held ? static_cast<float>(3000.0 * 0.10471976) : 0.0f;
+        c.throttle = held ? 0.5f : 0.0f;
+        std::vector<float> l(512), r(512);
+        c.ignition = EnginePlayer::kIgnitionStart;
+        for (int i = 0; i < pre; i += 80)
+            p.process(l.data(), r.data(), 80);
+        double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
+        long k0 = 0;
+        const int k4 = static_cast<int>(4.0 * 48000.0 / 512.0);
+        for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
+        {
+            const double t = k * 512.0 / 48000.0;
+            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+            if (typed && k == k4)
+            {
+                std::string error;
+                REQUIRE(p.setSpec("exhaust.mainD", 0.055 * 4.0 / 3.0, error));
+            }
+            p.process(l.data(), r.data(), 512);
+            for (int i = 0; i < 512; ++i, ++k0)
+                for (int s = 0; s < 2; ++s)
+                {
+                    const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
+                    if (k0 >= 2 && t >= 4.0)
+                        most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
+                    last[s][1] = last[s][0];
+                    last[s][0] = x;
+                }
+        }
+        return most;
+    }
+
+    void threePassOver(bool held, const std::vector<int>& starts, double bound)
+    {
+        EnginePlayer* p = test::enginePlayer(48000.0).release();
+#if !defined(__linux__)
+        bound = 3.0;   // (not drawn on this platform: see the case's head)
+#endif
+        double worst = 0.0;
+        for (const int pre : starts)
+        {
+            const double x = cornerThreePass(*p, held, pre, true) / std::max(cornerThreePass(*p, held, pre, false), 1.0e-12);
+            std::printf("a three-pass muffler, the main bore typed 4/3 %s, %d samples into the beat: %.4f times left alone\n",
+                        held ? "held at 3000 rpm" : "at idle", pre, x);
+            worst = std::max(worst, x);
+            INFO((held ? "held at 3000 rpm, " : "at idle, ") << pre << " samples into the beat");
+            CHECK(x < bound);
+        }
+        std::printf("a three-pass muffler %s: the worst %.4f against %.2f\n", held ? "held at 3000 rpm" : "at idle", worst, bound);
+    }
+
     struct Engine
     {
         const char* file;
@@ -122,4 +186,29 @@ TEST_CASE("a tail bore typed while idling is not heard over a whole cycle", "[ex
 TEST_CASE("a tail bore typed while idling is not heard as a tick, five moments", "[exhaust][engine][junction][part-2]")
 {
     typedOver({{"first", 0.045, 2.51}}, {0, 1200, 2400, 3600, 4800});
+}
+
+// A size typed on a three-pass muffler (VER-G, 24 Dec 13:38Z: the case the first filings lacked). In the three-pass branch
+// shape() adds each turn's loss to the junction's after XBuild::areaLoss; with the area losses ramped while a size moved
+// (the first filings, taken out since) nothing reset it, and the loss piled up and was dropped at the landing: a click.
+// Measured 24 Dec over ten starts 80 samples apart, the main pipe's bore 0.055 m typed 4/3 at 4 s, against the same
+// start left alone: at idle the tip 1.13 (highest 1.19), this patch 1.16 (1.20), with the ramp back 3.81 (3.93); held
+// at 3000 rpm at half throttle the tip 0.97 (1.75), this patch 0.98 (1.75), with the ramp back 7.12 (7.64). The bounds
+// are drawn from this patch's own ten by the week's rule, the larger of mean + 6 sd and 1.5 times the highest: 1.81 at
+// idle, 2.63 held (Linux alone; elsewhere 3, not drawn). (On the rally five's straight-through muffler, one of the
+// builds whose losses act, the ramp made no difference: 1.53 with it, 1.57 without, the tip 1.54: no row there.)
+TEST_CASE("a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm",
+          "[exhaust][engine][junction][nightly]")
+{
+    std::vector<int> ten;
+    for (int pre = 0; pre < 10 * 80; pre += 80)
+        ten.push_back(pre);
+    threePassOver(false, ten, 1.81);
+    threePassOver(true, ten, 2.63);
+}
+
+// The same at idle from one start (the default tier's share of the case above), at its drawn bound
+TEST_CASE("a size typed on a three-pass muffler at idle is not heard as a tick", "[exhaust][engine][junction][part-2]")
+{
+    threePassOver(false, {0}, 1.81);
 }
