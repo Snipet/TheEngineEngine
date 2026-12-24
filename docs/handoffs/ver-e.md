@@ -52,7 +52,7 @@
 | `iex-air-warnings-3.patch` | `68580f6a…` | **GO** (section 26) |
 | `fp-stamps-seen-case.patch`, `fp-stamps-cells-kept.patch`, `fp-load-warnings-v6.patch` (its `ui/`), `fp-bake-reason.patch` | `483a8168…`, `0d78bf51…`, `08e938c1…`, `7d52b2e4…` | **GO** each (section 27); void: `fp-load-warnings` before v5, a MEDIUM |
 | `fp-reason-line.patch`, `fp-rest-words.patch` | `b8a87598…`, `001002b7…` | **GO** each (section 28) |
-| `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO WITH** a case mended each: two red in the default tier (section 28) |
+| `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -968,3 +968,7 @@ The stop goes before a load, a load before the bake; each whole, in the longest 
 - **The reason's line: 8, 6 caught.** Not: its six seconds at one (LOW); one that the line's own cutting hides.
 - **The three others: 9, 5 caught.** Not, LOW: a load's sentence put before the stop's; the stop's words for any reason the engine gives and not the policy's alone; those words kept a moment after a start; the list's redraw asked for once less, which shows nothing.
 - **Void:** five of these nine at first. My filter named no case, the command failed for that, and the failure read as "caught". From here a break counts as caught only with the failing check's own line.
+
+**Closed (09:41 UTC): GO for both, with `fp-stop-words` `bf0f2de66f565ebd7e8c5217016123c11eb9792ecd8f56eb6340c58a5318e779` and `fp-draw-checked` `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74` over them, in one round.** READ, no fault; neither touches `ui/`.
+On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with the 26 others whose names speak of a stop or the guard, and the nine cases of what a load changed. The whole tier and `asan` on them are FP's: 1,099 of 1,099 and 494 of 494; not run again by me.
+`fp-stop-words` gives each of the host's words its case, which answers one of my four uncaught breaks (the words kept a moment after a start). `SimAdapter`'s rule itself is VER-S's to read.
