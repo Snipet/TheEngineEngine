@@ -503,3 +503,15 @@ VER-G's 54 rebuilds against it (another muffler, exits, sides, a bypass, two reb
 into a glide: 138 of 138 the same bits). Form 3 is not built: by reading, a new system there runs ahead silently for
 30 to 60 ms before it is heard, so a stale end design would have ramped out long before; its own check comes with it.
 ```
+
+## Written 16:11:51Z: the three-pass muffler case (the lead 13:39Z and 15:53Z; VER-G's drive), predicted
+
+```
+Rows: (1) first with exhaust.mufKind 3, mainD stated 0.055, typed to 4/3 (0.0733) at 4 s, idle on the bench; (2) the
+same held at 3000 rpm (engine dyno), half throttle; (3) archetypes/inline-five-turbo-rally (one of the seven where the
+losses act), its main pipe's bore stated 0.055 and typed 4/3 at 4 s, idle. The sharpest corner 4 to 9 s over the same
+start left alone, ten starts 80 samples apart, on v4 (the bound drawn per row from these ten by the week's rule), on v2
+(the losses' ramp back) and on the tip. Predicted: v4 near the tip (VER-G: 1.15 and 0.90 against 1.26 and 0.89); v2
+red on rows 1 and 2 by more than twice the drawn bound (VER-G: 4.70, 5.48); row 3 I cannot say: v2 red there too if
+the rally five's muffler is one whose turn adds its loss after areaLoss.
+```
