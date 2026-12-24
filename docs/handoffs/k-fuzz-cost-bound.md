@@ -45,3 +45,17 @@ in the application's round.*
 - Built (tee-fuzz, tee-tests-combo); `combo.fast-*`, the two `combo.fuzz` nightly entries and X-089's two pass; #223
   passed on the 8 R bound alone (304.94 s). The warning was seen to print with its threshold lowered to 1 R for one
   local run (random 2 at 1.36 R), then put back.
+
+## The annotation: `patches/k-soak-warnings.patch` (the workflow's, a commit of its own)
+
+- **The lead's call of 11:15:** a warning only in an artifact is seen by nobody. One step in `build.yml`, after the
+  window's nightly tests, on the soak only and whatever the tests' verdict (`!cancelled()`): it reads every
+  `::warning::` line from both trees' `LastTest.log` (not `LastTestsDisabled.log`), lists them all in the job's summary
+  with how many times each printed, and prints the first ten as annotations (GitHub shows ten warnings a step; an
+  eleventh line says how many more the summary holds). No log: a warning saying so, never a failure.
+- **Its cost:** 0.03 s on f9bf13ad's real soak log (1.15 MB and 75 kB), 0.04 s with two warnings planted in it.
+- **Rehearsed:** from the step as the YAML holds it, under `bash -eo pipefail` as GitHub runs it: on that log; on
+  hand-fed logs (none; fifteen, one twice; a CR line; ctest's `218: ` prefix; one in each tree; a `|` in the text,
+  escaped in the table); and with no log at all.
+- **Any test's `::warning::` line is caught**, not only `fuzz cost`. A test that warns by Catch's `WARN` alone is not:
+  it prints `warning:` with no `::` (X's judge's warnings, if they are only that, need a `::warning::` line too).
