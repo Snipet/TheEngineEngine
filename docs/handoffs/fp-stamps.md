@@ -7,7 +7,7 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The state now (24 Dec, 05:20 UTC): fifteen patches, in this order
+## The state now (24 Dec, 05:06 UTC): fifteen patches, in this order
 
 The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
 
