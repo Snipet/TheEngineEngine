@@ -363,3 +363,43 @@ fault Redo brings that back and nothing of the batch (break: the old undo, Tools
 manual's "do not press Redo" sentence is removed (no longer true), and so is the same sentence's truth on this page
 (the 15:3x entry above): a failed batch can no longer come back with Redo once this lands. Run: the assistant set
 53/53 on the commit over 482531fb; lint ok (627).
+
+### 24 Dec, 09:5x: a start its faults stopped again is not made again (a-fault-stop-bound.patch), over FP's top
+
+`patches/a-fault-stop-bound.patch`: one commit, OVER FP's `fp-fault-stop` 3daab93a (over C's `c-restart-policy`
+bcfc9ebd), and over `fp-stop-words` (it touches nothing of mine; FP: either). The stack, `git am` plain on 2ea8ed7b in
+FP's order (24 patches, each sum checked), then `fp-stop-words` bf0f2de6, then this. sha256 d8bd3abb94399182a3d799b4bbd60ec0fae4554df144d4870cdf674354084853.
+The lead's ruling of 08:23:
+- **The bound.** On "its faults stopped it again" the engine tool keeps the build's hash (`Build::hash`, the Spec's
+  values) and the host's `HostStats::restarts`. Claude's next start is REFUSED, nothing pressed, while the engine is
+  still stopped by its faults, the hash is the same and the restarts are the same. The refusal says why, what would
+  lift it (a change to the build, or the owner's own press of START) and that asking in chat does not. A stop is
+  still answered.
+- **What lifts it.** A real change of a value. The owner's START: it makes a fresh instance (`restarts` + 1), so it is
+  seen even when Claude made no call between the owner's press and the next stop. A reload or a new engine (the
+  stats from 0) too. NOT a set and a set back (the same hash), and NOT the owner asking: SETTLED, the lead's reading —
+  Claude tells an owner who asks that their press of START, or a change, is what lets it start again.
+- **(ii)** The first start after a fault stop is made once, and says what had stopped it (FP's `wasStoppedByFaults`).
+- **The LOWs.** The stop's reason through `fileText()`; `wasStoppedByFaults` also on "the owner took the key" and "did
+  not start within 10 s".
+- **Taken in, VER-S's finding by FP (08:30):** a stop is a new one only when the host's faults (guardTrips +
+  engineFaults, the two the policy counts; `stops` is within guardTrips) have grown since the press, not when the
+  stop is still there two seconds on. With no audio nothing started: the call runs to its limit and says so, and
+  arms nothing. `startedAgain` and the two seconds are gone.
+- The tool's description and the manual (`claude.md`, the engine paragraph) state the rule.
+
+*Cases* (`tests/shell/app/FaultStopTest.cpp`, FP's rig; my three and FP's no-audio case): stopped by the owner's START
+→ (ii) Claude's start pressed, stopped again, said → refused, nothing pressed, no restart, a stop still answered →
+(i) set and set back: refused → a real change: pressed, running, `wasStoppedByFaults`. The owner's START lifts it:
+refused → the owner's START, stopped again → Claude's start pressed. No audio after the press: "did not start
+within", told, and the next start not refused.
+*Breaks, each red, restored green:* never armed (:299-:304), the hash not compared (:329), the restarts not compared
+(:363-:365), `>=` for the faults (:381-:382), the time-out not told (:382).
+*Not held by a case:* the reason through `fileText` (the reason in the rig is plain ASCII), and `wasStoppedByFaults` on
+the taken reply.
+*Said, for the lead:* (a) any write that changes the Spec's values lifts it, the app's own included (a bake's tables,
+`setValuesOutside`, change the hash). A bake writes its result once per build change, so it should not loop, but a
+bake that finished after Claude's failed start would lift it once. (b) A start of Claude's from an engine NOT stopped
+answers "running" at once (FP's), and if the faults stop it after the call, nothing is armed: the next start is "the
+first after a fault stop", made once; the one after that is refused. At most two of Claude's starts per build.
+Run: lint ok (743); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) on 226f1b32: 1077 of 1078 (started 09:08 UTC with its build, ctest 1626 s), the one red `ui.frames.checked`, a source scan that names `GarageLoadTest.cpp`'s `rig.host->draw()` from `fp-load-follow` (FP's, told 09:5x; not this patch's files); `tee-shell-app-tests` whole in an app tree (TEE_BUILD_APP ON): 84 cases, 3579 assertions, green. Not run: macOS, Windows, asan.
