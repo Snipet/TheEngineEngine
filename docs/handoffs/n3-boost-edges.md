@@ -370,10 +370,14 @@ Corrected gas turbine flow, lb/min, against "pressure ratio":
 | GT2252, 2005 | 6.4 | 7.3 | 8.1 | 8.9 | 9.9 | 10.4 | 10.7 | none |
 | GT2554R, 53 mm, 0.64, 2023 | 9.1 | 9.7 | 10.8 | 12.1 | 13.3 | 13.9 | 13.95 | 13.95 |
 | G25-550, 54 mm, 0.49, 2023 | none | none | 10.3 | 11.6 | 12.9 | 13.85 | 15.0 | 15.5 |
+| GT2860R, 54 mm, 0.57, 2023 (by eye) | 8.0 | none | none | 11.1 | none | 13.3 | 14.3 | 14.6 |
+| GT2860R, 54 mm, 0.64, 2023 (by eye) | 9.8 | none | none | 13.1 | none | 15.2 | 16.3 | 16.4 |
 
-- The last two wheels are larger than asked. The GT2554R gives 65 and 87 %; the G25-550 74 % at 1.5, still rising at 3.
-- **Sources:** Garrett Performance Catalog Volume 8 (garrettmotion.com, Catalog-Volume-8_digital.pdf), pages 14, 50, 51
-  and 52; the 2005 Garrett catalogue (jimwolftechnology.com, GARRETT_2006_catalog.pdf), pages 9 and 16; BorgWarner's
+- The last three wheels are larger than asked. The GT2554R gives 65 and 87 %; the G25-550 74 % at 1.5, still rising at 3;
+  the GT2860R 55 and 76 % at 0.57 (rising to about 3) and 60 and 80 % at 0.64. So Garrett's range is 55 to 65 % at 1.2 and
+  74 to 87 % at 1.5, and the smaller housing of a wheel rises later.
+- **Sources:** Garrett Performance Catalog Volume 8 (garrettmotion.com, Catalog-Volume-8_digital.pdf), pages 14, 50, 51,
+  52 and 54; the 2005 Garrett catalogue (jimwolftechnology.com, GARRETT_2006_catalog.pdf), pages 9 and 16; BorgWarner's
   MatchBot chart "Turbine Sizing Selector" (borgwarner.com/matchbot, images/turbinemap.jpg).
 - **The GT2252's two pages do not agree on size** (10.7 against 15.7). The 2005 chart is headed with the compressor's
   figures (52.0 mm, 60 trim, 0.51), so I do not know which housing it shows. Only its shape is used.
