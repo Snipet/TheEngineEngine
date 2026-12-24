@@ -87,7 +87,18 @@ Not needed for the round. The reviewers' LOWs, each now with a case that is red 
 Left without a case, and why: **m17** is caught already. **m19** (the assistant gives every load's lines): `load_build` loads whole builds only, and a whole load leaves no earlier one's lines, so the check has nothing to stop today (READ). **`engineSaid` said for any stop** (VER-E): see the next line.
 A knock-limit table malformed in the file, written over by a bake, loses its line and Save does not ask: the table is a bake's own product, and the bake has just made a good one (JUDGEMENT: leave it).
 
-**OPEN, a hole and not only a case:** a true stop that is not the restart policy's ("...; a fresh instance failed too") is not in `engineSaid`, so at 1100, where the status line is not laid out, the frame does not say it (READ). It is rare: the program fails and cannot be made again. Its words cannot end "press start". B's "the engine is not starting" has the same place, so the two belong together.
+## 9. FILED for after the landing: a stop with no engine left: `patches/fp-true-stop.patch`, sha256 `17e957cd4f4bc83d8931426972b5a33e9d9af7837e5dea440485ff59a3463ca9`, over `fp-followup`
+
+The hole found while writing section 8, the lead's word of 09:40 UTC. "...; a fresh instance failed too" was not in `engineSaid`, so at 1100 the frame did not say it.
+
+**By a run first** (MEASURED, `tee-headless --checks`, 1100x700, a `sim/` that fails a bounds check while running and in every fresh `init` while a field is over a bound): the engine is silent, the picture says 707 rpm and "This build is heavy for this machine", and nothing of the stop.
+**Only a run with `--checks`, the developer's option, can have it.** A fresh instance is only ever refused there (READ, `SimHost::makeLive`), and the same `sim/` without `--checks` plays on (MEASURED). So no person who starts the application plainly meets it. I had not said that when I called it a hole.
+**What helps is a restart of the application, not another build:** with the field put right and START pressed, still silent (MEASURED); the host does not try again (READ).
+
+So the forms, each ending with that: the reason whole; "Engine::process failed a bounds check: restart the application" (two lines at 1100); "the engine stopped: restart the application". `engineSaid` now has every stop `why()` tells. Case: "app: an engine with no instance to run...", three breaks red. Application cases, `shell.window.fault*`, `ui.frames.checked`: green; lint clean. The whole tier not run on it.
+**Not mended, LOW, C's if anyone's:** the gauges keep the dead engine's last figures (707 rpm), and by the same telemetry the assistant would be told "running" (READ).
+
+**For B:** "the engine is not starting" goes after these: `engineSaid` gives `why()`'s forms when there are any, else yours. In `app/Offline.cpp`, one lambda.
 
 ## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
 
