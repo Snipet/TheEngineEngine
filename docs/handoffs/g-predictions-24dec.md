@@ -828,3 +828,8 @@ the old to the new at the crossover's start, not by g: tUse[0] (the backflow's g
 the backflow's face law (vLaw.faceP) and gasTemperature (where a bank's bangs light).
 Crossed by g like the sound, the hot vee's mufKind spikes fall under 4, and first's rows
 stay (3.40, 2.71, 2.74; crossD 1.02, 0.98, 0.90) within 0.1.
+
+Read (19:06Z): with the three views crossed by g, the hot vee reads the same bits (2.51,
+9.67, 6.48; first unlike at 2583). MISSED: they are not it (mufKind is downstream of
+all three). Taken out again; the patch keeps only what a measure moved. The hot vee's
+two spikes stay OPEN, a row of the page.
