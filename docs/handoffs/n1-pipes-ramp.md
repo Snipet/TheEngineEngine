@@ -84,7 +84,10 @@ case.
    (3.91). The case, with the ramp at 0.25 s, is "the older exhaust's typed bore stays under 2.5 times the engine's own
    corner at every write time of a cycle".
 3. **The geometry cases at 0.25 s on the final tree, the nightly and a census**, in the simulator window it would go
-   in. The census will move: every file whose sizes glide at a load would land 8 times sooner.
+   in. ~~The census will move: every file whose sizes glide at a load would land 8 times sooner.~~ **My prediction was
+   wrong. Measured on the patch (rmp 1fdb4f47, sim 17ce658c, one binary against the tip's 108c8099): 0 of 306 move.**
+   No shipped build glides its sizes at a load. The ramp plays only when a hand moves a size on a running engine.
+   Geometry in place: 25 of 25 on the patch.
 
 **Also found, by reading, and the lead's (08:59):** `intake.throttleArea` and `intake.plenumVolume`, set back to 0 on
 a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
