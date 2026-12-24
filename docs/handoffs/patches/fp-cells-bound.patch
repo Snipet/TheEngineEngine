@@ -1,4 +1,4 @@
-From b2f804f6560e1147730e023a12d184fc3abf667f Mon Sep 17 00:00:00 2001
+From 3a934380dc5dc8d72bfb164a0ce8664ca4824ed3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:13:46 +0000
 Subject: [PATCH] The still-knocking cells of the last thirty-two tables are
@@ -17,10 +17,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  4 files changed, 72 insertions(+), 1 deletion(-)
 
 diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
-index e2b1484..f4b7ce5 100644
+index 2ccab6c..6ca6a6e 100644
 --- a/host/include/tee/Build.h
 +++ b/host/include/tee/Build.h
-@@ -384,7 +384,11 @@ namespace tee
+@@ -388,7 +388,11 @@ namespace tee
          std::uint64_t document_ = 1, nextDocument_ = 2;
          std::vector<LoadNote> notes_;
          std::uint64_t loads_ = 0, nextNote_ = 1;
@@ -34,10 +34,10 @@ index e2b1484..f4b7ce5 100644
          int gestureDepth_ = 0;
          std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index 86d33b6..79ff30f 100644
+index bc6b8f1..52e71fd 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
-@@ -1180,6 +1180,8 @@ namespace tee
+@@ -1209,6 +1209,8 @@ namespace tee
          if (table.empty())
              return;
          std::erase_if(knocking_, [&](const Knocking& k) { return k.table == table; });
@@ -47,7 +47,7 @@ index 86d33b6..79ff30f 100644
      }
  
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index 260059d..6553b0c 100644
+index 3def4d7..013646c 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
 @@ -357,6 +357,56 @@ TEST_CASE("the cells still knocking are kept with their table: a file, a part, u
