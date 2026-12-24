@@ -3093,6 +3093,65 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 02:48 UTC (the lead, by `date -u`). R's macOS JOB: CANCELLED UNACQUIRED A SECOND TIME (02:02:10) AND STARTED
+AGAIN AT 02:47:12 (attempt 3). `main` STAYS AT 028a81d9. AN EARLIER, SMALLER WINDOW IS BEING PREPARED FOR THE OWNER.**
+
+- **R = b57cf4c8, run 51478682353:** attempt 2's `macos-arm64` (job 159108286144) was cancelled at 02:02:10 after 15
+  minutes queued, NO RUNNER, NO STEP RUN; the run ended. Read by the lead from the API at 02:46:29; no macOS job of
+  ours has had a runner since a016acf6's at 00:58:17. `rerun-failed-jobs` sent at 02:47:12, an hour after the last
+  (01:47:08), under `docs/testing.md`'s rule: attempt 3, job 159138191797, queued. The next, if it is cancelled
+  unacquired again: about 03:47. R's ASan, Linux and Windows greens stand.
+- **a016acf6's `linux-x64-soak`:** in progress since 00:13:30, in its Test step at 02:46:29.
+- **THE ORDER OF THE WINDOWS, RULED TONIGHT BY MEASURE:**
+  - P: the steady bake's proof on the default engine is red BY THE STARVED SCROLL's TWO STATES (one copy 2.18 atm,
+    384 N·m, 6.8 degrees; another 1.64 atm, 309 N·m, none, at 1786 rpm); on N2's scratch re-match all five copies
+    agree (1.26 to 1.27 atm, 238 to 240 N·m). **THE TWIN SCROLL's MEND GOES BEFORE THE STEADY BAKE, or as its first
+    part.** Nothing of a shipped engine changes before the owner has seen N2's table; that now gates the steady
+    bake too.
+  - N2: `n2-scroll-feed.patch` ec32a645 FILED ("fed as one", per turbo from `houseSeen`, mismatch bit 256 with a
+    sentence a person can read); 145 of 150 shipped builds' hashes identical, the five that move being the four
+    twin-scroll archetypes and `first.json`; ONE LANDING with the four re-matches. Reader: VER-G. The default
+    engine's table is on `twin-scroll-feed.md` 3d and with the owner: shipped / best honest match (one scroll, A/R
+    0.45, gate 22.3 mm, turbine peak efficiency 0.80: a judgement, its source owed) / source: 226 / 224 / 350 N·m
+    at 1500; 277 or 380 (two states) / 272 to 276 (one) / 350 at 1750; 381 / 381 / 350 at 2000. The low end is a
+    model finding: size first, then the efficiency at low flow, then the pulse.
+- **A FAULT IN THE SHIPPED KNOCK TABLES (P's chain; `p-bake-steady.md` 3q):** `cams.py`'s "spark again" baked on the
+  cam stage's output, which carries the first stage's table with `knockLimitAuto` off, so the second stage read 0
+  where the first table covered and wrote that. ALL 14 PHASED BUILDS; 160 cells dropped by more than 2 degrees (the
+  hot vee to 19.6, the V6 pickup to 18.4, the default engine 18 cells to 14.0). The shipped hot vee and V6 run with
+  knock control at its 15 degree stop where their tables hold 0.0 (N3's census; P's held point). The application's
+  own background bake is untouched (`Bake.cpp:2025`). Mend: `p-cams-spark-again.patch` c712867c (the spark again
+  from no table). VER reads it first. Every bake of tonight had the fault in it; P runs the proof again.
+- **"THE TABLES' FAULTS": A WINDOW BEFORE THE STEADY BAKE, TO BE PUT TO THE OWNER WITH ITS TABLE:** today's bake form
+  with `p-cams-spark-again`, `c-cam-both-lobes` (VER: GO with 2 LOW, being closed), `s1-cam-events` b80186d3 (VER:
+  GO) and `s1-cam-maps-smoothed` REFILED as 4df39a54 (H2: GO with one, mended: `ecu.one.loadAvg` joins the
+  guard's list; its tier on the file as filed 1051 of 1053, red by `host.sim.bakes` and C's coin at
+  `EngineTest.cpp:636` only; ad41ad05 is superseded). It moves values on the 14 phased builds and none on the other
+  17. P's rehearsal is asked: the control to the byte, what moves on each build, the running engine before and
+  after at the worst cells, the bake's time. NOT CALLED; the owner sees the table first.
+- **FOR THE STEADY BAKE's FORM, ruled:** both bakes' speed axes start at the build's idle speed (P's held point: the
+  default engine at 750 rpm and 0.15 pedal: 73.1 N·m with the retard at its stop on the shipped map, 103.5 N·m with
+  the cam at 0; both axes start at 1000 rpm today, `Bake.h:163`); 4 s windows with `windowSeconds` the one place;
+  every load at every speed (no pruning after a clean one); the knock floor's bound waits for one measure (the
+  spread within one copy over twenty windows against the spread between copies).
+- **HEAT (`docs/handoffs/heat.md`):** the cause is the heat put in (1.16 to 1.5 times the brake power at full load;
+  the engine's own walls, ports and friction give 0.52 to 0.68). RULED: the coolant takes the walls', the ports'
+  and 0.6 of the friction's heat; `engine.fm` 1589 to 1594 lent; the engine dyno holds the coolant like a test
+  cell; the capacity 22 kJ/K a litre from published masses and THE NIGHTLY IDLE BAND RESTATED on it (318 s to 620 s
+  on the 2.0); a failed fan's 14 to 17 s to COOLANT HOT at full load accepted. N3: 23 of 30 cars reach the 420 K
+  clamp at full pedal, half within 9 s. Acceptance: N3's table again with the patch: no car with a working fan
+  reaches COOLANT HOT in 288.15 K air. The patch is being written; the bake's cold-start idle check is not held
+  warm, so the bake is measured, not assumed inert.
+- **H2, the two-strokes (`h2.md` 11):** four parts as one patch, ruled: no overrun cut; the slide's stop as a field
+  (`tsIdleStop`) by a rule; the valve's loop out; a charge lights whole by odds read from its dilution
+  (`cylinder2.fm:363`, `:383` lent), mean-preserving, seeded in the cylinder's state, full pedal to the bit (25 of 25
+  hashes). Owed before filing: the -7 to +3 % of mean torque under 20 % pedal explained; the choke's source and
+  case. D: five whole builds for the small engines land in the same window (the kart on the motorcycle with a dry
+  clutch as a stand-in; the utility a bench build).
+- **K:** §3's 90 s is applied by its purpose (an entry is split when it holds the tier's tail); the fast tier is
+  written as OVER its §3 figures in `docs/testing.md` (4070 test-s against 2400; 16.6 and 23.7 minutes against 10);
+  `01-rules.md` is not edited. `c-hunt-census` d1a03170 (C; tests and docs) narrows the coin at `EngineTest.cpp:636`.
+
 **24 Dec, 01:47 UTC (the lead, by `date -u`). R = b57cf4c8 HAS THREE OF ITS FOUR GREEN. ITS macOS JOB WAS CANCELLED
 UNACQUIRED AND IS STARTED AGAIN (attempt 2, 01:47:08). a016acf6's OWN FOUR ARE GREEN; ITS LONG RUN IS IN PROGRESS.**
 
