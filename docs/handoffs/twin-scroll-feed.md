@@ -21,6 +21,10 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
 - An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
   takes some ten minutes.
 
+**CAUTION, so that no row is lifted out of §3j (the lead's 03:42):** the stage-alone row is NOT a candidate to ship.
+It is the starved scroll with a better law, and it shows only what the law is worth. With the scroll fed, the default
+engine's low end is set by its match.
+
 **THE BOOST's WINDOW, after the steady bake's** (the lead's 23:03; nothing of it lands piecemeal):
 1. the scroll's feed, and the floor: (B), or a refusal, for two scrolls on one collector;
 2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
@@ -477,6 +481,24 @@ n2-scroll-feed-ui.patch over it)
 - **The simulator's part:** n2-scroll-feed.patch, a `git format-patch` commit (903f29a4), sha256
   24c3b72a7ab60470297f7144f4cdf220c8adf3debbbceb80906d71e1f00e2a7b, base 69d3ff74. Its patch-id is the same as the bare diff 6d555dff's. It holds sim/ and its two cases,
   green by itself on today's content. Reader: VER-G.
+- **VER-G's reading (03:34, ver-g.md §24): the simulator's part GO.** Its five claims hold; 20 layouts; a rebuild
+  mid-run re-takes it within 5 ms. Open, for the refile after the stage law (none lands before the model):
+  - **"Green by itself" is true of its own cases and NOT of the tier.** With the patch alone on today's content the
+    default tier is 1049 of 1053. These four are the landing's own reds:
+    - `calibration.boost.rest`, by design;
+    - `calibration.boost.warn` (GateTest.cpp:239: the turbo four's mismatch reads 256 for 0). It needs the content;
+    - `host.sim.bakes`. It needs the bake;
+    - `host.sim.cases`: EngineTest.cpp:891 (first.json at 1503 rpm, 24 N m off its 224.7) needs figures measured
+      again on the new content. :636 is C's coin, being narrowed by `c-hunt-census`; :637 is beside it.
+  - **No case has one turbo** (MEDIUM). With `layout != BOOST_ONE &&` taken out, both cases still pass, and that is
+    the default engine's layout. To add: the turbo four, `boost.scrolls` 2 against 1 at a held speed, with the warning.
+  - **The re-match and "no shipped build warns" must reach `content/builds/parts`:** eight more files say "Twin
+    scroll" (four engines, four turbos). The bit is right from the first block, so that case needs no dyno.
+  - **The words:** where `housingOf` gives a turbo one scroll whatever the manifold (two turbos on one bank, or
+    four), no manifold divides it. The short wording ("TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll") gives
+    no instruction, so it is kept for every layout. There the cure is to choose a single scroll in the build.
+  - LOW, breaks that pass: the housing's volume left at half; compound and sequential under the rule; a quad left
+    out. Each gets a case, or a line saying why not.
 - **The warning's words:** n2-scroll-feed-ui.patch, a format-patch commit (53cd65ab) over the simulator's (903f29a4),
   sha256 9f8433c614a26d28eceab77e01d1d2e41308da5b1113b11ba6a3633a08347184. It carries VER-E's three:
   - the words in the view's style, "TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll";
