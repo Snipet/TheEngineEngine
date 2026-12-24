@@ -73,6 +73,11 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
     map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates;
   - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
     table is final only after (c);
+  - with (b), or right after it, one "nothing in the boost model is per sample" patch: **the anti-lag bang** (M,
+    m-rate-strikes.md). It is rate-dependent three ways: the one-sample kick (sound.fm:196), the chance per sample
+    (machine.fm about :1026), and `alLeft` counted as 48 samples. So at 48 kHz it fires half as often, lasts twice as
+    long and hits twice as hard. The mend is M's idea (osc.fm's strikeGain; M's 2b59e31c): the chance per second, the
+    length in seconds, the kick by the rate, with 96 kHz unchanged to the bit. Its case runs at both rates;
   - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
 - **The pickup's idle oscillation, N3's figures (09:50)** for when it comes up:
   - oscillating in 6 of 10 airs 0.01 to 0.1 K apart: 17.9 Hz, the flow reversing (least −9.3 g/s), boost 9.69 kPa
