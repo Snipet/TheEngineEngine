@@ -1,4 +1,4 @@
-From a5f9f0edc4257713dbf75b2bb443f16ca9b00e27 Mon Sep 17 00:00:00 2001
+From 41e5def47e62352f8a8a1a02b3a5f35884e8c2f3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:51:03 +0000
 Subject: [PATCH] VALVES: a second exhaust event the engine does not start with
@@ -24,19 +24,55 @@ The golden valves.lab moves: its picture has the event on at its defaults, and
 has the line now, 44 letters. Cases: valves.second.rule, .line and .spoken,
 and build.valves.second over the 114 shipped engines.
 
+The rule and the words are the model's (auxFault, auxFaultWords), for another
+page that has to say why an engine does not start.
+
+The manual's page of VALVES says what the line says, and that a diesel's
+Engine brake (TUNE, the J key) is the same event with a switch; it said there
+was none.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
+ docs/manual/workspaces/valves.md          |  10 +-
  tests/ui/build/ValvesSecondEventTests.cpp |  56 +++++++
  tests/ui/views/ValvesSecondEventTests.cpp | 181 ++++++++++++++++++++++
  tests/ui/views/golden/valves.lab.txt      |   6 +-
- ui/views/valves/ValvesModel.cpp           |  17 ++
- ui/views/valves/ValvesModel.h             |   7 +
- ui/views/valves/ValvesWorkspace.cpp       |  98 ++++++++++--
- 6 files changed, 353 insertions(+), 12 deletions(-)
+ ui/views/valves/ValvesModel.cpp           |  32 ++++
+ ui/views/valves/ValvesModel.h             |  14 ++
+ ui/views/valves/ValvesWorkspace.cpp       |  87 +++++++++--
+ 7 files changed, 371 insertions(+), 15 deletions(-)
  create mode 100644 tests/ui/build/ValvesSecondEventTests.cpp
  create mode 100644 tests/ui/views/ValvesSecondEventTests.cpp
 
+diff --git a/docs/manual/workspaces/valves.md b/docs/manual/workspaces/valves.md
+index b704156..3bcf92c 100644
+--- a/docs/manual/workspaces/valves.md
++++ b/docs/manual/workspaces/valves.md
+@@ -40,7 +40,10 @@ centreline (`valve.inCentre`), Intake lobe fatness, and the same for the exhaust
+ dyno ribbon answers it. While stage B is engaged the handles edit stage B.
+ 
+ A free valve (its actuation set to free) is drawn and dragged by where it opens and closes. The Second exhaust event
+-(`valve.auxOn`) is drawn as a small extra exhaust lobe.
++(`valve.auxOn`) is drawn as a small extra exhaust lobe. Open at the firing top it lets the compression out and the engine
++cannot start; an amber line over the plot says so, and says "may not start" where it is open near that top or late in the
++intake stroke. Move it (`valve.auxOpen`, `valve.auxDur`) or turn it off. (The line is for a piston four-stroke with the
++Valvetrain model on Lab.)
+ 
+ With the Valvetrain model (`valve.model`) on **Reference**, the engine runs the original simulator's single cam dial:
+ the editor draws that dial's curves (224 degrees on 112 when mild to 300 on 106 when wild) and has no handles.
+@@ -65,8 +68,9 @@ Reference is kept so the two models can be compared.
+ 
+ ## What is not there yet
+ 
+-- The compression brake has no switch. Turning on the Second exhaust event makes it act on every cycle, and an engine
+-  with it on does not start.
++- The Second exhaust event acts on every cycle, starting included: for a compression brake leave it off. A diesel's
++  **Engine brake** (TUNE) is the same event with a switch, the J key: it takes this lobe's opening, duration and lift,
++  and acts only with the pedal up and the clutch in.
+ - None of the shipped builds uses cylinder deactivation or continuous lift; the settings are there to try.
+ - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
+ - The room above the piston assumes a flat-top piston with no valve pockets: an estimate.
 diff --git a/tests/ui/build/ValvesSecondEventTests.cpp b/tests/ui/build/ValvesSecondEventTests.cpp
 new file mode 100644
 index 0000000..fdd2fe2
@@ -303,7 +339,7 @@ index 929600a..3f39f7f 100644
  segments 2412
  areas 1320
 diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
-index 9c26903..e778f0c 100644
+index 9c26903..096e5ab 100644
 --- a/ui/views/valves/ValvesModel.cpp
 +++ b/ui/views/valves/ValvesModel.cpp
 @@ -1,6 +1,9 @@
@@ -316,7 +352,7 @@ index 9c26903..e778f0c 100644
  #include <algorithm>
  #include <cmath>
  #include <string>
-@@ -236,6 +239,20 @@ namespace tee::ui::valves
+@@ -236,6 +239,35 @@ namespace tee::ui::valves
          return t;
      }
  
@@ -334,14 +370,29 @@ index 9c26903..e778f0c 100644
 +        return open <= 460.0 && end >= 460.0 ? AuxFault::breathesExhaust : AuxFault::none;
 +    }
 +
++    AuxFaultWords auxFaultWords(AuxFault f)
++    {
++        switch (f)
++        {
++            case AuxFault::cannotStart:
++                return { "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT AT THE FIRING TOP: THE ENGINE CANNOT START. MOVE IT OR TURN IT OFF", "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP" };
++            case AuxFault::mayNotStart:
++                return { "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT NEAR THE FIRING TOP: THE ENGINE MAY NOT START. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT NEAR THE FIRING TOP" };
++            case AuxFault::breathesExhaust:
++                return { "SECOND EXHAUST EVENT IS OPEN AS THE ENGINE BREATHES IN: IT MAY NOT START OR IDLE. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT IN THE INTAKE STROKE" };
++            case AuxFault::none: break;
++        }
++        return { "", "" };
++    }
++
      std::vector<VF> unreadByFree(const FieldDoc& doc)
      {
          std::vector<VF> out;
 diff --git a/ui/views/valves/ValvesModel.h b/ui/views/valves/ValvesModel.h
-index c13cc8c..4f638a8 100644
+index c13cc8c..8efde25 100644
 --- a/ui/views/valves/ValvesModel.h
 +++ b/ui/views/valves/ValvesModel.h
-@@ -185,6 +185,13 @@ namespace tee::ui::valves
+@@ -185,6 +185,20 @@ namespace tee::ui::valves
      // A free valve has no second lobe: with two stages it is the same valve on both (sim/valvetrain/lab.fm, apply()).
      Train trainOf(const FieldDoc& doc);
  
@@ -351,12 +402,19 @@ index c13cc8c..4f638a8 100644
 +    // does not move it. Only under the Lab model, on a piston four-stroke (two-strokes and rotaries: not measured, nothing said).
 +    enum class AuxFault { none, cannotStart, mayNotStart, breathesExhaust };
 +    AuxFault auxFault(const FieldDoc& doc);
++    // What it says, whole and in fewer words ("" and "" for none). For any page that has to say why an engine does not start:
++    // auxFaultWords(auxFault(doc)), with nothing of VALVES drawn.
++    struct AuxFaultWords
++    {
++        const char *whole, *brief;
++    };
++    AuxFaultWords auxFaultWords(AuxFault f);
 +
      // The fields the simulator reads nothing from in this build because a valve is free: its lobe's four and its stage B
      // cam's four, and the two stages' own when both valves are.
      std::vector<VF> unreadByFree(const FieldDoc& doc);
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 903eeed..bf90dbd 100644
+index 903eeed..1cdd1ea 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -82,6 +82,24 @@ namespace tee::ui
@@ -422,7 +480,7 @@ index 903eeed..bf90dbd 100644
          // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
          std::string remadeWords(const Lobe& l) const
          {
-@@ -1007,8 +1049,35 @@ namespace tee::ui
+@@ -1007,8 +1049,24 @@ namespace tee::ui
                  return "runs " + deg(l.span) + " deg, not " + deg(l.durSeat) + ": its flanks need " + deg(l.flank) + " each";
              return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
          }
@@ -438,19 +496,8 @@ index 903eeed..bf90dbd 100644
 +        std::vector<Warning> warnings(const Train& t) const
 +        {
 +            std::vector<Warning> all;
-+            switch (auxFault(ctx_.doc))
-+            {
-+                case AuxFault::cannotStart:
-+                    all.push_back({ "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT AT THE FIRING TOP: THE ENGINE CANNOT START. MOVE IT OR TURN IT OFF", "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP" });
-+                    break;
-+                case AuxFault::mayNotStart:
-+                    all.push_back({ "SECOND EXHAUST EVENT LETS THE COMPRESSION OUT NEAR THE FIRING TOP: THE ENGINE MAY NOT START. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT NEAR THE FIRING TOP" });
-+                    break;
-+                case AuxFault::breathesExhaust:
-+                    all.push_back({ "SECOND EXHAUST EVENT IS OPEN AS THE ENGINE BREATHES IN: IT MAY NOT START OR IDLE. MOVE IT OR TURN IT OFF", "MAY NOT START: SECOND EXHAUST EVENT IN THE INTAKE STROKE" });
-+                    break;
-+                case AuxFault::none: break;
-+            }
++            if (const AuxFault f = auxFault(ctx_.doc); f != AuxFault::none)
++                all.push_back({ auxFaultWords(f).whole, auxFaultWords(f).brief });
 +            if (handles_ != nullptr)
 +                for (std::string& w : lobeWarnings(t))
 +                    all.push_back({ w, w });
@@ -460,7 +507,7 @@ index 903eeed..bf90dbd 100644
          {
              std::vector<std::string> w;
              const double red = ctx_.live.get(en::kTelRedline);
-@@ -1066,7 +1135,13 @@ namespace tee::ui
+@@ -1066,7 +1124,13 @@ namespace tee::ui
              const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
              return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
          }
@@ -475,7 +522,7 @@ index 903eeed..bf90dbd 100644
          std::string followWords(int g) const
          {
              std::string w;
-@@ -1350,18 +1425,21 @@ namespace tee::ui
+@@ -1350,18 +1414,21 @@ namespace tee::ui
              }
              put(c, inM ? std::string("LIFT, ") + u.unit(Quantity::length).name : "LIFT, %", plot_.x - 44.0f, plot_.y - 16.0f,
                  lk::kCaps, p.label);
@@ -503,7 +550,7 @@ index 903eeed..bf90dbd 100644
                      if (!fits)
                          break;
                      right -= w + 16.0f;
-@@ -2246,6 +2324,8 @@ namespace tee::ui
+@@ -2246,6 +2313,8 @@ namespace tee::ui
          }
  
          int drag_ = -1, hot_ = -1;
