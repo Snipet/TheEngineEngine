@@ -45,8 +45,25 @@ only. It is pushed so that it survives a container's replacement, and **not file
     of its bound over 15 copies (interval 1.36 to 1.64). It is red by the interval on that tree and green on the tip:
     the pair's late cut, or N2's quiet-idle case, not a coin.
   - The coin rows of ba279ff6's long run (switch 5 alone, its pairs, the flat-plane V8's tour) passed.
-- **Proof (iii)** (G's refiled wall switch) follows.
+- **Proof (iii)** (G's refiled wall switch: n1-pipes-smooth-v2 cdffd11c, -2s 257acbd7, g-solve-open 1fd397ae,
+  g-wall-switch e8a9d9a4, over bb196ea1; no g-junction-step) restarted at 13:56 on judge-I. A second night on the tip
+  follows it, on judge-I.
 - The planted click is red on the final form: a median of 1.47 × its bound over 15 copies, interval 1.41 to 1.57.
+
+**A row of two humps (24 Dec 13:25 to 13:56).** The pickup diesel as built / tour / cut is bimodal: about 2 in 40 % of
+copies, 5 to 6 in the rest. It has the same step (0.0072 to 0.0079 of full scale) and the same level (0.00032 to 0.00034)
+on the tip as on the pair's tree. The tip's pass and the pair's red were both draws.
+- **What the gate does without a record:** on a two-humped row whose humps sit either side of the bound, the interval of
+  a median is a coin by construction. Its nominal draw lands in the low hump about 4 nights in 10, and then no copies are
+  taken. Modelled on its 30 copies, such a row with no record is red about one night in three, NEAR one in five, and
+  passed half the time. The "about 1.45 × caught 19 in 20" figure holds for a one-humped spread only.
+- **What it does now:**
+  - The gap test on five copies warns: `::warning::bimodal: …`.
+  - A "bimodal" record makes its row take 15 copies every night, whatever its nominal draw, and judges it by the share
+    over its bound: 4 or more of 15 is a click.
+  - **X-096** is that record for the diesel, N2's kind, read again after N2's vaneMin mend. On 40 copies of the tip it
+    reads 27 over; played as the nightly plays it, the nominal draw was 2.11 and 9 of 15 copies were over: held.
+  - Its band was predicted at 8 to 13 of 15: held.
 
 **The rebuild's corner (G's question, 24 Dec 11:05).** first.json through the tour, with `exhaust.crossD` written to 0.05
 at 4.0 s and the window after it judged as a flip window:
