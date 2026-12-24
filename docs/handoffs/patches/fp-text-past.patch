@@ -1,0 +1,371 @@
+From bde30a40bd426393e5a06f3b2fd7ff346dad5334 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 18:27:30 +0000
+Subject: [PATCH] ui, tests: no text runs past its own card, by a check over
+ every page; the six it found
+
+tests/ui/TextInk.h's textPast asks it of the recorded frame: a word ends inside the smallest card that holds most of it.
+frame.text.past looks at the cards at 21 widths, before a start and running, and at every shipped build at 1100;
+frame.text.over, nightly over every build started, at the small boxes too, LISTEN's names over the car apart, by name.
+Found and mended: TUNE's knock card and CAR's grip plot before a start, CAR's gearbox by its name, DYNO's third trace with
+none chosen, VALVES' two-stroke with no power valve, LISTEN's ten sources at one place.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/TextInk.h                  | 50 ++++++++++++++++++
+ tests/ui/build/TextOverTests.cpp    | 35 ++++++++++++
+ tests/ui/build/TextPastTests.cpp    | 82 +++++++++++++++++++++++++++++
+ ui/views/car/CarWorkspace.cpp       | 10 +++-
+ ui/views/dyno/DynoWorkspace.cpp     |  4 +-
+ ui/views/listen/ListenWorkspace.cpp | 15 +++++-
+ ui/views/tune/TuneWorkspace.cpp     |  2 +-
+ ui/views/valves/ValvesWorkspace.cpp | 10 +++-
+ 8 files changed, 199 insertions(+), 9 deletions(-)
+ create mode 100644 tests/ui/build/TextPastTests.cpp
+
+diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
+index 73f7f7a..8aa49b2 100644
+--- a/tests/ui/TextInk.h
++++ b/tests/ui/TextInk.h
+@@ -186,4 +186,54 @@ namespace tee::test
+                 worst = &o;
+         return worst == nullptr ? std::string() : worst->words();
+     }
++
++    // A word that runs past its card (FP, 24 Dec: TUNE's "not in this program yet" ran 14 px past the knock card, over empty
++    // ground, so no word lay over another). Its card: the smallest rounded rectangle of at least `minW` x `minH` drawn
++    // before it that holds most of its glyphs, whatever a clip left of it.
++    //   NOT SEEN: a word cut by a clip or left out for want of room (a case that reads what was drawn has to ask that); one
++    //     most of which is outside; a card drawn as anything but a rounded rectangle.
++    struct InkPast
++    {
++        std::string text;
++        float px = 0.0f, x = 0.0f, y = 0.0f;
++        std::string words() const
++        {
++            char buf[80];
++            std::snprintf(buf, sizeof buf, " runs %.1f px past its card at %.0f,%.0f", static_cast<double>(px), static_cast<double>(x), static_cast<double>(y));
++            return "\"" + text + "\"" + buf;
++        }
++    };
++    inline std::vector<InkPast> textPast(const funkgui::PrimList& list, float minW, float minH)
++    {
++        struct Card { float x0, y0, x1, y1; std::size_t at; };
++        std::vector<Card> cards;
++        for (std::size_t i = 0; i < list.prims.size(); ++i)
++        {
++            const funkgui::Prim& p = list.prims[i];   // (its apron, 1.5 px, off)
++            if (primKind(p) == static_cast<int>(funkgui::PrimKind::rrect) && (p.c0 >> 24 >= 40 || p.c1 >> 24 >= 40)
++                && p.x1 - p.x0 - 3.0f >= minW && p.y1 - p.y0 - 3.0f >= minH)
++                cards.push_back({ p.x0 + 1.5f, p.y0 + 1.5f, p.x1 - 1.5f, p.y1 - 1.5f, i });
++        }
++        std::vector<InkPast> out;
++        for (const InkWord& w : inkWords(list))
++        {
++            const Card* its = nullptr;
++            for (const Card& c : cards)
++            {
++                if (c.at > w.ink.front().at)
++                    break;
++                const auto holds = [&c](const Ink& g) {
++                    const float x = 0.5f * (g.x0 + g.x1);
++                    return x > c.x0 && x < c.x1 && g.y0 >= c.y0 - 1.0f && g.y1 <= c.y1 + 1.0f;
++                };
++                if (2 * static_cast<std::size_t>(std::count_if(w.ink.begin(), w.ink.end(), holds)) > w.ink.size()
++                    && (its == nullptr || (c.x1 - c.x0) * (c.y1 - c.y0) <= (its->x1 - its->x0) * (its->y1 - its->y0)))
++                    its = &c;
++            }
++            if (its != nullptr)
++                if (const float px = std::max(w.x1 - its->x1, its->x0 - w.x0); px > 0.5f)   // (half a pixel: the glyphs' edge)
++                    out.push_back({ w.text, px, w.x0, w.y0 });
++        }
++        return out;
++    }
+ }
+diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
+index 22b0980..8465f08 100644
+--- a/tests/ui/build/TextOverTests.cpp
++++ b/tests/ui/build/TextOverTests.cpp
+@@ -9,6 +9,7 @@
+ //       the builds each small button of a stage pressed, at two sizes.
+ //   frame.text.over              ui.build's: the builds that showed the most, at full throttle in the smallest window.
+ //
++// And no word runs past the small box it is on, or its card (FP, 24 Dec; TextInk.h's textPast), but LISTEN's names over the car.
+ // What counts is tests/ui/TextInk.h's: more than the glyphs' antialiased edge. A word that something opaque hides counts too
+ // (CAR's CENTRE box over REAR did: kMeant names the one that is meant).
+ // PROVES NOTHING of a place that only some moments show: the compressor's number over CHOKE on AIR's map (VER-G's T14) was met
+@@ -39,6 +40,16 @@ namespace
+     struct Meant { const char* page; const char* words; };
+     constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" }, { "tune", "itsstateisoverthemap" } };
+ 
++    // Words meant to run over a small box's edge: LISTEN's names and levels of the sources, over the car seen from above, which
++    // is drawn as a box; each by its name, its digits apart: another is a find. (One of these past the plan itself is not seen
++    // here; the plan puts them where they are whole.)
++    constexpr const char* kOverCar[] = {
++        "ENGINE, TURBO", "INTAKE", "TYRES", "WIND, GEARBOX", "EXHAUST R", "EXHAUST L, EXHAUST R", "ENGINE, TURBO, TYRES, TANK",
++        "ENGINE, TURBO, TYRES, WIND, TANK", "EXHAUST L, EXHAUST R, INTAKE, ENGINE, TURBO, TYRES, WIND, # MORE",
++        "# dB", "-# dB", "# m", "WINDOW #% OPEN",
++        "LISTENER, TAILPIPE", "LISTENER, REAR", "LISTENER, SIDE", "LISTENER, ENGINE BAY", "LISTENER, DRIVER",
++        "LISTENER, TRACKSIDE", "LISTENER, CHASE", "LISTENER, EXHAUST" };
++
+     std::string only(const char* variable)
+     {
+         const char* v = std::getenv(variable);
+@@ -56,6 +67,8 @@ namespace
+ 
+         struct Find { tee::test::InkOver over; std::string build; int frames = 0; };
+         std::map<std::string, Find> finds;
++        struct Past { tee::test::InkPast word; std::string build; int frames = 0; };
++        std::map<std::string, Past> pasts;
+         int frames = 0, builds = 0, others = 0;
+         const auto see = [&](const funkgui::PrimList& list, const std::string& page, const std::string& build) {
+             ++frames;
+@@ -76,6 +89,26 @@ namespace
+                 if (o.px > f.over.px)
+                     f.over = o, f.build = build;
+             }
++            // and past the small box it is on, a drawn part's block, a button, a chip; and past its card (frame.text.past has
++            // the cards of every build before a start)
++            std::vector<tee::test::InkPast> past = tee::test::textPast(list, 20.0f, 12.0f);
++            for (tee::test::InkPast& w : tee::test::textPast(list, 180.0f, 60.0f))
++                past.push_back(std::move(w));
++            for (const tee::test::InkPast& w : past)
++            {
++                std::string name;
++                for (const char c : w.text)
++                    if (c < '0' || c > '9')
++                        name += c;
++                    else if (name.empty() || name.back() != '#')
++                        name += '#';
++                if (page.rfind("listen", 0) == 0 && std::find(std::begin(kOverCar), std::end(kOverCar), name) != std::end(kOverCar))
++                    continue;
++                Past& f = pasts[page + ": " + name];
++                ++f.frames;
++                if (w.px > f.word.px)
++                    f.word = w, f.build = build;
++            }
+         };
+ 
+         const std::string page = only("TEE_TEXT_PAGE"), one = only("TEE_TEXT_BUILD");
+@@ -204,6 +237,8 @@ namespace
+         }
+         for (const auto& [key, f] : finds)
+             CHECK_MSG(false, key.substr(0, key.find(':')) + ", " + f.build + ": " + f.over.words() + ", in " + std::to_string(f.frames) + " frames");
++        for (const auto& [key, f] : pasts)
++            CHECK_MSG(false, key.substr(0, key.find(':')) + ", " + f.build + ": " + f.word.words() + ", in " + std::to_string(f.frames) + " frames");
+         std::printf("  %d builds (%d files more are none), %d frames looked at, %zu places\n", builds, others, frames, finds.size());
+         CHECK_MSG(builds > 0 && frames > 0, "nothing was looked at");
+     }
+diff --git a/tests/ui/build/TextPastTests.cpp b/tests/ui/build/TextPastTests.cpp
+new file mode 100644
+index 0000000..ddf87f1
+--- /dev/null
++++ b/tests/ui/build/TextPastTests.cpp
+@@ -0,0 +1,82 @@
++// tests/ui/build/TextPastTests.cpp: no word runs past the card it is on, on any page, at 21 widths of the window from the
++// smallest, before an engine plays as after (FP; the lead's ruling, 24 Dec: docs/handoffs/fp-text-past-its-card.md). Before a
++// start is when a card says why it is empty, in a sentence where a number will be.
++//
++//   frame.text.past   ui.build's, about a second: the cards (180 x 60 and up). One build at every width; every shipped build
++//                     at the smallest, before a start.
++// The small boxes, the drawn parts' blocks and the buttons, are frame.text.over's to ask (TextOverTests.cpp), over the builds
++// it starts.
++// NOT SEEN: what TextInk.h says at textPast: above all a word cut by a clip, or left out for want of room.
++#include "build/EngineRig.h"
++
++#include "TextInk.h"
++
++#include <algorithm>
++
++namespace
++{
++    namespace fs = std::filesystem;
++    constexpr float kCardW = 180.0f, kCardH = 60.0f;
++
++    // The words past their cards on each page of `frame`, said; how many frames were looked at
++    int look(funkgui::HeadlessHost& host, tee::ui::AppFrame& frame, int width, const std::string& state)
++    {
++        int frames = 0;
++        host.resize(width, width * 7 / 11);
++        for (const tee::ui::WorkspaceSlot& slot : tee::ui::defaultSlots())
++        {
++            frame.show(frame.find(slot.id));
++            host.tick(8);
++            for (const tee::test::InkPast& w : tee::test::textPast(TEE_DRAW(host), kCardW, kCardH))
++                CHECK_MSG(false, std::string(slot.id) + ", " + std::to_string(width) + " wide, " + state + ": " + w.words());
++            ++frames;
++        }
++        return frames;
++    }
++
++    BUILD_TEST(textPastTest, "frame.text.past")
++    {
++        std::vector<std::string> notes;
++        std::string error;
++        const fs::path builds = TEE_UI_BUILDS_DIR;
++        const auto services = [&] { return tee::ui::buildServices(*rig.build, builds, rig.user, {}); };
++        int frames = 0;
++        const fs::path six = builds / "archetypes" / "straight-six-twin-turbo-30.json";
++        CHECK_MSG(rig.build->loadFile(six, tee::BuildPart::Whole, notes, error), error);
++        {
++            tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services(), nullptr, nullptr, tee::ui::defaultSlots());
++            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            for (int w = 1100; w <= 1920; w += 41)
++                frames += look(host, frame, w, "before a start");
++            // every shipped build: other names, other parts
++            std::vector<fs::path> files;
++            for (const auto& e : fs::recursive_directory_iterator(builds))
++                if (e.path().extension() == ".json")
++                    files.push_back(e.path());
++            std::sort(files.begin(), files.end());
++            int whole = 0;
++            for (const fs::path& f : files)
++                if (rig.build->loadFile(f, tee::BuildPart::Whole, notes, error))
++                {
++                    ++whole;
++                    frames += look(host, frame, 1100, f.stem().string() + ", before a start");
++                }
++            CHECK_MSG(whole > 40, std::to_string(whole) + " builds are there");
++        }
++        {
++            CHECK_MSG(rig.build->loadFile(six, tee::BuildPart::Whole, notes, error), error);
++            tee::test::build::PlayedEngine engine(rig);
++            CHECK_MSG(engine.player != nullptr, engine.error);
++            if (engine.player == nullptr)
++                return 0;
++            CHECK(engine.start(*rig.build, "straight-six-twin-turbo-30"));
++            engine.run(130);
++            tee::ui::AppFrame frame(*rig.doc, rig.units, engine.telemetry, services(), nullptr, nullptr, tee::ui::defaultSlots());
++            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            for (int w = 1100; w <= 1920; w += 41)
++                frames += look(host, frame, w, "running");
++        }
++        std::printf("  %d frames looked at\n", frames);
++        return 0;
++    }
++}
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index 583234d..3fa39c3 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -798,6 +798,8 @@ namespace tee::ui
+             if (shown == 0)
+             {
+                 const char* w = "- NO WHEEL'S SLIP IN THIS PROGRAM YET";
++                if (c.textWidth(w, look::kUnit) > a.w - 14.0f)   // (the smallest window: whole, and inside the card)
++                    w = "- NO WHEEL'S SLIP YET";
+                 c.rrect(a.x + 6.0f, a.bottom() - 28.0f, c.textWidth(w, look::kUnit) + 8.0f, 16.0f, 3.0f, p.panel);
+                 c.text(w, a.x + 10.0f, a.bottom() - 25.0f, look::kUnit, p.dim);
+             }
+@@ -959,7 +961,8 @@ namespace tee::ui
+             }
+             const auto box = [&](const Rect& r, const std::string& name, const std::string& sub, bool sel) {
+                 c.rrect(r.x, r.y, r.w, r.h, 5.0f, p.raised, sel ? 2.0f : 1.25f, sel ? p.selected : p.text);
+-                c.text(name.c_str(), r.centreX(), r.y + 5.0f, look::kCaps, p.value, funkgui::Align::centre);
++                const bool fits = c.textWidth(name.c_str(), look::kCaps) <= r.w - 4.0f;   // (DUAL CLUTCH at the smallest window)
++                c.text(name.c_str(), r.centreX(), r.y + 5.0f, fits ? look::kCaps : look::kUnit, p.value, funkgui::Align::centre);
+                 if (!sub.empty())
+                     c.text(sub.c_str(), r.centreX(), r.y + r.h - 15.0f, look::kUnit, p.label, funkgui::Align::centre);
+             };
+@@ -986,7 +989,10 @@ namespace tee::ui
+                 if (c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 6.0f)
+                     gsub = split + (fromS ? "" : "*") + "% FRONT";
+             }
+-            box(l.gearbox, l.bike ? "GEARBOX" : gbx >= 0 ? upper(gb) : "GEARBOX", gsub, ctx_.selection.is("car.gearbox"));
++            std::string gname = l.bike || gbx < 0 ? std::string("GEARBOX") : upper(gb);
++            if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)   // (EIGHTEEN-SPEED: its count is in the line under it)
++                gname = "GEARBOX";
++            box(l.gearbox, gname, gsub, ctx_.selection.is("car.gearbox"));
+             const bool dsel = ctx_.selection.is("car.diffs");
+             // The torque reaching each axle: the sum of its wheels' drive torque.
+             const auto axleTorque = [&](int w0) {
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index 97c776a..ba84b59 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -1115,8 +1115,8 @@ namespace tee::ui
+             if (extra_ < 0)
+             {
+                 look::region(c, p, bandBox_, "THIRD TRACE");
+-                c.text("Choose a quantity recorded with the runs to draw it here against the same speed.", bandBox_.x + look::kPad,
+-                       bandBox_.y + 40.0f, look::kBody, p.dim);
++                chart::wrap(c, "Choose a quantity recorded with the runs to draw it here against the same speed.", bandBox_.x + look::kPad,
++                            bandBox_.y + 40.0f, bandBox_.w - 2.0f * look::kPad, look::kBody, p.dim, 15.0f, 2);
+                 return;
+             }
+             const Extra& ex = kExtras[static_cast<std::size_t>(extra_)];
+diff --git a/ui/views/listen/ListenWorkspace.cpp b/ui/views/listen/ListenWorkspace.cpp
+index 9432eda..6473ab1 100644
+--- a/ui/views/listen/ListenWorkspace.cpp
++++ b/ui/views/listen/ListenWorkspace.cpp
+@@ -766,7 +766,7 @@ namespace tee::ui
+                 continue;
+             const Source& o = s.src[static_cast<std::size_t>(i)];
+             const Point q = toPx(o.x, o.y);
+-            std::string name = o.name;
++            std::vector<std::string> names{ o.name };
+             double loudest = o.level;
+             for (int j = i + 1; j < kSources; ++j)
+             {
+@@ -774,11 +774,22 @@ namespace tee::ui
+                 if (!done[static_cast<std::size_t>(j)] && std::hypot(u.x - o.x, u.y - o.y) < 0.15)
+                 {
+                     done[static_cast<std::size_t>(j)] = true;
+-                    name += std::string(", ") + u.name;
++                    names.push_back(u.name);
+                     if (std::isfinite(u.level) && !(u.level <= loudest))
+                         loudest = u.level;
+                 }
+             }
++            // As many of them as the plan is wide, and how many more (a free engine's ten at one place ran off it at both ends)
++            const auto joined = [&names](std::size_t n) {
++                std::string all = names[0];
++                for (std::size_t k = 1; k < n; ++k)
++                    all += ", " + names[k];
++                return n < names.size() ? all + ", " + std::to_string(names.size() - n) + " MORE" : all;
++            };
++            std::size_t shown = names.size();
++            while (shown > 1 && c.textWidth(joined(shown).c_str(), look::kCaps) > plan_.w - 2.0f * look::kPad)
++                --shown;
++            std::string name = joined(shown);
+             if (i <= 1 && pop_ > 0.0)
+                 name += "  POP";
+             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 2c81e54..f3400e4 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -1636,7 +1636,7 @@ namespace tee::ui
+                 }
+             if (!any)
+             {
+-                c.text("-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, look::kUnit, p.dim);
++                chart::wrap(c, "-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, lamps_.w - 12.0f, look::kUnit, p.dim, 13.0f, 2);
+                 return;
+             }
+             const float x0 = lamps_.x + 6.0f, w = lamps_.w - 12.0f, gap = 2.0f;
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 903eeed..aa54cd8 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -2149,8 +2149,14 @@ namespace tee::ui
+             const float down = compact_ ? 10.0f : 0.0f;
+             if (!t.hasValve())
+             {
+-                putCentred(c, "NO POWER VALVE: THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED", bench_.centreX(),
+-                           bench_.centreY(), lk::kCaps, p.dim);
++                const std::string none = "NO POWER VALVE:", opens = "THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED";
++                if (c.textWidth((none + " " + opens).c_str(), lk::kCaps) <= in.w)
++                    putCentred(c, none + " " + opens, bench_.centreX(), bench_.centreY(), lk::kCaps, p.dim);
++                else   // (in two lines, inside the card)
++                {
++                    putCentred(c, none, bench_.centreX(), bench_.centreY() - 8.0f, lk::kCaps, p.dim);
++                    putCentred(c, opens, bench_.centreX(), bench_.centreY() + 8.0f, lk::kCaps, p.dim);
++                }
+                 return;
+             }
+             const Rect plot{ in.x + 40.0f, in.y + 14.0f + down, in.w - 44.0f, in.h - 14.0f - down - 30.0f };
+-- 
+2.43.0
+
