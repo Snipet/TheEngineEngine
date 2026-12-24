@@ -1,4 +1,4 @@
-From 7abd607475f420f9aa563c4d30757058720fd83f Mon Sep 17 00:00:00 2001
+From 5be2fcb8550db7aaae45e005cdb364daca82c380 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 23:08:06 +0000
 Subject: [PATCH] ecu: the cams' maps go by the averaged speed and load, the
@@ -61,7 +61,7 @@ index 3224b88..0019396 100644
          plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
          plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7..1c6c29e 100644
+index ffc3928..b9fbd55 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -1757,8 +1757,8 @@ module Engine
@@ -75,17 +75,17 @@ index 307e3c7..1c6c29e 100644
          }
          if (spec.ecu.model != 0 && set.drive != 0)
              ecu.vehicle(car.drivenSlip(), car.speedNow(), car.gearNow(), car.upshifts(), car.cutRequest(), car.blipRequest());
-@@ -2817,8 +2817,8 @@ module Engine
-                 + off(boost.mach.telIcOut, 2.0e4f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
-                 + off(exh.mdotSlow, 1.0e3f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
-                 + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e6f)
+@@ -2822,8 +2822,8 @@ module Engine
+                 + off(boost.mach.telIcOut, 1.0e6f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
+                 + off(exh.mdotSlow, 1.0e5f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
+                 + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e7f)
 -                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.idle.integral, 1.0e6f) + off(burnK, 1.0e3f)
--                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
+-                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e4f)
 +                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.loadAvg, 1.0e6f) + off(ecu.one.idle.integral, 1.0e6f)
-+                + off(burnK, 1.0e3f) + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
++                + off(burnK, 1.0e3f) + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e4f)
                  + off(boost.mach.seqXfer, 1.0e3f) + off(boost.mach.seqOpen, 1.0e3f) + off(two.valve, 1.0e3f) + off(two.cSet, 1.0e5f);
          for (int t = 0; t < BOOST_TURBOS; ++t)
-             n += off(boost.mach.shaft[t].omega, 1.0e6f) + off(boost.mach.bpOpen[t], 1.0e3f);
+             n += off(boost.mach.shaft[t].omega, 1.0e7f) + off(boost.mach.bpOpen[t], 1.0e3f);
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
 index d89f41b..0e0ad4a 100644
 --- a/sim/valvetrain/lab.fm
@@ -239,7 +239,7 @@ index 4ee3292..e790b61 100644
      CHECK(c.movedEx > 50.0);
  }
 diff --git a/tests/sim/core/GuardTest.cpp b/tests/sim/core/GuardTest.cpp
-index f1909ab..c888861 100644
+index 8b87efb..ee5e71b 100644
 --- a/tests/sim/core/GuardTest.cpp
 +++ b/tests/sim/core/GuardTest.cpp
 @@ -62,7 +62,7 @@ TEST_CASE("the guard: a value that is not a number, or absurd, in what carries t
@@ -249,8 +249,8 @@ index f1909ab..c888861 100644
 -                   {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
 +                   {"ecu.one.speed.avg", nan}, {"ecu.one.loadAvg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
                     {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
-                    {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan}});
- }
+                    {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan},
+                    {"cyl[0].rvMass", nan}, {"cyl[0].m", nan}});
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 index cad57d8..10e381d 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp

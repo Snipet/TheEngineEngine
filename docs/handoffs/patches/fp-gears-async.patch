@@ -1,0 +1,551 @@
+From cf2f3ed0cfdd6999d57e0dd622a46a3d48b2eb79 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 23:06:00 +0000
+Subject: [PATCH] ui: CAR's chart asks the simulator off the frame's thread;
+ its labels keep apart
+
+The ask took 3 to 15 ms of the frame that drew the change, so a drag with CAR
+open did not fit 120 Hz. ServiceCar asks on a thread of its own: of() never
+waits, the chart keeps its last car until the newer answer is in, and of a drag's
+builds only the newest is asked. A frame of such a drag: 1.4 ms, as with no
+simulator, for 6 to 13.
+
+TOP SPEED lay over the limiter's words where the limiter holds the car, and no
+text check drew CAR with a predicted curve: build.gears.labels does, ten builds
+at sixteen widths. A curve that runs past the limiter is read at it, not at its
+last point under it. The reference's car's drag and rolling, which 159 of the
+216 shipped builds play, are held by build.gears.kinds.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ docs/ui/car.md                |   3 +-
+ tests/ui/build/BuildKit.h     |   2 +-
+ tests/ui/build/GearsTests.cpp | 130 +++++++++++++++++++++++++++++++++-
+ ui/app/PlayedCar.h            |   2 +
+ ui/app/host/PlayedCar.cpp     | 114 +++++++++++++++++++++++++----
+ ui/app/host/PlayedCar.h       |  47 ++++++++++--
+ ui/views/car/CarWorkspace.cpp |  20 ++++--
+ 7 files changed, 290 insertions(+), 28 deletions(-)
+
+diff --git a/docs/ui/car.md b/docs/ui/car.md
+index 2076766..dc43ba5 100644
+--- a/docs/ui/car.md
++++ b/docs/ui/car.md
+@@ -20,7 +20,8 @@
+ - **The gearing chart**: road speed against engine speed for each gear to the limiter, each gear's speed there at the
+   right, the gear in use in the accent, where the car is now; shift points (where the next gear pulls harder, from
+   the predicted torque); the top speed as a dashed line. Its car is `PlayedCar` (`ui/app/PlayedCar.h`), asked of the
+-  simulator through `FrameServices::playedCar` (`ServiceCar`: a spare instance, its gears read from its state), never the
++  simulator through `FrameServices::playedCar` (`ServiceCar`: a spare instance, its gears read from its state, on a thread of
++  its own: in a drag the chart keeps its last car a frame or two, and no frame waits), never the
+   build's fields: with `car.autoGearing` on, or an eighteen-speed, or `car.model` 0, the simulator does not read those. A
+   belt is a fan between its two ends. Before there is a program: no gears, and a line that says so. In a rig with no
+   simulator (`playedCar` empty) the document's fields are drawn.
+diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
+index ddce4a7..ad56123 100644
+--- a/tests/ui/build/BuildKit.h
++++ b/tests/ui/build/BuildKit.h
+@@ -59,7 +59,7 @@ namespace tee::test::build
+         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
+         std::unique_ptr<tee::test::GestureWatch> watch;
+         std::unique_ptr<funkgui::HeadlessHost> host;
+-        tee::ui::ServiceCar car;
++        tee::ui::ServiceCar car{ tee::ui::ServiceCar::Answers::waited };
+ 
+         // The build's services as the application gives them to its frame: CAR's chart asks this simulator for the car it plays.
+         tee::ui::FrameServices servicesOf(tee::Build& of)
+diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
+index a9706e4..3f3632e 100644
+--- a/tests/ui/build/GearsTests.cpp
++++ b/tests/ui/build/GearsTests.cpp
+@@ -50,12 +50,22 @@ namespace
+             for (const double r : get("car.truck") > 0.5 ? truck : six)
+                 car.overall.push_back(r * get("car.finalDrive"));
+             car.radius = get("car.radius");
++            // What the road takes, by the numbers of its code (car.fm, configure): no road case holds them until this car's speed
++            // is mended (below), and 159 of the 216 shipped builds play it.
++            const double weight = 9.81 * get("spec.car.mass");
++            const bool heavy = get("car.truck") > 0.5, moto = !heavy && get("lay.bike") > 0.5;
++            car.drag = 0.6 * (heavy ? 6.0 : moto ? 0.45 : 0.70);
++            car.roll = (heavy ? 0.0065 : 0.013) * weight;
++            CHECK_MSG(std::fabs(get("car.cdA") * 0.6 / car.drag - 1.0) < 1e-4 && std::fabs(get("car.roll") / car.roll - 1.0) < 1e-4, name + ": the reference's drag or rolling is another");
+             return car;
+         }
+         const bool bike = get("car.bikeOn") > 0.5;
+         const std::string v = bike ? "car.b1." : "car.m1.";
+         const double ends = bike ? get(v + "box.primary") * get(v + "box.chain") : get(v + "box.fd");
+         car.radius = get(v + "radius");
++        car.drag = get(v + "dragK");
++        car.efficiency = get(v + "eff");
++        car.roll = -1.0;   // (it grows with the speed this one has: the road's case holds it)
+         if (!bike && std::lround(get(v + "box.kind")) == 4)
+         {
+             car.drive = PlayedCar::Drive::belt;
+@@ -81,13 +91,17 @@ namespace
+                 return "gear " + std::to_string(g + 1) + " drawn " + std::to_string(drawn.overall[g]) + ", played " + std::to_string(played.overall[g]);
+         if (std::fabs(drawn.radius / played.radius - 1.0) > kSame)
+             return "the tyre drawn " + std::to_string(drawn.radius) + " m, played " + std::to_string(played.radius);
++        if (std::fabs(drawn.drag / played.drag - 1.0) > kSame || std::fabs(drawn.efficiency / played.efficiency - 1.0) > kSame)
++            return "the drag " + std::to_string(drawn.drag) + " and efficiency " + std::to_string(drawn.efficiency) + ", played " + std::to_string(played.drag) + " and " + std::to_string(played.efficiency);
++        if (played.roll > 0.0 && std::fabs(drawn.roll / played.roll - 1.0) > kSame)
++            return "the rolling " + std::to_string(drawn.roll) + " N, played " + std::to_string(played.roll);
+         return {};
+     }
+ 
+     struct Shown
+     {
+         tee::Build build;
+-        tee::ui::ServiceCar car;
++        tee::ui::ServiceCar car{ tee::ui::ServiceCar::Answers::waited };
+         std::unique_ptr<tee::ui::BuildDoc> doc;
+         std::unique_ptr<tee::ui::ServiceDyno> dyno;   // (asked for: the predicted curve the top speed is of)
+         tee::ui::Units units;
+@@ -192,7 +206,7 @@ namespace
+         if (engine.player == nullptr)
+             return 0;
+         int builds = 0;
+-        tee::ui::ServiceCar service;
++        tee::ui::ServiceCar service{ tee::ui::ServiceCar::Answers::waited };
+         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+         {
+             if (e.path().extension() != ".json")
+@@ -413,6 +427,118 @@ namespace
+         return 0;
+     }
+ 
++    // A drag of the final drive with CAR open: the frame's thread asks nothing and waits for nothing. Of the drag's many builds
++    // the newest is asked, on another thread; the chart keeps its last car until then, and ends at the drag's end.
++    // Fails under: of() asking itself, or waiting for the answer; the last build of a drag never asked; an answer of the program
++    // before drawn for this one.
++    BUILD_TEST(gearsLate, "build.gears.late")
++    {
++        tee::ui::ServiceCar service;
++        std::vector<std::string> notes;
++        std::string error;
++        CHECK_MSG(rig.build->loadFile(shipped("archetypes/flat-plane-v8-45"), tee::BuildPart::Whole, notes, error), error);
++        CHECK(!service.of(rig.sim, *rig.build).known() || service.current());   // (the first: none yet, or already in)
++        const auto settle = [&] {
++            for (int i = 0; i < 4000 && !service.current(); ++i)
++            {
++                std::this_thread::sleep_for(std::chrono::milliseconds(1));
++                service.of(rig.sim, *rig.build);
++            }
++            CHECK(service.current());
++        };
++        settle();
++        const PlayedCar first = service.of(rig.sim, *rig.build);
++        CHECK(first.known());
++        CHECK(service.askedOn() != std::this_thread::get_id());
++        const int before = service.asked(), fd = rig.doc->find("car.finalDrive");
++        int behind = 0;
++        rig.doc->beginGesture();
++        for (int i = 0; i < 200; ++i)
++        {
++            rig.doc->set(fd, 2.5 + 0.01 * i);
++            const PlayedCar& car = service.of(rig.sim, *rig.build);
++            CHECK(car.known());
++            behind += service.current() ? 0 : 1;
++        }
++        rig.doc->endGesture();
++        CHECK_MSG(behind > 150, "the drag's builds were answered in the call: " + std::to_string(200 - behind) + " of 200");
++        settle();
++        CHECK_MSG(service.asked() - before < 100, std::to_string(service.asked() - before) + " probes for one drag");
++        const PlayedCar last = service.of(rig.sim, *rig.build);
++        CHECK(last.answer > first.answer);
++        CHECK_MSG(std::fabs(last.overall[0] / first.overall[0] / (rig.doc->get(fd) / 4.44) - 1.0) < 1e-4, std::to_string(last.overall[0]));
++        CHECK(!service.of(nullptr, *rig.build).known());
++        settle();
++        CHECK(service.of(rig.sim, *rig.build).known() || !service.current());
++        return 0;
++    }
++
++    // CAR with a predicted curve, which the text checks had none of: the top speed's words and the limiter's keep off each other
++    // where the limiter holds the car, at every width; and a curve that runs past the limiter is read at it.
++    // Fails under: the top speed's label over the limiter's words; the last point under the limiter taken for the limiter.
++    BUILD_TEST(gearsLabels, "build.gears.labels")
++    {
++        struct Curve final : tee::ui::DynoSource
++        {
++            tee::ui::DynoTrace curve, none;
++            void tick(float) override {}
++            const tee::ui::DynoTrace& predicted() const override { return curve; }
++            const tee::ui::DynoTrace& before() const override { return none; }
++            bool busy() const override { return false; }
++            double progress() const override { return 0.0; }
++            std::uint64_t revision() const override { return 1; }
++        };
++        int frames = 0, held = 0;
++        for (const char* const name : { "v8", "v10", "truck-15l-six", "diesel-marine-v12", "archetypes/economy-four-15", "archetypes/flat-plane-v8-45",
++                                        "archetypes/big-block-74-pushrod-v8", "archetypes/boxer-four-turbo-unequal", "bike-naked-twin", "engines/ref-15-v12-60" })
++        {
++            Shown s(rig, shipped(name));
++            CHECK_MSG(s.frame != nullptr, name);
++            if (s.frame == nullptr)
++                continue;
++            const double limiter = tee::ui::engine::revLimitOf(*s.doc).rpm * tee::ui::chart::kRpm;
++            Curve dyno;
++            for (const double part : { 0.2, 0.6, 0.9, 1.1 })   // power enough to be held by the limiter, and a point past it
++            {
++                dyno.curve.speed.push_back(part * limiter);
++                dyno.curve.power.push_back(4.0e6);
++                dyno.curve.torque.push_back(4.0e6 / (part * limiter));
++            }
++            tee::ui::FrameServices services = tee::ui::buildServices(s.build, TEE_UI_BUILDS_DIR, rig.user, {});
++            services.playedCar = [&]() -> const PlayedCar& { return s.car.of(rig.sim, s.build); };
++            tee::ui::AppFrame frame(*s.doc, s.units, rig.telemetry, services, &dyno);
++            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            frame.show(frame.find("car"));
++            const PlayedCar car = tee::ui::carDrawn(frame.current());
++            int gear = 0;
++            bool bound = false;
++            const double top = tee::ui::carTopSpeed(frame.current(), &gear, &bound), most = car.speedAt(limiter, static_cast<int>(car.overall.size()) - 1);
++            CHECK_MSG(bound && std::fabs(top / most - 1.0) < 1e-6, std::string(name) + ": the top speed " + std::to_string(top * 3.6) + ", at the limiter " + std::to_string(most * 3.6));
++            held += bound ? 1 : 0;
++            for (int w = 1100; w <= 1400; w += 20)
++            {
++                host.resize(w, w * 7 / 11);
++                host.tick(5);
++                const funkgui::PrimList& list = TEE_DRAW(host);
++                ++frames;
++                bool speed = false, limit = false;
++                for (const tee::test::InkWord& word : tee::test::inkWords(list))
++                {
++                    speed = speed || word.text.rfind("TOP SPEED ", 0) == 0;
++                    limit = limit || (word.text.rfind("LIMITER ", 0) == 0 && word.text.ends_with(" rpm"));
++                }
++                CHECK_MSG(speed && limit, std::string(name) + ", " + std::to_string(w) + " wide: the top speed or the limiter is not written whole");
++                for (const tee::test::InkOver& over : tee::test::textOver(list, true))
++                    if ((over.a + over.b).find("TOP SPEED") != std::string::npos || (over.a + over.b).find("LIMITER") != std::string::npos)
++                        CHECK_MSG(false, std::string(name) + ", " + std::to_string(w) + " wide: " + over.words());
++                for (const tee::test::InkPast& past : tee::test::textPast(list, 180.0f, 60.0f))
++                    CHECK_MSG(false, std::string(name) + ", " + std::to_string(w) + " wide: " + past.words());
++            }
++        }
++        std::printf("  %d frames, %d builds held by their limiter\n", frames, held);
++        return 0;
++    }
++
+     // Before there is a program: the chart draws no gear, and says why.
+     BUILD_TEST(gearsUnknown, "build.gears.unknown")
+     {
+diff --git a/ui/app/PlayedCar.h b/ui/app/PlayedCar.h
+index 07a1fc8..1344d0d 100644
+--- a/ui/app/PlayedCar.h
++++ b/ui/app/PlayedCar.h
+@@ -6,6 +6,7 @@
+ #pragma once
+ 
+ #include <algorithm>
++#include <cstdint>
+ #include <vector>
+ 
+ namespace tee::ui
+@@ -27,6 +28,7 @@ namespace tee::ui
+         double drag = 0.0;         // N per (m/s)^2: half the air's density times the drag area
+         double roll = 0.0;         // N: the rolling resistance at a walk
+         double rollGrowth = 0.0;   // its growth with the speed: roll (1 + rollGrowth v^2)
++        std::uint64_t answer = 0;  // which answer this is, counted from 1: moves when another car is drawn
+         double efficiency = 1.0;   // the crank's power that reaches the wheels
+ 
+         bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }
+diff --git a/ui/app/host/PlayedCar.cpp b/ui/app/host/PlayedCar.cpp
+index 2d73a0c..2a69321 100644
+--- a/ui/app/host/PlayedCar.cpp
++++ b/ui/app/host/PlayedCar.cpp
+@@ -18,16 +18,31 @@ namespace tee::ui
+         constexpr int kSettle = 8;       // blocks before the gears are read
+         constexpr double kModeDrive = 1.0, kIgnitionStart = 2.0;
+ 
++        using Spec = std::vector<std::pair<std::size_t, std::vector<unsigned char>>>;
++        Spec specOf(const tee::Sim& sim, const tee::Build& build)
++        {
++            Spec spec;
++            const auto& all = sim.fields().all();
++            for (std::size_t i = 0; i < all.size(); ++i)
++                if (all[i].block == "spec" && !build.values(static_cast<int>(i)).empty())
++                {
++                    std::vector<unsigned char> bytes = build.bytes(static_cast<int>(i));
++                    bytes.resize(std::min(bytes.size(), all[i].size));
++                    spec.emplace_back(all[i].offset, std::move(bytes));
++                }
++            return spec;
++        }
++
+         // One instance, begun and ended with this.
+         class Probe
+         {
+         public:
+-            Probe(const tee::Sim& sim, const tee::Build& build) : sim_(sim), instance_(sim.module())
++            Probe(const tee::Sim& sim, const Spec& spec) : sim_(sim), instance_(sim.module())
+             {
+                 sim_.writeDefaults(instance_.data());
+-                writeSpec(build);
++                writeSpec(spec);
+                 sim_.init()(instance_.data(), static_cast<float>(kRate));
+-                writeSpec(build);        // (init may have set the Spec's memory from its own idea)
++                writeSpec(spec);        // (init may have set the Spec's memory from its own idea)
+                 auto* const data = static_cast<unsigned char*>(instance_.data());
+                 for (const Section& s : sim_.fields().sections())
+                 {
+@@ -69,16 +84,11 @@ namespace tee::ui
+             bool lacks() const noexcept { return lacks_; }
+ 
+         private:
+-            void writeSpec(const tee::Build& build)
++            void writeSpec(const Spec& spec)
+             {
+                 auto* const data = static_cast<unsigned char*>(instance_.data());
+-                const auto& all = sim_.fields().all();
+-                for (std::size_t i = 0; i < all.size(); ++i)
+-                    if (all[i].block == "spec" && !build.values(static_cast<int>(i)).empty())
+-                    {
+-                        const std::vector<unsigned char> bytes = build.bytes(static_cast<int>(i));
+-                        std::memcpy(data + all[i].offset, bytes.data(), std::min(bytes.size(), all[i].size));
+-                    }
++                for (const auto& [offset, bytes] : spec)
++                    std::memcpy(data + offset, bytes.data(), bytes.size());
+             }
+ 
+             const tee::Sim& sim_;
+@@ -86,10 +96,10 @@ namespace tee::ui
+             bool lacks_ = false;
+         };
+ 
+-        PlayedCar ask(const tee::Sim& sim, const tee::Build& build)
++        PlayedCar ask(const tee::Sim& sim, const Spec& spec)
+         {
+             const ScopedFlushDenormals flush;
+-            Probe p(sim, build);
++            Probe p(sim, spec);
+             p.set("ctl.mode", kModeDrive);
+             p.set("ctl.ignition", kIgnitionStart);
+             p.run(kSettle);
+@@ -150,6 +160,53 @@ namespace tee::ui
+         }
+     }
+ 
++    ServiceCar::~ServiceCar()
++    {
++        {
++            const std::lock_guard<std::mutex> lock(mutex_);
++            stop_ = true;
++        }
++        wake_.notify_all();
++        if (thread_.joinable())
++            thread_.join();
++    }
++
++    int ServiceCar::asked() const
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        return asked_;
++    }
++
++    std::thread::id ServiceCar::askedOn() const
++    {
++        const std::lock_guard<std::mutex> lock(mutex_);
++        return askedOn_;
++    }
++
++    void ServiceCar::work()
++    {
++        std::unique_lock<std::mutex> lock(mutex_);
++        for (;;)
++        {
++            wake_.wait(lock, [&] { return stop_ || question_ != answered_; });
++            if (stop_)
++                return;
++            const std::uint64_t question = question_;
++            const std::shared_ptr<tee::Sim> sim = askSim_;
++            const Spec spec = std::move(askSpec_);
++            askSpec_.clear();
++            lock.unlock();
++            PlayedCar car = ask(*sim, spec);
++            car.answer = question;
++            lock.lock();
++            answer_ = std::move(car);
++            answered_ = question;
++            ++asked_;
++            askedOn_ = std::this_thread::get_id();
++            done_.notify_all();
++        }
++    }
++
+     const PlayedCar& ServiceCar::of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build)
+     {
+         // (a program compiled with the checks plays for one host at a time, Sim.h: it is not asked)
+@@ -157,14 +214,41 @@ namespace tee::ui
+         {
+             sim_.reset();
+             car_ = {};
++            shown_ = wanted_;
+             return car_;
+         }
+         if (const std::uint64_t hash = build.hash(); sim != sim_ || hash != hash_)
+         {
++            ++wanted_;
++            if (sim != sim_)
++            {
++                car_ = {};             // (another program: what it plays is not known by what the last one did)
++                first_ = wanted_;
++            }
+             sim_ = sim;
+             hash_ = hash;
+-            ++asked_;
+-            car_ = ask(*sim, build);
++            Spec spec = specOf(*sim, build);
++            {
++                const std::lock_guard<std::mutex> lock(mutex_);
++                askSim_ = sim;
++                askSpec_ = std::move(spec);
++                question_ = wanted_;
++            }
++            if (!thread_.joinable())
++                thread_ = std::thread([this] { work(); });
++            wake_.notify_all();
++        }
++        if (shown_ != wanted_)
++        {
++            std::unique_lock<std::mutex> lock(mutex_);
++            if (answers_ == Answers::waited)
++                done_.wait(lock, [&] { return answered_ == wanted_; });
++            // (an answer to an earlier question than the last is a drag's: newer than what is shown, and drawn)
++            if (answered_ > shown_ && answered_ >= first_)
++            {
++                car_ = answer_;
++                shown_ = answered_;
++            }
+         }
+         return car_;
+     }
+diff --git a/ui/app/host/PlayedCar.h b/ui/app/host/PlayedCar.h
+index b9abe97..534594f 100644
+--- a/ui/app/host/PlayedCar.h
++++ b/ui/app/host/PlayedCar.h
+@@ -6,25 +6,64 @@
+ #include "tee/Build.h"
+ #include "tee/Sim.h"
+ 
++#include <condition_variable>
+ #include <cstdint>
+ #include <memory>
++#include <mutex>
++#include <thread>
++#include <utility>
++#include <vector>
+ 
+ namespace tee::ui
+ {
+     // The car the simulator plays for a build, asked of the simulator: an instance of its own, given the build, put in DRIVE
+     // with the starter on for a few milliseconds of its time, its gears read from its state, and let go. The engine that plays
+-    // is not touched. MEASURED (docs/handoffs/fp-gears-chart.md): 5 to 8 ms, and the gears so read are the same as after three
+-    // seconds of running on every shipped build. Asked once a build (its hash) and a program. UI thread.
++    // is not touched. MEASURED (docs/handoffs/fp-gears-chart.md): 3 to 8 ms, 15 at the worst, and the gears so read are the same as
++    // after three seconds of running on every shipped build.
++    //
++    // NOT ON THE FRAME'S THREAD (the lead, 24 Dec: nothing new goes there that can take a frame): a thread of its own asks. of()
++    // never waits: it gives the newest answer there is, of the build a moment ago while the next one is made (a drag's chart is
++    // a frame or two late, and no frame is), and of a drag's many builds only the newest is asked. UI thread.
+     class ServiceCar
+     {
+     public:
++        enum class Answers
++        {
++            late,      // the application's
++            waited,    // of() waits for the answer to the build as it is: a test's, which looks at the frame it draws next
++        };
++        explicit ServiceCar(Answers answers = Answers::late) : answers_(answers) {}
++        ~ServiceCar();
++        ServiceCar(const ServiceCar&) = delete;
++        ServiceCar& operator=(const ServiceCar&) = delete;
++
+         const PlayedCar& of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build);
+-        int asked() const noexcept { return asked_; }   // probes made: tests
++        // The last of()'s answer is of that build as it was then, not of one before it.
++        bool current() const noexcept { return shown_ == wanted_; }
++        int asked() const;                   // probes made, and the thread the last was made on: tests
++        std::thread::id askedOn() const;
+ 
+     private:
+-        std::shared_ptr<tee::Sim> sim_;
++        // The Spec's bytes and where they go: what a probe needs of a build, taken on the caller's thread.
++        using Spec = std::vector<std::pair<std::size_t, std::vector<unsigned char>>>;
++        void work();
++
++        const Answers answers_;
++        std::shared_ptr<tee::Sim> sim_;      // the caller's: what wanted_ is of
+         std::uint64_t hash_ = 0;
++        std::uint64_t wanted_ = 0, shown_ = 0;   // questions, counted; and the one car_ answers
++        std::uint64_t first_ = 0;                // the first of sim_: an answer before it is another program's
+         PlayedCar car_;
++
++        mutable std::mutex mutex_;
++        std::condition_variable wake_, done_;
++        bool stop_ = false;
++        std::uint64_t question_ = 0, answered_ = 0;
++        std::shared_ptr<tee::Sim> askSim_;
++        Spec askSpec_;
++        PlayedCar answer_;
+         int asked_ = 0;
++        std::thread::id askedOn_;
++        std::thread thread_;                 // made at the first question
+     };
+ }
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index 6817d5e..cfa53ea 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -211,7 +211,7 @@ namespace tee::ui
+             for (const char* n : { kTel.speed, kTel.accel, kTel.gear, kTel.engine, "car.pitch" })
+                 k.mix(static_cast<float>(ctx_.live.get(n)));
+             const PlayedCar car = played();   // (its answer comes when the simulator is ready, with nothing in the build moved)
+-            k.mix(static_cast<int>(car.drive)).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
++            k.mix(static_cast<int>(car.drive)).mix(car.answer).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
+             for (int i = 0; i < 4; ++i)
+                 k.mix(static_cast<float>(wheelTel(kTel.load, i))).mix(static_cast<float>(wheelTel(kTel.slip, i)))
+                     .mix(static_cast<float>(wheelTel(kTel.torque, i)));
+@@ -1141,7 +1141,8 @@ namespace tee::ui
+             // The limiter.
+             const float lx = X.px(u.toUser(Quantity::rotation, lim));
+             c.segment(lx, a.y, lx, a.bottom(), 1.5f, p.hotter);
+-            c.text(("LIMITER " + u.format(Quantity::rotation, lim, 0)).c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
++            const std::string limiterWords = "LIMITER " + u.format(Quantity::rotation, lim, 0);
++            c.text(limiterWords.c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
+                    funkgui::Align::right);
+             // Each gear: a line from rest to the limiter, its number and its speed there at the right.
+             const DynoTrace& pred = ctx_.dyno.predicted();
+@@ -1221,8 +1222,14 @@ namespace tee::ui
+                                 (bound ? ", AT THE LIMITER" : "");
+                 if (c.textWidth(t.c_str(), look::kCaps) > lx - a.x - 12.0f)   // not past the limiter's line
+                     t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (bound ? " (LIMITER)" : "");
+-                c.rrect(a.x + 2.0f, y - 18.0f, c.textWidth(t.c_str(), look::kCaps) + 8.0f, 15.0f, 3.0f, p.panel);
+-                c.text(t.c_str(), a.x + 6.0f, y - 15.0f, look::kCaps, p.ok);
++                if (c.textWidth(t.c_str(), look::kCaps) + 12.0f > a.w)   // nor over the gears' words beyond the chart
++                    t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0);
++                // Over its line; under it where the limiter's words are in the way.
++                const float tw = c.textWidth(t.c_str(), look::kCaps);
++                const bool meets = a.x + 2.0f + tw + 8.0f > lx - 4.0f - c.textWidth(limiterWords.c_str(), look::kCaps) - 4.0f && y - 18.0f < a.y + 18.0f;
++                const float ty = meets ? std::max(y + 6.0f, a.y + 20.0f) : y - 15.0f;
++                c.rrect(a.x + 2.0f, ty - 3.0f, tw + 8.0f, 15.0f, 3.0f, p.panel);
++                c.text(t.c_str(), a.x + 6.0f, ty, look::kCaps, p.ok);
+                 c.text(narrow ? "DERIVED: POWER MEETS DRAG" : "DERIVED: THE PREDICTED POWER AGAINST DRAG AND ROLLING", a.x, ky,
+                        look::kCaps, p.label);
+             }
+@@ -1291,9 +1298,12 @@ namespace tee::ui
+             from();
+             for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size() && pred.speed[i] <= lim; ++i)
+                 step(car.speedAt(pred.speed[i], g), pred.power[i], g);
+-            // The curve stops short of the limiter (some 5 % on a governed diesel, which drives on to it): its last power held.
++            // At the limiter itself: a curve that runs past it read there; one that stops short of it (some 5 % on a governed
++            // diesel, which drives on) has its last power held.
+             if (pred.speed.back() < lim)
+                 step(car.speedAt(lim, g), pred.power.back(), g);
++            else if (pred.speed.back() > lim)
++                step(car.speedAt(lim, g), chart::at(pred.speed, pred.power, lim), g);
+             ends(g);
+         }
+         return best;
+-- 
+2.43.0
+
