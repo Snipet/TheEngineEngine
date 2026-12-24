@@ -1,4 +1,4 @@
-From c71fc63a082f867948bdb7ebad43e26af05073d4 Mon Sep 17 00:00:00 2001
+From eef54c251a8ce708876b1fa8cc738fdc821abcb0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:49:10 +0000
 Subject: [PATCH] What a load changed of its file is said, whichever way it was
@@ -37,11 +37,11 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  docs/manual/claude.md               |   3 +-
  docs/manual/workspaces/garage.md    |   9 +
  host/include/tee/Build.h            |  44 ++++
- host/src/Build.cpp                  | 168 +++++++++++--
+ host/src/Build.cpp                  | 173 +++++++++++--
  shell/files/BuildFiles.cpp          |  47 +++-
  shell/files/BuildFiles.h            |   9 +
  tests/assistant/ToolsTest.cpp       |  36 +++
- tests/host/BuildTest.cpp            | 156 ++++++++++++
+ tests/host/BuildTest.cpp            | 210 ++++++++++++++++
  tests/shell/BuildFilesTest.cpp      |  80 ++++++
  tests/shell/CMakeLists.txt          |   5 +-
  tests/shell/app/GarageLoadTest.cpp  | 371 ++++++++++++++++++++++++++++
@@ -60,7 +60,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  ui/views/garage/GarageWorkspace.h   |  10 +
  ui/views/garage/Library.h           |   6 +
  ui/views/garage/LoadQuestion.h      |  53 ++++
- 37 files changed, 1783 insertions(+), 74 deletions(-)
+ 37 files changed, 1841 insertions(+), 75 deletions(-)
  create mode 100644 tests/shell/frame/LoadWordsTest.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.h
@@ -599,7 +599,7 @@ index 9e7efba..e2b1484 100644
          std::vector<Change> gesture_;
          int gestureDepth_ = 0;
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index 176156c..0574f84 100644
+index 176156c..86d33b6 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
 @@ -434,11 +434,12 @@ namespace tee
@@ -617,7 +617,7 @@ index 176156c..0574f84 100644
      }
  
      void Build::swapPaper(Paper& other) noexcept
-@@ -447,6 +448,55 @@ namespace tee
+@@ -447,6 +448,54 @@ namespace tee
          notes.swap(other.notes);
          unknown_.swap(other.unknown);
          std::swap(document_, other.document);
@@ -634,8 +634,7 @@ index 176156c..0574f84 100644
 +
 +    void Build::replaceNotes(std::vector<LoadNote> next)
 +    {
-+        if (next.empty() && notes_.empty())
-+            return;
++        // (an empty list for an empty one too: the load's lines come after, and undo has to have this one to go back to)
 +        Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}, {}, {}};
 +        c.loadNotes.push_back(std::move(next));
 +        gesture_.push_back(std::move(c));
@@ -673,7 +672,7 @@ index 176156c..0574f84 100644
      }
  
      void Build::reset(BuildPart part)
-@@ -478,7 +528,13 @@ namespace tee
+@@ -478,7 +527,13 @@ namespace tee
          // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
          // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
          // abandonGesture, takes it back and sends again.
@@ -688,7 +687,7 @@ index 176156c..0574f84 100644
          // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
          // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
          std::string path = sourcePathOf(f);
-@@ -508,6 +564,7 @@ namespace tee
+@@ -508,6 +563,7 @@ namespace tee
                  if (had.field == field)
                  {
                      merge = &had;
@@ -696,7 +695,7 @@ index 176156c..0574f84 100644
                      break;
                  }
          }
-@@ -522,6 +579,7 @@ namespace tee
+@@ -522,6 +578,7 @@ namespace tee
          keptHash_.forget();
          now = std::move(after);
          dropRedo();
@@ -704,7 +703,7 @@ index 176156c..0574f84 100644
          if (at != sources_.end())
              sources_.erase(at);
          if (gestureDepth_ > 0)
-@@ -535,6 +593,7 @@ namespace tee
+@@ -535,6 +592,7 @@ namespace tee
              if (merge != nullptr)
              {
                  merge->after.swap(c.after);
@@ -712,19 +711,22 @@ index 176156c..0574f84 100644
                  if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
                  {
                      merge->sourcePath = std::move(c.sourcePath);
-@@ -628,12 +687,23 @@ namespace tee
+@@ -628,12 +686,26 @@ namespace tee
                  c.sourceBefore.reset();
                  c.sourceByEdit = false;
              }
 +        // (and so with what a load said of a value that is back where it was)
-+        for (const Change& c : gesture_)
++        for (Change& c : gesture_)
 +            if (!c.spent.empty())
 +                for (LoadNote& n : notes_)
 +                    if ((c.before == c.after
 +                         || (n.kind != LoadNote::Kind::shortened && n.kind != LoadNote::Kind::kind
 +                             && n.index < c.before.size() && c.before[n.index] == c.after[n.index]))
 +                        && std::find(c.spent.begin(), c.spent.end(), n.id) != c.spent.end())
++                    {
 +                        n.spent = false;
++                        std::erase(c.spent, n.id);   // (and its redo does not spend it)
++                    }
          std::erase_if(gesture_, [](const Change& c) {
 -            return c.paper.empty() && (c.field < 0 || c.before == c.after)
 +            return c.paper.empty() && c.loadNotes.empty() && (c.field < 0 || c.before == c.after)
@@ -738,7 +740,7 @@ index 176156c..0574f84 100644
              gesture_.clear();
      }
  
-@@ -740,6 +810,10 @@ namespace tee
+@@ -740,6 +812,10 @@ namespace tee
              }
              if (!it->sourcePath.empty())
                  putSource(it->sourcePath, it->sourceBefore);
@@ -749,7 +751,7 @@ index 176156c..0574f84 100644
              if (!it->paper.empty())
                  swapPaper(it->paper.front());
          }
-@@ -817,6 +891,10 @@ namespace tee
+@@ -817,6 +893,10 @@ namespace tee
              }
              if (!c.sourcePath.empty())
                  putSource(c.sourcePath, c.sourceAfter);
@@ -760,7 +762,7 @@ index 176156c..0574f84 100644
          }
          undo_.push_back(std::move(step));
          return true;
-@@ -895,11 +973,11 @@ namespace tee
+@@ -895,11 +975,11 @@ namespace tee
                      had.sourceByEdit = false;
                      return;
                  }
@@ -774,7 +776,7 @@ index 176156c..0574f84 100644
              undoIds_.push_back(nextStep_++);
          }
      }
-@@ -1251,9 +1329,17 @@ namespace tee
+@@ -1251,9 +1331,17 @@ namespace tee
              error = "its \"format\" is not \"tee-build\"";
              return false;
          }
@@ -794,7 +796,7 @@ index 176156c..0574f84 100644
          BuildPart filePart = BuildPart::Whole;
          if (root.contains("part") && !partFromName(root.value("part", std::string()), filePart))
          {
-@@ -1281,7 +1367,7 @@ namespace tee
+@@ -1281,7 +1369,7 @@ namespace tee
          if (const auto it = root.find("sources"); it != root.end())
          {
              if (!it->is_object())
@@ -803,7 +805,7 @@ index 176156c..0574f84 100644
              else
                  for (const auto& [path, entry] : it->items())
                      if (!path.empty() && inPart(split(path).front(), part))
-@@ -1295,7 +1381,20 @@ namespace tee
+@@ -1295,7 +1383,20 @@ namespace tee
              name = root.value("name", std::string());
              notes = root.value("notes", std::string());
          }
@@ -825,16 +827,29 @@ index 176156c..0574f84 100644
          for (std::size_t i = 0; i < values_.size(); ++i)
          {
              const FieldInfo& f = fields_->all()[i];
-@@ -1334,6 +1433,8 @@ namespace tee
+@@ -1323,17 +1424,20 @@ namespace tee
+                 bool ok = true;
+                 if (f.kind == FieldKind::Curve || f.kind == FieldKind::Map)
+                 {
++                    constexpr std::size_t kMost = 16;
+                     const auto axis = [&](const char* key, std::vector<double>& out) {
+                         out.clear();
+                         if (!at->is_object() || !at->contains(key) || !(*at)[key].is_array())
+                             return false;
+                         for (const ordered_json& x : (*at)[key])
+-                            if (x.is_number() && out.size() < 16)
++                            if (x.is_number() && out.size() < kMost)
+                                 out.push_back(x.get<double>());
+                         return true;
                      };
                      std::vector<double> x, y;
                      ok = axis("x", x) && axis("y", y);
-+                    if (const std::size_t most = ok ? std::max((*at)["x"].size(), (*at)["y"].size()) : 0; most > 16)
-+                        shortened(f, most, 16);
++                    if (const std::size_t most = ok ? std::max((*at)["x"].size(), (*at)["y"].size()) : 0; most > kMost)
++                        shortened(f, most, kMost);
                      if (ok && f.kind == FieldKind::Curve && x.size() == y.size())
                      {
                          for (std::size_t k = 0; k < x.size(); ++k)
-@@ -1365,6 +1466,8 @@ namespace tee
+@@ -1365,6 +1469,8 @@ namespace tee
                      ok = at->is_array();
                      for (std::size_t k = 0; ok && k < at->size() && k < v.size(); ++k)
                          ok = number((*at)[k], v[k]);
@@ -843,7 +858,7 @@ index 176156c..0574f84 100644
                  }
                  else
                      ok = number(*at, v[0]);
-@@ -1372,18 +1475,15 @@ namespace tee
+@@ -1372,18 +1478,15 @@ namespace tee
                  {
                      warnings.push_back(f.path + ": not a value of its kind (" + kindName(f.kind) + "): its default");
                      v = defaultsOf(f);
@@ -867,7 +882,7 @@ index 176156c..0574f84 100644
                              char line[200];
                              std::snprintf(line, sizeof line,
                                            ": %.4g m is under the least stated bore, %.3g m: refused, derived (0)", x,
-@@ -1392,6 +1492,16 @@ namespace tee
+@@ -1392,6 +1495,16 @@ namespace tee
                              v = defaultsOf(f);
                              break;
                          }
@@ -884,7 +899,7 @@ index 176156c..0574f84 100644
                  }
              }
              change(static_cast<int>(i), std::move(v));
-@@ -1412,7 +1522,22 @@ namespace tee
+@@ -1412,7 +1525,22 @@ namespace tee
              for (auto& [path, text] : fileSources)
                  changeSource(path, std::move(text));
          }
@@ -893,7 +908,7 @@ index 176156c..0574f84 100644
 +        {
 +            // (a part's: the lines of its own sections go, with what is said of the file before; the rest stand)
 +            std::vector<LoadNote> next;
-+            for (const LoadNote& n : notes_)
++            for (const LoadNote& n : notes_)   // (a note's path, when it has one, begins "spec.")
 +                if (!n.path.empty() && !inPart(split(n.path.substr(5)).front(), part))
 +                    next.push_back(n);
 +            replaceNotes(std::move(next));
@@ -907,7 +922,7 @@ index 176156c..0574f84 100644
          if (!outOfRange.empty())
          {
              std::string list;
-@@ -1465,6 +1590,11 @@ namespace tee
+@@ -1465,6 +1593,11 @@ namespace tee
                  continue;
              unknown_[leaf] = at->dump();
              kept.push_back(path);
@@ -1118,10 +1133,10 @@ index cba7270..77091ad 100644
      {
          json root = saved;
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index 9d91223..612b855 100644
+index 9d91223..260059d 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
-@@ -1452,3 +1452,159 @@ TEST_CASE("sources move no hash: two builds that differ only in their sources ha
+@@ -1452,3 +1452,213 @@ TEST_CASE("sources move no hash: two builds that differ only in their sources ha
      REQUIRE(c.load(b.save(), BuildPart::Whole, warnings, error));
      CHECK(c.hash() == a.hash());
  }
@@ -1280,6 +1295,60 @@ index 9d91223..612b855 100644
 +    CHECK_FALSE(live(b)[1].file);
 +    REQUIRE(b.undo());
 +    CHECK(live(b)[0].had == 5.0);
++}
++
++// C, 24 Dec: the list was empty before, so nothing was journaled, and the undo left the load's lines standing
++TEST_CASE("a part's load into a build with nothing said, undone, says nothing", "[build][notes][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    const double was = b.get("engine.idle");
++    put(b, R"({"engine": {"idle": 7000}})", BuildPart::Engine);
++    REQUIRE(live(b).size() == 1);
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == was);
++    CHECK(b.loadNotes().empty());
++    REQUIRE(b.redo());
++    CHECK(live(b).size() == 1);
++    REQUIRE(b.undo());
++
++    // by a caller's own reading of the file
++    Build other(sim->fields());
++    put(other, R"({"engine": {"idle": 9000}})");
++    const int idle = b.fieldOf("engine.idle");
++    b.beginGesture();
++    REQUIRE(b.setValues(idle, other.values(idle)));
++    b.noteLoaded({idle}, other.loadNotes());
++    b.endGesture();
++    REQUIRE(live(b).size() == 1);
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == was);
++    CHECK(b.loadNotes().empty());
++
++    // one that changes nothing is still no step
++    const std::uint64_t step = b.undoStep();
++    put(b, b.save().substr(b.save().find("\"spec\":") + 7, b.save().rfind('}') - b.save().find("\"spec\":") - 7), BuildPart::Engine);
++    CHECK(b.undoStep() == step);
++}
++
++TEST_CASE("one element back where it was in a gesture: its note is not spent by the redo", "[build][notes][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    put(b, R"({"sound": {"harmonics": [9.0, 8.0]}})");
++    REQUIRE(live(b).size() == 2);
++    const double made = b.get("sound.harmonics", 0);
++    b.beginGesture();
++    REQUIRE(b.set("sound.harmonics", 0.25, 0));
++    REQUIRE(b.set("sound.harmonics", 0.25, 1));
++    REQUIRE(b.set("sound.harmonics", made, 0));
++    b.endGesture();
++    CHECK(live(b).size() == 1);
++    REQUIRE(b.undo());
++    CHECK(live(b).size() == 2);
++    REQUIRE(b.redo());
++    REQUIRE(live(b).size() == 1);
++    CHECK(live(b)[0].index == 0);
 +}
 diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
 index b403bc0..3f0f1e6 100644
