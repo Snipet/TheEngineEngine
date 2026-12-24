@@ -144,7 +144,7 @@ power 0.55. So the ear hears the **premixed share**; the burn's start at full sl
 
 - **At idle and light load the clatter is nearly all there is to hear,** at the tailpipe too. At full load it stays in the engine bay.
 - **Is it a diesel's?** In kind, yes: loudest against the rest at idle, made by the premixed burn (0.52 to 0.56 of the fuel at idle, 0.37 to 0.42 at a quarter of the pedal, 0.05 to 0.09 at full).
-  **Whether it should cover the exhaust note at the tailpipe at idle I cannot say:** no source looked for yet, and nobody here can hear.
+  **Whether it should cover the exhaust note at the tailpipe at idle I cannot say:** a source found since says less than ours, on one truck (section 8), and nobody here can hear.
 
 ### The three, one at a time
 
@@ -164,7 +164,7 @@ at the default camera.
 2. **The floor.** Full load only, and only from near the engine.
 3. **The burn's start.** Not heard; it shows in the meter and the rise rate.
 
-**A reading not to use:** the pickup's idle has two levels 3 dB apart, taken at random under a nudge of 0.05 K of air, unmodified as well as changed (four copies each: -40.0, -40.0, -37.1, -37.1 dB unmodified). Not traced. The range in the
+**A reading not to use:** the pickup's idle has two levels 3 dB apart, taken at random under a nudge of 0.05 K of air, unmodified as well as changed (four copies each: -40.0, -40.0, -37.1, -37.1 dB unmodified). Traced since: section 8. The range in the
 table for idle at the tailpipe did not meet it.
 
 ### Sources, looked for once more
@@ -192,3 +192,88 @@ table for idle at the tailpipe did not meet it.
 2. **The meter to the burn's window,** as already ruled for a later window.
 3. **For ears, not for me:** the three archetype diesels at a warm idle, tailpipe camera and engine bay: does the knock belong that far over the exhaust note?
 4. **The pickup's two idle levels,** if anybody hears one.
+
+## 8. The pickup's two idles, traced; a source for the idle's balance; the owner's files (24 Dec 2026)
+
+### The answer
+
+**It is not the burn. The turbo's compressor either oscillates at this idle or it does not, and the listener's own loudness compressor turns the whole idle down 3 dB while it does.** The oscillation is the one N2 found
+(`n2-idle-surge.md`); what is new here is why the oscillating idle is the **quieter** one to the ear, how often each comes, and that a rev in neutral picks again. No patch.
+
+### What differs
+
+Pickup 6.7, warm held, engine bay, sim a361d871 (the filed patches' tree), two airs 0.02 K apart:
+
+| | oscillating (288.13 K) | steady (288.15 K) |
+|---|---|---|
+| heard, engine bay | **-40.1 dB(A)** | **-37.0 dB(A)** |
+| heard, tailpipe | -55.1 | -55.1 |
+| compressor's flow, kg/s: least / mean / most | -0.009 / 0.0436 / 0.103 | 0.040 / 0.0436 / 0.047 |
+| time in reverse flow | 0.22 | 0 |
+| strongest line | 18 Hz, -26.9 dB | none there |
+| level into the loudness compressor, engine bay | -21.9 dB | -36.6 dB |
+| ignition delay, degrees | 4.58, swinging 4.39 to 4.84 | 4.67, steady within 0.01 |
+| premixed share; fuel's heat a firing; burn's length | 0.558; 430 J; 5.1 and 35.9 degrees | 0.560; 429 J; 5.1 and 35.9 degrees |
+| speed, rpm; governor's rack | 750.0; 0.069 | 750.0; 0.069 |
+
+- **Not the premixed share, not a switching injection, not the governor.** The delay's swing follows the charge pressure's (1.25 kPa rms against 0.16) and is not heard.
+- Above 1 kHz every band is 3.0 to 3.3 dB down together: a gain, not another sound.
+
+### Why it is quieter
+
+`listen.fm` `finish1` ends in a gentle compressor: over -30 dB it gives back 0.4 of a decibel for each. It measures the level **without any weighting for the ear**. At 18 Hz the oscillation is nearly inaudible but carries the mix to -21.9 dB, 8.1 over;
+0.4 of that is 3.2 dB off everything.
+
+**Shown by taking it out:** with that one slope at 0 in a scratch copy, both idles read **-37.0 dB(A)** and the engine is the same to the digit. At the tailpipe the mix stays under -30 dB either way, so the two are alike there.
+
+The 2.0 common rail oscillates at every start read (N2), at its firing rate, 26.6 Hz: its engine-bay idle is always held **1.5 dB** down the same way (-41.2 against -39.7).
+
+### How often, and does it change
+
+- **Each state holds:** three minutes each, level within 0.1 dB, no crossing.
+- **Starts:** 20 airs from 287.66 to 288.61 K, 0.05 apart: **5 oscillate, 15 do not**, in no order.
+- **A rev picks again:** a one-second pedal of 0.3 in neutral, eight times over two runs: 7 came back oscillating, 1 steady. One run changed state three times. So it is heard between two revs as well as between two starts.
+- Not done: a slow ramp of the air each way.
+
+### What I would do (no patch from this card)
+
+1. **The compressor's oscillation is N2's,** already ruled to wait for the diesel idle's level.
+2. **The loudness compressor's measure is the listener's owner's:** a level that ignores what the ear does (a high-pass near 40 Hz or an A-weighting on what it measures) would end the 3 dB and the 2.0's 1.5 dB. It would move other builds with strong low
+   lines too; not measured.
+3. **They touch.** Mending the oscillation alone makes this idle **louder** in the engine bay (3 dB on the pickup when it oscillates) in dB(A), while the plain rms falls some ten: N2's caution on the rms guard, from the other side.
+
+### A source for the idle's balance
+
+K. A. Abrahamsen, "Noise from heavy vehicles: results from stationary noise measurements", ELAB (Trondheim) report STF44 A81017, February 1981, read at https://nonoise.org/epa%20index/roll11/roll11doc3.pdf. Twelve diesel trucks standing, no load.
+"Engine" is a microphone 10 cm from the wheel arch; "exhaust" is 50 cm from the outlet at 45 degrees, **with a barrier between it and the engine**. The five pages I read by eye, at idle:
+
+| truck | engine, dB(A) | exhaust, dB(A) | engine over exhaust, near | carried to 15 m by the report's factors |
+|---|---|---|---|---|
+| Volvo F609 | 84 | 81 | 3 | 1 |
+| Volvo N12 | 90 | 82 | 8 | 6 |
+| Volvo F12 | 86 | 77 | 9 | 7 |
+| Magirus 160 | 87 | 77 | 10 | 8 |
+| Fiat 79 | 87 | 74 | 13 | 11 |
+
+(The last column takes 1.6 dB off: the report's Table 5 lowers engine readings 31.5 dB and exhaust readings 29.9.)
+
+- **Without the barrier the F609's exhaust microphone read 3 dB(A) more at idle, 2 at full speed** (p. 9-10): so at half a metre from that outlet, engine and exhaust are **about equal** at idle.
+
+Ours, warm idle, the clatter against everything else, dB(A) (loudness compressor's slope at 0):
+
+| | tailpipe camera, 0.5 m | 15 m to the side |
+|---|---|---|
+| 2.0 common rail | +13.5 | +10.9 |
+| pickup 6.7 | +16.7 | +13.9 |
+| tractor 15 L | +10.5 | +7.6 |
+
+- **At 15 m the tractor sits inside the trucks' 1 to 11.** The pickup is over it; the 2.0 at its edge. Neither has a like vehicle in the report.
+- **At the tailpipe ours has the knock 10 to 17 dB over the rest where the one truck measured has them about equal.** Either the exhaust is too quiet at idle or the engine reaches the tailpipe too well. This does not say which.
+- **Its limits:** trucks of 1981, with older injection and no particulate filter; their engine microphone hears all of the engine, ours here only the clatter; our tailpipe spot is on the ground in line with the outlet; the barrier test is one truck.
+
+**Section 7's table stands:** it was taken through the loudness compressor, which could have leaned on the difference. Taken again with the slope at 0 at idle and at full load, tailpipe and engine bay, every figure is within 0.3 dB.
+
+### The owner's files
+
+Six WAVs sent to the owner in this session, 24 Dec 06:05 UTC, not committed: the three archetype diesels at a warm idle, tailpipe and engine bay, six seconds as it is, then the same with only the clatter 6 dB down.
+Rendered with the two filed patches in. The pickup's are in the **oscillating** state, both halves, so its engine-bay idle there is the quieter of its two.
