@@ -137,3 +137,22 @@ Two things, LOW, neither in the way (READ): the flag the stop is read by and the
 **THE ROUND'S LINE. The whole default tier: 1099 of 1099 (1628 s). `asan`: 494 of 494.** MEASURED, Linux, ended 10:31 UTC, on all 27 patches: the 26 through `fp-draw-checked`, then `a-fault-stop-bound` (my local b11640c). Not run: nightly, tsan, macOS, Windows, a real screen.
 
 **`fp-followup` and `fp-true-stop` over the 27: the whole default tier 1099 of 1099, `asan` 494 of 494** (my local e09fba5). MEASURED, Linux, 24 Dec, started 10:31 UTC. `a-fault-stop-cases` (23f5890d) is not in that run; both apply plain over it.
+
+**The round after, first form** (the 27, `a-fault-stop-cases-v2`, `fp-followup`, `fp-true-stop`): the whole default tier 1100 of 1100 (1447 s), `asan` 494 of 494 (my local 32196fb). MEASURED, Linux, ended 12:28 UTC. Replaced by section 10's order, which changes tests only.
+
+## 10. FILED, IN THE APPLICATION'S ROUND, the 28th: `patches/fp-case-folders.patch`, sha256 `1382431c1d63a44a04efb487fad040f00d7733453eea83ab8c68c40631ad2698`, directly over `a-fault-stop-bound`
+
+VER-S's find, the lead's ruling of 12:20 UTC: `FaultStopTest`'s cases made their simulator in one folder, and ctest runs the entries that hold them side by side: a red by chance. Each case now has a folder of its own name (`tests/shell/app/CaseName.h`), the same every run. Tests only.
+The break: two such cases started together, three at a time, three rounds, on the code before: 6 of 9 red. After: ten rounds of two, 20 of 20 green. MEASURED.
+
+**The rest of `tests/shell/app/`, every case that writes to a fixed place under `out/`:**
+| Place | Written by | Shared? |
+|---|---|---|
+| `fault-stop-sim` | every `Rig` of FaultStopTest | YES: mended |
+| `app-bake-stale.json` | four `[bake]` cases of GarageLoadTest | YES: `shell.app.bake.1` to `.3` hold a lock, but the fourth is nightly, in `shell.app.cases.nightly`, which does not: a run of both tiers together could cross them. Mended the same way. The lock stays: three real bakes side by side are another load (its comment in `CMakeLists.txt` gives the old reason; left, as B's hunk is in that file) |
+| `bake-close`, `window-state`, `save-cut`, `drop-utf8`, `save-as-taken`, `document-file`, `menu-record` | one case each | no |
+| the settings' and the user's folders | by entry (`app-settings-...`, `app-user-...`) | no |
+
+**Over it:** `a-fault-stop-cases-v2` and `fp-followup` plain. `fp-true-stop` NOT (one line of the same function): refiled as `patches/fp-true-stop-v2.patch`, sha256 `2587d3b90c5e8f557e53700262452e59c720aee1e13bfce7bc77d1b26e5d5c8e`; its change to `app/` is the same to the letter, and `fp-true-stop` is replaced. On that whole stack `tee-shell-app-tests`' 29 "app:" cases are green, lint clean.
+The whole tier and `asan` on the 28: running, the line follows here; then on the stack after.
+
