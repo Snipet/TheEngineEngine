@@ -34,4 +34,5 @@ The lead's ruling of 18:05: written as proposed. For the round after if it is re
 *Breaks, each red:* each of the first five as it was; every card drawn 20 px narrower (7,404 finds). LISTEN's was red in both parts that have such a build before its mend, and green after. MEASURED, Linux. The whole `ui.` tier 494 of 494, the six nightly parts green, lint clean.
 
 **NOT SEEN, and said in the test's head:** a word cut by a clip or left out for want of room; a word most of which is outside; a card that is no rounded rectangle; one of LISTEN's named labels past the plan itself.
+**The round after with it, a reading: the whole default tier 1103 of 1103 (1200 s), `asan` 494 of 494.** MEASURED, Linux, ended 18:48 UTC (my local bde30a4), without B's v4, B's shared program and C's refile of its keys.
 To read: VER-E.
