@@ -545,3 +545,10 @@ g-rebuild-glide (d84625a5): the whole tier every entry but host.sim.bakes (one m
 against the tip, the same four; ref.* 43 of 43; the junction cases as v5's to the bit; over 04e6dd49 the six fuzz
 entries 6 of 6 and [guard] green.
 ```
+
+## Written 16:55:29Z: v5's tier, as read
+
+```
+v5 (4e4aa537): the whole default tier 1052 of 1053, the red host.sim.bakes (held). MISS of "one entry more": the new
+default case runs inside exhaust.engine-2, no entry of its own. Its nightly running.
+```
