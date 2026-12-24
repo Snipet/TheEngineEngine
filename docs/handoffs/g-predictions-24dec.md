@@ -1277,3 +1277,9 @@ Read (22:06Z), the two cases (bounds at 21:56Z):
   after the default (dual-x, glasspack, h-pipe-dual: d[48] and d[63] backOn; stock-quiet:
   those and d[53], d[55] packOn), "a three-pass after a chambered" (d[53], d[55] packOn)
   and "a dual with an X after a single side" (d[48] backOn). Held as predicted.
+
+Filed head g-rebuild-pack 4b3a7240 (two commits on fda90b36). Prediction for its whole
+checks, before the run: the tier all but host.sim.bakes; the census against glide v4
+moves exactly the 28 (the hash of c5's sim, which is this head's); ref.* 2/2; [rebuild]
+default green; the three nightly cases green; junction nightly 2/2; fuzz 6/6; [guard]
+green.
