@@ -36,6 +36,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-overprint-foot.patch` (tests only) | `iex-air-small-2`; in the same push | `8ffb737b3e266f05b8e7bb6b308c3671af037b27b38f9cfd0ba01aacaeec9c61` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
+| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -59,6 +60,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR, small, second | **On the branch: `c3f8ef7`.** In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | **On the branch: `0025594`.** In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
 | AIR, vanes | **On the branch: `db05c43`, 23 Dec.** VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red is the same case and frame, without `iex-overprint-foot` in that tree |
+| AIR, warnings | Nothing in the frame. In a window of AIR's own at its lowest heights, "and N more" in place of the warnings with no room: an intended correction, no golden moved | on `fa5d852`: **1054 of 1054** | `ui.build.overprint.near.pictures`, `shell.workspace.air`: **2 of 2**; the rest not run |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -322,6 +324,27 @@ The queue applies in the lead's order, and with the three overprint patches toge
 
 - **Broken once each,** fourteen ways of this patch and four of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
 
+
+## AIR's warnings on a low stage (`iex-air-warnings.patch`)
+
+Each warning takes a line under AIR's row, and past a point each line came off the cards, with no least. Under 86 px the compressor map loses the 1.00 on its ratio's axis; lower, words stand off their cards. **It is on the branch today:** four, five and six warnings meet it in a window of AIR's own (six at 480 px), at heights `build.overprint.small` did not try. Card N2's seventh line made it show at heights it did.
+
+- **Now:** the cards keep 86 px. Where a line each has no room, the lines that fit stand, two at the least, and the last says "and N more: press for the next". A press turns to the next of them, through all and back. Every part concerned keeps its outline, its line shown or not. The frame has room for thirteen lines, so nothing changes there.
+- **By the keyboard:** Tab comes to the line; Enter and Space press it. Hidden, it takes no key.
+- **To a screen reader:** a button whose title is those words and whose value is the hidden warnings in full; it is told when they change. Read from the item's own report, not heard through a screen reader.
+- **Cases:** `build.overprint.heights` (new, 4.9 s): every height 440 to 599, two widths, none of the warnings to all, five builds. `build.overprint.small`: 480 px and six heights beside it. `air.mismatch.more`, `air.mismatch.keys` (new). The entry `ui.build.overprint` takes some 22 s in all.
+
+| Broken once | Fails |
+|---|---|
+| the cards' least 85 px for 86 | `overprint.heights`, 9 checks |
+| Space does nothing | `mismatch.keys`, 4 |
+| the hidden warnings not in the value | `mismatch.keys`, 4 |
+| a screen reader's press does nothing | `mismatch.keys`, 3 |
+| the reader not told of a turn | `mismatch.keys`, 3 |
+| the value always the first turn's | `mismatch.keys`, 2 |
+| it takes keys while hidden | `mismatch.keys`, 1 |
+
+**With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves.
 
 ## The pipes' sizes, listened to (`iex-exhaust-listen.patch`)
 

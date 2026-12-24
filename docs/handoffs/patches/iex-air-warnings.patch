@@ -1,0 +1,533 @@
+From b0b4b408a808e2eef2b9d18de203bb6164f0e8b2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:21:56 +0000
+Subject: [PATCH] AIR: its warnings give way on a low stage: as many lines as
+ leave the cards their least, and "and N more"
+
+Each warning of a mismatched charge system takes a line under AIR's row. The parts give up their height for them, to 64 px, and
+then every line more came off the cards below, with no least. Under 86 px of them the compressor map loses the 1.00 on its
+ratio's axis, and under some 34 a word stands off its card. A seventh warning (card N2's, being filed) would have met that at two
+of the sizes the case tries; four, five and six lines met it already, in a window of AIR's own between those sizes (six at 480 px).
+
+The cards keep 86 px now. Where that leaves no room for a line each, the block has the lines that fit, two at the least, and the
+last says how many more there are: a press on it turns to the next of them, through all and back. It selects nothing and moves
+nothing; every part concerned keeps its outline, its line shown or not. In the frame, whose stage is 574 px at the lowest, there
+is room for thirteen, and nothing there changes: no golden moves.
+
+The line is an item of the page: Tab comes to it, Enter and Space press it, and hidden it takes no key from the window. A screen
+reader has it as a button that says how many more there are, whose value is their words, and is told when they change.
+
+ui.build.overprint.heights: every height from the least to where six lines have room, narrow and wide, none of the warnings to all
+of them, on five builds; at 85 px for 86 it fails. build.overprint.small tries 480 px and six heights beside it: on the page as it
+was it fails there. ui.air.mismatch.more: the turns at every height, one gone while the last are shown. ui.air.mismatch.keys: the
+keyboard and the screen reader. A seventh line was tried in scratch over the same heights and holds.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp |  78 ++++++++++++----
+ tests/ui/views/AirTests.cpp       | 120 +++++++++++++++++++++++++
+ ui/views/air/AirWorkspace.cpp     | 143 ++++++++++++++++++++++++++++--
+ ui/views/air/AirWorkspace.h       |   5 +-
+ 4 files changed, 321 insertions(+), 25 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index f76d69c..d6f784d 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -413,6 +413,62 @@ namespace
+         std::uint64_t generation() const override { return 1; }
+     };
+ 
++    // What is wrong with a low AIR's frame, w px wide; "": nothing. `cards`: no word off its card; `map`: a compressor map is on it.
++    std::string lowFault(const funkgui::PrimList& frame, float w, bool cards, bool map)
++    {
++        std::string where;
++        if (mostOver(inkOf(frame), where) > 0.0f)
++            return "words meet, " + where;
++        if (const float out = offCard(frame, w); out > 0.0f && cards)
++            return "a word " + std::to_string(out) + " px off its card";
++        if (const float covered = mostCovered(frame); covered > 1.5f)
++            return "a bar over " + std::to_string(covered) + " px of a word";
++        // (a word cut by the map's clip is one the atlas does not have)
++        const std::string text = said(frame);
++        if (text.find('?') != std::string::npos)
++            return "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
++        // (thinned or not, the ratio's axis is numbered from 1)
++        if (const std::size_t unit = text.rfind("0kg/s"); map && unit != std::string::npos && unit < text.find("SURGE")
++                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
++            return "no 1.00 on the ratio's axis";
++        return {};
++    }
++
++    // AIR in a window of its own at EVERY height from the least to where all its warnings have room, with none of them to all: the
++    // warnings give way, not the cards (AirWorkspace.cpp, kCardsLeast: a pixel less of it fails here).
++    BUILD_TEST(testOverprintHeights, "build.overprint.heights")
++    {
++        const std::pair<const char*, bool> builds[] = { { "archetypes/twin-turbo-hot-vee-v8-40.json", true }, { "archetypes/inline-five-turbo-rally.json", true }, { "archetypes/tractor-15-inline-six.json", true },
++                                                        { "archetypes/supercharged-v8-62.json", false }, { "archetypes/v12-65.json", false } };
++        for (const auto& [file, map] : builds)
++        {
++            if (!load(rig, file))
++                continue;
++            Stage stage(rig, tee::ui::makeAirWorkspace);
++            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
++            funkgui::HeadlessHost host(window, 0, 1.0f);
++            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.efficiency[0]", 0.71 }, std::pair{ "boost.shaftSpeed[0]", 10e3 } })
++                stage.engine.set(name, v);
++            for (const int bits : { 0, 1, 3, 7, 15, 31, 159 })
++            {
++                stage.engine.set("boost.mismatch", bits);
++                std::string first;
++                int bad = 0;
++                for (const int w : { 640, 1290 })
++                    for (int h = 440; h <= 599; ++h)
++                    {
++                        host.resize(w, h);
++                        host.tick(2);
++                        const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
++                        if (!what.empty() && ++bad == 1)
++                            first = std::to_string(w) + " x " + std::to_string(h) + ": " + what;
++                    }
++                CHECK_MSG(bad == 0, std::string(file) + ", warnings " + std::to_string(bits) + ": at " + std::to_string(bad) + " sizes, first " + first);
++            }
++        }
++        return 0;
++    }
++
+     // AIR in a window of its own, narrow and low: no word meets another, on the page's sketch of the map (the longer words),
+     // and the map still says what it is.
+     BUILD_TEST(testOverprintSmall, "build.overprint.small")
+@@ -457,28 +513,16 @@ namespace
+                 std::string first;
+                 int bad = 0;
+                 for (int w = 640; w <= 1300; w += 130)
+-                    for (const int h : { 440, 490, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
++                    for (const int h : { 440, 450, 460, 470, 480, 490, 500, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
+                     {
+                         host.resize(w, h);
+                         host.tick(2);
+                         const funkgui::PrimList& frame = TEE_DRAW(host);
+-                        std::string where, what;
+-                        if (mostOver(inkOf(frame), where) > 0.0f)
+-                            what = "words meet, " + where;
+-                        else if (const float out = offCard(frame, static_cast<float>(w)); out > 0.0f && (h < 600 || with != "warnings"))
+-                            what = "a word " + std::to_string(out) + " px off its card";
+-                        else if (const float covered = mostCovered(frame); covered > 1.5f)
+-                            what = "a bar over " + std::to_string(covered) + " px of a word";
+-                        // (a word cut by the map's clip is one the atlas does not have)
+-                        else if (const std::string text = said(frame); text.find('?') != std::string::npos)
+-                            what = "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
+-                        // (thinned or not, the ratio's axis is numbered from 1)
+-                        else if (const std::size_t unit = text.rfind("0kg/s"); k.map && unit != std::string::npos && unit < text.find("SURGE")
+-                                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
+-                            what = "no 1.00 on the ratio's axis";
+-                        else if (k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
++                        const std::string text = said(frame);
++                        std::string what = lowFault(frame, static_cast<float>(w), h < 600 || with != "warnings", k.map);
++                        if (what.empty() && k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
+                             what = "not said that there is no operating point";
+-                        else if (with == "running" || with == "surging")
++                        else if (what.empty() && (with == "running" || with == "surging"))
+                         {
+                             std::string lost = missing(text, words);
+                             if (lost.empty() && with == "surging" && k.map)
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index d21e021..a05ad57 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -487,6 +487,126 @@ namespace
+         return 0;
+     }
+ 
++    // On a stage too low for a line each, the cards beneath keep what they need: the block shows the warnings that fit and says how many
++    // more there are, and a press on that turns to the next, through all of them and back. It selects nothing and moves nothing, and
++    // every part concerned is outlined whichever are shown. With room again, all stand.
++    VIEW_TEST(testAirMismatchMore, "air.mismatch.more")
++    {
++        AirRig rig("turbo4", 640, 412, 1.0f);
++        const auto at = [&](int h) {
++            rig.host->resize(640, h);
++            rig.ws->place({ 0.0f, 0.0f, 640.0f, static_cast<float>(h) });
++            rig.host->tick(2);
++        };
++        rig.demo.engine.set("boost.mismatch", 159.0);
++        at(700);
++        const std::vector<std::string> all = tee::ui::air::airWarnings(*rig.ws);
++        CHECK(all.size() == 6 && tee::ui::air::airWarningsShown(*rig.ws) == all && tee::ui::air::airMoreWarnings(*rig.ws).w <= 0.0f);
++        std::size_t least = all.size();
++        for (int h = 412; h <= 700; ++h)
++        {
++            at(h);
++            std::vector<std::string> now = tee::ui::air::airWarningsShown(*rig.ws);
++            least = std::min(least, now.size());
++            if (now.size() == all.size() && tee::ui::air::airMoreWarnings(*rig.ws).w <= 0.0f)
++            {
++                CHECK_MSG(now == all, std::to_string(h) + ": six lines, not the six");
++                continue;
++            }
++            const std::string selected = rig.demo.selection.path();
++            const auto outlines = [&] {
++                const auto& prims = TEE_DRAW(*rig.host).prims;
++                return std::count_if(prims.begin(), prims.end(), [&](const funkgui::Prim& q) { return static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect); });
++            };
++            const auto boxes = outlines();
++            const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
++            std::vector<std::string> seen;
++            for (std::size_t turn = 0; seen.size() < all.size() && turn < 10; ++turn)
++            {
++                now = tee::ui::air::airWarningsShown(*rig.ws);
++                const std::string last = now.back(), says = "and " + std::to_string(all.size() - (now.size() - 1)) + " more";
++                CHECK_MSG(now.size() >= 2 && last.rfind(says, 0) == 0, std::to_string(h) + ": \"" + last + "\", for \"" + says + "\"");
++                seen.insert(seen.end(), now.begin(), now.end() - 1);
++                const std::uint64_t key = rig.ws->drawKey();
++                rig.host->press(more.centreX(), more.centreY());
++                rig.host->release();
++                rig.host->tick(2);
++                const funkgui::Rect then = tee::ui::air::airMoreWarnings(*rig.ws);
++                CHECK_MSG(then.y == more.y && then.h == more.h && outlines() == boxes, std::to_string(h) + ": a turn moves the stage");
++                CHECK_MSG(rig.ws->drawKey() != key, std::to_string(h) + ": a turn is not drawn");
++            }
++            CHECK_MSG(seen == all, std::to_string(h) + ": the turns show " + std::to_string(seen.size()) + " warnings, not the six in their order");
++            now = tee::ui::air::airWarningsShown(*rig.ws);
++            CHECK_MSG(!now.empty() && now.front() == all.front(), std::to_string(h) + ": the turns do not come back to the first");
++            CHECK_MSG(rig.demo.selection.path() == selected, std::to_string(h) + ": the press selected " + rig.demo.selection.path());
++        }
++        CHECK_MSG(least == 3, "at the least " + std::to_string(least) + " lines");
++        // one that goes while the last are shown
++        at(412);
++        for (int i = 0; i < 2; ++i)
++        {
++            const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
++            rig.host->press(more.centreX(), more.centreY());
++            rig.host->release();
++        }
++        rig.demo.engine.set("boost.mismatch", 15.0);
++        rig.host->tick(2);
++        CHECK(tee::ui::air::airWarningsShown(*rig.ws).size() == 3 && tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
++        return 0;
++    }
++
++    // The same with no pointer: Tab comes to the line, Enter and Space press it, any other key does not. A screen reader has it as a button that
++    // says how many more and, as its value, their words; its press is one, and what it has is new after each.
++    VIEW_TEST(testAirMismatchKeys, "air.mismatch.keys")
++    {
++        AirRig rig("turbo4", 640, 412, 1.0f);   // (a page nobody has pressed)
++        rig.demo.engine.set("boost.mismatch", 159.0);
++        rig.host->tick(2);
++        const std::vector<std::string> all = tee::ui::air::airWarnings(*rig.ws);
++        const auto at = [&](int h) {
++            rig.host->resize(640, h);
++            rig.ws->place({ 0.0f, 0.0f, 640.0f, static_cast<float>(h) });
++            rig.host->tick(2);
++        };
++        const auto spoken = [&] {
++            funkgui::A11yItem found;
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.role == funkgui::A11yRole::button && it.title.rfind("and ", 0) == 0)
++                    found = it;
++            return found;
++        };
++        const auto rest = [&](std::size_t from) {   // (every warning but two, from `from`)
++            std::string words;
++            for (std::size_t i = 0; i < all.size(); ++i)
++                if (i < from || i >= from + 2)
++                    words += (words.empty() ? "" : "; ") + all[i];
++            return words;
++        };
++        CHECK_MSG(spoken().title.rfind("and 4 more", 0) == 0 && spoken().value == rest(0), "\"" + spoken().title + "\", \"" + spoken().value + "\"");
++        std::uint32_t told = rig.ws->a11yRevision();
++        const auto turned = [&](std::size_t from, const char* how) {
++            rig.host->tick(2);
++            CHECK_MSG(tee::ui::air::airWarningsShown(*rig.ws).front() == all[from] && spoken().value == rest(from), std::string(how) + ": " + tee::ui::air::airWarningsShown(*rig.ws).front());
++            CHECK_MSG(rig.ws->a11yRevision() != told, std::string(how) + ": a screen reader is not told");
++            told = rig.ws->a11yRevision();
++        };
++        rig.host->keys("tab");
++        rig.host->keys("return");
++        turned(2, "Enter");
++        rig.host->keys("space");
++        turned(4, "Space");
++        rig.ws->a11yAction(spoken().id, funkgui::A11yAction::press, 0.0);
++        turned(0, "a screen reader's press");
++        CHECK(!rig.ws->key({ funkgui::Key::up }) && tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
++        // with room for all of them it is no stop, and takes no key from the window
++        at(700);
++        CHECK(spoken().title.empty());
++        CHECK(!rig.ws->key({ funkgui::Key::enter }) && !rig.ws->key({ funkgui::Key::space }));
++        at(412);
++        CHECK(tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
++        return 0;
++    }
++
+     // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
+     // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
+     // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 3952944..4f8ee42 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -8,11 +8,13 @@
+ 
+ #include "app/Look.h"
+ #include "kit/bind/Binding.h"
++#include "kit/widgets/Widget.h"
+ 
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
+ #include <cstdio>
++#include <functional>
+ #include <iterator>
+ #include <optional>
+ #include <string>
+@@ -40,6 +42,63 @@ namespace tee::ui
+             std::string id, name;
+         };
+ 
++        // The last line of AIR's warnings where not all have room: "and 4 more: press for the next". A press of the pointer, Enter or
++        // Space with the focus, or a screen reader's; to which it is a button whose value is the words of those not shown.
++        class MoreLine final : public Widget
++        {
++        public:
++            MoreLine(uint32_t id, std::function<void()> press, std::function<std::string()> hidden)
++                : Widget(id), press_(std::move(press)), hidden_(std::move(hidden)) {}
++
++            void draw(Canvas& c, const funkgui::Theme& th, bool focusRing) const override
++            {
++                const Palette p = Palette::of(th);
++                const float x = bounds_.x + 8.0f + c.textWidth("CHECK", look::kCaps);   // (under the words of the lines over it)
++                c.text(title_.c_str(), x, bounds_.y + 4.0f, look::kUnit, funkgui::mix(p.warning, p.value, hover_));
++                if (focusRing)
++                    ring(c, Look::of(th), { x - 4.0f, bounds_.y + 2.0f, c.textWidth(title_.c_str(), look::kUnit) + 8.0f, bounds_.h - 4.0f }, 2.0f);
++            }
++            funkgui::Cursor cursorAt(Point) const override { return funkgui::Cursor::pointingHand; }
++            void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&) override
++            {
++                if (!e.popup)
++                    press_();
++            }
++            bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override
++            {
++                if (!shown() || (e.key != funkgui::Key::enter && e.key != funkgui::Key::space))
++                    return false;
++                if (!e.repeat)
++                    press_();
++                return true;
++            }
++            void accessibility(std::vector<funkgui::A11yItem>& out) const override
++            {
++                funkgui::A11yItem it;
++                it.id = id_;
++                it.role = funkgui::A11yRole::button;
++                it.bounds = bounds_;
++                it.title = title_;
++                it.value = hidden_();
++                out.push_back(std::move(it));
++            }
++            bool a11yAction(uint32_t id, funkgui::A11yAction a, double, funkgui::GestureController&) override
++            {
++                if (id != id_ || a != funkgui::A11yAction::press || !shown())
++                    return false;
++                press_();
++                return true;
++            }
++            uint64_t drawKey() const override { return DrawKey{}.mix(title_).mix(bounds_).h; }
++
++        protected:
++            const char* kind() const override { return "button"; }
++
++        private:
++            std::function<void()> press_;
++            std::function<std::string()> hidden_;
++        };
++
+         enum class Kind { box, turbo, blower, cooler, throttle, plenum, runners };
+         struct Part
+         {
+@@ -132,7 +191,17 @@ namespace tee::ui
+     class AirWorkspace final : public Workspace
+     {
+     public:
+-        explicit AirWorkspace(WorkspaceContext& c) : Workspace(c) {}
++        explicit AirWorkspace(WorkspaceContext& c) : Workspace(c)
++        {
++            more_ = &make<MoreLine>([this] { turnWarnings(); }, [this] {
++                std::string words;
++                for (int i = 0; i < static_cast<int>(warns_.size()); ++i)
++                    if (i < warnFrom_ || i >= warnFrom_ + warnsShown())
++                        words += (words.empty() ? "" : "; ") + warns_[static_cast<std::size_t>(i)].text;
++                return words;
++            });
++            more_->setShown(false);
++        }
+ 
+         const char* id() const override { return "air"; }
+         const char* title() const override { return "AIR"; }
+@@ -213,6 +282,7 @@ namespace tee::ui
+             for (const Warn& w : warns_)
+                 for (const char ch : w.text)
+                     k.mix(static_cast<int>(ch));
++            k.mix(warnFrom_);
+             k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
+             k.mix(static_cast<float>(redSeen_));
+             if (!scopeTrail_.empty())
+@@ -233,7 +303,9 @@ namespace tee::ui
+         }
+         void pointerDown(const funkgui::PointerEvent& e) override
+         {
+-            if (const Hit* h = hitAt({ e.x, e.y }); h != nullptr)
++            if (more_->contains({ e.x, e.y }))
++                Board::pointerDown(e);
++            else if (const Hit* h = hitAt({ e.x, e.y }); h != nullptr)
+                 ctx_.selection.select(h->id);
+             else
+                 Board::pointerDown(e);
+@@ -320,6 +392,17 @@ namespace tee::ui
+                 out.push_back(w.text);
+             return out;
+         }
++        // The lines under the row as they stand, "and N more" with them; and where that one is.
++        std::vector<std::string> warningsShown() const
++        {
++            std::vector<std::string> out;
++            for (int i = 0; i < warnsShown(); ++i)
++                out.push_back(warns_[static_cast<std::size_t>(warnFrom_ + i)].text);
++            if (more_->shown())
++                out.push_back(more_->title());
++            return out;
++        }
++        Rect moreRect() const { return more_->shown() ? more_->bounds() : Rect{}; }
+         std::vector<AirHit> hitList() const
+         {
+             std::vector<AirHit> out;
+@@ -344,14 +427,23 @@ namespace tee::ui
+             // (each of card N2's warnings takes a line under the row: the parts give up that height, to 64 at the least,
+             // so the panels below keep theirs)
+             warns_ = warnings();
+-            // (the outside air's line and each warning's: kWarnLine each)
+-            const float lines = 1.0f + static_cast<float>(warns_.size());
+             // (and on a stage lower than the frame's lowest, a detached window's, they give the cards beneath some of theirs)
+             const float low = std::max(0.0f, (520.0f - s.h) * 0.3f);
+-            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines - low);
++            // the parts' height and the cards', over the outside air's line and n of the warnings': kWarnLine each
++            const auto partsOver = [&](int n) { return std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * static_cast<float>(1 + n) - low); };
++            const auto cardsOver = [&](int n) { return s.h - 16.0f - (62.0f + 22.0f + 10.0f + partsOver(n) + 12.0f + 64.0f + kWarnLine * static_cast<float>(1 + n) + 12.0f); };
++            // The parts at their least, each line more is off the cards, to kCardsLeast. Under that the block has as many lines as leave
++            // it, two at the least, and the last says how many more there are: a press on it turns to those (turnWarnings).
++            const int all = static_cast<int>(warns_.size());
++            warnLines_ = all;
++            while (warnLines_ > std::min(all, 2) && cardsOver(warnLines_) < kCardsLeast)
++                --warnLines_;
++            if (warnLines_ == all || warnFrom_ >= all)
++                warnFrom_ = 0;
++            const float lines = static_cast<float>(1 + warnLines_), h = partsOver(warnLines_);
+             yc_ = s.y + 62.0f + 22.0f + 10.0f + h * 0.5f;
+             readY_ = yc_ + h * 0.5f + 12.0f;
+-            // a third line: the ram; then a line for each mismatch card N2 reports
++            // a third line: the ram; then the outside air's, and the warnings' that have room
+             row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * lines - (s.y + 62.0f) };
+             const AirBuild& b = build_;
+             // the parts and their widths
+@@ -420,9 +512,28 @@ namespace tee::ui
+             }
+             // the outside air's line: a press there opens its page (env.pressure, env.temperature)
+             hits_.push_back({ { row_.x, readY_ + 52.0f, row_.w, kWarnLine }, kOutsideId, "OUTSIDE AIR" });
++            more_->setPlace({ row_.x, readY_ + 52.0f + kWarnLine * static_cast<float>(warnLines_), row_.w, kWarnLine }, warnLines_ < all);
++            more_->setTitle(moreWords());
++            bump();                                        // (a screen reader's list of what is here)
+             rowHits_ = hits_.size();
+             lowerLayout();
+         }
++        // With no room for a line each: how many of the warnings are shown at a time, and those shown now.
++        int warnsAtOnce() const { return warnLines_ < static_cast<int>(warns_.size()) ? warnLines_ - 1 : warnLines_; }
++        int warnsShown() const { return std::min(warnsAtOnce(), static_cast<int>(warns_.size()) - warnFrom_); }
++        void turnWarnings()
++        {
++            warnFrom_ += warnsAtOnce();
++            if (warnFrom_ >= static_cast<int>(warns_.size()))
++                warnFrom_ = 0;
++            more_->setTitle(moreWords());
++            bump();
++        }
++        std::string moreWords() const
++        {
++            const std::string n = std::to_string(static_cast<int>(warns_.size()) - warnsShown());
++            return "and " + n + " more: press for the next";
++        }
+ 
+         // The lower row: the map (or, without one, the manifold or the blower's drive) at the left, taking the room;
+         // the shaft and the valves stacked at the right, each as tall as what it has to show (a trace only once there is
+@@ -850,14 +961,17 @@ namespace tee::ui
+                     c.text(pr.c_str(), px, y, look::kUnit, p.value);
+                 y += kWarnLine;
+             }
++            // (every part concerned has its outline, its line shown now or not)
+             for (const Warn& w : warns_)
+-            {
+                 for (const Part& part : parts_)
+                     if (part.kind == w.part && part.index == 0)
+                     {
+                         const Rect r = part.r;
+                         c.rrect(r.x - 5.0f, r.y - 5.0f, r.w + 10.0f, r.h + 10.0f, 7.0f, kClear, 1.5f, p.warning);
+                     }
++            for (int i = 0; i < warnsShown(); ++i)
++            {
++                const Warn& w = warns_[static_cast<std::size_t>(warnFrom_ + i)];
+                 c.text("CHECK", row_.x, y, look::kCaps, p.warning);
+                 c.text(w.text.c_str(), row_.x + 8.0f + c.textWidth("CHECK", look::kCaps), y, look::kUnit, p.warning);
+                 y += kWarnLine;
+@@ -1705,6 +1819,7 @@ namespace tee::ui
+         std::uint64_t seenDoc_ = 0;
+         std::vector<Warn> warns_;
+         static constexpr float kWarnLine = 16.0f;
++        static constexpr float kCardsLeast = 86.0f;   // the cards under the row: lower, the map's ratio has no 1.00 to its axis
+         static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
+         static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
+         enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
+@@ -1717,6 +1832,8 @@ namespace tee::ui
+             return std::isfinite(w) && w > 1.0 ? w * 9.5492966 : 0.0;
+         }
+         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
++        int warnLines_ = 0, warnFrom_ = 0;     // the block's lines, and the first warning shown
++        MoreLine* more_ = nullptr;             // the line that says there are more; shown where not all have room
+         std::vector<Point> trail_;
+         mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
+         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
+@@ -1747,4 +1864,16 @@ namespace tee::ui
+         const auto* a = dynamic_cast<const AirWorkspace*>(&w);
+         return a != nullptr ? a->warningLines() : std::vector<std::string>{};
+     }
++
++    std::vector<std::string> air::airWarningsShown(const Workspace& w)
++    {
++        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
++        return a != nullptr ? a->warningsShown() : std::vector<std::string>{};
++    }
++
++    funkgui::Rect air::airMoreWarnings(const Workspace& w)
++    {
++        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
++        return a != nullptr ? a->moreRect() : funkgui::Rect{};
++    }
+ }
+diff --git a/ui/views/air/AirWorkspace.h b/ui/views/air/AirWorkspace.h
+index e270fff..2050e3b 100644
+--- a/ui/views/air/AirWorkspace.h
++++ b/ui/views/air/AirWorkspace.h
+@@ -26,8 +26,11 @@ namespace tee::ui
+             std::string id;
+         };
+         std::vector<AirHit> airHits(const Workspace& w);   // empty for a workspace that is not AIR's
+-        // The mismatch lines shown under the row, their words (for tests; U1 for U3, 26 Nov); empty for one not AIR's.
++        // The mismatch lines, every one's words (for tests; U1 for U3, 26 Nov); empty for one not AIR's. On a low stage not all are
++        // shown at a time: those that are, "and N more" the last of them; and where a press turns to the next (no width without it).
+         std::vector<std::string> airWarnings(const Workspace& w);
++        std::vector<std::string> airWarningsShown(const Workspace& w);
++        funkgui::Rect airMoreWarnings(const Workspace& w);
+         // The absolute pressure after each part of the row, Pa, in the row's order (for tests; U1 for U3, 26 Nov).
+         std::vector<double> airAbsolutes(const Workspace& w);
+         // The outside air's line's words, then " / " and the prediction's when there is one (for tests).
+-- 
+2.43.0
+
