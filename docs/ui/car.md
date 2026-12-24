@@ -20,7 +20,8 @@
 - **The gearing chart**: road speed against engine speed for each gear to the limiter, each gear's speed there at the
   right, the gear in use in the accent, where the car is now; shift points (where the next gear pulls harder, from
   the predicted torque); the top speed as a dashed line. Its car is `PlayedCar` (`ui/app/PlayedCar.h`), asked of the
-  simulator through `FrameServices::playedCar` (`ServiceCar`: a spare instance, its gears read from its state), never the
+  simulator through `FrameServices::playedCar` (`ServiceCar`: a spare instance, its gears read from its state, on a thread of
+  its own: in a drag the chart keeps its last car a frame or two, and no frame waits), never the
   build's fields: with `car.autoGearing` on, or an eighteen-speed, or `car.model` 0, the simulator does not read those. A
   belt is a fan between its two ends. Before there is a program: no gears, and a line that says so. In a rig with no
   simulator (`playedCar` empty) the document's fields are drawn.

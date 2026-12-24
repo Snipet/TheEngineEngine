@@ -59,7 +59,7 @@ namespace tee::test::build
         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
         std::unique_ptr<tee::test::GestureWatch> watch;
         std::unique_ptr<funkgui::HeadlessHost> host;
-        tee::ui::ServiceCar car;
+        tee::ui::ServiceCar car{ tee::ui::ServiceCar::Answers::waited };
 
         // The build's services as the application gives them to its frame: CAR's chart asks this simulator for the car it plays.
         tee::ui::FrameServices servicesOf(tee::Build& of)

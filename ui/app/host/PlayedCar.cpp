@@ -18,16 +18,31 @@ namespace tee::ui
         constexpr int kSettle = 8;       // blocks before the gears are read
         constexpr double kModeDrive = 1.0, kIgnitionStart = 2.0;
 
+        using Spec = std::vector<std::pair<std::size_t, std::vector<unsigned char>>>;
+        Spec specOf(const tee::Sim& sim, const tee::Build& build)
+        {
+            Spec spec;
+            const auto& all = sim.fields().all();
+            for (std::size_t i = 0; i < all.size(); ++i)
+                if (all[i].block == "spec" && !build.values(static_cast<int>(i)).empty())
+                {
+                    std::vector<unsigned char> bytes = build.bytes(static_cast<int>(i));
+                    bytes.resize(std::min(bytes.size(), all[i].size));
+                    spec.emplace_back(all[i].offset, std::move(bytes));
+                }
+            return spec;
+        }
+
         // One instance, begun and ended with this.
         class Probe
         {
         public:
-            Probe(const tee::Sim& sim, const tee::Build& build) : sim_(sim), instance_(sim.module())
+            Probe(const tee::Sim& sim, const Spec& spec) : sim_(sim), instance_(sim.module())
             {
                 sim_.writeDefaults(instance_.data());
-                writeSpec(build);
+                writeSpec(spec);
                 sim_.init()(instance_.data(), static_cast<float>(kRate));
-                writeSpec(build);        // (init may have set the Spec's memory from its own idea)
+                writeSpec(spec);        // (init may have set the Spec's memory from its own idea)
                 auto* const data = static_cast<unsigned char*>(instance_.data());
                 for (const Section& s : sim_.fields().sections())
                 {
@@ -69,16 +84,11 @@ namespace tee::ui
             bool lacks() const noexcept { return lacks_; }
 
         private:
-            void writeSpec(const tee::Build& build)
+            void writeSpec(const Spec& spec)
             {
                 auto* const data = static_cast<unsigned char*>(instance_.data());
-                const auto& all = sim_.fields().all();
-                for (std::size_t i = 0; i < all.size(); ++i)
-                    if (all[i].block == "spec" && !build.values(static_cast<int>(i)).empty())
-                    {
-                        const std::vector<unsigned char> bytes = build.bytes(static_cast<int>(i));
-                        std::memcpy(data + all[i].offset, bytes.data(), std::min(bytes.size(), all[i].size));
-                    }
+                for (const auto& [offset, bytes] : spec)
+                    std::memcpy(data + offset, bytes.data(), bytes.size());
             }
 
             const tee::Sim& sim_;
@@ -86,10 +96,10 @@ namespace tee::ui
             bool lacks_ = false;
         };
 
-        PlayedCar ask(const tee::Sim& sim, const tee::Build& build)
+        PlayedCar ask(const tee::Sim& sim, const Spec& spec)
         {
             const ScopedFlushDenormals flush;
-            Probe p(sim, build);
+            Probe p(sim, spec);
             p.set("ctl.mode", kModeDrive);
             p.set("ctl.ignition", kIgnitionStart);
             p.run(kSettle);
@@ -150,21 +160,108 @@ namespace tee::ui
         }
     }
 
+    ServiceCar::~ServiceCar()
+    {
+        {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            stop_ = true;
+        }
+        wake_.notify_all();
+        if (thread_.joinable())
+            thread_.join();
+    }
+
+    int ServiceCar::asked() const
+    {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return asked_;
+    }
+
+    std::thread::id ServiceCar::askedOn() const
+    {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        return askedOn_;
+    }
+
+    void ServiceCar::work()
+    {
+        std::unique_lock<std::mutex> lock(mutex_);
+        for (;;)
+        {
+            wake_.wait(lock, [&] { return stop_ || (question_ != answered_ && askSim_ != nullptr); });
+            if (stop_)
+                return;
+            const std::uint64_t question = question_;
+            std::shared_ptr<tee::Sim> sim = std::move(askSim_);
+            askSim_.reset();
+            const Spec spec = std::move(askSpec_);
+            askSpec_.clear();
+            lock.unlock();
+            PlayedCar car = ask(*sim, spec);
+            car.answer = question;
+            sim.reset();
+            lock.lock();
+            answer_ = std::move(car);
+            answered_ = question;
+            ++asked_;
+            askedOn_ = std::this_thread::get_id();
+            done_.notify_all();
+        }
+    }
+
+    void ServiceCar::follow(const std::shared_ptr<tee::Sim>& sim)
+    {
+        if (sim_ == nullptr || sim == sim_)
+            return;
+        sim_.reset();
+        car_ = {};
+        first_ = wanted_ + 1;          // (an answer still on its way is that program's: never drawn)
+        shown_ = wanted_;
+        const std::lock_guard<std::mutex> lock(mutex_);
+        askSim_.reset();               // (a question not yet begun is not asked)
+        answered_ = question_;
+    }
+
     const PlayedCar& ServiceCar::of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build)
     {
         // (a program compiled with the checks plays for one host at a time, Sim.h: it is not asked)
         if (sim == nullptr || sim->options().checks)
         {
-            sim_.reset();
-            car_ = {};
+            follow(nullptr);
             return car_;
         }
         if (const std::uint64_t hash = build.hash(); sim != sim_ || hash != hash_)
         {
+            ++wanted_;
+            if (sim != sim_)
+            {
+                car_ = {};             // (another program: what it plays is not known by what the last one did)
+                first_ = wanted_;
+            }
             sim_ = sim;
             hash_ = hash;
-            ++asked_;
-            car_ = ask(*sim, build);
+            Spec spec = specOf(*sim, build);
+            {
+                const std::lock_guard<std::mutex> lock(mutex_);
+                askSim_ = sim;
+                askSpec_ = std::move(spec);
+                question_ = wanted_;
+            }
+            if (!thread_.joinable())
+                thread_ = std::thread([this] { work(); });
+            wake_.notify_all();
+        }
+        if (shown_ != wanted_)
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            if (answers_ == Answers::waited)
+                done_.wait(lock, [&] { return answered_ == wanted_; });
+            // (an answer to an earlier question than the last is a drag's: newer than what is shown, and drawn)
+            if (answered_ > shown_ && answered_ >= first_)
+            {
+                car_ = answer_;
+                shown_ = answered_;
+            }
         }
         return car_;
     }

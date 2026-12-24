@@ -188,8 +188,9 @@ namespace tee::app
             struct Kept
             {
                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
-                     std::filesystem::path scenarios, input::Controls& controls)
-                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
+                     std::filesystem::path scenarios, input::Controls& controls, bool pictures)
+                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)),
+                      car(pictures ? ui::ServiceCar::Answers::waited : ui::ServiceCar::Answers::late), file(sim.build()),
                       library(shipped, Presets::userDirectory()),
                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
                              Presets::userDirectory()),
@@ -264,8 +265,10 @@ namespace tee::app
             // (the warm idle a reused cam map is checked with: content/validation/scenarios)
             const std::filesystem::path scenarios =
                 content.empty() ? content : content / "validation" / "scenarios";
+            // (a picture is of the build as it is: a run with no window, and a window asked for one, wait for the car it plays)
+            const bool pictures = !window || !o.shot.empty() || !o.screenshot.empty() || !o.detachedShot.empty() || !o.resizeSweep.empty();
             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
-                                                     scenarios, controls);
+                                                     scenarios, controls, pictures);
             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
             shown.document = &kept->file;
             shown.library = &kept->library;
@@ -322,7 +325,8 @@ namespace tee::app
                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
             };
             shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
-            shown.frame = [kept, appBusy] {
+            shown.frame = [kept, appBusy, sim = engine.sim] {
+                kept->car.follow(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>());
                 kept->bake.tick();
                 kept->assistant.frame(appBusy());
             };

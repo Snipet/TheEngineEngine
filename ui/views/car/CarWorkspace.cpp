@@ -211,7 +211,7 @@ namespace tee::ui
             for (const char* n : { kTel.speed, kTel.accel, kTel.gear, kTel.engine, "car.pitch" })
                 k.mix(static_cast<float>(ctx_.live.get(n)));
             const PlayedCar car = played();   // (its answer comes when the simulator is ready, with nothing in the build moved)
-            k.mix(static_cast<int>(car.drive)).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
+            k.mix(static_cast<int>(car.drive)).mix(car.answer).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
             for (int i = 0; i < 4; ++i)
                 k.mix(static_cast<float>(wheelTel(kTel.load, i))).mix(static_cast<float>(wheelTel(kTel.slip, i)))
                     .mix(static_cast<float>(wheelTel(kTel.torque, i)));
@@ -1141,7 +1141,8 @@ namespace tee::ui
             // The limiter.
             const float lx = X.px(u.toUser(Quantity::rotation, lim));
             c.segment(lx, a.y, lx, a.bottom(), 1.5f, p.hotter);
-            c.text(("LIMITER " + u.format(Quantity::rotation, lim, 0)).c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
+            const std::string limiterWords = "LIMITER " + u.format(Quantity::rotation, lim, 0);
+            c.text(limiterWords.c_str(), lx - 4.0f, a.y + 2.0f, look::kCaps, p.hotter,
                    funkgui::Align::right);
             // Each gear: a line from rest to the limiter, its number and its speed there at the right.
             const DynoTrace& pred = ctx_.dyno.predicted();
@@ -1221,8 +1222,14 @@ namespace tee::ui
                                 (bound ? ", AT THE LIMITER" : "");
                 if (c.textWidth(t.c_str(), look::kCaps) > lx - a.x - 12.0f)   // not past the limiter's line
                     t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (bound ? " (LIMITER)" : "");
-                c.rrect(a.x + 2.0f, y - 18.0f, c.textWidth(t.c_str(), look::kCaps) + 8.0f, 15.0f, 3.0f, p.panel);
-                c.text(t.c_str(), a.x + 6.0f, y - 15.0f, look::kCaps, p.ok);
+                if (c.textWidth(t.c_str(), look::kCaps) + 12.0f > a.w)   // nor over the gears' words beyond the chart
+                    t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0);
+                // Over its line; under it where the limiter's words are in the way.
+                const float tw = c.textWidth(t.c_str(), look::kCaps);
+                const bool meets = a.x + 2.0f + tw + 8.0f > lx - 4.0f - c.textWidth(limiterWords.c_str(), look::kCaps) - 4.0f && y - 18.0f < a.y + 18.0f;
+                const float ty = meets ? std::max(y + 6.0f, a.y + 20.0f) : y - 15.0f;
+                c.rrect(a.x + 2.0f, ty - 3.0f, tw + 8.0f, 15.0f, 3.0f, p.panel);
+                c.text(t.c_str(), a.x + 6.0f, ty, look::kCaps, p.ok);
                 c.text(narrow ? "DERIVED: POWER MEETS DRAG" : "DERIVED: THE PREDICTED POWER AGAINST DRAG AND ROLLING", a.x, ky,
                        look::kCaps, p.label);
             }
@@ -1291,9 +1298,12 @@ namespace tee::ui
             from();
             for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size() && pred.speed[i] <= lim; ++i)
                 step(car.speedAt(pred.speed[i], g), pred.power[i], g);
-            // The curve stops short of the limiter (some 5 % on a governed diesel, which drives on to it): its last power held.
+            // At the limiter itself: a curve that runs past it read there; one that stops short of it (some 5 % on a governed
+            // diesel, which drives on) has its last power held.
             if (pred.speed.back() < lim)
                 step(car.speedAt(lim, g), pred.power.back(), g);
+            else if (pred.speed.back() > lim)
+                step(car.speedAt(lim, g), chart::at(pred.speed, pred.power, lim), g);
             ends(g);
         }
         return best;

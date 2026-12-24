@@ -6,6 +6,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <vector>
 
 namespace tee::ui
@@ -27,6 +28,7 @@ namespace tee::ui
         double drag = 0.0;         // N per (m/s)^2: half the air's density times the drag area
         double roll = 0.0;         // N: the rolling resistance at a walk
         double rollGrowth = 0.0;   // its growth with the speed: roll (1 + rollGrowth v^2)
+        std::uint64_t answer = 0;  // which answer this is, counted from 1: moves when another car is drawn
         double efficiency = 1.0;   // the crank's power that reaches the wheels
 
         bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }

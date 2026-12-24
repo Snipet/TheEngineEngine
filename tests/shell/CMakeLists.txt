@@ -133,6 +133,16 @@ set_tests_properties(shell.headless.ref shell.headless.sim shell.headless.drive 
 set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref PROPERTIES LABELS "shell;nightly")
 
 # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
+# A picture of CAR is of the build as it is (headless/CarPicture.cpp): three runs of tee-headless and the chart in their pictures.
+if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL)
+  add_executable(tee-car-picture "${CMAKE_CURRENT_SOURCE_DIR}/headless/CarPicture.cpp")
+  tee_target_defaults(tee-car-picture)
+  add_dependencies(tee-car-picture tee-headless)
+  add_test(NAME shell.headless.car COMMAND tee-car-picture "$<TARGET_FILE:tee-headless>" "${PROJECT_SOURCE_DIR}/sim" "${_out}/car"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  set_tests_properties(shell.headless.car PROPERTIES TIMEOUT 600 LABELS shell)
+endif()
+
 if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
                                        "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
