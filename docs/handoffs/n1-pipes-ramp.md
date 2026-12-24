@@ -84,8 +84,36 @@ case.
    (3.91). The case, with the ramp at 0.25 s, is "the older exhaust's typed bore stays under 2.5 times the engine's own
    corner at every write time of a cycle".
 3. **The geometry cases at 0.25 s on the final tree, the nightly and a census**, in the simulator window it would go
-   in. The census will move: every file whose sizes glide at a load would land 8 times sooner.
+   in. ~~The census will move: every file whose sizes glide at a load would land 8 times sooner.~~ **My prediction was
+   wrong. Measured on the patch (rmp 1fdb4f47, sim 17ce658c, one binary against the tip's 108c8099): 0 of 306 move.**
+   No shipped build glides its sizes at a load. The ramp plays only when a hand moves a size on a running engine.
+   Geometry in place: 25 of 25 on the patch.
 
 **Also found, by reading, and the lead's (08:59):** `intake.throttleArea` and `intake.plenumVolume`, set back to 0 on
 a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
 and it is mine (the intake). It goes with this patch, with a case: set, set back, compared with a fresh start to the bit.
+
+## 4. `n1-pipes-ramp.patch`: NOT FILED (its checks running), pushed now as it stands (24 Dec, the lead's notice of 12:16)
+
+sha256 `24e2066968e478238fd73ca210c340d085e5a4c2fc425275f6f7f1f05afe7ab8`. One commit (78ebb69e) over the tip a391343e: `sim/engine.fm`, `sim/intake/intake.fm`,
+`tests/sim/exhaust/RadiateTest.cpp` and a new `tests/sim/core/IntakeZeroTest.cpp`. Trees: sim `772252c7`, builds
+`bc7f18e0`.
+
+- `kPipesSettle` goes to 0.25 s, with its derivation in the comment. `pipesGlide`'s comment now names the constant.
+- The intake's own sizes (`aThrottleOwn`, `vPlenumOwn`): set where the configure and the sizes in place derive them,
+  and taken again when the field is 0. A bench that sets the sizes itself, with no engine's own, keeps its own; that
+  is `itbbooks.fm`, which went red without the fallback and was mended.
+- Cases:
+  - "an engine bore typed on the older exhaust at any moment of its cycle stays under 2.5 times the engine's own
+    corner": at most 1.76 on the patch.
+  - "an intake size set back to 0 on a running engine is the derived one again, as a fresh start has it": green on
+    the patch, red on the tip's sim.
+
+**Measured so far, one binary per side:** census 0 of 306; geometry in place 25 of 25; the whole default tier 1046 of
+1047. The one red is `host.sim.bakes`, the patch's own stale keys; its window needs P's bake.
+
+**Running:** the nightly; the fuzz entries and `[guard]` over `s1-guard-bounds`.
+
+**Owed before filing** (the lead's ruling of 11:49): based over G's `g-solve-open-older-held` a68ef04b, with G's stress
+case restated to its own drive. The pipes are held to the 2 s it was measured at by writing `fPipeD.s` back each
+control step, with the tail at the engine's 0.25 s, 8 times faster. That is a test-only hunk, and G reads it.

@@ -3,7 +3,8 @@
 The lead's rulings of 11:07, 11:43 and 11:47: a field of its own for the refusal; the verdict follows its own inputs,
 both ways, and costs two idles, not a cam's bake; the refused candidate is kept; the service's words are tied to the
 build they were measured on. This page is the table asked for before any code, and what the code says the verdict
-reads. **Not built.** One point below (two fields, not one) is more than the lent line: the lead rules first.
+reads. **Ruled 12:06 (two fields; the safe key) and BUILT: `patches/c-idle-gate.patch`, refiled; see "As built" at
+the end.**
 
 ## What the gate's two idles read (from the code)
 
@@ -108,3 +109,65 @@ sd under 25) and whether the cold start kept running steadily. The economy four'
 asked. "Would not idle" says the engine stalls, which it does not. "Did not hold the idle asked (warm 350 rpm against
 250, ...)" says what was measured. With the verdict key, "the map baked for this build" also becomes "the map baked for
 this build, at this idle". For FP to choose.
+
+## As built (the refile)
+
+**The fields.** `ecu.maps.camInRefused` (int 0/1, hidden, unit `mark`) and `ecu.maps.camInIdleKey` (int, hidden, unit
+`hash`), at `sim/spec/ecu.fm`:162 beside `camInKey` (sent to H2 and S1 for their word). A hidden field is written to a
+file only when its unit is `hash`; the refusal has no hash, so `Build`'s file rule (host/src/Build.cpp `inFile`) takes
+unit `mark` too. Without that, the refusal was lost through a file, and the case caught it.
+
+**The verdict's key, one structural exception.** The safe key, as ruled, LESS the knock limit's own table and its Auto.
+The chain bakes the spark again after the gate. With the table in the key, that last stage would leave every verdict
+stale the moment it was ruled: two idles more after every bake, for ever. The table's inputs are in the key already,
+through the cam's key and the spark's base key. Also left out: the air (the idles run at the bake's air) and
+`camInAuto` (the verdict is of the map, in use or not). Nothing else is left out.
+
+**The count (iv), from docs/parameters.md.** Of the 445 non-hidden Spec fields, the cam's key holds 248: engine 82,
+valve 53, intake 12, boost 48, exhaust 50, and the fuel's kind, grade and octane. The verdict's key adds 192: fuel 8,
+ecu 65, car 69, env 3, sound 17, voices 30. An edit of any of those 192 on a build with a phased cam reruns the two
+idles. That includes the idle's speed (yes), a gear ratio or the final drive (yes), and a sound's or a voice's field
+(yes, until a nightly case shows the two idles to the bit with it moved). A camera, a view, a unit or a preference is
+not in the Spec, so it reruns nothing. The narrowing later goes by that list.
+
+**The conditions (i) to (iii), held by the cases.**
+- A re-check that confirms is silent: the state is `Current` at every look, no words, nothing set aside, and
+  `BakeStatus::checkingIdle` true while it runs (for `get_status`).
+- A kept map stays in use while its verdict runs, and a refused candidate stays out of use until it passes.
+- The re-check waits for the edits to rest as a bake does. It is never asked beside a cam's bake of the same build: a
+  bake asked clears it, and the bake carries the gate. It runs on the bake's one thread.
+
+**A change of verdict moves the cam in use, and the spark follows.** The spark's key holds the cam's Auto. So a
+refusal lifted, or a map newly refused, runs the spark map again in the same job (a spark bake, never a cam's bake). A
+confirming re-check costs only the two idles. In the case, the bake count of the service does not move across all of
+it.
+
+**What FP reads.** `intakeCamRefused` (row 4), `intakeCamOverRefusal` (rows 6 and 7), `intakeCamVerdictCurrent`.
+`BakeStatus::camRefused`, now "cam map not used: it did not hold the idle asked (warm 350 rpm against 250, sd 28; cold
+502 rpm, sd 14)", and its `camRefusedKey`. `camIdleUnchecked`. `camRefusalLifted` ("the cam's map is in use again").
+`checkingIdle`. Each word is given only for the build it was measured on: the verdict key for the refusal and the
+lifted word, the cam's key for "not checked for idle". There is no `Checking` state for the idles: the lead's (i) makes
+a confirming check silent, so the status line has nothing to say until the verdict moves.
+
+**For P.** `tee-dyno --cam-state --build F` prints one line, `cam: <current|stale>, <in use|refused|the formula|a
+person's switch over a refusal>; verdict: <current|stale>`, and exits 0. `--bake-cam --save` writes the candidate, Auto,
+the field and both keys.
+
+**Cases.**
+- Default, 17 s: "the cam's state by its fields". The readers on made files: the hole (the map reset and Auto on: not
+  refused), row 9 (an empty map, Auto off, a current key: stale, and the service bakes), a person's switch over a
+  refusal, and the verdict key moving with the idle's speed and the final drive but not with the air, the cam's Auto or
+  the knock limit's Auto. `--cam-state` twice.
+- Nightly, 104 s: "the idle gate's verdict follows its own inputs both ways". The chain and the service on the four at
+  250 (eight fields equal to the bit); a second launch runs nothing; the idle to 800 (2 scenario runs, in use, the words
+  gone, no "cam" stage, the bake count unmoved); the final drive moved (2 runs, Current at every look); the idle back to
+  250 (2 runs, refused, the words); VER-E's sequence; a person's switch off over a refusal (nothing runs; then with the
+  idle moved, 2 runs and their switch stands); a person's formula over a kept map (nothing runs); "not checked for
+  idle" of its own build alone.
+- Breaks, each red:
+  - an empty map current: :3268-3269;
+  - the refusal inferred from the map again: :3241, :3242, :3261;
+  - the verdict key reduced to the cam's: :3286, :3288;
+  - the words unkeyed: :3494, :3499;
+  - the re-check speaking (Waiting): :3468.
+- Not tried: a person's switch off over a refusal whose re-check FAILS (their switch kept, the refusal kept).
