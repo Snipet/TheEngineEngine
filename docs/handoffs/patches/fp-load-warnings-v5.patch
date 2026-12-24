@@ -1,4 +1,4 @@
-From 99ee505f3e303f006c3fb94df68716034c0d9ce4 Mon Sep 17 00:00:00 2001
+From 7596df7b94c2e7428bcc87b2c3ffbfc98fb25e29 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:49:10 +0000
 Subject: [PATCH] What a load changed of its file is said, whichever way it was
@@ -37,30 +37,30 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  docs/manual/claude.md               |   3 +-
  docs/manual/workspaces/garage.md    |   9 +
  host/include/tee/Build.h            |  48 ++++
- host/src/Build.cpp                  | 247 +++++++++++++++---
+ host/src/Build.cpp                  | 247 ++++++++++++++---
  shell/files/BuildFiles.cpp          |  47 +++-
  shell/files/BuildFiles.h            |   9 +
  tests/assistant/ToolsTest.cpp       |  36 +++
- tests/host/BuildTest.cpp            | 325 ++++++++++++++++++++++++
+ tests/host/BuildTest.cpp            | 325 +++++++++++++++++++++++
  tests/shell/BuildFilesTest.cpp      |  89 +++++++
  tests/shell/CMakeLists.txt          |   5 +-
- tests/shell/app/GarageLoadTest.cpp  | 371 ++++++++++++++++++++++++++++
+ tests/shell/app/GarageLoadTest.cpp  | 394 ++++++++++++++++++++++++++++
  tests/shell/app/WindowStateTest.cpp |  93 +++++++
  tests/shell/frame/LoadWordsTest.cpp | 122 +++++++++
  ui/CMakeLists.txt                   |   1 +
- ui/app/AppFrame.cpp                 |  46 +++-
+ ui/app/AppFrame.cpp                 |  47 +++-
  ui/app/AppFrame.h                   |   7 +
  ui/app/Workspace.h                  |   5 +
- ui/kit/bind/host/LoadWords.cpp      | 180 ++++++++++++++
- ui/kit/bind/host/LoadWords.h        |  28 +++
+ ui/kit/bind/host/LoadWords.cpp      | 180 +++++++++++++
+ ui/kit/bind/host/LoadWords.h        |  28 ++
  ui/views/garage/Describe.h          |   6 +
- ui/views/garage/GarageView.cpp      |  56 ++++-
+ ui/views/garage/GarageView.cpp      |  56 +++-
  ui/views/garage/GarageView.h        |   7 +
- ui/views/garage/GarageWorkspace.cpp | 111 ++++++++-
+ ui/views/garage/GarageWorkspace.cpp | 111 +++++++-
  ui/views/garage/GarageWorkspace.h   |  10 +
  ui/views/garage/Library.h           |   6 +
  ui/views/garage/LoadQuestion.h      |  53 ++++
- 37 files changed, 2034 insertions(+), 86 deletions(-)
+ 37 files changed, 2058 insertions(+), 86 deletions(-)
  create mode 100644 tests/shell/frame/LoadWordsTest.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.h
@@ -1691,7 +1691,7 @@ index a3d474f..3041c3c 100644
    add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
             "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
 diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
-index 8eb5821..9d2593e 100644
+index 8eb5821..48d28c3 100644
 --- a/tests/shell/app/GarageLoadTest.cpp
 +++ b/tests/shell/app/GarageLoadTest.cpp
 @@ -6,25 +6,36 @@
@@ -1731,7 +1731,7 @@ index 8eb5821..9d2593e 100644
  #include <memory>
  #include <thread>
  #include <string>
-@@ -551,3 +562,363 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
+@@ -551,3 +562,386 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
      CHECK(build.sourcesText() == rig.markedSources);
      CHECK(rig.shown.document->dirty());
  }
@@ -2041,20 +2041,23 @@ index 8eb5821..9d2593e 100644
 +    // the two lines as the screen has them, joined
 +    const auto status = [&] {
 +        rig.host->tick(1);
-+        const auto onScreen = [&rig](const std::string& words) {   // there, and within its own room
++        // the words there within their own room; a second line right under the first (GARAGE alone is on the rail as well)
++        const auto onScreen = [&rig](const std::string& words, const funkgui::Rect* over = nullptr) {
 +            for (const funkgui::A11yItem& it : rig.host->accessibility())
-+                if (it.title == words && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(),
-+                                                              ui::kWidgetSmall) <= it.bounds.w)
-+                    return true;
-+            return false;
++                if (it.title == words && it.bounds.h > 0.0f && it.bounds.y < 48.0f
++                    && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(), ui::kWidgetSmall) <= it.bounds.w
++                    && (over == nullptr || (it.bounds.x == over->x && it.bounds.y >= over->bottom())))
++                    return it.bounds;
++            return funkgui::Rect{};
 +        };
 +        for (const std::string& form : ui::loadSentences(b, doc, units))
 +        {
-+            if (onScreen(form))
++            if (!onScreen(form).isEmpty())
 +                return form;
 +            for (std::size_t at = form.find(' '); at != std::string::npos; at = form.find(' ', at + 1))
-+                if (onScreen(form.substr(0, at)) && onScreen(form.substr(at + 1)))
-+                    return form;
++                if (const funkgui::Rect first = onScreen(form.substr(0, at)); !first.isEmpty())
++                    if (!onScreen(form.substr(at + 1), &first).isEmpty())
++                        return form;
 +        }
 +        return std::string("not whole on the screen");
 +    };
@@ -2066,6 +2069,26 @@ index 8eb5821..9d2593e 100644
 +    load(R"({"engine": {"idleTrim": 1500}, "car": {"mass": 1, "wheelbase": 900}})");
 +    REQUIRE(b.loadNotes().size() == 3);
 +    CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
++
++    // a sentence in the place of one that stands is laid out anew: one line's place does not hold two (VER-E, 24 Dec)
++    for (const int width : { 1260, 1310, 1600 })
++    {
++        rig.host->resize(width, ui::AppFrame::kMinH);
++        INFO(width);
++        load(R"({"engine": {"idleTrim": 100}})");   // (nothing to say, so that the next is laid out as the first is)
++        rig.host->tick(2);
++        CHECK(read(rig, "1 value").empty());
++        load(R"({"engine": {"idleTrim": 1500}})");
++        rig.host->tick(5);
++        CHECK(status().rfind("1 value was ", 0) == 0);
++        load(R"({"engine": {"idleTrim": 1500}, "car": {"mass": 1, "wheelbase": 900}})");
++        CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
++        REQUIRE(b.set("engine.idleTrim", 700.0));   // (its line goes, and the sentence is another)
++        CHECK(status().ends_with(", and 1 more: see GARAGE"));
++        REQUIRE(b.undo());
++        CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
++    }
++    rig.host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
 +
 +    // every number a build has, one alone and as the first of three: always a whole form
 +    int fields = 0, numbers = 0, alone = 0;
@@ -2340,7 +2363,7 @@ index 8a3a98f..fe0496e 100644
      "${TEE_UI_DIR}/app/host/HostSources.cpp" "${TEE_UI_DIR}/app/host/HostSources.h")
    target_link_libraries(tee_ui_build PUBLIC tee_ui_app tee_host)
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index bf12582..a1ae461 100644
+index bf12582..bc411de 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
 @@ -195,6 +195,8 @@ namespace tee::ui
@@ -2385,7 +2408,7 @@ index bf12582..a1ae461 100644
              status_->setPlace({ x - statusW, two ? 9.0f : 18.0f, statusW, 14.0f }, statusW > 60.0f);
              staleLine_->setPlace({ x - statusW, 27.0f, statusW, 14.0f }, two && statusW > 60.0f);
          }
-@@ -2197,7 +2207,16 @@ namespace tee::ui
+@@ -2197,7 +2207,17 @@ namespace tee::ui
          }
          if (bakeWords().empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_)
              arrange();   // a bake began or ended, or old tables came into play or left: the status line's room
@@ -2395,15 +2418,16 @@ index bf12582..a1ae461 100644
 +            loadsSeen_ = services_.loads();
 +            loadSaidLeft_ = kSaidSeconds;
 +        }
-+        loadSaid_ = loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>();
++        const std::vector<std::string> said =
++            std::exchange(loadSaid_, loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>());
 +        loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
-+        if (loadSaid_.empty() == saidShown_)
-+            arrange();
++        if (loadSaid_ != said || loadSaid_.empty() == saidShown_)
++            arrange();   // (another sentence may want two lines where the last had one)
 +        if ((load_->verdict() < 1 && !saidShown_) != advice_->shown())
              arrange();   // the build stopped fitting, or fits again: the sentence comes or goes by itself
          if (engineBrakeState(*ctx_).shown != brake_->shown())
              arrange();   // a truck loaded, or one put away: its brake's lamps
-@@ -2206,6 +2225,27 @@ namespace tee::ui
+@@ -2206,6 +2226,27 @@ namespace tee::ui
              dirty_ = true;
      }
  
