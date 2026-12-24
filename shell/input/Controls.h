@@ -107,6 +107,7 @@ namespace tee::input
         std::string status_;
         bool typing_ = false;
         int speedHandle_ = -1;                          // engine.speed (rad/s)
+        int idleHandle_ = -1;                           // engine.idle (rad/s)
         // the engine says it runs and its crank stands still: for how long (-1: it turns), and long enough to be a stall
         float stoodFor_ = -1.0f;
         bool stalled_ = false;

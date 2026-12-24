@@ -860,7 +860,7 @@ namespace
 {
     struct BenchEngine final : ControlSink, TelemetrySource
     {
-        double state = 0.0, speed = 0.0;
+        double state = 0.0, speed = 0.0, idle = 0.0;
         int cranked = 0;            // starts from rest
         int late = 0;               // frames the engine takes to hear the key (the audio's blocks)
         std::vector<int> keys;      // the ignition of every frame
@@ -879,9 +879,9 @@ namespace
         }
         int findValue(std::string_view name) const override
         {
-            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : -1;
+            return name == telemetry::kState ? 0 : name == telemetry::kSpeed ? 1 : name == telemetry::kIdle ? 2 : -1;
         }
-        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : 0.0; }
+        double value(int handle) const override { return handle == 0 ? state : handle == 1 ? speed : handle == 2 ? idle : 0.0; }
         float outputPeak() const override { return 0.0f; }
     };
 
@@ -1005,4 +1005,65 @@ TEST_CASE("shell: a stalled engine is stopped to the assistant too, and its star
     rig.frames(150);
     CHECK(rig.engine.cranked == 2);
     CHECK(rig.controls.engineState() == "running");
+}
+
+// The mode button's DYNO sent no speed for the dyno to hold, so it held 0: a running engine was dragged to rest at the
+// click, on the button's way from BENCH back to DRIVE (H2, 23 Dec). It holds the speed the engine has as it is pressed.
+TEST_CASE("shell: DYNO holds the speed the engine has as the mode is asked, never under its idle", "[shell][input][dyno]")
+{
+    Driver d;
+    EngineSeen seen;
+    seen.running = true;
+    seen.speed = 310.0f;
+    seen.idle = 80.0f;
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);             // DRIVE: nothing to hold, and no new frame at each ripple
+    d.setMode(0);
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
+    d.setMode(kModeDyno);
+    CHECK(d.advance(1.0f / 60.0f, seen).mode == kModeDyno);
+    CHECK(d.frame().dynoSpeed == Approx(310.0));            // in the frame that says DYNO, not a frame later
+    seen.speed = 330.0f;                                    // the crank's own ripple, a load coming: the hold stays
+    CHECK(run(d, 1.0, seen).dynoSpeed == Approx(310.0));
+    // round again at another speed: that one
+    d.setMode(1);
+    CHECK(run(d, 0.1, seen).dynoSpeed == 0.0f);
+    d.setMode(kModeDyno);
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(330.0));
+    // slower than its idle at the press (a dip, an idle hunting): the idle
+    d.setMode(0);
+    seen.speed = 60.0f;
+    run(d, 0.1, seen);
+    d.setMode(kModeDyno);
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(80.0));
+    // stopped in DYNO, and started again there: at the idle it now has
+    seen.running = false;
+    seen.speed = 0.0f;
+    seen.idle = 95.0f;
+    CHECK(run(d, 0.1, seen).dynoSpeed == Approx(95.0));
+    seen.running = true;
+    seen.speed = 58.0f;                                     // as it catches
+    seen.idle = 90.0f;
+    CHECK(run(d, 0.5, seen).dynoSpeed == Approx(95.0));
+    // an engine whose idle was not known until it ran
+    Driver late;
+    late.setMode(kModeDyno);
+    CHECK(run(late, 0.1).dynoSpeed == 0.0f);
+    CHECK(run(late, 0.1, seen).dynoSpeed == Approx(90.0));
+}
+
+TEST_CASE("shell: the Controls read the crank's speed and the idle's for DYNO", "[shell][input][dyno]")
+{
+    BenchRig rig;
+    rig.running();                                          // at 80 rad/s
+    rig.engine.idle = 90.0;
+    rig.frames(2);
+    rig.controls.driver().setMode(kModeDyno);
+    rig.frames(2);
+    CHECK(rig.controls.frame().dynoSpeed == Approx(90.0));
+    rig.controls.driver().setMode(0);
+    rig.engine.speed = 250.0;
+    rig.frames(2);
+    rig.controls.driver().setMode(kModeDyno);
+    rig.frames(2);
+    CHECK(rig.controls.frame().dynoSpeed == Approx(250.0));
 }

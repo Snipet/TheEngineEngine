@@ -19,6 +19,7 @@ namespace tee::input
         telemetry_ = &telemetry;
         stateHandle_ = telemetry.findValue(telemetry::kState);
         speedHandle_ = telemetry.findValue(telemetry::kSpeed);
+        idleHandle_ = telemetry.findValue(telemetry::kIdle);
         gearHandle_ = telemetry.findValue(telemetry::kGear);
         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
@@ -245,6 +246,8 @@ namespace tee::input
             stoodFor_ = -1.0f;
         stalled_ = stoodFor_ >= kStallSeconds;
         seen.stalled = stalled_;
+        seen.speed = speedHandle_ >= 0 ? static_cast<float>(read(speedHandle_)) : 0.0f;
+        seen.idle = idleHandle_ >= 0 ? static_cast<float>(read(idleHandle_)) : 0.0f;
         // a gearbox answers only while the engine is in a vehicle
         const bool driven = drivenHandle_ < 0 || read(drivenHandle_) > 0.5;
         if (gearHandle_ >= 0 && driven)

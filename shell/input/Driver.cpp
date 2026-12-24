@@ -442,6 +442,12 @@ namespace tee::input
         frame_.shiftDown = shiftDown_;
         frame_.buttons = latched_;
         frame_.mode = settings_.mode;
+        // DYNO's hold: the speed taken while the mode was another, kept while the engine runs in DYNO. Sent in DYNO alone:
+        // in the others it would be a new frame of controls at every ripple of the crank
+        const bool dyno = settings_.mode == kModeDyno;
+        if (!dyno || !seen.running || dynoHold_ <= 0.0f)
+            dynoHold_ = seen.running ? std::max(seen.speed, seen.idle) : seen.idle;
+        frame_.dynoSpeed = dyno ? dynoHold_ : 0.0f;
         return frame_;
     }
 }

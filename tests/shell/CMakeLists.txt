@@ -61,6 +61,11 @@ add_test(NAME shell.headless.stall
           --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
+# The mode button's round on a running engine: it runs in each mode, and DYNO holds its speed (scripts/mode-round.txt)
+add_test(NAME shell.headless.modes
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/mode-round.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.modes PROPERTIES TIMEOUT 600 LABELS shell)
 # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
 # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
 add_test(NAME shell.headless.hold
