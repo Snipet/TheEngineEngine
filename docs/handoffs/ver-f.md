@@ -57,6 +57,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-two-stroke-idle.patch` | `c71a6964…`, `2a85871d…`: **NO-GO** (section 54). As refiled, `6d52f022…`: **GO WITH** two sentences of H2's page put right, in one push after the next (section 55) |
 | `h2-chamber-waves.patch` (`77b77d36…`) | **GO WITH** its words narrowed: a header's length still clicks, though far less often (section 55) |
 | `h2-idle-law.patch` (`9d4a4305…`) | withdrawn by H2 on my early reads, no verdict; what I measured, and what the next form has to answer (section 56) |
+| `n1-pipes-ramp.patch` (`e69dbddb…`), then N1's rate law (`n1-pipes-ramp-law.patch` `7973a32f…`, not filed) | the first: **not to land** (0.25 s for every change ticks on a warm engine); the law passes my measures, a GO waits on its refile (section 57) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1048,3 +1049,44 @@ table under finding 1 is replaced by this one: the 46 builds, each at 9, 9.3, 10
 - **Finding 1 stands, and its first row is weaker than I wrote:** of the five builds I called new under the air conditioner, two are; `bike-v4-screamer` and `w12` stall on the tip as well at another instant, and `ref-10-inline-6` stalled in none of these four on either. The cam's rows are firmer than before.
 - **The tip's own fault is larger than I said:** 18 of the 46 stall under the air conditioner at some instant, 13 at all four. The cause is N3's (`n3-air-conditioner.md`).
 - The rotaries go the other way: the reference's 2 and the 3 stall less with the patch.
+
+## 57. The pipes' ramp: `n1-pipes-ramp.patch` (`e69dbddb…`), and the rate law that took its place (`7973a32f…`, not filed): figures
+
+- **The scene (MEASURED throughout):** `first.json`, the build the application opens with; warm, idling, 288 K or as the build has it; the bore typed in one write, dragged over a second, by the wheel (eight equal notches, ten a second), or typed back; moments 211 samples apart. Read: the sharpest corner over 2.6 s, over the louder of the
+  engine left alone and the engine it becomes. The older exhaust is `exhaust.model` 0 with `boost.model` 0. **Not run by me:** the whole tier on either form; any build but `first` over +12 %.
+- **A fault of mine, mended before any figure was used:** my probe spliced two pieces of sound and read the joint as the corner.
+
+**A constant 0.25 s, as first filed: not to land.** +12 % typed on the older reads 4.56 at worst, 1.22 at 2 s; N1's case was cold and read 1.76, under its bound of 2.5. +30 % typed: 5.71 on the older, 4.50 on the newer. Of fourteen other builds at +12 %, none moves with the ramp in a way that matters.
+
+**What ticks is the rate** (the lead's hypothesis; five sizes by four constant lengths; the medians go with the rate at 0.95 on the older, 0.85 on the newer, on log scales; with the length alone 0.55 and 0.57):
+
+| Pipes' change a second | 0.10 | 0.17 | 0.21 | 0.35 | 0.42 | 0.52 | 0.61 | 0.70 | 1.05 | 2.4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| newer, worst (bound 2.06) | 1.15 | 1.23 | 1.36 | 1.40 | 1.62 | 1.96 | 1.85 | 2.87 | 4.50 | 8.24 |
+| older, worst (bound 1.85) | 1.47 | 1.68 | 2.35 | 3.21 | 4.56 | 2.90 | 4.72 | 5.65 | 5.71 | 10.62 |
+
+**The law** (0.43 a second and at least 0.25 s on the newer, 0.107 and 1 s on the older, at most 2 s), worst, the law / the tip's 2 s:
+
+| | newer +12 % | newer +30 % | older +12 % | older +30 % |
+|---|---|---|---|---|
+| typed | 1.62 / 1.16 | 1.60 / 1.18 | 1.47 / 1.22 | 1.66 / 1.66 |
+| dragged | 1.10 / 1.04 | 1.71 / 1.22 | 1.13 / 1.25 | 1.18 / 1.25 |
+| wheel | 1.40 / 1.12 | 1.76 / 1.16 | 1.20 / 1.15 | 1.40 / 1.45 |
+| typed back | - | 2.04 / 1.35 | - | 1.32 / 1.47 |
+
+- **Beyond the law, the tip's own:** +70 % typed on the older, 2.62 at the 2 s cap; three times the bore, 6.5 to 6.9 at every length from 0.5 s to 2 s, not the ramp's (S1 traces it).
+- **The older's least stays 1 s.** At 0.25, 0.5, 0.7 and 1 s: +6 % typed 2.38, 2.30, 1.86, 1.22 (36 moments); +12 % dragged 2.02, 1.64, 1.34, 1.26 (30). The medians hardly move: a few moments do it, and eight moments missed them.
+- **LOW:** `Ramp::step` reads the old cubic's rate at the new target's length. Kept at its own, one row of eighteen is better by more than a hair, 1.43 to 1.30.
+
+| My break on `e69dbddb` | What fails |
+|---|---|
+| The ramp at 0.12 s | `RadiateTest:321` |
+| The tail's alone at 0.08 s | `:321`, `GeometryInPlaceTest:662`, `:668` |
+| The pipe's alone at 0.08 s | `:296`, `:321` |
+| The intake's own sizes not taken again as the sizes glide | `GeometryInPlaceTest:233`, `:239` |
+| The intake's mend absent (the tip's `sim/`) | `IntakeZeroTest:42` to `:44` |
+| **The ramp back at 2 s** | **NO TEST FAILS**: nothing holds that the pipes follow the hand sooner |
+| **The idle valve's area not following a stated throttle** | **NO TEST FAILS** |
+| **The plenum's gas not following its volume** | **NO TEST FAILS** |
+
+N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases warm, and on the older at twenty moments or more with a +6 % row; the whole tier; the words that still say 2 s.
