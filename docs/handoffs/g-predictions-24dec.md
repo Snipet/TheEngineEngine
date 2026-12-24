@@ -817,3 +817,14 @@ Read (19:00Z), the first run of the cases:
   s1-guard-bounds.
 (Run alongside glide v4's own fuzz; a timing case red under that load is run alone again
 and said so.)
+
+Read (19:04Z–19:05Z), the hot vee after the frozen-view mend: crossD 0.86, 0.90, 0.97
+(hole 0.55, 0.54, 0.63: 5 ms windows over the lesser of alone and given); mufKind 2.51,
+9.67 (3298), 6.48 (2904). Its run-ahead is equal to alone to the bit too (the first
+sample unlike at 2583, inside the crossover). So its spikes are made in the crossover.
+
+Prediction, before the run: three of the engine's views of the system still switch from
+the old to the new at the crossover's start, not by g: tUse[0] (the backflow's gas),
+the backflow's face law (vLaw.faceP) and gasTemperature (where a bank's bangs light).
+Crossed by g like the sound, the hot vee's mufKind spikes fall under 4, and first's rows
+stay (3.40, 2.71, 2.74; crossD 1.02, 0.98, 0.90) within 0.1.
