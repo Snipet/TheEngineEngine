@@ -1,4 +1,4 @@
-From 98ce32f95ae85f2bbf75cb50e99539bee97bfbf3 Mon Sep 17 00:00:00 2001
+From 3401599e85f8286d2b802a1efc294602509a7a9a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 04:25:39 +0000
 Subject: [PATCH] boost: the turbine swallows as a stage, two nozzles in series
@@ -7,27 +7,30 @@ Subject: [PATCH] boost: the turbine swallows as a stage, two nozzles in series
 The nozzle's area times a share of the expansion ratio: the pair's flow (stator,
 then rotor at 1.5 times its area) over one orifice's, each over its own choke flow,
 so the choke flow and the match are today's. k fitted once at a ratio of 1.5; no
-centrifugal term. Every build without a Machine-model turbo is bit-identical.
+centrifugal term. Each scroll takes the share at its own ratio. Every build without
+a Machine-model turbo is bit-identical.
 
-Its own case: the turbine alone at held ratios (SwallowRig, after N3's rig) passes
-under 0.72 of its plateau at 1.2 and under 0.92 at 1.5 and is still rising at 2.0;
-the law put back to an orifice fails it (0.78, 0.97, 1.00).
+Its own cases: the turbine alone at held ratios (SwallowRig, after N3's rig) passes
+under 0.72 of its plateau at 1.2 and under 0.92 at 1.5 and is still rising at 2.0,
+which the orifice fails (0.78, 0.97, 1.00); and a twin scroll's total flow is the
+same with its two pressures swapped (N3's case), which one ratio kept for the
+turbine fails by 9 to 13 %.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
 ---
- docs/models/boost.md          | 21 +++++++++++++
- sim/boost/machine.fm          |  6 ++--
- sim/boost/turbine.fm          | 23 ++++++++++++++
- tests/sim/boost/TurboTest.cpp | 59 +++++++++++++++++++++++++++++++++++
- tests/sim/boost/rig.fm        | 51 ++++++++++++++++++++++++++++++
- 5 files changed, 157 insertions(+), 3 deletions(-)
+ docs/models/boost.md          |  24 ++++++++
+ sim/boost/machine.fm          |  38 +++++++++----
+ sim/boost/turbine.fm          |  33 +++++++++++
+ tests/sim/boost/TurboTest.cpp | 104 ++++++++++++++++++++++++++++++++++
+ tests/sim/boost/rig.fm        |  52 +++++++++++++++++
+ 5 files changed, 240 insertions(+), 11 deletions(-)
 
 diff --git a/docs/models/boost.md b/docs/models/boost.md
-index dd5cc5e6..32a360ba 100644
+index dd5cc5e6..9660565c 100644
 --- a/docs/models/boost.md
 +++ b/docs/models/boost.md
-@@ -78,6 +78,27 @@ housing A/R, peak efficiency.
+@@ -78,6 +78,30 @@ housing A/R, peak efficiency.
    Several turbines on one downpipe: two Gauss-Seidel sweeps. A twin scroll: one solve at the scrolls' mean state, the
    flow shared by each scroll's own orifice law at the solved end pressure, the residual spread by area (so what leaves
    the housings is what the pipe takes).
@@ -40,7 +43,8 @@ index dd5cc5e6..32a360ba 100644
 +  to the flow conditions in the turbine" (Galindo, Serrano et al., Frontiers in Mech. Eng. 6:601368, 2021, p.18). The
 +  share is the pair's flow over the single orifice's at the same r, each over its own choke flow: 1 below r = 0.36,
 +  0.853 at rest. So the choke flow, and the matched nozzle (choked at 2.4 bar), are unchanged. A quartic in
-+  u = (r - 0.36)/0.64 fits the share within 0.22 %. It is applied to the nozzle wherever its flow is taken; the gate
++  u = (r - 0.36)/0.64 fits the share within 0.22 %. It is applied to the nozzle wherever its flow is taken, each
++  scroll at its own last ratio (a twin scroll's two flow areas, their mean in the downpipe's one solve); the gate
 +  stays an orifice beside it.
 +  - **k = 1.5, the one number not on a housing's data:** fitted once to the published maps' share of their plateau at
 +    r = 1/1.5 (the firm reading), where the pair's share is lowest at k = 1.5 (0.880; no k gives less). That is a
@@ -50,47 +54,117 @@ index dd5cc5e6..32a360ba 100644
 +    0.80 at 1.5 and still rise past 2.5.
 +  - **Left open:** one k gives every housing the same shape, so the smaller housing of one wheel does not rise later
 +    as published ones do. The wheel's speed is not in it: there is no centrifugal term, since no speed-line map of a
-+    small wheel was found. The housing's own give past choke (`zc`, a 2 to 3 % sag past 1.85 in a small housing,
++    small wheel was found. A variable nozzle's vanes scale the rotor with the stator here (k held at 1.5), where a
++    real rotor stays as the vanes close (k = 1.5 / opening): at 0.3 open the pair passes 0.99 of an orifice where the
++    law gives 0.915 (VER-G); said, not mended. The housing's own give past choke (`zc`, a 2 to 3 % sag past 1.85 in a small housing,
 +    N3) is untouched. docs/handoffs/twin-scroll-feed.md §3g to §3j.
  - Work `P = m cp T (1 - r^0.25) eta`, `eta = etaMax x (2 - x)`, `x = (U_t / c_s) / 0.7`, `c_s = sqrt(2 cp T (1 -
    r^0.25))`: the textbook parabola peaking at a blade speed ratio of 0.7 (Watson and Janota, *Turbocharging the
    Internal Combustion Engine*, ch. 5). The torque `m c_s r etaMax (2 - x) / 1.4` is finite at rest (the stall torque),
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index 0b4d0b8b..482797d3 100644
+index 0b4d0b8b..9615eebf 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
-@@ -768,7 +768,7 @@ module BoostMachine
+@@ -340,6 +340,8 @@ module BoostMachine
+             turb[t].lift = 0.0f;
+             turb[t].liftAt = 0.0f;
+             turb[t].liftMid = 0.0f;
++            turb[t].ratioK[0] = 0.0f;
++            turb[t].ratioK[1] = 0.0f;
+             turb[t].vanes = 1.0f;
+             turb[t].vanesAt = 1.0f;
+             turb[t].vanesMid = 1.0f;
+@@ -768,7 +770,7 @@ module BoostMachine
                  if (turbOut[t] >= 0 || sideOf(t) != s)
                      continue;
                  const int h = 2 * t;
 -                const float area = turb[t].nozzle() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
-+                const float area = turb[t].nozzleFlow() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
++                const float area = turb[t].nozzleFlowMean(scrolls) + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
                  float pc = house[h].p;
                  float tc = house[h].t;
                  float vh = house[h].vol;
-@@ -791,7 +791,7 @@ module BoostMachine
+@@ -791,8 +793,16 @@ module BoostMachine
              if (turbOut[t] >= 0 || sideOf(t) != s)
                  continue;
              const int h0 = 2 * t;
 -            const float an = turb[t].nozzle() / (float)scrolls;
-+            const float an = turb[t].nozzleFlow() / (float)scrolls;
-             const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f);
+-            const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f);
++            // (each scroll its own nozzle: the stage's share at its own last ratio, N3's and VER-G's finding: one ratio
++            // kept for the turbine gave both scrolls the share of whichever flowed last)
++            const float gk = turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f;
++            float an[2];
++            float area[2];
++            for (int k = 0; k < scrolls; ++k)
++            {
++                an[k] = turb[t].nozzleFlow(k) / (float)scrolls;
++                area[k] = an[k] + gk;
++            }
              const float q = qSrc[h0];
              const float tc = scrolls == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
-@@ -986,7 +986,7 @@ module BoostMachine
+             const float mt = q * pp / (kBoostR * (q >= 0.0f ? tc : dpTemp[s]));
+@@ -801,11 +811,13 @@ module BoostMachine
+             ms[1] = 0.0f;
+             if (scrolls == 2)
+             {
+-                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+-                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+-                const float rest = 0.5f * (mt - ms[0] - ms[1]);
+-                ms[0] += rest;
+-                ms[1] += rest;
++                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area[0], 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
++                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area[1], 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
++                const float aSum = area[0] + area[1];
++                const float rest = mt - ms[0] - ms[1];
++                const float w0 = aSum > 1.0e-10f ? area[0] / aSum : 0.5f;
++                ms[0] += rest * w0;
++                ms[1] += rest * (1.0f - w0);
+             }
+             for (int k = 0; k < scrolls; ++k)
+             {
+@@ -814,8 +826,10 @@ module BoostMachine
+                 house[h].mOutPipe = m;
+                 if (m >= 0.0f)
+                 {
+-                    const float mn = area > 1.0e-10f ? m * an / area : 0.0f;
+-                    const float w = turb[t].work(mn, house[h].t, pp / house[h].p, shaft[t].omega);
++                    const float mn = area[k] > 1.0e-10f ? m * an[k] / area[k] : 0.0f;
++                    const float rk = pp / house[h].p;
++                    turb[t].ratioK[k] = rk;
++                    const float w = turb[t].work(mn, house[h].t, rk, shaft[t].omega);
+                     turb[t].mNoz += mn;
+                     turb[t].mGate += m - mn;
+                     mSum += m;
+@@ -986,7 +1000,7 @@ module BoostMachine
                  float area = 0.0f;
                  if (layout == BOOST_COMPOUND)
                  {
 -                    an = turb[0].nozzle() / (float)scrolls;
-+                    an = turb[0].nozzleFlow() / (float)scrolls;
++                    an = turb[0].nozzleFlow(k) / (float)scrolls;
                      area = an + turb[0].aGate * turb[0].liftAt / (float)scrolls;
                  }
                  else
+@@ -996,6 +1010,8 @@ module BoostMachine
+                 if (m >= 0.0f)
+                 {
+                     const float mn = area > 1.0e-10f ? m * an / area : 0.0f;
++                    if (layout == BOOST_COMPOUND)
++                        turb[0].ratioK[k] = house[hd].p / house[h].p;
+                     const float w = an > 0.0f ? turb[0].work(mn, house[h].t, house[hd].p / house[h].p, shaft[0].omega) : 0.0f;
+                     turb[0].mNoz += mn;
+                     house[h].mOutInt += m;
 diff --git a/sim/boost/turbine.fm b/sim/boost/turbine.fm
-index f26c47f2..006d212a 100644
+index f26c47f2..f7f02e80 100644
 --- a/sim/boost/turbine.fm
 +++ b/sim/boost/turbine.fm
-@@ -125,6 +125,29 @@ module BoostTurbine
+@@ -116,6 +116,7 @@ module BoostTurbine
+     float mGate;        // and through the gate
+     float tOutNoz;      // the gas leaving the wheel, K
+     float ratio;        // the pressure ratio across the nozzle (downstream over upstream), at the last flow
++    float ratioK[2];    // each scroll's own, at its last flow (the stage's share is each scroll's: N3, VER-G)
+     float bsr;          // blade speed ratio, at the last flow
+     float eta;
+ 
+@@ -125,6 +126,38 @@ module BoostTurbine
          return aNoz * (vgt != 0 ? vanesAt : 1.0f);
      }
  
@@ -104,27 +178,36 @@ index f26c47f2..006d212a 100644
 +    // the choke flow, and the match's choked nozzle, are today's. k = 1.5, fitted once to the published maps' share of
 +    // their plateau at a ratio of 1.5 (the pair's lowest there: 0.880; Garrett's 47 to 53 mm wheels 0.83 to 0.87): a
 +    // reaction of 0.37 at 1.5. The share is 1 below r = 0.36 and 0.853 at rest; the quartic in u is fitted to it
-+    // within 0.22 %. No centrifugal term (no speed-line source). docs/handoffs/twin-scroll-feed.md 3j.
++    // within 0.22 %. No centrifugal term (no speed-line source). Each scroll takes its own share, at its own ratio.
++    // A variable nozzle's vanes scale the stator and, in this form, the rotor with it: the pair's k is held at 1.5
++    // where a real rotor stays as the vanes close (k = 1.5 / opening; at 0.3 open the pair passes 0.99 of an orifice
++    // where this gives 0.915: VER-G). Said, not mended. docs/handoffs/twin-scroll-feed.md 3j, 3m.
 +    float stageShare(float r)
 +    {
 +        const float u = fminf(fmaxf((r - 0.36f) * (1.0f / 0.64f), 0.0f), 1.0f);
 +        return 1.0f + u * u * (-0.8213f + u * (1.1920f - 0.5174f * u));
 +    }
 +
-+    // the nozzle's area as the flow sees it now: the area, by the stage's share at the last ratio
-+    float nozzleFlow()
++    // the nozzle's area as scroll k's flow sees it now: the area, by the stage's share at that scroll's last ratio
++    float nozzleFlow(int k)
 +    {
-+        return nozzle() * stageShare(ratio);
++        return nozzle() * stageShare(ratioK[k]);
++    }
++
++    // and the mean over n scrolls (the downpipe's one solve at the scrolls' mean state)
++    float nozzleFlowMean(int n)
++    {
++        return n == 2 ? nozzle() * 0.5f * (stageShare(ratioK[0]) + stageShare(ratioK[1])) : nozzleFlow(0);
 +    }
 +
      // The wheel's work (W) on mass flow m (kg/s) from gas at t (K) expanding by ratio r, at shaft speed omega; its
      // torque is added to `torque` and its power to `power`
      float work(float m, float t, float r, float omega)
 diff --git a/tests/sim/boost/TurboTest.cpp b/tests/sim/boost/TurboTest.cpp
-index d0bd5740..9aa7d2fb 100644
+index d0bd5740..102056e5 100644
 --- a/tests/sim/boost/TurboTest.cpp
 +++ b/tests/sim/boost/TurboTest.cpp
-@@ -246,3 +246,62 @@ TEST_CASE("boost: the wastegate holds a target across speeds, and its spring hol
+@@ -246,3 +246,107 @@ TEST_CASE("boost: the wastegate holds a target across speeds, and its spring hol
          }
      CHECK(sprung >= 5);
  }
@@ -187,17 +270,62 @@ index d0bd5740..9aa7d2fb 100644
 +        CHECK(plateau == Catch::Approx(choke).epsilon(0.03));
 +    }
 +}
++
++TEST_CASE("boost: a twin-scroll turbine's flow does not depend on which scroll holds which pressure",
++          "[boost][turbo][stage]")
++{
++    // N3's case (n3-boost-edges.md section 10): the two scrolls held at two pressures, then swapped; the total flow the
++    // same. It failed on the stage law as first filed (9b7e0461), which kept one expansion ratio for the turbine, so
++    // both scrolls took the share of whichever flowed last: 9 to 13 % apart (N3); each scroll's own share mends it.
++    using tee::test::boost::Module;
++    Module rig("SwallowRig");
++    rig.defaults("spec");
++    {
++        const tee::ScopedFlushDenormals flush;
++        rig.method<void(void*)>("init")(rig.data());
++    }
++    auto* start = rig.method<void(void*)>("start");
++    auto* run = rig.method<void(void*, int)>("run");
++    rig.set("spec.kind", 1);
++    rig.set("spec.model", 1);
++    rig.set("spec.scrolls", 2);
++    rig.set("spec.turbWheel", 0.05);
++    rig.set("spec.turbAR", 0.45);
++    rig.set("t0", 873.0);
++    rig.set("zd", 100.0);
++    rig.set("settle", 2000);
++    const double pOut = rig.get("boost.pOut");
++    auto flow = [&](double over0, double over1) {
++        rig.set("p0", pOut + over0 * 1.0e5);
++        rig.set("p1", pOut + over1 * 1.0e5);
++        {
++            const tee::ScopedFlushDenormals flush;
++            start(rig.data());
++            run(rig.data(), 8000);
++        }
++        return rig.get("mSum") / rig.get("n");
++    };
++    // N3's three pairs, bar over the outside's pressure
++    for (const auto& pair : std::vector<std::pair<double, double>>{{1.0, 0.1}, {1.0, 0.02}, {1.5, 0.5}})
++    {
++        const double a = flow(pair.first, pair.second);
++        const double b = flow(pair.second, pair.first);
++        std::printf("twin scroll at %.2f and %.2f bar over: %.5f kg/s; swapped %.5f\n", pair.first, pair.second, a, b);
++        REQUIRE(a > 0.0);
++        CHECK(b == Catch::Approx(a).epsilon(0.002));
++    }
++}
 diff --git a/tests/sim/boost/rig.fm b/tests/sim/boost/rig.fm
-index c9763c40..922041dc 100644
+index c9763c40..9aa8358c 100644
 --- a/tests/sim/boost/rig.fm
 +++ b/tests/sim/boost/rig.fm
-@@ -342,3 +342,54 @@ module PassRig
+@@ -342,3 +342,55 @@ module PassRig
          }
      }
  };
 +
 +// The turbine alone, as a map is measured: turbo 0's housing held at a total pressure p0 and temperature t0 each
-+// sample (a stiff source, both scrolls), the downpipe's end at the outside's pressure (anechoic, nearly no impedance:
++// sample (a stiff source; scroll 1 at p1 if p1 is over 0, else at p0), the downpipe's end at the outside's pressure (anechoic, nearly no impedance:
 +// a stiff sink), the wheel locked, the gate shut, control() never run. mSum / n is the nozzle's mean mass flow over
 +// the run after `settle` samples (N3's rig of n3-boost-edges.md section 9, in this rig's own code).
 +module SwallowRig
@@ -205,6 +333,7 @@ index c9763c40..922041dc 100644
 +    BoostSpec spec;
 +    BoostMachine boost;
 +    float p0;
++    float p1;
 +    float t0;
 +    float zd;
 +    int settle;
@@ -233,7 +362,7 @@ index c9763c40..922041dc 100644
 +        {
 +            boost.house[0].p = p0;
 +            boost.house[0].t = t0;
-+            boost.house[1].p = p0;
++            boost.house[1].p = p1 > 0.0f ? p1 : p0;
 +            boost.house[1].t = t0;
 +            boost.turb[0].begin();
 +            boost.downpipe(0, 0.0f, zd);

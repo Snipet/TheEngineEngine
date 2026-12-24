@@ -1085,6 +1085,75 @@ landed; this is what the content would meet.
 - Not read yet: sound (idle and pull), the kei and the other three engines in this form, and the steady bake.
 - §3d's and §3f's tables were read on today's law. They are superseded by this one for the owner.
 
+## 3m. THE FAULT IN THE FILED LAW (N3 and VER-G), mended per scroll, and what stood on it (05:27 UTC; the lead's 04:39, 05:05, 05:06)
+
+**The fault, found by two hands before the verdict** (N3, n3-boost-edges.md §10; VER-G, ver-g.md):
+- `stageShare(ratio)` read the turbine's one `ratio`, which `work()` writes for each scroll in turn. Both scrolls so took
+  the share of whichever flowed last.
+- On the five starved builds (the default engine among them) that was often the scroll no gas reaches, near a ratio
+  of 1: its share is 0.853.
+- N3: swapping the two scrolls' pressures moved the total flow 9 to 13 % (unpatched: not at all).
+- VER-G: most of what §3k laid to "half a turbine's back pressure" was this. Shipped / filed / per scroll: flat-plane at
+  7000 658 / 641 / 654 N m; hot vee at 6000 663 / 650 / 661; turbo four at 5000 334 / 327 / 333. And it was heard:
+  first.json 2.6 dB quieter at 2380 rpm.
+- **My refile at 04:43 (98ce32f9, 3e77f732) did NOT carry the mend.** It was written after N3's message had been sent but
+  before I had read it.
+
+**THE MEND, the file to read:** docs/handoffs/patches/n2-stage-law.patch, format-patch commit **3401599e** on d843aef9.
+sha256 **010529dcca4e67c78bff0e9e836df79fcbe488420b007af689000628c12cc2e6**, patch-id 66b4f8192e76. It replaces
+9b7e0461 and 3e77f732.
+- `ratioK[2]` on the turbine: each scroll's own ratio, written where its flow is worked, and reset with the gate's state.
+- `nozzleFlow(k)` takes each scroll's share. The downpipe's one solve takes `nozzleFlowMean(n)`, the mean of the two
+  scrolls' shares. The split gives each scroll its own area, the residual spread by those areas (equal areas give the
+  old 0.5 exactly). The compound's first turbine takes the share per scroll too.
+- **N3's swap is a case of the law's own**, beside the shares case: `boost: a twin-scroll turbine's flow does not depend
+  on which scroll holds which pressure` (TurboTest.cpp, [boost][turbo][stage]), N3's three pairs within 0.2 %.
+  - On the mend: equal to every printed digit (0.06315 / 0.06315, 0.06057 / 0.06057, 0.08592 / 0.08592 kg/s).
+  - On 98ce32f9's law: 0.05966 / 0.06664, 0.05685 / 0.06427, 0.08232 / 0.08953. That is 11 to 13 % apart, so 3 of 3
+    fail, as N3 found.
+  - The shares case is unchanged: 0.685 / 0.885 / 0.974.
+- **The vanes** (VER-G, LOW to MEDIUM): with vanes the stator shuts and a real rotor does not, so k should grow as
+  1.5 / opening; at 0.3 open the pair passes 0.99 of an orifice where the law gives 0.915. **Said, not mended**: in the
+  code's comment and in docs/models/boost.md. The held 2.0 shows little (VER-G: 215.6 / 223.0 / 217.0 kPa before the
+  turbine at 1500). It bears on the vane diesels' large cycles, which stay on the list as their own item; it is mended
+  there if the law is to be trusted for them.
+- **Identities by [.simhash]:** against the filed law, exactly the five twin-scroll builds move (turbo four, first.json,
+  straight-six, flat-plane, hot vee). Against main it is still exactly the 24 Machine-model turbos, and the other 143
+  are bit-identical.
+- The whole tier on the mended tree: running; its count is added here when it ends.
+
+**What stood on the fault, read again on the mend** (predictions first, scratchpad mend/pred.txt, 05:14):
+
+| | filed law | **mended** | prediction |
+|---|---|---|---|
+| GateTest:81, turbo four port ratio at 6500 | 1.73 (red) | **1.66 (green)** (shipped 1.70) | ~1.68: met |
+| split, STAGE ALONE, 1500 below / above | 30.5 / 31.7 kPa | **29.2 / 29.9** | ~25: missed, it barely moves |
+| 1750 | 120 (one state) | **120 (one state)** | "two states or lower": missed |
+| 2000; t90 2000 / 2500 | 120; 6.8 / 3.8 s | **120; 7.2 / 3.8 s** | ~10 s: missed |
+| split, BOTH, 2000 below; t90 2500 | 32.54 kPa, 256.88 N m; 23.30 s | **32.54, 256.88; 23.30 s** (to the digit) | unchanged: met |
+| 3l's A40E at 1750, below | 373.21 N m | **373.21** (to the digit) | unchanged: met |
+| census, flat-plane peak | 726 (−3.5 %) | **745 (−0.9 %)** | within 1 %: met |
+| census, hot vee peak; threshold | 716 (−2.1 %); 2700 | **725 (−1.0 %); 2700** | within 1 %: met at the edge; back to 2400: missed |
+| census, turbo four / first.json peak | 385 (−1.7 %) | **387 (−1.0 %)**, t90 6.5 s | |
+| census, straight-six peak | 552 | **551 (−0.5 %)**, t90 6.5 s | |
+| surge rows (swing, kPa): hot vee 2918 / 2445, flat-plane 2664, six 1991 / 2482 / 2973 | 28.6 / 13.1 / 15.4 / 6.8 / 5.9 / 9.3 | **27.7 / 13.1 / 15.7 / 6.4 / 6.0 / 10.4**, all still reverse | within the spread: met |
+
+- **So:**
+  - §3j's stage-alone row stands within 1.8 kPa and 0.4 s. The lead's "what the law is worth" to the owner does not move
+    in substance.
+  - §3j's both row and §3l's table are single-scroll on the model (fed as one, or single in content), so they are the
+    same to the digit. 3l stands on the mended file.
+  - **§3k's "the starved V8s lose top-end torque" was the fault, not the law**: on the mend they are within 1 % of
+    shipped. GateTest:81 was the fault too.
+  - The hot vee's 90 % crossing is still a step later (101.5 against 111.4 kPa at 2400; 44 against 30 at 2050): a
+    knife edge on a starved twin scroll, as said.
+- **Which shipped builds the fault touched:** only the five whose twin scroll is fed by one collector (none is truly fed
+  on two scrolls). On them it gave the fed scroll the empty one's share. On a divided manifold, which the feed's patch
+  keeps as two scrolls, it would act every pulse (VER-G: the turbo four divided, at 3000, 20 s in: 44.9 / 66.6 / 101.8
+  kPa). No shipped build has one today.
+- **The feed's patch (903f29a4) and the stage law conflict in one hunk** (the scrolls' split). The refile of the feed
+  comes after the law, rebased on it; the sims used here (sp/simB5M) carry that hand-merge.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
