@@ -1,23 +1,26 @@
-From 903f29a4ab248495a237428cf400a7661a0e19fd Mon Sep 17 00:00:00 2001
+From da0df28fd7ae4166f7552a9f97ec01a8c9b704cb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:05:37 +0000
-Subject: [PATCH] boost: a twin-scroll housing fed by one collector runs as a
- single scroll, and says so (mismatch bit 256)
+Subject: [PATCH 1/4] boost: a twin-scroll housing fed by one collector runs as
+ a single scroll, and says so (mismatch bit 256)
 
-Each turbo's scrolls as the exhaust feeds them (scr[t], from houseSeen, re-taken on
-a rebuild): a twin-scroll turbo of a single, twin or quad layout whose second scroll
-no pipe reaches runs as one, its whole nozzle, gate and volume on the fed housing.
-Compound and sequential pairs keep their scrolls. The lead's ruling, 24 Dec: fed as
-one with a warning, not refused (docs/handoffs/twin-scroll-feed.md 3e).
+Where the builder gives a turbo's two scrolls one collector, the second scroll is
+never fed and averaged under the outside air. Now the turbo runs as one scroll of
+the whole area, and the telemetry's mismatch bit 256 says so. On the stage law:
+the second scroll's ratio follows the first when the count changes.
+
+Cases: the V6 asked for twin scrolls, the turbo four as shipped (one turbo) and a
+made quad each warn and run within 1 % of their single-scroll selves; a divided
+manifold keeps both scrolls and does not warn.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
 ---
- sim/boost/boost.fm                         |  3 +
- sim/boost/machine.fm                       | 74 +++++++++++++++++----
- sim/spec/telemetry.fm                      |  2 +-
- tests/sim/calibration/boost/ScrollTest.cpp | 77 ++++++++++++++++++++++
- 4 files changed, 143 insertions(+), 13 deletions(-)
+ sim/boost/boost.fm                         |   3 +
+ sim/boost/machine.fm                       |  79 +++++++++++---
+ sim/spec/telemetry.fm                      |   2 +-
+ tests/sim/calibration/boost/ScrollTest.cpp | 113 +++++++++++++++++++++
+ 4 files changed, 182 insertions(+), 15 deletions(-)
  create mode 100644 tests/sim/calibration/boost/ScrollTest.cpp
 
 diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
@@ -35,7 +38,7 @@ index f9b97c24..6f3add4d 100644
          t->mismatch = mm;
          t->coolerHas = on != 0 ? mach.icFlowHas : 0.0f;
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index 0b4d0b8b..56c0ae84 100644
+index 9615eebf..7413d2e4 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
 @@ -128,6 +128,13 @@ module BoostMachine
@@ -60,7 +63,7 @@ index 0b4d0b8b..56c0ae84 100644
          pOut = 101325.0f;
          tOut = 293.15f;
          vd = vdIn;
-@@ -601,6 +609,8 @@ module BoostMachine
+@@ -603,6 +611,8 @@ module BoostMachine
              bpLimit = s->backPressure;
              turb[t].gateExt = s->gate;
              turb[t].scrolls = scrolls;
@@ -69,7 +72,7 @@ index 0b4d0b8b..56c0ae84 100644
              // the gate, matched: open, it alone passes this turbo's whole share of the engine's matched flow at the
              // nozzle's design state (2.4 bar, 1150 K, choked), whatever the turbo's size: a wastegate must bypass
              // nearly all the exhaust when the turbine at full flow could make several times the compressor's need
-@@ -613,6 +623,7 @@ module BoostMachine
+@@ -615,6 +625,7 @@ module BoostMachine
              const float dg = s->gateDiameter > 0.0f ? s->gateDiameter : sqrtf(aGateMatched / (0.785398f * 0.85f));
              turb[t].aGate = 0.785398f * dg * dg * 0.85f;
              const float vh = s->housingVolume > 0.0f ? s->housingVolume : 4.0f * 3.14159265f * rc * aNoz;
@@ -77,7 +80,7 @@ index 0b4d0b8b..56c0ae84 100644
              for (int k = 0; k < 2; ++k)
                  house[2 * t + k].resize(vh / (float)scrolls);
              shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
-@@ -717,6 +728,40 @@ module BoostMachine
+@@ -719,6 +730,41 @@ module BoostMachine
          return turbSide[t] < exSides ? turbSide[t] : 0;
      }
  
@@ -100,6 +103,7 @@ index 0b4d0b8b..56c0ae84 100644
 +                continue;
 +            scr[t] = n;
 +            turb[t].scrolls = n;
++            turb[t].ratioK[1] = turb[t].ratioK[0];   // (the stage's second ratio follows the first: none left behind)
 +            house[h].resize(vhTurb[t] / (float)n);
 +        }
 +    }
@@ -118,7 +122,7 @@ index 0b4d0b8b..56c0ae84 100644
      // One sample, for each housing the exhaust's pipes end in, before it writes them: the pipes' drive (sum of
      // 2 a_i / z_i, m^3/s) and admittance (sum of 1 / z_i) and their gas's temperature (K). Returns the housing's
      // pressure above the outside (Pa): each pipe then sends back b_i = p - a_i.
-@@ -748,6 +793,7 @@ module BoostMachine
+@@ -750,6 +796,7 @@ module BoostMachine
              dpMass[s] = 0.0f;
              return 0.0f;
          }
@@ -126,7 +130,12 @@ index 0b4d0b8b..56c0ae84 100644
          float qSum = 0.0f;
          int sources = 0;
          for (int t = 0; t < turbos; ++t)
-@@ -772,7 +818,7 @@ module BoostMachine
+@@ -770,11 +817,11 @@ module BoostMachine
+                 if (turbOut[t] >= 0 || sideOf(t) != s)
+                     continue;
+                 const int h = 2 * t;
+-                const float area = turb[t].nozzleFlowMean(scrolls) + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
++                const float area = turb[t].nozzleFlowMean(scr[t]) + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
                  float pc = house[h].p;
                  float tc = house[h].t;
                  float vh = house[h].vol;
@@ -135,15 +144,24 @@ index 0b4d0b8b..56c0ae84 100644
                  {
                      pc = 0.5f * (house[h].p + house[h + 1].p);
                      tc = 0.5f * (house[h].t + house[h + 1].t);
-@@ -791,15 +837,16 @@ module BoostMachine
+@@ -793,23 +840,24 @@ module BoostMachine
              if (turbOut[t] >= 0 || sideOf(t) != s)
                  continue;
              const int h0 = 2 * t;
--            const float an = turb[t].nozzle() / (float)scrolls;
--            const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f);
 +            const int ns = scr[t];
-+            const float an = turb[t].nozzle() / (float)ns;
-+            const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)ns : 0.0f);
+             // (each scroll its own nozzle: the stage's share at its own last ratio, N3's and VER-G's finding: one ratio
+             // kept for the turbine gave both scrolls the share of whichever flowed last)
+-            const float gk = turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f;
++            const float gk = turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)ns : 0.0f;
+             float an[2];
+             float area[2];
+-            for (int k = 0; k < scrolls; ++k)
++            for (int k = 0; k < ns; ++k)
+             {
+-                an[k] = turb[t].nozzleFlow(k) / (float)scrolls;
++                an[k] = turb[t].nozzleFlow(k) / (float)ns;
+                 area[k] = an[k] + gk;
+             }
              const float q = qSrc[h0];
 -            const float tc = scrolls == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
 +            const float tc = ns == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
@@ -154,18 +172,18 @@ index 0b4d0b8b..56c0ae84 100644
 -            if (scrolls == 2)
 +            if (ns == 2)
              {
-                 ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
-                 ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
-@@ -807,7 +854,7 @@ module BoostMachine
-                 ms[0] += rest;
-                 ms[1] += rest;
+                 ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area[0], 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+                 ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area[1], 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+@@ -819,7 +867,7 @@ module BoostMachine
+                 ms[0] += rest * w0;
+                 ms[1] += rest * (1.0f - w0);
              }
 -            for (int k = 0; k < scrolls; ++k)
 +            for (int k = 0; k < ns; ++k)
              {
                  const int h = h0 + k;
                  const float m = ms[k];
-@@ -850,7 +897,8 @@ module BoostMachine
+@@ -864,7 +912,8 @@ module BoostMachine
          float pc = house[h0].p;
          float tc = house[h0].t;
          float vh = house[h0].vol;
@@ -175,7 +193,7 @@ index 0b4d0b8b..56c0ae84 100644
          {
              pc = 0.5f * (house[h0].p + house[h0 + 1].p);
              tc = 0.5f * (house[h0].t + house[h0 + 1].t);
-@@ -863,7 +911,7 @@ module BoostMachine
+@@ -877,7 +926,7 @@ module BoostMachine
          float ms[2];
          ms[0] = mt;
          ms[1] = 0.0f;
@@ -184,7 +202,7 @@ index 0b4d0b8b..56c0ae84 100644
          {
              ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
              ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
-@@ -871,7 +919,7 @@ module BoostMachine
+@@ -885,7 +934,7 @@ module BoostMachine
              ms[0] += rest;
              ms[1] += rest;
          }
@@ -193,7 +211,7 @@ index 0b4d0b8b..56c0ae84 100644
              house[h0 + k].mOutGate = ms[k];
          gateMass[t] = mt;
          if (mt > 1.0e-6f)
-@@ -963,8 +1011,10 @@ module BoostMachine
+@@ -977,8 +1026,10 @@ module BoostMachine
      void exhaustSide()
      {
          const int nh = sc == 0 ? 2 * turbos : 0;
@@ -205,7 +223,7 @@ index 0b4d0b8b..56c0ae84 100644
              if (house[h].stepped == 0)
                  house[h].solve(0.0f, 0.0f, tOut, pOut, dt);
              house[h].stepped = 0;
-@@ -1570,9 +1620,9 @@ module BoostMachine
+@@ -1586,9 +1637,9 @@ module BoostMachine
              telGate[t] = turb[t].lift;
              telVanes[t] = turb[t].vgt != 0 ? turb[t].vanes : 1.0f;
              const int h = 2 * t;
@@ -232,10 +250,10 @@ index f1ffdc58..cbb6bc48 100644
      float springHas [[ui::label("Gate spring")]] [[ui::quantity("pressure")]];
 diff --git a/tests/sim/calibration/boost/ScrollTest.cpp b/tests/sim/calibration/boost/ScrollTest.cpp
 new file mode 100644
-index 00000000..a1eb1d06
+index 00000000..794b4081
 --- /dev/null
 +++ b/tests/sim/calibration/boost/ScrollTest.cpp
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,113 @@
 +// tests/sim/calibration/boost/ScrollTest.cpp: card N2's: a twin-scroll housing fed by one collector runs as a single
 +// scroll and says so (the lead's ruling, 24 Dec; docs/handoffs/twin-scroll-feed.md). On the engine dyno through Bench.h.
 +#include "Bench.h"
@@ -298,6 +316,42 @@ index 00000000..a1eb1d06
 +        CHECK(warns(two));
 +        CHECK(std::fabs(two.at("engine.torque") / one.at("engine.torque") - 1.0) < 0.01);
 +    }
++}
++
++TEST_CASE("calibration boost: one turbo with a twin-scroll housing on one collector runs as one scroll and says so",
++          "[calibration][boost]")
++{
++    // The default engine's own layout (one turbo; VER-G, 24 Dec: with the rule broken for a single turbo alone, the V6's
++    // case passes and nothing would see it after the content): the turbo four as shipped (two scrolls, one collector)
++    // against itself asked for one scroll, at a held speed on boost
++    const auto s = sim();
++    const std::string four = "content/builds/archetypes/turbo-four-20-gdi.json";
++    const Row one = held(s, four, 4500.0, {{"boost.scrolls", 1.0}});
++    const Row two = held(s, four, 4500.0, {});
++    std::printf("turbo four at 4500 rpm: one scroll %.1f N m, %.1f kPa; as shipped (two on one collector) %.1f N m, %.1f kPa, "
++                "mismatch %d\n", one.at("engine.torque"), one.at("boost.pressure") / 1000.0, two.at("engine.torque"),
++                two.at("boost.pressure") / 1000.0, static_cast<int>(two.at("boost.mismatch")));
++    CHECK_FALSE(warns(one));
++    CHECK(warns(two));
++    CHECK(std::fabs(two.at("engine.torque") / one.at("engine.torque") - 1.0) < 0.01);
++}
++
++TEST_CASE("calibration boost: four turbos, two a bank, asked for twin scrolls run as single scrolls and say so",
++          "[calibration][boost]")
++{
++    // VER-G's LOW (24 Dec): the rule's layouts with the quad left out passed every case. No build in the content is a
++    // quad, so a made one: the hot vee with four turbos, two a bank, where housingOf gives each turbo one collector
++    // whatever the manifold: twin scrolls asked warn, and run as the single-scroll quad within 1 %
++    const auto s = sim();
++    const std::string vee = "content/builds/archetypes/twin-turbo-hot-vee-v8-40.json";
++    const Row one = held(s, vee, 4500.0, {{"boost.layout", 5.0}, {"boost.scrolls", 1.0}});
++    const Row two = held(s, vee, 4500.0, {{"boost.layout", 5.0}, {"boost.scrolls", 2.0}});
++    std::printf("hot vee as a quad at 4500 rpm: single scrolls %.1f N m, %.1f kPa; twin asked %.1f N m, %.1f kPa, mismatch %d\n",
++                one.at("engine.torque"), one.at("boost.pressure") / 1000.0, two.at("engine.torque"), two.at("boost.pressure") / 1000.0,
++                static_cast<int>(two.at("boost.mismatch")));
++    CHECK_FALSE(warns(one));
++    CHECK(warns(two));
++    CHECK(std::fabs(two.at("engine.torque") / one.at("engine.torque") - 1.0) < 0.01);
 +}
 +
 +TEST_CASE("calibration boost: a twin-scroll housing on a divided manifold keeps both scrolls", "[calibration][boost]")
