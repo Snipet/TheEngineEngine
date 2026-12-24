@@ -316,8 +316,13 @@ module XNet
         ne += 1;
         jRef[j] = e;
         ends[e].clear();
-        ends[e].dLast = 0.0f;   // (a new end: its first design is taken whole)
+        ends[e].dLast = 0.0f;   // (a new end: its first design is taken whole, nothing of a move before it left)
         ends[e].rN = 0;
+        for (int i = 0; i < 7; ++i)
+        {
+            ends[e].rTo[i] = 0.0f;
+            ends[e].rInc[i] = 0.0f;
+        }
         ends[e].tag = tag;
         ends[e].duct = duct;
         return e;

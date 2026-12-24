@@ -259,8 +259,10 @@ module Duct
 
     void clear()
     {
-        zJ = z;            // (a move of the junctions' impedance ends; the next set is taken whole)
+        zJ = z;            // (a move of the junctions' impedance ends, nothing of it left; the next set is taken whole)
         zJN = 0;
+        zJTo = 0.0f;
+        zJInc = 0.0f;
         aJ = 0.0f;
         for (int j = 0; j < 2 * cap; ++j)
         {
