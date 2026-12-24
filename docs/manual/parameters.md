@@ -117,7 +117,7 @@
 | `freeExOpen` | Free exhaust opens | number | 0 to 720 | 130 | angle | A free exhaust valve opens here, in degrees of the cycle |
 | `freeExClose` | Free exhaust closes | number | 0 to 720 | 370 | angle | A free exhaust valve closes here, in degrees of the cycle |
 | `freeFlank` | Free valve flank | number | 10 to 90 | 40 | angle | degrees each opening and closing takes |
-| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start |
+| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel |
 | `auxOpen` | Second event opens | number | 0 to 720 | 680 | angle | Where the second exhaust event opens, in degrees of the cycle |
 | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
 | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |

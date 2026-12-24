@@ -59,7 +59,7 @@ spec.valve.freeInOpen	A free intake valve opens here, in degrees of the cycle
 spec.valve.freeInClose	A free intake valve closes here, in degrees of the cycle
 spec.valve.freeExOpen	A free exhaust valve opens here, in degrees of the cycle
 spec.valve.freeExClose	A free exhaust valve closes here, in degrees of the cycle
-spec.valve.auxOn	A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start
+spec.valve.auxOn	A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel
 spec.valve.auxOpen	Where the second exhaust event opens, in degrees of the cycle
 spec.valve.auxDur	How many degrees the second exhaust event lasts
 spec.valve.auxLift	How far the valve opens for the second event

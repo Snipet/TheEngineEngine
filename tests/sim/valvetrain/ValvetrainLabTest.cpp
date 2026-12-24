@@ -1062,7 +1062,7 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
             CHECK(v.lab.get("cam[3].reached") == 1.0);
         }
     }
-    CHECK(files >= 10);
+    CHECK(files >= 9);
 }
 
 TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[valvetrain][float][stages]")

@@ -65,8 +65,9 @@ Reference is kept so the two models can be compared.
 
 ## What is not there yet
 
-- The compression brake has no switch. Turning on the Second exhaust event makes it act on every cycle, and an engine
-  with it on does not start.
+- The Second exhaust event has no switch while you drive: On, it acts on every cycle, and near the firing top it lets the
+  compression out, so the engine does not start. The compression brake with a switch is TUNE's Engine brake
+  (`ecu.engineBrake`), for a diesel; the J key turns it on and off.
 - Cylinder deactivation and continuous lift are each shown by one shipped build only: `cams/cylinder-deactivation.json`
   and `cams/continuous-lift.json`, both on the default V8. No archetype uses them.
 - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
