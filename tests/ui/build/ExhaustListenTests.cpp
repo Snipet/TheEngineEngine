@@ -2,7 +2,7 @@
 // running engine (package IE-X; the listening rule of 22 Dec); and that the two stages, and the exhaust's pilot, write nothing
 // themselves.
 //
-//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's and the muffler's sizes and the
+//   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's, the muffler's and the tail's sizes and the
 //                                    intake runners', each moved for a second as a row's slider moves it, then written at once
 //                                    as a typed number is, the engine idling. The listener is Listen.h, every stage's
 //   ui.build.exhauststill            the hand dragged over the whole of each stage changes no field. A stage that gets handles
@@ -13,9 +13,12 @@
 //   exhaust.tailLen, 0.40 to 0.70 m: 74 and 76 times on the roadster, 332 and 725 on first.json, 935 and 55 on the V8. A pipe's
 //   wall filters come on in one sample where its loss passes half a dB (sim/exhaust/duct.fm, Duct::wall, wallOn);
 //   exhaust.resLen, 0.40 to 0.80 m, a packed resonator fitted: 59 to 115 times. The order of that pipe's filtering turns in one
-//   sample as its packing deepens (filtFirst: slots.fm, filterFirst);
-//   exhaust.tailD, 45 to 60 mm: typed 3.7, 23 and 28 times; dragged 4.5 times on the V8. The tail's impedance steps once in 16
-//   samples as its bore glides, and the sound that leaves it is its flow's change from sample to sample (network.fm, solveOpen).
+//   sample as its packing deepens (filtFirst: slots.fm, filterFirst).
+// THE TAIL'S BORE is held here by the bounds below, and is not silent: on the fourth window's stack (N1's 2 s pipes and
+// g-solve-open), typed 45 to 60 mm, over the engine left alone at the old bore, 75 starts in steps of 80: first.json median 2.91,
+// worst 3.11, 22 of 75 starts at 3 or over; the twin-turbo V8 median 4.61, worst 5.81, every start over 3; the roadster 1.39, none;
+// dragged, every engine under 1.9 (G). What is left is not the open end and not the wall's switch; the junction with the pipe
+// before the tail, untested.
 // The wall filters' switch also turns by itself as the gas warms: the three-cylinder 1.0 turbo and the kei 660 triple turbo click
 // once on a cold start. Not held here either.
 // The engines are ones whose idle is smooth enough to show a tick. A rough one is not: v12-65's own sharpest corner is 0.09, and
@@ -53,6 +56,7 @@ namespace
                           { "the main pipe's bore out", "exhaust.mainD", 2, 0.050, 0.065, true },
                           { "the main pipe's length in", "exhaust.mainLen", 2, 1.6, 1.1 },
                           { "the muffler's length out", "exhaust.mufLen", 2, 0.40, 0.80, true },
+                          { "the tail's bore out", "exhaust.tailD", 2, 0.045, 0.060, true },
                           { "the runners' bore out", "intake.runnerBore", 1, 0.040, 0.050, true },
                           { "the runners' length in", "intake.runnerLength", 1, 0.45, 0.30 } };
 
@@ -95,21 +99,20 @@ namespace
             }
         // THE BOUNDS, read on the simulator of sim/ tree 5a71fa80 (23 Dec): every row at 39 moments of a cycle (13 of mine, 26 of the
         // reviewer's between them), the runners' rows at all 75, 80 samples apart. A tick reaches 0.71 of its bound (the V8's main
-        // pipe, its bore typed). A thump reaches 0.92: the V8's runners, their bore typed, one spike at 5440 samples (its neighbours
-        // read 0.56 and 0.66); no other row of theirs is over 0.80 on any engine. Nothing is heard in the first 190 samples: a
-        // pipe's change takes that long to reach the tail. The three rows that go furthest are typed at every moment below, the
-        // engine's worst among them.
+        // pipe, its bore typed), a thump 0.80. The tail's row since then states a bore of 45 mm at the start of every run, another V8:
+        // its runners' bore typed, 0.92 of the thump's bound at 5440 samples before, is 0.72 at the most over all 75 starts (the
+        // reviewer's), and the tail's own row 0.70. Nothing is heard in the first 180 samples: a pipe's change takes that long to
+        // reach the tail. The rows that go furthest are typed at every moment below, the engine's worst among them.
         // WHAT THE FIRST WRITE'S THUMP CAN HEAR. It is held in times of the idle's own thump, each engine to a bound of its own, for
         // what it reads there with nothing wrong, every row typed at all 75 starts, is 0.41 at the most on the roadster (2160, the
         // muffler's length), 0.43 on first.json (5600, the primaries' bore) and 0.78 on the V8 (3840, the main pipe's bore). A bump
         // at the write itself is refused whatever its size (`silent`). A half sine 2 ms long that comes 300 samples later is
         // red at every row played from 0.0025 high on first.json, 0.005 on the roadster and 0.01 on the V8; not at 0.0025 on the
         // roadster nor at 0.0075 on the V8, whose loudest sample at idle is 0.06: an eighth of that passes there.
-        const std::vector<listen::Filed> none, spike = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bore out, typed", "thump", 0.92, 5440 } };
-        const struct { const char* file; std::vector<int> moments; double begunThump; const std::vector<listen::Filed>& filed; } engines[] = {
-            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5, none },
-            { "first.json", { 5600, 1920, 960 }, 0.5, none },
-            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0, spike } };
+        const struct { const char* file; std::vector<int> moments; double begunThump; } engines[] = {
+            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5 },
+            { "first.json", { 5600, 1920, 960 }, 0.5 },
+            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0 } };
         for (const auto& e : engines)
         {
             std::vector<listen::Turn> turns;
@@ -122,7 +125,6 @@ namespace
             bounds.begun = { { 20, 6.0, e.begunThump } };
             bounds.silent = 96;
             bounds.there = true;                          // another pipe is another sound, for good
-            bounds.filed = e.filed;                       // the one row over the room that a window's check asks (Listen.h)
             listen::play(rig, bare, hands, turns, bounds);
         }
         return 0;

@@ -3093,6 +3093,92 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 00:15 UTC (the lead, by `date -u`). THE FOURTH SIMULATOR WINDOW IS ON THE BRANCH: 66eb3725 (ten commits) AND
+a016acf6 (the keys-only bake, `[soak]`). ITS LONG RUN HAS A RUNNER. THE `ui/` ROUND GOES ABOVE IT; NOT YET CALLED.**
+
+- **THE OWNER's WORD, 23:27, in the integrator's session: "Push the window".** Pushed by the integrator at 00:13:12
+  (18c3a285..66eb3725, no `[soak]`) and 00:13:19 (66eb3725..a016acf6, `[soak]` alone on its last line: the only one).
+- **READ BACK BY THE LEAD FROM THE REPOSITORY:** the ten commits equal their filed patches by patch-id, one for one
+  (`s1-listen-notanumber` 7eb10097, `s1-guard-carriers` 13b3de83, `s1-reset-paths` 100df788, `n1-pipes-smooth-v2`
+  cdffd11c, `-2s` 257acbd7, `n1-remake-speed` 72e4fb01, `g-solve-open` 1fd397ae (three commits),
+  `iex-listen-tail-bore` 9ad422aa); every code tree at 66eb3725 equals the lead's own stack of the filed patches
+  (sim 108c8099, host 5ee0c2b2, tests e46dfb02, ui 7c015439); a016acf6 changes 58 files, all under `content/`, and
+  NOT ONE CHANGED LINE that is not a `knockLimitKey` or a `camInKey`; `bake-maps.json` f9ffcd99...76af1, the
+  integrator's and P's to the byte; content 58040c4a.
+- **THE INTEGRATOR's FINAL CHECK ON THE EXACT TREE:** no warning; lint 0 (729); the whole default tier 1038 of 1038
+  with `host.sim.bakes` green; window 18 of 18; the listening sweep (EVERY=80, room 0.9): VALVES the most 0.71,
+  ENGINE the most 0.62.
+- **CI AT 00:14:** run 51470893546 (a016acf6): `linux-x64-soak` IN PROGRESS; its fast jobs pending behind
+  66eb3725's (run 51470876183: ASan, Linux and Windows in progress; macOS queued, no runner: none served since
+  18:52:45 on 23 Dec).
+- **L IS 00:15 a016acf6 WHEN ITS LONG RUN IS GREEN.** `main` stays at 028a81d9. T2 = b3323aa5 is not a tip.
+- **THE `ui/`-`tests/` ROUND, above the window, NOT YET CALLED, every word in but the lead's run on the window's
+  tip (running: the lead's tree a9fd3abc = a016acf6 + the six):** in order: 6a `insp1-rows-cases` 184988ca; step
+  6 `insp1-no-text` 759472ea; step 7 `insp1-five-rows` e74e9d0c; 8a `insp1-one-closer` 9f3a6821;
+  `m3-picture-folder` 8cc9076f (refiled with the helper's own case); `ie1-settings-lines` 531650ca (REFILED:
+  the list's line KEPT with its reason and a case: it hid that the list under the settings is not ticked; the
+  first form 4f8c1d1d is void and VER-E's GO on it withdrawn); `k-schedule-trees` a919a49d (`.github`; the
+  night skips only when ten trees equal the last long run's; the lead found and K mended a step that ended red
+  when no long run was among the last 30 runs). VER-E: GO on all six in these forms (493 of 493 under the
+  sanitizer). Its LAST COMMIT R is the next tip for `main`: R's four, a016acf6's long run, the lead's 27 nightly
+  `ui.` entries on R.
+- **THE OWNER, 23:36, on the boost's direction: "Let's go with your recommendation":** the engines are matched to
+  their real-world sources (the turbo four and the straight six as one scroll; the two V8s with divided
+  manifolds; the kei to its class's 47 kW); the model handles two scrolls on one collector; NOTHING of a shipped
+  engine changes until they have seen the table (shipped, the best honest match, the source). N2:
+  `twin-scroll-feed.md`. VER reproduced N2's figures on the default engine within 1 %.
+- **FOR THE ROUND AFTER, with a long run (`app`, `shell`, `host`):** `fp-settled-v2` 5933b166; FP's audit
+  `fp-stamps.md`: (A) d9aef05c, (B) 6862afac, (C) 32c8f022, (D) f36ce051; H2's stall in BENCH and the mode
+  button's DYNO (to be filed); IE-1's `ie1-list-again` bcf2609b. Readers: VER-S, VER-E, C.
+- **OPEN BETWEEN HANDS:** the 2.0 diesel at 2014 rpm, full pedal: a steady state and a cycle of 68 kPa that never
+  dies, on N3's rig; N2's probe steady; the rig's rate and block suspected; VER asked on the application's path.
+
+**23 Dec, 23:25 UTC (the lead, by `date -u`). THE OWNER ACCEPTS THE STEADY BAKE's COST. THE FOURTH WINDOW IS CALLED
+BUT FOR TWO THINGS. THE NEXT TIP FOR `main` IS TO BE THE `ui/` ROUND's LAST COMMIT, NOT T2. THREE FAULTS FOUND.**
+
+- **THE OWNER, 23:24, to "Accept bakes taking about twice as long, in exchange for steady tables?": "Accept slower
+  bake".** C's run of the 31 on the window's form: one bake on 4 cores roughly 1.5 to 8 minutes. The form is built
+  as measured: v5's settled probes, K1 + K3 + K4, the windows rule on every boosted point (it refuses a crest: the
+  pickup diesel's false cells 977 to 998 N·m now read 1010 to 1018 against a held 1020.7), the periodic press,
+  `c-cam-both-lobes` d4de746b, the hot cells measured from above, a diesel not held under the air's pressure.
+- **THE FOURTH WINDOW (stack A) NO LONGER WAITS ON X's JUDGEMENT:** K's record: 18 finished long runs since 20 Dec
+  on five classes of runner, no combination entry red by chance. The integrator's control bake reproduces the
+  shipped tables to the bit (`bake-maps.json` f92aaae0) and its proof on the stack is KEYS ONLY (58 files, 128
+  keys, no value in any file; f9ffcd99). VER-F: `iex-listen-tail-bore` GO on this stack. IT WAITS ON: P's own
+  bake of the stack equal to the byte (started 23:08); the owner's word in the integrator's session. `fp-settled`
+  is out of it (v2 5933b166 filed on VER-S's finding; its reading open).
+- **T2 = b3323aa5 WILL NOT BECOME A TIP:** its macOS job was cancelled unacquired five times (19:49 to 22:30); no
+  macOS job of ours has had a runner since 18:52:45. Not started again at 23:15. The round below goes above it and
+  ITS LAST COMMIT R is the next tip: one macOS run on a scarce pool. R's counted trees are f9bf13ad's.
+- **THE ROUND, in order: 6a 184988ca; step 6 759472ea; step 7 e74e9d0c; 8a `insp1-one-closer` 9f3a6821;
+  `m3-picture-folder` 4ee73427; `ie1-settings-lines` 4f8c1d1d; `k-schedule-trees` a919a49d.** VER-E: GO on the
+  first four; its line for all six and its two small verdicts to come. THE LEAD's BUILD of the six (top
+  3b218365): each with a break of its own caught; the sanitizer 491, 491, 492 at the landing points; from a tree
+  with NO `out/ui`: 521 of 521 `ui.` and `docs.` entries with the 27 nightly-labelled. NOT CALLED until VER-E's
+  line and INSP-1's tier on 8a are in.
+- **FAULTS FOUND TONIGHT, each with an owner, none mended:**
+  - **Every twin-scroll turbine shipped runs on one scroll** (N2's `houseSeen`; G's print of the collectors; N3's
+    pressures on the unmodified simulator): the turbo four, the flat-plane twin turbo, the straight-six twin
+    turbo, the hot vee. `docs/handoffs/twin-scroll-feed.md` (N2): the feed mended alone moves the default engine
+    away from its source (389 to 237 or 269 N·m at 2000 rpm); re-matched as one scroll (its source says
+    mono-scroll) it is within 3.1 % of shipped from 2000 rpm. `n2-gate-a` waits on it. For the owner, with a table.
+  - **Cylinders lose or double a charge while a cam's phase moves** (N3; S1 by its own probe; all 14 phased builds;
+    63 of 114 full-pedal cells; `first.json` among them). S1: the mend written (each event armed a quarter of a
+    cycle ahead), filing after its runs; a second patch (the cams' maps at an averaged speed and load: H2 read
+    ahead and widened it).
+  - **The rotary's second gate opens at its spring against the loop** (`machine.fm:1373-1374`; N3, confirmed by N2:
+    51.7 to 60.4 kPa and +8.8 % at 5573 rpm with the lines out; the gap to its 70 target untraced).
+  - **The status that never says "Settled"** (VER-S; FP: 32 of 32 builds opened 1 s after the start, on `main` too).
+    FP's audit `fp-stamps.md`: eleven more places where a result meets the wrong request; rows 1 and 2 first.
+- **CORRECTED TO THE OWNER TONIGHT:** the turbo four's two states at 1733 rpm are real on the shipped simulator at
+  288.15 K (C and VER) and are the starved scroll's doing (gone with it fed); N2's surge census: true on the
+  flat-plane twin turbo and the hot vee (VER reproduced 2445 rpm), not on the turbo four (a start's transient); P's
+  cam census mixed the lost charges with the maps (the straight-six's 4.4 % is the charges).
+- **VER's list of scenarios that set their own ambient** (22 of 83; `content/scenarios/full-load.json` and nine more
+  at 300 K; the combination scenarios at 293.15 K by `tests/sim/combo/Combo.cpp:184`; `combo/cold.json` 253.15;
+  `p-hot-start.json` 318): every shipped build runs at 288.15 K unless the Air temperature dial is moved. A hold
+  copied from a scenario carries its ambient: say the ambient in every figure's line.
+
 **23 Dec, 22:16 UTC (the lead, by `date -u`). T2's macOS: THE HOURLY START (attempt 5). THE DEFAULT ENGINE HAS TWO
 STATES AT 1733 rpm (TWO HANDS). THE CAM BAKE's FLAT ROWS ARE A BUG IN THE CAM BAKE. THE NEXT `ui/` ROUND IS BUILT.**
 

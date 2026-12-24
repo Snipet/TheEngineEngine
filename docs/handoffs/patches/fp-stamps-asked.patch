@@ -1,0 +1,603 @@
+From a2dca06c7bc0c2c22847784fbd69ebf9697d6bdd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:10:49 +0000
+Subject: [PATCH] GARAGE, New and a drop: a yes is to the unsaved changes there
+ were
+
+The questions over unsaved changes stay open while the build can still change
+(Claude's edits come through no control of the window), and their yes discarded
+those too. Each now keeps the build's last edit and does nothing over another,
+as the assistant's load_build does; the bake's writes are no edit.
+
+GARAGE read its answer in its own frames only: answered as another workspace was
+shown, the load waited and came, unasked, when GARAGE was next shown. It is taken
+as GARAGE is left, and a question still open then loads nothing.
+(docs/handoffs/fp-stamps.md, rows 4, 5 and 6)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/GarageLibrary.h                 |   1 +
+ app/WindowCommands.cpp              |  16 +++--
+ tests/shell/app/GarageLoadTest.cpp  | 102 ++++++++++++++++++++++++++++
+ tests/shell/app/WindowStateTest.cpp |  51 ++++++++++++++
+ ui/views/garage/GarageView.cpp      |  59 +++++++++-------
+ ui/views/garage/GarageView.h        |  10 +--
+ ui/views/garage/GarageWorkspace.cpp |  51 ++++++++------
+ ui/views/garage/GarageWorkspace.h   |   9 +--
+ ui/views/garage/Library.h           |   4 ++
+ ui/views/garage/LoadQuestion.h      |  66 ++++++++++++++++++
+ 10 files changed, 312 insertions(+), 57 deletions(-)
+ create mode 100644 ui/views/garage/LoadQuestion.h
+
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index 27075af..bb1ed34 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -74,6 +74,7 @@ namespace tee::app
+         bool remove(const std::string& id, std::string& error) override;
+         bool revert(std::string& error) override;
+         bool unsaved() const override;
++        std::uint64_t lastEdit() const override { return document_.build().undoStep(); }
+         std::string notes() const override;
+         void setNotes(const std::string& text) override;
+         void prefer(const std::string& id) override;
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index 8fb3f0f..08ac424 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -26,6 +26,9 @@ namespace tee::app
+     namespace
+     {
+         constexpr const char* kPattern = "*.json";
++        // A question over unsaved changes, answered after one more was made (Claude's edits come while a menu is open): its
++        // answer was not about that one, so it does nothing (docs/handoffs/fp-stamps.md, row 6).
++        constexpr const char* kChanged = "file: the build changed while you were asked: nothing was discarded";
+ 
+         // The menus' ids: a range a kind.
+         enum : int
+@@ -142,8 +145,10 @@ namespace tee::app
+         items.push_back({ .label = "The build has unsaved changes", .header = true });
+         items.push_back({ kDiscardAndNew, "Discard them and start a new build" });
+         items.push_back({ kSaveAs, "Save it first..." });
+-        host_->showMenu(request(*host_, std::move(items)), [this](int id) {
+-            if (id == kDiscardAndNew)
++        host_->showMenu(request(*host_, std::move(items)), [this, asked = ctx_.document->build().undoStep()](int id) {
++            if (id == kDiscardAndNew && ctx_.document->build().undoStep() != asked)
++                say(kChanged);
++            else if (id == kDiscardAndNew)
+             {
+                 ctx_.document->makeNew();
+                 say("file: a new build (the changes were discarded)");
+@@ -256,8 +261,11 @@ namespace tee::app
+         items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
+         items.push_back({ kSaveAs, "Save it first..." });
+         say("file: " + nameOf(path) + " waits: the build has unsaved changes");
+-        host_->showMenu(request(*host_, std::move(items)), [this, open, path, nameOf](int id) {
+-            if (id == kDiscardAndOpen)
++        host_->showMenu(request(*host_, std::move(items)),
++                        [this, open, path, nameOf, asked = ctx_.document->build().undoStep()](int id) {
++            if (id == kDiscardAndOpen && ctx_.document->build().undoStep() != asked)
++                say(kChanged);
++            else if (id == kDiscardAndOpen)
+                 open();
+             else if (id == kSaveAs)
+                 saveAs();
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index cc17f34..228728e 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -22,6 +22,7 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <chrono>
+ #include <filesystem>
+ #include <memory>
+@@ -251,6 +252,107 @@ TEST_CASE("GARAGE: LOAD BUILD with nothing unsaved loads at once, no question",
+     loadWithNothingUnsaved(false);
+ }
+ 
++// The question is about the unsaved changes there were, and is GARAGE's own (docs/handoffs/fp-stamps.md, rows 4 and 5).
++namespace
++{
++    // LOAD THIS BUILD pressed over an unsaved change, the question open: the build it is of
++    std::string askLoad(Rig& rig)
++    {
++        rig.makeUnsaved();
++        const std::string other = rig.otherWhole();
++        REQUIRE_FALSE(other.empty());
++        rig.choose(other);
++        rig.tick(2);
++        REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++        rig.tick(3);
++        REQUIRE(rig.frame()->askOpen());
++        return other;
++    }
++
++    void changedWhileAsked(bool pilot)
++    {
++        Rig rig(pilot);
++        Build& build = rig.shown.document->build();
++        const std::string file = rig.shown.document->file().string();
++        const std::string other = askLoad(rig);
++
++        // Claude's edit while the question is open: the yes was not about that one
++        const double mass = build.get("spec.car.mass") + 11.0;
++        REQUIRE(build.set("spec.car.mass", mass));
++        rig.tick(2);
++        REQUIRE(rig.frame()->askOpen());
++        rig.frame()->askDialog()->answer(true);
++        rig.tick(3);
++        CHECK_FALSE(rig.loadAsking());
++        CHECK(rig.shown.document->file().string() == file);
++        CHECK(build.get("spec.car.mass") == mass);
++        CHECK(rig.shown.document->dirty());
++
++        // asked again, of the build as it now is; the bake's own write meanwhile is nobody's edit: LOAD loads
++        REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++        rig.tick(3);
++        REQUIRE(rig.frame()->askOpen());
++        const std::uint64_t hash = build.hash();
++        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
++        REQUIRE(build.hash() != hash);
++        rig.frame()->askDialog()->answer(true);
++        rig.host->tick(1);
++        CHECK(rig.shown.document->file().string() == other);
++    }
++
++    void answeredAndLeft(bool pilot)
++    {
++        Rig rig(pilot);
++        Build& build = rig.shown.document->build();
++        const std::vector<std::string> ids = rig.shown.workspaces();
++        const auto at = [&](const char* id) { return static_cast<int>(std::find(ids.begin(), ids.end(), id) - ids.begin()); };
++
++        // answered, and another workspace shown before GARAGE's next frame: loaded there and then
++        const std::string other = askLoad(rig);
++        rig.frame()->askDialog()->answer(true);
++        REQUIRE(rig.shown.document->file().string() != other);
++        rig.shown.showWorkspace(at("dyno"));
++        CHECK(rig.shown.document->file().string() == other);
++        CHECK_FALSE(rig.loadAsking());
++
++        // left with the question open: whatever is answered then loads nothing, not even once GARAGE is back
++        rig.shown.showWorkspace(at("garage"));
++        rig.tick(3);
++        const std::string another = askLoad(rig);
++        rig.shown.showWorkspace(at("dyno"));
++        rig.tick(1);
++        rig.frame()->askDialog()->answer(true);
++        rig.tick(2);
++        const double mass = build.get("spec.car.mass");
++        rig.shown.showWorkspace(at("garage"));
++        rig.tick(3);
++        CHECK(rig.shown.document->file().string() == other);
++        CHECK(rig.shown.document->file().string() != another);
++        CHECK(build.get("spec.car.mass") == mass);
++        CHECK(rig.shown.document->dirty());
++    }
++}
++
++TEST_CASE("GARAGE: LOAD over a build that changed while it was asked loads nothing", "[app][garage]")
++{
++    changedWhileAsked(false);
++}
++
++TEST_CASE("GARAGE: LOAD answered as GARAGE is left is done then, never later", "[app][garage]")
++{
++    answeredAndLeft(false);
++}
++
++TEST_CASE("GARAGE, the pilot: LOAD over a build that changed while it was asked loads nothing", "[app][garage][pilot]")
++{
++    changedWhileAsked(true);
++}
++
++TEST_CASE("GARAGE, the pilot: LOAD answered as GARAGE is left is done then, never later", "[app][garage][pilot]")
++{
++    answeredAndLeft(true);
++}
++
+ // The same two with GARAGE's pilot (UI-P1: the GarageView, `--pilot garage`), in their own ctest entry (shell.app.pilot).
+ TEST_CASE("GARAGE, the pilot: LOAD BUILD over unsaved changes asks; KEEP keeps them, LOAD loads", "[app][garage][pilot]")
+ {
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index bcbe1ca..60d1084 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -360,6 +360,57 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
+     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
+ }
+ 
++// The menu over unsaved changes stays open while the build can still be changed (Claude's edits): "discard them" is said of
++// the changes there were (docs/handoffs/fp-stamps.md, row 6). A change made since is kept, and that is said.
++TEST_CASE("app: New and a dropped build do not discard a change made after they asked", "[shell][app][window-commands]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    std::vector<std::string> said;
++    app::WindowCommands::Context ctx;
++    ctx.document = &doc;
++    ctx.library = rig.shown.library;
++    ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++    Build& b = doc.build();
++    const fs::path dropped = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "economy-four-15.json";
++    const auto heavier = [&b] { return b.set("spec.car.mass", b.get("spec.car.mass") + 7.0); };
++    const char* kKept = "file: the build changed while you were asked: nothing was discarded";
++    REQUIRE(heavier());
++    REQUIRE(doc.dirty());
++
++    commands.newBuild();
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    REQUIRE(heavier());
++    std::uint64_t now = b.hash();
++    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
++    CHECK(b.hash() == now);
++    REQUIRE_FALSE(said.empty());
++    CHECK(said.back() == kKept);
++
++    commands.openDropped({ dropped.string() });
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    REQUIRE(heavier());
++    now = b.hash();
++    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
++    CHECK(b.hash() == now);
++    CHECK(doc.file() != dropped);
++    CHECK(said.back() == kKept);
++
++    // the bake's write while it is open is nobody's edit: discarded as asked, by both
++    commands.openDropped({ dropped.string() });
++    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
++    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
++    CHECK(doc.file() == dropped);
++    REQUIRE(heavier());
++    commands.newBuild();
++    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12346.0 }));
++    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
++    CHECK(doc.file().empty());
++    CHECK_FALSE(doc.dirty());
++}
++
+ // Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
+ // hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
+ // .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is
+diff --git a/ui/views/garage/GarageView.cpp b/ui/views/garage/GarageView.cpp
+index 29496f3..333838e 100644
+--- a/ui/views/garage/GarageView.cpp
++++ b/ui/views/garage/GarageView.cpp
+@@ -193,17 +193,39 @@ namespace tee::ui
+         const Part part = b != nullptr ? b->part : Part::whole;
+         if (part == Part::whole && lib_->unsaved() && ctx_.ask)
+         {
+-            if (loadAsked_.valid())
+-                return;                                     // one question at a time
+-            loadAskedId_ = chosen_;
+-            const std::string name = b != nullptr ? b->name : chosen_;
+-            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
+-                                  "Load", "Keep");
++            loadAsked_.ask(ctx_, *lib_, chosen_, b != nullptr ? b->name : chosen_);   // (one question at a time)
+             return;
+         }
+         loadNow(chosen_, part);
+     }
+ 
++    void GarageView::takeLoadAnswer()
++    {
++        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
++        const garage::LoadQuestion::Answer answer = loadAsked_.take(*lib_);
++        if (answer == garage::LoadQuestion::Answer::none)
++            return;
++        if (answer == garage::LoadQuestion::Answer::load)
++        {
++            chosen_ = loadAsked_.id();
++            loadNow(chosen_, Part::whole);
++            return;
++        }
++        message_ = garage::LoadQuestion::words(answer);
++        messageBad_ = false;
++        invalidate();
++    }
++
++    void GarageView::shownChanged(bool shown)
++    {
++        if (shown)
++            return;
++        // GARAGE takes its answers on its own frames, and it has no more: one given already is done now, not when a
++        // person next comes back; one still to come is asked for nothing
++        takeLoadAnswer();
++        loadAsked_.forget();
++    }
++
+     void GarageView::loadNow(const std::string& id, Part part)
+     {
+         std::string e;
+@@ -324,21 +346,7 @@ namespace tee::ui
+ 
+     void GarageView::update(float dt)
+     {
+-        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
+-        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+-        {
+-            if (loadAsked_.get())
+-            {
+-                chosen_ = loadAskedId_;
+-                loadNow(loadAskedId_, Part::whole);
+-            }
+-            else
+-            {
+-                message_ = "Kept this build: nothing was loaded.";
+-                messageBad_ = false;
+-                invalidate();
+-            }
+-        }
++        takeLoadAnswer();
+         // The application's library once the frame has been given it: it takes the place of our own.
+         if (ctx_.library != nullptr && lib_ != ctx_.library)
+         {
+@@ -785,8 +793,13 @@ namespace tee::ui
+     std::unique_ptr<Workspace> makeGarageViewWorkspace(WorkspaceContext& c)
+     {
+         // the slot's names; ribbon() as GarageWorkspace's (the Workspace's default)
+-        return std::make_unique<ViewWorkspace>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true },
+-                                               std::make_unique<GarageView>(c));
++        class Host final : public ViewWorkspace
++        {
++        public:
++            using ViewWorkspace::ViewWorkspace;
++            void shownChanged(bool shown) override { static_cast<GarageView&>(view()).shownChanged(shown); }
++        };
++        return std::make_unique<Host>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true }, std::make_unique<GarageView>(c));
+     }
+ 
+     GarageView* garageViewOf(Workspace& ws)
+diff --git a/ui/views/garage/GarageView.h b/ui/views/garage/GarageView.h
+index fe0bf8d..093318a 100644
+--- a/ui/views/garage/GarageView.h
++++ b/ui/views/garage/GarageView.h
+@@ -25,11 +25,11 @@
+ #include "views/garage/Describe.h"
+ #include "views/garage/Library.h"
+ #include "views/garage/Listing.h"
++#include "views/garage/LoadQuestion.h"
+ 
+ #include <funkgui/ui/Ui.h>
+ 
+ #include <cstdint>
+-#include <future>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -95,7 +95,9 @@ namespace tee::ui
+         bool demo() const noexcept { return demo_; }
+         const std::vector<int>& shown() const noexcept { return shown_; }
+         const std::string& chosen() const noexcept { return chosen_; }
+-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
++        // Its workspace is shown, or another (Workspace::shownChanged).
++        void shownChanged(bool shown);
++        bool loadAsking() const noexcept { return loadAsked_.open(); }
+         void choose(const std::string& id);
+         void setSearch(const std::string& text);
+         const std::string& search() const noexcept { return query_; }
+@@ -154,8 +156,8 @@ namespace tee::ui
+         std::unique_ptr<ScopePlot> curves_;
+         std::unique_ptr<funkgui::GestureController> gestures_;   // the plot's wheel takes one (it uses none of it)
+ 
+-        std::future<bool> loadAsked_;
+-        std::string loadAskedId_;
++        void takeLoadAnswer();   // the question's answer, once it is there
++        garage::LoadQuestion loadAsked_;
+ 
+         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
+         bool messageBad_ = false;
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 9edea34..4bcc509 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -307,17 +307,39 @@ namespace tee::ui
+         const Part part = b != nullptr ? b->part : Part::whole;
+         if (part == Part::whole && lib_->unsaved() && ctx_.ask)
+         {
+-            if (loadAsked_.valid())
+-                return;                                     // one question at a time
+-            loadAskedId_ = chosen_;
+-            const std::string name = b != nullptr ? b->name : chosen_;
+-            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
+-                                  "Load", "Keep");
++            loadAsked_.ask(ctx_, *lib_, chosen_, b != nullptr ? b->name : chosen_);   // (one question at a time)
+             return;
+         }
+         loadNow(chosen_, part);
+     }
+ 
++    void GarageWorkspace::takeLoadAnswer()
++    {
++        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
++        const garage::LoadQuestion::Answer answer = loadAsked_.take(*lib_);
++        if (answer == garage::LoadQuestion::Answer::none)
++            return;
++        if (answer == garage::LoadQuestion::Answer::load)
++        {
++            chosen_ = loadAsked_.id();
++            loadNow(chosen_, Part::whole);
++            return;
++        }
++        message_ = garage::LoadQuestion::words(answer);
++        messageBad_ = false;
++        relayout();
++    }
++
++    void GarageWorkspace::shownChanged(bool shown)
++    {
++        if (shown)
++            return;
++        // GARAGE takes its answers on its own frames, and it has no more: one given already is done now, not when a
++        // person next comes back; one still to come is asked for nothing
++        takeLoadAnswer();
++        loadAsked_.forget();
++    }
++
+     void GarageWorkspace::loadNow(const std::string& id, Part part)
+     {
+         std::string e;
+@@ -405,22 +427,7 @@ namespace tee::ui
+             }
+             lib_->wanted(inView);
+         }
+-        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
+-        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+-        {
+-            const bool load = loadAsked_.get();
+-            if (load)
+-            {
+-                chosen_ = loadAskedId_;
+-                loadNow(loadAskedId_, Part::whole);
+-            }
+-            else
+-            {
+-                message_ = "Kept this build: nothing was loaded.";
+-                messageBad_ = false;
+-                relayout();
+-            }
+-        }
++        takeLoadAnswer();
+         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
+         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
+         if (ctx_.library != nullptr && lib_ != ctx_.library)
+diff --git a/ui/views/garage/GarageWorkspace.h b/ui/views/garage/GarageWorkspace.h
+index 3e04b8a..5d1d2e6 100644
+--- a/ui/views/garage/GarageWorkspace.h
++++ b/ui/views/garage/GarageWorkspace.h
+@@ -23,10 +23,10 @@
+ #include "views/garage/Describe.h"
+ #include "views/garage/Library.h"
+ #include "views/garage/Listing.h"
++#include "views/garage/LoadQuestion.h"
+ #include "views/scope/ScopePlot.h"
+ 
+ #include <array>
+-#include <future>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -57,7 +57,7 @@ namespace tee::ui
+         const std::vector<int>& shown() const noexcept { return shown_; }
+         const std::string& chosen() const noexcept { return chosen_; }
+         // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
+-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
++        bool loadAsking() const noexcept { return loadAsked_.open(); }
+         void choose(const std::string& id);
+         void setSearch(const std::string& text);
+         void setSort(Sort s);
+@@ -84,6 +84,7 @@ namespace tee::ui
+         void layout(const funkgui::Rect& stage) override;
+         void drawStage(funkgui::Canvas& c, const funkgui::Theme& th) const override;
+         void step(float dt) override;
++        void shownChanged(bool shown) override;
+ 
+     private:
+         const garage::BuildSummary* find(const std::string& id) const;
+@@ -96,8 +97,8 @@ namespace tee::ui
+         // asked. The answer is read in step().
+         void loadChosen();
+         void loadNow(const std::string& id, garage::Part part);
+-        std::future<bool> loadAsked_;
+-        std::string loadAskedId_;
++        void takeLoadAnswer();   // the question's answer, once it is there
++        garage::LoadQuestion loadAsked_;
+         void relayout();
+         int columns() const noexcept;
+         float contentHeight() const noexcept;
+diff --git a/ui/views/garage/Library.h b/ui/views/garage/Library.h
+index 7d08379..c42e775 100644
+--- a/ui/views/garage/Library.h
++++ b/ui/views/garage/Library.h
+@@ -112,6 +112,10 @@ namespace tee::ui::garage
+         virtual bool revert(std::string& error) = 0;
+         // Whether the document differs from what was last loaded or saved.
+         virtual bool unsaved() const = 0;
++        // Which edit of the document is its last (tee::Build::undoStep: a person's or Claude's; the bake's writes make
++        // none). A question about the unsaved changes is about those there were: another step, and it is asked no more.
++        // 0: not told.
++        virtual std::uint64_t lastEdit() const { return 0; }
+         // The current build's notes (kept with it, saved with it).
+         virtual std::string notes() const = 0;
+         virtual void setNotes(const std::string& text) = 0;
+diff --git a/ui/views/garage/LoadQuestion.h b/ui/views/garage/LoadQuestion.h
+new file mode 100644
+index 0000000..255b972
+--- /dev/null
++++ b/ui/views/garage/LoadQuestion.h
+@@ -0,0 +1,66 @@
++// ui/views/garage/LoadQuestion.h: GARAGE's question before a load over unsaved changes ("Load X in place of this build?"),
++// the same for the workspace and its pilot. The answer comes later, on a frame of GARAGE's own; until then the build can
++// change (Claude's edits come through no control of the window) and another workspace can be shown. So the question keeps
++// what it is of, and a yes loads only while that stands (docs/handoffs/fp-stamps.md, rows 4 and 5).
++#pragma once
++
++#include "app/Workspace.h"
++#include "views/garage/Library.h"
++
++#include <chrono>
++#include <cstdint>
++#include <future>
++#include <string>
++
++namespace tee::ui::garage
++{
++    class LoadQuestion
++    {
++    public:
++        enum class Answer
++        {
++            none,      // none open, or not answered yet
++            load,      // LOAD: load id() now
++            kept,      // KEEP, or no answer
++            changed    // LOAD, of a build that has changed since: its yes was not to that
++        };
++
++        bool open() const noexcept { return answer_.valid(); }
++        const std::string& id() const noexcept { return id_; }
++
++        // Asks for the load of build `id`, named `name`; nothing while a question is open.
++        void ask(const WorkspaceContext& ctx, const Library& library, const std::string& id, const std::string& name)
++        {
++            if (open())
++                return;
++            id_ = id;
++            edit_ = library.lastEdit();
++            answer_ = ctx.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.", "Load", "Keep");
++        }
++
++        // The answer, once.
++        Answer take(const Library& library)
++        {
++            if (!open() || answer_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
++                return Answer::none;
++            if (!answer_.get())
++                return Answer::kept;
++            return library.lastEdit() == edit_ ? Answer::load : Answer::changed;
++        }
++
++        // GARAGE is left with the question still open: whatever is answered later loads nothing.
++        void forget() { answer_ = {}; }
++
++        // What GARAGE says when nothing was loaded.
++        static const char* words(Answer a) noexcept
++        {
++            return a == Answer::changed ? "This build changed while you were asked: nothing was loaded."
++                                        : "Kept this build: nothing was loaded.";
++        }
++
++    private:
++        std::future<bool> answer_;
++        std::string id_;
++        std::uint64_t edit_ = 0;
++    };
++}
+-- 
+2.43.0
+

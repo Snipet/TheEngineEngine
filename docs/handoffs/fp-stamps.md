@@ -2,10 +2,44 @@
 
 Asked by the lead at 22:44 UTC. `fp-settled.md`'s fault was a mark taken when work began and given to the result when it ended, with two requests in one busy stretch.
 Read for the same mistake: `ui/app`, `app`, `shell`, and what they lean on (GARAGE and TUNE in `ui/views`, `host`'s bake, predictor and dyno services, the assistant's tools).
-Each row is READ unless marked. **MADE** means the sequence was run and seen to go wrong, on Linux, Release, 09fb971 with `fp-settled`. Nothing is mended here.
+Each row is READ unless marked. **MADE** means the sequence was run and seen to go wrong, on Linux, Release, 09fb971 with `fp-settled`. The audit mended nothing; the mends came after, below.
 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
+
+## The mends (23 Dec, 23:50 UTC): four patches
+
+On the lead's order of 22:55. Base 37ec7d1 each, alone; all four and `fp-settled-v2` apply together, in this order or the reverse. Every case fails on the old code. None is for the fourth simulator
+window: they go in a round of their own after it.
+
+| Patch | Rows | Trees | sha256 |
+|---|---|---|---|
+| `fp-stamps-tables.patch` | 1, 2 | `ui`, `tests` | `d9aef05ce939284e5aad30353335a1689e2b95194f1e7377f23e8ebdac09bc50` |
+| `fp-stamps-asked.patch` | 4, 5, 6 | `ui`, `app`, `tests` | `6862afac3fc870ebd52d7a9ab665d790a6eaa275cb3da718dfbd6fb9fb53a171` |
+| `fp-stamps-given-up.patch` | 3, **for C to read** | `host`, `tests` | `32c8f02285db2ff47a612ad6e7cf435e1bb14a59bd2c9b41b9c526cb7ac444fb` |
+| `fp-stamps-run-fails.patch` | the run that never ends | `ui`, `app`, `tests` | `f36ce0511b5585b694e66a01bf25bdb05486605b394e44aa6f137147c106868b` |
+
+**Rows 1 and 2, seen first.** Each of the 29 shipped builds with a baked table was baked again on the old code (its key made stale; Linux, 12 minutes). **Five keep cells that still knock:** `first`,
+`turbo-four-20-gdi` and `flat-plane-v8-39-twin-turbo` one, `straight-six-twin-turbo-30` and `v12-65` two. After each, `big-block-74-pushrod-v8` was opened, its own table current: TUNE said the
+former's count every time. The picture of `first` then the big-block: "Knock limit: baked; 1 still knock", and the amber ring and its hatch on the cell at 1000 rpm and load 0.43, in a table that is 0.0
+everywhere. The ring is the turbo four's, from 1000 rpm and load 0.79, 13.1 deg. `first` is the build a first launch opens, so after any update that bakes it a person meets this.
+*The mend:* `ServiceBake` says its last bake's cells, and "checked", only while the build has the very tables it applied. Open the first again and its cells are back; set a cell by hand and they go.
+*Cases:* `build.bake.cells`, TUNE's words among it, and `build.bake.checked`.
+
+**Rows 4, 5 and 6.** A question over unsaved changes keeps the build's last edit (its undo step), and its yes does nothing over another: "This build changed while you were asked: nothing was loaded." The bake's
+writes make no step, so they refuse nobody. GARAGE takes its answer as it is left, and one still open then loads nothing. One header serves the workspace and its pilot. *Cases:* two in `GarageLoadTest.cpp`,
+each for both views; one in `WindowStateTest.cpp` for New and the drop. *Breaks:* ten, each red: the edit not looked at; taken by the build's hash (the bake then refuses); not told; leaving not told; the answer
+not taken; the question not forgotten; the pilot not told; New's; the drop's; both by hash.
+
+**Row 3.** The worker says its state, its stage, its plan and what it kept under the lock, and only while its bake is wanted. *Cases:* `BakeGivenUpTest.cpp`, three. **They no longer need luck:** the cache's file is a
+pipe, so the worker waits inside its reading until the case has given the bake up; red every time on the old code. Not on Windows, which has no such pipes. The stage's and the plan's guards have no case: neither can be read once the state is Current.
+
+**The run that fails.** `ServiceDyno` ends it and keeps why; DYNO says "Engine 1 gave no curve: ..." and can start another. *Case:* `build.dyno.fails`. Two lines hold no case: the runner made anew after a failure, and the
+page's own forgetting at a new start.
+
+**Run:** each patch's cases on its own base, lint, and rows 4 to 6 with GARAGE's older cases, 8 of 8. On the five together, on 37ec7d1 (24 Dec, 00:18 UTC): the whole default tier 1056 of 1056 in 1249 s, the `asan` preset 485 of 485. Not run: nightly, tsan, macOS, Windows, a real window.
+
+**Still open, not tonight (the lead):** 7, 8, 9, 10, 11, and `startRun`'s cached run. Their cases stay red in `fp-stamps-cases.patch`, which never lands; its cases for rows 1 to 6 are replaced by the ones above.
 
 ## Can cross
 

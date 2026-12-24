@@ -859,3 +859,133 @@ TEST_CASE("the auto level and the bangs: the flat-plane V8's dense burns do not 
                 carved, burned, burned - carved);
     CHECK(burned > carved - 2.0);
 }
+
+namespace
+{
+    // The output's samples, the left channel's, over a stretch
+    std::vector<float> samplesOf(Bench& b, double seconds)
+    {
+        std::vector<float> out;
+        std::vector<float> l(48);
+        std::vector<float> r(48);
+        for (int i = 0; i < int(seconds * 1000.0 + 0.5); ++i)
+        {
+            b.player().process(l.data(), r.data(), 48);
+            out.insert(out.end(), l.begin(), l.end());
+        }
+        return out;
+    }
+
+    // Its sharpest corner between two times (ms): the largest second difference
+    double corner(const std::vector<float>& x, double fromMs, double toMs)
+    {
+        double m = 0.0;
+        for (std::size_t i = std::max<std::size_t>(2, std::size_t(fromMs * 48.0)); i < std::min(x.size(), std::size_t(toMs * 48.0)); ++i)
+            m = std::max(m, std::fabs(double(x[i]) - 2.0 * x[i - 1] + x[i - 2]));
+        return m;
+    }
+}
+
+TEST_CASE("a model switched or a layout written while the engine idles does not tick at the fade's end", "[listen][engine][sim]")
+{
+    // The remake is made at the quiet of the engine's fade, whose gain comes before the place's reflections and the limiter's
+    // look-ahead; emptied there, still sounding, the output fell to nothing in a sample: first.json's sharpest corner 20 to 36
+    // times its idle's own, the big block's 3 to 8 (docs/handoffs/s1-seat-duration.md, section 9). The limits: twice the
+    // worst of 24 presses as mended (what is left is the new engine's first sound arriving), and the engine's own
+    for (const auto& [build, limit] : {std::pair<const char*, double>{"first", 7.0}, {"archetypes/big-block-74-pushrod-v8", 1.5}})
+    {
+        Bench b(build);
+        b.start(1.0);
+        b.play(1.5);
+        const std::size_t pin = std::size_t(b.player().specIndex("engine.pin"));
+        const double pin0 = b.player().spec(pin, 1);
+        std::string error;
+        double null = 0.0;
+        double worst = 0.0;
+        for (int press = 0; press < 5; ++press)
+        {
+            const double was = corner(samplesOf(b, 0.3), 0.0, 300.0);
+            // (the null first; then switches of two packages and a layout's field, at moments that fall where they fall)
+            const char* what = press == 0 ? "nothing" : press % 3 == 1 ? "valve.model" : press % 3 == 2 ? "exhaust.model" : "engine.pin";
+            const double made = b.field("nMade");
+            if (press > 0 && press % 3 != 0)
+                REQUIRE(b.player().setSpec(what, b.field(std::string("spec.") + what) > 0.0 ? 0.0 : 1.0, error));
+            else if (press > 0)
+                b.player().setSpec(pin, b.player().spec(pin, 1) == pin0 ? pin0 + 15.0 : pin0, 1);
+            const auto x = samplesOf(b, 0.2);
+            CHECK(b.field("nMade") - made == (press > 0 ? 1.0 : 0.0));
+            // (a switch is made 6 ms after its press; a layout once it has rested 150 ms)
+            const double sharp = press % 3 == 0 && press > 0 ? corner(x, 154.0, 172.0) : corner(x, 5.0, 20.0);
+            INFO(build << ", press " << press << ", " << what << ": " << sharp / was << " times the idle's own");
+            if (press == 0)
+                null = sharp / was;
+            else
+                worst = std::max(worst, sharp / was);
+            CHECK(sharp < (press == 0 ? 1.5 : limit) * was);
+            b.play(0.8);
+        }
+        std::printf("the fade's end, %s: the sharpest corner %.1f times the idle's own over 4 remakes, %.1f with none\n", build, worst, null);
+    }
+}
+
+TEST_CASE("a fault still empties the listener's stores, though a remake is waiting for the fade", "[listen][engine][sim]")
+{
+    // A crank speed that is not a number while a model switch waits for its quiet: the engine is put at rest and made
+    // afresh in that call, and there the place's reflections and the limiter's look-ahead are emptied as before. (Its ring's
+    // place tells: from the start again, it stands after a call where that call's samples put it: 96, and the 48 the
+    // resampler, emptied too, is filled ahead with)
+    Bench b("first");
+    b.start(1.0);
+    std::vector<float> l(48);
+    std::vector<float> r(48);
+    const auto ring = [&] { return b.field("listen.laW"); };
+    // (to where the ring is not at its start before the call, so that emptied and not emptied differ)
+    b.play(1.0);
+    b.player().process(l.data(), r.data(), 7);
+    const double before = ring();
+    REQUIRE(before != 0.0);
+    std::string error;
+    const double faults = b.field("faults");
+    REQUIRE(b.player().setSpec("valve.model", 0.0, error));
+    b.write("crank.omega", std::nan(""));
+    b.player().process(l.data(), r.data(), 48);
+    CHECK(b.field("faults") - faults == 1.0);
+    const double after = ring();
+    INFO("the ring stood at " << before << " of " << b.field("listen.laD") << ", and stands at " << after);
+    CHECK(after == 144.0);
+    bool finite = true;
+    for (float s : samplesOf(b, 0.3))
+        finite = finite && std::isfinite(s);
+    CHECK(finite);
+    // and it starts and sounds again
+    b.start(1.0);
+    double peak = 0.0;
+    for (float s : samplesOf(b, 0.3))
+    {
+        finite = finite && std::isfinite(s);
+        peak = std::max(peak, double(std::fabs(s)));
+    }
+    CHECK(finite);
+    CHECK(peak > 0.005);
+    CHECK(peak < 0.9);
+    CHECK(b.field("faults") - faults == 1.0);
+}
+
+TEST_CASE("an engine made at rest starts from an empty listener", "[listen][engine][sim]")
+{
+    // (stopped and silent, a new layout is made at once: nothing of the last sound may wait in the place's reflections or
+    // the limiter's look-ahead for the next start. The two are marked, where nothing is rendered to write over it)
+    Bench b("first");
+    b.start(0.3);
+    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+    for (int i = 0; i < 40 && b.field("sounding") != 0.0; ++i)
+        b.play(0.5);
+    REQUIRE(b.field("sounding") == 0.0);
+    b.write("listen.laW", 5.0);
+    b.write("listen.plc.lp[0].s", 0.5);
+    std::string error;
+    REQUIRE(b.player().setSpec("engine.layout", b.field("spec.engine.layout") == 0.0 ? 1.0 : 0.0, error));
+    b.play(0.05);
+    CHECK(b.field("listen.laW") == 0.0);
+    CHECK(b.field("listen.plc.lp[0].s") == 0.0);
+}

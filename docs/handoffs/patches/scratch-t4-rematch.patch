@@ -1,0 +1,16 @@
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index 7452f70f..af8c8224 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -90,8 +90,10 @@
+       "size": 1.0,
+       "target": 120000.0,
+       "gateSpring": 60000.0,
++      "turbAR": 0.45,
++      "gateDiameter": 0.0223,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,

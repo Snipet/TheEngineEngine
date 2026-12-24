@@ -662,7 +662,7 @@ module Scene
             v->dS[j] = (dd - v->d[j]) * 0.0625f;
             v->gS[j] = (gain - v->g[j]) * 0.0625f;
         }
-        if (v->fresh != 0 || fabsf(fc - v->fc[j]) > 0.01f * fc)
+        if (v->fresh != 0 || !(fabsf(fc - v->fc[j]) <= 0.01f * fc))
         {
             v->fc[j] = fc;
             v->f[j].set(fc, rate);

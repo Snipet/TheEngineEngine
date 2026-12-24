@@ -147,7 +147,8 @@ build alone (0.116, -18.7 dB): that build is some 20 dB louder than a typical on
 dB under the reference's mix (P's measure, 20:10). Then a limiter at 0.7 whose attack is the sample (no sample leaves
 it above 0.7) and whose release is 250 ms; a soft ceiling past 0.75 toward 0.95, a guard; and a clamp at 0.99 after
 the resampler, whose ripple on a limited peak measures 0.73 to 0.75 (48 kHz). `tel.sound.limiter` is the deepest
-reduction over the last 0.4 s; `tel.sound.ceilingParts` counts the parts the ceiling bent. X-004 (a turbo six's
+reduction over the last 0.4 s; `tel.sound.ceilingParts` counts the parts the ceiling bent. `tel.sound.dropped` counts the
+samples of a source that were not a number, or absurd, and were left out of the mix: 0 unless a part of the engine failed. X-004 (a turbo six's
 launch with eight switches on): no guard trip. Between the compressor and the limiter sits the level: since the owner's
 ruling of 27 Nov ("true levels with a fixed gain") true levels by default (`spec.sound.autoLevel` 0), one fixed staging
 of +3.7 dB for every build, camera and distance, a level match at one named point (first.json at the default camera,

@@ -41,6 +41,9 @@
 | `insp1-four-pages.patch`, `insp1-sections.patch`, `insp1-engine.patch` (steps 3 to 5), in this order | `408f3e37…`, `068b27c0…`, `dcd9e6a2…` | **GO** (section 20) |
 | `insp1-own-cases.patch`, tests alone | `b9e2b120…` | **GO**, with step 5 (section 20) |
 | `insp1-four-pages-case.patch`, `insp1-sections-case.patch`, `insp1-engine-case.patch`, tests alone | `9ab0fc3b…`, `d7078703…`, `2795c853…` | **GO**, with steps 3, 4 and 5 (section 20) |
+| `insp1-rows-cases.patch` (6a), `insp1-no-text.patch` (6), `insp1-five-rows.patch` (7), `insp1-one-closer.patch` (8a), in this order | `184988ca…`, `759472ea…`, `e74e9d0c…`, `9f3a6821…` | **GO** (section 21) |
+| `ie1-settings-lines.patch` | `531650ca…` | **GO** (section 22); void: `4f8c1d1d…`, its GO withdrawn: the patch's own fault, which I had called LOW |
+| `m3-picture-folder.patch` | `8cc9076f…` | **GO** (section 22); void: `4ee73427…` |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -703,3 +706,94 @@ The lead's break, VALVES' two cams exchanged on the timing page, failed nothing:
   the stinger, the turbo, the tyres and a motorcycle's aero; the runners' order; the car's groups for a motorcycle; TUNE's switch.
 - **Not held, READ:** what the words, the results and the reasons say; ENGINE's amber lines (older cases read them in the text).
 - **LOW, older than these patches (MEASURED):** seven names in those lists are in no Spec and make no row: `intake.filter`, `intake.throttle`, `intake.plenum`, `intake.runner`, `boost.wastegateSpring`, `car.tractionControl`, `exhaust.cat`. No page lacks anything for it.
+
+## 21. The hidden panel gone, and what follows it: INSP-1's 6a, 6, 7 and 8a (verdicts 22:10 and 22:53 UTC, 23 Dec)
+
+**GO for the four, in this order:** `insp1-rows-cases` `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` (tests alone), `insp1-no-text` `759472eaa58a5a4fcdb3a3a13a940c506609df987b5835af6c1d615e5c35a5b4`,
+`insp1-five-rows` `e74e9d0c4b8b8edefa45ec85a3e2059fe1e1718a5f423edf002c829adcabfeaf`, `insp1-one-closer` `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066`. Void: `18bcf0e6…`, `78e22f08…` (6); `6b66f88f…`, `836380c8…` (7).
+Step 6 had GO WITH one case at 22:10; it came at 22:19, `ui/` the same to the byte.
+
+- **Run, 6a, 6 and 7 on `2d3c25eb` (their form before the last; `ui/` the same):** no warning in either tree, lint ok (727); the default tier 1,043 of 1,043; window and probe cases 18 of 18; nightly 18 of 18 (those of section 8). No golden moved. All four with the two of section 22: the line at the end of that section.
+- **The `asan` preset at each landing point, on `9f329c6a`:** 491 (6), 491 (7), 492 (8a), all passed, no report; 6a on `2d3c25eb` 489.
+- **Not run:** macOS, Windows, a real window.
+
+### Old and new driven alike (MEASURED)
+
+The same random clicks, wheels, drags, keys, writes, units, page turns and window sizes on the tree before and after; after each, the frame as drawn (`HeadlessHost::writeDump`), `needsDraw()`, every value, whether a gesture is open.
+
+| | Frames differing |
+|---|---|
+| Step 6, 10,000 actions | **0** of 18,873 |
+| Step 7, no two-stroke loaded | **0** of 4,698 |
+| Step 8a against step 7 | **0** of 4,703 |
+| Faults planted in step 6: the rows' own key; a panel not laid out again | 28; 27 |
+
+What the pages hold, step 7 against the tree before 6: 6,353 pages of 2,500 states, nothing lost, only rows of two-strokes gained. A two-stroke of one's own with no bore and stroke had lacked **seven** rows, not five (`engine.tsConeSteps` and `engine.tsChamber` too): in the message and in `build.outline.engine` since.
+
+### Three closers, and which is needed (MEASURED on step 6)
+
+3,000 times a page turned, the chat or the settings opened, another workspace or part chosen, some 1,890 of them with a burst or a drag open; each closer taken out alone and with the others:
+
+| Out | Turns that go otherwise than on the old tree |
+|---|---|
+| `letGo()`; `closeInspectorBursts()` in the two places; `Panes::set()`'s: any one | 0 |
+| `letGo()` and `closeInspectorBursts()`; `closeInspectorBursts()` and `Panes::set()`'s | 0 |
+| `letGo()` and `Panes::set()`'s | 2,058 |
+| All three | 2,276 |
+
+`letGo()` made the two calls that `Panes::set()` makes a moment later. By the lead's ruling it is out (8a); `Panes::set()`'s is held by `frame.rows.left`, `closeInspectorBursts()` by `frame.rows.card` (the part's card, which is no pane): each red under my own break. 8a on the same 3,000: 0.
+
+### Broken by me
+
+- **Step 6: 13, 5 caught.** Not caught: three of `letGo()` (out since). **MEDIUM, closed in the refiling:** `makePanel()`'s `attach()`: a table's page made after the host took no drag (1,177 of the 3,000 turns otherwise), and nothing failed. LOW, older: a table's own redraw, and its hover help (no frame of 4,703 otherwise). Nothing to see: a table's label and a curve written as a map in the text (the Spec has no curve).
+- **`keysLost()`'s loop over the pages, gone:** right. Twelve states of a covered table, old and new alike: nothing is held on a page out of sight.
+- **On the refiled three: 6, 5 caught.** LOW, older: `Panes::set()`'s `pointerExit()` on a pane that leaves; its case comes in INSP-1's step 8.
+
+### Runs of mine that were void
+
+Four, none reported as a result: the closers first measured on the old tree, the commit being named by a tree I had moved; and three jobs that met in one tree, each time because a script waited on words that another's output held too. From here a run prints the commit it stands on, and waits on a process.
+
+## 22. The settings' two lines, the picture's own folder, and the round of six together (verdicts 23:30 UTC, 23 Dec)
+
+**`ie1-settings-lines` `4f8c1d1d4a828cde9f83758ddb6c3e58c2ecac27c6c12045865824f3a77b3b32`: GO at 23:30, WITHDRAWN at 23:32; it is refiled.** Two lines out of `AppFrame.cpp`, and cases.
+Four breaks of mine, all caught: the list's rest left standing; the page's; the stepper kept; the list's row kept. Alone under `asan`: 484 of 484, no report.
+**MEDIUM, READ (the finding I had filed as LOW):** the list under the settings is not ticked while they are open, so what is left of its scroll's half second stands still, and a notch in the first half second after they close scrolls the list.
+`k.list->swipeRest = 1.0f`, one of the two lines the patch takes out, was what prevented it. **What I passed and should not have:** I read the effect and did not follow it to that line, so I called an older oddity what the patch itself brings; its message says the half second runs out by itself, and for the list it does not. IE-1 said it is not meant; the lead keeps that line, with a case.
+
+**`m3-picture-folder` `4ee734272d80c0770074dd076ea9271e080050a71d65303bdb198688b038151e`: GO.** Tests only. READ: no fault. In a tree with no `out/`: `ui.build.reverse` green (22 pictures), then 509 of 509 `ui.` entries,
+the picture cases among them (without `build.listen`, `build.reverse` and the pilot), 544 pictures. Alone under `asan`: 485 of 485, no report.
+Four breaks, three caught: the folder not made; the host's not made; the picture written past the helper. LOW, MEASURED: `TEE_PICTURE` that does not fail its case when the picture is not there: **no test fails**; the helper is right today.
+
+### All six together
+
+`de310117` = `9f329c6a` with 6a, 6, 7, 8a, `m3-picture-folder`, `ie1-settings-lines`, in this order (the last in the form since withdrawn); one commit from the first line to the last, nothing uncommitted:
+
+| | |
+|---|---|
+| Warnings, dev tree and application's tree | none |
+| Lint | ok (728) |
+| Default tier | 1,045 of 1,045 |
+| Window and probe cases | 18 of 18 |
+| Nightly (those of section 8) | 18 of 18 |
+| `ui.` entries under `asan` | 493 of 493, no report |
+
+Not run: macOS, Windows, a real window; the nightly cases outside `ui.` and `shell.`.
+
+### `ie1-settings-lines` refiled (verdict 23:51 UTC, 23 Dec)
+
+**GO for `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`.** On the other five it is `e5f99f61`; no hunk moved. Against `4f8c1d1d`: `k.list->swipeRest = 1.0f` is back with its reason, and one case in `build.page.stands.settings` takes the place of the loop; nothing else.
+
+- **Run on `e5f99f61`:** the `ui.` entries under `asan` 493 of 493, no report, no warning; lint ok (728). The whole chain was not run again: the application's code differs from that of `de310117` by that one line, which `9f329c6a` has too.
+- **Broken by me, 4:** the line out, and `0.0f`: both caught by the new case (the list scrolls by 437 px, Bore is not written); the list's row kept: caught. `0.49f`: no test fails, and it is as good as rested a frame later.
+- **MEDIUM, older, not this patch's (MEASURED, the same on `9f329c6a`): the chat and a page turn do what the settings did.** A scroll of the list; the chat opened, or another page shown, for ten seconds; back; to Bore's value; a notch at once: the list scrolls by 437 px and Bore is not written. With no scroll before, or with nothing in between, Bore takes it.
+  Nothing is written wrongly. No test holds it. In scratch, `s.swipeRest = 1.0f` beside `s.under = -1` in `AppFrame::listWaits()` cures both, and 490 of 490 `ui.` entries stay green (without `build.reverse` and the pilot). Another workspace in between: not measured, the probe did not find the row again.
+- **Void:** the first run of these breaks (its filter named no such test) and two runs of the probe (it had not built, and the program before it ran).
+
+### `m3-picture-folder` refiled (verdict 00:00 UTC, 24 Dec)
+
+**GO for `8cc9076f219359781f9f3954c220995762c714eac94790a457e9e58807a8528c`.** Against `4ee73427`: the case `picture.folder` in `tests/ui/Tests.cpp` alone. It asks, by `TEE_PICTURE`, for a picture whose folder's place a file holds, once from a host and once from an image; its own count must go up by one each time, and is put back.
+
+- **My LOW is closed.** Four breaks, all caught by this case: a picture not there is not said; not said for a host; not said for an image; said twice.
+- **Run on `f216c8a3`** (all six, with both refiled forms): the `ui.` entries under `asan` 493 of 493, no report, no warning; lint ok (728). The whole chain was not run again.
+- The entry is green with two FAIL lines in its log, which are meant; the line before them says so.
+- **Void:** the first run of these breaks, on a program that does not hold the case. From here a break counts only when the unbroken run has shown the case's own line from the same program.

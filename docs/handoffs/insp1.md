@@ -28,9 +28,9 @@ code) or JUDGEMENT.
 | 5c | `insp1-own-cases.patch` | `b9e2b12003b38fcc05e0d6774aa0db625ba470d825efe608a1e9a23a52e2b648` | with 5d | none | two, below |
 | 5d | `insp1-engine-case.patch` | `2795c8530104bd972a6b8f243fab4c000e5ecbabcfbf4a31f081ac46b78d5256` | 1036 of 1036, 921 s (with 5 and 5c) | none | four, below |
 | 6a | `insp1-rows-cases.patch` | `184988cad8b7ea7e4ae16b96d3314068be211e78a5ecc13fdf799a2af015a7ba` | 1041 of 1041, 1340 s | with 6 | with 6 |
-| 6 | `insp1-no-text.patch` | `759472eaa58a5a4fcdb3a3a13a940c506609df987b5835af6c1d615e5c35a5b4` (was 18bcf0e6, 78e22f08; see below) | running; 78e22f08, the same `ui/`: 1043 of 1043 | 26 of 26 `ui` | below |
-| 7 | `insp1-five-rows.patch` | `e74e9d0c4b8b8edefa45ec85a3e2059fe1e1718a5f423edf002c829adcabfeaf` (was 6b66f88f, 836380c8; see below) | running; 836380c8, the same `ui/`: 1043 of 1043 | none | below |
-| 8a | `insp1-one-closer.patch` | `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066` | to run | to run | below |
+| 6 | `insp1-no-text.patch` | `759472eaa58a5a4fcdb3a3a13a940c506609df987b5835af6c1d615e5c35a5b4` (was 18bcf0e6, 78e22f08; see below) | 1043 of 1043, 1799 s | 26 of 26 `ui` | below |
+| 7 | `insp1-five-rows.patch` | `e74e9d0c4b8b8edefa45ec85a3e2059fe1e1718a5f423edf002c829adcabfeaf` (was 6b66f88f, 836380c8; see below) | 1043 of 1043, 1022 s | none | below |
+| 8a | `insp1-one-closer.patch` | `9f3a682100c9e29b45995afd984e0beedd6e1318aced875c439bb4770384d066` | 1044 of 1044, 1014 s | 26 of 26 `ui`; window 18 of 18 | below |
 
 ### 1, `insp1-page-outline`
 
@@ -79,7 +79,7 @@ of its elements. Only a short array shown as a table is not, and no shipped page
 ### ASan (the `asan` preset, from 23 Dec on every step)
 
 Steps 1, 2 and 2b on 94d1a34d: **483 of 483, no `ERROR: AddressSanitizer` line.** My first runs, 2 and 3 on e11d1921, each had one: IE-1's settings case,
-mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6a, 489 of 489, none; 6 and 7 as first filed, 490 of 490, none; as they are now, 491 of 491, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
+mended since by 028a81d9. Step 3 on 94d1a34d: 484 of 484, no such line; step 4: 484 of 484, none; step 5: 484 of 484, none. With their cases: 3 and 3b, 484 of 484, none; 4 and 4b, 484 of 484, none; 5, 5c and 5d, 484 of 484, none; 6a, 489 of 489, none; 6 and 7 as first filed, 490 of 490, none; as they are now, 491 of 491, none; 8a, 492 of 492, none. The new cases read for the same shape (a reference to the frame kept over a rig's reset): none.
 
 ### 3, `insp1-four-pages`; 4, `insp1-sections`; 5, `insp1-engine`
 
@@ -204,7 +204,9 @@ closes a burst on it. `frame.rows.card`, new, shows both: a part's card open, it
    frame's cases use `inspector()`, the panel hidden under the rows. "Every existing test passes unchanged" and "the text is deleted" cannot
    both hold. **Ruled:** the application stops calling the text functions; they stay for the tests, from the same description of
    the page as the outline. Step 8, ordered: the tests move onto the outline and the text functions go, after step 6 has stood through one
-   long run.
+   long run. Two cases go with it: `frame.rows.rect` to hold that the rectangle is the value's box and not its row's (the lead's break of 6a passed it;
+   twelve other cases caught it), and one for `Panes::set()`'s `pointerExit()`: a page left with the pointer over a row and come back to shows no hover
+   (VER-E).
 3. **A page shown as a panel keeps its text:** a map or a curve alone, and a page that is only a note. The proposal says so of the
    table page ("stays a `FieldPage` for now"). So "no text at run time" means: none for a page shown as rows. **Ruled:** yes.
 

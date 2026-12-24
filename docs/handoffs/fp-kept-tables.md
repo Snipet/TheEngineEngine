@@ -5,7 +5,8 @@ knock first stages, 14 of 14 cam printouts) and goes with an ordinary bake, and 
 stays filed with its two GOs and is not landed; the judge and the tool are not built. **If a mend arrives that the measure would keep, owed:** the tool (section 4) and the
 cases at the end of section 8, and the whole tier again on the tip of that day. **Ruled for the tool:** P agrees to seven copies on each program and means within max(3 pooled s,
 floor); a point is NOT JUDGED over a pooled s of 0.25 deg, 0.02 atm or 1.5 % of the torque, and a build is refused with over 10 % of its points not judged; the null (X against X on seven
-other nudges) sets it and has not been run for this; the tool reads the results at full precision, not the bake's printout.
+other nudges) sets it, and P ran it (`p-kept-tables.md` section 6, P's measure): 1 false failure in 2706 points, where I had reckoned 0.85, but 8 knock tables refused by the caps on
+today's simulator against itself, so with today's bake those 8 cannot be kept; the tool reads the results at full precision, not the bake's printout.
 
 *Package FP, 23 Dec 2026, 19:50 UTC; section 4 and the cases revised 19:51 on P's measure and the integrator's fifteen breaks. The page before the patch, on the lead's ruling of 19:46 and the integrator's
 specification. THE HOST'S HALF IS BUILT AND FILED (section 8); the judge and the tool wait for P's answer. READ is from the source at 0987d35c, MEASURED is mine on the Linux container, PROPOSED is for

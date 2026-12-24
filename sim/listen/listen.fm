@@ -24,7 +24,7 @@
 //
 // Seen from Engine (sim/README.md has the signatures):
 //   setup(rate, hostRate)  in init (allocates); release() in end
-//   resetPaths()           the tailpipes' delay lines emptied (a new engine)
+//   resetPaths(running)    the tailpipes' delay lines emptied (a new engine)
 //   block(...)             every 16 samples: the view's and the dials' gains
 //   mix(i, ...)            each sample: the sources into the part's buffers
 //   finish(left, right, at, m)   the part through the room, the compressor, the limiter and the ceiling, added out
@@ -57,6 +57,7 @@ module Listen
     int rsAhead;        // samples written past the one the next output sits after
     float rsFrac;       // how far past it
     float rsStep;       // the engine's samples a host's
+    int lost;           // 1: a sample that is not finite has left the listener since it was last at rest (finish, resampled)
     Hall hall;
     float* sA;          // the room's input and output, 16 at a time
     float* sB;
@@ -190,10 +191,11 @@ module Listen
     // 10 ms when the camera changes; -1 until the first part sets it
     float camStage;
     // after the listener is switched (Reference to Places or back), the new one fades in over 10 ms: it starts from
-    // silence in its lines, and from its own limiter at rest; at full gain at once that onset is a step (X-065's flip
+    // silence in its lines, and from its own limiter at rest (below 0, silent until it reaches 0: after a fault); at full gain at once that onset is a step (X-065's flip
     // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
     float swF;
     float swStep;
+    int dropped;        // samples of a source that were not finite, or absurd, and were left out (finite), since setup
     int sounded;        // a part has left since setup (a switch before that is the run's start, not faded)
     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
     int ceilingParts;   // parts in which the ceiling bent a sample, counted
@@ -216,9 +218,6 @@ module Listen
         rsBl = calloc(16, sizeof(float));
         rsBr = calloc(16, sizeof(float));
         rsTab = calloc(129 * rsN, sizeof(float));
-        rsW = 0;
-        rsAhead = 0;
-        rsFrac = 0.0f;
         {
             // h(u) = fc sinc(fc u) w(u / (rsN / 2)), fc the cut over the engine's Nyquist, w Kaiser's (beta 7)
             const float fc = 0.92f * fminf(hostIn / rate, 1.0f);
@@ -259,8 +258,6 @@ module Listen
         while ((float)lnCap < 0.012f * rate)
             lnCap *= 2;
         lnBuf = calloc(4 * lnCap, sizeof(float));
-        lnView = -1;
-        lnPipes = 0;
         for (int i = 0; i < 2; ++i)
         {
             airLp[i].set(18000.0f, rate);
@@ -278,11 +275,9 @@ module Listen
         for (int i = 0; i < 6; ++i)
             cabMode[i].setBandpass(cmF[i], cmQ[i], rate);
         cabIn.setLowpass(800.0f, 0.7f, rate);
-        lim = 1.0f;
         limRel = 1.0f - expf(-1.0f / (0.25f * rate));
         compA = 1.0f - expf(-1.0f / (0.03f * rate));
         compR = 1.0f - expf(-1.0f / (0.4f * rate));
-        env = 0.0f;
         kEx = 0.016f;
         kIn = 0.8f;
         kMc = 1.5f;
@@ -291,47 +286,26 @@ module Listen
         kTb = 1.0f;
         kSt = 0.056f;
         kCb = 0.000016f;
-        rS = -1.0f;
-        gdS = 0.0f;
-        outS = 0.0f;
-        wetS = 0.0f;
         kDist16 = 1.0f - expf(-16.0f / (0.03f * rate));
         kGlide = 1.0f - expf(-1.0f / (0.01f * rate));
-        airFc = -1.0f;
         sc.setup(rate);
         boom.setup(rate);
         plc.setup(rate);
         model = 0;
-        boomG = 0.0f;
         boomStep = 16.0f / (0.25f * rate);
         loud = 1.0f;
-        exLoud = 1.0f;
         // (staged on the archetypes (content/builds/archetypes): a free rev at the Rear camera on the field peaks
         // near 0.35, 9 dB under full scale, for the middle of them; the loudest (a V12, a big-bore pushrod V8, the
         // reference's wild-cam V8 build) reach the limiter on their peaks. First staged on that V8 build alone, at
         // 0.116: it is some 20 dB louder than a typical build, which left the rest 23 to 30 dB under the reference's
         // mix. The reference's own path lives on its limiter: 24 dB of reduction on a free rev)
         kHead = 0.58f;
-        autoP = 0.0f;
-        autoT = 1.0f;
-        autoS = 1.0f;
-        autoHold = 0.0f;
-        autoQ = 0.0f;
         autoRise = 0.115129255f * 0.3f / rate;
         autoKd = 1.0f - expf(-1.0f / (0.001f * rate));
-        autoKey = -1.0f;
-        autoQ80 = 0.0f;
-        autoQ50 = 0.0f;
-        autoBurn = 0.0f;
         autoKa = 2.0f;
         autoEta = 0.003f;
-        autoWin = 0.0f;
-        autoN = 0;
-        autoCrank = 0.0f;
-        autoStart = 0.0f;
         autoK = 1.0f - expf(-1.0f / (0.5f * rate));
         autoRel = 0.115129255f * 4.0f / rate;
-        limLeast = 1.0f;
         laK = (int)(0.002f * rate / 16.0f + 0.5f);
         laK = laK < 1 ? 1 : laK;
         laD = 16 * laK;
@@ -339,15 +313,9 @@ module Listen
         laR = calloc(laD, sizeof(float));
         laH = calloc(laD, sizeof(float));
         laPart = calloc(laK, sizeof(float));
-        laClear();
-        camStage = -1.0f;
-        swF = 1.0f;
         swStep = 1.0f / (0.01f * rate);
-        sounded = 0;
-        loudSig = -1.0f;
-        driveHeld = 100000;
-        axleHeld = 100000;
-        tankHeld = 100000;
+        dropped = 0;
+        rest();
         ready = 1;
     }
 
@@ -376,9 +344,123 @@ module Listen
         ready = 0;
     }
 
-    // A new engine: the tailpipes' delay lines empty, the paths made again at the next part
-    void resetPaths()
+    // The listener at rest, as setup leaves it: every store it keeps emptied (the tailpipes' lines, the scene, the
+    // cabin, the place's reflections, the hall, the look-ahead limiter, the resampler) and every level at its start.
+    // The gains and filters worked out from the Spec are worked out again by the next part
+    void rest()
     {
+        for (int i = 0; i < 4 * lnCap; ++i)
+            lnBuf[i] = 0.0f;
+        lnW = 0;
+        lnView = -1;
+        lnPipes = 0;
+        for (int i = 0; i < 2; ++i)
+        {
+            dirSh[i].clear();
+            airLp[i].clear();
+            cabEx[i].clear();
+        }
+        for (int i = 0; i < 6; ++i)
+            cabMode[i].clear();
+        cabIn.clear();
+        cabLp.clear();
+        tankWall.clear();
+        for (int i = 0; i < 3; ++i)
+            extraIn[i] = 0.0f;
+        sc.reset();
+        sc.freeInit = 0;
+        for (int k = 0; k < 2; ++k)
+        {
+            for (int j = 0; j < LS_TAPS; ++j)
+            {
+                // (a tap that sounds later than the first part glides from what stands here, and its filter is set
+                // when its corner moves from fc)
+                sc.vw[k].d[j] = 0.0f;
+                sc.vw[k].dS[j] = 0.0f;
+                sc.vw[k].g[j] = 0.0f;
+                sc.vw[k].gS[j] = 0.0f;
+                sc.vw[k].fc[j] = 0.0f;
+            }
+        }
+        boom.clear();
+        boomG = 0.0f;
+        boomAcc = 0.0f;
+        plc.clear();
+        plc.level = 0.0f;
+        plc.kindNow = -1;
+        for (int i = 0; i < hall.total; ++i)
+            hall.buf[i] = 0.0f;
+        for (int i = 0; i < 8; ++i)
+        {
+            hall.lpS[i] = 0.0f;
+            hall.ph[i] = (float)i * 0.7853981f;
+        }
+        hall.tick = 0;
+        for (int i = 0; i < 2; ++i)
+        {
+            hall.erLp[i] = 0.0f;
+            hall.outLp[i] = 0.0f;
+        }
+        hall.lastRt = -1.0f;
+        env = 0.0f;
+        rS = -1.0f;
+        gdS = 0.0f;
+        outS = 0.0f;
+        wetS = 0.0f;
+        airFc = -1.0f;
+        exLoud = 1.0f;
+        loudSig = -1.0f;
+        autoP = 0.0f;
+        autoT = 1.0f;
+        autoS = 1.0f;
+        autoHold = 0.0f;
+        autoQ = 0.0f;
+        autoKey = -1.0f;
+        autoQ80 = 0.0f;
+        autoQ50 = 0.0f;
+        autoBurn = 0.0f;
+        autoWin = 0.0f;
+        autoN = 0;
+        autoCrank = 0.0f;
+        autoStart = 0.0f;
+        laClear();
+        limLeast = 1.0f;
+        prePeak = 0.0f;
+        peakOut = 0.0f;
+        camStage = -1.0f;
+        swF = 1.0f;
+        sounded = 0;
+        mExAcc = 0.0f;
+        mMixAcc = 0.0f;
+        mCount = 0;
+        driveHeld = 100000;
+        axleHeld = 100000;
+        tankHeld = 100000;
+        for (int i = 0; i < 512; ++i)
+        {
+            rsL[i] = 0.0f;
+            rsR[i] = 0.0f;
+        }
+        rsW = 0;
+        rsAhead = 0;
+        rsFrac = 0.0f;
+        lost = 0;
+    }
+
+    // A new engine: the tailpipes' delay lines empty, the paths made again at the next part. running: made at the quiet of
+    // the engine's fade, whose gain comes before the place's reflections and the limiter's look-ahead: those two still
+    // hold the old engine dying away, and are left to sound it (emptied, the output fell to nothing in a sample: a tick at
+    // every model switch, layout and size). At rest, and after a fault (the engine is put at rest first), they are emptied
+    void resetPaths(int running)
+    {
+        // (a value that is not a number has been through here: Engine's guard has told the fault, and what is held is
+        // emptied, the hall too, or it would sound, and fault, on every call after)
+        if (lost != 0)
+        {
+            rest();
+            swF = -10.0f;       // (silent 0.1 s, then up over 10 ms: the engine, put at rest with cold air in hot
+            return;             // cylinders, breathes out once, as loud as 0.6 of full scale in model 0)
+        }
         for (int i = 0; i < 4 * lnCap; ++i)
             lnBuf[i] = 0.0f;
         dirSh[0].clear();
@@ -388,9 +470,12 @@ module Listen
         {
             sc.reset();
             boom.clear();
-            plc.clear();
             tankWall.clear();
-            laClear();
+            if (running == 0)
+            {
+                plc.clear();
+                laClear();
+            }
         }
     }
 
@@ -539,7 +624,7 @@ module Listen
             {
                 const int j = k * 2 + m;
                 const float d = lnD[j];
-                const int di = (int)d;
+                const int di = (int)fminf(fmaxf(d, 1.0f), (float)(cap - 3));   // (as listenAt keeps it, whatever it holds)
                 const float t = d - (float)di;
                 const int b = k * 2 * cap + lnW - di + cap;
                 const float tm1 = t - 1.0f;
@@ -716,10 +801,32 @@ module Listen
     void finish(float* left, float* right, int at, int m)
     {
         if (model != 0)
-        {
             finish1(left, right, at, m);
-            return;
+        else
+            finish0(left, right, at, m);
+        // (what glides from part to part and reaches the sound only through a min, a max or a comparison, which hide a
+        // value that is not a number: it would change the sound for good and never be heard as one. Their sum is not
+        // finite if any of them is not, and is given to the output, for Engine's guard)
+        float held = env + limRel + boomG + camStage + hall.lastRt;
+        for (int i = 0; i < 8; ++i)
+            held += hall.ph[i];
+        if (model != 0)
+        {
+            held += sc.rS + sc.rel + sc.fade + sc.freeX + sc.freeY + sc.freeZ + autoP + autoQ + autoQ80 + autoQ50 + autoHold
+                    + autoStart + autoWin + autoBurn;
+            for (int s = 0; s < LS_N; ++s)
+                held += sc.sx[s] + sc.sy[s] + sc.sz[s];
         }
+        // (nor may the compressor's level pass 1e12, 120 dB over full scale: the ceiling would play it at full scale and
+        // nobody be told)
+        if (held - held != 0.0f || env > 1.0e12f)
+            left[at] = 0.0f / 0.0f;
+        for (int i = at; i < at + m; ++i)
+            lost |= left[i] - left[i] != 0.0f || right[i] - right[i] != 0.0f ? 1 : 0;
+    }
+
+    void finish0(float* left, float* right, int at, int m)
+    {
         hall.process(sA, sB, sC, sD, m, rt);
         // (three passes over the part, each sample computed exactly as one pass would: the levels and the compressor's
         // envelope in order; then its gain, a log and an exp a sample, in a loop of its own that vectorises (FMinus's
@@ -764,7 +871,7 @@ module Listen
             float fg = 1.0f;
             if (swF < 1.0f)
             {
-                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
+                fg = 0.5f - 0.5f * cosf(3.14159265f * fmaxf(swF, 0.0f));
                 swF = fminf(1.0f, swF + swStep);
             }
             left[at + i] += (L < 0.0f ? -yL : yL) * fg;
@@ -844,6 +951,7 @@ module Listen
         st->roadPosition = sc.camUse == CAM_TRACKSIDE ? 2.2f - sc.rel : 0.0f;
         st->loudness = 8.6858896f * logf(fmaxf(exLoud, 1.0e-9f));
         st->ceilingParts = ceilingParts;
+        st->dropped = dropped;
         st->autoGain = 8.6858896f * logf(fmaxf(autoS, 1.0e-6f));
         st->srcCount = LS_N;
         st->rearAxleY = sc.moto != 0 ? 0.3f : 0.85f;
@@ -1027,10 +1135,13 @@ module Listen
         autoT = fminf(fmaxf(0.4f / autoP, 0.031623f), 31.623f);
     }
 
-    // x if it is finite (and not absurd), else 0
+    // x if it is finite (and not absurd), else 0, and counted (tel.sound.dropped)
     float finite(float x)
     {
-        return fabsf(x) < 1.0e30f ? x : 0.0f;
+        if (fabsf(x) < 1.0e12f)
+            return x;
+        dropped += 1;
+        return 0.0f;
     }
 
     // Sample i: each source's signal into its place, heard; the cabin's boom; the fade's gain
@@ -1199,6 +1310,9 @@ module Listen
             limLeast = fminf(limLeast, lim);
             L = dL * lim;
             R = dR * lim;
+            // (the ceiling's tanh makes an infinity 0.95: it is let past, for Engine's guard)
+            if (L - L != 0.0f || R - R != 0.0f)
+                left[at + i] = 0.0f / 0.0f;
             const float aL = fabsf(L);
             const float aR = fabsf(R);
             const float yL = aL < 0.75f ? aL : 0.75f + 0.2f * tanhf((aL - 0.75f) * 5.0f);
@@ -1208,7 +1322,7 @@ module Listen
             float fg = 1.0f;
             if (swF < 1.0f)
             {
-                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
+                fg = 0.5f - 0.5f * cosf(3.14159265f * fmaxf(swF, 0.0f));
                 swF = fminf(1.0f, swF + swStep);
             }
             left[at + i] += (L < 0.0f ? -yL : yL) * fg;
@@ -1281,7 +1395,10 @@ module Listen
                 yr += h * rsR[i0 + t];
             }
         }
-        if (model != 0)
+        if (yl - yl != 0.0f || yr - yr != 0.0f)
+            lost = 1;       // (not a number, or infinite: left as it is, for Engine's guard to see, silence and tell;
+                            // the clamp below would make it full scale, for good, and nobody told)
+        else if (model != 0)
         {
             // (model 1: a guard past the ceiling's 0.95 for the resampler's ripple; it should never act)
             yl = fminf(fmaxf(yl, -0.99f), 0.99f);
@@ -1290,6 +1407,13 @@ module Listen
         left[i] += yl;
         right[i] += yr;
         rsFrac += rsStep;
+        if (!(rsFrac < 1000.0f))
+        {
+            // (the loop below would never end)
+            rsFrac = 0.0f;
+            left[i] = 0.0f / 0.0f;
+            lost = 1;
+        }
         while (rsFrac >= 1.0f)
         {
             rsFrac -= 1.0f;

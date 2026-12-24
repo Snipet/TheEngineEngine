@@ -3,6 +3,101 @@
 Started 23 Dec 22:39 UTC. Owner of the boost model's mend: N2. Owner of the exhaust builder: G. Trace only: no mend lands
 until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 
+**AT THE HEAD, BESIDE THE MATCHING (the lead's 00:25, three hands): the shipped 2.0 common-rail diesel, floored at
+2014 rpm in a person's hands by default, surges about 65 kPa about once a second (1.09 s on the application's path,
+VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
+- The application starts every build warm: app/Engine.cpp:237 (`so.warm = !o.cold`) and
+  shell/player/SimAdapter.cpp:114-115 set LoadOptions::initial.
+- VER on tee-render, no settles pressed: 4 of 5 copies cycle for the whole 300 s. From cold, all cycle for the first
+  20 to 60 s, then hold steady to 900 s. After a hot key off and on, 3 of 4 cycle again.
+- The predictor starts and holds warm (Predict.cpp:183-191). tee-render, tee-validate, tee-dyno (Dyno.cpp:222) and the
+  bake's loads (Bake.cpp:819) hold only, and land either way. My probe's steady reading came from its settles pressed
+  at 3 and 5 s.
+- **First read:**
+  - the two starts side by side from the first second: the vanes, the shaft, the turbine's inlet temperature, and
+    the compressor's point against its line;
+  - then whether the vanes' loop keeps a compressor off its surge line (a real controller limits the vanes' closing
+    by flow), with a source.
+- An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
+  takes some ten minutes.
+
+**THE BOOST's WINDOW, after the steady bake's** (the lead's 23:03; nothing of it lands piecemeal):
+1. the scroll's feed, and the floor: (B), or a refusal, for two scrolls on one collector;
+2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
+   (G's builder takes it as content);
+3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
+4. (a) with its springs on the mended model. **Its measure on the owner's click is the COUNT of cuts** in X's tour,
+   not their worst (the lead's 23:59, from X): the mild six's row has 94 to 96 cut windows against the all-off
+   reference's 2, each cut like the reference's. My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a)
+   1.46 to 1.79, median 1.60) measured mostly how many cuts, not how hard. Owed when (a) is measured again:
+   - the count (shipped 95, the reference 2, (a)'s);
+   - one trace of why a held-shut gate makes the cut repeat: the overrun's cut and the boost's cut-off chasing each
+     other, and at what period, which is what the owner heard.
+   - X files X-092 as a count record.
+5. the surge tapers, where any surge still stands after all that.
+6. **N3's held census, three rows named** (the lead's 23:32; the unmodified simulator, 288.15 K; N3's
+   n3-fleet-census.md). No action tonight.
+   - **diesel-20-common-rail at 2014 rpm, full pedal: a deep surge cycle for good.** 65 kPa every 2.1 s (about 160 to
+     115 kPa), the flow reversing at the top, the vanes winding it up again, the torque swinging 59 N m on 309.
+     It is still going after 180 s. Not in my census, whose builds were the ten wastegated ones.
+   - **The same diesel from 800 to 1711 rpm at pedals 0.15, 0.5 and 1:** the flow reverses in all but one cell, the
+     flag up 20 to 60 % of the time; 19 kPa every 4 s at half pedal and 1407 rpm. This is the vaned diesels' low-speed
+     surge that the idle floor's area (gate page part 4, task 41) is about: one cause or two, to be read.
+   - **The flat-plane twin turbo at half pedal, 2809 and 3445 rpm:** surge at its full 130 kPa, the flag up 88 and
+     79 %, where full pedal at 3445 is clean. Read in the code:
+     - **no map lowers the boost's target with the pedal.** The boost map's axes are speed and gear (ecu1.fm:203),
+       and the formula's level is one for every speed;
+     - **what stands between the compressor and a closing plate is the blow-off valve alone.** It opens on the
+       pressure across the throttle (the charge after the cooler against the plenum), from its spring, 15 kPa by
+       default (the flat-plane states none), fully open 10 kPa over it (machine.fm, the blow-off block);
+     - so at half pedal the loop holds the charge at 130 kPa against a part-shut plate.
+     - Suspected, not traced: whether the valve then opens and the surge is the compressor's flow falling with the
+       plate's, or the valve's recirculation feeding it. A target that falls with the pedal, which production ECUs
+       have in one form or another (load-based boost), is a question for the owner.
+7. **The 2.0 diesel's two states at 2014 rpm are chosen by the start's temperature** (n2-the-gate.md §3, measured):
+   started warm (LoadOptions::initial), it cycles for good; started cold, or only held warm, it is steady at 140 kPa.
+   The rate and the block do not decide it. What the application starts with decides what a person gets (VER's
+   third hand).
+8. **N3: a smaller cycle on all three vaned diesels below about 1.4 times their boost threshold** (5 to 54 kPa, at
+   every pedal): the back-pressure limit's integral (machine.fm, 3 a second) swinging against the shaft about every
+   0.9 s, the boost loop frozen. With the limit raised from 1.4 to 3, the 2.0 CR at 1711 rpm and 0.15 pedal goes from
+   11.5 to 0.2 kPa; the pickup and the tractor fall into surge instead. Shown as the cause, not a mend.
+
+**THE MATCH PLAN for item 2 (the lead's 23:27): the target is the SOURCE's curve, not shipped's and not the first
+re-match's.**
+- **The default engine's source**, as its content names it: the EA888 generation 3 2.0 TSI of the Mk7 Golf GTI,
+  1984 cc; VW's press presentation, as the content's note quotes it: **350 N m from 1500 to 4400 rpm, 162 kW from 4500
+  to 6200**. Audi eSelf-Study 920243: a mono-scroll turbine, the 1-4 / 2-3 ports kept apart in the head to just short
+  of the turbine.
+- **Matched with everything task 20 allows,** not the A/R alone:
+  - the turbine's wheel and trim, and the compressor;
+  - the shaft's inertia: VER's 19.8 s to 90 % of target from rest at 2000 rpm, against shipped's 6.7, speaks to
+    inertia, or to the turbine's efficiency at low flow, as much as to area;
+  - the gate's diameter;
+  - the integrated manifold's short runners, as the source describes them (G's builder, by content).
+- **The measure:**
+  - the held curve from 1200 to 6500 rpm against the source's;
+  - the time to 90 % of target from rest at 1750, 2000 and 2500;
+  - 1733 rpm from below and from above;
+  - the base boost; the mix at idle and in a pull.
+- **If no honest match reaches the source's low end, say what limits it.** That is a finding about the turbine's model
+  at low flow, and would explain why the first match leaned on a half-dead nozzle.
+- **The owner sees three columns: shipped, the best honest match, the source.** The same for the hot vee against
+  its source's 850 N m from about 2500 rpm (AMG M177).
+- The first re-match (part 3b: A/R 0.45, gate 22.3 mm) is right from 2000 rpm up and lazy below, by two hands:
+  - held: −6.3 % at 1500 and −15.5 % at 1750 (25 against 46 kPa);
+  - from rest at 2000: 19.8 s to 90 % of target against 6.7;
+  - a 1500 to 2000 sweep over 10 s: 43 kPa where shipped is at 124 (VER).
+- This is the boost window's main work, not tonight's.
+
+**The rotary (item 3), ruled 23:28:** the narrow road first: the duty on both gates and a feed-forward that knows the
+sequential pair. It touches the rotary alone. Its measure is the rotary's held curve, tip-in, shift and pull. The
+integral's window touches every wastegated build and is its own choice, taken only if the narrow road leaves the
+rotary short, then with every build's tip-in pins measured again.
+- Why the window was a tenth: a7cda791 (25 Nov): "The integral of the plain PI gathered through the whole spool and
+  held the gate shut past the target: first.json's tip-in at 3500 rpm peaked at 187 kPa against 120 and rang for
+  5 s" (the comment at machine.fm:1332-1340).
+
 ## 0. What is measured
 
 Four shipped builds ask for a twin-scroll turbine: turbo-four-20-gdi (the default engine), the flat-plane 3.9 V8 twin
@@ -174,6 +269,128 @@ Not listened to; levels only. The twins' sound is not measured yet.
   - The real EA888's 350 N m from 1500 rpm (the content's own note) is nearer shipped's low end than either mend's.
   - So mending the feed alone moves the default engine away from its source at the low end: the owner's question
     before anything lands.
+
+## 3b. The re-match: the feed mended and the turbines matched again to their sources (measured 23:15 UTC)
+
+**Same set-up as part 3** (the shipped simulator, 288.15 K, tee-dyno held steps; 1733 by the held probe from both
+sides, read 160 to 170 s).
+- The model's own match, read on a scratch: the turbo four's turbine matched at A/R 0.566 in, its gate 31.5 mm. The
+  hot vee's matched at 0.503 a turbo, the gate 31.6 mm.
+- Shipped, the fed scroll had half of each.
+- The source's points for the turbo four (the content's own note, VW's press presentation): 350 N m from 1500 to 4400
+  rpm, 162 kW from 4500 to 6200 (344 N m at 4500, 250 at 6200).
+
+**The turbo four, one scroll as its source says (Audi 920243: mono-scroll), the A/R swept, the gate at 22.3 mm** (half
+the matched area, as shipped's fed scroll had). Full-load torque, N m:
+
+| rpm | source | shipped | one scroll, A/R 0.28 | 0.34 | 0.40 | **0.45** | 0.50 |
+|---|---|---|---|---|---|---|---|
+| 1500 | 350 | 224.2 | 242.8 | 235.7 | 217.6 | **209.6** | 204.7 |
+| 2000 | 350 | 389.4 | 229.9 | 307.8 | 381.5 | **387.9** | 260.1 |
+| 2500 | 350 | 393.0 | 232.5 | 315.0 | 366.9 | **387.6** | 394.4 |
+| 3000 | 350 | 377.2 | 289.1 | 315.9 | 342.8 | **365.5** | 380.8 |
+| 3500 | 350 | 352.0 | 289.9 | 312.7 | 331.3 | **344.4** | 355.7 |
+| 4500 | 344 | 356.7 | 312.3 | 330.2 | 343.2 | **352.1** | 359.4 |
+| 5500 | 281 | 310.6 | 275.8 | 288.5 | 299.2 | **305.9** | 312.0 |
+| 6500 | | 281.4 | 247.0 | 260.5 | 270.6 | **277.1** | 281.8 |
+
+- **Half the nozzle (0.28) does NOT land near shipped, measured.** It makes the most boost at 1500 rpm (46.6 kPa) and
+  the least torque everywhere: all the gas through half a nozzle, the back pressure high.
+  - Shipped's "half" was half the area with the other half's scroll pulled under the outside air, not a small
+    nozzle.
+- **A/R 0.45 (0.8 of the model's match) lands closest:** within 3.1 % of shipped from 2000 to 6500 rpm, and the
+  source's 344 N m at 4500 within 2.4 %.
+  - 0.50 loses its boost at 2000 (33.7 kPa: the edge of spooling).
+  - Nothing reaches the source's 350 N m at 1500 rpm, and shipped does not either (224).
+- **With A/R 0.45, measured:**
+  - **1733 rpm:** one state, 23.7 kPa from below and 24.9 from above, 230 to 234 N m. Shipped's two were 40.7 and
+    120.0. The re-match is lower at 1733 than shipped's lower state; its threshold lies between 1733 and 2000.
+  - **The base at 6700:** 72.7 kPa (shipped 67.7). The spring is unchanged at 60.
+  - **The back pressure** (one scroll, now a real figure): 294 kPa abs before the turbine at 4500 rpm, against 220
+    abs of boost, 1.33. Shipped's 178 was the scrolls' mean.
+- The sound with the re-match is not yet measured (part 3's levels are for (A) and (B) unmatched).
+
+**The hot vee under (A)** (the divided manifold: AMG's per-bank 1+4 and 2+3 by the bank's order of cylinders,
+primaryTo [0, 2, 1, 3, 1, 3, 0, 2], collectorTo [0, 0, 1, 1]; houseSeen 15, all four scrolls fed), the A/R swept, the
+gate 22.4 mm. Full-load torque, N m:
+
+| rpm | shipped | (B) | (A), matched (0.503) | (A), 0.30 | (A), 0.35 | (A), 0.40 |
+|---|---|---|---|---|---|---|
+| 1500 | 370.0 | 356.9 | 372.5 | 355.0 | 366.1 | 372.6 |
+| 2000 | 523.5 | 418.0 | 455.1 | 468.4 | 433.0 | 438.2 |
+| 2500 | 686.7 | 568.6 | 523.6 | 593.8 | 612.1 | 617.3 |
+| 3000 | 734.8 | 763.2 | 732.1 | 657.7 | 679.0 | 698.4 |
+| 4500 | 716.5 | 741.4 | 724.8 | 667.5 | 686.2 | 701.4 |
+| 6500 | 639.4 | 671.2 | 660.8 | 589.0 | 614.0 | 633.5 |
+
+- **No re-match puts the hot vee back on shipped, measured.**
+  - (A) as matched keeps the top (within 1 to 3 %) and loses 13 % at 2000 and 24 % at 2500.
+  - A smaller A/R gives back part of the 2500 (617 at 0.40) and costs the top (−1 to −8 %).
+  - Its source's class (700 to 850 N m from 2000 rpm) lies above all of them at 2000, shipped too.
+- Not yet measured for the hot vee: 1733-like two states, its sound.
+
+**For the owner (the lead's to put):**
+- The default engine, as its source says (one scroll) with A/R 0.45, keeps shipped's curve within 3 % from 2000 rpm
+  up and loses its upper state at 1733 (one state, 24 kPa).
+- The hot vee, divided as its source says, keeps its top and loses 13 to 24 % at 2000 to 2500 rpm, whatever its
+  nozzle.
+
+**A second hand:** docs/handoffs/patches/scratch-t4-rematch.patch (the archetype's three lines: scrolls one,
+turbAR 0.45, gateDiameter 0.0223). It is NOT for landing. For (B) alone, drop its two added lines. VER reproduces the
+2000 and 1733 rows with it when the lead asks.
+
+**The six:** its source's kind is two mono-scroll turbos, so its content's mend is one scroll with a re-match. Not
+measured tonight.
+
+## 3c. The re-matched turbo four's low end and sound; the hot vee against its source (23:19 UTC; the lead's 23:16)
+
+**Under 2000 rpm, from below** (tee-dyno held steps upward, as part 3; one scroll, A/R 0.45, gate 22.3 mm):
+
+| rpm | shipped: torque N m, boost kPa | re-matched | torque change |
+|---|---|---|---|
+| 1200 | 190.6, 9.6 | 182.2, 7.4 | −4 % |
+| 1400 | 212.0, 15.2 | 200.0, 11.3 | −6 % |
+| 1600 | 239.0, 25.2 | 220.1, 17.6 | −8 % |
+| **1800** | **385.2, 120.0** | **246.4, 29.0** | **−36 %** |
+| 2000 | 390.0, 120.0 | 387.6, 120.0 | −1 % |
+
+- **Where a person feels it come on boost:** shipped between 1600 and 1800 rpm, the re-match between 1800 and 2000.
+  Below that the re-match is 4 to 8 % under. At 1800 it is a third under, because shipped is already on boost.
+
+**Sound** (tee-render's mix; the high band 2 to 8 kHz over the low band 20 to 500 Hz, summed spectra):
+
+| | shipped | re-matched |
+|---|---|---|
+| idle-warm (from 3 s) | −36.7 dBFS, high/low 0.067 | −35.1 dBFS (+1.6 dB), high/low 0.102 |
+| combo/pull (4.5 to 10.5 s) | −31.4 dBFS, high/low 8.9 | −29.2 dBFS (+2.2 dB), high/low 15.5 |
+
+- **What differs in kind,** measured only as above, not listened to: the re-match is louder and brighter. The high
+  band against the low is up half again at idle and three quarters in the pull. This is a turbine fed by all four
+  pulses in one housing, where shipped had a starved half that soaked pulses below the outside air.
+- Suspected, not traced: whether the brightness is the pulses' path through the turbine or the exhaust's new back
+  pressure.
+
+**The hot vee against its source** (part 2's sources): the AMG M177 of its class makes its peak torque from about
+2500 rpm (850 N m in the E63's form; the content's own note: "700 to 850 N m from 2000 to 4500").
+- Shipped's 687 N m at 2500 is already UNDER the source's class, and (A)'s 524 to 617 is further under.
+- So the honest statement for the owner is NOT "it was a quarter too strong there". Shipped was too weak at 2500 by
+  the source, and the divided feed makes it weaker still.
+- Its match (the turbines' size against its displacement) is the larger question for this build, beyond the scroll.
+
+**The two V8s' two-state check at 2500 rpm** (the held probe, a fresh engine; from below, and from 4500 rpm stepped
+down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boost kPa, torque N m:
+
+| | from below | from above |
+|---|---|---|
+| hot vee, shipped | 109.0, 644.8 | 109.0, 644.3 |
+| hot vee, (A) | 42.5, 487.1 | 48.2, 508.2 |
+| flat-plane, shipped | 72.4, 559.6 | 74.6, 562.7 |
+| flat-plane, (A) | 39.9, 512.1 | 44.8, 531.4 |
+
+- **No second state like the turbo four's,** measured. Under (A) the two approaches settle 5 to 6 kPa apart (4 to
+  5 % of torque), each steady within 0.1 kPa over 10 s.
+- Suspected: that gap is a slow carried heat, not a state; the turbo four's carried level decayed by 300 s. It would
+  be read at 300 s before it is called either.
 
 ## 4. What waits on this
 

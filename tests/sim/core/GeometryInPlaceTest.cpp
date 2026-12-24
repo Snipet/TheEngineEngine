@@ -12,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <iomanip>
@@ -121,7 +122,8 @@ const char* differsByDesign(const std::string& p)
     // place at its landing; each holds still between, and moves with the gas over seconds. dWall with cWall: the bore
     // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
     // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
-    // 0.0520081 for 0.052, until the gas next moves)
+    // 0.0520081 for 0.052, until the gas next moves. pgLast is the pass gain cached with pgIn, made at the same
+    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 2 s after the sizes)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
         || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
         || starts("exh.b.tickPass"))
@@ -191,7 +193,9 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         }
         else
             REQUIRE(a.player().setSpec(field, value, error));
-        a.play(2.5, [&] { ear.heard(); });     // (the glide lands in some 0.9 s; what follows it, at rest)
+        // (the shape's glide lands in some 0.9 s; the pipes' ramp 2 s after the sizes, which come at rest or at the 0.5 s
+        // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
+        a.play(5.5, [&] { ear.heard(); });
         ear.check(field + " = " + std::to_string(value));
         INFO(field << " = " << value << ": still running");
         REQUIRE(a.tel("engine.speed") > 30.0);
@@ -202,7 +206,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         Bench b = back ? Bench(build) : Bench(build, {{field, value}});
         b.start(1.5);
         b.play(back ? 180.0 * 256.0 / 48000.0 : 0.0);
-        b.play(2.5);
+        b.play(5.5);
         fresh = snapshots(b);
     }
     std::vector<tee::test::core::Diff> across, moved0, moved1;
@@ -238,8 +242,8 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
 
 namespace
 {
-// A size dragged out over a second and given back to the bit at once (the drive of landsOnFreshStart's back), then 3 s at
-// idle and 3 s on the engine's dyno at 3000 rpm, full throttle (VER-G's drive, 23 Dec 02:28): the sizes made in place and
+// A size dragged out over a second and given back to the bit at once (the drive of landsOnFreshStart's back), then 5.5 s
+// at idle and 3 s on the engine's dyno at 3000 rpm, full throttle (VER-G's drive, 23 Dec 02:28): the sizes made in place and
 // the most boost (means of 0.1 s over the last 2 s), against the engine left alone through the same blocks
 struct Returned
 {
@@ -259,7 +263,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
     }
     if (drag)
         REQUIRE(b.player().setSpec("engine.bore", was, error));
-    b.play(3.0);
+    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 2 s after)
     Returned r;
     r.pipeD = b.field("lay.pipeD");
     r.tailD = b.field("lay.tailD");
@@ -329,6 +333,13 @@ TEST_CASE("geometry in place: a changed bore lands on the fresh start's engine t
 TEST_CASE("geometry in place: a listed engine's displacement lands on the fresh start's engine to the bit", "[core][geometry]")
 {
     landsOnFreshStart("engine.displacement", 0.0018, "combo/small-four");
+}
+
+// The stroke the same way (VER-G's LOW of 23 Dec 03:36: brought back by hand, it landed)
+TEST_CASE("geometry in place: a stroke dragged out and brought back to the bit lands on the fresh start's engine",
+          "[core][geometry]")
+{
+    landsOnFreshStart("engine.stroke", 0.090, kRoadster, true);
 }
 
 // (the rest of the shape and the masses: some 40 s of engine time, so nightly)
@@ -482,7 +493,8 @@ DialDrive dialDrive(double to, double rate)
         b.play(1.0 / rate, watch);
         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
     }
-    for (int i = 0; i < 120; ++i)
+    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 2 s ramp)
+    for (int i = 0; i < 300; ++i)
     {
         b.play(1.0 / 60.0, watch);
         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
@@ -573,6 +585,110 @@ TEST_CASE("geometry in place: one write of a larger bore at idle makes no click 
     // (a smaller bore clicks too on an engine bigger than its layout's, its scale above the floor: VER-G, the big block
     // 0.108 to 0.093, its second difference 374 times the idle's)
     noClick("archetypes/big-block-74-pushrod-v8", "engine.bore", 0.093 / 0.10795);
+}
+
+// The sizes' ramp heard, against a NULL drive (VER's and VER-G's test, the lead's of 22:30): the high band as the first
+// difference's energy in 10 ms frames, and the sharpest sample-to-sample step, over the 5 s after the drive starts, the
+// drive against the same build run with nothing written. The 80 ms glide's staircase read 24 to 30 dB over its null on
+// first.json in 4 to 16 kHz (one write of the bore +18 %), its step 10 times the null's. Stated before the run: the
+// loudest frame within 5 dB of the null's loudest, and the step within 1.5 times
+namespace
+{
+struct Band
+{
+    double frame = 0.0;     // the loudest 10 ms frame of the first difference's energy
+    double step = 0.0;      // the largest sample-to-sample step
+};
+Band bandOf(const char* build, const std::string& field, double factor, int writes, double over)
+{
+    Bench b(build, true);
+    b.start(1.5);
+    b.play(2.0);
+    std::string error;
+    const double was = b.field("spec." + field);
+    REQUIRE(was > 0.0);
+    Band out;
+    double acc = 0.0;
+    int n = 0;
+    float last = 0.0f;
+    bool primed = false;
+    const auto hear = [&] {
+        for (std::size_t i = 0; i < b.left().size(); ++i)
+        {
+            const float x = 0.5f * (b.left()[i] + b.right()[i]);
+            if (primed)
+            {
+                const double d = double(x - last);
+                acc += d * d;
+                out.step = std::fmax(out.step, std::fabs(d));
+            }
+            primed = true;
+            last = x;
+            if (++n == 480)
+            {
+                out.frame = std::fmax(out.frame, acc);
+                acc = 0.0;
+                n = 0;
+            }
+        }
+    };
+    const int blocks = int(5.0 * 48000.0 / 256.0);
+    const int every = writes > 0 ? std::max(1, int(over * 48000.0 / 256.0) / writes) : 0;
+    int written = 0;
+    for (int k = 0; k < blocks; ++k)
+    {
+        if (writes > 0 && written < writes && k % every == 0)
+        {
+            written += 1;
+            REQUIRE(b.player().setSpec(field, was * (1.0 + (factor - 1.0) * written / writes), error));
+        }
+        b.play(256.0 / 48000.0, hear);
+    }
+    CHECK(b.tel("engine.state") == 2.0);
+    return out;
+}
+// (stepHeldBy: a drive whose step is held by the band alone, named with its reason and its measured figure; the bound
+// itself moves for no one)
+void quietRamp(const char* build, const std::string& field, double factor, int writes, double over,
+               const char* stepHeldBy = nullptr)
+{
+    const Band null = bandOf(build, field, factor, 0, 0.0);
+    const Band drive = bandOf(build, field, factor, writes, over);
+    const double db = 10.0 * std::log10(drive.frame / null.frame);
+    std::printf("%s, %s x%.2f in %d writes over %.1f s: the high band %+.1f dB over the null, the step %.2f times\n", build,
+                field.c_str(), factor, writes, over, db, drive.step / null.step);
+    INFO(build << ", " << field << " x" << factor << " in " << writes << " writes: the high band " << db
+               << " dB over the null, the step " << drive.step / null.step << " times");
+    CHECK(db < 5.0);
+    if (stepHeldBy != nullptr)
+    {
+        std::printf("  (its step held by the band alone: %s)\n", stepHeldBy);
+        return;
+    }
+    CHECK(drive.step < 1.5 * null.step);
+}
+}
+
+TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band", "[core][geometry]")
+{
+    quietRamp("first", "engine.bore", 1.18, 1, 0.0);
+    quietRamp("first", "engine.bore", 1.18, 18, 0.3);
+    quietRamp(kRoadster, "engine.bore", 1.18, 1, 0.0);
+}
+
+TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag",
+          "[core][geometry][nightly]")
+{
+    quietRamp("first", "engine.bore", 1.11, 1, 0.0);
+    quietRamp("first", "engine.bore", 1.18, 240, 4.0);
+    quietRamp(kRoadster, "engine.bore", 1.18, 18, 0.3);
+    quietRamp("archetypes/v10-52", "engine.bore", 1.18, 1, 0.0);
+    quietRamp("archetypes/v10-52", "engine.bore", 1.18, 18, 0.3);
+    quietRamp("archetypes/twin-turbo-hot-vee-v8-40", "engine.bore", 1.18, 1, 0.0,
+              "the shape's own 80 ms glide, not the pipes' ramp: its large steps all fall 0.05 to 0.09 s after the write, "
+              "before the ramp starts at the sizes; on the branch's smoothest idle (its own steps 0.0005) it read 1.66 "
+              "times the null's, 22 Dec; the shape's glide is the next item, with a page first (the lead's ruling)");
+    quietRamp("archetypes/twin-turbo-hot-vee-v8-40", "engine.bore", 1.18, 18, 0.3);
 }
 
 // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
@@ -727,4 +843,304 @@ TEST_CASE("geometry in place: a two-stroke's port and pipe drags remake nothing 
 {
     twoStrokeLands("engine.tsExhaustDur", 185.0, 200.0);
     twoStrokeLands("engine.tsBellyLen", 0.10, 0.16);
+}
+
+// VER-G's dyno drive (23 Dec 02:28): 3000 rpm, full throttle, the bore +12 % in a second (60 writes); each 0.1 s's mean
+// boost from the drag's start to 6 s after it, against the engine left alone through the same blocks
+namespace
+{
+std::vector<double> dynoMeans(const char* build, bool drag)
+{
+    Bench b(build, true);
+    b.start(1.5);
+    b.ctl().mode = 2;
+    b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
+    b.ctl().dynoRate = 0.0f;
+    b.play(1.0);
+    b.ctl().throttle = 1.0f;
+    b.play(5.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    std::vector<double> m;
+    for (int w = 0; w < 70; ++w)
+    {
+        double sum = 0.0;
+        int n = 0;
+        for (int k = 0; k < 6; ++k)
+        {
+            if (drag && w < 10)
+                REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.12 * (w * 6 + k + 1) / 60.0), error));
+            b.play(0.1 / 6.0, [&] {
+                sum += b.tel("boost.pressure");
+                ++n;
+            });
+        }
+        m.push_back(sum / n);
+    }
+    return m;
+}
+}
+
+// The boost through a drag stays the engine's own (VER-G's bound, stated before the runs: every 0.1 s mean within 0.95
+// of the lowest and 1.05 of the highest of the engine left alone; the glide alone kicked to 1.058 and dipped to 0.908 on
+// the hot-vee; the sizes' ramp 0.993 to 1.018)
+TEST_CASE("geometry in place: a bore dragged at full throttle keeps the boost within its own", "[core][geometry]")
+{
+    const char* build = "archetypes/twin-turbo-hot-vee-v8-40";
+    const auto alone = dynoMeans(build, false);
+    const auto drag = dynoMeans(build, true);
+    const double lo = *std::min_element(alone.begin(), alone.end()), hi = *std::max_element(alone.begin(), alone.end());
+    const double dlo = *std::min_element(drag.begin(), drag.end()), dhi = *std::max_element(drag.begin(), drag.end());
+    std::printf("%s, the bore x1.12 in a second at 3000 rpm, full throttle: the boost %.0f to %.0f Pa against %.0f to %.0f "
+                "left alone (%.3f, %.3f)\n",
+                build, dlo, dhi, lo, hi, dlo / lo, dhi / hi);
+    CHECK(dlo >= 0.95 * lo);
+    CHECK(dhi <= 1.05 * hi);
+}
+
+// The sound follows the hand (VER-G's drive, 23 Dec 04:59; the bound, stated before the run, the lead's of 05:00): first's
+// bore +12 % over 5 s, one write every 800 samples; at the last write the pipes stand at least 70 % of the way to the size
+// that write asks for. Begun again from rest at each size (v1, or the ramp's rate not carried) they stood 17 to 31 %; the
+// ramp of 4 s, 55 %
+TEST_CASE("geometry in place: a long drag's pipes follow the hand", "[core][geometry]")
+{
+    Bench b("first", true);
+    b.start(1.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    const double d0 = b.field("lay.pipeD");
+    for (int k = 1; k <= 300; ++k)
+    {
+        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.12 * k / 300), error));
+        b.play(800.0 / 48000.0);
+    }
+    const double atEnd = b.field("lay.pipeD");
+    b.play(1.0);
+    const double later = b.field("lay.pipeD");
+    b.play(6.0);
+    const double landed = b.field("lay.pipeD");
+    const double share = (atEnd - d0) / (landed - d0);
+    std::printf("first, the bore +12 %% over 5 s: the pipes %.0f %% of the way at the last write, %.0f %% a second later "
+                "(%.6f to %.6f m)\n",
+                100.0 * share, 100.0 * (later - d0) / (landed - d0), d0, landed);
+    REQUIRE(landed > d0);
+    CHECK(share >= 0.70);
+}
+
+// A size given back turns the pipes home: from the moment the sizes ask for the size given back, the pipes move only
+// toward it, never further out, never short of it, and they land on it exactly. (The sizes come at rest or at the 0.5 s
+// cap, so until then the pipes go on toward the last size asked out.) VER-G's break of 23 Dec 05:55: with the ramp's rate
+// not clipped toward its target, a new cubic begins with the rate still outward and the pipes go on out after the turn,
+// first's to 57.4 mm after +25 % where these turn at 56.3
+TEST_CASE("geometry in place: a size given back turns the pipes home and never past it", "[core][geometry]")
+{
+    Bench b("first", true);
+    b.start(1.5);
+    std::string error;
+    const double was = b.field("spec.engine.bore");
+    const double d0 = b.field("lay.pipeD");
+    for (int k = 1; k <= 60; ++k)
+    {
+        REQUIRE(b.player().setSpec("engine.bore", was * (1.0 + 0.25 * k / 60.0), error));
+        b.play(800.0 / 48000.0);
+    }
+    REQUIRE(b.player().setSpec("engine.bore", was, error));
+    double atTurn = -1.0, outAfter = 0.0, least = 1.0, last = b.field("lay.pipeD");
+    for (int k = 0; k < int(6.0 * 48000.0 / 256.0); ++k)
+    {
+        b.play(256.0 / 48000.0);
+        const double x = b.field("lay.pipeD");
+        if (atTurn < 0.0 && b.field("pipeDWant") == d0)
+            atTurn = x;
+        else if (atTurn >= 0.0)
+            outAfter = std::fmax(outAfter, x - last);
+        least = std::fmin(least, x);
+        last = x;
+    }
+    std::printf("first, the bore +25 %% over 1 s and given back: the pipes %.6f m when the sizes turn, the most a step goes "
+                "out after %.3g m; %.6f at the least, %.6f landed (from %.6f)\n",
+                atTurn, outAfter, least, b.field("lay.pipeD"), d0);
+    REQUIRE(atTurn > d0);
+    CHECK(outAfter <= 0.0);
+    CHECK(least >= d0);
+    CHECK(b.field("lay.pipeD") == d0);
+}
+
+// A remake keeps the crank's speed (S1, 23 Dec, s1-seat-duration.md section 10.1: mechanicsSetup made the moving masses
+// again and left their inertia at its mean, the bench's load off it, so the crank, stepped by its energy, kept 0.633 to
+// 0.638 of its speed in one sample, and the idle fell to 0.537 to 0.575 of itself in the second after). A layout
+// written at idle, against the speed the block before (blocks of 512, the bench's only call): the block after, at
+// least 0.95 of it; at its lowest in the second after, at least 0.75. Restated from the distribution (the lead, 23 Dec:
+// the first bounds, 0.98 and 0.85, had no room: VER-S read 0.9836 on the big block). Ten starts (1.5 to 2.4 s) on each
+// build, mended: the block after 0.9846 to 1.0058, its means by build 0.9943 to 0.9982, sd at most 0.0077 (VER-S, 60
+// points: lowest 0.9836); the lowest in the second after 0.876 to 0.977, the lowest build's (the big block) mean 0.9285,
+// sd 0.0259 (VER-S: lowest 0.873). 0.95 is 5.8 sd under the lowest build's mean, 0.75 is 6.9; the fault reads 0.633 to
+// 0.638 and 0.537 to 0.575
+TEST_CASE("geometry in place: a remake keeps the crank's speed", "[core][geometry]")
+{
+    for (const char* build : {"first", kRoadster, "archetypes/big-block-74-pushrod-v8", "archetypes/v10-52"})
+    {
+        Bench b(build);
+        b.start(1.5);
+        b.play(1.0);
+        const int pin = b.player().specIndex("engine.pin");
+        REQUIRE(pin >= 0);
+        const double made0 = b.field("nMade");
+        b.player().setSpec(std::size_t(pin), 181.0, 1);
+        double before = 0.0, after = -1.0, lowest = 1.0e9;
+        const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+        for (int k = 0; k < int(1.0 / block + 0.5); ++k)
+        {
+            const double w = b.tel("engine.speed");
+            b.play(block);
+            if (after < 0.0 && b.field("nMade") > made0)
+            {
+                before = w;
+                after = b.tel("engine.speed");
+            }
+            else if (after >= 0.0)
+                lowest = std::fmin(lowest, b.tel("engine.speed"));
+        }
+        std::printf("%s, a layout written at idle: the crank %.1f rpm before the remake, %.1f after (%.3f), at the lowest in "
+                    "the second after %.1f (%.3f)\n",
+                    build, before * 9.5492966, after * 9.5492966, after / before, lowest * 9.5492966, lowest / before);
+        INFO(build);
+        REQUIRE(after >= 0.0);
+        CHECK(after >= 0.95 * before);
+        CHECK(lowest >= 0.75 * before);
+    }
+}
+
+// On the engine dyno the same (the integrator's and VER-S's finding, 23 Dec): a remake set the dyno's state 0 for the
+// rest of its block, so the 16 samples' step put the bench's load on the turning inertia and the next block's took it
+// off; the crank, stepped by its energy, moved by their ratio's root in the block after the remake's (the roadster at
+// 5000 rpm floored and its bench load of 0.3: 1.216 to 1.223 over ten starts). Read in blocks of 512, the bench's only
+// call (VER-S: these were labelled 256 before, which the bench rounds to 512). Checks: the turning inertia (mm.j0) the
+// same to the bit in every block of the 0.1 s after the remake (stated before the run; the filed version apart in one);
+// at 5000 rpm the speed too, in the remake's block within 0.97 to 1.03 of the block before (stated before the run:
+// mended 0.9845 to 1.0059 over ten starts, VER-S 0.983 to 1.008 at 60 points), and in the next within 0.90 to 1.10
+// (stated from the ten starts, between the mend's 1.013 to 1.0225, where the absorber's rise begins, and the fault's
+// 1.216 to 1.223). (Some 40 ms after a remake on the dyno the crank rises 5 to 12 %, as it did before this mend: the
+// dyno's absorber is made again at a remake and catches the crank again; the absorber's own, not the inertia's)
+namespace
+{
+void remakeOnDyno(const char* build, double rpm, float pedal, bool model, bool speed)
+{
+    Bench b(build);
+    b.start(1.5);
+    b.ctl().mode = 2;
+    b.ctl().dynoSpeed = float(rpm * 3.14159265358979 / 30.0);
+    b.ctl().dynoRate = 0.0f;
+    b.ctl().throttle = pedal;
+    b.play(4.0);
+    const double j0 = b.field("mm.j0");
+    const double w0 = b.tel("engine.speed");
+    const double made0 = b.field("nMade");
+    std::string error;
+    if (model)
+        REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
+    else
+        b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+    const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+    const int window = int(0.1 / block + 0.5);
+    double before = w0, first = -1.0, next = -1.0;
+    int since = -1, apart = 0;
+    for (int k = 0; k < int(1.0 / block + 0.5) && since < window; ++k)
+    {
+        const double w = b.tel("engine.speed");
+        b.play(block);
+        if (since < 0 && b.field("nMade") > made0)
+        {
+            since = 0;
+            before = w;
+            first = b.tel("engine.speed") / before;
+        }
+        else if (since == 1)
+            next = b.tel("engine.speed") / before;
+        if (since >= 0)
+        {
+            apart += b.field("mm.j0") != j0 ? 1 : 0;
+            ++since;
+        }
+    }
+    std::printf("%s on the dyno at %.0f rpm, pedal %.1f, %s: the crank %.4f of the block before in the remake's block, "
+                "%.4f in the next; mm.j0 apart in %d of the %d blocks after\n",
+                build, w0 * 9.5492966, pedal, model ? "valve.model switched" : "a layout written", first, next, apart, since);
+    INFO(build << (model ? ", valve.model" : ", a layout"));
+    REQUIRE(first >= 0.0);
+    CHECK(since == window);
+    CHECK(apart == 0);
+    if (!speed)
+        return;
+    CHECK(first >= 0.97);
+    CHECK(first <= 1.03);
+    CHECK(next >= 0.90);
+    CHECK(next <= 1.10);
+}
+}
+
+TEST_CASE("geometry in place: a remake on the engine dyno keeps the crank's speed", "[core][geometry]")
+{
+    // (at 3000 rpm the inertia alone: a speed bound there catches nothing (the filed version's remake block read 0.992 to
+    // 0.997 on the roadster, 1.019 to 1.020 on first), while the remade block's own spread came within 0.001 of 0.97 on
+    // VER-S's machine (the roadster 0.971 to 1.016) and first's past it (0.949 to 1.034, with no remake 2 of 60 points
+    // outside): VER-S, 23 Dec, blocks of 512)
+    remakeOnDyno(kRoadster, 3000.0, 0.5f, false, false);
+    remakeOnDyno(kRoadster, 3000.0, 0.5f, true, false);
+    remakeOnDyno("first", 3000.0, 0.5f, false, false);
+    remakeOnDyno("first", 3000.0, 0.5f, true, false);
+    // (at 5000 rpm floored the speed too, where it decides: 1.22 against the mend's 1.02 in the next block)
+    remakeOnDyno(kRoadster, 5000.0, 1.0f, false, true);
+}
+
+// The engine switched off on the engine dyno, and remade as it coasts: the dyno holds a running engine only (`dynoNow`'s
+// `ecu.state == 2`, in the remake and in readControls), so the dyno lets go at the key and the crank runs down with the
+// bench's load on its inertia, the remake keeping that. The roadster and first at 3000 rpm, valve.model switched 0.05 s
+// after the key (a remake) or a layout written (in place); blocks of 512. Bounds stated before the run, over the 0.5 s
+// after the write: every block at most 1.01 of the write's speed, at 0.5 s below 0.95 of it, mm.j0 the same to the bit.
+// Measured: as filed at most 0.987 to 0.9995, at 0.5 s 0.65 to 0.69, mm.j0 apart in none; the check out of both calls,
+// the dyno holding the dead crank, 1.052 to 1.081 and still 1.04 to 1.08 at 0.5 s; out of readControls alone 1.24 to 1.28
+// and mm.j0 apart in one block; out of the remake's alone 1.09 to 1.19 and apart in one (VER-S's sixth break)
+TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off and remade as it coasts", "[core][geometry]")
+{
+    for (const char* build : {kRoadster, "first"})
+        for (bool model : {true, false})
+        {
+            Bench b(build);
+            b.start(1.5);
+            b.ctl().mode = 2;
+            b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
+            b.ctl().dynoRate = 0.0f;
+            b.ctl().throttle = 0.5f;
+            b.play(4.0);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+            b.play(0.05);
+            const double j0 = b.field("mm.j0");
+            const double w0 = b.tel("engine.speed");
+            const double made0 = b.field("nMade");
+            std::string error;
+            if (model)
+                REQUIRE(b.player().setSpec("valve.model", b.field("spec.valve.model") != 0.0 ? 0.0 : 1.0, error));
+            else
+                b.player().setSpec(std::size_t(b.player().specIndex("engine.pin")), 181.0, 1);
+            double highest = 0.0;
+            int apart = 0;
+            const double block = double(Bench::kBlock) / Bench::kRate;   // (the bench plays whole blocks of 512)
+            for (int k = 0; k < int(0.5 / block + 0.5); ++k)
+            {
+                b.play(block);
+                highest = std::max(highest, b.tel("engine.speed") / w0);
+                apart += b.field("mm.j0") != j0 ? 1 : 0;
+            }
+            const double last = b.tel("engine.speed") / w0;
+            std::printf("%s switched off on the dyno, %s: the crank at most %.4f of the write's speed, %.4f at 0.5 s; mm.j0 "
+                        "apart in %d blocks\n",
+                        build, model ? "valve.model switched" : "a layout written", highest, last, apart);
+            INFO(build << (model ? ", valve.model" : ", a layout"));
+            REQUIRE(b.field("nMade") > made0);
+            CHECK(b.tel("engine.state") != 2.0);
+            CHECK(highest <= 1.01);
+            CHECK(last < 0.95);
+            CHECK(apart == 0);
+        }
 }

@@ -1246,6 +1246,59 @@ measured (the predictor's curve; the transient probe; the shipped tree against (
   takes it to 58.8, further over; candidate 2 leaves the top where it is. Which reading of the build P meant is
   P's to say.
 
+### 2c, part 6b. The kei's three for the owner, read held on the shipped tree (23:33 UTC)
+
+**Set-up:** the shipped simulator and the shipped spring (10 kPa), since (a) waits on the scrolls' mend. The
+candidates' maps are as in part 6 (the scratchpad's kc/; their (a) springs set back to 10). tee-dyno held steps,
+upward, 20 s and 5 s, the settles pressed, 288.15 K. The kei's turbo is single-scroll: it is not one of the four
+starved builds.
+
+| rpm | shipped: N m, kW, boost / its target, gate | (1) the floor raised | (2) the top capped at 40.2 kPa |
+|---|---|---|---|
+| 3000 | 75.6, 23.8, 32.1 / 65.0, 0.00 | the same | 75.1, 23.6, 31.1 / 40.2 |
+| 3680 | 93.8, 36.2, 65.0 / 65.0, 0.05 | the same | **79.5 (−15 %)**, 30.7, 40.2 / 40.2 |
+| 4127 | 94.0, 40.6, 62.5 / 62.5, 0.13 | the same | **82.0 (−13 %)**, 35.4, 40.2 / 40.2 |
+| 5500 | 70.5, 40.6, 32.3 / 31.3, 0.32 | 72.4 (+3 %), 41.7, 35.5 / 34.8 | 70.6, 40.7, the same |
+| 6500 | 63.6, 43.3, **19.9 / 15.1**, 0.52 | **70.0 (+10 %)**, 47.7, 33.3 / 32.5 | 63.5, 43.2, the same |
+| 7700 | 64.9, **52.3**, **20.0 / 10.6**, 0.62 | **71.4 (+10 %), 57.6**, 33.6 / 32.5 | 64.5, 52.0, 19.5 / 10.6 |
+
+- **Measured, held: the predictor's figures stand.**
+  - Shipped, the kei holds 20 kPa at its top against its own map's 10.6, its gate 0.62 open: its turbine can give no
+    less there. The build's map and its turbine disagree.
+  - (1) brings the map up to what the turbine gives and more: +10 % at the top, 57.6 kW.
+  - (2) keeps the top as it is and takes 13 to 15 % off the midrange's peak.
+  - (3), the class's 47 kW: no map, spring or gate up to 35 mm reaches it (part 6, measured on (a); its top is set by
+    the turbine's nozzle). It needs the turbine matched again, the boost window's matching, or an ECU torque limit
+    the model does not have.
+- **For P and the owner:**
+  - Shipped already makes 52.3 kW, over the 47 kW the kei class keeps to (recalled, not sourced here).
+  - (1) goes further over; (2) leaves the top where it is.
+  - Which the build meant is P's to say, and the owner's to hear.
+- **Ruled (the lead, 23:35):** neither (1) nor (2). The kei is matched to its class's figure in the boost window's
+  matching, with the four twin-scroll builds, and stays as shipped until then.
+- **The class's figure, sourced** (a reader, 23 Dec; the lines verbatim in Japanese on the pages):
+  - **The 64 PS (47 kW) cap** is a voluntary restraint among JAMA's makers, not a law, held since 1987 and standing
+    today.
+    - kuruma-news.jp/post/556208 (26 Sep 2022): 「日本自動車工業会において、軽自動車の最高出力（馬力）の上限を64psにするという
+      自主規制がおこなわれている」;
+    - bestcarweb.jp/news/entame/1494038 (21 Apr 2026): 「1987年から続く64馬力を上限とする自主規制が存続している」.
+    - No primary statement of JAMA's own was found.
+  - **Makers' sheets for a turbo 660 triple:**
+    - Suzuki R06A intercooled turbo (Alto Works HA36S): 47 kW / 6000 rpm, 100 N m / 3000 rpm
+      (suzuki.co.jp/suzuki_digital_library/pdf/1_auto/altoworks/34.pdf);
+    - Honda S07B turbo (N-BOX): 47 kW / 6000 rpm, 104 N m / 2600 rpm
+      (honda.co.jp/Nbox/common/pdf/nbox_spec_list.pdf);
+    - Daihatsu KF turbo: 47 kW / 6400, 100 N m / 3600 (a catalogue site only, carview.yahoo.co.jp).
+  - **How one stays there:** Honda's S07B page (global.honda/jp/tech/engine/car/S07B_nbox_vtec/) says the wastegate
+    is electrically actuated and "precisely controlled to get the optimum boost pressure where boost is needed", and
+    that the engine makes its peak power at a lower speed than its predecessor. A map tapering at the top, or a
+    turbine's size: not found.
+- **Against the build** (shipped, held, part 6b): its peak torque is 94 N m at 3680 to 4127 rpm, against the sheets'
+  100 to 104 at 2600 to 3600. Its power is 52.3 kW at 7700 against 47 at 6000. So the shipped kei comes on later and
+  makes more, higher.
+  - The sources point at a smaller turbine and an electric gate holding the top. The content's map, tapering to 10.6
+    kPa at the top, reads as the second of the lead's two ways; its turbine cannot follow it. The match decides.
+
 ### 2c, part 7. (a)'s held census, and the boxer's nine copies (19:24 UTC; one run, both trees)
 
 (a) = kFace 0.17, (b), the poppet's force through 3 ms before the clip, the springs by the 18:43 reading with the rotary's
@@ -1508,6 +1561,55 @@ a finding of its own. N3 traces it.
 - its twins' rows wait on the scroll's mend;
 - it is restated after the mend, on settled rows, with the V6's 3100 added.
 
+### 2b, part 6. The rotary's second gate, confirmed by my own hand (23:17 UTC; N3's finding)
+
+**Read:** machine.fm:1373-1374. For a sequential pair's second turbo, the gate's balance is s = signal + push, the
+boost's signal NOT bled by the duty. The loop holds the first gate shut while the second opens at its 50 kPa spring
+on the whole boost. Since 194d0370 (24 Nov), the file's first version of this code; no comment gives a reason.
+
+**Measured** (the shipped simulator, against a scratch copy with those two lines removed so the duty bleeds both
+gates; tee-dyno held steps, 20 s and 5 s, the settles pressed; the shipped rotary):
+
+| rpm | shipped: boost kPa, torque N m, gates, surge flag (mean of bits) | both gates bled |
+|---|---|---|
+| 4127 | 67.1, 307.3, 0.16 / 0.86, 0 | 67.1, 306.9, 0.16 / 0.10, 0 |
+| 5573 | 51.7, 289.8, 0.00 / 0.63, 2.28 | **60.4, 315.3 (+8.8 %), 0.11 / 0.06, 0** |
+| 7318 | 48.0, 252.7, 0.00 / 0.76, 2.64 | **55.2, 289.1 (+14 %), 0.17 / 0.11, 1.99** |
+
+- **Confirmed:** the second gate standing open on the unbled boost is the rotary's uneven pair. At 5573 the second
+  gate shuts from 0.63 to 0.06, the surge flag clears and the torque rises 9 %.
+- **Not as N3's spring-90 copy, which held 70.0 kPa:** with both gates bled the boost stands at 60.4 and 55.2 of a 70
+  target, both gates a little open, and 7318 still flags. Why the loop holds under its target with both gates partly
+  open is not traced: the push on two housings, or the transfer valve's share. It is owed before the mend.
+- **The 60 against 70, traced (23:28 UTC):** the loop's integral acts only from 10 % under its target
+  (machine.fm:1342, e < 0.1). At 60.4 of 70 the error is 14 %, so the integral is bled to 0. The feed-forward, written
+  for one gate's balance with the push of housing 0, leaves both of the pair's gates a little open (0.11 and 0.06).
+  - Measured on a scratch with both gates bled and the window at 0.2: **70.0 kPa at 5573 (334.6 N m, +15.5 % on
+    shipped's 289.8) and 70.0 at 7318 (312.0 N m, +23 % on 252.7)**, the gates 0.11 / 0.06 and 0.16 / 0.10, the surge
+    flag 0 and 0.06.
+  - So the rotary wants two things in the mend: the duty on both gates, and a feed-forward that knows a sequential
+    pair's two gates, or an integral that reaches. The second touches every wastegated build's loop, so it is a
+    choice for the window with the tip-in pins measured again, not a rider on the first.
+- **The narrow road alone, measured (23:30 UTC; the lead's 23:28):** both gates bled, and the feed-forward given the
+  larger of the pair's two pushes (max of housings 0 and 2), the integral's window left at 0.1.
+  - Result, to the digit the same as the bled gates alone: 60.4 kPa at 5573, 55.2 at 7318. **The narrow road leaves
+    the rotary short.**
+  - **Why, measured:** the gate's signal is the charge pipe before the intercooler (v1), the boost the plenum after it
+    (v2). On the rotary at 5573 the pipe reads 78.2 kPa against the boost's 60.4: a drop of 17.8 kPa across the
+    charge path. The turbo four at 4500 reads 125.0 against 119.9: 5.1.
+  - The feed-forward (1 − (spring − push) / target) assumes the signal is the boost. So on the rotary it cracks the
+    gates 18 kPa early, and the integral, out of its window, never closes the rest.
+  - So what leaves the rotary short is its charge path's drop, not its pair. Two candidates:
+    - a feed-forward on the signal the target wants, the target plus the pipe's present drop (it touches every
+      wastegated build, by a little where the drop is small);
+    - the rotary's charge path itself, a content question: an 18 kPa drop is a quarter of its signal, and its cooler
+      may be small for its flow (X-021's warnings would say).
+  - Either is a choice for the window, measured with every build's tip-in pins. The narrow road is still owed as the
+    duty on both gates, which evens the pair (+8.8 % at 5573).
+- The mend (the duty's bleed on both gates of a sequential pair, or what a real sequential pair's actuator plumbing
+  is, with a source) is one cause and one patch for the boost's window. The rotary's tip-in, shift and pull are
+  measured again on it.
+
 ## 3. The vanes at idle (n2-boost-cut.md §9; diesel-idle.md §7)
 
 - **Today:** at a warm idle the loop drives a VGT's vanes to their floor. That floor is 0.195: the spec's `vaneMin`
@@ -1686,6 +1788,79 @@ a finding of its own. N3 traces it.
     would rest on the pickup class's figures and Vos's plot. That is the lead's to allow or not.
   - By the quasi-steady reckoning above, 105 to 117 kPa puts the pickup's loss at some 7 to 13 dB: Tiikoja's
     plateau.
+
+- **The floor's area measured against the sourced band** (23:37 UTC; task 41; one run each).
+  - Set-up: the shipped simulator; tee-render's idle-warm scenario; the last 3 s averaged. The spec's vaneMin is swept;
+    the model's floor is 0.65 of it.
+  - The predictions, written before the run (from the quasi-steady law, flow as area times the root of the drop):
+    - the pickup reaches 105 to 117 kPa abs near vaneMin 0.6 to 0.7;
+    - the 2.0 CR near 0.45;
+    - the tractor near 0.65.
+
+  | build, vaneMin (floor) | rpm | housing kPa abs | intake manifold | housing over intake | vanes | boost kPa | idle rms dBFS |
+  |---|---|---|---|---|---|---|---|
+  | pickup 0.30 (0.195), shipped | 749 | 138.1 | 110.3 | 27.8 | 0.195 | 9.0 | −52.3 |
+  | pickup 0.45 | 749 | 116.4 | 105.1 | **11.3** | 0.293 | 3.8 | −48.3 |
+  | pickup 0.60 | 749 | 110.0 | 103.3 | **6.7** | 0.390 | 2.0 | −43.2 |
+  | pickup 0.75 | 749 | 107.3 | 102.5 | 4.8 | 0.488 | 1.2 | −40.4 |
+  | 2.0 CR 0.30, shipped | 799 | 119.7 | 105.1 | 14.6 | 0.195 | 3.8 | −43.1 |
+  | 2.0 CR 0.45 | 799 | 109.9 | 103.1 | **6.8** | 0.293 | 1.8 | −41.2 |
+  | 2.0 CR 0.60 | 798 | 106.6 | 102.3 | 4.3 | 0.390 | 1.0 | −39.8 |
+  | tractor 0.30, shipped | 699 | 164.7 | 121.0 | 43.7 | 0.240 | 19.7 | −43.6 |
+  | tractor 0.60 | 699 | 120.2 | 107.4 | **12.8** | 0.390 | 6.1 | −43.5 |
+  | tractor 0.75 | 699 | 113.3 | 104.9 | **8.4** | 0.488 | 3.7 | −39.5 |
+
+  - **Measured: each build reaches the sourced band** (the pickup class's 6 to 14 kPa over the intake, Ford's tables;
+    for the 2.0 and the tractor, the lead's allowed resting on that class plus Vos's 8 kPa):
+    - the pickup at vaneMin 0.45 to 0.60;
+    - the 2.0 CR at 0.45 (shipped's 0.30 stands at 14.6, the band's edge);
+    - the tractor at 0.60 to 0.75.
+  - The predictions held for the 2.0 CR and the tractor. The pickup reached the band from 0.45, lower than predicted.
+  - **The shipped pickup stands at 138.1 kPa, not the 174.7 above** (read on an earlier tree, before G's network and
+    the boost's later changes). Its excess over the band is 14 kPa, not 49. The figures above are to be read again on
+    today's tree.
+  - **The idle is louder as the floor opens, measured:** the pickup by 4 dB at 0.45 and 9 dB at 0.60; the 2.0 CR by
+    2 to 3 dB. The tractor's level does not rise steadily: −43.6, then −47.8 at 0.45, then −43.5 and −39.5.
+    - Suspected: more of the exhaust's pulse passes a more open turbine to the tail.
+    - This is the clatter's question (n2-boost-cut.md §7) from the other side: it is for the owner's ear and X's
+      meter, not a number to choose by.
+  - **Not measured:** the spool from idle (t90) with the floor opened; the bake's low points; N3's low-speed surge on
+    the 2.0 CR (the window's list, item 6), which a more open floor may move either way.
+  - Nothing is proposed until those are read. It is a content value (vaneMin, each build's) for P and the boost window.
+  - **The link to N3's 2.0 diesel at 2014 rpm** (23:40 UTC; the lead's 23:39; one run each): my held probe, a fresh
+    engine from rest, the settles pressed at 3 and 5 s, held 130 s, read 120 to 130 s, 288.15 K, the shipped simulator.
+    - Shipped (vaneMin 0.30): 140.0 kPa, the halves 139.96 and 140.07; swing 4.1 kPa; the flow at least +0.065 (no
+      reversal); the flag 0; 319.7 N m.
+    - vaneMin 0.45: 140.0 kPa; swing 4.4; the flow at least +0.065; the flag 0; 319.9 N m.
+    - **So the floor does not move this point. But my set-up does not reproduce N3's cycle** (65 kPa every 2.1 s,
+      for good). N3 read the unmodified simulator, each cell held until quiet or 130 s. The difference is the set-up
+      (the presses, the start, the order of cells), asked of N3. The link stays open until one set-up shows both.
+    - **Not measured,** kept in this one place: the spool from idle with the floor opened; the bake's low points.
+  - **What flips the 2.0 diesel's cell at 2014 rpm between steady and N3's cycle, measured** (00:14 UTC; the lead's
+    00:10). My probe (scratchpad hunt/n2phi5.patch), one cell, each run a fresh engine started at 2014 rpm, the
+    settles pressed at 3 and 5 s, held 130 s, read 120 to 130 s, the shipped simulator, the shipped build, full pedal:
+
+    | rate, block, start | boost, the halves kPa | torque N m | least flow | flagged | cycle-mean swing kPa |
+    |---|---|---|---|---|---|
+    | 48 kHz, 32 (mine), cold start | 139.96 / 140.07 | 319.5 / 320.0 | +0.065 | 0 | 4.1 |
+    | 96 kHz, 32 | 140.03 / 139.93 | 319.9 / 319.6 | +0.065 | 0 | 5.1 |
+    | 48 kHz, 256 | 139.96 / 140.07 | 319.5 / 320.0 | +0.066 | 0 | 4.3 |
+    | 48 kHz, 512 | 139.96 / 140.07 | 319.5 / 320.0 | +0.066 | 0 | 4.6 |
+    | 48 kHz, 32, held warm (LoadOptions::hold = warmEngine()) | 140.07 / 139.94 | 320.3 / 320.2 | +0.066 | 0 | 3.3 |
+    | **48 kHz, 32, STARTED warm (LoadOptions::initial = warmEngine())** | **134.87 / 136.54** | **308.6 / 312.3** | **−0.033** | **0.195** | **68.9** |
+    | 96 kHz, 32, started and held warm (N3's) | 136.28 / 135.69 | 309.8 / 309.2 | −0.033 | 0.193 | 64.3 |
+
+    - **Measured: the start's temperature flips it.** The rate (48 or 96 kHz) and the block (32, 256 or 512) do not.
+      The warm hold alone does not.
+    - A cold-started engine settles on the steady state at 140 kPa. An engine started at its working temperatures
+      falls into the cycle and is still in it at 130 s.
+    - So both are states of the same shipped engine, the start choosing, as N3 found. My prediction (the rate) was
+      wrong.
+    - **For a person:** the application's own path decides which they get. Timeline.h:60-61 says tee-render and
+      tee-validate set LoadOptions::hold, not initial. Whether the application starts warm (initial) is VER's third
+      hand.
+    - Untraced: what the warm start carries that the warm hold does not (the walls' heat, the exhaust's, or the
+      shaft's speed at the first boost). That is the first thing to read in the window.
 
 - **What it moves:**
   - the diesels' boost at idle and their spool from idle (not measured);

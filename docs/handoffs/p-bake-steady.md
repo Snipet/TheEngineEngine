@@ -500,9 +500,24 @@ not measured.
 
 **How each step is known to have settled.** The stepped dyno holds a turbo's step until the shaft's speed over its last
 second is within 0.5 % of its mean (DynoPlan::shaftDrift), with the exhaust's heat settled, and flags a step still
-spooling. **No step in the 282 runs was flagged.** And a sample (4 builds, 18 runs) stepped in reverse order reads the
-same torque at every speed to 0.00 %, so a step's reading does not depend on the path to it. (A first check by
-`--min-hold 10` was void: that option is the predictor's, not the stepped dyno's.)
+spooling. **No step in the 282 runs was flagged.**
+
+**A correction, 23:39 (`date -u`): the path control was void.** I wrote that a sample stepped in reverse order read the
+same torque to 0.00 %, so no reading depends on the path. But tee-dyno sorts its steps (tools/tee-dyno/main.cpp:320),
+so "reversed" ran the same order twice. (A first check by `--min-hold 10` was void too: that option is the
+predictor's, not the stepped dyno's.)
+- Measured since: where the shipped phase sits on a grid phase (37 cells), the same phase stepped from below against a
+  fresh engine at that speed alone differs by median 0.23 %, 90th percentile 1.0 %, at most 2.6 % (v10-52 at 5228 rpm).
+  The largest are on unboosted engines, so it isn't the turbo shaft. Not traced.
+- The three air nudges' spread at a cell: median 0.57 %, 90th 1.16 %, at most 4.8 %.
+- **OPEN: a held step's memory.** On engines without a turbo, the stepped dyno's settle (the shaft's drift and the
+  exhaust's heat) leaves something slow behind, worth up to 2.6 % of torque. The bake's own points are held steps too.
+  Not traced; whose it is, is not yet said.
+- **Method, for every probe that leans on a tool's order:** `tee-dyno --steps` sorts the speeds it is given and steps
+  upward through them on one engine, each step settled from the one before. A "reverse order" run is the same run.
+  The re-run uses one fresh engine per cell and speed.
+- So figures near 1 % in the table below are inside the meter's own noise. The census is being run again with every
+  cell a fresh engine at its one speed (2304 runs), and the table restated on that one meter.
 
 **The shipped map against the best of the phases, where they differ by at least 2 deg, giving up more than 1 %, the
 largest first** (114 cells in all):

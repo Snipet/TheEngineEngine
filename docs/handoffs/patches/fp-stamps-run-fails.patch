@@ -1,0 +1,246 @@
+From 9ab28c8c8a6a1b50b4d765c2c879d798169541d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:20:05 +0000
+Subject: [PATCH] DYNO: a run that fails is over, and says why
+
+Nobody read the runner's error: a run the host refused, or one whose engine
+tripped the host's guard, left RUN IN PROGRESS on the page and no other could
+start until Stop. ServiceDyno ends it and keeps why (DynoSource::runError), and
+DYNO says so where it says a run is in.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/FrameSources.h               |  1 +
+ tests/ui/build/DynoFailTests.cpp | 59 ++++++++++++++++++++++++++++++++
+ ui/app/Workspace.h               |  3 ++
+ ui/app/host/HostSources.cpp      | 12 +++++++
+ ui/app/host/HostSources.h        |  3 +-
+ ui/views/dyno/Dyno.h             |  2 ++
+ ui/views/dyno/DynoWorkspace.cpp  | 21 +++++++++++-
+ 7 files changed, 99 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ui/build/DynoFailTests.cpp
+
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 20ccf31..e4a7111 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -78,6 +78,7 @@ namespace tee::app
+         bool startRun(const ui::DynoRequest& r) override;
+         bool running() const override;
+         void stopRun() override;
++        std::string runError() const override { return inner_ ? inner_->runError() : std::string(); }
+         // U1's ServiceDyno once made (the bake yields to its predictor); null until the engine's compile is in.
+         const ui::ServiceDyno* service() const noexcept { return service_; }
+ 
+diff --git a/tests/ui/build/DynoFailTests.cpp b/tests/ui/build/DynoFailTests.cpp
+new file mode 100644
+index 0000000..b5589f7
+--- /dev/null
++++ b/tests/ui/build/DynoFailTests.cpp
+@@ -0,0 +1,59 @@
++// tests/ui/build/DynoFailTests.cpp: a dyno run that fails ends (FP, 23 Dec: docs/handoffs/fp-stamps.md, "Found beside
++// it"). The runner's error was read by nobody: DYNO said RUN IN PROGRESS and started no other until Stop was pressed.
++#include "BuildKit.h"
++
++#include "app/host/HostSources.h"
++#include "views/dyno/Dyno.h"
++
++#include <chrono>
++#include <thread>
++
++namespace
++{
++    BUILD_TEST(dynoFailTest, "build.dyno.fails")
++    {
++        // a run asked for a value the program has not: the host's runner refuses it, as it does an engine that trips
++        // the host's guard, with an error and no curve
++        tee::DynoPlan refused;
++        refused.fields = { "not.there" };
++        tee::ui::ServiceDyno dyno(rig.sim, *rig.build, refused);
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services, &dyno, nullptr, tee::ui::defaultSlots(), 1280, 800);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        const int d = frame.find("dyno");
++        CHECK(d >= 0);
++        if (d < 0)
++            return 0;
++        frame.show(d);
++        host.tick(5);
++        tee::ui::Workspace& page = frame.workspace(d);
++        // twice: a failed run leaves the page ready for the next, which says its own
++        for (int k = 0; k < 2; ++k)
++        {
++            const funkgui::Rect start = tee::ui::dynoControl(page, "start");
++            host.click(start.centreX(), start.centreY());
++            CHECK_MSG(dyno.running(), "run " + std::to_string(k + 1) + " did not start");
++            CHECK(dyno.runError().empty());
++            for (int i = 0; i < 2000 && dyno.running(); ++i)
++            {
++                host.tick(1);
++                std::this_thread::sleep_for(std::chrono::milliseconds(10));
++            }
++            CHECK_MSG(!dyno.running(), "run " + std::to_string(k + 1) + ", which failed, is still running");
++            CHECK_MSG(dyno.runError().find("not.there") != std::string::npos, dyno.runError());
++            host.tick(2);
++            CHECK(dyno.runCount() == 0);
++            const std::string said = tee::ui::dynoMessage(page);
++            CHECK_MSG(said.rfind("Engine 1 gave no curve: ", 0) == 0 && said.find("not.there") != std::string::npos, said);
++            if (dyno.running())
++                return 0;
++        }
++        // stopped by hand: nothing failed
++        const funkgui::Rect start = tee::ui::dynoControl(page, "start");
++        host.click(start.centreX(), start.centreY());
++        dyno.stopRun();
++        host.tick(2);
++        CHECK(!dyno.running() && dyno.runError().empty());
++        return 0;
++    }
++}
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 1154c08..dea6127 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -281,6 +281,9 @@ namespace tee::ui
+         virtual bool startRun(const DynoRequest&) { return false; }
+         virtual bool running() const { return false; }
+         virtual void stopRun() {}
++        // Why the last run started gave no curve ("": it gave one, was stopped, or is still running). A run that fails is
++        // over: running() is false with this said.
++        virtual std::string runError() const { return {}; }
+         // The run being made, so far (its points as they come), while running(); nullptr when there is none or the
+         // source cannot say. A curve that refines (coarse first) comes again in predicted() each time: revision() moves.
+         virtual const DynoTrace* runSoFar() const { return nullptr; }
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 4982dfe..d292070 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -133,11 +133,22 @@ namespace tee::ui
+                 }
+                 ++revision_;
+             }
++            else if (running_)
++                if (std::string why = runner_->error(); !why.empty())
++                {
++                    // It failed: no curve comes of it. The service goes too, the next run's own then with no error of
++                    // this one's to say (it keeps its last until a run succeeds).
++                    runError_ = std::move(why);
++                    runner_.reset();
++                    running_ = false;
++                    ++revision_;
++                }
+         }
+     }
+ 
+     bool ServiceDyno::startRun(const DynoRequest& r)
+     {
++        runError_.clear();
+         if (runner_ == nullptr)
+             runner_ = std::make_unique<tee::DynoService>(sim_);
+         tee::DynoPlan p = plan_;
+@@ -175,6 +186,7 @@ namespace tee::ui
+     {
+         // A request for nothing new cancels the one running; its curve, cancelled, is not kept.
+         runner_.reset();
++        runError_.clear();
+         running_ = false;
+         ++revision_;
+     }
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 4d9de56..8f0a98e 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -50,6 +50,7 @@ namespace tee::ui
+         bool startRun(const DynoRequest& r) override;
+         bool running() const override { return running_; }
+         void stopRun() override;
++        std::string runError() const override { return runError_; }
+         bool refined() const noexcept { return refined_; }   // predicted() is the refined curve
+         // The build's hash predicted() is of (0: none yet): GARAGE's card shows this curve for the current build while
+         // the document's hash is this one (the one source for a build's power, the owner's 5.1).
+@@ -72,7 +73,7 @@ namespace tee::ui
+         DynoTrace predicted_;
+         BeforeCurve before_;
+         std::vector<DynoTrace> runs_;
+-        std::string runName_, runSource_;
++        std::string runName_, runSource_, runError_;
+         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
+         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0;
+         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
+diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
+index 058b9f9..e519d25 100644
+--- a/ui/views/dyno/Dyno.h
++++ b/ui/views/dyno/Dyno.h
+@@ -32,6 +32,8 @@ namespace tee::ui
+     // dashed rings (points the program distrusts) the last draw made on the plot.
+     std::string dynoWordsAt(Workspace& w, int row, double si);
+     int dynoUnsteadyDrawn(Workspace& w);
++    // What the page last said of a run, a name or a copy, whole ("" : nothing).
++    std::string dynoMessage(Workspace& w);
+     float dynoPlotX(Workspace& w, double si);   // where a speed (SI) is across the plot, px (NaN: not DYNO)
+     // Whether a curve's knock is its state (three quarters of its measured points knock-limited, four measured at the
+     // least; a limiter's point is not measured): then the ticks under the plot say it, no ring on each point.
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index 50e30f7..97c776a 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -204,6 +204,8 @@ namespace tee::ui
+                                   "under the plot");
+         }
+ 
++        const std::string& message() const noexcept { return message_; }
++
+         const char* id() const override { return "dyno"; }
+         const char* title() const override { return "DYNO"; }
+         std::vector<std::string> sections() const override { return {}; }
+@@ -356,6 +358,17 @@ namespace tee::ui
+                 message_ = in + peakWords(t, false);
+                 landed_ = { message_, in + peakWords(t, true) };
+             }
++            // A run that failed gives no row: said, with why where there is room for it.
++            if (const std::string why = ctx_.dyno.runError(); why != runErrorSeen_)
++            {
++                runErrorSeen_ = why;
++                if (!why.empty())
++                {
++                    const std::string run = runName_.substr(0, runName_.find(','));
++                    message_ = run + " gave no curve: " + why + ".";
++                    landed_ = { message_, run + " gave no curve: it failed on the dyno." };
++                }
++            }
+             if (gearStep_->shown() != plan_.chassis)
+                 gearStep_->setPlace(gearStep_->bounds(), plan_.chassis);
+             if (settleBtn_->shown() != stepped_)
+@@ -661,6 +674,7 @@ namespace tee::ui
+                 pendingName_ = r.name;
+                 runName_ = r.name;
+                 message_.clear();
++                runErrorSeen_.clear();
+             }
+             else
+                 message_ = "This engine cannot run the dyno yet: no runner is connected.";
+@@ -1529,7 +1543,7 @@ namespace tee::ui
+         std::string predictedFuel_, beforeFuel_;
+         int selected_ = -2, extra_ = 0, cursorPx_ = -1;
+         float runTime_ = 0.0f;
+-        std::string runName_, message_;
++        std::string runName_, message_, runErrorSeen_;
+         std::pair<std::string, std::string> landed_;   // the last run's message, whole and brief (drawPlan takes what fits)
+ 
+         std::unique_ptr<PlanPort> fromPort_, toPort_, ratePort_, pedalPort_, gearPort_, dwellPort_;
+@@ -1575,6 +1589,11 @@ namespace tee::ui
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+         return d != nullptr ? d->unsteadyDrawn() : 0;
+     }
++    std::string dynoMessage(Workspace& w)
++    {
++        auto* d = dynamic_cast<DynoWorkspace*>(&w);
++        return d != nullptr ? d->message() : std::string();
++    }
+     std::string dynoLimitedWords(Workspace& w)
+     {
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+-- 
+2.43.0
+

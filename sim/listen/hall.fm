@@ -134,7 +134,7 @@ module Hall
     {
         if (ready == 0)
             return;
-        if (fabsf(rt60 - lastRt) > 0.01f)
+        if (!(fabsf(rt60 - lastRt) <= 0.01f))   // (a lastRt that is not a number designs afresh)
             design(rt60);
 
         const float sgnL[8] = {1, -1, 1, -1, 1, -1, 1, -1};
@@ -154,7 +154,9 @@ module Hall
                     const float d = (float)len[i] + 2.6f * sinf(ph[i]) + 3.0f;
                     const float kf = floorf(d);
                     frS[i] = d - kf;
-                    rdS[i] = (int)kf;
+                    // (within the line whatever ph holds: a value that is not a number would index outside the
+                    // buffer; the fraction still carries it out, to where it is told)
+                    rdS[i] = (int)fminf(fmaxf(kf, 1.0f), (float)(cap[i] - 1));
                 }
             }
             tick += 1;

@@ -327,6 +327,8 @@ Telemetry gives the counts as built, for a readout of the cost: `tel.exhaust.pip
 `openEnds`. The other junctions (ports, closed ends, housings, EXTP heads) sit in the fixed part. They are counted
 from the builder's network, which is built at every configure, in model 0 too as the reference's topology. This table
 is the source of the per-element costs; the R figures are this machine's, and the host's measured R scales them.
+`tailD` (tel.exhaust.tailD, 23 Dec) is the bore of the tail's open end as it runs: the older exhaust's first tail, or
+the builder's first open end's pipe. A size moved in place glides it, so a case can read back that the tail moved.
 
 Exact savings taken, each proven by comparing the rendered WAV byte for byte before and after (identical), together
 1.749 to 1.708 of the reference (about 120 ns):

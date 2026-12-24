@@ -125,9 +125,13 @@ module MovingMasses
     {
         const float j1 = jNow;
         torque(sNew, cNew, omega);
+        // (each floor written so that a value that is not a number passes it, for Engine::crankStep to see)
         if (omega < 2.0f)
-            return fmaxf(omega + (tq + tqNow) / jNow * dt, 0.0f);
+        {
+            const float w = omega + (tq + tqNow) / jNow * dt;
+            return w < 0.0f ? 0.0f : w;
+        }
         const float e = 0.5f * j1 * omega * omega + tq * omega * dt;
-        return e > 0.0f ? sqrtf(2.0f * e / jNow) : 0.0f;
+        return e <= 0.0f ? 0.0f : sqrtf(2.0f * e / jNow);
     }
 };

@@ -84,7 +84,7 @@ module LRig
         freq = 1000.0f;
         amp = 0.001f;
         ph = 0.0f;
-        ln.resetPaths();
+        ln.resetPaths(0);
     }
 
     void end()
@@ -94,7 +94,7 @@ module LRig
 
     void reset()
     {
-        ln.resetPaths();
+        ln.resetPaths(0);
     }
 
     float signal()

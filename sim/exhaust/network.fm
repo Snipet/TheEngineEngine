@@ -558,6 +558,17 @@ module XNet
     }
 
     // The open end: the lows come back inverted, the highs go out; the jet leaving loses its momentum
+    // The bore of the first open end's pipe, m (0: none): tel.exhaust.tailD under the builder
+    float openD()
+    {
+        for (int j = 0; j < nj; ++j)
+        {
+            if (jKind[j] == XJ_OPEN)
+                return d[bD[j * XN_BR]].diam;
+        }
+        return 0.0f;
+    }
+
     void solveOpen(int j)
     {
         const int k = j * XN_BR;
@@ -566,6 +577,19 @@ module XNet
         const float a = p->far;
         const float dq = a - e->r.tick(a);
         const float q = dq / p->z - lossHoldK(e->s, p->z, e->s >= 0.0f ? e->kOut : e->kIn);
+        // The sound out is the flow's change. A bore edited glides, and the pipe's impedance moves once in 16 samples
+        // with it: the flow out of the same wave then steps, and its change was a spike, a tick (IE-X, 22 Dec: a typed
+        // tail bore 23 and 28 times the listening case's limit). While the end pipe's area moves, the last sample's flow
+        // is read again at the new impedance, so only the wave's change is heard. At rest the area does not move (the
+        // gas's temperature moves the impedance, not the area) and this is not taken: the arithmetic is as before
+        if (p->area != e->radA)
+        {
+            if (e->radA > 0.0f)
+                e->radPrev = e->radDq / p->z - lossHoldK(e->radS, p->z, e->radS >= 0.0f ? e->kOut : e->kIn);
+            e->radA = p->area;
+        }
+        e->radDq = dq;
+        e->radS = e->s;
         e->s += p->qsA * (dq - e->s);
         const float b = a - p->z * q;
         float rad = (q - e->radPrev) * rate;
