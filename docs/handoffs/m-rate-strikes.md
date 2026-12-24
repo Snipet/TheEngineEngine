@@ -165,6 +165,82 @@ The old starter line is now named for the motor.
 - **The whole mend taken out:** +5.4 to +6.0 dB, except the motor's line at +0.01, as it should be.
 - **Other checks:** `ctest -R "null|sound" -LE nightly`, 44 of 44; lint ok.
 
+**VER-G's GO carries to the refile:** the patch-id of `sim/` is the same in both commits, 741f9754 and 343d52f1 (`git diff c~1 c -- sim | git patch-id --stable`: fe581f4a68244fa7… in both).
+
+## Card (3): the noise that took no rate scale: m-rate-noise.patch
+
+`docs/handoffs/patches/m-rate-noise.patch` (one commit, 96d69b68, over `m-rate-strikes-cases`; sha256
+`54e76144f626770a…`; sim tree `79c5cb71`, tests tree `2e0a0a58`). By the lead's ruling (10:55): one writer for one
+form. `vehicle/sound.fm`, `truckair.fm` and `roadranger.fm` were given to me; HEAT reads the `listen/scene.fm`
+hunk; VER-G reads it for the sound.
+
+**The cause.** A sample of white noise has the same strength at any rate, so a band of it is as wide as the sample
+is short. At 48 kHz every unscaled noise is about 3 dB too loud. The voices' noise already carried `nScale`; these did
+not.
+
+**Measured, each alone, at both rates** (one binary; trees with the source zeroed; the A-weighted energy of the
+difference over 24 to 30 s; `autoLevel 0`; the cruise is first.json in D at 0.35 pedal, 47 m/s at both rates):
+
+| Source | File (owner) | 48 over 96, before | after |
+|---|---|---|---|
+| the listener's wind | `listen/scene.fm` (HEAT reads) | +2.6 dB(A) | −0.1 |
+| the tyres' rumble | `vehicle/sound.fm` (given to M) | +2.6 | −0.0 |
+| the wind past the car | `vehicle/sound.fm` | +2.5 | −0.1 |
+| the tyres' squeal | `vehicle/sound.fm` | +3.3 (rig) | +0.28 (rig) |
+| the truck's air (the dryer's purge) | `vehicle/truckair.fm` (given to M) | +3.4 (rig) | −0.39 (rig) |
+| the range box's grind | `vehicle/roadranger.fm` (given to M) | +2.9 (rig) | −0.09 (rig) |
+| the reference car's road | `vehicle/car.fm` (the reference's) | +3.1 dB(A) | **left: it stays to the bit** |
+| the exhaust's flow and jet noise | `exhaust.fm`, `network.fm` (G's) | −0.6 dB(A) | **left: already scaled** |
+
+The squeal, the truck's air and the grind are silent at a steady cruise, so they were measured in the rig. The
+reference car was measured on its own pull-away (first gear, the clutch let out over 2 s, 24 m/s), because it has no
+automatic.
+
+**The mend.** Each noise is scaled by `nScale` = sqrt(rate / 96000), as the voices' is: exactly 1 at 96 kHz, so
+x × 1.0f is exact.
+- **The truck's air:** its one-pole high-pass's 0.9 a sample (a corner of about 1.5 kHz at 96 kHz) is now that corner
+  at any rate: `hpA` = 0.9 at 96 kHz exactly, exp(log 0.9 × 96000 / rate) otherwise.
+- **The range box's grind:** its envelope's 0.002 a sample (about 5 ms) is now that time at any rate, 0.002 ×
+  96000 / rate.
+- **The bike:** it rides the same `VehSound`, so its tyres and wind are mended with the car's.
+
+**The exhaust is NOT wrong in this form.** Its flow and jet bands are made unit-strength by the rate already
+(`fnN`, `jetN` = sqrt(rate / bandwidth), `nScale` on the network's). The −0.6 dB at 48 kHz is not the +3 of an
+unscaled noise, so I left it, as the lead's rule says. G may want to know where the 0.6 goes; I have not traced it.
+
+**The reference car's road** has the same form and the same +3.1 dB. It stays as the reference has it, to the bit
+(the lead, 10:55).
+
+**The case:** six lines more in `RateTest.cpp`, each noise alone at both rates (the rig now reads `sim/vehicle` and
+`sim/listen`, and carries `VehSound`, `TruckAir`, `Roadranger` and a `Scene` on channels 23 to 28).
+- **Every level is now the power below 20 kHz** (an FFT), what the 48 kHz output keeps. At 96 kHz a broad noise has
+  half its power above 24 kHz, and a plain rms counted it: the truck's air read −3.7 and the grind −3.1 that way.
+  The strikes' lines barely move with the change (0.05 dB at most).
+- **With the mend:** 21 lines, all within 0.39 dB.
+- **The break** (the four files as before the mend): the six noise lines red, +2.7 to +3.4 dB.
+- **Not held by a line:** the truck air's corner alone (taken out alone, −0.39 → +0.35: it sets the hiss's colour,
+  not its level) and the grind's envelope time (a steady grind's level does not depend on it).
+
+**At 96 kHz to the bit:** the cruise's 96 kHz renders are identical byte for byte (8 of 8, the base and three zeroed
+trees). The census and the rest are below.
+
+**Checks, on the filed file's commit 96d69b68** (= this patch over `m-rate-strikes-cases` d631e3cb, over
+`m-rate-strikes` 343d52f1, over a980f475 + `git am` s1-guard-bounds 04e6dd49; dev, Linux; 24 Dec, by `date -u`):
+- **The census** (`[.simhash]` with the parts, 11:04): 306 of 306 identical to the strikes' tree, which is itself
+  306 of 306 identical to the tip.
+- **The whole default tier** (`ctest -LE nightly -j4`, 11:14 to 11:36): **1047 of 1048 pass.** The red one is
+  `host.sim.bakes`, the keys stale as on every patch under `sim/`. Prediction for the window's bake: every key moves,
+  no value moves (sound only).
+- **`[guard]`:** `tee-tests-core` 11 cases and `tee-host-tests` 4: green.
+- **The six fuzz entries** #220 to #225, with `combo.fuzz` #218 and #219 (11:36 to 11:45): 8 of 8 passed on the
+  first run.
+- **Lint:** ok (732 sources).
+
+**Who reads what:**
+- **HEAT:** the `listen/scene.fm` hunk (three lines: a field, its setup, the wind's draw scaled).
+- **G:** nothing to read. The exhaust's noise is not touched, because it is already scaled.
+- **VER-G:** the sound.
+
 ## What it needs
 
 The lead's read, and VER-G's for the sound. It touches only `sim/sound/**` and `tests/sim/sound/**`, so it lands in
