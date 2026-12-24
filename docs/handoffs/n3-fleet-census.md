@@ -1,8 +1,30 @@
 # N3: a census of held points over the whole fleet: what is flagged, and what nobody has explained
 
-23 Dec 23:10 to 24 Dec 00:30 UTC (`date -u`). Asked by the lead. Measuring only: no code is proposed. Tree: sim
-5a71fa80, host 5ee0c2b2, content 4d3f86f4; the simulator is unmodified. The air is 288.15 K unless said. MEASURED unless
+23 Dec 23:10 to 24 Dec 00:30 UTC (`date -u`). Asked by the lead. Measuring only: no code is proposed. The
+simulator is unmodified; its tree is named by section, below. The air is 288.15 K unless said. MEASURED unless
 marked READ. **Every cell is a held dyno point, not a drive, and one run.** Tonight's earlier page is n3-boost-edges.md.
+
+**The tree of each section, by the source hash every run prints** (host 5ee0c2b2 throughout):
+
+| sections | sim | source hash |
+|---|---|---|
+| 1 to 7 (the census, the diesel's states, the light pedal, the idles) | 5a71fa80 (content 4d3f86f4) | 64f5c7defe784363 |
+| 8 (the cold start) and 9 (the coolant in the cars) | 108c8099, the fourth window's | 3252d30a5361488f |
+
+**Do the census's rows hold on 108c8099? Every one tried is the same,** to every digit printed. Run again whole, warm, from a
+frozen copy:
+
+| row | run again | on 108c8099 |
+|---|---|---|
+| the three diesels' cycles, large and small | all their cells but the pickup's at 0.15 pedal | the same |
+| the half-pedal surges | hot vee and flat-plane twin turbo at 0.5 | the same |
+| knock at the stop on full boost | hot vee at 0.5 and 1; V6 pickup at 1 | the same |
+| the idle-speed cam | V12 and turbo four at 0.15 | the same |
+| the default engine's hunt at 6700 | turbo four at 1 | the same |
+| the two-strokes' idle | all five | the same |
+| lost and doubled events (n3-boost-edges.md 2c) | V6 pickup, turbo four, straight-six twin turbo and 4.5 V8, the lower half of their speeds at full pedal; the turbo four at 0.3 pedal and its pull | the same |
+
+The other cells were not run again.
 
 ## 1. What was held, and how
 
