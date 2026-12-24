@@ -11,6 +11,8 @@ marked READ. **Every cell is a held dyno point, not a drive, and one run.** Toni
   build is the defaults.
 - **Cells:** 12 speeds from the build's idle to its redline less 100 rpm, at pedals 0.15, 0.5 and 1, upwards.
 - **Drive:** the predictor's rig (n3-boost-edges.md section 1) on the program's own dyno. Speeds ramped at 100 rad/s^2.
+- **The engine is started and held WARM** (Predict.cpp), which is how the application starts every build (VER's reading). So
+  a row here is a person's default engine. A cold start is section 8.
 - **The heat:** the exhaust, intake and boost settles pressed after two cycles, then once a second (6 times on a boosted
   build, twice on others), then never again.
 - **The hold:** until three 2 s windows agree (torque 0.7 %, boost 0.5 kPa, shaft 0.4 %), or 130 s.
@@ -33,10 +35,10 @@ No cell gave a fault or a telemetry value that is not a number. 494 of the 1152 
 
 | # | build | cells | what it does | cause, as far as traced |
 |---|---|---|---|---|
-| 1 | diesel-20-common-rail | 1@2014 | boost cycles by 65 kPa every 2 s for good; torque 59 N m on 309 | surge against the vanes' loop. A steady state exists at the same point: section 3 |
+| 1 | diesel-20-common-rail | 1@2014 | boost cycles by 65 kPa every 1.05 s for good; torque 59 N m on 309 | surge against the vanes' loop. A steady state exists at the same point: section 3 |
 | 2 | tractor-15-inline-six | 1@921, 0.5@921, 1@810 | 59, 47 and 39 kPa | the same kind (flow reversing); not traced |
 | 3 | pickup-diesel-67-inline-six | 1@1559, 1@952 | 56 and 14 kPa | the same kind; 1@1559 traced only as far as section 4 |
-| 4 | the three diesels with variable vanes | 20 cells, 18 of them at 0.15 and 0.5 pedal, 700 to 2318 rpm | 5 to 54 kPa about every 0.9 s, or a multiple; no surge | **the back-pressure limit's own loop: section 4** |
+| 4 | the three diesels with variable vanes | 20 cells, 18 of them at 0.15 and 0.5 pedal, 700 to 2318 rpm | 5 to 54 kPa every 0.8 to 1.0 s; no surge | **the back-pressure limit's own loop: section 4** |
 | 5 | the same three | 23 cells, 700 to 2014 rpm, every pedal | the compressor's flow reverses 9 to 60 % of the time, at 5 to 174 kPa | not traced |
 | 6 | twin-turbo-hot-vee-v8-40; flat-plane-v8-39-twin-turbo | 0.5@2300, 0.5@2850; 0.5@2809, 0.5@3445 | in surge at their full 120 and 130 kPa, the flag up 78 to 88 % | half pedal only at the higher speed of each. The target does not fall with the pedal (the link is judgement) |
 | 7 | turbo-four-20-gdi and first.json; v12-65; straight-six-twin-turbo-30; v6-35-twin-turbo-pickup | 0.15 at their idle speed | knock control at its 15 deg stop; on the first three builds named EVERY firing knocks | **the cam map read at light pedal: section 5** |
@@ -61,7 +63,10 @@ Full pedal, target 140 kPa, 300 s holds.
   is steady at 138 kPa.
 - **At 300 K** it cycled for over 120 s and then went steady by itself.
 - **A 0.5 s lift** ended the cycle on 9 of the 12 copies. The steady state was not seen to start cycling.
-- N2's own probe reads the steady state. What in the two set-ups decides it is not known.
+- **Which one is met is the start's temperature** (N2's and VER's work, READ from the lead's message of 00:25): started warm
+  it cycles; from cold it cycles 20 to 60 s and then holds steady. VER sees the cycle on tee-render too, 4 copies of 5.
+- **The period is 1.05 s.** An earlier message of mine said 2.1: my estimator took a double. The traced peaks are at 1.0,
+  2.0, 3.0 and 4.2 s, and VER's 1.09 s agrees.
 
 ## 4. The vanes' small cycle: the back-pressure limit hunts
 READ: past 1.4 times the boost, an integral at 3 a second opens the vanes (machine.fm, bpOpen), and the boost loop stops
@@ -119,7 +124,7 @@ taken for the same by likeness, not tested.
 | deep surge at full pedal (N2) | flat-plane twin turbo 1@2809 (22 kPa); hot vee 1@2300, 1@2850 (14, 30 kPa) | 3 |
 | surge on boost, small swing | V6 pickup 1@2082, 0.5@2082 (57 and 68 kPa) | 2 |
 | flow reversing while hardly spooled, under 30 kPa (N2's second kind) | nine petrol turbo builds | 60 |
-| the wastegate loop's hunt (N2) | turbo four and first.json 1@6700 (28 kPa, 0.47 s); rotary 1@3382 and 1@4027 (15 kPa, 0.77 s) and at 0.5 | 6 |
+| the wastegate loop's hunt (N2) | turbo four and first.json 1@6700 (28 kPa, 0.47 s); rotary 1@3382 and 1@4027 (15 kPa, 0.25 s) and at 0.5 | 6 |
 | the rotary's second gate | rotary-twin-13 | above 4500 rpm, every pedal but the lightest |
 | the limiter or governor acting 100 rpm under the redline | the three diesels, supercharged V8 (a soft limiter), kart, adventure twin, twin 180 | their top cells |
 | the starved second scroll | the four twin-scroll builds and first.json | not visible as a flag: it lies under all their boosted cells |
@@ -127,7 +132,10 @@ taken for the same by likeness, not tested.
 Up against down: three cells differed. The boxer at 3018 rpm is one level reached slowly; the tractor at 810 rpm is a
 cycling cell; the flat-plane is row 11.
 
-## 8. Owed, if wanted
+## 8. The flagged cells from a cold start
+Running at the time of this push.
+
+## 9. Owed, if wanted
 - Rows 2, 5, 8, 10 and 12 traced.
 - The two rotaries' events counted by a three-turn cycle.
 - Every cell's figures are kept locally as they were read (about 1,900 cells), not in the repository.
