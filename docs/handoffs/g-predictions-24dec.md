@@ -1144,3 +1144,10 @@ source hash. Prediction, before the run: a statement that never runs, placed whe
 reset is (before shape()'s side loop: `if (nSides < 0) net.d[0].backOn = 0;`), moves
 the same 28. If so, the 28 are the JIT's code for shape() (its contraction or ordering
 of floating-point work changed by any code there), not the reset's values.
+
+Read (21:46Z): a statement that never runs, there, moves none. MISSED: not the JIT's code.
+So the reset's running changes those 28. Prediction, before the run: on commit 1's sim,
+every build run 3 s from the key (480-sample blocks), counting the blocks in which a
+side's main pipe that is no side's muffler inlet scatters (backOn 1): the 28 are exactly
+the builds with any such block, and the other 278 have none. If so, the 28 carried the
+fault itself (a stale scattering from an earlier pass) and their move is its mend.
