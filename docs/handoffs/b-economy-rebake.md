@@ -36,7 +36,7 @@ reads as if their build changed.
 
 **What the engine plays meanwhile** (the first build, a separate run with START pressed at several delays):
 - It runs on through the switch and through the bake.
-- **CORRECTED (24 Dec, 07:30 UTC). It does NOT play on the tables it had, as this page first said.** At the switch the new
+- **CORRECTED (24 Dec, 06:55 UTC). It does NOT play on the tables it had, as this page first said.** At the switch the new
   program's service has never seen the build's tables current, so it sets both aside: `host/src/Bake.cpp`'s judge, about
   :1745 to :1765, writes `ecu.maps.knockLimitAuto` and `ecu.maps.camInAuto` to 1 by `setValuesOutside`. Until the bake
   writes, the engine plays on its knock control and its automatic cam. This shows as the build's hash moving at the switch,
@@ -47,7 +47,7 @@ reads as if their build changed.
 - So the high idle is not the set-aside alone. It is measured on this one build only, and its cause is not read (N3's now).
   On the V6 at full, re-baking with its tables set aside, the idle was 642 to 651 rpm.
 
-**Does the QUALITY bake leave the build unsaved? No** (the lead's (3), measured 24 Dec, 07:25 UTC).
+**Does the QUALITY bake leave the build unsaved? No** (the lead's (3), measured 24 Dec, 06:50 UTC).
 - Measured on `first.json` as shipped, and on a person's own copy of it opened from outside `content/`. Each had a fresh
   cache. The sequence: ECONOMY, then full, the engine off.
 - A print (not committed) read `BuildFile::dirty()`, the window's title, the build's hash and the bake's state at every
