@@ -408,3 +408,17 @@ same row:
 
 **The default `[part-2]` entry** with the geometry case and G's takes 1 min 55 s of its 900. G's case on the law reads
 2.01.
+
+**The re-aim, shown alone** (the lead's ruling of 18:12; VER-F's reading of `Ramp::step`). first.json, the newer
+exhaust, the bore typed ×2.2 at 4 s; its pipes' target moves at 4.5 s, onto a 2 s ramp. Mid-way a second write moves
+the target again at 5.30 s. The pipes' diameter is logged every control step (raw lines in
+`data/n1-reaim*.txt.gz`).
+- **The same way on** (the second write ×2.4): before the mend, the rate per step jumps at the re-aim from 6.41e-6 to
+  9.25e-6, a 44 % kink. The old cubic's rate was read with the new length. With the running cubic's own length kept, it
+  goes on 6.4075e-6 to 6.4001e-6, and the largest change of rate within 3 steps of the re-aim is 7.5e-9, as anywhere on
+  the ramp (3.0e-8). **Continuous in value and in rate.**
+- **Back the other way** (the second write ×1.12, below where the pipes stand): in both, the rate goes from 6.41e-6 to
+  zero at once. That is the Ramp's own clip of the carried rate toward the new target ("so the cubic never passes a
+  target that holds still"). It is the same before and after the mend, and it is a kink in rate, not in value: a
+  property of the Ramp since 23 Dec, not of the law. Whether a reversal should glide through zero is for the lead. It
+  is not in this patch.
