@@ -11,8 +11,10 @@ in the application's round.*
 - **From 4 R to 8 R a row is warned of, never failed** (`costWarning`, Report.cpp): `::warning::fuzz cost: <row> at
   <R> R, over 4 R` and a Catch `WARN`, on every fuzz row and X-089's two plays.
 - **X-016's two `Known.h` records go out.** They recorded random 1 at 3.2 to 4.6 R and corners 1 at 2.1 to 4.9 R
-  (Q's, 24 Nov; Q measured corners 1 at 2.1 to 2.4 on a quieter host): the load's noise, written in November. At 8 R
-  neither can fire. Today they read 1.47 and 0.60 R here.
+  (Q's, 24 Nov; Q measured corners 1 at 2.1 to 2.4 on a quieter host): the load's noise, written in November. They
+  go because the bound is 8 R and the load's spread is x1.73, so neither can fire (today they read 1.47 and 0.60 R
+  here), and a record that cannot fire is stale. X's consent, 11:17 (`Known.h` is X's): if either cost needs a
+  record again, it is drawn afresh against the new bound.
 
 ## The figures
 
@@ -54,6 +56,11 @@ in the application's round.*
   with how many times each printed, and prints the first ten as annotations (GitHub shows ten warnings a step; an
   eleventh line says how many more the summary holds). No log: a warning saying so, never a failure.
 - **Its cost:** 0.03 s on f9bf13ad's real soak log (1.15 MB and 75 kB), 0.04 s with two warnings planted in it.
+- **It never fails the job** (the lead's low of 11:18, mended in the refile): the first ten annotations are taken by
+  `sed -n '1,10…p'`, which reads all of its input, not by `head`, which leaves early and kills its writer with SIGPIPE
+  (141) under `pipefail`. Rehearsed with 2,000 distinct 400-character warnings: the first filing's line ends the step
+  141, the refile's 0. The summary lists the first 200 and says how many more (GitHub keeps 1 MiB of a step's
+  summary; 2,000 such lines are 0.8 MB): 82 kB, under 0.3 s.
 - **Rehearsed:** from the step as the YAML holds it, under `bash -eo pipefail` as GitHub runs it: on that log; on
   hand-fed logs (none; fifteen, one twice; a CR line; ctest's `218: ` prefix; one in each tree; a `|` in the text,
   escaped in the table); and with no log at all.
