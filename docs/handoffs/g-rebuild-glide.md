@@ -7,12 +7,12 @@ one geometry-in-place case: its `XEnd::clear` landed an end's design move that t
 half comes out (the end's fields mid-move are in use, not left behind); the patch is being remade with `Duct::clear`'s
 two lines only.
 
-- **REBASED OVER \`g-junction-step\` v6 (24 Dec 17:58Z):** v4 and v5 are withdrawn (the two lines for a new end's
-  \`dLast\` and \`rN\` stay: VER-G, open stacks). The patch is now two commits, sha256
-  \`bbb6fb80ad0462b35dca0acaabd16b9957c2fd0d8dc912ce0fe2b898fb81516b\`, on v6 (\`a7911196\`), tree \`29ac4ac5\`, sim
-  \`f9bcb1ad\`. It changes \`Duct::clear\` only (\`zJTo\`, \`zJInc\`); it does not touch \`XEnd\`, so a new end's \`dLast\`
-  and \`rN\` are set in \`XNet::open\` as v3 sets them, and an end's design move under way at a rebuild goes on, as a
-  fresh start's would. Its checks run on THAT tree. (The first filing \`9a914c8c\` and the remade one \`09a4dc36\` stood
+- **REBASED OVER `g-junction-step` v6 (24 Dec 17:58Z):** v4 and v5 are withdrawn (the two lines for a new end's
+  `dLast` and `rN` stay: VER-G, open stacks). The patch is now two commits, sha256
+  `bbb6fb80ad0462b35dca0acaabd16b9957c2fd0d8dc912ce0fe2b898fb81516b`, on v6 (`a7911196`), tree `29ac4ac5`, sim
+  `f9bcb1ad`. It changes `Duct::clear` only (`zJTo`, `zJInc`); it does not touch `XEnd`, so a new end's `dLast`
+  and `rN` are set in `XNet::open` as v3 sets them, and an end's design move under way at a rebuild goes on, as a
+  fresh start's would. Its checks run on THAT tree. (The first filing `9a914c8c` and the remade one `09a4dc36` stood
   on v5: withdrawn with it.)
 - **The patch:** `docs/handoffs/patches/g-rebuild-glide.patch`, two commits, on `g-junction-step` v5 (`4e4aa537`,
   tree `0d0f59ca`).
