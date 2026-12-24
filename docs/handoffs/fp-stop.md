@@ -15,7 +15,7 @@ It would have said so until the application was closed, in place of the file, he
 **The mend.** A restart's words are a stop's only when the fresh instance failed too (`SimAdapter::why`). The application reads the stop each frame, and it goes when it is over. The restart is said for five seconds, "the engine faulted and was restarted", as the simulator's own is.
 `tee-headless` still fails a run in which the guard tripped, now in words of its own. The window's machine run prints its status line at the end.
 
-*Cases:* `SimAdapterTest.cpp` (the host's stand-in, a level that is not a number), and `shell.window.faulted`, the run above in the real window. Both red with the words taken for a stop again; the window's red on the old program too. Lint clean. NOT RUN on it: the whole tier, `asan`, macOS, Windows.
+*Cases:* `SimAdapterTest.cpp` (the host's stand-in, a level that is not a number), and `shell.window.faulted`, the run above in the real window. Both red with the words taken for a stop again; the window's red on the old program too. Lint clean. The whole tier and `asan`: section 3's line. NOT RUN: macOS, Windows.
 Its base is `fp-bake-reason` (the top of my stack); it touches none of the same lines.
 
 (Refiled 24 Dec, 07:25 UTC: the window's case lets the pedal go at the first restart. With C's policy under it the first version met three faults in a row, and was rightly stopped.)
@@ -43,3 +43,5 @@ The lead's ruling, 06:53 UTC. "restarted: compression changed" was dropped whole
 **While old tables are in use** that line is theirs, and the two cannot both have it: the reason has it for its **first six seconds**, then the tables. JUDGEMENT: the reason is news, of an edit just made; the tables are a state that lasts for the whole bake.
 And `waitingOn()`, which the assistant's `get_status` gives, now carries it: "the bake (baking the spark map 12 of 80, restarted: compression changed)" (B's find).
 *Cases:* `frame.bake.stale` and `frame.settled`. Five breaks, each red. Lint clean. VER-E to read.
+
+**The whole default tier: 1094 of 1094 (1254 s). `asan`: 494 of 494.** MEASURED, Linux, ended 07:50 UTC, on the fifteen, `fp-load-warnings-v6`, `fp-cells-bound`, `fp-bake-reason`, `fp-status` and `fp-reason-line` (my local 44822d6). Not run: nightly, tsan, macOS, Windows.
