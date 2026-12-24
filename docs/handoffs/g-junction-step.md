@@ -3,6 +3,13 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
+## v4 IN PLACE 14:38Z, ITS CHECKS RUNNING: NOT YET FOR READING
+
+The patch file is now v4: three commits, sha256 `ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`,
+on `9c15a372`, tree `89e9370`, sim `4f47eaf`: v3 with VER-G's break (d) taken out by the lead's rule (to the bit:
+`XNet::open`'s two lines setting a new end's `dLast` and `rN`), and a line at the node's send saying why (a) stays.
+The breaks' table is below (v3's section, to be moved up with v4's figures).
+
 ## v3, 24 Dec 13:39Z: the losses' ramp out; v3's own checks all read (the breaks' table to come)
 
 The lead's ruling (11:22Z, reached me at 12:29Z): the losses' ramp OUT (code no measure sees is not landed). The patch

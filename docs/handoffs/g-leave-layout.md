@@ -14,6 +14,15 @@ container restart about 12:10Z and rebuilt as `g-predictions-24dec.md`; the `duc
   whole (`build()` snaps it).
 - **Commit 2** (`tests/sim/exhaust/LeaveLayoutTest.cpp`, and `exhaust.engine-3` in its `CMakeLists.txt`): the case.
 
+## v2 IN PLACE 14:38Z, ITS CHECKS RUNNING: NOT YET FOR READING
+
+The patch file is now v2: three commits, sha256 `47450ad65c71c7b3c1a89f007714afff502f216c5ff25938098677bb98bf3233`,
+on `dc132538`, tree `ebe27bf`, sim `c6a31b6` (the sim as filed): a third commit, tests only, VER-G's LOW. The
+primaries' bore (0.048 m) on `first` and the tail's bore (0.052 m) on the economy four, each over ten moments against
+a bound drawn from the mend's own ten by the week's rule (1.317, 1.854): the mend 0.878 and 1.236; the tip and each
+size's own break (that size alone on the old glide) 1.778 and 2.077: red. Nightly. At 0.7 and 1.0 of their ranges
+and on the other builds, the tip and the mend read alike at the case's moment (`g-predictions-24dec.md`).
+
 ## The fault
 
 A person gives a size that stood at 0 (the layout's) its first value while the engine runs. That changes the

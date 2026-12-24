@@ -1,7 +1,7 @@
-From 86f340e9e6e34b1e8975c708c37f89fda80e4ebf Mon Sep 17 00:00:00 2001
+From 541162892739bbcf3c741711175de792874b7b9f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:03:37 +0000
-Subject: [PATCH 1/2] exhaust: a size leaving the layout's, or going back to
+Subject: [PATCH 1/3] exhaust: a size leaving the layout's, or going back to
  it, is held until the rebuild takes it whole
 
 A builder size at 0 (the layout's; the muffler's size at -1; a collector's volume and the primaries' step: none) given
@@ -18,7 +18,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
  1 file changed, 28 insertions(+), 16 deletions(-)
 
 diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
-index 1f6f58dc..892317ed 100644
+index 1f6f58d..892317e 100644
 --- a/sim/exhaust/slots.fm
 +++ b/sim/exhaust/slots.fm
 @@ -1762,45 +1762,57 @@ module XBuild
@@ -99,10 +99,10 @@ index 1f6f58dc..892317ed 100644
 2.43.0
 
 
-From 71cbef90340ecbd207d8731dc040d3f9a7dfd91e Mon Sep 17 00:00:00 2001
+From a5d9cd3a7b0dcfb518cc616aa141485deaf29173 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:03:37 +0000
-Subject: [PATCH 2/2] tests: exhaust: a size at the layout's given its own on a
+Subject: [PATCH 2/3] tests: exhaust: a size at the layout's given its own on a
  running engine, and back, is no bang
 
 Every field of spec.exhaust whose 0 (-1, -2) is the layout's (the 15 sizes and the 4 tables), written once at 3 s at
@@ -120,7 +120,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
  create mode 100644 tests/sim/exhaust/LeaveLayoutTest.cpp
 
 diff --git a/tests/sim/exhaust/CMakeLists.txt b/tests/sim/exhaust/CMakeLists.txt
-index e1d5cdd9..7120f475 100644
+index e1d5cdd..7120f47 100644
 --- a/tests/sim/exhaust/CMakeLists.txt
 +++ b/tests/sim/exhaust/CMakeLists.txt
 @@ -21,12 +21,13 @@ catch_discover_tests(tee-tests-exhaust DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABEL
@@ -143,7 +143,7 @@ index e1d5cdd9..7120f475 100644
  set_tests_properties(exhaust.harness PROPERTIES TIMEOUT 900 LABELS "exhaust;harness")
 diff --git a/tests/sim/exhaust/LeaveLayoutTest.cpp b/tests/sim/exhaust/LeaveLayoutTest.cpp
 new file mode 100644
-index 00000000..f31de7e5
+index 0000000..f31de7e
 --- /dev/null
 +++ b/tests/sim/exhaust/LeaveLayoutTest.cpp
 @@ -0,0 +1,130 @@
@@ -276,6 +276,105 @@ index 00000000..f31de7e5
 +TEST_CASE("a size at the layout's given its own on a running engine is no bang, first", "[exhaust][engine][leavezero][part-3]")
 +{
 +    leaveOn({"first"}, false);
++}
+-- 
+2.43.0
+
+
+From 9c3240461be35baec0943db2da44217996bae120 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:38:09 +0000
+Subject: [PATCH 3/3] tests: exhaust: the primaries' bore and the tail's bore
+ given their own, each at a bound of its own
+
+VER-G's LOW: either size alone put back to the old glide was caught by nothing, under the fade's bound. Each is given
+a value where the tip still bangs at this moment (the primaries' bore 0.048 m on first, the tail's 0.052 m on the
+economy four), over ten moments, against a bound drawn from the mend's own ten by the week's rule: 1.317 and 1.854.
+The mend reads 0.878 and 1.236; the tip and each size's own break 1.778 and 2.077. Nightly.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/LeaveLayoutTest.cpp | 49 ++++++++++++++++++++++++++-
+ 1 file changed, 48 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/exhaust/LeaveLayoutTest.cpp b/tests/sim/exhaust/LeaveLayoutTest.cpp
+index f31de7e..c7db877 100644
+--- a/tests/sim/exhaust/LeaveLayoutTest.cpp
++++ b/tests/sim/exhaust/LeaveLayoutTest.cpp
+@@ -40,7 +40,7 @@ namespace
+     // it). From the layout's (the build's entry taken out) to its own, or (back) from its own in the build to the
+     // layout's. The loudest sample in the 0.5 s after the write, over the larger of the loudest from 1 s to the write
+     // and the loudest from 1 s after it to 6 s: a bang is in the first; a system made louder is in the last
+-    double bangOf(EnginePlayer& p, const std::string& file, const Field& f, bool back)
++    double bangOf(EnginePlayer& p, const std::string& file, const Field& f, bool back, int pre = 0)
+     {
+         EngineBuild b = test::engineBuild(p, file);
+         if (back)
+@@ -54,6 +54,9 @@ namespace
+         c.mode = EnginePlayer::kModeBench;
+         c.throttle = 0.0f;
+         std::vector<float> l(480), r(480);
++        c.ignition = EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < pre; i += 80)   // (a later moment of the start: the starter held this much longer)
++            p.process(l.data(), r.data(), 80);
+         double before = 0.0, after = 0.0, settled = 0.0;
+         for (int k = 0; k < 600; ++k)   // 6 s in blocks of 10 ms
+         {
+@@ -105,6 +108,37 @@ namespace
+             }
+         }
+     }
++    // The rows of the case below: each size at its own value, ten moments, against its own bound
++    void fieldRows()
++    {
++        EnginePlayer* p = test::enginePlayer(48000.0).release();
++        struct Row
++        {
++            const char* file;
++            Field f;
++            double bound;
++        };
++        for (const Row& row : std::vector<Row>{{"first", {"exhaust.primD", 0.048, 0.0}, 1.317},
++                                               {"archetypes/economy-four-15", {"exhaust.tailD", 0.052, 0.0}, 1.854}})
++        {
++    #if defined(__linux__)
++            const double bound = row.bound;
++    #else
++            const Field fade{"exhaust.crossD", 0.05, 0.0};
++            const double bound = 1.5 * std::max(1.0, bangOf(*p, row.file, fade, false));
++    #endif
++            double worst = 0.0;
++            for (int m = 0; m < 10; ++m)
++            {
++                const double x = bangOf(*p, row.file, row.f, false, m * 80);
++                std::printf("%s, %s given its own, %d samples later: %.3f\n", row.file, row.f.key, m * 80, x);
++                worst = std::max(worst, x);
++                INFO(row.file << ", " << row.f.key << ", " << m * 80 << " samples later");
++                CHECK(x < bound);
++            }
++            std::printf("%s, %s: the worst %.3f against %.3f\n", row.file, row.f.key, worst, bound);
++        }
++    }
+ }
+ 
+ // VER-G, 24 Dec: the first value given to a size at the layout's on a running engine banged (the main pipe's bore 14
+@@ -128,3 +162,16 @@ TEST_CASE("a size at the layout's given its own on a running engine is no bang,
+ {
+     leaveOn({"first"}, false);
+ }
++
++// Two sizes whose old glide alone the cases above do not catch (VER-G's LOW, 24 Dec: the tail's bore or the primaries'
++// bore put back to the old glide reads under the fade's bound): each at a value where the tip still bangs at this
++// moment, over ten moments 80 samples apart, against a bound drawn from the mend's own ten by the week's rule, the
++// larger of mean + 6 sd and 1.5 times the highest (Linux; elsewhere the fade's bound above, not drawn). Measured 24 Dec:
++// the primaries' bore 0.048 m on first, the mend's ten 0.770 mean, 0.065 sd, 0.878 highest: 1.317; the tip and that size
++// alone on the old glide 1.293 mean, 1.778 highest. The tail's bore 0.052 m on the economy four, the mend's 1.040, 0.134,
++// 1.236: 1.854; the tip and the break 1.530 mean, 2.077 highest. (At 0.7 and 1.0 of their ranges and on the other
++// builds, the tip and the mend read alike at this moment: no other row tells them apart.)
++TEST_CASE("the primaries' bore and the tail's bore given their own: each at its own bound", "[exhaust][engine][leavezero][nightly]")
++{
++    fieldRows();
 +}
 -- 
 2.43.0
