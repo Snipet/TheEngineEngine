@@ -634,9 +634,15 @@ The thirteen that pass:
 - MEASURED, the fault: no audio block for 2.5 or 4 s after the assistant's press, the cause already put right: the answer says the faults stopped the engine again, with no new stop. At 0, 1 and 1.9 s it is right. (Found by reading; FP and A take the cure in.)
 - MEASURED, right as filed: a fault 0.2, 0.7, 1.5 and 2.2 s after the press is said within a tenth of a second; 30 random sequences, 750 looks, 196 calls, 135 stops, none wrong. Nine of nine of its entries that I ran.
 
+**`a-fault-stop-bound`** (d8bd3abb): **GO** (10:36 UTC), and with it `fp-fault-stop`'s condition is met. Linux.
+
+- MEASURED: no audio for 2.5 and 4 s after the press now reads "did not start within 10 s"; a real fault after the press is still said within a tenth of a second.
+- MEASURED: 40 random sequences of the refusal (the build made faulty and put right, the owner's START, the assistant's start and stop, silent and uneven audio): 1000 looks, 370 calls, 156 stops, 58 refusals, none wrong. The application's shell entries, the two window cases for faults and `ui.frames.checked`: 31 of 31, with `b-quality-reason-v4` on as well.
+- READ, low, for after landing: `faultsOf()` gives 0 when the telemetry read fails; at the press that arms the refusal for no cause. An edit or the owner's START clears it.
+
 **`fp-stop-words`** (bf0f2de6) and **`fp-draw-checked`** (987be65a): **GO, GO.** MEASURED: the whole default tier on FP's stack through `fp-stop-words`, C's restart policy in it, 1098 of 1099. The one red, `ui.frames.checked`, passes by itself with `fp-draw-checked` on; the tier was not run again with it.
 
-**`b-quality-reason-v3`** (404154db): **GO** (09:57 UTC). MEASURED over FP's stack through `fp-draw-checked`: the application's shell entries 27 of 27; and a run of the words through an edit that overtakes QUALITY's bake, a second QUALITY change during the first's, QUALITY during an edit's bake, there and back, and an edit taken back: right at each step. READ only: a compile at the same quality, a bake that fails. It does not apply over `fp-fault-stop`: both add a test file at the end of one list in `tests/shell/CMakeLists.txt`; keep both names.
+**`b-quality-reason-v3`** (404154db): **GO** (09:57 UTC). MEASURED over FP's stack through `fp-draw-checked`: the application's shell entries 27 of 27; and a run of the words through an edit that overtakes QUALITY's bake, a second QUALITY change during the first's, QUALITY during an edit's bake, there and back, and an edit taken back: right at each step. READ only: a compile at the same quality, a bake that fails. **v4** (9959adb7) mends its place in a test list so that it applies over `a-fault-stop-bound`; its application code is v3's: **GO** in its place.
 
 **`fp-followup`** (7c615d1c): READ. Its cases match my breaks m12, m14 and m21 of `fp-load-warnings`; m19 has nothing to stop today. m17 is caught by the application's entries.
 
@@ -646,3 +652,5 @@ The thirteen that pass:
 - a pure remake on the dyno at 3500 rpm (`first`, the hot-vee): plenum within 1 %, loudness 0.94 to 1.11 from about 0.14 s on, where the tip ran 0.62 to 2.02; the price is a deeper quiet of some 0.1 s;
 - the sharpest corner 20 to 500 ms after a switch, against the engine's own: `first` at idle 2.0 (tip 19.0), the big block 4.7 (17.0), the roadster 1.3 (9.5), the V10 0.9 (3.4);
 - 14 breaks, 3 caught by its cases (the cylinders made new, the runners not filled, the exhaust cleared).
+- the uncaught ones: spark and burn not put back, walls made afresh, the return at 80 ms, and the conditions on walls, books, notes, firing angle, fuel, the valves' memo, topology and the exhaust's signature. N1 refiles with cases for those that matter; the verdict is on that;
+- the whole default tier 1054 of 1055. The red is `host.sim.bakes`, and it is **this patch's**: the same binary passes on the tip's `sim/` and fails on the carry's (`EngineTest.cpp:1422`, five cases), since the shipped tables' keys go stale. The landing needs P's re-bake; whether it comes out keys-only is for that run to say.
