@@ -240,3 +240,42 @@ cut in first. intake gets there only at 6.4 s, just before the press. So the win
 models make in the first second of full throttle on boost, not by the tyre. Whether 1,800 rpm 0.5 s after full throttle in
 first is right for fuel.model and wallHeat on this build (a bog, while the tyre is at its peak) is a question for the boost
 and fuel owners. I have not looked into why.
+
+### The two rows left (24 Dec, 10:45-11:00 UTC): valve.model and ecu.model with boost and car
+
+**Setup.** The pull, nominal copy, sampled at the 9 offsets (±20 ms) every 40 ms over 5.38-6.42 s (first gear, on the
+cut) and 7.38-8.42 s (second gear). A cut is a rising edge of the limiter flag (engine.flags or ecu.flags bit 1) between
+samples: a lower bound, and not X's merged windows. My prediction, written first: valve is the same spin with a faster
+return to the cut, and ecu is the twin within a cut or two.
+
+| row | cuts, 1st | cuts, 2nd | engine speed, 1st (rad/s) | rear F/L, 2nd |
+|---|---|---|---|---|
+| boost+car (twin) | 22 | 1 | 639-682 | 0.760 |
+| valve+boost+car | 23 | 7 | 655-683 | 0.709-0.760 |
+| boost+ecu+car | 19 | 2 | 590-682 | 0.760 |
+
+Slip is 1.0 on every row in both spans.
+
+**valve: the model's own kind, through the tyre's heat, not at the cut.**
+- In first gear valve cuts as the twin does (23 against 22).
+- Its extra cuts are in second gear, and so is its loss of force at the same full slip.
+- Rear tread temperature, K (car.wheelTemp[2]):
+
+  | row | 6.4 s | 7.6 s | 8.0 s | 8.4 s |
+  |---|---|---|---|---|
+  | valve | 342-343 | 369-371 | 379-381 | 387-389 |
+  | twin | 319-320 | 345-347 | 355-357 | 364-366 |
+
+- The Sport tyre's window ends at 370 K (335 ± 35).
+- valve's tread passes it at 7.6 s and its force falls from about 3,390 N to 3,130-3,154 N by 8.4 s. Less force on a
+  spinning wheel lets the engine back to the cut.
+- The tread is hotter because valve's wheel was already spinning in the half-throttle second (slip 1.0 before 4.0 s,
+  above). The valve model's extra low-speed torque starts the burnout earlier.
+- My prediction was half right: it is the same spin, but the faster return comes from the tyre overheating, not the
+  engine.
+
+**ecu: the model's own kind, the ECU's cut.**
+- The same full spin, and the same force, as the twin.
+- In first gear the speed falls to 590 rad/s under ecu's cut, against the twin's 639: a deeper cut, so fewer
+  re-entries (19 against 22). That matches X's 12 against 14.
+- Why its cut runs deeper is the ECU owner's (H2) to say. Nothing at the wheel differs.

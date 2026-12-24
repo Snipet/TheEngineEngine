@@ -1329,7 +1329,7 @@ The V10's start at 1.9 and `first`'s 0.967 traced; then the cam proposal measure
 from these ten starts with room; `first`'s peak not bounded, said so), the census, the nightly entries and the window's
 listening check, and `n1-dyno-absorber` over it.
 
-## (25) `n1-remake-carry.patch`: FILED (24 Dec): a remake while the engine runs carries what the engine holds
+## (25) `n1-remake-carry.patch`: FILED (24 Dec; REFILED in (26)): a remake while the engine runs carries what the engine holds
 
 sha256 `2056b02eb7e326cb7bfb3d37100d8b568350e2a672ae894d6f5d7adcbabf9fea`. One commit over 8dceadbc (`git am` checked on the tip 904ad939, the same sim tree): `sim/engine.fm`, `sim/intake/intake.fm` and
 `tests/sim/core/GeometryInPlaceTest.cpp`. Its trees: sim `3d0715ee`, tests `93604be0`, builds `bc7f18e0` (the tip's).
@@ -1399,6 +1399,120 @@ the carry and fail on the head.
 - `first`'s idle peak is unbounded (its control reads 0.746 to 1.410);
 - two edit faults: a valve model's switch (a closing moved back past the crank is never crossed: S1's
   `s1-cam-events`) and a moved firing angle.
+
+## (26) `n1-remake-carry.patch` REFILED (24 Dec): the joint case, the carry's decisions held, its price bounded
+
+sha256 `5b120ecb987c14dbaf425c9487009bbfc3264cac5bc13dc1161492f6420844d5`. The simulator is unchanged from (25). Only `tests/sim/core/GeometryInPlaceTest.cpp` grows, by three
+cases. The commit now sits where it lands: over the tip 6003a490 (`git am -3` checked again on a85295e4: the same sim tree), then `s1-guard-bounds` 04e6dd49, then `s1-cam-events`
+b80186d3. S1's word: it applies over its three in their landing order, the refile of `s1-cam-maps-smoothed` included,
+and touches none of their lines.
+
+On that stack: sim `450981ca`, tests `456b4bc5`, builds `bc7f18e0`. Every figure below was played on that tree's own
+binary, unless it names a break's sim (one line undone, swapped in by `TEE_CORE_SIM`).
+
+### The tree under it
+
+- **[guard] and the fuzz, with `s1-guard-bounds` under the carry** (the lead's rule): `[guard]` 11 of 11. All eight
+  fuzz entries pass, including the two that were red only for the missing mend.
+- **Census, the carry against the same stack without it:** 0 of 306 move.
+- **Geometry in place:** 30 of 30, the three new cases included.
+
+### The joint closing case, with `s1-cam-events` (the second to land carries it)
+
+`first.json` on the dyno at 1500 rpm and a 0.4 pedal. The reference's valves at cam 0.8 close the intake at 609.6°;
+the switch is to the Lab's free intake closing at 595° (`valve.model` 0 to 1). The remake comes 58.4° after the write
+(the fade's quiet), and is aimed from that.
+
+- **The closing moved back past the cylinder.** The remake lands at 600.6° and 603.7°, so cylinder 0 stands between
+  the two closings. Its work over the cycle after is 472 and 461 J with the events. Without them it is −12 J: never
+  crossing the new closing, it misfires. Landing before both closings (555°) or after both (641°): 466 and 460 J.
+  The case is held to 0.75 to 1.25 of the "before both" figure.
+- **The closing moved on past the cylinder** (the Lab's 535° to the reference's 609.6°, cylinder 0 at 598°): 733 J
+  with the events, 719 J without, against 673 to 742 J wherever the remake lands. A second crossing sets the charge
+  again rather than adding to it, so work cannot tell "twice" from "once". The count is S1's events cases'. Here the
+  case holds the work to 0.75 to 1.25 of "after both".
+- **Red without the events** (the carry plus the guard alone): −11.8 J, against 0.75 of 466.4.
+
+### D's LOW: a cam switched while the cylinders keep a burn under way
+
+`sameCylinder` does not compare the cam's events, so a `valve.model` switch keeps a cylinder whose events move under
+its burn. The in-place cam dial (`valve.cam`, through `valves()`) has always done the same. Measured on the v8 idling,
+ten starts each: the largest step after over the step before, and the loudest sample.
+
+| | step | peak |
+|---|---|---|
+| cam dial 0.9999 to 0.5, in place, carry | 0.75 to 1.09 | 0.96 to 1.00 |
+| `valve.model` 0 to 1 (a remake), tip | 1.42 to 2.64 | 0.99 to 1.02 |
+| `valve.model` 0 to 1 (a remake), carry | 0.91 to 1.16 | 0.95 to 1.00 |
+
+So the carried switch is heard as the in-place cam is. One more term in `sameCylinder` would make those cylinders cold
+and bring back the tip's 1.42 to 2.64. **No term is added.** It stays named as open: events moving under a burn are
+`s1-cam-events`' to handle, and they do.
+
+### What a remake carries, held where the carry decides it (VER-S's 14 breaks)
+
+VER-S's cases caught 3 of its 14 breaks: the cylinders made new, the runners not filled, the exhaust cleared.
+
+**A new case**, "a remake carries its cylinders' spark and walls and carries nothing to another engine". The v8 idles;
+each write remakes, and the case reads the state right after the configure:
+- After a pure remake: 0 of 8 cylinders at the valvetrain's default spark and burn exactly, and the walls' state kept.
+- After each switch of `engine.wallHeat` (on, off, on): the walls made fresh (330 K at the outside's pressure).
+- After the flat-plane's firing angles (`engine.layout` 13), or petrol to diesel: nothing carried (`keptMade` 0).
+
+Measured with each part undone:
+
+| break | the carry | the break |
+|---|---|---|
+| c1, spark and burn not put back | 0 of 8 at the default | 8 of 8 |
+| c4, walls kept under any decision | 330 K each time | 272, 454 and 273 K |
+| c8, firing angles not compared | nothing kept | all kept |
+| c9, fuel not compared | nothing kept | all kept |
+
+Each break is **red** in the case. My comment's "148 against 203 N m" for c1 was one start at an unlucky phase. The
+put-back matters only to a cylinder caught between Combustion's setting of its spark and the spark itself, so three
+random starts miss it, as VER-S found. The case reads it directly.
+
+**Not held, named:**
+- **c6** (the books not scaled by a moved volume): no write I found remakes a kept cylinder into another volume at its
+  angle. A listed engine's size goes in place; `engine.custom` switched on keeps the volume.
+- **c5** (the return's length): held by the nightly's V8 flips, as VER-S says.
+- **c7, c10 to c13** (forgetting the notes, the memo's resets, the topology's and the signature's tests, walls always
+  afresh): VER-S judged them not worth a case, and I agree. c13 (walls always afresh) measured the same as the carry on
+  the dyno.
+
+### The price: a deeper quiet (VER-S's (1))
+
+A remake that kept every cylinder fades down to nothing and comes back over `kKeptReturn`, so its quiet is deeper and
+longer than a cold remake's. Measured on the dyno at 3500 rpm, a 0.5 pedal, a pure remake, ten starts each; the level
+is the rms over 10 ms windows, against the mean over 0.5 s before.
+
+| | least level | under a quarter | under a tenth |
+|---|---|---|---|
+| carry, `first` | 0.037 to 0.050 | 50 ms | 30 ms |
+| carry, hot vee | 0.040 to 0.061 | 40 to 60 ms | 30 ms |
+| tip, `first` | 0.086 to 0.246 | 10 ms | 10 ms |
+| tip, hot vee | 0.110 to 0.193 | 10 ms | 0 ms |
+
+VER-S's own measure, against the engine left alone in the same 20 ms window, reads 0.07 to 0.08 at 20 to 40 ms on
+the carry. Its first window is the same on both sides, and the tip's 1.27 to 2.02 swing after it is the fault the
+carry mends.
+
+**What makes it:** the fade, 6 ms down to nothing, then the 0.16 s return. It is not waves arriving late.
+
+**Made shallower and measured:** a kept remake fading only to a floor instead of to nothing.
+
+| floor | least level | V8 flips (switches 4, 5) |
+|---|---|---|
+| 0.3 | 0.20 to 0.36 | 12 of 20 windows over, worst 4.62 |
+| 0.5 | 0.43 to 0.78 | 17 and 18 of 20 over, worst 6.4 |
+
+Either floor gives the corner back. The fade to nothing is what covers the switch's own change of sound (with no fade,
+the flips clicked at 3.1 to 6.9). **So it is the price, stated:** about 30 ms under a tenth of the level, where the tip
+swings to twice it.
+
+**The case** "the quiet of a remake that kept its engine is no deeper than its fade" (nightly; 20 runs, 3 min):
+the least level at 0.025 or more, and no more than 50 ms under a tenth. Bounds were stated before its run, from the
+ten starts.
 
 ## (6) Order
 

@@ -1,4 +1,4 @@
-From 741f9754248ecd78fb51525ce0cb229e1ad87e0a Mon Sep 17 00:00:00 2001
+From 343d52f1c88d7acec49d1c972bc353d3013ed900 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:56:59 +0000
 Subject: [PATCH] sound: a strike the same event at any rate: each one-sample
@@ -366,7 +366,7 @@ index 5089e2d2..5e6a2e84 100644
  };
 diff --git a/tests/sim/sound/RateTest.cpp b/tests/sim/sound/RateTest.cpp
 new file mode 100644
-index 00000000..407e9596
+index 00000000..04324380
 --- /dev/null
 +++ b/tests/sim/sound/RateTest.cpp
 @@ -0,0 +1,66 @@
@@ -378,8 +378,9 @@ index 00000000..407e9596
 +// osc.fm's strikeGain where it is high (the valves, the injectors, the knock, the clatter, the pump), whose cookbook design
 +// warps near the top and rings a strike up to 1 dB less at 48 kHz than the plain half allows. Both are 1 exactly at
 +// 96 kHz: every render there is the same to the bit. (Not here: the gearbox's neutral rattle, whose strikes are found
-+// by a contact solve each sample and come some 9000 a second at 48 kHz, 17000 at 96: its level moves with the step,
-+// +1.7 dB at 48 kHz and +2.1 at 192 against 96, the kick's scale or not; docs/handoffs/m-rate-strikes.md.)
++// by a contact solve each sample: its loose gears settle into a different bounce at 96 kHz's step (some 213 strikes a
++// second against 320 at 48 and 192), so it reads +1.7 dB at 48 kHz and +2.1 at 192 against 96; open,
++// docs/handoffs/m-rate-strikes.md.)
 +#include "Rig.h"
 +
 +#include <catch2/catch_test_macros.hpp>
@@ -435,7 +436,6 @@ index 00000000..407e9596
 +        CHECK(std::fabs(at48 - at96) < 0.5);
 +    }
 +}
-+
 diff --git a/tests/sim/sound/Rig.h b/tests/sim/sound/Rig.h
 index 3ce2ce02..c9d443d8 100644
 --- a/tests/sim/sound/Rig.h
