@@ -420,6 +420,37 @@ Turbo: 24 cells, median -0.26 %, range -1.53 to +7.64
 Supercharger: 3 cells, median -0.10 %, range -0.50 to +0.15
 Twin: 15 cells, median -0.22 %, range -0.98 to +0.95
 
+## The vehicle noise's level: held by nothing but the rate case (VER-G's one green break; the lead, 12:05)
+
+**Tried, not argued:** `VehSound`'s three noises 3 dB up at both rates (`nScale` × 1.414, a probe never committed),
+on fee0336a's tree.
+- **The whole default tier** (12:24 to 12:49 UTC): 1048 of 1049. The one red is `host.sim.bakes`, the stale keys,
+  as with any change under `sim/`.
+- **The census** with the parts (12:49 to 12:59): 0 of 306 hashes differ. Its window drives no car: the engine is
+  free, mode 0.
+- **So nothing holds the car's rumble, squeal and wind at a level.** `RateTest.cpp` holds 48 against 96, which a lift
+  at both cannot move. **A line for D to write in its module, not mine** (the lead's ruling).
+
+## The case that holds ECONOMY's price: m-economy-torque.patch (tests only, nightly)
+
+`docs/handoffs/patches/m-economy-torque.patch` (one commit, 067ca21d, over m-rate-noise; sha256 `1bf461c2cf6f718e…`;
+`tests/sim/sound/EconomyTorqueTest.cpp` only), tagged `[sound][rate][nightly]`: 2.5 min on 4 cores.
+- **What it plays:** each naturally aspirated archetype's DYNO curve (`tee::predictCurve`) on the 96 kHz and the 48 kHz
+  program, the tables as shipped, at its idle end, its middle and its peak of power, each within **1.5 %**. The
+  bound is drawn from the table above: −1.10 and +0.72 beside it.
+- **Measured:** 17 builds, 51 cells, the worst −1.09 % (economy-four-15's peak).
+- **The break:** at a bound of 0.5 %, nine cells are red.
+- **The 14 boosted archetypes** (8 turbos, 5 twin turbos, the supercharged one) are named in it and left out until
+  the boost machine's rate dependence is mended (N2's, ordered: `machine.fm:781`), then to join with their own bound.
+- **How it gets the 48 kHz curve:** it makes it on the 48 kHz program itself, as Economy has it.
+  `PredictOptions::innerRate` would keep every archetype at 96 kHz, and so does `PredictTest.cpp`'s rate case, which
+  therefore compares no archetype at 48.
+
+**The manual's line** (pushed, 33725ceb): the QUALITY paragraph (`docs/controls.md:109`) now says "on Economy the
+engine's torque is within about a per cent of Full, either way, except a turbo below its boost target, which can make
+several per cent more until the boost machine's mend". `SimHost.h:192`'s "within some 1.2 %" is C's comment (the lead
+tells C).
+
 ## What it needs
 
 The lead's read, and VER-G's for the sound. It touches only `sim/sound/**` and `tests/sim/sound/**`, so it lands in
