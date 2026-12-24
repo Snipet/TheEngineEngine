@@ -28,7 +28,7 @@
 
 - **The tally is watched for a value that is not a number, and 1e12.**
 - **Every other bound was measured, not only this one.** The first bounds rested on four builds at full throttle. Now each of the 52 stores was read at every sample of the long run's 400 builds and of the shipped builds (a tour each; a pull for those that are not parts). Any bound less than about a hundred times the most a store held is moved out.
-- **A cylinder's gas is derived:** 1e10 Pa, the pressure's bound, in the largest cylinder the Spec has (30 l) at 200 K is 5200 kg, so 1e4.
+- **A cylinder's gas is derived:** 1e10 Pa, the pressure's bound, in the largest cylinder the Spec has (30 l) at 200 K is 5200 kg, so 1e4. (30 l is the top of `engine.displacement`'s range for a whole engine, `sim/spec/engine.fm:43`, taken as one cylinder. A custom engine's bore and stroke, 0.25 m each at most, give 12.3 l. With the chamber at the lowest compression, 6, it is 36 l and 6300 kg: under 1e4 still.)
 - **Cases:** the tally may climb (fails today); not-a-number planted in both masses; corner 247 cut to one second, in the fast tier (fails today, 43 restarts).
 
 **It changes nothing that was approved:**
