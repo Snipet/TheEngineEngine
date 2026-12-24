@@ -3093,6 +3093,73 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 10:03 UTC (the lead, by `date -u`). NOTHING HAS LANDED: THE OWNER HAS NOT ANSWERED IN THE INTEGRATOR's
+SESSION (asked 05:51). `main` STAYS AT 028a81d9. WHAT IS READY, IN ORDER, AND WHAT WAS FOUND SINCE 06:10.**
+
+- **1. THE GUARD's MEND (waits for the owner's word, in the integrator's session, and for nothing else):**
+  `s1-guard-bounds` 04e6dd49 and P's keys-only bake ea99a57e, every check in (the 06:10 entry). After it: its four
+  jobs, the long run, the lead's 27 nightly `ui.` entries, then `main`.
+- **2. THE APPLICATION's ROUND (lands on a green base; its own long run), in this order:** FP's 26 in the order on
+  `fp-stamps.md` and `fp-stop.md`: the fifteen; `fp-load-warnings-v6` 08e938c1; `fp-cells-bound` c089c4d5;
+  `fp-bake-reason` 7d52b2e4; `fp-status` d8ac50c8; `fp-reason-line` b8a87598; `fp-rest-words` 001002b7;
+  `fp-load-follow` 528ba15f; C's `c-restart-policy` bcfc9ebd (VER: GO, the final file); `fp-fault-stop` 3daab93a;
+  `fp-stop-words` bf0f2de6; `fp-draw-checked` 987be65a: the 26 together: the tier 1099 of 1099, `asan` 494 of 494
+  (FP's 4993af8, Linux). VER-E and VER-S: GO on all of FP's, `fp-fault-stop` WITH the count of faults that A's patch
+  carries. THEN A's `a-fault-stop-bound` d8bd3abb (a second start of the assistant's is refused by the tool while the
+  engine is stopped by its faults again and the build is unchanged; FP and VER-S read it; FP's run with it on top is
+  the line the round is called from). THEN B's `b-quality-reason` as a v4 over A's (v3 404154db: VER-S GO; one list
+  line to redo). WITH THEM, each read: H2's `h2-stall` 1e6b3434 and `h2-dyno-hold` 9a9b5178; IE-1's `ie1-list-again`
+  bcf2609b and `ie1-long-drags` 95d07e7d; IE-X's `iex-air-warnings` 44529273, `-2` 91f85638, `-3` 5d19d313 (messages
+  reworded; patch-ids equal to the read ones, checked by the lead); C's `c-hunt-census` d1a03170; G's
+  `g-solve-open-older-held` a68ef04b. None of `c-restart-policy`, `fp-status`, `fp-fault-stop`, `fp-load-follow` lands
+  without `fp-stop-words` and `fp-draw-checked` (VER-E).
+- **3. "THE TABLES' FAULTS" (the simulator window after; the owner sees its table first), the stack in order:**
+  `s1-cam-events` b80186d3; S1's smoothed maps, refiled after the guard's mend lands (ready, held); `c-cam-both-lobes`
+  bffe3159 (VER: GO); `p-cams-spark-again` c712867c; `c-spark-no-table` bdc38969 (VER: GO); `p-cams-still-knocking`
+  479d6aa8; `heat-coolant` 755552d3 and `heat-diesel-noise` 6cb1631d (VER: GO); V's `v-compression-brake-out` 2353d772
+  (VER: GO: a shipped build that can never start comes out; one help sentence in `valve.fm` moves every key and no
+  sound); THE ONE EXCEPTION TO ITS BEING CLOSED: H2's `h2-idle-law` 9d4a4305 if VER-F's GO is in before P's confirming
+  run begins; then P's bake. P's rehearsal is done (part 1: the phased knock tables gain back 13 to 17.7 deg at full
+  boost; part 2: the coolant alone within each build's copies but for the air-cooled six, which HEAT traced to the
+  bake's own coin: 0 or 2.6 deg on a cell with half a degree of knock). The confirming run has seven copies a build
+  (the rod's three, the coolant's four).
+- **4. THE WINDOW AFTER THAT (filed and read, or being read):** the boost line: N2's five (`n2-stage-law` 010529dc,
+  `n2-scroll-feed` a5d419af, `n2-stage-split-case` 6b9be387, `n2-scroll-feed-ui` 701b7a6d, `n2-scroll-feed-apply`
+  b3d36e13; VER-G: GO), with the content (the engines' match, the diesels' idle floor) after the owner's word and N2's
+  `zc` mend; C's `c-bake-control` d6515183, `c-tee-dyno-options` bf6ed6f1 (P: the 31's tables byte-identical with it)
+  and `c-idle-gate` 56dead55 (VER: GO on all three; a LOW on each of the last two to mend: a `--bake-cam` twin of the
+  case; a DISTINCT MARK for a refusal, since a person's own Auto switch writes the same thing); G's set of four (the
+  walls' three, then `g-junction-step` 66b878eb, VER-G: GO) and `g-leave-layout` 49127577 (held: fuzz #223 red once,
+  being reproduced with its output kept); N1's `n1-remake-carry` 2056b02e (a refile owed: the quiet of 0.1 s VER-S
+  measured; cases for 11 of 14 breaks); H2's two-strokes' pair (VER-F: GO for words; a refile owed) and its content
+  patch; HEAT's `heat-loudness-highpass` dae7bd82 (VER: GO; VER-G for the sound; THEN THE OWNER's WORD: it moves a
+  level they ruled on); IE-C's `iec-second-event` 62429f7e (round after the application's).
+- **FOUND ON `main` TODAY, each with its owner and its mend's state:** (a) A WARM RESTART OR A KEY-ON STALL LEAVES 20
+  OF THE 31 ARCHETYPES IDLING 510 TO 700 rpm HIGH FOR GOOD (B in the window; N3's trace: the idle valve's integral
+  wound at a stand, latched over target + 500): mended in `h2-idle-law`. (b) THE FIRST NUMBER TYPED INTO A DERIVED
+  EXHAUST SIZE ON A RUNNING ENGINE BANGS (VER-G: `mainD` 14 to 21 times the idle's loudest sample): mended in
+  `g-leave-layout`. (c) EVERY REBUILD OF THE NEWER EXHAUST LEAVES A HOLE OF SOME 19 ms AND A CORNER (G; X judges
+  whether it is heard; the mend is G's). (d) A CHANGE OF QUALITY RE-BAKES A BUILD's WHOLE CHAIN, TWICE (B): the words
+  in `b-quality-reason` now; the cure ruled: the keys drop the rate and a bake always runs at full (C's form accepted;
+  after N3's further measures). (e) AT 48 kHz THE MECHANICAL VOICES ARE ABOUT 6 dB TOO LOUD (N3: a strike is one
+  sample long): M's. (f) THE LISTENER's LOUDNESS STAGE IS TURNED DOWN BY SOUND NOBODY HEARS (HEAT): the high-pass,
+  above; Auto's exposure has the same fault and waits for the owner's word on whether Auto is used. (g) THE TURBINE
+  HOUSING's GIVE IS PER SAMPLE (N3): N2's `zc` mend, before the match's numbers are final. (h) THE BAKE's SCATTER
+  COSTS REAL TORQUE (N3, P: the flat-plane at 2310 rpm: 568, 518, 569 N·m from three bakes: a cam row picked from a
+  tie at the grid's speeds on the spool's knee): the steady bake's first cure. (i) AN ENGINE THAT NEVER CATCHES SAYS
+  NOTHING: B's "the engine is not starting", after FP's `fp-true-stop` and IE-C's line.
+- **RULED, AND CORRECTED:** the older exhaust (model 0; 192 of the 306 shipped files) stays as the reference has it:
+  G's per-sample move there turned the null test red and was dropped. The application's re-bake already gives the
+  chain's tables (C's control, to the bit on three builds): the start-point mend does NOT land. The cache of arrived
+  tables: yes, as a background check set once a key. WITHDRAWN TO THE OWNER: "ECONOMY idles at 1,420" (it was the
+  restart); "the diesels' exhaust is far too quiet" as a finding (the only source is twelve trucks of 1981 with no
+  vanes; what stands: the idle's back pressure is 14 to 44 kPa over the sourced band: N2's vanes' floor); "a screen
+  reader hears" (there is no accessibility mirror: the items say so; the owner's choice of 10 Dec is still open).
+- **WITH THE OWNER:** in the integrator's session: the guard's mend. In the lead's: the turbo four's housing (the
+  principle; listening files in N2's session); whether Auto level is used. For their ears, no hurry: the diesels' idle
+  (nine files in HEAT's session), the two-strokes' idle (VER-F's). Later, each with its table: "the tables' faults";
+  the loudness stage; the keys without the rate.
+
 **24 Dec, 06:10 UTC (the lead, by `date -u`). THE GUARD's MEND HAS EVERY CHECK IN; THE INTEGRATOR ASKED THE OWNER IN
 ITS OWN SESSION AT 05:51 AND WAITS FOR THEIR WORD. `main` STAYS AT 028a81d9.**
 
