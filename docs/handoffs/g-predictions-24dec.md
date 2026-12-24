@@ -620,3 +620,16 @@ changes, nothing new is built). Run-ahead 50 ms, crossover 12 ms. Predicted agai
   speed the same to the bit with the shadow's calls on as off).
 At rest and in every drive without such an edit: the same to the bit (the census 306 of 306 against the tree under).
 ```
+
+## Written 18:28:34Z: form 3's first read (scratch, wtF3 on g-rebuild-glide)
+
+```
+first, crossD 0.05 written at idle, three starts (0, 400, 800 samples):
+  the tree under (today's fade): the corner 34.58 / 45.41 / 8.73 times the same start alone (at 904 samples); the
+  hole's least (rms over 5 ms, 0.1 s after the write) 0.028 / 0.031 / 0.077 of alone;
+  form 3: the corner 1.09 / 0.95 / 1.86; the hole's least 0.792 / 0.834 / 0.821. HELD (under 3; at least 0.7).
+On the way, a bang of my own: the first form 3 copied the builder whole (b2 = b), and a pipe's wave stores are
+pointers made at setup (Duct::configure's calloc), so the two systems wrote the same waves: 3586 to 5896 times, 207
+samples after the write. Mended: b2 keeps its own stores (held in a small module across the copy) and takes the waves
+of the pipes in use into them.
+```
