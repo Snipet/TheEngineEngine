@@ -18,7 +18,7 @@ What a person sees when the map baked for their build would not idle and the aut
 
 **C's `camIdleUnchecked`** (no content folder, so the map was never idled): TUNE says "...; in use; not checked for idle", or "Not checked for idle" alone where that has no room. Not in the status line nor the assistant's: my choice, it needs a broken installation (JUDGEMENT).
 
-*Cases:* `ui.frame.bake.stale`, `ui.build.bake` (`build.bake.camrefused`), the assistant's, and one NIGHTLY by a real bake: C's economy four asked to idle at 250 rpm, through the application's service and frame, with its picture (`ui.build.bake.camgate.pictures`, 23 s). Twelve breaks red.
+*Cases:* `ui.frame.bake.stale`, `ui.build` (its case `build.bake.camrefused`), the assistant's, and one NIGHTLY by a real bake: C's economy four asked to idle at 250 rpm, through the application's service and frame, with its picture (`ui.build.bake.camgate.pictures`, 23 s). Twelve breaks red.
 **One break is not caught:** the note not drawn again when only the refusal changes. In the test's rig the running engine redraws it anyway. The line stays, for an engine at rest.
 Lint clean. The whole tier and `asan` on this top: running; shipped builds' cams read stale under C's version 6 until the window's bake, so C's by-design red (`host.sim.bakes`) is expected there.
 To read: VER-E (`ui/`), A (`Tools.cpp`, `ToolTable.cpp`), C (whether the words say what the gate means).
