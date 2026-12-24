@@ -929,3 +929,12 @@ shelves, gas and wall), on three of the four:
 - crossKind 0→2 (the hot vee): equal but walls 0.3–0.4 % (warmer or cooler by pipe).
 So no third flag is found. Open: whether a 0.4 % warmer wall can move the settled rms
 10 %, and what bypass 0→1's sharpest step is (0.467 of the given's, its floor 1.000).
+
+## 19:29Z the four, one at a time (the lead, 19:28Z): first, the walls
+
+Probe [.f3heat]: the typed run's heat state (exh.b.heat tGas, tWall, tUse, seven
+sections) put equal to the given's at the write's block, then 4.5–5 s read as the case
+reads it. Prediction, before the run: if the walls' history is the reason, the four read
+within the case's bounds (rms 10 %, sharpest 30 %). I expect mufKind 0→2 and the two
+crossKind ones to come in (a muffler that was not there has no heat of its own), and
+bypass 0→1 NOT (its walls already agree within 0.4 % and its oddity is the sharpest step).
