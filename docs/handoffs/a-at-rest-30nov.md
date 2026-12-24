@@ -465,3 +465,11 @@ state could not be read; nothing was pressed", `stoppedByFaults` said, the engin
 own time-out): FaultStopTest.cpp:486-:488 red, for both. Run on c12119ae: lint ok (744); `ui.frames.checked` green;
 `tee-shell-app-tests` whole: 87 cases, 3633 assertions, green. Not run: the whole default tier (a test file only),
 macOS, Windows, asan.
+**v2, 13:4x: `patches/a-fault-stop-unread-v2.patch`, sha256 26fb035a102a205c1315a2618f3bea371b6c5d84550ac030e266d94e041ecb81 (replaces 2247ea98)**, by the lead's two of 13:15.
+(1) The CLOCK: the case asserts nothing of it, neither above nor below: only the answer's words, nothing pressed, the
+engine still stopped, no restart, however long a loaded machine takes over the 10 s. NIGHTLY now (`[nightly]`:
+`shell.app.cases.nightly`): it waits 20 s of real time, and the default tier's "waits for a true read" (30 failed
+reads, then a true one) holds the wait itself, so nothing it holds is lost from a push. (2) Run on e82636d1: lint ok
+(744); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 13:17
+UTC, ctest 1183 s (`shell.app.entries` among them: every case in exactly one entry); the case alone, 18 assertions,
+green. Not run: macOS, Windows, asan.
