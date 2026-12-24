@@ -1,3 +1,25 @@
+From 903f29a4ab248495a237428cf400a7661a0e19fd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:05:37 +0000
+Subject: [PATCH] boost: a twin-scroll housing fed by one collector runs as a
+ single scroll, and says so (mismatch bit 256)
+
+Each turbo's scrolls as the exhaust feeds them (scr[t], from houseSeen, re-taken on
+a rebuild): a twin-scroll turbo of a single, twin or quad layout whose second scroll
+no pipe reaches runs as one, its whole nozzle, gate and volume on the fed housing.
+Compound and sequential pairs keep their scrolls. The lead's ruling, 24 Dec: fed as
+one with a warning, not refused (docs/handoffs/twin-scroll-feed.md 3e).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
+---
+ sim/boost/boost.fm                         |  3 +
+ sim/boost/machine.fm                       | 74 +++++++++++++++++----
+ sim/spec/telemetry.fm                      |  2 +-
+ tests/sim/calibration/boost/ScrollTest.cpp | 77 ++++++++++++++++++++++
+ 4 files changed, 143 insertions(+), 13 deletions(-)
+ create mode 100644 tests/sim/calibration/boost/ScrollTest.cpp
+
 diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
 index f9b97c24..6f3add4d 100644
 --- a/sim/boost/boost.fm
@@ -291,3 +313,6 @@ index 00000000..a1eb1d06
 +                static_cast<int>(r.at("boost.mismatch")));
 +    CHECK_FALSE(warns(r));
 +}
+-- 
+2.43.0
+

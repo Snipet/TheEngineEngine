@@ -474,10 +474,11 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
 ## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch, and
 n2-scroll-feed-ui.patch over it)
 
-- **The simulator's part:** n2-scroll-feed.patch, sha256 6d555dfffb0dfdce56e82097774c422fb52ba617cabd7532fc6c3a0a963c71d3
-  (base 69d3ff74). It holds sim/ and its two cases, green by itself on today's content. Reader: VER-G.
-- **The warning's words:** n2-scroll-feed-ui.patch, sha256
-  c70c52fc064ccca984179005d187c2de3eb4b7c8eaedd853de0683323f6fc64f, applied over it (ui/views/air/AirWorkspace.cpp
+- **The simulator's part:** n2-scroll-feed.patch, a `git format-patch` commit (903f29a4), sha256
+  24c3b72a7ab60470297f7144f4cdf220c8adf3debbbceb80906d71e1f00e2a7b, base 69d3ff74. Its patch-id is the same as the bare diff 6d555dff's. It holds sim/ and its two cases,
+  green by itself on today's content. Reader: VER-G.
+- **The warning's words:** n2-scroll-feed-ui.patch (c70c52fc, a bare diff: to be refiled as a commit with VER-E's
+  three, held on the lead's ruling of the seventh warning line at 640 px), applied over it (ui/views/air/AirWorkspace.cpp
   alone, the lent branch beside bit 128). Reader: VER-E.
 - **"No shipped build warns"** (red on today's content by design) is NOT in either. It goes with the content's patch,
   the four re-matches, so that the feed's patch is green by itself and the landing is still one. Kept, written, in my
