@@ -72,6 +72,7 @@ module EcuIn
     bool mayStart;      // neutral, or the clutch down
     float holdSpeed;    // ctl.holdSpeed, rad/s (0 none)
     bool driven;        // the car is driven (a car's idle spark)
+    int held;           // what holds the engine's speed beside the ECU: IDLE_* (idle.fm, idleAir)
     bool gasoline;      // a spark-ignition fuel
     float idleBase;     // the layout's idle and redline, rpm (the trims added)
     float redBase;
@@ -174,7 +175,8 @@ module Ecu1
         // the pedal: the driver's, or the driver for a held speed (a bench's)
         driver.control(running && !in->driven ? in->holdSpeed * 9.5492966f : 0.0f, &speed, idle.target, 1.0f, d16);
         pedal = running ? fmaxf(in->pedal, driver.pedal) : 0.0f;
-        idle.control(&speed, pedal, in->driven, overrun.sinceLift, in->gasoline, key.sinceStart, d16);
+        idle.control(&speed, pedal, in->driven, overrun.sinceLift, in->gasoline, key.sinceStart,
+                     key.state == ENGINE_STOPPED, running || key.state == ENGINE_CRANKING, in->held, d16);
         trim = driver.holding ? driver.trim : idle.trim;
         overrun.control(pedal, speed.avg, idle.target, running, d16);
         // the limiter, launch, flat-shift, traction

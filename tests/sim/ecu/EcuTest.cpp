@@ -231,6 +231,38 @@ TEST_CASE("H4: the idle holds within 30 rpm warm and comes down from its cold fa
     }
 }
 
+TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the dyno holds it", "[h][ecu][idle]")
+{
+    auto fm = Fm::load("ecu/idleair.fm", "IdleAirRig");
+    // (air, the speed over its target in rpm, its rate, seconds since the pedal, what holds it, seconds) -> the air then
+    const auto after = [&](double air, double over, double rate, double lifted, int held, double seconds) {
+        fm.set("air", air);
+        fm.set("ie", -over * 0.001);
+        fm.set("rate", rate);
+        fm.set("lifted", lifted);
+        fm.set("held", held);
+        fm.set("seconds", seconds);
+        fm.call<void>("IdleAirRig::run");
+        return fm.get("air");
+    };
+    constexpr int kFree = 0, kGear = 1, kDyno = 2;
+    // over the idle + 500, turning free and steady: it is the valve that holds the engine, and it shuts
+    CHECK(after(0.9, 700, 0, 10, kFree, 5) == 0.0);
+    // in gear: down to an idle's air and no further, however long; an idle's own is left
+    CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
+    CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
+    // the dyno holds the speed, over the target or under it: it stands
+    CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+    // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
+    CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+    CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+    CHECK(std::fabs(after(0.08, 2000, 0, 1, kFree, 2) - 0.08) < 1e-6);
+    // near the idle it is the loop's: up under the target, down over it
+    CHECK(after(0.08, -100, 0, 10, kFree, 1) > 0.12);
+    CHECK(after(0.08, 100, 0, 10, kFree, 1) < 0.04);
+}
+
 TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
 {
     Fm fm = engine();

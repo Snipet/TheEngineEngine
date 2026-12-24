@@ -427,6 +427,8 @@ module Engine
         boost.setup(rate, &ex.noise);
         two.setup(rate);
         cycleUse = 0;
+        ecu.ownGeometry = 0;
+        ecu.fireGap = 0.0f;
         cycleRefused = 0;
         tsSig = 0.0f;
         quiet = 1.0e9f;
@@ -747,6 +749,8 @@ module Engine
         intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
         pipes();
         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
+        ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+        ecu.fireGap = longestGap();
         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
         mechanicsSetup();
@@ -1072,6 +1076,24 @@ module Engine
             // stayed at the sizes it passed through: first's pipes 0.054698 m for 0.052 13 s later (VER-G, 23 Dec 01:45))
             shapeUsed = -1.0e30f;
         }
+    }
+
+    // The longest gap between two firings, crank degrees (a single's its whole cycle)
+    float longestGap()
+    {
+        float longest = 0.0f;
+        for (int a = 0; a < lay.n; ++a)
+        {
+            float next = lay.cyc;
+            for (int b = 0; b < lay.n; ++b)
+            {
+                const float d = wrapCycle(lay.fire[b] - lay.fire[a], lay.cyc);
+                if (d > 1.0f && d < next)
+                    next = d;
+            }
+            longest = fmaxf(longest, next);
+        }
+        return longest;
     }
 
     // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports

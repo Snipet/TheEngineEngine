@@ -18,6 +18,43 @@
 // plenum and the cycle lag the pedal); holding, it trims the spark the same way, with an integral (no steady error).
 #pragma once
 
+// The idle valve's integral (0 to 1), a gasoline engine's: the Maps ECU's, and an own geometry's on the reference's ECU
+// (Ecu::control0). gain: a share of the valve a second for each 1000 rpm off; ie: the target less the speed, thousands of rpm; the speed's rate, rpm/s; seconds since the pedal lifted
+// (0 while it is down); what holds the speed beside the ECU (IDLE_*); whether it may fall yet (not in a start's first
+// seconds). (Card H2, 24 Dec, docs/handoffs/h2.md item 13; the reference's winds at a stand
+// and holds over target + 500, where a valve wound open kept the engine and itself: after a restart 20 of the 31 archetypes
+// idled 500 to 700 rpm high for good, N3's trace.) So:
+// - it takes no air from a speed already falling faster than IDLE_FALLING: what it took then was missing at the idle, and
+//   the big twins dipped 280 rpm under 700;
+// - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
+//   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
+// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle.
+// (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
+// The caller sets it to its start's value at a stand.
+const float IDLE_FALLING = -300.0f;
+const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
+const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
+
+enum
+{
+    IDLE_FREE,          // nothing: neutral, or the clutch down
+    IDLE_GEAR,          // a gear, its clutch up
+    IDLE_DYNO           // the engine's dyno
+};
+
+float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
+{
+    if (held == IDLE_DYNO)
+        return air;
+    float a = air;
+    const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
+    if (ie >= 0.0f || (ie > -0.5f && falls))
+        a += gain * ie * d16;
+    else if (ie <= -0.5f && falls && lifted > IDLE_LIFTED)
+        a = fmaxf(a - 0.25f * d16, held == IDLE_FREE ? 0.0f : fminf(a, IDLE_ENOUGH));
+    return fminf(fmaxf(a, 0.0f), 1.0f);
+}
+
 module EcuSpeed
 {
     float rpm;          // the crank's, now
@@ -89,8 +126,9 @@ module IdleControl
     }
 
     // Every 16 samples: the speed, the pedal, whether driven (a car's idle spark), seconds since the pedal lifted, the
-    // actual speed (for the dashpot), whether a gasoline engine (a diesel has no dashpot), seconds since it started
-    void control(EcuSpeed* s, float pedal, bool driven, float sinceLift, bool gasoline, float sinceStart, float d16)
+    // actual speed (for the dashpot), whether a gasoline engine (a diesel has no dashpot), seconds since it started,
+    // whether it stands, whether it cranks or runs, what else holds its speed (IDLE_*)
+    void control(EcuSpeed* s, float pedal, bool driven, float sinceLift, bool gasoline, float sinceStart, bool stands, bool turning, int held, float d16)
     {
         const float ie = (target - s->avg) * 0.001f;
         const float iep = (target - s->avg - 0.2f * s->rate) * 0.001f;
@@ -100,7 +138,16 @@ module IdleControl
         // position as the speed fell through the target after the flare, and every warm start dipped: the first
         // build to 641 rpm against 750, the 7.0 to 433, a 1.5 four to 645, the V10 and V12 to some 720 against 900,
         // 2 to 3 s to recover (card N1, 25 Nov; held: 737, 677, 735, 883, 865))
-        if (s->avg < target + 500.0f && !(gasoline && sinceStart < 3.0f && ie < 0.0f))
+        if (gasoline)
+        {
+            const bool mayFall = sinceStart >= 3.0f;
+            // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
+            if (stands)
+                integral = 0.0f;
+            else if (turning)
+                integral = idleAir(0.5f, integral, ie, s->rate, pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
+        }
+        else if (s->avg < target + 500.0f)
             integral = fminf(fmaxf(integral + 0.5f * ie * d16, 0.0f), 1.0f);
         // (the valve's proportional part half the reference's near the target: the plenum's filling lags the valve by
         // some 0.1 s, and at
@@ -140,8 +187,10 @@ module IdleControl
         // free rev's climb in that band ran on as little as a third of its torque. The lead's ruling, 25 Nov)
         else if (pedal >= 0.02f)
             trim = s->avg < target + 450.0f ? fminf(fmaxf(tr, 1.0f), 1.35f) : 1.0f;
+        // (the pedal shut: as driven, without a step back to full at target + 450, between which and the overrun cut
+        // nothing held an engine whose shut throttle carries it there: card H2, 24 Dec)
         else
-            trim = s->avg < target + 450.0f ? fminf(fmaxf(tr, 0.3f), 1.35f) : 1.0f;
+            trim = fminf(fmaxf(tr, 0.3f), 1.35f);
         // after the start, the valve closes no faster than its start position decays (2 s): an idle actuator gives
         // the start and after-start air (Bosch, Gasoline-Engine Management: idle-speed control, start and post-start
         // phases) and is not snapped shut by the start's flare. Without it the proportional part on the flare's rate

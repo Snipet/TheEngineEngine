@@ -1,0 +1,20 @@
+// tests/sim/ecu/idleair.fm: the idle valve's integral alone (sim/ecu/idle.fm, idleAir), stepped as the ECU steps it
+#include "ecu/ecu1.fm"
+
+module IdleAirRig
+{
+    float air;
+    float ie;           // the target less the speed, thousands of rpm
+    float rate;         // the speed's, rpm/s
+    float lifted;       // seconds since the pedal lifted
+    int held;           // IDLE_*
+    float seconds;
+
+    void run()
+    {
+        const float d16 = 16.0f / 96000.0f;
+        const int n = (int)(seconds / d16);
+        for (int i = 0; i < n; ++i)
+            air = idleAir(0.5f, air, ie, rate, lifted, held, true, d16);
+    }
+};

@@ -735,6 +735,12 @@ TEST_CASE("a custom engine written from its table configures as its table does (
                 }
             }
             const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
+            // (the idle loop's gain is an own geometry's by design (card H2, 24 Dec): what the engine does at its idle, and
+            // all that follows from it, is then another run's. So one block configures, and the table's loop is given to
+            // both: what is compared is the configuration, as before)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+            CHECK(b.field("ecu.ownGeometry") == double(custom));
+            REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownGeometry", 0.0, e));
             b.start();
             if (custom == 0)
             {
