@@ -13,9 +13,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace tee;
@@ -123,6 +126,49 @@ TEST_CASE("shell: the simulator's Spec as parameters, its telemetry by name, and
     CHECK(tel.value(state) != 2.0);
     CHECK(finite);
     CHECK(peak <= 1.0);
+    CHECK(sim->why().empty());
+}
+
+// The host's guard restarts an engine whose sample is not finite, at once, and keeps its words. That is no stop: the
+// application said "the program was stopped" of an engine running again, until it was closed (24 Dec).
+TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped", "[shell][sim]")
+{
+    // (the stand-in: the simulator itself silences a sample that is not finite before the guard sees it)
+    player::SimAdapter::Options o;
+    o.directory = std::filesystem::path(TEE_SOURCE_DIR) / "tests" / "host" / "fixtures" / "standin";
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(o, errors);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    sim->prepare(48000.0, 256);
+    REQUIRE(sim->waitReady(600.0));
+    std::vector<float> l(256), r(256);
+    const auto run = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i)
+        {
+            sim->process(l.data(), r.data(), 256);
+            sim->host().service();
+            sim->frame();
+            CHECK(sim->why().empty());
+        }
+    };
+    run(10);
+    std::string why;
+    const FieldRef level = sim->host().fields().ref("spec.sound.level", why);
+    REQUIRE(why.empty());
+    const auto was = static_cast<float>(sim->host().readSpec(level));
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    REQUIRE(sim->host().setBytes(level, &nan, sizeof nan));
+    ControlsFrame frame;
+    frame.ignition = 2;
+    sim->setControls(frame);
+    run(200);
+    REQUIRE(sim->hostStats().guardTrips >= 1);
+    REQUIRE(sim->host().stopReason().find("output guard") != std::string::npos);   // (the host keeps them)
+    REQUIRE(sim->host().setBytes(level, &was, sizeof was));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));   // (its next fresh instance: four a second at the most)
+    run(400);
+    CHECK(sim->hostStats().faulted == 0);
     CHECK(sim->why().empty());
 }
 

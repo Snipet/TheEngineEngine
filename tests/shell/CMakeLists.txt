@@ -490,6 +490,21 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+    # An engine the host's guard caught and restarted is running, and the status line says so and no more (24 Dec: it said
+    # "error: the program was stopped" until the application was closed, in place of every other word). The simulator is
+    # sim/ with one line added: a sample past the guard while the pedal is on the floor (faulty-sim.cmake).
+    add_test(NAME shell.window.faulted.sim
+      COMMAND "${CMAKE_COMMAND}" "-DSIM=${PROJECT_SOURCE_DIR}/sim" "-DOUT=${_out}/faulty-sim"
+              -P "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/faulty-sim.cmake")
+    set_tests_properties(shell.window.faulted.sim PROPERTIES TIMEOUT 60 LABELS "shell;window" FIXTURES_SETUP faulty-sim)
+    add_test(NAME shell.window.faulted
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --sim "${_out}/faulty-sim" --script "${_scripts}/faulted.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.faulted PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
+      PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 4, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
+      FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
     # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
     # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
     # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.

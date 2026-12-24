@@ -512,7 +512,8 @@ namespace
         std::string wheelLine;           // the racing wheel's status ("wheel: switching to its full mode"), when it says one
         bool wheelChanged = true;
         std::string claudeSaid;          // the status line's Claude Desktop part, as last said
-        std::uint32_t clippedSeen = 0, faultsSeen = 0;
+        std::uint32_t clippedSeen = 0, faultsSeen = 0, tripsSeen = 0;
+        bool diverged = false;           // the last fault was the simulator's own (else the host's guard's)
         double clampedLeft = 0.0, faultLeft = 0.0, loadHigh = 0.0, suggestLeft = 0.0;
         bool suggested = false;
         std::string compiling;          // "compiling the engine: 3 s" while the machine code is being made
@@ -1192,10 +1193,12 @@ namespace
 #endif
             if (changed)
                 audioLine = device.isOpen() ? device.info().line() : "the audio device went away: waiting for one";
-            if (stopped.empty())
+            // (as the engine says it now: a stop that is over is not said any more)
+            if (std::string says = engine.stopped(); says != stopped)
             {
-                stopped = engine.stopped();
-                changed = changed || !stopped.empty();
+                stopped = std::move(says);
+                std::printf("engine: %s\n", stopped.empty() ? "running again" : ("stopped: " + stopped).c_str());
+                changed = true;
             }
             if (engine.sim != nullptr)
             {
@@ -1205,11 +1208,15 @@ namespace
                     clippedSeen = stats.clippedBlocks;
                     clampedLeft = 2.0;
                 }
-                if (stats.engineFaults != faultsSeen)
+                // put at rest and restarted, by the simulator itself or by the host's guard over what it plays
+                if (stats.engineFaults != faultsSeen || stats.guardTrips != tripsSeen)
                 {
+                    diverged = stats.engineFaults != faultsSeen;
                     faultsSeen = stats.engineFaults;
+                    tripsSeen = stats.guardTrips;
                     if (faultLeft <= 0.0)       // (said once an episode: again after five quiet seconds)
-                        std::fprintf(stderr, "engine: it diverged and was restarted (%u times since load)\n", faultsSeen);
+                        std::fprintf(stderr, "engine: it %s and was restarted (%u times since load)\n",
+                                     diverged ? "diverged" : "faulted", diverged ? faultsSeen : tripsSeen);
                     faultLeft = 5.0;
                 }
                 clampedLeft = std::max(0.0, clampedLeft - static_cast<double>(dt));
@@ -1226,7 +1233,8 @@ namespace
                 }
                 suggestLeft = std::max(0.0, suggestLeft - static_cast<double>(dt));
                 const std::string qualityError = engine.sim->qualityError();
-                const std::string said = faultLeft > 0.0      ? std::string("the engine diverged and was restarted")
+                const std::string said = faultLeft > 0.0      ? std::string(diverged ? "the engine diverged and was restarted"
+                                                                              : "the engine faulted and was restarted")
                                         : engine.sim->qualitySwitching()
                                             ? std::string(engine.sim->quality() == 1 ? "switching to economy: compiling"
                                                                                      : "switching to full: compiling")
@@ -2067,6 +2075,10 @@ namespace
         if (machine && shown.document != nullptr)
         {
             std::printf("%s\n", app::launchReadBack(*shown.document, engine.sim).c_str());
+            // (the status line as the Panel has it: tests/shell/CMakeLists.txt, shell.window.faulted)
+            std::string status = controls.status();
+            std::replace(status.begin(), status.end(), '\n', ' ');
+            std::printf("status: %s\n", status.c_str());
             const bool card = !now.tryFirstSeen && !tryFirstFile.empty() && shown.document->file() == tryFirstFile;
             std::printf("try-first: %s\n", card ? "the card is wanted" : "no card");
             std::printf("title: %s\n", titleSaid.c_str());

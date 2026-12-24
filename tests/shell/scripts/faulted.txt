@@ -1,0 +1,11 @@
+# The host's guard catches the engine and restarts it (fixtures/faulty-sim.cmake: a bad sample while the pedal is on the
+# floor); the pedal let go at its restart, it runs on. Five seconds after the last fault nothing is said of it any more.
+0.30  key return down
+0.60  key return up
+0.60  await engine.state == 2 within 8
+1.50  key w down
+1.50  await engine.state != 2 within 8
+1.60  key w up
+4.00  await engine.state == 2 within 8
+10.00 expect engine.state == 2
+10.10 end

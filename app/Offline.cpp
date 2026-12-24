@@ -849,6 +849,13 @@ namespace tee::app
             std::fprintf(stderr, "FAILED: the engine diverged and was restarted %u times (FLAG_FAULT)\n", faults);
             ++failures;
         }
+        // one the host's guard caught and restarted is no stop (SimAdapter::why), and fails the run too
+        if (const unsigned trips = engine.sim != nullptr ? engine.sim->hostStats().guardTrips : 0u; trips != 0)
+        {
+            std::fprintf(stderr, "FAILED: the engine faulted and was restarted %u times: %s\n", trips,
+                         engine.sim->host().stopReason().c_str());
+            ++failures;
+        }
         if (!whole.finite)
         {
             std::fprintf(stderr, "FAILED: the output held a sample that is not finite\n");
