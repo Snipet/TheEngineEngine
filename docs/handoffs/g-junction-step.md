@@ -3,7 +3,34 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v5, 24 Dec 16:32Z, FOR READING: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
+## v6, 24 Dec 17:49Z: v3's `sim/` (306d784a) WITH THE THREE-PASS CASE: THE FORM (v4 and v5 WITHDRAWN)
+
+**v4's `sim/` is withdrawn, and v5 with it** (the lead, 16:31Z and 16:34Z; reached me 17:49Z): VER-G tried (d), a
+new end's `dLast` kept, where I had not, and it is NOT to the bit there. So the two lines in `XNet::open` STAY.
+
+**The patch:** `docs/handoffs/patches/g-junction-step.patch`, four commits, sha256
+`3af20f0aad72e635375fef74577c366acd0f4b9706fe4b3fe49fd8ed22fd185f`, on `9c15a372`, tree `81a2033b`, sim `c4a2bd17`
+(v3's: the first commit's patch-id equals the filed v3's, so VER-G's GO on v3 carries; v3's finished checks stand: the
+whole tier 1052 of 1053 on `d03f33a`, the census 302 of 306, `ref.*` 43 of 43, the fuzz 6 of 6, `[guard]`). The
+fourth commit is the three-pass case (tests only), as in v5's section below. Its run on v6: to come.
+
+**(d)'s row, where it was tried and where it is not to the bit:**
+
+| where | v4 (the two lines out) against v3 | measured by |
+|---|---|---|
+| the patch's 230 rows | the same to four places | G |
+| rebuilds by `crossD` and by `tailD`, three builds | the same bits | G |
+| tails of 0.02 and 0.05 m at 48 and 96 kHz, two rebuilds, three builds | 24 of 24 the same bits | G |
+| tails of 1 mm at 96 and 48 kHz, `first` and the four-cam V8, idle and held | 64 of 64 the same bits | VER-G |
+| to OPEN STACKS (`primaryTo` -1) of 20 mm or 1 mm, an own `primD` | **21 of 32** the same bits | VER-G |
+| a rebuild 5 ms into an open stack's glide | **0 of 32** | VER-G |
+
+My reason (a new system starts at rest; a first wave must cross the whole system before it reaches an end) holds for
+a tail. It does not hold for an open stack, whose end sits right behind a valve that may be open. Not heard as a
+click (v4's sharpest corner within 4 % of v3's over 48 rebuilds), but not to the bit, so the lines stay. VER-G's 138
+earlier runs held no such end.
+
+## v5 (WITHDRAWN: it stands on v4's sim/), 24 Dec 16:32Z: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
 
 **The patch:** `docs/handoffs/patches/g-junction-step.patch`, four commits, sha256
 `2b9d074d3cf39f1b4ac0ba78986380718905e8789a104c0d39fc72489922b7d6`, on `9c15a372`, tree `0d0f59ca`, sim `4f47eaf5`
@@ -27,7 +54,7 @@ tier and its nightly, as read on v5 itself:
   rows as v4's (`first` 1.6759, the roadster 1.4164, the hot vee 1.4407). Its `sim/` is v4's, so v4's census
   (302 of 306), `ref.*` (43 of 43), fuzz (6 of 6) and `[guard]` stand.
 
-## v4, 24 Dec 15:30Z: (v5 above adds a case to it) (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
+## v4 (WITHDRAWN: (d) is not to the bit on open stacks), 24 Dec 15:30Z (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
 
 **The patch:** `docs/handoffs/patches/g-junction-step.patch`, three commits, sha256
 `ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`, on `9c15a372` (`git am` on a fresh tree: tree
