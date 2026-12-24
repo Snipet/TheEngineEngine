@@ -1,8 +1,8 @@
 From 9766387f18fcb6ec80820c1837d317aefcb5ffe3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:28:55 +0000
-Subject: [PATCH] exhaust: a rebuild runs the new system ahead and crosses over
- to it, not faded (form 3; in progress)
+Subject: [PATCH 1/2] exhaust: a rebuild runs the new system ahead and crosses
+ over to it, not faded (form 3; in progress)
 
 A change of the builder's signature no longer fades the exhaust down and up over a new system built empty. The system
 playing is kept (Exhaust::b2, on its own held description, its pipes' waves copied into its own stores) and heard
@@ -495,6 +495,391 @@ index e8578ce0..682c2545 100644
          model = wanted();
          for (int i = 0; i < MAX_PORTS; ++i)
              qSur[i] = 0.0f;
+-- 
+2.43.0
+
+
+From 8226e94499869373512d15edf5d849163d650d7a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 18:51:16 +0000
+Subject: [PATCH 2/2] WIP form 3: rebuildBy before the glide, the noise kept
+ apart, the shadow's own turbine answers, the turbines handed over by g
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/boost/boost.fm                 | 12 ++++
+ sim/boost/machine.fm               | 70 +++++++++++++++++++++++
+ sim/exhaust/exhaust.fm             | 89 +++++++++++++++++++++++++----
+ tests/sim/exhaust/Form3Scratch.cpp | 90 ++++++++++++++++++++++++++++++
+ 4 files changed, 249 insertions(+), 12 deletions(-)
+ create mode 100644 tests/sim/exhaust/Form3Scratch.cpp
+
+diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
+index da245914..41283fae 100644
+--- a/sim/boost/boost.fm
++++ b/sim/boost/boost.fm
+@@ -311,6 +311,18 @@ module Boost
+         return model == 1 ? mach.housingPeek(h, drive, admit, tGas) : 0.0f;
+     }
+ 
++    // (an exhaust system run ahead, not heard: the downpipe's and a gate's answers to its own waves, nothing moved;
++    // card G's rebuild, lent from N2)
++    float downpipePeek(int side, float a, float z)
++    {
++        return model == 1 ? mach.downpipePeek(side, a, z) : 0.0f;
++    }
++
++    float gatePipePeek(int t, float a, float z)
++    {
++        return model == 1 ? mach.gatePipePeek(t, a, z) : 0.0f;
++    }
++
+     float downpipe(int side, float a, float z)
+     {
+         return model == 1 ? mach.downpipe(side, a, z) : 0.0f;
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 4506e261..f8f16d92 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -740,6 +740,76 @@ module BoostMachine
+         return pg;
+     }
+ 
++    // The downpipe's and the external gate's answers to a caller that is not heard (an exhaust system run ahead: card
++    // G's rebuild, lent from N2): downpipe()'s and gatePipe()'s solves against that caller's own wave and impedance,
++    // nothing moved (qSrc, the masses, the temperatures, the turbines' sums, BoostEnd's ratio put back)
++    float downpipePeek(int s, float a, float z) [[clang::nonblocking]]
++    {
++        const float pq = pOut + 2.0f * a;
++        if (active == 0 || turbos == 0 || sc != 0)
++            return 0.0f;
++        const float ratioWas = end.ratio;
++        float qs[BOOST_HOUSINGS];
++        float qSum = 0.0f;
++        int sources = 0;
++        for (int h = 0; h < BOOST_HOUSINGS; ++h)
++            qs[h] = qSrc[h];
++        for (int t = 0; t < turbos; ++t)
++            if (turbOut[t] < 0 && sideOf(t) == s)
++            {
++                qSum += qs[2 * t];
++                sources += 1;
++            }
++        if (sources == 0)
++            return 0.0f;
++        const int sweeps = sources > 1 ? 2 : 1;
++        for (int sweep = 0; sweep < sweeps; ++sweep)
++            for (int t = 0; t < turbos; ++t)
++            {
++                if (turbOut[t] >= 0 || sideOf(t) != s)
++                    continue;
++                const int h = 2 * t;
++                const float area = turb[t].nozzle() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
++                float pc = house[h].p;
++                float tc = house[h].t;
++                float vh = house[h].vol;
++                if (scrolls == 2)
++                {
++                    pc = 0.5f * (house[h].p + house[h + 1].p);
++                    tc = 0.5f * (house[h].t + house[h + 1].t);
++                    vh += house[h + 1].vol;
++                }
++                const float zc = dt * (4.0f / 3.0f) * pc / vh;
++                const float q = end.flow(pc, tc, pq + z * (qSum - qs[h]), z, area, dpTemp[s], zc);
++                qSum += q - qs[h];
++                qs[h] = q;
++            }
++        end.ratio = ratioWas;
++        return pq + z * qSum - pOut;
++    }
++
++    float gatePipePeek(int t, float a, float z) [[clang::nonblocking]]
++    {
++        if (active == 0 || t >= turbos || turb[t].gateExt == 0 || sc != 0)
++            return 0.0f;
++        const float ratioWas = end.ratio;
++        const float pq = pOut + 2.0f * a;
++        const float area = turb[t].aGate * turb[t].liftAt;
++        const int h0 = 2 * t;
++        float pc = house[h0].p;
++        float tc = house[h0].t;
++        float vh = house[h0].vol;
++        if (scrolls == 2)
++        {
++            pc = 0.5f * (house[h0].p + house[h0 + 1].p);
++            tc = 0.5f * (house[h0].t + house[h0 + 1].t);
++            vh += house[h0 + 1].vol;
++        }
++        const float q = end.flow(pc, tc, pq, z, area, tOut, dt * (4.0f / 3.0f) * pc / vh);
++        end.ratio = ratioWas;
++        return pq + z * q - pOut;
++    }
++
+     // One sample, for downpipe s (one a bank): the wave arriving at its near end (Pa) and its impedance. Solves every
+     // nozzle and internal gate that empties into it against that end at once; returns the end's pressure above the
+     // outside (the pipe sends back p - a). dpMass[s] and dpTemp[s] are then what went in.
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index 682c2545..a42d9ac5 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -1013,6 +1013,10 @@ module Exhaust
+             {
+                 shadowSpec = b.gs;
+                 revHeard = spec->rev;
++                // (a write that changes the signature: the system playing is kept here, before the new description
++                // touches it, and the new one built; checkSpec then finds the signature met)
++                if (want == 0 && wanted() == model && sig() != seenSig && twoFit() != 0)
++                    rebuildBy();
+             }
+             fillEngine();
+             b.heatStep(d16);
+@@ -1213,7 +1217,7 @@ module Exhaust
+         for (int i = 0; i < np; ++i)
+         {
+             if (qeLet[i] < 0.0f)
+-                backBlk += qeLet[i] * (faceK != 0 ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
++                backBlk += qeLet[i] * (faceK != 0 ? (xf == 1 ? b2.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i])) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
+             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
+             qc[i] = qe[i] - qSur[i];
+             blkGiven += qc[i];
+@@ -1619,8 +1623,10 @@ module Exhaust
+     }
+ 
+     // Form 3: the heard system calls the turbines (the rotor moves for it alone: the old one during the run-ahead, the
+-    // new one from the crossover on); the other takes the housings' answers to its own pipes without moving anything
+-    // (Boost::housingPeek) and the downpipes' and gates' answers the heard one was given
++    // new one from the crossover on); the other takes the housings', downpipes' and gates' answers to its own pipes'
++    // waves without moving anything (Boost::housingPeek, downpipePeek, gatePipePeek). (Given the heard one's downpipe
++    // answers, the new system's downpipe stepped when it was first heard: a tick 13 ms into the crossover on a turbo
++    // build whose edit is downstream, 41 times the engine's own; G, 24 Dec)
+     void turbinesTwo()
+     {
+         XBuild* hd = xf == 1 ? &b2 : &b;
+@@ -1629,6 +1635,63 @@ module Exhaust
+         const int fedShadow = xf == 1 ? fed : xfFed;
+         if (fedHeard == 0 && fedShadow == 0)
+             return;
++        if (xf == 2 && fed != 0 && xfFed != 0)
++        {
++            // the crossover, both fed: each system takes the answers to its own waves (the peeks, before anything
++            // moves); the turbines' state moves once, on the two systems' waves crossed over as the sound is, so the
++            // housings, the rotor and the downpipes pass from the old system's flows to the new one's over the
++            // crossover, not at its start (at its start g is 0 and this is the run-ahead's own call)
++            const float g = 1.0f - (float)xfN / (float)xfCross;
++            for (int h = 0; h < 8; ++h)
++            {
++                const int on2 = b2.jHouse[h] >= 0 ? 1 : 0;
++                const int on = b.jHouse[h] >= 0 ? 1 : 0;
++                if (on2 == 0 && on == 0)
++                    continue;
++                if (on2 != 0)
++                    b2.setHouse(h, bo->housingPeek(h, b2.houseDrive(h), b2.houseAdmit(h), b2.houseT(h)));
++                if (on != 0)
++                    b.setHouse(h, bo->housingPeek(h, b.houseDrive(h), b.houseAdmit(h), b.houseT(h)));
++                const float w2 = on2 != 0 ? 1.0f - g : 0.0f;
++                const float w = on != 0 ? g : 0.0f;
++                const float ws = w2 + w > 0.0f ? w2 + w : 1.0f;
++                bo->housing(h, (w2 * (on2 != 0 ? b2.houseDrive(h) : 0.0f) + w * (on != 0 ? b.houseDrive(h) : 0.0f)) / ws,
++                            (w2 * (on2 != 0 ? b2.houseAdmit(h) : 0.0f) + w * (on != 0 ? b.houseAdmit(h) : 0.0f)) / ws,
++                            (w2 * (on2 != 0 ? b2.houseT(h) : 0.0f) + w * (on != 0 ? b.houseT(h) : 0.0f)) / ws);
++            }
++            for (int s = 0; s < 2; ++s)
++            {
++                const int on2 = b2.jDown[s] >= 0 ? 1 : 0;
++                const int on = b.jDown[s] >= 0 ? 1 : 0;
++                if (on2 == 0 && on == 0)
++                    continue;
++                if (on2 != 0)
++                    b2.setDown(s, bo->downpipePeek(s, b2.downWave(s), b2.downZ(s)));
++                if (on != 0)
++                    b.setDown(s, bo->downpipePeek(s, b.downWave(s), b.downZ(s)));
++                const float w2 = on2 != 0 ? 1.0f - g : 0.0f;
++                const float w = on != 0 ? g : 0.0f;
++                const float ws = w2 + w > 0.0f ? w2 + w : 1.0f;
++                bo->downpipe(s, (w2 * (on2 != 0 ? b2.downWave(s) : 0.0f) + w * (on != 0 ? b.downWave(s) : 0.0f)) / ws,
++                             (w2 * (on2 != 0 ? b2.downZ(s) : 0.0f) + w * (on != 0 ? b.downZ(s) : 0.0f)) / ws);
++            }
++            const int ng = b.nGates > b2.nGates ? b.nGates : b2.nGates;
++            for (int t = 0; t < ng; ++t)
++            {
++                const int on2 = t < b2.nGates ? 1 : 0;
++                const int on = t < b.nGates ? 1 : 0;
++                if (on2 != 0)
++                    b2.setGate(t, bo->gatePipePeek(t, b2.gateWave(t), b2.gateZ(t)));
++                if (on != 0)
++                    b.setGate(t, bo->gatePipePeek(t, b.gateWave(t), b.gateZ(t)));
++                const float w2 = on2 != 0 ? 1.0f - g : 0.0f;
++                const float w = on != 0 ? g : 0.0f;
++                const float ws = w2 + w > 0.0f ? w2 + w : 1.0f;
++                bo->gatePipe(t, (w2 * (on2 != 0 ? b2.gateWave(t) : 0.0f) + w * (on != 0 ? b.gateWave(t) : 0.0f)) / ws,
++                             (w2 * (on2 != 0 ? b2.gateZ(t) : 0.0f) + w * (on != 0 ? b.gateZ(t) : 0.0f)) / ws);
++            }
++            return;
++        }
+         for (int h = 0; h < 8; ++h)
+         {
+             if (fedHeard != 0 && hd->jHouse[h] >= 0)
+@@ -1645,15 +1708,12 @@ module Exhaust
+                 hd->setDown(s, v);
+             }
+             if (sh->jDown[s] >= 0)
+-                sh->setDown(s, v);
++                sh->setDown(s, bo->downpipePeek(s, sh->downWave(s), sh->downZ(s)));
+         }
+         for (int t = 0; t < hd->nGates; ++t)
+-        {
+-            const float v = bo->gatePipe(t, hd->gateWave(t), hd->gateZ(t));
+-            hd->setGate(t, v);
+-            if (t < sh->nGates)
+-                sh->setGate(t, v);
+-        }
++            hd->setGate(t, bo->gatePipe(t, hd->gateWave(t), hd->gateZ(t)));
++        for (int t = 0; t < sh->nGates; ++t)
++            sh->setGate(t, bo->gatePipePeek(t, sh->gateWave(t), sh->gateZ(t)));
+     }
+ 
+     // Form 3's start: the system playing kept (b2, on its own held description), the new one built in b as apply()
+@@ -1698,6 +1758,9 @@ module Exhaust
+         builtWith();
+         seenSig = sig();
+         builtSpec = b.gs;
++        // (the new system draws its own noise until it is the one heard: the engine's one stream, which the heard
++        // system and the engine draw from, goes on as if nothing ran beside it)
++        b.net.shared = 0;
+         prepared = 0;
+         xf = 1;
+         xfN = xfAhead;
+@@ -1853,6 +1916,7 @@ module Exhaust
+             else
+             {
+                 xf = 0;
++                b.net.shared = 1;
+                 nDuals = b.channels();
+                 if (xfPend != 0)
+                 {
+@@ -1937,8 +2001,6 @@ module Exhaust
+         {
+             if (xf != 0)
+                 xfPend = 1;
+-            else if (want == 0 && twoFit() != 0)
+-                rebuildBy();
+             else
+             {
+                 want = 1;
+@@ -1972,6 +2034,7 @@ module Exhaust
+     void apply()
+     {
+         xf = 0;
++        b.net.shared = 1;
+         xfPend = 0;
+         model = wanted();
+         for (int i = 0; i < MAX_PORTS; ++i)
+@@ -2034,6 +2097,8 @@ module Exhaust
+     // Card H: the gas's temperature where a bank's bangs light (K)
+     float gasTemperature(int bank)
+     {
++        if (model != 0 && xf == 1)
++            return b2.gasTemperature(bank);     // (form 3: the system heard)
+         return model != 0 ? b.gasTemperature(bank) : tGas[1];
+     }
+ 
+diff --git a/tests/sim/exhaust/Form3Scratch.cpp b/tests/sim/exhaust/Form3Scratch.cpp
+new file mode 100644
+index 00000000..24b3923a
+--- /dev/null
++++ b/tests/sim/exhaust/Form3Scratch.cpp
+@@ -0,0 +1,90 @@
++// SCRATCH, not for commit: a rebuild by crossD at idle on first: the corner and the hole, against the same start alone
++#include "Rig.h"
++#include "sim/Twin.h"
++#include <catch2/catch_test_macros.hpp>
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <vector>
++using namespace tee;
++namespace
++{
++    std::vector<float> run(EnginePlayer& p, const char* file, const char* key, double v, bool write, int pre, bool given = false)
++    {
++        EngineBuild b = test::engineBuild(p, file);
++        if (given)
++            b.values[key] = std::vector<double>(2, v);
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480), out;
++        c.ignition = EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < pre; i += 80) p.process(l.data(), r.data(), 80);
++        for (int k = 0; k < 500; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (write && k == 400) { std::string e; REQUIRE(p.setSpec(key, v, e)); }
++            p.process(l.data(), r.data(), 480);
++            out.insert(out.end(), l.begin(), l.end());
++        }
++        return out;
++    }
++}
++TEST_CASE("scratch: form 3", "[.form3]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const char* file = std::getenv("F3_FILE") ? std::getenv("F3_FILE") : "first";
++    const char* key = std::getenv("F3_KEY") ? std::getenv("F3_KEY") : "exhaust.crossD";
++    const double v = std::getenv("F3_V") ? std::atof(std::getenv("F3_V")) : 0.05;
++    for (int pre : {0, 400, 800})
++    {
++        const auto a = run(*p, file, key, v, false, pre);
++        const auto w = run(*p, file, key, v, true, pre);
++        const auto gv = run(*p, file, key, v, false, pre, true);
++        const long k0 = 400L * 480;
++        double ca = 0, cw = 0, cg = 0; long iw = 0;
++        for (long i = k0; i < k0 + 24000; ++i)
++        {
++            const double x = std::fabs(a[i] - 2.0 * a[i - 1] + a[i - 2]), y = std::fabs(w[i] - 2.0 * w[i - 1] + w[i - 2]);
++            const double z = std::fabs(gv[i] - 2.0 * gv[i - 1] + gv[i - 2]);
++            ca = std::max(ca, x); cg = std::max(cg, z); if (y > cw) { cw = y; iw = i - k0; }
++        }
++        std::printf("  the given build's own corner %.2f times alone; the written over the larger of the two %.2f\n", cg / ca, cw / std::max(ca, cg));
++        {
++            std::string qa, qw, qg;
++            for (long q = 0; q < 8; ++q)
++            {
++                double ma = 0, mw = 0, mg = 0;
++                for (long i = k0 + q * 6000; i < k0 + (q + 1) * 6000; ++i)
++                {
++                    ma = std::max(ma, std::fabs(a[i] - 2.0 * a[i - 1] + a[i - 2]));
++                    mw = std::max(mw, std::fabs(w[i] - 2.0 * w[i - 1] + w[i - 2]));
++                    mg = std::max(mg, std::fabs(gv[i] - 2.0 * gv[i - 1] + gv[i - 2]));
++                }
++                char b[48]; std::snprintf(b, sizeof b, " %.2f/%.2f", mw / ma, mg / ma); qw += b;
++            }
++            double ew = 0, eg = 0, ed = 0;
++            for (long i = k0 + 36000; i < k0 + 48000; ++i) { ew += w[i] * w[i]; eg += gv[i] * gv[i]; ed += (w[i] - gv[i]) * (w[i] - gv[i]); }
++            std::printf("  by eighths of a second, written/given over alone:%s; late rms written over given %.3f, their difference over given %.3f\n",
++                        qw.c_str(), std::sqrt(ew / eg), std::sqrt(ed / eg));
++        }
++        double least = 1e9; long at = 0;
++        std::string row;
++        const long wl = std::getenv("F3_WIN") ? std::atol(std::getenv("F3_WIN")) : 240;
++        for (long s0 = k0; s0 < k0 + 4800; s0 += wl)
++        {
++            double ea = 0, ew = 0, eg = 0;
++            for (long i = s0; i < s0 + wl; ++i) { ea += a[i] * a[i]; ew += w[i] * w[i]; eg += gv[i] * gv[i]; }
++            const double x = std::sqrt(ew / std::max(std::min(ea, eg), 1e-30));
++            char b[16]; std::snprintf(b, sizeof b, " %.2f", x); row += b;
++            if (x < least) { least = x; at = s0 - k0; }
++        }
++        std::printf("  windows:%s (least at %ld)\n", row.c_str(), at);
++        std::printf("%s %s pre %d: the corner %.2f times alone (at %ld samples), the hole's least %.3f of alone\n", file, key, pre, cw / ca, iw, least);
++    }
++}
 -- 
 2.43.0
 
