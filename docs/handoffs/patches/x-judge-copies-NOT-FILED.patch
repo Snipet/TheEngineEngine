@@ -1,6 +1,6 @@
-From 2ed0f4dc825dce3f6958332396ee0ed45891b267 Mon Sep 17 00:00:00 2001
+From ed79ce50bf3cf182e3dca380f6cdf95152854f4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 13:06:05 +0000
+Date: Thu, 24 Dec 2026 13:57:14 +0000
 Subject: [PATCH] tests/sim/combo: the nightly's combinations judged over
  copies, against a steady bound, with records of two kinds
 
@@ -18,8 +18,11 @@ own faults (a planted click at the 2-3 upshift read 6.75 in exhaust.model's own 
   the gap of 12318 row-events.
 - Filed.h: X-092 (the mild six's harder second cut, N2) and X-094 (the limiter held by a spinning wheel with
   car.model, the model's own kind: K's measure, D's readings) and X-095 (four counts that fall, each the model's
-  own kind by D's reading of the flags).
-- Warnings (::warning::) for a NEAR row with no record, a count near its factor, a count that falls.
+  own kind by D's reading of the flags) and X-096 (the pickup diesel's key-off cut, a row of two humps, N2's kind).
+- A row of two humps: the gap test on five copies warns; a "bimodal" record makes its row take 15 copies every
+  night and judges it by the share over its bound (4 or more of 15).
+- Warnings (::warning::) for a NEAR row with no record, a count near its factor, a count that falls, a row that
+  may have two humps.
 - The flip cases over copies; the kept references locked across processes and readable at 80 copies; the
   count check's two null cases in the fast tier (sound.model on the V8's tour against its reference; on the
   dual's pull against its boost.model+car.model twin).
@@ -31,13 +34,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
  tests/sim/combo/BoundRulesTest.cpp |  11 +-
- tests/sim/combo/Combo.cpp          | 479 ++++++++++++++++++++++++++++-
- tests/sim/combo/Combo.h            | 102 ++++++
- tests/sim/combo/ComboTest.cpp      |  88 +++++-
- tests/sim/combo/Filed.h            |  81 +++++
- tests/sim/combo/Report.cpp         | 165 +++++++++-
- tests/sim/combo/SwitchTest.cpp     |   8 +-
- 7 files changed, 902 insertions(+), 32 deletions(-)
+ tests/sim/combo/Combo.cpp          | 544 ++++++++++++++++++++++++++++-
+ tests/sim/combo/Combo.h            | 117 +++++++
+ tests/sim/combo/ComboTest.cpp      |  90 ++++-
+ tests/sim/combo/Filed.h            |  91 +++++
+ tests/sim/combo/Report.cpp         | 185 +++++++++-
+ tests/sim/combo/SwitchTest.cpp     |  10 +-
+ 7 files changed, 1016 insertions(+), 32 deletions(-)
  create mode 100644 tests/sim/combo/Filed.h
 
 diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
@@ -68,19 +71,20 @@ index 1270afca..52837187 100644
      Times times;
      times.end = 9.0;
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index 6a6eada7..976d02c8 100644
+index 6a6eada7..942f1ff5 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
-@@ -5,6 +5,8 @@
+@@ -5,6 +5,9 @@
  #include "tee/Sim.h"
  
  #include <algorithm>
++#include <set>
 +#include <chrono>
 +#include <thread>
  #include <cmath>
  #include <cstdio>
  #include <cstdlib>
-@@ -862,7 +864,7 @@ namespace combo
+@@ -862,7 +865,7 @@ namespace combo
          h = refcache::mixString(h, build);
          h = refcache::mixString(h, kindName(kind));
          h = refcache::mixString(h, scenarioJson(kind, 0u));   // a reference never moves the lever (referenceScenario)
@@ -89,7 +93,7 @@ index 6a6eada7..976d02c8 100644
              h = refcache::mix(h, &d, sizeof d);
          const int c = copies ? 1 : 0;
          h = refcache::mix(h, &c, sizeof c);
-@@ -881,7 +883,7 @@ namespace combo
+@@ -881,7 +884,7 @@ namespace combo
          std::ifstream in(refcache::directory() / (key + ".ref"));
          std::string tag;
          std::size_t n = 0;
@@ -98,7 +102,7 @@ index 6a6eada7..976d02c8 100644
              return false;
          std::string word;
          if (!(in >> word))
-@@ -960,6 +962,15 @@ namespace combo
+@@ -960,6 +963,15 @@ namespace combo
  
          // the reference's worst step over [a, b] in each copy, its excess, the lowest over the copies (-1: no copy runs
          // there): the same measure as a case window's (judge: the worst sample of the step profile, then excessAt)
@@ -114,7 +118,7 @@ index 6a6eada7..976d02c8 100644
          double pickByTime(const std::vector<TimedCopy>& copies, double a, double b, bool largest)
          {
              double lowest = -1.0;
-@@ -993,6 +1004,20 @@ namespace combo
+@@ -993,6 +1005,20 @@ namespace combo
              return lowest;
          }
  
@@ -135,7 +139,7 @@ index 6a6eada7..976d02c8 100644
          double lowestByTime(const std::vector<TimedCopy>& copies, double a, double b)
          {
              return pickByTime(copies, a, b, false);
-@@ -1013,9 +1038,16 @@ namespace combo
+@@ -1013,9 +1039,16 @@ namespace combo
          {
              std::map<std::string, double> worst;
              const Verdict v0 = judge(r, tm, a, true, step, -1.0);
@@ -152,7 +156,7 @@ index 6a6eada7..976d02c8 100644
              return worst;
          }
      } // namespace
-@@ -1034,7 +1066,59 @@ namespace combo
+@@ -1034,7 +1067,59 @@ namespace combo
          std::vector<double> excess;
          std::vector<std::map<std::string, double>> events;
          const std::string kept = referenceKey(name, kind, copies);
@@ -213,7 +217,7 @@ index 6a6eada7..976d02c8 100644
          const std::vector<double> nudges = referenceNudges(copies);
          for (double dT : nudges)
          {
-@@ -1051,6 +1135,27 @@ namespace combo
+@@ -1051,6 +1136,27 @@ namespace combo
          }
          if (!fromFile)
              keepReference(kept, ref.step, excess, events);
@@ -241,7 +245,7 @@ index 6a6eada7..976d02c8 100644
          ref.script = script;
          ref.whole = lowestExcess(excess);
          for (double x : excess)
-@@ -1063,34 +1168,61 @@ namespace combo
+@@ -1063,34 +1169,61 @@ namespace combo
                  if (!ref.byNameHigh.count(e) || x > ref.byNameHigh[e])
                      ref.byNameHigh[e] = x;
              }
@@ -313,7 +317,7 @@ index 6a6eada7..976d02c8 100644
              // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
              // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
              const auto fromFewer = [&](std::size_t n) {
-@@ -1103,9 +1235,8 @@ namespace combo
+@@ -1103,9 +1236,8 @@ namespace combo
              std::size_t measured = 0;
              for (double e : excess)
                  measured += e >= 0.0 ? 1 : 0;
@@ -325,7 +329,7 @@ index 6a6eada7..976d02c8 100644
              for (const auto& [e, x] : ref.byName)
              {
                  const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
-@@ -1119,11 +1250,35 @@ namespace combo
+@@ -1119,11 +1251,35 @@ namespace combo
          return (*cache)[key] = ref;
      }
  
@@ -362,7 +366,7 @@ index 6a6eada7..976d02c8 100644
      }
  
      ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
-@@ -1140,6 +1295,8 @@ namespace combo
+@@ -1140,6 +1296,8 @@ namespace combo
  
      const ReferenceBound& referenceBound(const std::string& build, Kind kind)
      {
@@ -371,12 +375,12 @@ index 6a6eada7..976d02c8 100644
          return referenceBound(build, kind, archetype(build),
                                [build, kind](double dT, Times& tm) {
                                    tee::test::Scenario sc = referenceScenario(kind, build, tm);
-@@ -1314,6 +1471,186 @@ namespace combo
+@@ -1314,6 +1472,240 @@ namespace combo
          return v;
      }
  
 +    Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
-+                        bool force)
++                        bool force, const std::vector<std::string>& bimodal)
 +    {
 +        Times tm;
 +        const tee::test::Run r0 = make(0.0, tm).run(tm.end);
@@ -387,7 +391,7 @@ index 6a6eada7..976d02c8 100644
 +            near = near || isClick(f) || f.check == "dc";
 +        for (const Verdict::Window& w : v0.windows)
 +            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
-+        near = near || force;
++        near = near || force || !bimodal.empty();
 +        if (!nightlyCase() || !near)
 +            return v0;
 +        std::vector<Verdict> copies{v0};
@@ -400,6 +404,9 @@ index 6a6eada7..976d02c8 100644
 +            copies.push_back(judge(r, t, a, expectRunning, reference));
 +        }
 +        const int n = static_cast<int>(copies.size());
++        const auto isBimodal = [&](const std::string& event) {
++            return std::find(bimodal.begin(), bimodal.end(), event) != bimodal.end();
++        };
 +        const auto clicksAt = [&](const std::string& event) {
 +            int k = 0;
 +            for (const Verdict& c : copies)
@@ -462,8 +469,42 @@ index 6a6eada7..976d02c8 100644
 +                copies.push_back(judge(r, t, a, expectRunning, reference));
 +            }
 +        };
++        // the gap test on the first five copies, every event the run has (a warning only: the lead's ruling, 13:36)
++        std::vector<std::string> gapWarn;
++        {
++            std::set<std::string> seen;
++            for (const Verdict::Window& w0 : v0.windows)
++            {
++                if (!seen.insert(w0.event).second || isBimodal(w0.event))
++                    continue;
++                const std::vector<double> r = ratiosAt(w0.event);
++                const double m = r[r.size() / 2];
++                int low = 0, high = 0;
++                for (double x : r)
++                {
++                    low += x < 0.6 * m ? 1 : 0;
++                    high += x > m ? 1 : 0;
++                }
++                if (low >= 2 && high >= 2 && r.back() > 0.80)
++                {
++                    std::string line = w0.event + ": the five copies";
++                    char b[24];
++                    for (double x : r)
++                    {
++                        std::snprintf(b, sizeof b, " %.2f", x);
++                        line += b;
++                    }
++                    gapWarn.push_back(line + " of its bound");
++                }
++            }
++        }
++        // a recorded bimodal event: 15 copies, whatever the nominal, and the share over the bound
++        if (!bimodal.empty())
++            playTo(15);
 +        for (Failure f : clicks)
 +        {
++            if (isBimodal(f.event))
++                continue;
 +            std::vector<double> r = ratiosAt(f.event);
 +            const double m5 = r[r.size() / 2];
 +            const int k = clicksAt(f.event);
@@ -534,6 +575,23 @@ index 6a6eada7..976d02c8 100644
 +                std::printf("copies: dc:%s, not a failure (the median is under 0.005)\n", note);
 +        }
 +        v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
++        v.bimodalWarn = gapWarn;
++        for (const std::string& e : bimodal)
++        {
++            int over = 0, of = 0;
++            for (const Verdict& c : copies)
++            {
++                double best = -1.0;
++                for (const Verdict::Window& w : c.windows)
++                    if (w.event == e && w.bound > 0.0 && w.excess >= 0.0)
++                        best = std::max(best, w.excess / w.bound);
++                if (best < 0.0)
++                    continue;
++                ++of;
++                over += best > 1.0 ? 1 : 0;
++            }
++            v.shareOver[e] = {over, of};
++        }
 +        // each event's figure in a copy is its worst window of that name (a run cuts or meets its limiter more than once)
 +        std::map<std::string, std::vector<double>> byEvent;
 +        for (const Verdict& c : copies)
@@ -558,7 +616,7 @@ index 6a6eada7..976d02c8 100644
      namespace
      {
      Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
-@@ -1433,6 +1770,20 @@ namespace combo
+@@ -1433,6 +1825,20 @@ namespace combo
                  worstLeft[static_cast<std::size_t>(e)] = left;
              }
          }
@@ -579,7 +637,7 @@ index 6a6eada7..976d02c8 100644
          for (std::size_t e = 0; e < evs.size(); ++e)
          {
              if (worstR[e] < 0.0f)
-@@ -1492,6 +1843,55 @@ namespace combo
+@@ -1492,6 +1898,55 @@ namespace combo
                  bound = wb.bound;
                  basis = wb.basis;
                  raised = wb.raised;
@@ -635,7 +693,7 @@ index 6a6eada7..976d02c8 100644
              }
              v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
              const bool byExcess = bound >= 0.0 && excess >= 0.0;
-@@ -1619,6 +2019,7 @@ namespace combo
+@@ -1619,6 +2074,7 @@ namespace combo
      namespace
      {
  #include "Known.h"
@@ -643,7 +701,7 @@ index 6a6eada7..976d02c8 100644
  
          bool matches(const char* pattern, const std::string& s)
          {
-@@ -1650,6 +2051,50 @@ namespace combo
+@@ -1650,6 +2106,60 @@ namespace combo
          }
      } // namespace
  
@@ -681,6 +739,16 @@ index 6a6eada7..976d02c8 100644
 +        return nullptr;
 +    }
 +
++    std::vector<std::string> bimodalEventsFor(const std::string& c, const std::string& build, const std::string& scenario)
++    {
++        std::vector<std::string> out;
++        for (const Filed& f : kFiled)
++            if (f.id != nullptr && std::string(f.check) == "bimodal" && filedCombo(f.combo, c) && build == f.build &&
++                scenario == f.scenario)
++                out.push_back(f.event);
++        return out;
++    }
++
 +    bool anyFiled(const std::string& c, const std::string& build, const std::string& scenario)
 +    {
 +        for (const Filed& f : kFiled)
@@ -695,10 +763,10 @@ index 6a6eada7..976d02c8 100644
      {
          std::vector<const Known*> out;
 diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
-index 49942d7d..490ab2d7 100644
+index 49942d7d..7958ec62 100644
 --- a/tests/sim/combo/Combo.h
 +++ b/tests/sim/combo/Combo.h
-@@ -133,6 +133,23 @@ namespace combo
+@@ -133,6 +133,28 @@ namespace combo
              bool raised = false;
          };
          std::vector<Window> windows;
@@ -716,13 +784,18 @@ index 49942d7d..490ab2d7 100644
 +            int copies = 0;
 +        };
 +        std::vector<Near> nearRows;
++        // A row with a "bimodal" record (the lead's ruling, 24 Dec 13:36): each recorded event's count of copies over
++        // its bound, of how many (15, whatever the nominal draw); and the gap test's warnings on the first five copies of
++        // every other event (two under 0.6 of their median and two over it), each with the five ratios
++        std::map<std::string, std::pair<int, int>> shareOver;
++        std::vector<std::string> bimodalWarn;
 +        // Each event's count of windows in this run against its reference's (the median over its copies), where the
 +        // reference kept them (a [nightly] case): the count check's figures (X, 23 Dec; the lead's ruling of 23:59)
 +        std::map<std::string, std::pair<int, int>> windowCount;
          double stepMax = 0.0;       // the largest step over the local level while running
          double dcMax = 0.0;         // the running stretch's mean, as a magnitude
          double idle = 0.0;          // rad/s, mean over the idle stretch
-@@ -175,6 +192,10 @@ namespace combo
+@@ -175,6 +197,10 @@ namespace combo
          double wholeHigh = -1.0;                // the highest whole-run excess over the copies
          std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
          std::map<std::string, double> byNameHigh;   // event -> the highest of the same
@@ -733,7 +806,7 @@ index 49942d7d..490ab2d7 100644
          // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
          // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
          // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
-@@ -211,6 +232,32 @@ namespace combo
+@@ -211,6 +237,41 @@ namespace combo
                    const ReferenceBound& reference);
      // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
      using ReferenceCopy = std::function<tee::test::Scenario(double dT, Times& times)>;
@@ -760,13 +833,22 @@ index 49942d7d..490ab2d7 100644
 +    //     click at the 2-3 upshift with exhaust.model on read 6.75 in exhaust.model's reference, and passed). A
 +    //     switch's measured excess is a Known.h finding with its owner.
 +    // make(dT, times): the switched run's scenario at the nudge dT (K, added to the scenario's own air)
-+    // force: take the copies whatever the nominal draw reads (a row with a filed record)
++    // force: take the copies whatever the nominal draw reads (a row with a filed record); bimodal: the events a "bimodal"
++    // record names for this row, judged by the share of 15 copies over the bound and not by the median's interval
 +    Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
-+                        const ReferenceBound& reference, bool force = false);
++                        const ReferenceBound& reference, bool force = false,
++                        const std::vector<std::string>& bimodal = {});
++    // The events a "bimodal" record names for a row
++    std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
++                                              const std::string& scenario);
++    // A bimodal record's row is red, unless the record holds it, at kBimodalRed or more of its 15 copies over the bound
++    // (a click on a quarter of draws is a click), and its record stale at kBimodalStale or fewer
++    inline constexpr int kBimodalRed = 4;
++    inline constexpr int kBimodalStale = 1;
      // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
      // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
      // error and the printed reference line
-@@ -243,6 +290,17 @@ namespace combo
+@@ -243,6 +304,17 @@ namespace combo
      // The air temperatures' offsets (K, from 293.15) of the nightly bound's reference copies: fixed, so the bound is one
      // number on a given tree and anyone can recompute it (tests/sim/combo/spread.sh with SPREAD_DT set to these)
      inline constexpr double kBoundNudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
@@ -784,7 +866,7 @@ index 49942d7d..490ab2d7 100644
      // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
      double lowestExcess(const std::vector<double>& excess);
      // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
-@@ -292,6 +350,50 @@ namespace combo
+@@ -292,6 +364,51 @@ namespace combo
      double costOfRIfMeasured();
  
      // The known failures: reported, not failed (Known.h holds the list).
@@ -812,7 +894,8 @@ index 49942d7d..490ab2d7 100644
 +        double floor;           // under it (and under the all-off bound) the record is stale: their 0.5th percentile
 +        int copies;             // the copies its figures were drawn from
 +        const char* what;       // one sentence
-+        // "click" (the event's worst window, held by median, ceiling and floor) or "count" (the event's count of windows
++        // "click" (the event's worst window, held by median, ceiling and floor), "bimodal" (a row of two humps: held while
++        // kBimodalRed or more of its 15 copies are over the bound, stale at kBimodalStale or fewer) or "count" (the event's count of windows
 +        // over kCountFactor of its reference's, or at or under a quarter of it: held while so, red as stale once it comes
 +        // back between; median, ceiling and floor unused)
 +        const char* check = "click";
@@ -836,10 +919,10 @@ index 49942d7d..490ab2d7 100644
      {
          const char* id;        // "X-001"
 diff --git a/tests/sim/combo/ComboTest.cpp b/tests/sim/combo/ComboTest.cpp
-index 7ca78abd..427625b7 100644
+index 7ca78abd..e92d35fb 100644
 --- a/tests/sim/combo/ComboTest.cpp
 +++ b/tests/sim/combo/ComboTest.cpp
-@@ -68,14 +68,26 @@ namespace
+@@ -68,14 +68,27 @@ namespace
  
      void play(std::uint32_t mask, const std::string& build, Kind kind)
      {
@@ -868,11 +951,12 @@ index 7ca78abd..427625b7 100644
 +                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
 +                return sc;
 +            },
-+            archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)));
++            archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)),
++            bimodalEventsFor(comboName(mask), build, kindName(kind)));
          report(v, comboName(mask), build, kindName(kind));
      }
  
-@@ -292,9 +304,15 @@ namespace
+@@ -292,9 +305,16 @@ namespace
          // tree's hash
          const std::string file = f.string();
          const ReferenceBound& ref = corpusReference(f, kind);
@@ -887,11 +971,12 @@ index 7ca78abd..427625b7 100644
 +                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
 +                return sc;
 +            },
-+            &generic, true, ref);
++            &generic, true, ref, anyFiled("as built", f.stem().string(), kindName(kind)),
++            bimodalEventsFor("as built", f.stem().string(), kindName(kind)));
          report(v, "as built", f.stem().string(), kindName(kind));
      }
  
-@@ -619,3 +637,55 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
+@@ -619,3 +639,55 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
      for (double s = 1.0; s <= tm.end; s += 1.0)
          std::printf("state | %.1f | %.0f | %.0f | %.1f\n", s, gear.at(s), rpm.at(s), kmh.at(s));
  }
@@ -949,10 +1034,10 @@ index 7ca78abd..427625b7 100644
 +}
 diff --git a/tests/sim/combo/Filed.h b/tests/sim/combo/Filed.h
 new file mode 100644
-index 00000000..698ef9e9
+index 00000000..4d658d9a
 --- /dev/null
 +++ b/tests/sim/combo/Filed.h
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,91 @@
 +// tests/sim/combo/Filed.h: a switch's measured excess at one row's event, filed with its figures from copies (Combo.h,
 +// Filed; the lead's ruling, 23 Dec 16:12). Each is a fault with its page, or the model's own sound with who judged it so
 +// and on what measure. Held while the row's median over its five copies is at or under the ceiling; red when it rises
@@ -1032,10 +1117,20 @@ index 00000000..698ef9e9
 +     "D, 24 Dec: no limiter on the brake; with ecu.model the ECU's fuel-cut limiter after the release, cutting deeper, so fewer re-entries",
 +     "ecu.model+car.model", "v8", "launch-control", "limiter", 0.0, 0.0, 0.0, 0,
 +     "14 limiter windows against 62", "count"},
++    // X-096: the pickup diesel's key-off cut, a row of TWO HUMPS (the lead's ruling, 24 Dec 13:36): the worst cut window's
++    // excess about 2 in 40 % of copies and 5 to 6 in the rest, the same on the tip and on item 17's pair (the step 0.0072 to
++    // 0.0079 of full scale over a level of 0.00032 to 0.00034); 40 copies on c4103419: median 5.00 (1.02 to 6.17), 27 of
++    // 40 over the bound of 3.33. N2's kind: the meter over a too-quiet idle, the diesel clatter's last clicks (N2, 23 Dec
++    // 16:18). Read again after N2's vaneMin mend (the diesels' idle to the sourced back pressure): stale if it then
++    // clicks on 1 or fewer of its 15 copies.
++    {"X-096", "2026-12-24", "N2 (the diesels' idle level)", "sound",
++     "N2, 23 Dec 16:18: a step of under 0.01 of full scale over an idle at rms 0.016, the diesel clatter's last clicks",
++     "as built", "pickup-diesel-67-inline-six", "tour", "cut", 5.00, 6.17, 1.02, 40,
++     "the key-off cut over a too-quiet idle, two humps: about 2 or 5 to 6", "bimodal"},
 +    {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
 +};
 diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
-index 0118542a..2d1b82ca 100644
+index 0118542a..3351f233 100644
 --- a/tests/sim/combo/Report.cpp
 +++ b/tests/sim/combo/Report.cpp
 @@ -9,16 +9,51 @@
@@ -1157,7 +1252,7 @@ index 0118542a..2d1b82ca 100644
              if (shiftCutRuled(c, f))
              {
                  ++knownCount;
-@@ -143,6 +230,82 @@ namespace combo
+@@ -143,6 +230,102 @@ namespace combo
              else
                  FAIL_CHECK(c << " / " << build << " / " << scenario << ": " << f.check << ": " << f.detail);
          }
@@ -1188,6 +1283,26 @@ index 0118542a..2d1b82ca 100644
 +                else if (falls)
 +                    std::printf("::warning::count falls: %s\n", line);
 +            }
++        // the gap test's warnings (a row that may have two humps: the lead's ruling, 13:36: a warning seen twice is the cue
++        // to make the row's 40 copies and file or dismiss a "bimodal" record)
++        for (const std::string& w : v.bimodalWarn)
++            std::printf("::warning::bimodal: %s / %s / %s / %s\n", c.c_str(), build.c_str(), scenario.c_str(), w.c_str());
++        // a "bimodal" record's events: judged by the share of 15 copies over the bound
++        for (const auto& [event, ko] : v.shareOver)
++        {
++            const Filed* br = filedFor(c, build, scenario, event, "bimodal");
++            char line[320];
++            std::snprintf(line, sizeof line, "%s / %s / %s / %s: %d of %d copies over its bound", c.c_str(), build.c_str(),
++                          scenario.c_str(), event.c_str(), ko.first, ko.second);
++            if (br == nullptr)
++                FAIL_CHECK("bimodal without its record: " << line);
++            else if (ko.first >= kBimodalRed)
++                std::printf("BIMODAL | %s | held by %s (%s; %s)\n", line, br->id, br->kind, br->owner);
++            else if (ko.first <= kBimodalStale)
++                FAIL_CHECK("filed " << br->id << " STALE (bimodal): " << line << ": take the record out (" << br->owner << ")");
++            else
++                std::printf("BIMODAL | %s | under %d: said (%s)\n", line, kBimodalRed, br->id);
++        }
 +        // NEAR (the third stage undecided at 40 copies): printed every night with its ratio; one with no filed record fails
 +        // the census (the lead's ruling, 22:57: looked at once, then filed as kind "near" with its floor and ceiling)
 +        for (const Verdict::Near& nr : v.nearRows)
@@ -1241,10 +1356,10 @@ index 0118542a..2d1b82ca 100644
      }
  } // namespace combo
 diff --git a/tests/sim/combo/SwitchTest.cpp b/tests/sim/combo/SwitchTest.cpp
-index e1797c3c..57cbd5d1 100644
+index e1797c3c..ebd038f3 100644
 --- a/tests/sim/combo/SwitchTest.cpp
 +++ b/tests/sim/combo/SwitchTest.cpp
-@@ -53,7 +53,10 @@ namespace
+@@ -53,7 +53,11 @@ namespace
          const Switch& w = s[i];
          Times tm;
          const tee::test::Run r = flipRun(w, build, 0.0, tm);
@@ -1252,17 +1367,19 @@ index e1797c3c..57cbd5d1 100644
 +        // over copies as every row is (the lead's ruling, 22:57: a single draw at 2.65 of 2.54 is nothing); the run kept
 +        // for its stall check is the nominal draw's
 +        Verdict v = judgeCopies([&w, build](double dT, Times& t) { return flipTimeline(&w, false, build, dT, t); },
-+                                archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"));
++                                archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"),
++                                bimodalEventsFor("flip " + w.path, build, "flip"));
          mustRun(r, 3.0, 11.0, v);
          report(v, "flip " + w.path, build, "flip");
      }
-@@ -288,7 +291,8 @@ namespace
+@@ -288,7 +292,9 @@ namespace
      {
          Times tm;
          const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
 -        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
 +        Verdict v = judgeCopies([build](double dT, Times& t) { return flipTimeline(nullptr, true, build, dT, t); },
-+                                archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"));
++                                archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"),
++                                bimodalEventsFor("flip all at once", build, "flip"));
          mustRun(r, 3.0, 11.0, v);
          report(v, "flip all at once", build, "flip");
      }

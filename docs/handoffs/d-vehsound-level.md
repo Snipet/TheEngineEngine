@@ -30,7 +30,13 @@ The probe was nScale × 1.4125 in `sim/vehicle/sound.fm`, reverted at once (`git
 - `ctest -R '^sound\.' -LE nightly`: **31 of 31**;
 - tee-tests-sound built with 0 warnings;
 - lint exit 0.
-- Not run here: the whole default tier. The case adds one test file and touches nothing else.
+
+**The whole default tier's line** (24 Dec, built 13:13:44 to 13:21:39 UTC with 0 warnings, then `ctest -LE nightly -j4`,
+13:21:39 to 14:02:14 UTC, dev RelWithDebInfo, this patch's commit over the base above): **1055 of 1056**.
+- The one red is `host.sim.bakes`: 5 of its 19 cases, all at `tests/host/EngineTest.cpp:1422`
+  (`knockLimitCurrent`: the shipped table "baked on this program").
+- That is the stale keys, because M's stack changes files under `sim/`. M reported the same 5 for its own patch.
+- It goes green with the window's bake. Nothing in this patch touches it.
 
 (This page replaces the patch first filed at 13:09, sha256 d5d7cf84: unweighted mean square at 30 and 50 m/s within a
 flat 0.5 dB. The lead asked for dB(A) at the cruise, with bounds from each line's scatter.)

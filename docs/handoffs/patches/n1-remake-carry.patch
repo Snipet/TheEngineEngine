@@ -1,4 +1,4 @@
-From 9bd1898fb8ab86634c8b244b78d04195568bf59e Mon Sep 17 00:00:00 2001
+From c076a7833e2e20e9ac22963be0b9f74b666a98a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 16:56:59 +0000
 Subject: [PATCH] engine: a remake while the engine runs carries what the
@@ -32,17 +32,18 @@ against 466 when it lands before both closings; -12 J, a misfire, without the
 events). What a remake carries, read where the carry decides it: each cylinder's
 own spark and burn, the walls only under the same walls' decision, nothing to an
 engine of the same count with other firing angles or another fuel (each red with
-its part undone). The quiet a kept remake's fade leaves, bounded (nightly). The
+its part undone). The quiet a kept remake's fade leaves, bounded (nightly). The exhaust's store
+held: the manifold after a pure remake within 6 % of the engine left alone. The
 V10's residue, first, and the edits' own faults (a valve model's switch, a
 moved firing angle) are named as open.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          | 163 ++++++++++++-
+ sim/engine.fm                          | 163 ++++++++++-
  sim/intake/intake.fm                   |  23 ++
- tests/sim/core/GeometryInPlaceTest.cpp | 312 +++++++++++++++++++++++++
- 3 files changed, 492 insertions(+), 6 deletions(-)
+ tests/sim/core/GeometryInPlaceTest.cpp | 356 +++++++++++++++++++++++++
+ 3 files changed, 536 insertions(+), 6 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index ffc39286..217d850c 100644
@@ -315,10 +316,10 @@ index 59f0ed94..8f89a31a 100644
      // that override them, the runner's length, the box; the manifold's ripple over each cycle (cycle: its seconds)
      void control(float d16, float omega, float vTotal, float cycle)
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index af8ee0bb..d013ddae 100644
+index af8ee0bb..389582bc 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1149,3 +1149,315 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -1149,3 +1149,359 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
              CHECK(apart == 0);
          }
  }
@@ -632,6 +633,50 @@ index af8ee0bb..d013ddae 100644
 +        remakeWith(b, field, value);
 +        INFO(field << " = " << value);
 +        CHECK(b.field("keptMade") == 0.0);
++    }
++}
++
++// The exhaust's store, held (VER-S's break c3 of 24 Dec: the exhaust cleared at every remake passed every other case
++// on this stack). A pure remake on the dyno at 3500 rpm and a 0.6 pedal, the plenum's pressure in the 0.3 s after
++// against the same engine left alone at the same moment (VER-S: 0.99 to 1.01 on the carry, 0.92 to 1.08 with the
++// exhaust cleared, its 20 ms rms). Read here as the pressure each 10 ms, the remake at 2.5 to 2.9 s (N1, 24 Dec):
++// the carry 0.967 to 1.039 on first and 0.981 to 1.023 on the hot vee; the exhaust cleared at every remake 0.895 to
++// 0.926 at its least and up to 1.092. Bounds from those ten runs, stated before this one: 0.94 to 1.06
++TEST_CASE("geometry in place: a remake keeps the exhaust, the manifold no further than 6 % from the engine left alone",
++          "[core][geometry]")
++{
++    for (const char* build : {"first", "archetypes/twin-turbo-hot-vee-v8-40"})
++      for (double at : {2.5, 2.6, 2.7, 2.8, 2.9})
++    {
++        auto run = [&](bool remake) {
++            Bench b(build, {}, true);
++            b.warm();
++            b.start(1.0);
++            b.ctl().mode = 2;
++            b.ctl().throttle = 0.6f;
++            b.ctl().dynoSpeed = float(3500.0 * 3.14159265358979 / 30.0);
++            b.play(at);
++            if (remake)
++                pureRemake(b);
++            std::vector<double> p;
++            std::vector<float> l(480), r(480);
++            for (int k = 0; k < 30; ++k)
++            {
++                b.player().process(l.data(), r.data(), 480);
++                p.push_back(b.field("intk.pPlenum"));
++            }
++            return p;
++        };
++        const std::vector<double> alone = run(false), made = run(true);
++        double lo = 1e9, hi = 0.0;
++        for (std::size_t k = 0; k < alone.size(); ++k)
++        {
++            lo = std::min(lo, made[k] / alone[k]);
++            hi = std::max(hi, made[k] / alone[k]);
++        }
++        std::printf("%s at %.1f s: the manifold over the engine left alone in the 0.3 s after a pure remake %.3f to %.3f\n", build, at, lo, hi);
++        CHECK(lo >= 0.94);
++        CHECK(hi <= 1.06);
 +    }
 +}
 -- 
