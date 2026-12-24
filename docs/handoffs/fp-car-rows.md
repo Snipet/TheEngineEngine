@@ -40,7 +40,7 @@ Pressed while the car is under way, it is put at rest in neutral (READ, `car.fm`
 - **The breaks, each red:** the mass left out; the air system left out; a wheel's inertia left out on the bike; the final drive left out though it is the build's own; no head; the button setting nothing; no reasons; the own pages showing all; the page not following the model (green at first: the case now looks before the model moves).
 - NOT asked by any case: whether every row that IS shown does something (a differential's on an axle that does not drive, a gear's ratio above the number of gears).
 
-**Run (Linux):** `ui.` 496 of 496 by day, lint clean. Not the whole tier, `asan`, nightly, macOS or Windows: they run when it is called.
+**Run (Linux):** `ui.` passed 496, failed 0 of 496 by day. Lint: nothing on my files; RED on one line of C's keys 40fb587d under it (`FullRateProgram.h:60`), told to C. Not the whole tier, `asan`, nightly, macOS or Windows: they run when it is called.
 
 ## The pictures
 
