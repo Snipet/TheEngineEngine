@@ -1058,3 +1058,15 @@ Form 3's tier (9b564d98): 1049 of 1053. Red besides host.sim.bakes:
 Prediction, before the run, g-rebuild-pack at 4d60614d: the whole default tier all but
 host.sim.bakes; the census 306 of 306 against glide v4's (configure already puts both
 flags to 0); ref.* 2/2; fuzz, [guard] green.
+
+Read (20:30Z), form 3's whole checks on 9b564d98 (before the hidden field, the air's
+three lines and the glide case's change): tier 1049 of 1053 (reds read at 19:50Z);
+census 306 of 306 the same bits as glide v4 (as predicted); ref.* nightly 2/2;
+[rebuild] 4/4; junction nightly 2/2; fuzz 6/6; [guard] core 11/11, host 4/4. Its next
+run is on the pack-rebased head with the three mends.
+
+## 20:31Z the hot vee's fork (the lead's (b)), ten minutes, no prediction worth writing
+The given hot vee (crossKind 0) idling, walls nudged ±0.3 K at 4 s, against itself:
+engine.speed, the idle valve (ecu.one.idle.bypass), the gates' lift and the rotors'
+speed, every 0.1 s for 1 s. Read which moves first and whether two runs part in
+opposite directions.
