@@ -216,6 +216,54 @@ TEST_CASE("shell: the bake's write keeps a build clean only when nothing was uns
     }
 }
 
+// A document's file goes with it across undo (the lead, 24 Dec), and a file holds one document: written by another, it is
+// no longer the first's. The same file opened again is the same document's at another time.
+TEST_CASE("shell: undo across an open: each build its own file, and a file written over is no more its first's",
+          "[shell][files][sharedsim]")
+{
+    const fs::path dir = freshFolder("documents");
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto heavier = [&build](double by) { return build.set("spec.car.mass", build.get("spec.car.mass") + by); };
+    REQUIRE(heavier(5.0));
+    REQUIRE(doc.saveAs(dir / "a.json", BuildPart::Whole, error));
+    REQUIRE(heavier(5.0));
+    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));    // the same document, renamed on the disk
+    CHECK(doc.file() == dir / "b.json");
+
+    // opened over, and saved into the first's file: the first has none any more, and says it is unsaved
+    REQUIRE(doc.open(dir / "a.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(100.0));
+    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));
+    REQUIRE(build.undo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+    REQUIRE(build.undo());
+    CHECK(doc.file().empty());
+    CHECK(doc.dirty());
+    CHECK_FALSE(doc.save(error));
+    REQUIRE(build.redo());
+    REQUIRE(build.redo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK_FALSE(doc.dirty());
+
+    // the same file opened again and saved: undone, the build is that file's still, and not what it holds
+    REQUIRE(heavier(3.0));
+    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(9.0));
+    REQUIRE(doc.save(error));
+    REQUIRE(build.undo());
+    REQUIRE(build.undo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+    REQUIRE(build.undo());               // as b.json was before that save: it holds another now
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+}
+
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
 {
     const fs::path dir = freshFolder("recent");

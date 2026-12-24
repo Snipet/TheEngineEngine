@@ -246,7 +246,43 @@ namespace tee::files
     }
 
     // ---- BuildFile ----------------------------------------------------------------------------------------------
-    BuildFile::BuildFile(tee::Build& build) : build_(build), clean_(now()) {}
+    BuildFile::BuildFile(tee::Build& build) : build_(build)
+    {
+        last_ = build_.document();
+        papers_[last_] = { {}, now(), last_ };
+    }
+
+    BuildFile::Paper& BuildFile::here() const
+    {
+        const std::uint64_t document = build_.document();
+        const auto at = papers_.find(document);
+        if (at == papers_.end())
+        {
+            // (a whole build loaded by someone else than open(): the file stays the last one's, and what it holds)
+            const Paper was = papers_[last_];
+            last_ = document;
+            return papers_[document] = was;
+        }
+        last_ = document;
+        return at->second;
+    }
+
+    void BuildFile::wrote(std::uint64_t document, const fs::path& file, Mark holds)
+    {
+        Paper& mine = papers_[document];
+        // A file holds one document. Another that had this one for its file (open now, or an undo away) has none any more,
+        // and what it holds is nowhere on the disk: Save asks for its name. Not a reading of the same file: that is this
+        // document at another time.
+        for (auto& [id, other] : papers_)
+            if (id != document && !other.file.empty() && samePath(other.file, file))
+            {
+                if (other.line != mine.line)
+                    other.file.clear();
+                other.clean = other.line == mine.line ? holds : Mark{};
+            }
+        mine.file = file;
+        mine.clean = std::move(holds);
+    }
 
     BuildFile::Mark BuildFile::now() const
     {
@@ -255,21 +291,22 @@ namespace tee::files
 
     bool BuildFile::dirty() const
     {
-        return now() != clean_;
+        return now() != here().clean;
     }
 
     void BuildFile::markClean()
     {
-        clean_ = now();
+        here().clean = now();
     }
 
     void BuildFile::absorbBake(std::uint64_t before, std::uint64_t after)
     {
         // clean just before the write: the name, the notes and the fields' sources as they were too (the bake writes
         // none of them; the mark carries all four since c-sources-shell-mark)
-        if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
-            && build_.sourcesText() == clean_.sources)
-            clean_.hash = after;
+        Mark& clean = here().clean;
+        if (clean.hash == before && build_.name == clean.name && build_.notes == clean.notes
+            && build_.sourcesText() == clean.sources)
+            clean.hash = after;
         for (const std::weak_ptr<Seen>& held : seen_)
             if (const std::shared_ptr<Seen> s = held.lock(); s != nullptr && s->mark.hash == before)
                 s->mark.hash = after;
@@ -289,20 +326,20 @@ namespace tee::files
         build_.reset(BuildPart::Whole);
         build_.name.clear();
         build_.notes.clear();
-        file_.clear();
-        markClean();
+        papers_[build_.document()] = { {}, now(), build_.document() };
     }
 
     bool BuildFile::open(const fs::path& file, BuildPart part, std::vector<std::string>& warnings, std::string& error)
     {
+        const Paper was = here();
         if (!build_.loadFile(file, part, warnings, error))
             return false;
         if (part == BuildPart::Whole)
         {
-            file_ = file;
             if (build_.name.empty())
                 build_.name = utf8(file.stem());
-            markClean();
+            const std::uint64_t document = build_.document();
+            papers_[document] = { file, now(), !was.file.empty() && samePath(was.file, file) ? was.line : document };
         }
         recent_.add(file);
         return true;
@@ -310,41 +347,78 @@ namespace tee::files
 
     bool BuildFile::save(std::string& error)
     {
-        if (file_.empty())
+        const fs::path file = here().file;
+        if (file.empty())
         {
             error = "no file yet: save it as a file first";
             return false;
         }
-        return saveAs(file_, BuildPart::Whole, error);
+        return saveAs(file, BuildPart::Whole, error);
     }
 
-    bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
+    bool BuildFile::nameFile(const fs::path& given, fs::path& file, std::string& error)
     {
         if (given.empty())
         {
             error = "no file is named (a name that is not text names none)";
             return false;
         }
-        fs::path file = given;
+        file = given;
         if (!file.has_extension())
             file += ".json";
         std::error_code ec;
         if (file.has_parent_path())
             fs::create_directories(file.parent_path(), ec);
-        if (!build_.saveFile(file, part, error))
+        return true;
+    }
+
+    bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
+    {
+        fs::path file;
+        if (!nameFile(given, file, error) || !build_.saveFile(file, part, error))
             return false;
         if (part == BuildPart::Whole)
         {
-            file_ = file;
-            markClean();
+            here();
+            wrote(build_.document(), file, now());
         }
         recent_.add(file);
         return true;
     }
 
+    BuildFile::Taken BuildFile::take()
+    {
+        Taken t;
+        t.text = build_.save();
+        t.seen = see();
+        here();
+        t.document = build_.document();
+        return t;
+    }
+
+    BuildFile::Saved BuildFile::saveAs(const Taken& taken, const fs::path& given, BuildPart part, std::string& error)
+    {
+        const bool same = taken.document == build_.document();
+        if (same && still(*taken.seen))
+            return saveAs(given, part, error) ? Saved::all : Saved::no;
+        tee::Build then(build_.fields());
+        std::vector<std::string> warnings;   // (of its own text, read back: nothing a person wrote)
+        fs::path file;
+        if (!then.load(taken.text, BuildPart::Whole, warnings, error) || !nameFile(given, file, error)
+            || !then.saveFile(file, part, error))
+            return Saved::no;
+        if (part == BuildPart::Whole)
+        {
+            here();
+            wrote(taken.document, file, { then.hash(), then.name, then.notes, then.sourcesText() });
+        }
+        recent_.add(file);
+        return same ? Saved::earlier : Saved::other;
+    }
+
     std::string BuildFile::title() const
     {
-        std::string t = build_.name.empty() ? (file_.empty() ? std::string("Untitled") : utf8(file_.stem())) : build_.name;
+        std::string t = build_.name.empty() ? (file().empty() ? std::string("Untitled") : utf8(file().stem())) : build_.name;
         return dirty() ? t + " *" : t;
     }
 

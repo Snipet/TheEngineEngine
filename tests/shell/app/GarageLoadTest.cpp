@@ -334,6 +334,40 @@ namespace
     }
 }
 
+namespace
+{
+    // LOAD taken back: the document's file is the one it had, so a save does not write it over the build loaded (VER-S)
+    void takenBack(bool pilot)
+    {
+        Rig rig(pilot);
+        files::BuildFile& doc = *rig.shown.document;
+        const std::string file = doc.file().string(), name = doc.build().name;
+        const std::string other = askLoad(rig);
+        const std::uint64_t mine = doc.build().hash();
+        rig.frame()->askDialog()->answer(true);
+        rig.host->tick(2);
+        REQUIRE(doc.file().string() == other);
+        REQUIRE(doc.build().undo());
+        CHECK(doc.build().hash() == mine);
+        CHECK(doc.file().string() == file);
+        CHECK(doc.build().name == name);
+        CHECK(doc.dirty());
+        rig.tick(3);
+        for (const ui::garage::BuildSummary& b : rig.library().builds())
+            CHECK_FALSE((b.current && b.id == other));
+    }
+}
+
+TEST_CASE("GARAGE: LOAD taken back gives the build its own file again", "[app][garage]")
+{
+    takenBack(false);
+}
+
+TEST_CASE("GARAGE, the pilot: LOAD taken back gives the build its own file again", "[app][garage][pilot]")
+{
+    takenBack(true);
+}
+
 TEST_CASE("GARAGE: LOAD over a build that changed while it was asked loads nothing", "[app][garage]")
 {
     changedWhileAsked(false);

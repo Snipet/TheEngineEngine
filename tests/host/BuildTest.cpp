@@ -192,6 +192,83 @@ TEST_CASE("undo and redo go by gesture", "[build][undo]")
     CHECK(b.get("engine.friction") == 0.2);
 }
 
+// A whole build loaded is another document, and its undo brings the one before back whole: its number, its name, its notes
+// and the fields this program does not know, as they were when it was left (the lead, 24 Dec, on VER-S's finding: after
+// such an undo the application saved one build over another's file, under the other's name).
+TEST_CASE("undo across a load brings back the document: its name, its notes, its unknown fields", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto load = [&](const char* text, BuildPart part = BuildPart::Whole) { return b.load(text, part, warnings, error); };
+    const char* const first = R"({"format": "tee-build", "name": "One", "spec": {"engine": {"idle": 90, "odd": 1}}})";
+    const char* const second = R"({"format": "tee-build", "name": "Two", "notes": "of two", "spec": {"engine": {"idle": 95, "even": 2}}})";
+    const std::uint64_t start = b.document();
+    REQUIRE(load(first));
+    const std::uint64_t one = b.document();
+    CHECK(one != start);
+    b.notes = "typed since";                    // (notes are no step of their own)
+    REQUIRE(b.set("engine.redline", 700));
+    CHECK(b.document() == one);                 // an edit is the same document
+    const std::string left = b.save();
+    REQUIRE(load(second));
+    const std::uint64_t two = b.document();
+    CHECK((two != one && two != start));
+    b.notes += ", and more";
+    const std::string there = b.save();
+
+    REQUIRE(b.undo());
+    CHECK(b.document() == one);
+    CHECK(b.name == "One");
+    CHECK(b.notes == "typed since");
+    CHECK(b.save() == left);                    // the unknown fields with it
+    REQUIRE(b.redo());
+    CHECK(b.document() == two);
+    CHECK(b.save() == there);
+    REQUIRE(b.undo());
+    REQUIRE(b.undo());                          // the edit
+    CHECK(b.document() == one);
+    REQUIRE(b.undo());                          // the first load
+    CHECK(b.document() == start);
+    CHECK(b.name.empty());
+
+    // a copy goes its own way
+    REQUIRE(b.redo());
+    Build copy = b;
+    REQUIRE(copy.undo());
+    CHECK((copy.document() == start && b.document() == one));
+    REQUIRE(b.undo());
+    REQUIRE(b.redo());
+    CHECK((b.document() == one && b.name == "One"));
+
+    // a reset is another document; two in one gesture are one step back to the first; a load taken back leaves none of it
+    b.beginGesture();
+    b.reset();
+    REQUIRE(load(second));
+    b.endGesture();
+    CHECK(b.name == "Two");
+    REQUIRE(b.undo());
+    CHECK((b.document() == one && b.name == "One"));
+    b.beginGesture();
+    REQUIRE(load(second));
+    REQUIRE(b.abandonGesture());
+    b.endGesture();
+    CHECK((b.document() == one && b.name == "One"));
+    REQUIRE(load(second));
+    REQUIRE(b.abandonGesture());                // (the step it just made)
+    CHECK((b.document() == one && b.name == "One"));
+
+    // a part is no other document; nor is there a step for a load of what the build already is, though it is another
+    REQUIRE(load(R"({"format": "tee-build", "part": "engine", "spec": {"engine": {"idle": 93}}})", BuildPart::Engine));
+    CHECK(b.document() == one);
+    const std::uint64_t step = b.undoStep();
+    const std::string same = b.save();
+    REQUIRE(load(same.c_str()));
+    CHECK(b.undoStep() == step);
+    CHECK(b.document() != one);
+}
+
 // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
 // joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
 // after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).

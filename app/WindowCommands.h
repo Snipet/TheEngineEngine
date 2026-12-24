@@ -128,6 +128,7 @@ namespace tee::app
 
     private:
         void openFile(const std::string& path, int part);
+        void askThenOpen(const std::string& name, std::function<void()> open);   // over unsaved changes it asks, as New does
         void reopenAudio(const audio::Request&);
         void say(const std::string& line) const;
         bool shipped(const std::filesystem::path& file) const;      // under the library's shipped folder

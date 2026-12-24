@@ -428,9 +428,32 @@ namespace tee
         return true;
     }
 
+    void Build::nextDocument()
+    {
+        // (a gesture that already holds one began on that document: undo goes back to it)
+        const bool held = std::any_of(gesture_.begin(), gesture_.end(), [](const Change& c) { return !c.paper.empty(); });
+        if (!held)
+        {
+            Change c{-1, {}, {}, {}, std::nullopt, std::nullopt, false, {}};
+            c.paper.push_back({name, notes, unknown_, document_});
+            gesture_.push_back(std::move(c));
+        }
+        document_ = nextDocument_++;
+    }
+
+    void Build::swapPaper(Paper& other) noexcept
+    {
+        name.swap(other.name);
+        notes.swap(other.notes);
+        unknown_.swap(other.unknown);
+        std::swap(document_, other.document);
+    }
+
     void Build::reset(BuildPart part)
     {
         beginGesture();
+        if (part == BuildPart::Whole)
+            nextDocument();
         for (std::size_t i = 0; i < fields_->all().size(); ++i)
         {
             const FieldInfo& f = fields_->all()[i];
@@ -455,7 +478,7 @@ namespace tee
         // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
         // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
         // abandonGesture, takes it back and sends again.
-        Change c{field, now, after, {}, std::nullopt, std::nullopt, false};
+        Change c{field, now, after, {}, std::nullopt, std::nullopt, false, {}};
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
         std::string path = sourcePathOf(f);
@@ -606,8 +629,12 @@ namespace tee
                 c.sourceByEdit = false;
             }
         std::erase_if(gesture_, [](const Change& c) {
-            return (c.field < 0 || c.before == c.after) && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
+            return c.paper.empty() && (c.field < 0 || c.before == c.after)
+                   && (c.sourcePath.empty() || c.sourceBefore == c.sourceAfter);
         });
+        // a load of what the build already was: another document, and no step for a person to take back
+        if (gesture_.size() == 1 && !gesture_.front().paper.empty())
+            gesture_.clear();
     }
 
     GestureScope Build::gesture()
@@ -692,7 +719,7 @@ namespace tee
             forgetEnded();
             return false;
         }
-        const std::vector<Change> step = std::move(undo_.back());
+        std::vector<Change> step = std::move(undo_.back());
         undo_.pop_back();
         undoIds_.pop_back();
         revert(step);
@@ -701,7 +728,7 @@ namespace tee
         return true;
     }
 
-    void Build::revert(const std::vector<Change>& step)
+    void Build::revert(std::vector<Change>& step)
     {
         for (auto it = step.rbegin(); it != step.rend(); ++it)
         {
@@ -713,6 +740,8 @@ namespace tee
             }
             if (!it->sourcePath.empty())
                 putSource(it->sourcePath, it->sourceBefore);
+            if (!it->paper.empty())
+                swapPaper(it->paper.front());
         }
     }
 
@@ -776,8 +805,10 @@ namespace tee
         redo_.pop_back();
         undoIds_.push_back(redoIds_.back());
         redoIds_.pop_back();
-        for (const Change& c : step)
+        for (Change& c : step)
         {
+            if (!c.paper.empty())
+                swapPaper(c.paper.front());
             if (c.field >= 0)
             {
                 keptHash_.forget();
@@ -864,11 +895,11 @@ namespace tee
                     had.sourceByEdit = false;
                     return;
                 }
-            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false});
+            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}});
         }
         else
         {
-            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false}});
+            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after), false, {}}});
             undoIds_.push_back(nextStep_++);
         }
     }
@@ -1205,6 +1236,7 @@ namespace tee
         beginGesture();
         if (part == BuildPart::Whole)
         {
+            nextDocument();
             name = root.value("name", std::string());
             notes = root.value("notes", std::string());
         }

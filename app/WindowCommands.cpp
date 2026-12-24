@@ -26,6 +26,14 @@ namespace tee::app
     namespace
     {
         constexpr const char* kPattern = "*.json";
+
+        // A path's file name, as the menus and the status line say it (the path whole when it is not text)
+        std::string nameIn(const std::string& path)
+        {
+            const std::filesystem::path f = files::pathOf(path);
+            return f.empty() ? path : files::utf8(f.filename());
+        }
+
         // A question over unsaved changes, answered after one more was made (Claude's edits come while a menu is open): its
         // answer was not about that one, so it does nothing (docs/handoffs/fp-stamps.md, row 6).
         constexpr const char* kChanged = "file: the build changed while you were asked: nothing was discarded";
@@ -187,7 +195,7 @@ namespace tee::app
         r.pattern = kPattern;
         if (!host_->chooseFiles(r, [this](const std::vector<std::string>& paths) {
                 if (!paths.empty())
-                    openFile(paths.front(), 0);
+                    askThenOpen(nameIn(paths.front()), [this, path = paths.front()] { openFile(path, 0); });
             }))
             say("file: this window has no file chooser");
     }
@@ -217,10 +225,7 @@ namespace tee::app
         // page. (std::filesystem::path(std::string) and .string() read the ANSI code page where it is in effect, and
         // throw there on a byte it does not define. The application carries app/windows/utf8.manifest, which makes them
         // UTF-8 on Windows 10 1903 and later; without it, or before, they are unsound. This takes that dependence away.)
-        const auto nameOf = [](const std::string& p) {
-            const std::filesystem::path f = files::pathOf(p);
-            return f.empty() ? p : files::utf8(f.filename());
-        };
+        const auto nameOf = nameIn;
         if (!refused.empty())
         {
             say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
@@ -250,19 +255,25 @@ namespace tee::app
             if (!rest.empty())
                 say("file: one build opens at a time: not opened: " + rest);
         };
+        askThenOpen(nameOf(path), open);
+    }
+
+    // Any whole build opened in place of the one there is: File, Open, a recent one, one of the library's, one dropped.
+    void WindowCommands::askThenOpen(const std::string& name, std::function<void()> open)
+    {
         if (!ctx_.document->dirty() || host_ == nullptr)
         {
             open();
             return;
         }
-        // over unsaved changes: New's question (newBuild), the dropped build's name in it
+        // over unsaved changes: New's question (newBuild), that build's name in it
         std::vector<funkgui::MenuItem> items;
         items.push_back({ .label = "The build has unsaved changes", .header = true });
-        items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
+        items.push_back({ kDiscardAndOpen, "Discard them and open " + name });
         items.push_back({ kSaveAs, "Save it first..." });
-        say("file: " + nameOf(path) + " waits: the build has unsaved changes");
+        say("file: " + name + " waits: the build has unsaved changes");
         host_->showMenu(request(*host_, std::move(items)),
-                        [this, open, path, nameOf, asked = ctx_.document->see()](int id) {
+                        [this, open = std::move(open), name, asked = ctx_.document->see()](int id) {
             if (id == kDiscardAndOpen && !ctx_.document->still(*asked))
                 say(kChanged);
             else if (id == kDiscardAndOpen)
@@ -270,7 +281,7 @@ namespace tee::app
             else if (id == kSaveAs)
                 saveAs();
             else
-                say("file: " + nameOf(path) + " not opened (the changes kept)");
+                say("file: " + name + " not opened (the changes kept)");
         });
     }
 
@@ -313,18 +324,21 @@ namespace tee::app
         r.pattern = kPattern;
         const std::string name = ctx_.document->build().name;
         r.suggestedName = (name.empty() ? std::string("Untitled") : name) + ".json";
-        host_->chooseFiles(r, [this](const std::vector<std::string>& paths) {
+        // (the build is taken now, as saveText's text is: the name is for the one the person sees)
+        host_->chooseFiles(r, [this, taken = ctx_.document->take()](const std::vector<std::string>& paths) {
             if (paths.empty())
                 return;
+            using Saved = files::BuildFile::Saved;
             std::string error;
-            if (ctx_.document->saveAs(files::pathOf(paths.front()), BuildPart::Whole, error))
-            {
-                say("file: saved " + files::utf8(ctx_.document->file()));
-                if (ctx_.settings != nullptr)
-                    ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
-            }
-            else
-                say("file: not saved: " + error);
+            const Saved saved = ctx_.document->saveAs(taken, files::pathOf(paths.front()), BuildPart::Whole, error);
+            if (saved == Saved::no)
+                return say("file: not saved: " + error);
+            if (saved == Saved::other)
+                return say("file: saved " + paths.front() + " (the build it was asked for; another is open now)");
+            say("file: saved " + files::utf8(ctx_.document->file())
+                + (saved == Saved::earlier ? " (as it was when asked; what changed since is unsaved)" : ""));
+            if (ctx_.settings != nullptr)
+                ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
         });
     }
 
@@ -385,16 +399,21 @@ namespace tee::app
             else if (id == kSaveAs)
                 saveAs();
             else if (id >= kRecent && id < kRecent + static_cast<int>(recent.size()))
-                openFile(recent[static_cast<std::size_t>(id - kRecent)], 0);
+            {
+                const std::string path = recent[static_cast<std::size_t>(id - kRecent)];
+                askThenOpen(nameIn(path), [this, path] { openFile(path, 0); });
+            }
             else if (id >= kLibrary && id < kLibrary + static_cast<int>(library.size()))
             {
-                std::vector<std::string> warnings;
-                std::string error;
-                const std::string& name = library[static_cast<std::size_t>(id - kLibrary)];
-                if (ctx_.library->load(*ctx_.document, name, warnings, error))
-                    say("file: the build " + name + " opened");
-                else
-                    say("file: " + name + " was not opened: " + error);
+                const std::string name = library[static_cast<std::size_t>(id - kLibrary)];
+                askThenOpen(name, [this, name] {
+                    std::vector<std::string> warnings;
+                    std::string error;
+                    if (ctx_.library->load(*ctx_.document, name, warnings, error))
+                        say("file: the build " + name + " opened");
+                    else
+                        say("file: " + name + " was not opened: " + error);
+                });
             }
             else if (id > kLoadPart && id <= kLoadPart + 3)
             {
@@ -416,11 +435,12 @@ namespace tee::app
                 r.title = std::string("Save the ") + partWord(part) + " as";
                 r.pattern = kPattern;
                 r.suggestedName = std::string(partWord(part)) + ".json";
-                host_->chooseFiles(r, [this, part](const std::vector<std::string>& paths) {
+                host_->chooseFiles(r, [this, part, taken = ctx_.document->take()](const std::vector<std::string>& paths) {
                     if (paths.empty())
                         return;
                     std::string error;
-                    if (ctx_.document->saveAs(files::pathOf(paths.front()), partOf(part), error))
+                    if (ctx_.document->saveAs(taken, files::pathOf(paths.front()), partOf(part), error)
+                        != files::BuildFile::Saved::no)
                         say(std::string("file: the ") + partWord(part) + " saved to " + paths.front());
                     else
                         say("file: not saved: " + error);

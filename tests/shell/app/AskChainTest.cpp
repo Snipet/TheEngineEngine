@@ -216,6 +216,15 @@ TEST_CASE("app: the assistant's load over unsaved work asks through the frame's 
         CHECK(r.value.contains("undoStep"));
         CHECK(noPath(r.value));
     }
+    // taken back: the build, and its file and that it is unsaved with it, so a save is not into v10's (VER-S, 24 Dec)
+    CHECK(doc.file().stem() == "v10");
+    REQUIRE(doc.build().undo());
+    CHECK(doc.build().hash() == hashBefore);
+    CHECK(doc.file() == fileBefore);
+    CHECK(doc.dirty());
+    REQUIRE(doc.build().redo());
+    CHECK(doc.file().stem() == "v10");
+    CHECK_FALSE(doc.dirty());
     CHECK(doc.file().stem() == "v10");
     CHECK_FALSE(doc.dirty());
     CHECK(doc.build().hash() != hashBefore);

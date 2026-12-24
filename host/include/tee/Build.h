@@ -152,6 +152,11 @@ namespace tee
         // undoStep() answers the same id after it; one that drops the steps drops their ids (0 until the next step).
         std::uint64_t undoStep() const noexcept { return undoIds_.empty() ? 0 : undoIds_.back(); }
         std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
+        // Which document the build is: another number each time a whole build is loaded or reset into it, and the old one
+        // again when undo takes that load back (redo: the new one), with the name, the notes and the unknown fields the
+        // build had there. So what a caller keeps of a document (its file, whether it is saved: files::BuildFile) goes with
+        // it. A load whose every value was already so makes no step, and is not taken back.
+        std::uint64_t document() const noexcept { return document_; }
         // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
         bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
         // How many levels are open: 0 at rest. For tests: a scripted interaction that leaves it above 0 has leaked one.
@@ -254,6 +259,14 @@ namespace tee
         std::vector<unsigned char> bytes(int field) const;
 
     private:
+        // What a whole build has beside its values and sources, held by the step that replaced it: the other side's,
+        // swapped with the build's own at each undo and redo of it.
+        struct Paper
+        {
+            std::string name, notes;
+            std::map<std::string, std::string> unknown;
+            std::uint64_t document = 0;
+        };
         struct Change
         {
             int field;                                       // -1: a source's change alone
@@ -261,6 +274,7 @@ namespace tee
             std::string sourcePath;                          // "" when no source moved
             std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
             bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
+            std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
         };
 
         void defaults();
@@ -271,7 +285,10 @@ namespace tee
         void putSource(const std::string& path, const std::optional<std::string>& entry);
         // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
         // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
-        void revert(const std::vector<Change>& step);
+        void revert(std::vector<Change>& step);
+        // The build is another document from here on (in an open gesture): the one it was, kept in the gesture.
+        void nextDocument();
+        void swapPaper(Paper& other) noexcept;
         // Takes out of the open gesture what ended where it began (endGesture's); a source an edit removed is put back.
         void dropUnchanged();
         // a level begun with its number (0: a bare one, beginGesture's; GestureScope's its own), and the innermost ended
@@ -306,6 +323,7 @@ namespace tee
         std::vector<std::vector<Change>> undo_, redo_;
         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
         std::uint64_t nextStep_ = 1;
+        std::uint64_t document_ = 1, nextDocument_ = 2;
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;
         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
