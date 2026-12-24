@@ -1,0 +1,645 @@
+From a5015fd47ba00aeb0cf6e27b758b6489fae2344e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:55:43 +0000
+Subject: [PATCH] heat: the coolant takes the engine's own heat, held by a
+ radiator of its power
+
+Under the physical walls the coolant was given 0.4 of the burn's heat: 1.2 to 1.5 of the brake power at full load, where
+engines give 0.33 to 0.9. Every archetype ran to 397 K or more at full pedal in its car, most of them to the 420 K stop.
+
+It now takes what the cylinders' and the ports' walls take, and 0.6 of the friction. Its radiator is sized by the engine's
+power, from the build at rest; a standing fan passes about half of what the road does; the engine dyno's cell cools it.
+The block holds what published masses give, 22 kJ/K a litre for 9, so the nightly idle warm-up's band is restated on it,
+on purpose. The reference car's radiator has the road's air (card D). A build on the reference's walls does not move.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ docs/models/mechanics.md         |  42 ++++--
+ sim/core/heat.fm                 |  75 ++++++++---
+ sim/engine.fm                    |  31 ++++-
+ tests/sim/core/EngineExplore.cpp |   4 +-
+ tests/sim/core/EngineTest.cpp    |  36 ++---
+ tests/sim/core/HeatTest.cpp      | 218 +++++++++++++++++++++++++++++++
+ tests/sim/core/rig.fm            |  22 ++++
+ 7 files changed, 379 insertions(+), 49 deletions(-)
+ create mode 100644 tests/sim/core/HeatTest.cpp
+
+diff --git a/docs/models/mechanics.md b/docs/models/mechanics.md
+index fd10f4cb..e60abf9c 100644
+--- a/docs/models/mechanics.md
++++ b/docs/models/mechanics.md
+@@ -113,21 +113,37 @@ the reference V8's on this machine); sixteen: 117 ns. Budget: 0.06 R.
+ 
+ ## The coolant, the warm-up and the radiator's fan (sim/core/heat.fm)
+ 
+-The burns give the coolant some 40 % of their heat and the rubbing 60 % of its; the block and its coolant hold some
+-9 kJ/K a litre, as the size's 0.9th power; the thermostat opens from 363 K. All of these are **judgement**.
+-
+-Measured from them (`EngineTest`, "a 2 L engine warms from 20 to 90 C in some 5 minutes at idle", [nightly]): the
+-2 L turbo four warms from 20 to 90 C in 289 s (4.8 min) at idle, the same with the reference's walls. The case's band,
+-3.5 to 8 minutes, is **judgement** about that measurement. heat.fm first said "some 8 minutes": that was never measured
+-and had no source, so 4.8 is not a regression. A published idle warm-up time would replace the band.
++**Under the physical walls** (`engine.wallHeat` 1 or `fuel.model` 1; Heat's `fanGate`), since 24 Dec:
++
++- **The heat in** is what the engine's own cylinder walls take (each one's hA (T - Tw), read every 16 samples: within 1 % of
++  a two-stroke's books kept every sample), what the exhaust ports' walls give the coolant, and 0.6 of the rubbing's
++  (**judgement**). At full load that is 0.52 to 0.68 of the brake power on the three builds measured. **Published**: 0.55
++  to 0.9 without a turbo (Fernando, thesis, Durham 1986, fig. 2.7), 0.33 to 0.45 on a 1.5 L turbocharged direct-injection
++  engine (Duan et al., Thermal Science 24, 2020, figs 9 and 17).
++- **The capacity** is 22 kJ/K a litre, as the size's 0.9th power, from **published** masses of a 1.0, a 1.25 and a 2.5 L
++  engine (Bech, fig. 23; Morgan, fig. 3.6: theses, Nottingham): 28, 22 and 19. Their split into iron and aluminium is
++  **judgement**.
++- **The radiator** passes 0.6 of the engine's rated power over 58 K at 20 m/s (**published**: Fernando, pp. 16-17); a standing
++  fan 0.53 of that (fig. 4.15); still air 0.02 (**judgement**, below); the road's air in proportion to the speed
++  (**judgement**). On the engine dyno the cell cools it, the whole, as a test cell's tower does (EPA, SAE 2018-01-0319).
++- **The rated power** is `Engine::ratedPower`, from the build at rest: 12 bar of BMEP, 0.74 of that more for each bar of
++  boost target, a diesel 0.6 of it, a rotary or a two-stroke at twice its size, at 0.9 of the redline (all **judgement**).
++
++**Under the reference's walls** the reference's, to the bit: 40 % of the burns' heat and 60 % of the rubbing's, 9 kJ/K a
++litre, a radiator by the size alone (all **judgement**).
++
++The thermostat opens from 363 K and is wide at 375. 420 K is a stop, not boiling.
++
++Measured: every one of the 31 archetypes stays at 373 K or under at full pedal in its car (it was 397 to 420 K). The 2 L turbo
++four warms from 20 to 90 C in 579 s (9.7 min) at idle (`EngineTest`, [nightly]; its band is **judgement**; no published idle
++warm-up curve was found). Standing at full pedal with the fan working it does not overheat; with no fan the V6 pickup passes
++383 K, the dash's COOLANT HOT, in some 15 s: 230 kW on the brakes and 15 K to go.
+ 
+ The radiator's fan (the lead's ruling, 24 Nov): Heat holds its physical state, an electric fan's thermoswitch
+-(`voices.fanOn`, off 5 K lower, only with the key on) or a viscous clutch's lock, and package M's FanVoice reads it.
+-Under the physical switches (engine.wallHeat 1 or fuel.model 1) the radiator has `still` 0.05 of a full fan's air
+-with its fan off, the fan or the road (15 m/s full, driven under car.model 1) the rest; otherwise the reference's full
+-air, to the bit. `still` is **judgement** from "[.fan]": the default idling warm in still air for 600 s cycles 367 to
+-373 K, 8 switchings, the fan on 2.1 % (0.02: 20 switchings; 0.1: never reaches its switch), the same to the bit with
+-voices on and off. Checked by "a warm idle in still air cycles the radiator's fan, and the voices leave it as it was".
++(`voices.fanOn`, off 5 K lower, only with the key on) or a viscous clutch's lock, and package M's FanVoice reads it. `still`
++is **judgement** from "[.fan]": the default idling warm in still air for 600 s cycles 367.7 to 373 K, 8 switchings, the fan on
++5.2 % (0.01: 10 switchings; 0.05: never reaches its switch), the same to the bit with voices on and off. Checked by "a warm
++idle in still air cycles the radiator's fan, and the voices leave it as it was".
+ 
+ ## Wall heat (spec.engine.wallHeat)
+ 
+diff --git a/sim/core/heat.fm b/sim/core/heat.fm
+index 4106a8c9..15cf8d67 100644
+--- a/sim/core/heat.fm
++++ b/sim/core/heat.fm
+@@ -4,7 +4,21 @@
+ // what the engine does over seconds to minutes: the burns and the rubbing heat the coolant, the thermostat and the
+ // radiator hold it, the oil follows it, the chamber's walls warm long before the coolant does. From them: how warm the
+ // engine is (its fast idle, a cold diesel's hard start), the oil's thickness (its friction) and its pressure (the dash's).
+-// What it leaves out: the radiator's fan, the heater, an oil cooler; the heat a turbo adds to the coolant.
++// What it leaves out: the heater, an oil cooler; the heat a turbo adds to the coolant; boiling.
++//
++// Under the physical walls (fanGate: engine.wallHeat 1 or fuel.model 1) the coolant takes what the engine's own walls and
++// ports give it, its radiator is sized by the engine's power, and the block holds what published masses give. Under the
++// reference's walls all of it stays the reference's, to the bit. Sources, each by its letter below:
++//   [F] Fernando, thesis, Durham 1986: the heat to the coolant some 0.6 of the brake power at full load (p. 31; fig. 2.7:
++//       0.55 to 0.9), the radiator for it at the most power in second gear, 20 m/s, over 58 K (pp. 16-17); its conductance
++//       320 W/K at 0.3 m3/s of air, the target standing, 600 at 0.7, that at 20 m/s (fig. 4.15, p. 138)
++//   [B] Bech, thesis, Nottingham: a 1.0 L turbo's masses, 43.6 kg (fig. 23)
++//   [M] Morgan, thesis, Nottingham: a 1.25 L's and a 2.5 L V6's, 29.5 kg with 1.4 L of coolant and 46 with 2.9 (fig. 3.6);
++//       aluminium 871 J/kg K, iron 470 (table 7.1)
++//   [D] Duan et al., Thermal Science 24 (2020), 243-257: a 1.5 L turbocharged direct-injection engine at full load gives its
++//       coolant 0.33 to 0.45 of its brake power
++//   [E] EPA, SAE 2018-01-0319: a test cell's cooling tower in the radiator's place, the coolant controlled
++// docs/handoffs/heat.md has the measurements.
+ //
+ //   setup()                      in init: everything at 300 K, as an engine that has stood at 80 F
+ //   stood(state, ambF)           when the engine is set up (configure): stopped, with the air moved, it has stood in it
+@@ -35,12 +49,19 @@ module Heat
+     float runT;
+     // ---- the radiator's fan (the lead's ruling, 24 Nov: its thermoswitch a physical state here, package M's FanVoice
+     // reads it; it cools the radiator only under the physical switches, fanGate, so the reference stays to the bit) ----
+-    int fanGate;        // 1: the fan's and the road's air set the radiator's (Engine sets it: engine.wallHeat 1 or fuel.model 1)
++    int fanGate;        // 1: the physical walls (Engine sets it: engine.wallHeat 1 or fuel.model 1): the coolant takes the
++                        // engine's own heat, and the fan's and the road's air set its radiator's
+     int fanSwitch;      // an electric fan's thermoswitch: on at its point, off 5 K below, and only with the key on
+     float fanLock;      // a viscous clutch's share, 0.25 cold to 0.9 at its point (its fluid's lag some 4 s)
+     float fanHz;        // the fan's turns a second
+     float roadSpeed;    // m/s through the grille (Engine sets it, driven under car.model 1)
+-    float still;        // the radiator's air in still air with no fan, a share of a full electric fan's
++    float still;        // the radiator's air in still air with no fan, a share of its air at 20 m/s
++    // ---- what Engine hands over every 16 samples, read under fanGate alone ----
++    float wallW;        // the heat the cylinders' walls take from the gas now, W (below 0 while they warm it)
++    float portW;        // the heat the exhaust ports' walls give the coolant, W
++    float ratedW;       // about the engine's most power, W, from the build at rest (Engine::ratedPower): its radiator's size
++    int cell;           // 1: on the engine dyno, whose cell cools it [E]
++    float wallJ;        // the two heats since the slow temperatures last stepped, J
+ 
+     void setup()
+     {
+@@ -51,7 +72,12 @@ module Heat
+         fanLock = 0.25f;
+         fanHz = 0.0f;
+         roadSpeed = 0.0f;
+-        still = 0.05f;
++        still = 0.02f;
++        wallW = 0.0f;
++        portW = 0.0f;
++        ratedW = 0.0f;
++        cell = 0;
++        wallJ = 0.0f;
+         tOil = 300.0f;
+         tSurf = 300.0f;
+         ambSeen = 80.33f;
+@@ -111,11 +137,14 @@ module Heat
+         }
+     }
+ 
+-    // The radiator's air, a share of a full electric fan's: still air's `still`, the fan or the road (15 m/s full) the
+-    // rest; without the gate the literal 1, the reference's radiator (to the bit)
++    // The radiator's conductance with the thermostat open, a share of what it is at 20 m/s: still air's `still`; the
++    // standing fan at its full 40 turns a second 320 W/K of 600 [F]; the road in proportion (judgement: [F]'s curve goes as
++    // some 0.7th power, and every vehicle's grille is taken for a car's); a test cell the whole
+     float radiatorAir()
+     {
+-        return fanGate != 0 ? still + (1.0f - still) * fminf(fmaxf(fanHz / 40.0f, roadSpeed / 15.0f), 1.0f) : 1.0f;
++        if (cell != 0)
++            return 1.0f;
++        return still + (1.0f - still) * fminf(fmaxf(0.53f * fanHz / 40.0f, roadSpeed / 20.0f), 1.0f);
+     }
+ 
+     // A cold engine's fast idle: its ECU idles it up to 500 rpm higher (a diesel's 250) as the coolant is colder than
+@@ -125,13 +154,17 @@ module Heat
+         return (fuelUse != 0 ? 250.0f : 500.0f) * fminf(fmaxf((328.0f - tCool) / 75.0f, 0.0f), 1.0f);
+     }
+ 
+-    // Every 16 samples (d16 s; 0: only what follows from the temperatures): the engine's heat. The burns give the
+-    // coolant some 40 % of their heat and the rubbing 60 % of its; the block and its coolant hold some 9 kJ/K a
+-    // litre (as the 0.9th power of the size; the 40 %, the 9 kJ/K and the 0.9 all judgement). From these a 2 L
+-    // engine warms from 20 to 90 C in some 5 minutes at idle: the 2 L turbo four measured 4.8 (24 Nov), the
+-    // [nightly] case's band 3.5 to 8 judgement about it. (This comment first said some 8, a figure never measured and
+-    // with no source: 4.8 is not a regression from it. A published idle warm-up time would replace the band.) In
+-    // one or two minutes driven hard. They lose a little to the air, and the thermostat opens from 195 F, its radiator then holding it there. The oil follows some 4 minutes
++    // Every 16 samples (d16 s; 0: only what follows from the temperatures): the engine's heat.
++    // Under the physical walls: the coolant takes the walls' heat, the ports' and 0.6 of the rubbing's (judgement), at full
++    // load 0.5 to 0.7 of the brake power on the three builds measured, against [F]'s 0.6 and [D]'s 0.33 to 0.45 (0.4 of
++    // the burn, the reference's, was 1.2 to 1.5 of it and ran most cars to the 420 K stop). The block, the head and the
++    // coolant in them hold 22 kJ/K a litre, as the size's 0.9th power: the masses of [B] and [M] come to 28, 22 and 19 at
++    // 1.0, 1.25 and 2.5 L (their split into iron and aluminium, 3.7 kJ/K a litre of coolant and the 0.9: judgement; the
++    // oil left out). The radiator passes 0.6 of the rated power over 58 K at 20 m/s [F].
++    // Under the reference's walls: some 40 % of the burns' heat and 60 % of the rubbing's, 9 kJ/K a litre, and a radiator
++    // by the size (all judgement).
++    // The coolant loses a little to the air, and the thermostat opens from 363 K, wide at 375. 420 K is a stop, not
++    // boiling: no shipped archetype comes near it with its fan working. The oil follows some 4 minutes
+     // behind, 10 K over the coolant while it runs; the combustion chamber's walls
+     // some 25 s behind, 87 K over it while it runs (a cold start's thin flame-quenching walls warm long before the
+     // coolant does), sinking back to it over minutes once it stops. Its thickness (a 5W-30's:
+@@ -143,20 +176,28 @@ module Heat
+         tAmb = 300.0f + 0.5555556f * (ambSm - 80.33f);
+         // (the slow temperatures step every 20 ms: a 16 samples' change in them is under what a float can add)
+         heatT += fmaxf(d16, 0.0f);
++        wallJ += (wallW + portW) * fmaxf(d16, 0.0f);
+         if (heatT >= 0.02f)
+         {
+             const float dh = heatT;
+             heatT = 0.0f;
+             const float litres = vTotal * 1000.0f;
+-            const float cHeat = 9000.0f * expf(0.9f * logf(fmaxf(litres, 0.05f)));
+             const float open = fminf(fmaxf((tCool - 363.0f) / 12.0f, 0.0f), 1.0f);
+-            const float ua = (10.0f + 600.0f * open * radiatorAir()) * expf(0.7f * logf(fmaxf(litres, 0.05f)));
+-            const float qIn = (0.4f * heatJ + 0.6f * fricJ) / dh;
++            float cHeat = 9000.0f * expf(0.9f * logf(fmaxf(litres, 0.05f)));
++            float ua = (10.0f + 600.0f * open) * expf(0.7f * logf(fmaxf(litres, 0.05f)));
++            float qIn = (0.4f * heatJ + 0.6f * fricJ) / dh;
++            if (fanGate != 0)
++            {
++                cHeat = 22000.0f * expf(0.9f * logf(fmaxf(litres, 0.05f)));
++                ua = 10.0f * expf(0.7f * logf(fmaxf(litres, 0.05f))) + 0.6f * ratedW / 58.0f * open * radiatorAir();
++                qIn = (wallJ + 0.6f * fricJ) / dh;
++            }
+             tCool = fminf(fmaxf(tCool + (qIn - ua * (tCool - tAmb)) * dh / cHeat, tAmb - 1.0f), 420.0f);
+             tOil += (tCool + (state == 2 ? 10.0f : 0.0f) - tOil) * (1.0f - expf(-dh / 240.0f));
+             tSurf += (tCool + (state == 2 ? 87.0f : 0.0f) - tSurf) * (1.0f - expf(-dh / (state == 2 ? 25.0f : 120.0f)));
+             heatJ = 0.0f;
+             fricJ = 0.0f;
++            wallJ = 0.0f;
+         }
+         if (d16 > 0.0f)
+             runT = state == 2 ? fminf(runT + d16, 600.0f) : 0.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..6fa82a0a 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -934,6 +934,30 @@ module Engine
+         }
+     }
+ 
++    // The heat the cylinders' walls take from the gas now, W (Heat's wallW): each one's hA (T - Tw), as its own step takes
++    // it, read every 16 samples
++    float wallsHeat()
++    {
++        float q = 0.0f;
++        if (cycleUse != 0)
++            for (int c = 0; c < two.n; ++c)
++                q += two.cy[c].hA0 * (0.6f + crank.rpm / 2500.0f) * (two.cy[c].t - two.cy[c].tWall);
++        else
++            for (int c = 0; c < lay.n; ++c)
++                q += cyl[c].hA * (cyl[c].t - cyl[c].tw);
++        return q;
++    }
++
++    // About the engine's most power, W, from the build at rest, never from a run (Heat sizes its radiator by it): 12 bar of
++    // BMEP and 0.74 of that more for each bar of the boost's target, a diesel 0.6 of it (its smoke limit), at 0.9 of
++    // the redline. The four are judgement: over the 31 archetypes it is 0.8 to 2.0 of the published peak, the most on the
++    // two old low-revving V8s; a radiator too large only holds its thermostat
++    float ratedPower()
++    {
++        const float over = spec.boost.model != 0 && spec.boost.kind != 0 ? 0.74f * spec.boost.target * 1.0e-5f : 0.0f;
++        return 12.0e5f * (1.0f + over) * (fuelUse != 0 ? 0.6f : 1.0f) * machineVd() * 0.9f * ecu.redRef / 120.0f;
++    }
++
+     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
+     // and a two-stroke's cylinders once a turn, twice vTotal
+     float machineVd()
+@@ -1587,7 +1611,12 @@ module Engine
+         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
+         // only under the physical switches, the road's under car.model 1 (the lead's ruling, 24 Nov)
+         heat.fanGate = woschniWalls() ? 1 : 0;
+-        heat.roadSpeed = set.drive != 0 && spec.car.model != 0 ? fabsf(car.speedNow()) : 0.0f;
++        // (either car's: the reference car's radiator had no road air; card D, 24 Dec. Read under the gate alone)
++        heat.roadSpeed = set.drive != 0 ? fabsf(car.speedNow()) : 0.0f;
++        heat.wallW = wallsHeat();
++        heat.portW = cycleUse != 0 ? 0.0f : exh.qCool;
++        heat.ratedW = ratedPower();
++        heat.cell = dynoOn;
+         heat.fan16(d16, spec.voices.fan, spec.voices.fanOn, crank.omega * 0.15915494f, ctl.ignition != IGN_OFF ? 1 : 0);
+         heat.control(d16, set.ambF, vTotal, ecu.state, crank.rpm, crank.omega);
+         for (int c = 0; c < lay.n; ++c)
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index 3f8a6094..f08b034e 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -332,15 +332,15 @@ TEST_CASE("standing by model", "[.standmodel]")
+ // still air, its electric fan's thermoswitch Heat's; for each candidate `still`, voices off and on
+ TEST_CASE("fan cycles", "[.fan]")
+ {
+-    for (double still : {0.02, 0.05, 0.1})
++    for (double still : {0.01, 0.02, 0.05})
+         for (int vo = 0; vo < 2; ++vo)
+         {
+             Bench b("default");
+             std::string e;
+             REQUIRE(b.player().setSpec("engine.wallHeat", 1, e));
+             REQUIRE(b.player().setSpec("voices.model", vo, e));
+-            b.write("heat.still", still);
+             b.start();
++            b.write("heat.still", still);
+             b.write("heat.tCool", 368.0); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); b.write("heat.warm", 1.0); b.write("heat.warmS", 1.0);
+             double lo = 1e9, hi = 0, onT = 0, t = 0, first = -1;
+             int switches = 0, last = 0;
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 4093dc83..66bb54d6 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -1087,9 +1087,9 @@ TEST_CASE("a key on with the engine standing is silent with every voice silenced
+ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices leave it as it was", "[core][engine][heat]")
+ {
+     // (the lead's ruling, 24 Nov: the electric fan's thermoswitch is Heat's, on at 373 K and off 5 K lower with the key
+-    // on; under the physical switches (engine.wallHeat 1) the radiator has `still` 0.05 of a full fan's air with its
+-    // fan off. Measured over 600 s from 368 K ([.fan]): the default idling in still air cycles 367 to 373 K, 8
+-    // switchings. Here from just over the switch: the fan comes on, cools the coolant 5 K, goes off and the coolant
++    // on; under the physical switches (engine.wallHeat 1) the radiator has `still` 0.02 of its air at 20 m/s with its
++    // fan off (0.05 of the smaller radiator before 24 Dec's, which on this one never lets the fan come on). Measured over
++    // 600 s from 368 K ([.fan]): the default idling in still air cycles 367.7 to 373 K, 8 switchings, as before. Here from just over the switch: the fan comes on, cools the coolant 5 K, goes off and the coolant
+     // warms again; the same to the bit with voices on and off)
+     double onAt[2] = {-1, -1}, offAt[2] = {-1, -1}, end[2] = {0, 0}, low[2] = {1e9, 1e9};
+     for (int vo = 0; vo < 2; ++vo)
+@@ -1102,7 +1102,7 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
+         b.write("heat.tCool", 373.5); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); b.write("heat.warm", 1.0); b.write("heat.warmS", 1.0);
+         double t = 0.0;
+         int last = 0;
+-        b.play(10.0, [&] {
++        b.play(14.0, [&] {
+             t += 512.0 / 48000.0;
+             const int on = int(b.field("heat.fanSwitch"));
+             if (on != 0 && last == 0 && onAt[vo] < 0)
+@@ -1113,7 +1113,7 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
+             low[vo] = std::min(low[vo], b.field("heat.tCool"));
+         });
+         end[vo] = b.field("heat.tCool");
+-        std::printf("fan, voices %d: on at %.1f s, off at %.1f s, the coolant down to %.3f K, %.3f K at 10 s\n", vo, onAt[vo],
++        std::printf("fan, voices %d: on at %.1f s, off at %.1f s, the coolant down to %.3f K, %.3f K at 14 s\n", vo, onAt[vo],
+                     offAt[vo], low[vo], end[vo]);
+     }
+     CHECK(onAt[0] > 0.0);
+@@ -1121,9 +1121,8 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
+     // (the property is that it cycles: on, off, then warming again in still air toward its switch. The switch's own
+     // points (on at 373 K, off 5 K lower) make the off happen; how far under 368 the coolant overshoots and how fast it
+     // warms back are the heat model's and move with other packages' work, so no kelvin is bound: only that it turned
+-    // and is warming again by 10 s (measured 25 Nov over 30 s: low 367.08 K, 369.16 K at 30 s; 26 Nov the low is at
+-    // some 6 s and 10 s reads 367.39 K, so 10 s holds the property at a third of the cost: the budget); the steward's
+-    // near-bound survey)
++    // and is warming again by 14 s (it was 10; the block holds 2.4 times the heat since 24 Dec, so the fan goes off at
++    // 8.3 s where it did at some 5 and the low comes after 10); the steward's near-bound survey)
+     CHECK(end[0] > low[0]);
+     CHECK(onAt[1] == onAt[0]);
+     CHECK(offAt[1] == offAt[0]);
+@@ -1131,11 +1130,15 @@ TEST_CASE("a warm idle in still air cycles the radiator's fan, and the voices le
+     CHECK(low[1] == low[0]);
+ }
+ 
+-TEST_CASE("a 2 L engine warms from 20 to 90 C in some 5 minutes at idle, the fan's switch not reached", "[core][engine][heat][nightly]")
++TEST_CASE("a 2 L engine warms from 20 to 90 C in some 10 minutes at idle, the fan's switch not reached", "[core][engine][heat][nightly]")
+ {
+-    // (sim/core/heat.fm's documented warm-up, under the physical switches (engine.wallHeat 1), the radiator's air the
+-    // fan's: the thermostat opens from 363 K, so the fan, at 373, never comes in on the way. Measured 24 Nov: 289 s
+-    // (4.8 min) on the 2 L turbo four, the same with the reference's walls; heat.fm first said some 8 minutes, now some 5)
++    // (under the physical walls (engine.wallHeat 1); the thermostat opens from 363 K, so the fan, at 373, never comes in on
++    // the way. The band was 3.5 to 8 minutes about the 4.8 of 24 Nov's model, a judgement about a capacity that was one
++    // too. RESTATED 24 Dec, on purpose (the lead's ruling, 02:01): the capacity is now the published masses' (heat.fm, [B] and
++    // [M]), and the centre is what follows from it. Its width is judgement: the three engines' masses give 19 to 28 kJ/K
++    // a litre about the 22 used, 8.5 to 12.5 minutes. No published idle warm-up curve was found. Two end points, both
++    // slower: 30 minutes from -10 to 80 C (Natural Resources Canada, FleetSmart, no size given); 1118 s to 80 C for a
++    // 1.0 L turbo on a bench (Energies 17 (2024) 4556, its speed not given))
+     Bench b("archetypes/turbo-four-20-gdi");
+     std::string e;
+     REQUIRE(b.player().setSpec("engine.wallHeat", 1, e));
+@@ -1144,14 +1147,15 @@ TEST_CASE("a 2 L engine warms from 20 to 90 C in some 5 minutes at idle, the fan
+     b.start();
+     double t = 0.0, at90 = -1.0;
+     int fan = 0;
+-    b.play(900.0, [&] {
++    b.play(840.0, [&] {
+         t += 512.0 / 48000.0;
+         if (at90 < 0.0 && b.field("heat.tCool") >= 363.15)
+             at90 = t;
+-        fan |= int(b.field("heat.fanSwitch"));
++        if (at90 < 0.0)   // (on the way: a hot idle goes on to cycle its fan)
++            fan |= int(b.field("heat.fanSwitch"));
+     });
+     std::printf("2 L at idle from 20 C: 90 C at %.0f s (%.1f min), the fan %s\n", at90, at90 / 60.0, fan ? "came on" : "stayed off");
+-    CHECK(at90 > 3.5 * 60.0);
+-    CHECK(at90 < 8.0 * 60.0);
++    CHECK(at90 > 8.0 * 60.0);
++    CHECK(at90 < 13.0 * 60.0);
+     CHECK(fan == 0);
+ }
+diff --git a/tests/sim/core/HeatTest.cpp b/tests/sim/core/HeatTest.cpp
+new file mode 100644
+index 00000000..501461f6
+--- /dev/null
++++ b/tests/sim/core/HeatTest.cpp
+@@ -0,0 +1,218 @@
++// tests/sim/core/HeatTest.cpp: the coolant (sim/core/heat.fm): on the module alone, each of its published figures; on the
++// whole engine, that it is given its own walls' and ports' heat and that a car at full pedal is held near its thermostat.
++#include "Core.h"
++#include "Engine.h"
++
++#include <catch2/catch_approx.hpp>
++
++#include <cmath>
++#include <cstdio>
++
++using namespace tee::test::core;
++using Catch::Approx;
++
++namespace
++{
++    constexpr double kAmbF = 58.997;   // 288.15 K: 300 + (F - 80.33) / 1.8
++    constexpr double kAmbK = 288.15;
++
++    struct HeatRig
++    {
++        Rig rig;
++        HeatRig()
++        {
++            rig.method<void(void*)>("heatSetup")(rig.data());
++            rig.set("ht.fanGate", 1);
++            rig.set("ht.ambSm", kAmbF);
++            rig.set("ht.tAmb", kAmbK);
++        }
++        void run(double seconds, double litres, double burnW = 0.0, double fricW = 0.0)
++        {
++            rig.method<void(void*, float, float, float, float, float)>("heatRun")(rig.data(), float(seconds), float(litres * 1e-3),
++                                                                                 float(kAmbF), float(burnW), float(fricW));
++        }
++        double cool() const { return rig.get("ht.tCool"); }
++    };
++} // namespace
++
++TEST_CASE("the coolant: the block and its coolant hold 22 kJ/K a litre, and take the walls', the ports' and the rubbing's heat", "[core][heat]")
++{
++    // (the thermostat shut: the slope is the heat over the capacity. The burn's own heat, the reference's, is not counted.
++    // 22: heat.fm's masses, [B] and [M])
++    for (double litres : {1.0, 2.0, 3.5})
++    {
++        HeatRig h;
++        h.rig.set("ht.tCool", kAmbK);
++        h.rig.set("ht.wallW", 20000.0);
++        h.rig.set("ht.portW", 8000.0);
++        h.run(20.0, litres, 90000.0, 5000.0);
++        const double c = 22000.0 * std::pow(litres, 0.9), rise = h.cool() - kAmbK;
++        std::printf("%.1f L: 31 kW for 20 s, %.2f K, the capacity's %.2f\n", litres, rise, 31000.0 * 20.0 / c);
++        CHECK(rise == Approx(31000.0 * 20.0 / c).epsilon(0.02));
++    }
++}
++
++TEST_CASE("the coolant: the radiator holds the rated power's heat at 20 m/s near the thermostat; a standing fan passes half", "[core][heat]")
++{
++    // (what it passes with the thermostat wide open, read as the heat that holds the coolant there: 0.6 of the rated power
++    // over 58 K at 20 m/s and in a test cell, 0.53 of it from the fan at its full speed, hardly any in still air: [F])
++    const double rated = 200000.0, litres = 2.0, ua = 0.6 * rated / 58.0;
++    const auto passes = [&](double speed, double fanHz, int cell) {
++        HeatRig h;
++        h.rig.set("ht.ratedW", rated);
++        h.rig.set("ht.roadSpeed", speed);
++        h.rig.set("ht.fanHz", fanHz);
++        h.rig.set("ht.cell", cell);
++        h.rig.set("ht.tCool", 390.0);
++        h.run(0.5, litres);
++        const double c = 22000.0 * std::pow(litres, 0.9);
++        return c * (390.0 - h.cool()) / 0.5 / (0.5 * (390.0 + h.cool()) - kAmbK) - 10.0 * std::pow(litres, 0.7);   // W/K
++    };
++    const double road = passes(20.0, 0.0, 0), fast = passes(60.0, 0.0, 0), half = passes(10.0, 0.0, 0), fan = passes(0.0, 40.0, 0),
++                 cell = passes(0.0, 0.0, 1), still = passes(0.0, 0.0, 0);
++    std::printf("W/K: 20 m/s %.0f (asked %.0f), 60 m/s %.0f, 10 m/s %.0f, the fan %.0f, a cell %.0f, still air %.0f\n", road, ua, fast,
++                half, fan, cell, still);
++    CHECK(road == Approx(ua).epsilon(0.05));
++    CHECK(fast == Approx(road).epsilon(0.01));
++    CHECK(cell == Approx(road).epsilon(0.01));
++    CHECK(half / road == Approx(0.51).epsilon(0.05));
++    CHECK(fan / road == Approx(0.54).epsilon(0.05));
++    CHECK(still / road == Approx(0.02).margin(0.01));
++    // and the heat it is sized for, at 20 m/s: held within the thermostat's range
++    HeatRig h;
++    h.rig.set("ht.ratedW", rated);
++    h.rig.set("ht.roadSpeed", 20.0);
++    h.rig.set("ht.wallW", 0.6 * rated);
++    h.rig.set("ht.tCool", 368.0);
++    h.run(60.0, litres);
++    std::printf("0.6 of %.0f kW at 20 m/s: %.2f K\n", rated / 1000.0, h.cool());
++    CHECK(h.cool() > 363.0);
++    CHECK(h.cool() < 375.0);
++}
++
++TEST_CASE("the coolant: under the reference's walls nothing new is read, to the bit", "[core][heat]")
++{
++    double end[2] = {0, 0}, oil[2] = {0, 0};
++    for (int k = 0; k < 2; ++k)
++    {
++        HeatRig h;
++        h.rig.set("ht.fanGate", 0);
++        h.rig.set("ht.tCool", 350.0);
++        if (k == 1)
++        {
++            h.rig.set("ht.wallW", 5.0e5);
++            h.rig.set("ht.portW", 1.0e5);
++            h.rig.set("ht.ratedW", 9.0e5);
++            h.rig.set("ht.cell", 1);
++            h.rig.set("ht.roadSpeed", 40.0);
++        }
++        h.run(20.0, 2.0, 100000.0, 5000.0);
++        end[k] = h.cool();
++        oil[k] = h.rig.get("ht.tOil");
++    }
++    CHECK(end[0] > 363.0);   // (its thermostat has opened)
++    CHECK(end[1] == end[0]);
++    CHECK(oil[1] == oil[0]);
++}
++
++TEST_CASE("the coolant is given what the engine's own walls and ports give: 0.45 to 0.75 of the brake power at full load", "[core][engine][heat]")
++{
++    // (the default engine on the dyno at 5000 rpm, full pedal, the coolant cold enough that its thermostat stays shut: its
++    // slope times its capacity against the walls', the ports' and 0.6 of the friction, summed here block by block. The
++    // published range: heat.fm's [F], 0.55 to 0.9 without a turbo, and [D], 0.33 to 0.45 with one)
++    Bench b("archetypes/turbo-four-20-gdi");
++    b.start();
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = 523.6f;
++    b.ctl().throttle = 1.0f;
++    b.play(4.0);
++    b.write("heat.tCool", 320.0); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0);
++    b.play(0.1);
++    const double c = 22000.0 * std::pow(1.9843, 0.9), t0 = b.field("heat.tCool");
++    double walls = 0, port = 0, fric = 0, brake = 0, t = 0;
++    b.play(4.0, [&] {
++        double q = 0;
++        for (int i = 0; i < 4; ++i)
++        {
++            const std::string k = "cyl[" + std::to_string(i) + "].";
++            q += b.field(k + "hA") * (b.field(k + "t") - b.field(k + "tw"));
++        }
++        const double d = 512.0 / 48000.0;
++        walls += q * d;
++        port += b.tel("exhaust.portCoolantHeat") * d;
++        fric += b.tel("engine.fmep") * 1.9843e-3 * b.tel("engine.speed") / 12.566371 * d;
++        brake += b.tel("engine.power") * d;
++        t += d;
++    });
++    const double in = c * (b.field("heat.tCool") - t0), own = walls + port + 0.6 * fric;
++    std::printf("the coolant took %.1f kW; walls %.1f, ports %.1f, friction %.1f; brake %.1f: %.2f of it\n", in / t / 1e3, walls / t / 1e3,
++                port / t / 1e3, fric / t / 1e3, brake / t / 1e3, in / brake);
++    CHECK(in == Approx(own).epsilon(0.06));
++    CHECK(port > 0.1 * walls);
++    CHECK(in / brake > 0.45);
++    CHECK(in / brake < 0.75);
++}
++
++TEST_CASE("a car at full pedal holds its coolant near the thermostat; on the dyno the cell does", "[core][engine][heat]")
++{
++    // (the V6 pickup from the application's warm start, 288.15 K air. Before 24 Dec it was at 383 K after 7 s and at the
++    // 420 K stop after 13, in its car and on the dyno alike. The thermostat's range is 363 to 375 K)
++    for (int mode : {1, 2})
++    {
++        Bench b("archetypes/v6-35-twin-turbo-pickup");
++        b.write("heat.tCool", 368.0); b.write("heat.tOil", 378.0); b.write("heat.tSurf", 455.0); b.write("heat.warm", 1.0); b.write("heat.warmS", 1.0);
++        b.ctl().mode = mode;
++        b.ctl().dynoSpeed = 523.6f;
++        b.start(1.0);
++        b.ctl().lever = mode == 1 ? 1 : 0;
++        b.ctl().throttle = 1.0f;
++        double top = 0;
++        b.play(16.0, [&] { top = std::max(top, b.field("heat.tCool")); });
++        std::printf("%s: the coolant at most %.1f K, %.1f at the end, at %.0f m/s, the fan %.0f turns/s\n", mode == 1 ? "in its car" : "on the dyno", top,
++                    b.field("heat.tCool"), b.tel("car.speed"), b.field("heat.fanHz"));
++        CHECK(top < 376.0);
++        CHECK(b.field("heat.tCool") > 363.0);
++        if (mode == 2)
++            CHECK(b.field("heat.cell") == 1.0);
++    }
++}
++
++TEST_CASE("the reference car's radiator has the road's air", "[core][engine][heat]")
++{
++    // (card D, 24 Dec: Engine gave the road's speed to the vehicle model's cars alone)
++    // (coasting in neutral from 20 m/s, written)
++    Bench b("archetypes/v6-35-na", {{"car.model", 0.0}});
++    b.ctl().mode = 1;
++    b.start(1.0);
++    b.write("car.v", 20.0);
++    b.play(0.2);
++    std::printf("the reference car at %.1f m/s, its radiator's air at %.1f\n", b.tel("car.speed"), b.field("heat.roadSpeed"));
++    CHECK(b.tel("car.speed") > 15.0);
++    CHECK(b.field("heat.roadSpeed") == Approx(b.tel("car.speed")).epsilon(0.02));
++}
++
++TEST_CASE("a two-stroke's cylinders warm its coolant", "[core][engine][heat]")
++{
++    // (its cylinders are its own (core/twostroke), and under the physical walls their heat is what the coolant takes: against
++    // each one's books, kept every sample, of the heat its walls took. So this is also how near the sum read every 16
++    // samples comes)
++    Bench b("engines/two-stroke-road-twin", {{"engine.wallHeat", 1}});
++    b.start();
++    b.ctl().throttle = 0.5f;
++    b.play(1.0);
++    b.write("heat.tCool", 320.0);
++    const auto books = [&] { return b.field("two.cy[0].eWall") + b.field("two.cy[1].eWall"); };
++    b.play(0.1);
++    const double litres = b.field("vTotal") * 1e3, c = 22000.0 * std::pow(litres, 0.9), t0 = b.field("heat.tCool"), e0 = books();
++    double fric = 0, air = 0;
++    b.play(4.0, [&] {
++        const double d = 512.0 / 48000.0;
++        fric += b.tel("engine.fmep") * litres * 1e-3 * b.tel("engine.speed") / 12.566371 * d;   // (tel: 4 pi times the torque, over the displacement)
++        air += 10.0 * std::pow(litres, 0.7) * (b.field("heat.tCool") - 288.15) * d;
++    });
++    const double walls = books() - e0, in = c * (b.field("heat.tCool") - t0) + air;
++    std::printf("two-stroke, %.3f L: the walls' books %.0f J, 0.6 of the friction %.0f; the coolant took %.0f, %.2f K to %.2f\n", litres, walls,
++                0.6 * fric, in, t0, b.field("heat.tCool"));
++    CHECK(walls > 0.0);
++    CHECK(in == Approx(walls + 0.6 * fric).epsilon(0.03));
++}
+diff --git a/tests/sim/core/rig.fm b/tests/sim/core/rig.fm
+index 04bc3ffd..1daf4e18 100644
+--- a/tests/sim/core/rig.fm
++++ b/tests/sim/core/rig.fm
+@@ -10,6 +10,7 @@
+ #include "core/friction.fm"
+ #include "core/work.fm"
+ #include "core/dyno.fm"
++#include "core/heat.fm"
+ 
+ module Rig
+ {
+@@ -37,6 +38,27 @@ module Rig
+     double absSum;
+     double engSum;
+ 
++    Heat ht;                // the engine's heat alone (HeatTest): its hand-overs written, then stepped as Engine does
++
++    void heatSetup()
++    {
++        ht.setup();
++    }
++
++    // `seconds` of a running engine of vTotal m3, every 16 samples at 96 kHz, in air at `ambF`; the reference's burn and
++    // rubbing heat (W) given beside the walls' (ht.wallW, ht.portW)
++    void heatRun(float seconds, float vTotal, float ambF, float burnW, float fricW)
++    {
++        const float d16 = 16.0f / 96000.0f;
++        const int n = (int)(seconds / d16);
++        for (int i = 0; i < n; ++i)
++        {
++            ht.heatJ += burnW * d16;
++            ht.fricJ += fricW * d16;
++            ht.control(d16, ambF, vTotal, 2, 3000.0f, 314.0f);
++        }
++    }
++
+     void build(float b, float s, float rod, float cr, float fly)
+     {
+         bore = b;
+-- 
+2.43.0
+

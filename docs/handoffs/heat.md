@@ -249,3 +249,78 @@ So the bake is not inert by assumption: its cold idle case runs free. To be meas
 
 **S1's `s1-cam-maps-smoothed.patch`** has one hunk in `engine.fm`, at 1757; mine is at 1589. They should not meet; applying
 both in either order will be shown with the patch.
+
+## 8. The patch: `patches/heat-coolant.patch` (24 Dec 04:00 UTC)
+
+sha256 `79fbf618a2a66824ce263af5ab5901aacc4f74f8b22d4b4711a1fea59572a6e9`, one commit on 47c0d541. By the lead's rulings of 01:59 and
+02:01. Not applied; it lands only in a simulator window, on the lead's word by name.
+
+**What it does,** under the physical walls alone: section 7's prototype, with
+- the reference power as `Engine::ratedPower`, from `machineVd()` (a rotary and a two-stroke at twice their size);
+- a two-stroke's heat from its own cylinders (it gave its coolant no burn heat at all);
+- the road's air for the reference car too (card D's finding: `engine.fm` 1590 gave it to the vehicle model alone);
+- still air at 0.02 of the new, larger radiator (it was 0.05 of the old). The default's fan then cycles 8 times in 600 s at a
+  warm idle, the count the lead ruled in on 24 Nov; left at 0.05 it never comes on.
+
+**The lead's three timings,** on the patch:
+
+| | figure |
+|---|---|
+| idle, the 2 L turbo four, to 363 K | 579 s from 293 K (the nightly case); 620 s from 288 K (the prototype's: same constants) |
+| standing on the brakes at full pedal, to COOLANT HOT, 383 K | **never with the fan working:** pickup 374 K in 288 K air and 378 in 313; the other two 372 in 313. **No fan: the pickup 16 s** |
+| settling in a moving car, full pedal from cold, turbo four | 36 s, at 369 K |
+
+What sets the 16 s, as asked: not the capacity (14 to 17 s over 14 to 22 kJ/K a litre) but some 230 kW on the brakes and the
+warning's threshold only 15 K over the warm start. It takes a failed fan.
+
+**Every archetype in its car,** full pedal for 100 s from the application's warm start, 288.15 K, one run each: **the most any of
+the 31 reaches is 373.1 K** (the V10), and none passes 375. Before (N3, section 9 of its page): 23 of 30 on the 420 K clamp, the rest 397 to
+419. The tractor gives no reading here either (it stays at 6 m/s). The air-cooled flat six has a "coolant" of 372 K: the
+model has no other cooling for it.
+- **The torque is back:** free on the dyno 642, 563, 333 and 293 N m (the pickup at 2559 and 5000, the four at 5000, the V6 without a
+  turbo at 6000) against 642, 565, 334 and 294 held.
+- **The reference power against the most each made in that run:** 0.69 (the 2.0 diesel) to 1.53 (the kei), the tractor
+  left out. The diesel at 0.69 still holds 372.6 K.
+
+**What must not move does not:** 4 s of sound, coolant and torque hashed on all 306 builds: the 231 on the reference's walls are
+the same to the byte, all 75 on the physical walls differ.
+
+**The bake, by measure:** it is NOT inert. Its keys move, and its values with them. Baked on both simulators in cams.py's order:
+
+| build | table | cells moved, most | the old simulator, its rod longer / shorter by 1 in 100,000 |
+|---|---|---|---|
+| turbo four | first knock limit | 27 of 64, 2.14 degrees | 27, 0.85 / 27, 2.63 |
+| | cam map | 10 of 40, 5.0 | 8, 5.3 / 10, 5.0 |
+| | knock limit on that cam | 9 of 64, 10.2 | 9, 7.1 / 9, 9.9 |
+| hot hatch | knock limit | 4 of 64, 0.18 | 4, 0.16 / 4, 0.22 |
+
+So on these two it moves no further than the bake's own answer to nothing. (A first control, the air nudged by 0.01 K, was void: the bake
+sets its own air.) The bake's idle check from cold: 1005 rpm against 995.
+
+**The cases:** `HeatTest.cpp`, eight: the capacity and the three heats; the radiator on the road, in a cell, by its fan and
+in still air; the reference's walls to the bit; the heat against the engine's own books; the pickup in its car and on the
+dyno; the reference car's air; a two-stroke's coolant. **Sixteen breaks, one at a time, each caught.** The sum read every 16 samples is within 1 % of
+a two-stroke's books kept every sample.
+
+**Two cases of this file's own restated:** the nightly idle's band, 3.5 to 8 minutes, now 8 to 13 (its reason and sources in its
+comment), its fan watched only on the way to 363 K, as its comment always said; the fan-cycling case plays 14 s, not 10 (the fan goes off at 8.3 s).
+
+**The tier on the final tree:** 1053 of 1056; no warning; lint 0. The 21 nightly cases nearest it (core, combustion, diesel, ECU,
+starts, fuzz corners): all pass. The whole soak was not run. **The three red, none re-run to green:**
+
+1. `host.sim.bakes`: by design, every key stale until the window's bake.
+2. `combustion.integrated`, "H8 (quick): at 30 degrees regular knocks and E85 does not". It runs a cold engine for 5 s and
+   wants a warm one's knock. The old coolant stood at 357 K by then and gave 3.0 knocks a second on a bound of 2; now it is at 313 K and gives none. Set warm first (Warm.h's coolant, oil and
+   walls written after `bench()`), it gives 338 and E85 none. **Not my file: asked.**
+3. `diesel.governor-injection`, two checks. **Not my files: asked.**
+   - `InjectionTest.cpp:58`, "later timing lowers the combustion noise". It reads one instant of a cold engine. **Held warm and settled the
+     statement is false on the old simulator as on the new:** by the eighth second 131 Pa retarded against 126 not (old), 132 against 124 (new). The pilot's
+     half holds on both. A finding for the diesel's owner, not made by this patch, which only shows it.
+   - `GovernorTest.cpp:285`, a swing under 9.6 N m. It passed on the tier's first run and failed on the second, a constant 0.03 % apart. At 2500 rpm over the 17
+     nudges: old 0 over of 17, median 6.38, most 9.32; new 3 of 17, median 6.71, most 10.36; Fisher p 0.23: not separable.
+
+**S1's patch:** `s1-cam-events` and `s1-cam-maps-smoothed` with this one, before or after: both orders apply and give one tree,
+and the engine cases here pass on it.
+
+**Open:** the chassis dyno's air (not looked at); a motorcycle's or a truck's grille (card D asks; no source, a car's for all);
+turbocharged engines may still take somewhat too much heat (0.52 to 0.55 of the brake against Duan's 0.33 to 0.45).
