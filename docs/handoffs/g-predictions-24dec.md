@@ -322,3 +322,139 @@ held. (1053 entries here against 1047 on v2's tree, the same base: this containe
 more; not looked into.) The census: 302 of 306, the same four: held (the four still move without the losses' part).
 ref.* nightly two: 2 of 2 (with the tier's 41: 43 of 43). Running: the junction cases, then fuzz and [guard].
 ```
+
+## Written 13:38:41Z: v3's last results, and the breaks' table predicted
+
+```
+v3: the junction cases: default first worst 1.5911 (as v2, to four places: held); nightly worst first 1.6759,
+roadster 1.4164, hot vee 1.4407, all under 2.51 / 2.12 / 2.06 (held). Over 04e6dd49: the six fuzz entries 6 of 6
+(quiet), [guard] core 11 cases and host 4 green (held).
+The hot vee's worst, 1.44, is over the first filing's highest (1.37). v3 differs from v1 by the losses' ramp out and
+the landing's clearing (no sound by construction): so the breaks' table also runs v2 (the losses' ramp in) beside v3.
+THE BREAKS (each a sim copy of v3, run through TailJunctionTest's default and nightly cases, the largest difference
+from v3's own figure, any row): (a) a node solving with zJ and sending with z; (b) the end's kOut/kIn out of the
+move; (c) zJInc halved; (d) dLast kept at a new end; and v2. Predicted: (b), (c) and (d) to the bit or nearly
+(VER-G: they pass); (a) small and not zero; v2 against v3: the same to four places on first (shown before), on the
+hot vee within 0.1 of v3's worst. If v2 reads the hot vee's 1.37 where v3 reads 1.44, the losses' ramp did something
+the probe did not see, and that is said.
+```
+
+## Written 13:40:00Z: g-leave-layout's per-field bounds (VER-G's LOW): predicted before the probe
+
+```
+Probe (scratch, wtLZ LZFieldScratch, the case's own figure): tailD and primD given their own at 0.4, 0.7 and 1.0 of
+their range, ten write moments 80 samples apart, first / the roadster / the economy four; on the tip's sim, the mend,
+and the mend with that one field back on the old glide (the break). The bound drawn per field from the mend's own ten
+by the week's rule, max(mean + 6 sd, 1.5 x highest).
+Predicted: the mend at every value near its build's fade's own (first 0.7, the roadster 1.5, the economy four 0.9),
+its rule bound so near 1.5 x the fade's own; the tip, and each break, rising with the value: at 0.4 of the range
+already over the mend's rule on the roadster for tailD (VER-G read 2.5 by its own measure) and for primD (4.4); at
+1.0 of the range over it on all three for both. If a break stays under its field's bound at every value on a build,
+no value of that size can hold it there, and that is said.
+```
+
+## Written 14:20:29Z: the per-field probe, read (tip / mend)
+
+```
+tip | first | exhaust.tailD 0.40 of range | mean 0.819 sd 0.073 worst 0.974 | rule 1.461
+tip | first | exhaust.tailD 0.70 of range | mean 0.959 sd 0.180 worst 1.344 | rule 2.040
+tip | first | exhaust.tailD 1.00 of range | mean 1.043 sd 0.152 worst 1.292 | rule 1.958
+tip | first | exhaust.primD 0.40 of range | mean 1.293 sd 0.388 worst 1.778 | rule 3.621
+tip | first | exhaust.primD 0.70 of range | mean 1.153 sd 0.393 worst 1.625 | rule 3.511
+tip | first | exhaust.primD 1.00 of range | mean 0.887 sd 0.324 worst 1.274 | rule 2.832
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.144 sd 0.221 worst 1.756 | rule 2.634
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.370 sd 0.364 worst 1.989 | rule 3.554
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.429 sd 0.471 worst 2.224 | rule 4.255
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.023 sd 0.185 worst 1.523 | rule 2.284
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.834 sd 0.179 worst 1.271 | rule 1.911
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.693 sd 0.182 worst 0.937 | rule 1.784
+tip | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.530 sd 0.370 worst 2.077 | rule 3.748
+tip | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.611 sd 0.278 worst 1.939 | rule 3.279
+tip | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.790 sd 0.429 worst 2.318 | rule 4.364
+tip | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.943 sd 0.146 worst 1.150 | rule 1.821
+tip | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.769 sd 0.096 worst 0.897 | rule 1.345
+tip | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.734 sd 0.099 worst 0.844 | rule 1.326
+mend | first | exhaust.tailD 0.40 of range | mean 0.812 sd 0.066 worst 0.973 | rule 1.460
+mend | first | exhaust.tailD 0.70 of range | mean 0.992 sd 0.111 worst 1.092 | rule 1.655
+mend | first | exhaust.tailD 1.00 of range | mean 1.135 sd 0.216 worst 1.512 | rule 2.434
+mend | first | exhaust.primD 0.40 of range | mean 0.770 sd 0.065 worst 0.878 | rule 1.317
+mend | first | exhaust.primD 0.70 of range | mean 0.643 sd 0.042 worst 0.694 | rule 1.040
+mend | first | exhaust.primD 1.00 of range | mean 0.564 sd 0.098 worst 0.688 | rule 1.154
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.125 sd 0.170 worst 1.568 | rule 2.352
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.369 sd 0.364 worst 1.995 | rule 3.553
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.422 sd 0.491 worst 2.275 | rule 4.369
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.014 sd 0.170 worst 1.478 | rule 2.218
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.829 sd 0.164 worst 1.228 | rule 1.841
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.691 sd 0.183 worst 0.935 | rule 1.787
+mend | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.040 sd 0.134 worst 1.236 | rule 1.854
+mend | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.487 sd 0.355 worst 1.930 | rule 3.618
+mend | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.745 sd 0.460 worst 2.287 | rule 4.507
+mend | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.931 sd 0.138 worst 1.126 | rule 1.758
+mend | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.759 sd 0.093 worst 0.878 | rule 1.317
+mend | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.733 sd 0.101 worst 0.844 | rule 1.337
+
+MISS of the prediction: the tip does not rise with the value; at the case's moment the tip and the mend are
+near on most rows. Two rows tell them apart by the mend's own rule: primD 0.4 of range on first (rule 1.317, the
+tip's worst 1.778) and tailD 0.4 on the economy four (rule 1.854, the tip's worst 2.077). Next: the two breaks there.
+```
+
+## Written 14:25:31Z: the breaks' table as read, and two checks predicted
+
+```
+Against v3 over 230 rows of its own cases (default 5 + nightly 225), the largest difference (four places):
+v2 (the losses' ramp in) 0 on all 230: so the hot vee's 1.44 is not the losses' ramp; (a) node sends with z: 0 on
+all 230; (b) the end's kOut/kIn out of the move: 0.378 (the hot vee, 1.0627 against 1.4407), none identical;
+(c) zJInc halved: 0.560 (the hot vee), none identical; (d) dLast kept at a new end: 0 on all 230.
+Predicted, two checks: (a) the census with (a)'s sim against v3's: the four parts files that move their sizes in the
+hash's drive differ (zJ is not z while an area moves): small, not zero. (d) a rebuild (crossD 0.05 written at idle on
+first, the rebuild probe): (d) differs from v3 (a new end's first design ramps from the last build's coefficients
+when dLast is kept): small, not zero. If either is identical to the bit, its code goes out, by the lead's rule.
+```
+
+## Written 14:32:53Z: the two checks as read; one more predicted
+
+```
+(a) node sends with z: the census against v3: 1 of 306 moves (parts/exhausts/h-pipe-dual): small, not zero (held).
+(d) dLast kept: the crossD rebuild on first, the roadster, the economy four: IDENTICAL TO THE BIT to v3 (MISS). But
+crossD's rebuild keeps the tail's bore, so no end is redesigned at another bore. Predicted: a rebuild that gives the
+tail's bore its own (tailD 0.05 written at idle, the same probe) differs from v3 with dLast kept. If it is identical
+too, (d)'s code goes out.
+```
+
+## Written 14:33:36Z: (d) as read
+
+```
+(d) dLast kept: a rebuild giving the tail's bore its own (tailD 0.05 at idle): IDENTICAL TO THE BIT to v3 on all
+three builds (MISS). Why, by reading: a rebuilt end's design ramps 16 samples from the last build's coefficients, but
+the new system is built with every pipe at rest, and its first wave reaches the open end milliseconds after (the
+rebuild's front, 9 ms on first): the ramp is over before anything reaches it. So (d)'s two lines in XNet::open go out
+(the lead's rule: to the bit). (a) stays (the consistent form; 1 census file to the bit), with a line in the code.
+That is v4: v3 less those two lines, plus (a)'s comment; its checks again.
+```
+
+## Written 14:38:46Z: g-junction-step v4 and g-leave-layout v2, their checks predicted
+
+```
+v4 (136fb48, tree 89e9370) is v3 less two lines shown to the bit on a rebuild: every figure as v3's to the bit: the
+whole tier every entry but host.sim.bakes; the census 302 of 306, the same four; ref.* 43 of 43; the cases' rows
+equal to v3's on all 230; over 04e6dd49 the six fuzz entries 6 of 6, [guard] green.
+g-leave-layout v2 (9c32404, tree ebe27bf, its sim as filed): the whole tier every entry but host.sim.bakes; the
+nightly leavezero cases green (the three builds both ways, and the two rows of their own bounds).
+```
+
+## Written 14:59:37Z: v4 read so far
+
+```
+v4 (136fb48): the whole default tier 1052 of 1053, the red host.sim.bakes (held). The census, the cases, the fuzz
+and [guard] running. The area loss: areaLoss came in with the builder itself, 0a630f03 (24 Nov).
+```
+
+## Written 15:30:55Z: the area loss inert? (the lead 11:22Z (3)), predicted
+
+```
+The census ([.simhash], the parts, 306 files) with every builder area loss at 0 (areaLoss kf and kr times 0, on the
+tip's sim) against the tip's: I cannot predict a count. first is identical to the bit; the 192 older-exhaust files
+are identical by construction (model 0 does not call areaLoss). Predicted: most builder files identical; a few move
+(those whose branch has a smoothed drive and a flow through an area change at idle). If none of 114 moves: inert
+everywhere in the census's 3 s drive.
+```

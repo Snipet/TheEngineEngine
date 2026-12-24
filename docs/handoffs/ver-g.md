@@ -40,7 +40,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
 | `n2-scroll-feed.patch` `a5d419af`, `n2-stage-split-case` `6b9be387`, `n2-scroll-feed-apply` `b3d36e13`, after `n2-stage-law` `010529dc` | **GO**, each, in N2's order and beside the content (section 27); `n2-scroll-feed-ui` is VER-E's |
-| `g-junction-step.patch` `66b878eb` | **GO** (section 27) |
+| `g-junction-step.patch` `66b878eb` | my GO was **WRONG**: red in the default tier, and it made a three-pass muffler click (section 32) |
+| the same, `0b11fb89` | **NO**: the three-pass muffler's click (section 32) |
+| the same, v3 `306d784a` | **GO** (section 32) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
@@ -49,6 +51,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
 | `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
 | `m-rate-noise.patch` `f1a7dfe2` | **GO**: the noises at 48 kHz are 96's, by thirds of an octave and in the whole car (section 31) |
+| `m-rate-noise.patch` refiled, `a4599a10` | **GO**: tests only, the squeal's window (section 31) |
+| `d-vehsound-level.patch` `9a3bf263` | **GO**: the car's three noises held at their level (section 33) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -786,7 +790,41 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 - **Breaks:** eleven, ten red, among them each noise unscaled and the two new lines. The green one makes the car's noises 3 dB louder at both rates, which a comparison of rates cannot see. I did not look for another case that does.
 - `null|sound`: 45 of 45. Not repeated by me: the census, the whole tier, the fuzz entries. The truck's air, the squeal and the grind were not heard in a whole vehicle.
 
-## 32. Not shown
+**Refiled as `a4599a10`: GO.** Its `sim/` is the same tree as `f1a7dfe2`'s (`658ea8b0`), on the same base. The squeal's line reads -0.15 dB over 4 s; the two rate cases pass.
+
+## 32. The junctions' step, read again
+
+**My GO on `66b878eb` was wrong, twice over.** I had run the exhaust's cases and my own rows, not the whole default tier, where the geometry cases were red (N1's find). And none of the engines I typed sizes on had a three-pass muffler.
+
+**The losses' ramp made a three-pass muffler click.** MEASURED, Linux, on the second filing `0b11fb89`. The main pipe's bore typed 55 to 73 mm; the sharpest corner over the same start left alone, the worst of three starts:
+
+| three-pass muffler | before the patch | with the losses' ramp | the losses set at once |
+|---|---|---|---|
+| `first`, idle | 1.26 | **4.70** | 1.15 |
+| `first`, 3000 rpm, half pedal | 0.89 | **5.48** | 0.90 |
+| four-cam V8, idle | 1.04 | **2.64** | 1.00 |
+| four-cam V8, 3000 rpm, half pedal | 1.08 | **1.82** | 1.08 |
+
+- **Why, READ:** `shape()` adds the turn's own loss (`+=`) after `areaLoss` at each control step. With the ramp `areaLoss` no longer sets the loss while a size moves, so the turn's is added again and again, and lost at the landing. `bKf` and `bKr` both.
+- **The losses do reach the sound.** That they do not was read on engines that never use `areaLoss`: the chambered muffler has sums of its own. With no muffler, a straight-through or a three-pass one, stepped primaries or a Helmholtz resonator, all of them at 0 changes the sound in every one of 84 pairs of runs.
+- **They still need no ramp:** set at once, the worst of the 28 rows is 1.46 times the engine's own corner, where the tree without the patch has 1.46 too.
+
+**v3 `306d784a`, on `9c15a372` (sim `c4a2bd17`): GO.** The ramp is out and nothing else has changed (READ, the whole difference). MEASURED: the same bits as "the losses set at once" in 84 of 84 runs; the geometry, exhaust, `ref` and null cases of the default tier all pass. On `0b11fb89` I ran the whole default tier: 1052 of 1053, the red `host.sim.bakes`, stale keys. On v3 the whole tier is the author's.
+
+- **LOW:** a rebuild that comes while a size is still gliding leaves the move's target and step behind (`zJTo`, `zJInc`, `rTo`, `rInc`: four fields on `first` with v3): `Duct::clear` and a new end set the count to 0 and not these. The sound does not read them. Set to 0 there, nothing is left and the sound is the same to the bit (24 of 24 runs, on `0b11fb89`).
+- **No case holds a size typed on a three-pass muffler,** which is how this passed two filings and me.
+
+## 33. The car's noises held at a level
+
+**`d-vehsound-level` `9a3bf263`, tests only, over `m-rate-noise` `a4599a10`: GO.** MEASURED, Linux, unless marked.
+
+- **The figures are right.** Worked out again by me from the filters as the code has them, sample by sample at 96 kHz: -15.44, -5.42 and -28.42 dB(A), the case's own three.
+- **The bounds are right.** By arithmetic one reading scatters by 0.05 dB (rumble), 0.12 (squeal) and 0.04 (wind): the bounds are 3 to 5 times that. The seeds are fixed, so the readings do not change from run to run.
+- **It closes what I left open in section 31:** the break that lifts all three by 3 dB at both rates is red now. So is half a decibel either way.
+- **Breaks:** also red are the rumble's low-pass at 800 Hz, the wind's at 4400, the squeal's Q at 7, the wind by the square of the speed and the rumble by the first power. Green: the rumble's high-pass at 160 Hz for 110, which moves the level by 0.09 dB. Nobody would hear it.
+- **LOW, not this patch's: three more noises have no level held.** The listener's wind, the truck's air and the range box's grind, each 3 dB up at both rates, and the car's wind left out of the car's sum: all 89 of the default cases of the sound, listener, vehicle and diesel groups pass each time. I did not run the rest of the tier with them.
+
+## 34. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

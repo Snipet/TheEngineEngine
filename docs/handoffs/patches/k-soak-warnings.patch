@@ -1,5 +1,26 @@
+From e5beb8a28b27f0cf399b281eb10a254b1ef6b501 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:59:57 +0000
+Subject: [PATCH 2/2] ci: the soak annotates every ::warning:: line its tests
+ printed
+
+A passing ctest entry's output reaches only LastTest.log, so a test's
+::warning:: line was seen by nobody. One step after the window's nightly
+tests, on the soak, whatever the tests' verdict: every distinct line
+from both trees' LastTest.log into the job's summary with its count
+(the first 200), the first ten as annotations; no log, a warning, never
+a failure. No reader leaves its pipe early (no SIGPIPE under pipefail).
+0.04 s on a real soak log; 2,000 planted lines rc 0, 0.07 s.
+docs/handoffs/k-fuzz-cost-bound.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index e4b934f7..78bd195e 100644
+index e4b934f..aa73376 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -912,6 +912,39 @@ jobs:
@@ -42,3 +63,6 @@ index e4b934f7..78bd195e 100644
        # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/
        # beside the executables (the application's build copies them there; a build without it gets them here)
        - name: Pack what was built
+-- 
+2.43.0
+

@@ -465,3 +465,27 @@ state could not be read; nothing was pressed", `stoppedByFaults` said, the engin
 own time-out): FaultStopTest.cpp:486-:488 red, for both. Run on c12119ae: lint ok (744); `ui.frames.checked` green;
 `tee-shell-app-tests` whole: 87 cases, 3633 assertions, green. Not run: the whole default tier (a test file only),
 macOS, Windows, asan.
+**v2, 13:4x: `patches/a-fault-stop-unread-v2.patch`, sha256 26fb035a102a205c1315a2618f3bea371b6c5d84550ac030e266d94e041ecb81 (replaces 2247ea98)**, by the lead's two of 13:15.
+(1) The CLOCK: the case asserts nothing of it, neither above nor below: only the answer's words, nothing pressed, the
+engine still stopped, no restart, however long a loaded machine takes over the 10 s. NIGHTLY now (`[nightly]`:
+`shell.app.cases.nightly`): it waits 20 s of real time, and the default tier's "waits for a true read" (30 failed
+reads, then a true one) holds the wait itself, so nothing it holds is lost from a push. (2) Run on e82636d1: lint ok
+(744); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 13:17
+UTC, ctest 1183 s (`shell.app.entries` among them: every case in exactly one entry); the case alone, 18 assertions,
+green. Not run: macOS, Windows, asan.
+
+### 24 Dec, 15:0x: cases v3 and unread v3 (the true-read case under 30 s), replacing cases-v2 and unread-v2
+
+The lead's ask of 14:24 (K's shards: "waits for a true read" 40.7 s alone). **`a-fault-stop-cases-v3.patch`**, sha256
+f0349605e2e08d188ba683883712b769d84d04af6cbe3e94761f92c7313d78d9: v2's commit with that one case changed, tests only, over `fp-case-folders`. **`a-fault-stop-unread-v3.patch`**,
+sha256 be5c6be73308659f67c69b0ed7f7c5bc60e919164aace13bd14265d74db48969: unread-v2's content unchanged, refiled because v2's file no longer applies plain over cases-v3 (the
+changed case's last lines are its context; it went with `git am -3` only).
+- **Where the 40 s went:** not the 30 reads (half a second of frames) but the 10 s limit each branch waited out with no
+  audio. **Now:** 5 untrue reads; the fault put right first; no audio while the reads are untrue and for 30 frames after
+  (where a press made on an untrue read takes the old stop for a new one), then the audio: the press made on the true
+  read starts the engine: `running`, `wasStoppedByFaults`. **41.0 s before, 21.4 s after** (this machine, alone, `-d yes`).
+- **The breaks stay red on each branch:** a failed read not waited for (branch "a read that fails"), a copy behind not
+  waited for (branch "a copy a block behind"): FaultStopTest.cpp:476, "its faults stopped it again" said falsely.
+Run on 796ab287 (cases-v3 and unread-v3 over `fp-case-folders`, over the bound): lint ok (744); the whole default tier
+(`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 14:29 UTC, ctest 1580 s;
+`shell.app.cases.5` 64.4 s (VER-S's 133 s before). Not run: macOS, Windows, asan.
