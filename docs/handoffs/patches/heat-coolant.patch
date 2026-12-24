@@ -1,4 +1,4 @@
-From 2a7e4f4bd923daf5bae4960b8a67ef5cfa38c104 Mon Sep 17 00:00:00 2001
+From f2abfef42ac1f693c0037ce116ca410010b4ddc2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:55:43 +0000
 Subject: [PATCH] heat: the coolant takes the engine's own heat, held by a
@@ -12,19 +12,49 @@ power, from the build at rest; a standing fan passes about half of what the road
 The block holds what published masses give, 22 kJ/K a litre for 9, so the nightly idle warm-up's band is restated on it,
 on purpose. The reference car's radiator has the road's air (card D). A build on the reference's walls does not move.
 
+Three cases that leaned on the old coolant or on one sample, by the lead's rulings of 24 Dec 04:15: H8 (quick) sets its
+engine warm; the ceiling's ripple is the median of five nudged copies; later timing against a diesel's noise is a census
+(warm and settled it does not fall on this model: open, docs/models/diesel.md).
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
 ---
- docs/models/mechanics.md         |  42 ++++--
- sim/core/heat.fm                 |  78 ++++++++---
- sim/engine.fm                    |  31 ++++-
- tests/sim/core/EngineExplore.cpp |   4 +-
- tests/sim/core/EngineTest.cpp    |  36 ++---
- tests/sim/core/HeatTest.cpp      | 218 +++++++++++++++++++++++++++++++
- tests/sim/core/rig.fm            |  22 ++++
- 7 files changed, 382 insertions(+), 49 deletions(-)
+ docs/models/diesel.md                   |   5 +
+ docs/models/mechanics.md                |  42 +++--
+ sim/core/heat.fm                        |  78 +++++++--
+ sim/engine.fm                           |  31 +++-
+ tests/sim/combustion/IntegratedTest.cpp |  12 +-
+ tests/sim/core/EngineExplore.cpp        |   4 +-
+ tests/sim/core/EngineTest.cpp           |  36 ++--
+ tests/sim/core/HeatTest.cpp             | 218 ++++++++++++++++++++++++
+ tests/sim/core/rig.fm                   |  22 +++
+ tests/sim/diesel/GovernorTest.cpp       |  28 ++-
+ tests/sim/diesel/InjectionTest.cpp      |  37 +++-
+ 11 files changed, 453 insertions(+), 60 deletions(-)
  create mode 100644 tests/sim/core/HeatTest.cpp
 
+diff --git a/docs/models/diesel.md b/docs/models/diesel.md
+index 6a0e8b05..64738874 100644
+--- a/docs/models/diesel.md
++++ b/docs/models/diesel.md
+@@ -252,12 +252,17 @@ study (Appl. Sci. 2019, doi 10.3390/app9102032), unread.
+ | Idle | mechanical 640-809 rpm (169 swing); electronic 681-685 | |
+ | Pilot 4 %, 1200 rpm full load | rise 15.6 -> 8.0 bar/deg; noise 244 -> 179 Pa | a pilot ~halves it (Heywood ch. 10) |
+ | Injection 6 degrees later | rise 8.1 bar/deg | |
++| The same, its noise, warm and settled (24 Dec) | 124 -> 132 Pa: **it does not fall** | OPEN, below |
+ | Over-fuel 30 %, no limiter, 1400 rpm | 2780 -> 3326 N m; 1.3 -> 7.2 FSN | |
+ | Tuned pickup floored at 1600 rpm | 10 FSN while spooling (25 kPa), 1.4 spooled; stock 1.8 / 0.1 | |
+ | Cold start (all governors, H's models 0 and 1; asserted per case) | 253 K: 0.5-1.9 s cranking; 233 K: 1.1-5.2 s | |
+ | 36 t rig | 0-50 km/h 17.6 s; 6 %: 57.8 km/h at 407 kW (power and weight: 55.8); down 6 % from 45 km/h: free to 53.4, braked to 31.6 | 36-40 t, 400-450 kW: 45-60 km/h on 6 % (judgement) |
+ | Card F's turbos at 1300 rpm | big single 208 kPa, 90 % in 2.80 s; VGT 209 kPa in 2.60 s; compound 213 kPa in 1.90 s | |
+ 
++**Open: later timing and the noise.** Warm and settled, a later timing does NOT lower the noise on this model (132 Pa against 124,
++1200 rpm, full load; 131 against 126 before the coolant's change of that day), where a real engine's falls. The rate of rise does fall. `InjectionTest` said the noise did too, on one
++instant of a cold engine; since 24 Dec it prints both figures as a census and checks neither against the other. Why is not traced.
++
+ **Limits**: the reference turbo limits low-speed torque (peak 2000 N m at 1400-1600 rpm, not 1000-1200); a 15 L's
+ brake sits at the low edge of published figures. The model takes at most 30 L and 16 cylinders, a diesel's redline
+ at about 13.5 m/s of piston speed, an idle of at least 350 rpm: a 27 L marine V12 at 1800 rpm is the largest
 diff --git a/docs/models/mechanics.md b/docs/models/mechanics.md
 index fd10f4cb..e60abf9c 100644
 --- a/docs/models/mechanics.md
@@ -270,6 +300,39 @@ index 307e3c7e..6fa82a0a 100644
          heat.fan16(d16, spec.voices.fan, spec.voices.fanOn, crank.omega * 0.15915494f, ctl.ignition != IGN_OFF ? 1 : 0);
          heat.control(d16, set.ambF, vTotal, ecu.state, crank.rpm, crank.omega);
          for (int c = 0; c < lay.n; ++c)
+diff --git a/tests/sim/combustion/IntegratedTest.cpp b/tests/sim/combustion/IntegratedTest.cpp
+index 185d3815..2a42b235 100644
+--- a/tests/sim/combustion/IntegratedTest.cpp
++++ b/tests/sim/combustion/IntegratedTest.cpp
+@@ -3,6 +3,7 @@
+ // rises with the speed's square, so the speed the engine settles at rises with its torque: the speed stands for the
+ // torque, at a fixed throttle).
+ #include "sim/ecu/Sim.h"
++#include "tee/Warm.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+@@ -236,10 +237,19 @@ TEST_CASE("H7 (quick): torque at lambda 0.9 above 0.8 and 1.1", "[combustion][in
+ 
+ TEST_CASE("H8 (quick): at 30 degrees regular knocks and E85 does not", "[combustion][integrated]")
+ {
++    // (the engine set warm, as Warm.h has it: a cold one does not knock. The 5 s alone sufficed while the coolant ran from
++    // the air's 300 K to 357 in them, on heat it was wrongly given (sim/core/heat.fm, 24 Dec), and gave 3 knocks a second.
++    // Warm it gives 338 on regular and none on E85; the bounds are the case's own, not moved)
+     auto rate = [](int grade) {
+         Sim s = bench(grade, 0.6, false, 5.0);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            if (h.path == "heat.tCool" || h.path == "heat.tOil" || h.path == "heat.tSurf")
++                REQUIRE(s.player->instance().write(s.player->schema(), h.path, h.value, error));
+         s.flatMap("spark", 30.0);
+-        return knockRate(s, 1.0, 1.0);
++        const double k = knockRate(s, 1.0, 1.0);
++        std::printf("H8 (quick): %s, 30 degrees, coolant %.0f K: %.0f knocks a second\n", grade == REGULAR ? "regular" : "E85", s.tel("engine.coolant"), k);
++        return k;
+     };
+     CHECK(rate(REGULAR) > 2.0);
+     CHECK(rate(E85) < 1.0);
 diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
 index 3f8a6094..f08b034e 100644
 --- a/tests/sim/core/EngineExplore.cpp
@@ -643,6 +706,123 @@ index 04bc3ffd..1daf4e18 100644
      void build(float b, float s, float rod, float cr, float fly)
      {
          bore = b;
+diff --git a/tests/sim/diesel/GovernorTest.cpp b/tests/sim/diesel/GovernorTest.cpp
+index 444b7a9b..52b85ec2 100644
+--- a/tests/sim/diesel/GovernorTest.cpp
++++ b/tests/sim/diesel/GovernorTest.cpp
+@@ -232,17 +232,23 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
+     // (and at 2500 rpm, where the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must
+     // not hunt against each other)
+     const double ceiling = 320.0;
++    // The ripple is the median of five copies, the air nudged by the combination judge's five (combo's kBoundNudges, K): one
++    // copy's most less least over twenty readings scatters from 5 to 10 N m under them (24 Dec, 17 copies at 2500 rpm, two
++    // simulators: medians 6.4 and 6.7, the most 9.3 and 10.4), so one copy is no judge of a 9.6. The bound is not moved
++    const double nudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
+     for (const double rpm : {2500.0, 3000.0})
+     {
+     double steady[2] = {0.0, 0.0};
+-    for (int k = 0; k < 2; ++k)
++    std::vector<double> ripple;
++    for (int k = 0; k < 6; ++k)     // 0: no ceiling; 1 to 5: the ceiling, a copy each
+     {
++        const double nudge = k < 2 ? 0.0 : nudges[k - 1];
+         Engine e("archetypes/diesel-20-common-rail");
+-        e.spec("env.temperature", 300.0);
++        e.spec("env.temperature", 300.0 + nudge);
+         e.spec("env.pressure", 101325.0);
+         // (both arms set explicitly: the "none" arm is none whatever the build states, so the case tests the
+         // mechanism even once an archetype states its ceiling (P's 2.0 states VW's 320))
+-        e.spec("ecu.torqueMax", k == 1 ? ceiling : 0.0);
++        e.spec("ecu.torqueMax", k > 0 ? ceiling : 0.0);
+         e.spec("ecu.powerMax", 0.0);
+         e.start();
+         // (held warm, as the dyno's rows are (host/include/tee/Warm.h), 512 samples a step)
+@@ -275,16 +281,22 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
+                 hi = std::max(hi, tq);
+             }
+         }
+-        steady[k] = e.mean("engine.torque", 1.0);
++        const double mean = e.mean("engine.torque", 1.0);
++        if (k < 2)
++            steady[k] = mean;
+         std::printf("2.0 at %.0f rpm, ceiling %s: the first second's most %.0f N m, settled %.0f (%.0f to %.0f over its sixth second)\n",
+-                    rpm, k == 1 ? "320 N m" : "none", most, steady[k], lo, hi);
+-        if (k == 1)
++                    rpm, k > 0 ? "320 N m" : "none", most, mean, lo, hi);
++        if (k > 0)
+         {
+             CHECK(most < 1.05 * ceiling);
+-            CHECK(std::fabs(steady[k] - ceiling) < 0.02 * ceiling);
+-            CHECK(hi - lo < 0.03 * ceiling);
++            CHECK(std::fabs(mean - ceiling) < 0.02 * ceiling);
++            ripple.push_back(hi - lo);
+         }
+     }
++    std::sort(ripple.begin(), ripple.end());
++    REQUIRE(ripple.size() == 5);
++    std::printf("2.0 at %.0f rpm: the ripple's median of five %.1f N m (%.1f to %.1f)\n", rpm, ripple[2], ripple.front(), ripple.back());
++    CHECK(ripple[2] < 0.03 * ceiling);
+     CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
+     }
+ }
+diff --git a/tests/sim/diesel/InjectionTest.cpp b/tests/sim/diesel/InjectionTest.cpp
+index 5f7af709..cd400993 100644
+--- a/tests/sim/diesel/InjectionTest.cpp
++++ b/tests/sim/diesel/InjectionTest.cpp
+@@ -41,9 +41,35 @@ namespace
+                     rpm, pilot, soiAdd, overFuel, afc, p.rise / 1e5, p.hf, p.torque, p.smoke, e.tel("boost.pressure") / 1000.0);
+         return p;
+     }
++    // The combustion noise at 1200 rpm, full load, held warm (Warm.h) and settled: its mean over 2 s after 10
++    double warmNoise(double soiAdd)
++    {
++        Engine e("truck-15l-six");
++        e.spec("ecu.governor", 2);
++        e.spec("fuel.model", 1);
++        e.spec("fuel.grade", 6);
++        e.spec("fuel.pilot", 0.0);
++        e.spec("fuel.soiAdd", soiAdd);
++        e.spec("fuel.overFuel", 0.0);
++        e.spec("ecu.afc", 0.8);
++        e.spec("ecu.torqueMax", 0.0);
++        e.spec("ecu.powerMax", 0.0);
++        e.start();
++        e.dyno(1200.0, 1.0f);
++        double sum = 0.0;
++        for (int i = 0; i < 120; ++i)
++        {
++            e.holdWarm();
++            if (i < 100)
++                REQUIRE(e.run(0.1));
++            else
++                sum += e.mean("ecu.pressureHf", 0.1);
++        }
++        return sum / 20.0;
++    }
+ } // namespace
+ 
+-TEST_CASE("diesel injection: a pilot and later timing lower the rate of pressure rise and the combustion noise",
++TEST_CASE("diesel injection: a pilot lowers the rate of pressure rise and the combustion noise, later timing the rate of rise",
+           "[diesel][injection]")
+ {
+     // Published: a direct-injection diesel's most rate of pressure rise is some 3 to 10 bar a degree without a pilot;
+@@ -55,8 +81,15 @@ TEST_CASE("diesel injection: a pilot and later timing lower the rate of pressure
+     CHECK(pilot.rise < 0.8 * base.rise);
+     CHECK(late.rise < 0.9 * base.rise);
+     CHECK(pilot.hf < base.hf);
+-    CHECK(late.hf < base.hf);
+     CHECK(base.rise > 1.0e5);
++    // Later timing and the noise: a CENSUS, not a check (the lead's ruling, 24 Dec). OPEN: warm and settled, a later timing
++    // does NOT lower the noise on this model (132 Pa against 124; on the simulator before it, 131 against 126), where a real engine's falls. This case said it did, on
++    // one instant of a cold engine (127 against 137 Pa); docs/models/diesel.md, "Open"
++    const double on = warmNoise(0.0), later = warmNoise(-6.0);
++    std::printf("CENSUS, warm and settled, 1200 rpm: noise %.1f Pa at the timing, %.1f with it 6 degrees later: it %s\n", on, later,
++                later < on ? "FALLS, as a real engine's" : "does NOT fall (open)");
++    CHECK(on > 0.0);
++    CHECK(later > 0.0);
+ }
+ 
+ TEST_CASE("diesel injection: more fuel, more torque and more smoke; the smoke limiter caps it", "[diesel][injection]")
 -- 
 2.43.0
 

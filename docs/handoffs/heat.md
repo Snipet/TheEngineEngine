@@ -252,7 +252,7 @@ both in either order will be shown with the patch.
 
 ## 8. The patch: `patches/heat-coolant.patch` (24 Dec 04:00 UTC)
 
-sha256 `eefad104bde6d888c7a80598b317c9f1811af411fb6b84cc7f9dcfc7e07d7264`, one commit on 47c0d541. By the lead's rulings of 01:59 and
+**Refiled 24 Dec 04:43 UTC: sha256 `a8c9407edfb76fbfdd0fde1dfc573470cbf26be5bc5eda1a4ea27569eb3fec54`. The whole default tier was run on this very tree: 1055 of 1056, the one red `host.sim.bakes`, by design.** One commit on 47c0d541. By the lead's rulings of 01:59 and
 02:01. Not applied; it lands only in a simulator window, on the lead's word by name.
 
 **What it does,** under the physical walls alone: section 7's prototype, with
@@ -338,7 +338,18 @@ and the engine cases here pass on it.
   A real chassis cell blows air at the car's front at about the rolls' speed (card D, 24 Dec; no source looked up). When a person can meet it, that
   mode should supply its own air from the rolls' speed (`Vehicle::vr`), as the engine dyno's cell does here. Not in this patch.
 - **The bake moves values** on both builds measured (above). So by the ruling it goes with the steady bake, not a keys-only window. The other 29 were not baked.
-- The patch was refiled at this point: the exponent's comment is its only change since the tier and the hashes above.
+
+### The three reds, mended by the lead's rulings of 04:15 (this replaces points 2 and 3 of the tier's list above)
+
+- **H8 (quick):** the engine set warm by Warm.h's three temperatures after `bench()`. Regular 338 knocks a second against a bound of over 2, E85 0
+  against under 1. The bounds are not moved.
+- **Later timing and a diesel's noise:** a census now, printed and not judged: warm and settled 124 Pa at the timing, 132 with it 6 degrees later
+  (the old simulator 126 and 131). It does not fall. OPEN in `docs/models/diesel.md`, and mine as a second card once this patch is read.
+- **The torque ceiling's ripple:** the median of five copies against the same 9.6 N m, the air nudged by the combination judge's own five (`kBoundNudges`: 0,
+  -0.07, -0.03, 0.03, 0.07 K). 6.6 at 2500 rpm (5.4 to 10.4) and 5.5 at 3000 (4.1 to 7.4).
+- **Its time, over the rules' limits:** that case takes 71 s (the limit is 30) and its ctest entry, `diesel.governor-injection`, 142 s with little beside it and
+  204 in the tier (the limit for a group is 90). Splitting it needs `tests/sim/diesel/CMakeLists.txt`, which is not lent.
+- The hashes of the 306 builds were taken before the exponent's comment; the simulator's code has not changed since, comments apart.
 
 **For the core's owner, not this card's:** at full load the walls and ports, with 0.6 of the friction, come to 0.52 to 0.55 of the brake power on the two
 turbocharged petrol engines measured, where the one source for such an engine gives 0.33 to 0.45 (Duan et al., Thermal Science 24 (2020) 1A, 243-257, figs 9a and
