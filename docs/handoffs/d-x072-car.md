@@ -134,3 +134,44 @@ On 2a6898de, the turbo V8 dual's pull with car.model alone has **135 limiter win
 
 So the row's excess comes from how many limiter windows a spinning wheel gives, not from a larger excess in each.
 X files it as the car's own sound, on my agreement of 10 Dec.
+
+## X's judge night (jw3, 24 Dec): two questions from the lead. Readings, NOT measured yet
+
+### (1) With boost.model on, whether the dual spins at all turns on which other switch is on
+
+The rows (X's count of limiter windows on a spinning wheel; the reference car has 2):
+
+| near none (0 or 1) | often |
+|---|---|
+| all; boost+fuel+car; wallHeat+boost+car; intake+boost+car; engine.custom+boost+car | valve+boost+car 33; boost+ecu+car 12; boost+car+sound 14; boost+exhaust+car 14; boost+car+voices 14 |
+
+**What I read in it:** `sound` and `voices` change nothing the crank, the turbo or the tyre computes. They are the
+listener's and the synthesis's switches. Yet boost+car+sound and boost+car+voices spin 14 times where the rows beside
+them spin 0 or 1. A switch that moves no physics can change the outcome only by shifting where in its own variation the
+pull lands: a different random stream, a different phase of the turbo's spool at the launch. So my reading is that
+**this car stands on the edge of its grip in first with the boost model on**. The launch (`Vehicle::launch`, holding
+the engine at 60 % of the redline while the clutch slips) meets the tyre near its peak, and a small difference in the
+boost at that moment decides spin or not. That would make it a coin row of the family, not a fault in how the boost
+meets the tyre.
+
+**What would settle it** (the lead's "by how little"): on each of the ten rows, the driven wheels' torque in first
+against their grip (`tyre[i]`'s peak force × radius) over the launch's first second, as a ratio. My prediction, written
+before any run: the near-none rows peak at 0.95 to 1.0 of the grip, the often rows at 1.0 to 1.05, a few per cent
+apart, and the sound and voices rows sit beside their non-sound twins within that spread on copies. If instead the often
+rows sit well over the grip, say 1.2 or more, it is the boost's torque at launch, and N2 is wanted for the boost's side.
+About an hour of runs; I'll do it if the lead wants the figures before X files the family.
+
+### (2) supercharged-v8-62 as built: 1 limiter window against its reference's 84
+
+**Reading:** the full vehicle (car.model on) shifts by its own law, upshifting at the shift points set from the redline
+(`gearbox.fm`, the shift points and the launch from `redW`), and is geared by autoGearing. The reference car (model 0)
+holds each gear to the limiter. A build that shifts before the limiter seldom touches it: 1 window is what a working
+shift law does. On the reference's 84, every gear runs into the cut. So I'd expect the fall to be the shift's law, not
+the power or the gearing.
+
+**What would settle it:** the build's tour, engine speed at each upshift, against its redline. My prediction: the
+upshifts at 0.92 to 0.98 of the redline, with the one window a kickdown or a short gear's overrun.
+
+**ecu.model + car.model, the V8 with launch control, at the limiter, 14 against 62:** that is launch control holding its
+own speed under the limiter (`wLaunch`, launchSet), not the limiter. It is H2's for the ECU's side to confirm. On the
+vehicle's side nothing reaches the limiter while a launch holds.
