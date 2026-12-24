@@ -1,9 +1,9 @@
 diff --git a/tests/sim/twostroke/H2IdleProbe.cpp b/tests/sim/twostroke/H2IdleProbe.cpp
 new file mode 100644
-index 0000000..6b37b1f
+index 00000000..d30e631b
 --- /dev/null
 +++ b/tests/sim/twostroke/H2IdleProbe.cpp
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,165 @@
 +#include "tee/EnginePlayer.h"
 +#include "tee/Warm.h"
 +#include <catch2/catch_test_macros.hpp>
@@ -11,6 +11,7 @@ index 0000000..6b37b1f
 +#include <cmath>
 +#include <cstdio>
 +#include <cstdlib>
++#include <cstring>
 +#include <filesystem>
 +#include <fstream>
 +#include <string>
@@ -43,8 +44,9 @@ index 0000000..6b37b1f
 +    else REQUIRE(p->setSpec("env.temperature", std::atof(env("PROBE_COLD", "").c_str()), er));
 +    p->controls().mode = std::atoi(env("PROBE_MODE", "0").c_str());
 +    p->controls().ignition = 2;
++    unsigned long long hash = 1469598103934665603ull;
 +    float l[16], r[16];
-+    auto run = [&](double s, auto each) { for (long n = long(s * 3000); n > 0; --n) { for (auto& [k, v] : hold) put(k, v); p->process(l, r, 16); each(); } };
++    auto run = [&](double s, auto each) { for (long n = long(s * 3000); n > 0; --n) { for (auto& [k, v] : hold) put(k, v); p->process(l, r, 16); for (float q : l) { unsigned u; std::memcpy(&u, &q, 4); hash = (hash ^ u) * 1099511628211ull; } each(); } };
 +    auto none = [] {};
 +    run(1.0, none);
 +    p->controls().ignition = 1;
@@ -78,6 +80,60 @@ index 0000000..6b37b1f
 +        std::printf("%s asked %.0f rpm %.0f; share burned, turn by turn: %s| heat's scatter turn to turn %.0f%%\n", file.c_str(), get("ecu.idleRpm"), get("crank.omega") * 30 / M_PI, q.c_str(), 100 * std::sqrt(std::max(sq / n - mean * mean, 0.0)) / mean);
 +        return;
 +    }
++    if (!env("PROBE_SEQ", "").empty())
++    {
++        std::string h = env("PROBE_SEQ", ""); const double idle = get("ecu.idleRpm"); double least = 1e9, most = 0, off = 0, t = 0, tail = 0; long tn = 0; bool on = false; std::vector<double> last;
++        std::ofstream f(env("PROBE_BLIP", "/dev/null")); double tt = 0; int c = 0;
++        size_t i = 0; while (i < h.size()) { size_t j = h.find(';', i); if (j == h.npos) j = h.size(); const std::string kv = h.substr(i, j - i); i = j + 1; const auto q = kv.find('='); const std::string k = kv.substr(0, q); const double v = q == kv.npos ? 0 : std::atof(kv.c_str() + q + 1);
++            if (k == "mode") p->controls().mode = int(v); else if (k == "dyno") p->controls().dynoSpeed = float(v * M_PI / 30); else if (k == "over") p->controls().dynoSpeed = float((idle + v) * M_PI / 30); else if (k == "thr") p->controls().throttle = float(v);
++            else if (k == "ign") p->controls().ignition = int(v); else if (k == "clutch") p->controls().clutch = float(v); else if (k == "brake") p->controls().brake = float(v); else if (k == "up") p->controls().shiftUp += 1; else if (k == "mark") { on = true; }
++            else if (k == "run") run(v, [&] { tt += 1 / 3000.0; const double r = get("ecu.rpmAvg"); if (++c == 300) { c = 0; f << tt << ' ' << r << ' ' << get("ecu.bypass") << ' ' << get("ecu.idleInt") << ' ' << get("ecu.one.idle.integral") << ' ' << get("ecu.trim") << ' ' << get("ecu.state") << '\n'; } if (!on) return; t += 1 / 3000.0; least = std::min(least, r); most = std::max(most, r); if (std::fabs(r - idle) > 100) off = t; last.push_back(r); });
++            else { INFO(kv); REQUIRE(p->setSpec(k, v, er)); } }
++        const size_t from = last.size() > 9000 ? last.size() - 9000 : 0; for (size_t n = from; n < last.size(); ++n) { tail += last[n]; ++tn; }
++        std::printf("%s asked %.0f: least %.0f most %.0f back %.1f s of %.0f, last 3 s %.0f state %.0f\n", file.c_str(), idle, least, most, off, t, tail / tn, get("ecu.state"));
++        return;
++    }
++    if (!env("PROBE_RESTART", "").empty())
++    {
++        // first start's band (last 5 s of PROBE_SECONDS), key off PROBE_RESTART s, start again (2 till it runs), 40 s
++        run(seconds - 5.0, none);
++        const double idle = get("ecu.idleRpm");
++        double lo = 1e9, hi = 0, m = 0; long n = 0;
++        run(5.0, [&] { const double r = get("ecu.rpmAvg"); lo = std::min(lo, r); hi = std::max(hi, r); m += r; ++n; });
++        if (env("PROBE_STALL", "").empty()) { p->controls().ignition = 0; run(std::atof(env("PROBE_RESTART", "1").c_str()), none); }
++        else { for (int i = 0; i < 9000 && get("ecu.state") != 0; ++i) { put("crank.omega", 0.0); run(0.0004, none); } run(std::atof(env("PROBE_RESTART", "1").c_str()), none); }
++        std::printf("at the stand: state %.0f plenum %.0f bypass %.3f int %.3f sinceLift %.1f throttle %.3f tw %.0f tCool %.1f tOil %.1f |", get("ecu.state"), get("intk.pPlenum"), get("ecu.bypass"), get("ecu.one.idle.integral"), get("ecu.sinceLift"), get("ecu.throttle"), get("cyl[0].tw"), get("heat.tCool"), get("heat.tOil"));
++        p->controls().ignition = 2; double cr = 0; while (get("ecu.state") != 2 && cr < 3) { run(0.01, none); cr += 0.01; } p->controls().ignition = 1;
++        double t = 0, back = 0, peak = 0, least = 1e9, tail = 0, tmax = 0; long k = 0; const double band = std::max(100.0, std::max(hi - m / n, m / n - lo) * 1.3);
++        std::ofstream f(env("PROBE_BLIP", "/dev/null")); int c = 0;
++        run(40.0, [&] { t += 1 / 3000.0; const double r = get("ecu.rpmAvg"); peak = std::max(peak, r); if (t > 0.7) least = std::min(least, r); if (std::fabs(r - m / n) > band) back = t; if (t > 35) { tail += r; ++k; tmax = std::max(tmax, r); }
++            if (++c == 600) { c = 0; f << t << ' ' << r << ' ' << get("ecu.bypass") << ' ' << get("ecu.one.idle.integral") << ' ' << get("ecu.idleInt") << ' ' << get("ecu.trim") << ' ' << get("ecu.dfco") << '\n'; } });
++        std::printf("%s asked %.0f first %.0f (%.0f..%.0f) | crank %.2f peak %.0f least %.0f back %.1f s last5 %.0f most %.0f state %.0f\n", file.c_str(), idle, m / n, lo, hi, cr, peak, least, back, tail / k, tmax, get("ecu.state"));
++        return;
++    }
++    if (!env("PROBE_AVG", "").empty())
++    {
++        std::vector<std::string> names; { std::string h = env("PROBE_AVG", ""); size_t i = 0; while (i < h.size()) { size_t j = h.find(';', i); if (j == h.npos) j = h.size(); names.push_back(h.substr(i, j - i)); i = j + 1; } }
++        std::vector<double> sum(names.size(), 0.0); long n = 0;
++        run(seconds, [&] { for (size_t i = 0; i < names.size(); ++i) sum[i] += get(names[i]); ++n; });
++        std::printf("%s asked %.0f |", file.c_str(), get("ecu.idleRpm"));
++        for (size_t i = 0; i < names.size(); ++i) std::printf(" %s %.5g", names[i].c_str(), sum[i] / n);
++        std::printf("\n"); return;
++    }
++    if (!env("PROBE_BLIP", "").empty())
++    {
++        // PROBE_BLIP=file: after PROBE_SECONDS at idle, a blip (0.6 for PROBE_BLIPS s, 0.5), then 25 s, each 0.1 s: t rpm rpmAvg valve integral trim cut plenum(kPa) state
++        run(seconds, none);
++        const double idle = get("ecu.idleRpm");
++        std::ofstream f(env("PROBE_BLIP", ""));
++        p->controls().throttle = 0.6f; run(std::atof(env("PROBE_BLIPS", "0.5").c_str()), none); p->controls().throttle = 0;
++        const double top = get("ecu.rpmAvg");
++        double t = 0, sumR = 0, sumP = 0, least = 1e9, tail = 0, bad = 0, most = 0; int n = 0; long tn = 0;
++        run(25.0, [&] { t += 1 / 3000.0; const double r = get("ecu.rpmAvg"); sumR += get("crank.omega") * 30 / M_PI; sumP += get("intk.pPlenum"); least = std::min(least, r); if (std::fabs(r - idle) > 100) bad = t; if (t > 20) { tail += r; ++tn; most = std::max(most, r); }
++            if (++n == 300) { char q[200]; std::snprintf(q, 200, "%.1f %.0f %.0f %.3f %.3f %.2f %.0f %.1f %.0f\n", t, sumR / n, r, get("ecu.bypass"), get("ecu.idleInt"), get("ecu.trim"), get("ecu.dfco"), sumP / n / 1e3, get("ecu.state")); f << q; n = 0; sumR = sumP = 0; } });
++        std::printf("%s asked %.0f blip to %.0f: least %.0f, settled %.1f s, last 5 s mean %.0f most %.0f state %.0f\n", file.c_str(), idle, top, least, bad, tail / tn, most, get("ecu.state"));
++        return;
++    }
 +    std::vector<double> v, x, a, m;
 +    double acc = 0; int k = 0; long cut = 0, all = 0, ins = 0, tick = 0; double was = 0; std::ofstream fine; if (!env("PROBE_FINE", "").empty()) fine.open(env("PROBE_FINE", ""));
 +    const double fr0 = get("heat.fricJ");
@@ -97,7 +153,19 @@ index 0000000..6b37b1f
 +    });
 +    auto st = [](std::vector<double> q) { std::sort(q.begin(), q.end()); double s = 0; for (double e : q) s += e; s /= q.size(); double d = 0; for (double e : q) d += (e - s) * (e - s); return std::array<double, 4>{s, q.front(), q.back(), std::sqrt(d / q.size())}; };
 +    auto V = st(v), X = st(x), A = st(a);
-+    std::printf("%-34s mode %s asked %.0f mean %.0f range %.0f..%.0f sd %.0f | valve %.3f (%.3f..%.3f) | trim %.2f (%.2f..%.2f) | state %.0f misfires %.0f of %.0f | cut %.0f%% of the time, %.1f times a second | friction %.3f J a turn delivery %.4f\n",
++    if (!env("PROBE_CENSUS", "").empty())
++    {
++        const double em = get("spec.ecu.model");
++        double dip = 1e9, t = 0, bad = 0;
++        p->controls().throttle = 0.6f; run(0.5, none); p->controls().throttle = 0;
++        run(8.0, [&] { t += 1 / 3000.0; const double a = get("ecu.rpmAvg"); dip = std::min(dip, a); if (std::fabs(a - get("ecu.idleRpm")) > 100) bad = t; });
++        p->instance().read(p->schema(), "spec.ecu.model", t, er);
++        std::printf("asked REC %s model %.0f dip %.0f settled %.1f\n", file.c_str(), em, dip, bad);
++        const double J = get("customUse") != 0 && get("mm.jMean") > 0 ? get("mm.jMean") : get("jFly"), jr = get("mech.jBase") * std::exp(1.6094379 * (get("set.inertia") - 0.5)), w0 = get("ecu.idleRpm") * M_PI / 30;
++        std::printf("asked CEN %s %.0f %.0f %.1f %.0f %.0f | %.3f %.3f %.3f | %.5f %.5f %.3e %.4f %.0f %.0f %.0f %.0f\n", file.c_str(), get("ecu.idleRpm"), V[0], V[3], V[1], V[2], X[0], X[1], X[2], J, jr, get("intk.aBypass"), get("vTotal") * 1e3, get("customUse"), get("cycleUse"), get("fuelUse"), get("ecu.state"));
++        (void)w0; return;
++    }
++    std::printf("%-34s mode %s asked %.0f mean %.0f range %.0f..%.0f sd %.0f | valve %.3f (%.3f..%.3f) | trim %.2f (%.2f..%.2f) | state %.0f misfires %.0f of %.0f | cut %.0f%% of the time, %.1f times a second | hash %016llx delivery %.4f\n",
 +                file.c_str(), env("PROBE_MODE", "0").c_str(), get("ecu.idleRpm"), V[0], V[1], V[2], V[3], X[0], X[1], X[2], A[0], A[1], A[2], get("ecu.state"),
-+                get("two.cy[0].misfires") - mis0, get("two.cy[0].cycles") - cyc0, 100.0 * cut / all, ins / seconds, (get("heat.fricJ") - fr0) / (V[0] / 60 * seconds), dl / dn);
++                get("two.cy[0].misfires") - mis0, get("two.cy[0].cycles") - cyc0, 100.0 * cut / all, ins / seconds, (void(fr0), hash), dl / dn);
 +}

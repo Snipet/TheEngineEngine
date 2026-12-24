@@ -313,3 +313,12 @@ their move came from part 1, which held both the impedance and the losses); ref.
 the default first worst 1.5911 as before (to four places), the nightly green at 2.51 / 2.12 / 2.06; over 04e6dd49 the
 six fuzz entries 6 of 6 and [guard] green.
 ```
+
+## Written 13:08:44Z: v3's results so far
+
+```
+v3 (d03f33a): the whole default tier 1052 of 1053, the red host.sim.bakes (the 5 knockLimitCurrent REQUIREs):
+held. (1053 entries here against 1047 on v2's tree, the same base: this container's rebuilt toolchain lists 6
+more; not looked into.) The census: 302 of 306, the same four: held (the four still move without the losses' part).
+ref.* nightly two: 2 of 2 (with the tier's 41: 43 of 43). Running: the junction cases, then fuzz and [guard].
+```

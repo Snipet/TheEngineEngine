@@ -1034,3 +1034,17 @@ Thirteen breaks: ten caught, three not (LOW, all three).
 4. **MEDIUM: twin-180 in first, the clutch 0.4 home against 0.3 of the brake,** stalls; the tip holds 670 rpm for 30 s.
 
 **Older than the patch, for whoever owns it (MEASURED on the tip): the air conditioner switched on at idle stalls 15 of the 46 shipped own geometries.** I have not looked for the cause.
+
+**The load rows at four instants (MEASURED, 24 Dec, 12:30 to 13:05 UTC), the baseline for the next form.** N3 found one of my survivors, `bike-v4-screamer`, stalling 4 of 4: mine had been the lucky moment (it stalls in 14 of 16). So one run a cell is not enough for a load that is switched on, and the
+table under finding 1 is replaced by this one: the 46 builds, each at 9, 9.3, 10.17 and 11 s of idle, 184 runs a cell.
+
+| At idle | Tip: runs that stall | Withdrawn patch | Builds never stalled by the tip, four of four by the patch |
+|---|---|---|---|
+| air conditioner on | 64 | 71 | `bike-vtwin-45`, `v10-90` |
+| bench load to 1 | 7 | 13 | `v16-45`, `w16` |
+| `valve.cam` 0.9 to 0.1 in 1 s | 25 | 71 | `inline-8`, `ref-10-inline-6`, `ref-12-v8-cross`, `ref-15-v12-60`, `triple-tplane`, `twin-180`, both `v4`, `v6-90-common`, `vtwin-90` |
+| the same in 3 s | 25 | 40 | `inline-8`, `ref-10-inline-6`, `ref-12-v8-cross`, `ref-15-v12-60` |
+
+- **Finding 1 stands, and its first row is weaker than I wrote:** of the five builds I called new under the air conditioner, two are; `bike-v4-screamer` and `w12` stall on the tip as well at another instant, and `ref-10-inline-6` stalled in none of these four on either. The cam's rows are firmer than before.
+- **The tip's own fault is larger than I said:** 18 of the 46 stall under the air conditioner at some instant, 13 at all four. The cause is N3's (`n3-air-conditioner.md`).
+- The rotaries go the other way: the reference's 2 and the 3 stall less with the patch.

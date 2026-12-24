@@ -454,3 +454,14 @@ asan.
 held by a case closing the same gap. FP: GO (12:02; fp-followup and fp-true-stop apply plain over it). VER-S: verdict
 to come. Owed only if VER-S asks: a case for the 10 s "could not be read" answer (a held clock on `setHostRead`'s seam).
 For the round after the application's.
+
+### 24 Dec, 13:1x: a case for "the engine's state could not be read" (a-fault-stop-unread.patch)
+
+VER-S's GO on v2 (12:52: 30 random sequences, one read in three failing, 274 calls, 32 refusals, 0 wrong) asked for it,
+as the lead allowed. A test only: one commit OVER `a-fault-stop-cases-v2`, over FP's `fp-case-folders` 1382431c;
+sha256 2247ea980f86aee96b4f23f783145a5d75d34afa339fc312ba096ec77a798b24. Every read fails (`setHostRead` false): a start and a stop each end at the 10 s limit with "the engine's
+state could not be read; nothing was pressed", `stoppedByFaults` said, the engine still stopped, no restart. Real time
+(the rig's Session has no held clock): 27 s. *Break:* the limit's answer taken out (the call then waits for the job's
+own time-out): FaultStopTest.cpp:486-:488 red, for both. Run on c12119ae: lint ok (744); `ui.frames.checked` green;
+`tee-shell-app-tests` whole: 87 cases, 3633 assertions, green. Not run: the whole default tier (a test file only),
+macOS, Windows, asan.

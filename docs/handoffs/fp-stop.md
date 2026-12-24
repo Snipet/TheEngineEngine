@@ -154,5 +154,7 @@ The break: two such cases started together, three at a time, three rounds, on th
 | the settings' and the user's folders | by entry (`app-settings-...`, `app-user-...`) | no |
 
 **Over it:** `a-fault-stop-cases-v2` and `fp-followup` plain. `fp-true-stop` NOT (one line of the same function): refiled as `patches/fp-true-stop-v2.patch`, sha256 `2587d3b90c5e8f557e53700262452e59c720aee1e13bfce7bc77d1b26e5d5c8e`; its change to `app/` is the same to the letter, and `fp-true-stop` is replaced. On that whole stack `tee-shell-app-tests`' 29 "app:" cases are green, lint clean.
-The whole tier and `asan` on the 28: running, the line follows here; then on the stack after.
+
+**THE ROUND'S LINE, THE 28. The whole default tier: 1099 of 1099 (1319 s). `asan`: 494 of 494 (467 s).** MEASURED, Linux, ended 13:03 UTC (my local a7ac39a), `shell.app.cases.1` to `.5` side by side in it. Not run: nightly, tsan, macOS, Windows, a real screen, and the round's other files.
+The stack after (`a-fault-stop-cases-v2`, `fp-followup`, `fp-true-stop-v2`): running since 13:03.
 

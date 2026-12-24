@@ -1,6 +1,6 @@
-# FP: where I stand (24 Dec, 12:41 UTC): read this first if my container was replaced
+# FP: where I stand (24 Dec, 13:03 UTC): read this first if my container was replaced
 
-**Filed and run:** the application's round is 28 patches of mine and A's: the 27 (1099 of 1099, `asan` 494 of 494), then `fp-case-folders` (tests only; the tier and `asan` RUNNING since 12:41). For the round after: `a-fault-stop-cases-v2`, `fp-followup`, `fp-true-stop-v2` (the tier next). `fp-stop.md` sections 8 to 10 have each line.
+**Filed and run:** the application's round is 28 patches of mine and A's: the 27 (1099 of 1099, `asan` 494 of 494), then `fp-case-folders` (tests only): the 28: 1099 of 1099, `asan` 494 of 494, 13:03 UTC. For the round after: `a-fault-stop-cases-v2`, `fp-followup`, `fp-true-stop-v2` (the tier running since 13:03). `fp-stop.md` sections 8 to 10 have each line.
 
 **The order, by `git am` on 2ea8ed7b or the branch's tip:** fp-settled-v2, fp-stamps-tables, fp-stamps-asked-v2, fp-stamps-given-up, fp-stamps-run-fails-v2, fp-document-file, fp-stamps-card-curve, fp-stamps-quality, fp-stamps-errors-v3, fp-stamps-recorder-v2, fp-stamps-one-run-v2, fp-stamps-assistant, fp-stamps-seen-case, fp-stamps-cells-kept, fp-stamps-after-ver-s-v2, fp-load-warnings-v6, fp-cells-bound, fp-bake-reason, fp-status, fp-reason-line, fp-rest-words, fp-load-follow, c-restart-policy, fp-fault-stop, fp-stop-words, fp-draw-checked, a-fault-stop-bound, fp-case-folders. Then a-fault-stop-cases-v2, fp-followup, fp-true-stop-v2.
 
