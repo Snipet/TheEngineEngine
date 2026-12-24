@@ -517,6 +517,44 @@ in the patch:** "Twin-scroll housing fed by one collector: running as a single s
 both)". No open patch of that view touches the bit-128 lines. The ui tier on the patched tree: 493 of 493. VER-E
 reads it.
 
+## 3f. The low end's gap, one finding at a time (the lead's 02:28; 02:46 UTC)
+
+**The 0.72 itself is a default, not a source.**
+- spec.boost.turbEta defaults to 0.72 (sim/spec/boost.fm:44, "The turbine's best efficiency"). It came with card F's
+  spec, 38c7e370 on 24 Nov, with no source in its comment.
+- **No content file states turbEta:** every turbo build carries the 0.72. So the 0.80 of part 3d, and the 0.72
+  under it, are questions for all of them, not this one.
+- A reader is looking for a published peak for a turbine of this size and kind.
+
+**Size first** (the IS20's wheels and housing against the content's): a reader's search is out. The content's own
+figures: compressor 42.5 / 54.0 mm, turbine "about 50 mm", the A/R matched (none found), per its note. The model's
+match is A/R 0.566 in, the gate 31.5 mm (part 3b).
+
+**The blade-speed ratio and the efficiency at 1500 rpm, full pedal, the gate shut, measured** (a scratch
+simulator reporting turb[0].bsr and eta each sample, telemetry only; the application's start; held 150 s, the last
+0.2 s traced, two cycles and a half):
+
+| | turbine inlet, mean (min to max) kPa abs | U/C0, mean (min to max) | efficiency, mean (min to max) |
+|---|---|---|---|
+| shipped (twin scroll, half starved; its inlet is the scrolls' mean) | 112.5 (105.6 to 126.1) | 0.52 (0.35 to 0.76) | 0.65 (0.54 to 0.72) |
+| one scroll, A/R 0.45 | 121.0 (107.7 to 145.1) | 0.52 (0.33 to 0.81) | 0.64 (0.52 to 0.72) |
+| one scroll, A/R 0.45, peak 0.80 | 124.1 (109.8 to 150.1) | 0.56 (0.36 to 0.82) | 0.74 (0.61 to 0.80) |
+
+- **The predictions (written before) said U/C0 about 0.3 to 0.4 and 0.6 to 0.75 of the peak: both wrong.**
+  - Measured, the turbine runs at U/C0 0.52 on average, about 0.89 of its peak through the cycle (the model's
+    parabola, peak at 0.7). The efficiency is not where the low end is lost.
+- **The pulse, measured: the model's turbine sees it.** Its work is taken each sample from the housing's
+  instantaneous pressure and flow (turbine.fm:130-146), quasi-steady per sample. Through the cycle the inlet swings
+  from 108 to 145 kPa abs about its 121 mean (one scroll at 0.45).
+- **So what is short at 1500 is the energy before the turbine:** an inlet of some 121 kPa abs, an expansion ratio near
+  1.2, with the gate shut.
+  - The source makes 350 N m there, which wants some 100 kPa of boost. The turbine at this nozzle is too large for
+    1500 rpm: the lead's "a size too large", by the measure.
+  - The size's source is the next reading. A smaller nozzle (A/R 0.28) made 46.6 kPa at 1500 but did not spool above
+    it (81 kPa at 2000): that is to be traced with the size, not taken as the answer.
+- Why the 0.80 helped (part 3d) is then the energy too: more work from the same gas, the efficiency's own share
+  being small.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
