@@ -67,6 +67,7 @@ Reference is kept so the two models can be compared.
 
 - The compression brake has no switch. Turning on the Second exhaust event makes it act on every cycle, and an engine
   with it on does not start.
-- None of the shipped builds uses cylinder deactivation or continuous lift; the settings are there to try.
+- Cylinder deactivation and continuous lift are each shown by one shipped build only: `cams/cylinder-deactivation.json`
+  and `cams/continuous-lift.json`, both on the default V8. No archetype uses them.
 - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
 - The room above the piston assumes a flat-top piston with no valve pockets: an estimate.

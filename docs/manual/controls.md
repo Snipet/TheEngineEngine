@@ -21,6 +21,9 @@ Keys are read by their place on the board, not their letter, so W, A, S, D sit u
 | Q, or Page Down | Shift down |
 | N | Neutral |
 | 1 to 6 | Straight to that gear (the shifts are made for you, one every 0.3 s; a downshift that would over-rev is refused) |
+| Z | A truck's splitter: a press turns it on (the high half of each gear) or off |
+| X | A truck's range: a press turns the high range on or off |
+| J | The engine brake, on a diesel that has one: a press turns it on or off. TUNE's Engine brake switch sets how strong it is (Low, Medium, High); with that Off, J gives High |
 
 The automatic clutch is on: E and Q work like a paddle-shift car's paddles, the car pulls away by itself when you
 press the throttle in first, and it does not stall.
