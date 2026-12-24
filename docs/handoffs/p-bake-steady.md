@@ -912,7 +912,7 @@ How this was measured:
 
 | tables (knock, cam) | at 2310 rpm | knock retard | intake cam |
 |---|---|---|---|
-| shipped, shipped (= the rod 0, ±1e-6 on the knock side, −3e-6) | 455.4 N m, boost 35.6 kPa | 0.63 deg | 35.0 deg |
+| shipped, shipped (the rod at 0; the −1e-6 and −3e-6 copies take the same cam and read 454.2) | 455.4 N m, boost 35.6 kPa | 0.63 deg | 35.0 deg |
 | the +3e-6 copy's both | 438.2 N m (−3.8 %), boost 33.0 | 0 | 30.0 |
 | shipped knock, the copy's cam | 436.0 N m (−4.3 %), boost 32.3 | 0 | 30.0 |
 | the copy's knock, shipped cam | 459.9 N m (+1.0 %), boost 36.8 | 0 | 35.0 |
@@ -931,7 +931,7 @@ How this was measured:
 choice matters between them.
 - Either the cam's speeds are where the boost climbs (a row on the knee), or a tie is settled by a rule that does not
   move with the coin: the lower advance, or the shipped one within the tie's band.
-- Beside it: K1's cliff (§3s, HEAT's air-cooled six), the windows, the settled retard and the idle row.
+- Beside it: K1's cliff (HEAT's air-cooled six, `heat.md` §10), the windows, the settled retard and the idle row.
 
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
