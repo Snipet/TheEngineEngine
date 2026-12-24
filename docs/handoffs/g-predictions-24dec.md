@@ -772,3 +772,21 @@ under on the same edit is read next for the comparison.
 Read (18:57Z), the tree under, the hot vee mufKind (both elements): 136.57 (1145),
 48.25 (1145), 185.22 (1065); the hole 0.168, 0.076, 0.021. Form 3 as it is: 2.46,
 8.80, 6.37; the hole 0.974, 0.405, 0.733.
+
+## form 3's cases: bounds and predictions before the first run (RebuildAheadTest.cpp)
+
+(a)+(c) "through the run-ahead the engine hears the old system alone, to the bit":
+first.json (turbo), mufKind 3 (both elements) at 4 s, 16-sample blocks: every sample
+from the write to the crossover's start (the write's block + 2400) equal to the bit to
+the run without the write, and boost.pressure each block equal to the bit.
+Prediction: equal, unless a pointer inside the copied XBuild still points into b (then
+it fails at the first block, and that is a find).
+(b) "finish, then next": mufKind 3 at 4 s, mufLen 0.5 at 4.02 s (in the run-ahead):
+the second waits (xfPend), exh.xf goes 1, 2, 0, 1, 2, 0 (two crossovers, never a
+third system), and at 4.3 s the built description has both (mufKind 3, mufLen 0.5).
+Prediction: as stated.
+(d) "the load rule": ctl.hostLoad 0.7 (0.7 × 1.51 > 0.9) → tel.exhaust.rebuildForm 0
+(faded); 0.5 → 2. Prediction: as stated.
+Rows (nightly), first at idle, three moments (pre 0, 400, 800 samples): crossD 0.05,
+the corner under 1.55 times alone's (1.5 × the highest read, 1.03) and the hole's
+least window over 0.9 of alone; mufKind 3 (both), the corner under 5.1 (1.5 × 3.40).
