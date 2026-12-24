@@ -515,3 +515,33 @@ start left alone, ten starts 80 samples apart, on v4 (the bound drawn per row fr
 red on rows 1 and 2 by more than twice the drawn bound (VER-G: 4.70, 5.48); row 3 I cannot say: v2 red there too if
 the rally five's muffler is one whose turn adds its loss after areaLoss.
 ```
+
+## Written 16:13:49Z: the four fields a rebuild in a glide leaves (VER-G's LOW, the lead's 13:39Z (4)), predicted
+
+```
+VER-G's drive on first: exhaust.tailD 0.05 at 4 s, 0.065 at 5 s, exhaust.mufLen 0.5 at 5.02 s (a rebuild while the
+tail glides); then at 6 s every builder duct's zJTo and zJInc and every end's rTo and rInc read from the instance.
+On v4: some not 0 (VER-G). The mend: Duct::clear also clears zJTo and zJInc (zJ = z already lands it); XEnd::clear
+first lands a ramp under way (its last step, then the clearing v4 already does on landing). Predicted with it: all 0;
+the output of that drive identical to the bit to v4's (VER-G: "the sound the same to the bit"); the census 306 of 306
+identical to v4's.
+```
+
+## Written 16:14:52Z: the four fields, as read
+
+```
+VER-G's drive on first (tailD 0.05 at 4 s, 0.065 at 5 s, mufLen 0.5 at 5.02 s), 588 fields read at 6 s: v4 leaves 2
+not 0 (exh.b.net.d[59].zJTo 184869, .zJInc -5.24; no end's rTo or rInc in this drive); with the mend, 0 (held); the
+output's hash the same on both, 861c81e6c2a94c94 (held: the sound unchanged by the mend). The census is next.
+```
+
+## Written 16:33:56Z: v5's and g-rebuild-glide's checks, predicted
+
+```
+v5 (4e4aa537, sim v4's): the whole tier every entry but host.sim.bakes (one entry more: the three-pass default case);
+the junction nightly green (the tail rows as v4's to the bit; the three-pass rows as the probe's, 1.20 and 1.75).
+g-rebuild-glide (d84625a5): the whole tier every entry but host.sim.bakes (one more: its own case); the census 306 of
+306 identical to v4's sim (the mend acts only at a rebuild in a glide; the census's drive has none) and so 302 of 306
+against the tip, the same four; ref.* 43 of 43; the junction cases as v5's to the bit; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```

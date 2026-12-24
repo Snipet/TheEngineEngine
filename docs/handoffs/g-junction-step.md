@@ -3,7 +3,26 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v4, 24 Dec 15:30Z: FOR READING (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
+## v5, 24 Dec 16:32Z: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
+
+**The patch:** `docs/handoffs/patches/g-junction-step.patch`, four commits, sha256
+`2b9d074d3cf39f1b4ac0ba78986380718905e8789a104c0d39fc72489922b7d6`, on `9c15a372`, tree `0d0f59ca`, sim `4f47eaf5`
+(v4's, so VER-G's GO on `sim/` carries). The fourth commit is the case the first filings lacked (the lead 13:39Z,
+VER-G's drive): `first` with a three-pass muffler (`exhaust.mufKind` 3), the main pipe's bore stated 0.055 and typed
+4/3 at 4 s, at idle and held at 3000 rpm at half throttle, against the same start left alone; ten starts nightly, one
+in the default tier. Bounds drawn from v4's own ten by the week's rule (each predicted before its run,
+`g-predictions-24dec.md`):
+
+| row | the tip | v4 | the area losses' ramp back (v2) | bound |
+|---|---|---|---|---|
+| idle | 1.13 (highest 1.19) | 1.16 (1.20) | 3.81 (3.93): red | 1.81 |
+| held at 3000 rpm | 0.97 (1.75) | 0.98 (1.75) | 7.12 (7.64): red | 2.63 |
+
+On the rally five's straight-through muffler (one of the builds whose losses act) the ramp made no difference (1.53
+with it, 1.57 without, the tip 1.54), so it has no row: the ramp's fault was the three-pass branch's own. v5's whole
+tier and its nightly run with the patch that follows it (the four fields a rebuild in a glide leaves).
+
+## v4, 24 Dec 15:30Z: (v5 above adds a case to it) (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
 
 **The patch:** `docs/handoffs/patches/g-junction-step.patch`, three commits, sha256
 `ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`, on `9c15a372` (`git am` on a fresh tree: tree
@@ -21,12 +40,28 @@ break (d): to the bit); a line at the node's send saying why it sends with `zJ` 
 - **Over `04e6dd49`:** the six nightly fuzz entries 6 of 6, `[guard]` green (core 11 cases, host 4).
 - Each prediction before its run: `g-predictions-24dec.md`.
 
+**A CORRECTION: the area losses DO reach the sound, where a build uses them.** My line below ("with every area loss
+set to 0, `first`'s sound is identical to the bit: on that build the area losses do not reach the sound at all") is
+true of `first` and of the builds tried only, whose mufflers never call `areaLoss`. VER-G measured it otherwise
+(13:38Z): with `exhaust.mufKind` 3 (a three-pass muffler) the losses' ramp made `mainD` typed 0.055 to 0.0733 read
+4.70 on `first` at idle and 5.48 held at 3000 rpm, against the tip's 1.26 and 0.89 and the losses set at once 1.15 and
+0.90. Its reading: in the three-pass branch `shape()` adds the turn's loss to `bKf` after `areaLoss`, and with the ramp
+nothing reset it while the size moved. So the ramp was a fault, and out is right for that reason. Where `areaLoss` is
+reached, by reading `shape()` (slots.fm): a stepped primary (`primStepAt`), a Helmholtz resonator (`resonator` 2), a
+straight-through muffler (`mufKind` 1), a three-pass one (3) and no muffler (0); the reference's chambered muffler (2,
+the default) never calls it. Of the 31 archetypes, 8 have such a muffler (all straight-through: the big-bore pushrod
+V8, both flat-plane V8s, the rally five, the side-port rotary twin, the high-rev straight six, the two-stage-cam four,
+the V12). With `areaLoss`'s two lines at 0, the census moves 7 of 306: the rally five, the rotary twin and the
+two-stage-cam four, their three copies under `parts/engines`, and `parts/exhausts/stock-quiet`. On the other five the
+areas it joins are, by reading, equal. A case that types a size on a three-pass muffler is being added (red with the
+ramp back).
+
 **VER-G's eight breaks, by the lead's rule** (to the bit: the code goes out; small and not zero: it stays if it is the
 consistent form, with its figure here and a line in the code). The largest difference from v3 over the 230 rows:
 
 | break | the largest difference | what became of it |
 |---|---|---|
-| the losses stepped (the ramp out) | 0 on all 230 (v2 against v3) | OUT (the ramp) |
+| the losses stepped (the ramp out) | 0 on all 230 (v2 against v3): but none of the 230 rows has a muffler that uses the losses (below); on a three-pass one the ramp CLICKS (VER-G) | OUT (the ramp) |
 | `nKRamp` not set back | (the losses' ramp's) | out with it |
 | (a) a node solving with `zJ` and sending with `z` | 0 on all 230; the census: 1 of 306 moves to the bit | stays: the consistent form; a line in the code |
 | (b) the end's `kOut`/`kIn` out of the move | 0.378 (the hot vee) | stays |

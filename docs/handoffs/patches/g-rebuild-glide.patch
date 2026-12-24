@@ -1,0 +1,145 @@
+From af5d0aeb6953ae439c543d793a6447c3cb39918b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 16:33:30 +0000
+Subject: [PATCH 1/2] exhaust: a rebuild while a size glides leaves nothing of
+ the moves behind
+
+A rebuild during a glide cleared each pipe and end but not the moves under way: the junctions' impedance move's target
+and step (zJTo, zJInc) and the open end's design move's (rTo, rInc) stayed in the rebuilt system, unheard (VER-G, 24
+Dec). Duct::clear clears the first two (zJ = z already landed the move), and XEnd::clear lands a design's move under
+way, its last step, which leaves nothing of it. The sound is the same to the bit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm | 4 +++-
+ sim/exhaust/ends.fm | 5 +++++
+ 2 files changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 83202682..244b7a39 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -259,8 +259,10 @@ module Duct
+ 
+     void clear()
+     {
+-        zJ = z;            // (a move of the junctions' impedance ends; the next set is taken whole)
++        zJ = z;            // (a move of the junctions' impedance ends, nothing of it left; the next set is taken whole)
+         zJN = 0;
++        zJTo = 0.0f;
++        zJInc = 0.0f;
+         aJ = 0.0f;
+         for (int j = 0; j < 2 * cap; ++j)
+         {
+diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
+index bc56e3cc..a7597254 100644
+--- a/sim/exhaust/ends.fm
++++ b/sim/exhaust/ends.fm
+@@ -64,6 +64,11 @@ module XEnd
+     // At rest (the reference's clear: the jet's speed and its noise's filters go on as they were)
+     void clear()
+     {
++        if (rN > 0)         // (a design's move under way lands: its last step, nothing of it left)
++        {
++            rN = 1;
++            moveOn();
++        }
+         r.clear();
+         s = 0.0f;
+         radPrev = 0.0f;
+-- 
+2.43.0
+
+
+From d84625a531225c709bdeeb60ba39f9a24147e49d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 16:33:30 +0000
+Subject: [PATCH 2/2] tests: exhaust: a rebuild while a size glides leaves
+ nothing of the moves behind
+
+VER-G's drive on first (the tail's bore given its own, then moved, and the muffler's length given its own while it
+glides: a rebuild in the glide), every builder pipe's and end's move fields read after it: none left. Before the mend
+2 of 588 (one pipe's zJTo and zJInc). Default tier.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/RebuildGlideTest.cpp | 65 ++++++++++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+ create mode 100644 tests/sim/exhaust/RebuildGlideTest.cpp
+
+diff --git a/tests/sim/exhaust/RebuildGlideTest.cpp b/tests/sim/exhaust/RebuildGlideTest.cpp
+new file mode 100644
+index 00000000..3ea71c0b
+--- /dev/null
++++ b/tests/sim/exhaust/RebuildGlideTest.cpp
+@@ -0,0 +1,65 @@
++// tests/sim/exhaust/RebuildGlideTest.cpp: a rebuild while a size glides leaves nothing of the moves behind in the builder
++// (sim/exhaust/duct.fm Duct::clear, ends.fm XEnd::clear). Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++// VER-G, 24 Dec: a rebuild during a glide (first: the tail's bore 0.05 at 4 s, 0.065 at 5 s, and while it glides the
++// muffler's length 0.5 at 5.02 s, a rebuild) left the junctions' impedance move's target and step (zJTo, zJInc) and the
++// open end's design move's (rTo, rInc) behind in the rebuilt system, unheard: the next build cleared the pipe, not the
++// move. Measured 24 Dec at 6 s, 588 such fields read: before the mend 2 not 0 (one pipe's zJTo and zJInc); with it 0,
++// and the drive's sound the same to the bit
++TEST_CASE("a rebuild while a size glides leaves nothing of the moves behind", "[exhaust][engine][junction][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EngineBuild b = test::engineBuild(*p, "first");
++    p->reset();
++    applyBuild(*p, b);
++    p->reset(48000.0, true);
++    EnginePlayer::Controls& c = p->controls();
++    c.mode = EnginePlayer::kModeBench;
++    c.throttle = 0.0f;
++    std::vector<float> l(16), r(16);
++    for (int k = 0; k < static_cast<int>(6.0 * 48000.0 / 16.0); ++k)
++    {
++        c.ignition = k < 3000 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        std::string error;
++        if (k == 12000)
++            REQUIRE(p->setSpec("exhaust.tailD", 0.05, error));
++        if (k == 15000)
++            REQUIRE(p->setSpec("exhaust.tailD", 0.065, error));
++        if (k == 15060)
++            REQUIRE(p->setSpec("exhaust.mufLen", 0.5, error));
++        p->process(l.data(), r.data(), 16);
++    }
++    int read = 0;
++    std::vector<std::string> left;
++    const auto look = [&](const std::string& path) {
++        std::string error;
++        double v = 0.0;
++        if (!p->instance().read(p->schema(), path, v, error))
++            return;
++        ++read;
++        if (v != 0.0)
++            left.push_back(path + " = " + std::to_string(v));
++    };
++    for (int i = 0; i < 400; ++i)
++        for (const char* f : {"zJTo", "zJInc", "zJN"})
++            look("exh.b.net.d[" + std::to_string(i) + "]." + f);
++    for (int i = 0; i < 64; ++i)
++        for (int j = 0; j < 7; ++j)
++            for (const char* f : {"rTo", "rInc"})
++                look("exh.b.net.ends[" + std::to_string(i) + "]." + f + "[" + std::to_string(j) + "]");
++    std::printf("a rebuild while the tail's bore glides: %d of the moves' fields read, %zu not 0\n", read, left.size());
++    for (const std::string& s : left)
++        std::printf("  %s\n", s.c_str());
++    CHECK(read > 500);
++    CHECK(left.empty());
++}
+-- 
+2.43.0
+

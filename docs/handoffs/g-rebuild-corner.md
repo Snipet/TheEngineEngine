@@ -64,3 +64,54 @@ playing.
   5 ms not yet read).
 - On `first`, the roadster and the economy four, for every row of the table that the three can make. At rest to the
   bit (the census), model 0 untouched (`ref.*` whole), the fuzz and `[guard]`.
+
+## Form 3, ruled GO (the lead, 11:22Z): the four points before any code (24 Dec 16:34Z)
+
+X's word (11:06Z): at the default camera the corner is a click (the excess over its firing periods 8.32 against
+1.95; over 15 copies a median 4.40 times its bound); nothing in the engine bay. The lead's four points, read from the
+code unless a figure is given:
+
+**(i) One engine, two systems: which the ports hear, and the coupling at the crossover.** Every sample the cylinders'
+exhaust valves solve against the primaries' arriving wave and impedance, `exh.prim[i].near` and `.z`, which the
+newer model copies from the builder (`Exhaust::read`: `prim[i].near = b.net.portWave(i)`, `prim[i].z =
+b.net.portZ(i)`), and the flows they solve go back into it (`stepLet`, `b.step(qe)`). While the new system runs
+ahead, the ports hear the OLD one only; the new one is driven by the same port flows (`qe`), so its pipes fill as
+the old's would, but its waves at the ports differ by whatever the edit changed that has had time to come back. At
+the crossover the cylinders' inputs change hands: the port's pressure (2 near + z q) steps by 2 (near' - near) + (z'
+- z) q. Where the edit leaves the primaries' bores alone, z' = z and the step is the returned difference alone;
+where it changes a primary's bore, z changes by its area's ratio at once. So the coupling must be crossed over too:
+near and z blended between the two systems over the same 12 ms as the sound. Predicted: with the blend, the port's
+pressure moves with no corner over the engine's own; without it, a corner at the crossover on a primary's edit.
+
+**(ii) The one-of-a-kind state.** The turbine's rotor and housing are card F's (`boost.mach`, one copy): every
+sample the builder hands it the housing's drive and admittance (`Exhaust::turbines`, `bo->housing(...)`), and the
+call moves the rotor. Only the heard system may make it. The new system ahead needs its housing's answer too: it can
+take the answer the rotor gives the old system (the same pressure, not a second call), so the rotor feels one system;
+at the crossover the call passes to the new one, the rotor's state continuous. If the housing's answer depends on the
+caller's admittance strongly, a read-only form of `housing()` from N2 would be cleaner: to ask before code. The
+flap is one command (`b.fCmd`): both systems take it. The walls' heat and the converter's are each builder's own
+(`XHeat` in `XBuild`): the new one is built at rest from the engine's warmth (as a rebuild is today), and its walls
+soak for the run-ahead. The bypass valve's position is the builder's: the new one starts where the old one is, not
+at rest, or the valve steps at the crossover.
+
+**(iii) A second edit while the first runs ahead.** Never three systems. A new edit replaces the pending system:
+rebuilt from the latest description and its run-ahead started again; the old system stays heard. A person stepping
+through `mufKind` 30 to 60 ms apart (a key's repeat) would hold the old system on for as long as the key is held: so
+a cap: once the old has been held 0.25 s, the pending system's run-ahead is let finish and crossed over, and an edit
+after that waits for the next. NO ALLOCATION on the audio thread: the second builder is in the instance from the
+start, `XBuild` 136,248 bytes (`exh.b.net` 132,080 of them) on an instance of 407,720 bytes today: 543,968, a third
+more (read from the Schema, 24 Dec).
+
+**(iv) The cost, by count.** A rough figure, said as one: the builder's per-sample work (`b.read`, `b.step`) run
+twice, against once (valgrind cachegrind, a start then 1 s and 2 s at idle, differenced): one more system adds 28,735
+instructions a sample on `exhausts/dual-x-resonated-valved` (55,966 to 84,701, +51 %), 19,960 on the hot vee (+31 %),
+8,586 on `first` (+23 %). The doubled step changes how the engine runs (its level falls, it runs faster on the wall
+clock), so this is no clean measure: the clean count comes with the code, two real systems. Against real time on this
+machine, the dual X runs at 0.29 of real time at 48 kHz (20 s of sound in 5.7 s, the JIT's compile apart); by the
+rough figure, two systems near 0.44 at 48 kHz and near 0.9 at 96 kHz, for the 30 to 60 ms of a run-ahead. At 96 kHz
+on a slower machine that is over real time for those milliseconds: where the guard or FP's load-follow would step in
+is to be read against their thresholds before the code lands, and the run-ahead's length bounded by it.
+
+**`g-leave-layout`'s hold stays.** It is the old system's rule: a size leaving the layout's is held where it is until
+the switch, so the system still heard never glides toward a bore of nothing. Form 3 is the switch's rule. One
+mechanism a row: the hold for what the old system plays until the switch, form 3 for the switch itself.
