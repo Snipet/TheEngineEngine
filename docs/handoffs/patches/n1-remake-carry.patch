@@ -1,4 +1,4 @@
-From 40f6711540ce802950af12c44679ec1345ce5632 Mon Sep 17 00:00:00 2001
+From 9bd1898fb8ab86634c8b244b78d04195568bf59e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 16:56:59 +0000
 Subject: [PATCH] engine: a remake while the engine runs carries what the
@@ -25,20 +25,27 @@ Another engine's cylinders (another count, cycle, kind, fuel or firing angle)
 are made new and cold, as before. The test is taken before lay.load, and
 recover() carries nothing (ecu.state 0).
 
-Cases on a pure remake (car.model switched), with bounds from ten starts. The
+Cases on a pure remake (car.model switched), with bounds from ten starts. With S1's
+s1-cam-events under it (each valve event once a cycle), the joint case of the
+two: a closing a remake moves back past a kept cylinder takes its charge (472 J
+against 466 when it lands before both closings; -12 J, a misfire, without the
+events). What a remake carries, read where the carry decides it: each cylinder's
+own spark and burn, the walls only under the same walls' decision, nothing to an
+engine of the same count with other firing angles or another fuel (each red with
+its part undone). The quiet a kept remake's fade leaves, bounded (nightly). The
 V10's residue, first, and the edits' own faults (a valve model's switch, a
 moved firing angle) are named as open.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          | 163 ++++++++++++++++++++++++-
- sim/intake/intake.fm                   |  23 ++++
- tests/sim/core/GeometryInPlaceTest.cpp | 112 +++++++++++++++++
- 3 files changed, 292 insertions(+), 6 deletions(-)
+ sim/engine.fm                          | 163 ++++++++++++-
+ sim/intake/intake.fm                   |  23 ++
+ tests/sim/core/GeometryInPlaceTest.cpp | 312 +++++++++++++++++++++++++
+ 3 files changed, 492 insertions(+), 6 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7e..05db2adc 100644
+index ffc39286..217d850c 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -53,6 +53,9 @@
@@ -308,10 +315,10 @@ index 59f0ed94..8f89a31a 100644
      // that override them, the runner's length, the box; the manifold's ripple over each cycle (cycle: its seconds)
      void control(float d16, float omega, float vTotal, float cycle)
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index c0f4726f..f633786b 100644
+index af8ee0bb..d013ddae 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1144,3 +1144,115 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -1149,3 +1149,315 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
              CHECK(apart == 0);
          }
  }
@@ -426,6 +433,206 @@ index c0f4726f..f633786b 100644
 +                continue;
 +            CHECK(after / before <= (name == kRoadster ? 1.20 : (name == "archetypes/v10-52" ? 1.30 : 1.15)));
 +        }
++}
++
++// The closing a remake moves past a kept cylinder (with S1's s1-cam-events: each valve event comes once a cycle; the
++// joint case of the two patches, carried by whichever lands second). first.json on the dyno at 1500 rpm and a 0.4
++// pedal, the reference's valves at cam 0.8 (the intake closing at 609.6 degrees) switched to the Lab's free intake
++// closing at 595 (valve.model 0 to 1), the remake landing while cylinder 0 stands between the two: kept, it would never
++// cross the new closing and its charge would not be taken (no heat: a misfire). Measured (N1, 24 Dec): landing at 600.6
++// and 603.7, cylinder 0's work over the cycle after 472 and 461 J with the events, -12 J without them; landing before
++// both closings (555) or after both (641), 466 and 460 J. The other way (the Lab's closing at 535 moved on to the
++// reference's 609.6 past a cylinder at 598) a second crossing sets the charge again rather than adding to it, so its
++// work cannot tell "twice" from "once" (733 J with the events, 719 without, against 673 to 742 wherever it lands):
++// the count is S1's events cases'; here it is held to its own landing outside the closings, within the same bounds.
++namespace
++{
++    // Cylinder 0's work (J) over the cycle after a valve.model switch written so that the remake lands near `aim`
++    // degrees of cylinder 0's cycle; `landed`: its angle at the remake
++    double workAfterSwitch(int from, int to, double aim, double& landed)
++    {
++        Bench b("first", {{"valve.model", double(from)}, {"valve.cam", 0.8}, {"valve.inKind", 1.0}, {"valve.freeInOpen", 345.0},
++                          {"valve.freeInClose", 595.0}}, true);
++        b.warm();
++        b.start(1.0);
++        b.ctl().mode = 2;
++        b.ctl().throttle = 0.4f;
++        b.ctl().dynoSpeed = float(1500.0 * 3.14159265358979 / 30.0);
++        b.play(3.0);
++        std::vector<float> l(16), r(16);
++        // (the remake comes at the fade's quiet, 58.4 degrees after the write at this speed: measured, then aimed by)
++        const double want = std::fmod(aim - 58.4 + 720.0, 720.0);
++        for (int k = 0; k < 20000 && std::abs(b.field("cyl[0].ang") - want) >= 2.0; ++k)
++            b.player().process(l.data(), r.data(), 16);
++        const double made = b.field("nMade");
++        std::string err;
++        REQUIRE(b.player().setSpec("valve.model", double(to), err));
++        landed = -1.0;
++        for (int k = 0; k < 400 && landed < 0.0; ++k)
++        {
++            b.player().process(l.data(), r.data(), 16);
++            if (b.field("nMade") > made)
++                landed = b.field("cyl[0].ang");
++        }
++        double work = 0.0, turned = 0.0, th = b.field("crank.theta");
++        while (turned < 720.0)
++        {
++            b.player().process(l.data(), r.data(), 16);
++            const double t2 = b.field("crank.theta");
++            double d = t2 - th;
++            while (d < 0.0)
++                d += 2160.0;
++            th = t2;
++            turned += d;
++            work += b.field("cyl[0].tq") * d * 3.14159265358979 / 180.0;
++        }
++        return work;
++    }
++}
++
++TEST_CASE("geometry in place: a closing a remake moves back past a kept cylinder takes its charge once", "[core][geometry]")
++{
++    double at = 0.0;
++    const double before = workAfterSwitch(0, 1, 560.0, at);
++    INFO("the control landed at " << at);
++    REQUIRE(at < 595.0);
++    double caught = workAfterSwitch(0, 1, 602.0, at);
++    std::printf("the reference's closing 609.6 moved to the Lab's 595 past cylinder 0 at %.1f: its work %.1f J; landed before both: %.1f J\n",
++                at, caught, before);
++    REQUIRE(at > 595.5);
++    REQUIRE(at < 609.0);
++    CHECK(caught > 0.75 * before);
++    CHECK(caught < 1.25 * before);
++    const double after = workAfterSwitch(1, 0, 640.0, at);
++    REQUIRE(at > 609.6);
++    caught = workAfterSwitch(1, 0, 600.0, at);
++    std::printf("the Lab's closing 535 moved on to the reference's 609.6 past cylinder 0 at %.1f: its work %.1f J; landed after both: %.1f J\n",
++                at, caught, after);
++    REQUIRE(at > 535.5);
++    REQUIRE(at < 609.0);
++    CHECK(caught > 0.75 * after);
++    CHECK(caught < 1.25 * after);
++}
++
++// The carry's price, bounded: a remake that kept every cylinder fades down to nothing (the switch's own change of sound
++// needs it: with no fade every V8 flip clicked at 3.1 to 6.9 over its copies' 2.3) and comes back over kKeptReturn, so
++// its quiet is deeper and longer than a cold remake's. Measured (N1, 24 Dec; the dyno at 3500 rpm, a 0.5 pedal, a pure
++// remake at starts 2.0 to 2.9 s; the level the rms over 10 ms windows against the mean of the 0.5 s before): the least
++// level 0.037 to 0.050 on first and 0.040 to 0.061 on the hot vee, under a tenth for 30 ms at most (the tip's own, cold:
++// 0.086 to 0.246 and 0.110 to 0.193, 10 ms). A fade that stopped at 0.3 or 0.5 of the level was shallower (0.20 to 0.78)
++// and gave the corner back: the V8's flips over in 12 to 18 of 20 windows, up to 6.4. Bounds stated before the run:
++// the least at 0.025 or more, under a tenth for 50 ms or less
++TEST_CASE("geometry in place: the quiet of a remake that kept its engine is no deeper than its fade", "[core][geometry][nightly]")
++{
++    for (const char* build : {"first", "archetypes/twin-turbo-hot-vee-v8-40"})
++        for (int s = 0; s < 10; ++s)
++        {
++            Bench b(build, {}, true);
++            b.warm();
++            b.start(1.0);
++            b.ctl().mode = 2;
++            b.ctl().throttle = 0.5f;
++            b.ctl().dynoSpeed = float(3500.0 * 3.14159265358979 / 30.0);
++            b.play(2.0 + 0.1 * s);
++            std::vector<float> l(480), r(480);
++            auto window = [&]() {
++                b.player().process(l.data(), r.data(), 480);
++                double sum = 0.0;
++                for (int i = 0; i < 480; ++i)
++                    sum += double(l[i]) * l[i] + double(r[i]) * r[i];
++                return std::sqrt(sum / 960.0);
++            };
++            double before = 0.0;
++            for (int k = 0; k < 50; ++k)
++                before += window() / 50.0;
++            const double made = b.field("nMade");
++            pureRemake(b);
++            double least = 1e9;
++            int tenth = 0;
++            for (int k = 0; k < 30; ++k)
++            {
++                const double x = window() / before;
++                least = std::min(least, x);
++                tenth += x < 0.10 ? 10 : 0;
++            }
++            INFO(build << " at " << 2.0 + 0.1 * s << " s: the least level " << least << ", under a tenth " << tenth << " ms");
++            REQUIRE(b.field("nMade") == made + 1.0);
++            CHECK(least >= 0.025);
++            CHECK(tenth <= 50);
++        }
++}
++
++// What a remake carries, read where the carry decides it (VER-S's breaks of 24 Dec: each is a condition or a store that
++// a wrong carry undoes silently, the torque and the loudness barely moving). The V8 idling; each write remakes, and the
++// next 16 samples are read after its configure. Measured (N1, 24 Dec) on the carry and with each part undone:
++//   - a pure remake (car.model): 0 of 8 cylinders at the valvetrain's default spark and burn (cyc - 20, 50) exactly;
++//     with the put-back across valvesMade() removed, 8 of 8 (Combustion's own spark has its noise in it: never exactly
++//     the default);
++//   - another engine of the same count (the flat-plane's firing angles, or petrol to diesel): nothing carried
++//     (keptMade 0); with the angle's or the fuel's test dropped, everything (1);
++//   - a switch of the walls' decision (engine.wallHeat on, off, on): the walls' state made afresh each time (330 K at
++//     the outside's pressure); with the walls' test dropped, an old state kept (272, 454 and 273 K);
++//   - a pure remake keeps the walls' state (272 K, not 330).
++// Not held here, named: a remake that moves a kept cylinder's volume at its angle (its books scaled by it) is reached
++// by no write found on the shipped builds (engine.custom on keeps the volume); the return's length is held by the
++// nightly's V8 flips.
++namespace
++{
++    void remakeWith(Bench& b, const char* field, double value)
++    {
++        const double made = b.field("nMade");
++        std::string err;
++        REQUIRE(b.player().setSpec(field, value, err));
++        std::vector<float> l(16), r(16);
++        for (int k = 0; k < 600 && b.field("nMade") == made; ++k)
++            b.player().process(l.data(), r.data(), 16);
++        REQUIRE(b.field("nMade") == made + 1.0);
++    }
++
++    int atDefaultSpark(Bench& b)
++    {
++        const int n = int(b.field("lay.n"));
++        const float cyc = float(b.field("lay.cyc"));
++        int k = 0;
++        for (int c = 0; c < n; ++c)
++        {
++            const std::string p = "cyl[" + std::to_string(c) + "].";
++            k += b.field(p + "sparkAt") == double(cyc - 20.0f) && b.field(p + "burnDur") == 50.0 ? 1 : 0;
++        }
++        return k;
++    }
++}
++
++TEST_CASE("geometry in place: a remake carries its cylinders' spark and walls and carries nothing to another engine",
++          "[core][geometry]")
++{
++    {
++        Bench b("v8", {}, true);
++        b.warm();
++        b.start(2.5);
++        remakeWith(b, "car.model", b.field("spec.car.model") != 0.0 ? 0.0 : 1.0);
++        CHECK(b.field("keptMade") == 1.0);
++        CHECK(atDefaultSpark(b) == 0);
++        CHECK(b.field("wall.tr[0]") != 330.0);
++        for (double w : {1.0, 0.0, 1.0})
++        {
++            b.play(1.5);
++            remakeWith(b, "engine.wallHeat", w);
++            INFO("engine.wallHeat " << w);
++            CHECK(b.field("keptMade") == 1.0);
++            CHECK(b.field("wall.tr[0]") == 330.0);
++            CHECK(b.field("wall.pr[0]") == b.field("spec.env.pressure"));
++        }
++    }
++    for (const auto& [field, value] : std::vector<std::pair<const char*, double>>{{"engine.layout", 13.0}, {"fuel.kind", 1.0}})
++    {
++        Bench b("v8", {}, true);
++        b.warm();
++        b.start(2.5);
++        remakeWith(b, field, value);
++        INFO(field << " = " << value);
++        CHECK(b.field("keptMade") == 0.0);
++    }
 +}
 -- 
 2.43.0
