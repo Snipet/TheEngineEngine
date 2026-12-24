@@ -7,17 +7,17 @@ The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minut
 
 | | what | tip | stack | whose |
 |---|---|---|---|---|
-| **1** | **Q from first to neutral at a stand kills the engine.** Manual boxes, on the keys | **10 of 16** manual cars from a cold stand still in first; 11 after a 50 km/h stop | the same: neither patch touches it | **new:** the gearbox's (D as integrator; card I's vehicle) |
+| **1** | **Q from first to neutral at a stand kills the engine.** Manual boxes, on the keys | **10 of 16** manual cars that never moved (warm); 11 three seconds after a 50 km/h stop | the isolated press not run; the script's own stop kills 16 there for the tip's 15. Neither patch touches the lines | **new:** the gearbox's (D as integrator; card I's vehicle) |
 | 2 | the idle 510 to 690 rpm high for good after a restart, 4 to 14 dB(A) louder | 16 of 31 | **0** | known; H2's patch **cures it** |
 | 3 | the coolant on the 420 K stop in a minute of full pedal | 20 of 31 | **0**, hottest 373 K | known; mine **cures it** |
 | 4 | **knock all the way through a steady cruise:** straight-six twin turbo, 9.8 degrees held back for five minutes at 100 km/h; turbo four, 2.1 | 2 | 2 | **new:** C's bake, and whoever owns the spark map |
-| 5 | the V12 dies as it is braked hard to a stop | 0 in the script, 5 of 5 in the short hard stops | 1 in the script, 0 of 1 in the short one | **new**, not traced: the idle's air (H2) first |
+| 5 | the V12 dies as it is braked hard to a stop | lives in the script; dies in 2 of 2 short hard stops | dies in the script; lives in the 1 short one | **new**, not traced: the idle's air (H2) first |
 | 6 | the truck's dryer purges once, 105 s into its idle: a second some 25 dB over it | yes | yes | as written (D2's); is it as loud as wanted? |
 | 7 | after a cold start the idle takes longer to come down | 2 to 4 minutes | **3 to 9** | mine: the larger heat capacity, meant |
 
-**What did not happen:** no fault, no guard trip, no clipped block in 62 runs. **All 31 idle as steadily in the fifteenth minute as in the fifth** (sd within 1 rpm or so), so the utility's sag in its seventh minute has no fellow here. Boost, level and oil settle and stay.
+**What did not happen:** no fault, no guard trip, no clipped block in 62 runs. **All 31 idle as steadily in the fifteenth minute as in the fifth** (sd within 1 rpm or so), so the utility's sag in its seventh minute has no fellow here. The level moves by 1.6 dB at most from the fifth minute to the fifteenth (the hot hatch, falling).
 
-**The two patches together: nothing between them went wrong in the script.** Each does what it says with the other in. With the coolant off its stop most turbo and big engines also pull harder at the end of the minute, and 15 cars end 3 to 7 km/h faster.
+**The two patches together:** each does what it says with the other in, and the one thing that went wrong only there is the V12's stall (row 5), which the tip has too in the short stops. 17 cars end the full-pedal minute 2.6 to 6.7 km/h faster.
 
 ## 1. First to neutral, standing
 
@@ -43,7 +43,7 @@ All ten of the last row are manuals. No automatic in any row.
 
 So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on the other box:** the sequential was mended on 27 Nov ("a closed clutch here pulled a standing car through the dogs and stalled the engine").
 
-**Shown by one change in a scratch copy** (`robot = launch * open`, whatever the shift goes to): 34 of 35 runs survive, every manual among them, in both the standing and the braked forms. The one left is the V12, a dual clutch: row 5. Not proposed as the mend: its effect on a shift to neutral at speed was not looked at.
+**Shown by one change in a scratch copy** (`robot = launch * open`, whatever the shift goes to): 34 of 35 runs survive, standing and braked. The one left is the V12, a dual clutch: row 5. The kei car, which stalls after both 0.3 stops, was left out of these runs by oversight. Not proposed as the mend: its effect on a shift to neutral at speed was not looked at.
 
 ## 4. Knock at a cruise
 
@@ -65,7 +65,7 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 
 ## 5. The V12
 
-Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hunts once and dies, in gear or out of it. At 0.3 brake it lives. The only one of 30 that dies in gear at 0.5 brake. With the stack it lived in the one short run and died in the script: an edge.
+Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hunts once and dies, in gear or out of it. At 0.3 brake it lives. The only one of 30 that dies in gear at 0.5 brake. Lives on one tree and dies on the other, each way round: an edge.
 
 ## 7. Warming
 
