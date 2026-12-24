@@ -2,7 +2,10 @@
 
 Card G, 24 Dec 16:33Z. A SIMULATOR patch, a document only: the integrator lands it. VER-G's LOW on `g-junction-step`
 (13:38Z), ordered by the lead (13:39Z) as a patch of its own, directly after `g-junction-step` v5.
-**ITS CHECKS ARE RUNNING: NOT YET FOR READING.**
+**ITS CHECKS ARE RUNNING: NOT YET FOR READING.** **A RED (17:47Z):** the first filing (`9a914c8c`, commit `d84625a5`) failed
+one geometry-in-place case: its `XEnd::clear` landed an end's design move that the fresh start is still in. That
+half comes out (the end's fields mid-move are in use, not left behind); the patch is being remade with `Duct::clear`'s
+two lines only.
 
 - **The patch:** `docs/handoffs/patches/g-rebuild-glide.patch`, two commits, on `g-junction-step` v5 (`4e4aa537`,
   tree `0d0f59ca`).

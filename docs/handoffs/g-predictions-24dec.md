@@ -552,3 +552,15 @@ entries 6 of 6 and [guard] green.
 v5 (4e4aa537): the whole default tier 1052 of 1053, the red host.sim.bakes (held). MISS of "one entry more": the new
 default case runs inside exhaust.engine-2, no entry of its own. Its nightly running.
 ```
+
+## Written 17:47:15Z: g-rebuild-glide's tier, as read: A RED
+
+```
+g-rebuild-glide (d84625a5): the whole tier 1051 of 1053: host.sim.bakes, and "core: geometry in place: a listed
+engine's displacement lands on the fresh start's engine to the bit" (MISS). The fields: exh.b.net.ends[0]'s design
+(r.b0 to a2, kOut, kIn) and its move (rN in place 0, the fresh start 16; rTo, rInc): the fresh start is mid-move at
+the snapshot, the engine in place has had its move landed by the mend's XEnd::clear. So landing a move in clear changes
+state the geometry cases hold to the bit; and the end's rTo/rInc mid-move are in use, not left behind (VER-G's drive
+left none of them; only one pipe's zJTo and zJInc). Census done before the stop (not read: the patch changes). The
+run stopped. Next: the mend reduced to Duct::clear's two lines, which clear only fields dead once zJ = z, zJN = 0.
+```
