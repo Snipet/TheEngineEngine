@@ -338,3 +338,17 @@ move; (c) zJInc halved; (d) dLast kept at a new end; and v2. Predicted: (b), (c)
 hot vee within 0.1 of v3's worst. If v2 reads the hot vee's 1.37 where v3 reads 1.44, the losses' ramp did something
 the probe did not see, and that is said.
 ```
+
+## Written 13:40:00Z: g-leave-layout's per-field bounds (VER-G's LOW): predicted before the probe
+
+```
+Probe (scratch, wtLZ LZFieldScratch, the case's own figure): tailD and primD given their own at 0.4, 0.7 and 1.0 of
+their range, ten write moments 80 samples apart, first / the roadster / the economy four; on the tip's sim, the mend,
+and the mend with that one field back on the old glide (the break). The bound drawn per field from the mend's own ten
+by the week's rule, max(mean + 6 sd, 1.5 x highest).
+Predicted: the mend at every value near its build's fade's own (first 0.7, the roadster 1.5, the economy four 0.9),
+its rule bound so near 1.5 x the fade's own; the tip, and each break, rising with the value: at 0.4 of the range
+already over the mend's rule on the roadster for tailD (VER-G read 2.5 by its own measure) and for primD (4.4); at
+1.0 of the range over it on all three for both. If a break stays under its field's bound at every value on a build,
+no value of that size can hold it there, and that is said.
+```
