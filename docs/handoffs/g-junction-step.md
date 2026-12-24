@@ -3,14 +3,23 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v3 IN PLACE 12:30Z, ITS CHECKS RUNNING: NOT YET FOR READING
+## v3, 24 Dec 13:39Z: the losses' ramp out; v3's own checks all read (the breaks' table to come)
 
-The lead's ruling (11:22Z, reached me at 12:29Z): the losses' ramp OUT (code no measure sees is not landed). The
-patch file is now v3: three commits, sha256 `306d784a0fe3c9c4215bbc87add355214f430cbb14b2ace02cf67ec9588bdc79`, on
-`9c15a372`, tree `5a27d6b`, sim `c4a2bd1`: v2 with the junctions' area-loss ramp taken out (55 lines out of
-`network.fm` and `slots.fm`, 2 in). The 12:28Z refile below was v2; its figures are v2's and are taken again on v3.
+The lead's ruling (11:22Z, reached me at 12:29Z): the losses' ramp OUT (code no measure sees is not landed). The patch
+file is v3: three commits, sha256 `306d784a0fe3c9c4215bbc87add355214f430cbb14b2ace02cf67ec9588bdc79`, on `9c15a372`
+(`git am` on a fresh tree: tree `5a27d6b`, sim `c4a2bd1`): v2 with the junctions' area-loss ramp taken out (55 lines
+out of `network.fm` and `slots.fm`, 2 in). The 12:28Z refile below was v2. Its figures are v2's; the ones here are
+v3's own, each predicted before its run (`g-predictions-24dec.md`):
 
-## Refiled 24 Dec 12:28Z: three commits; the first filing (`66b878eb`) was red in the default tier
+- **The whole default tier: 1052 of 1053 on `d03f33a`** (v3). The red is `host.sim.bakes` (the program-keyed V12
+  table). (This container's rebuilt toolchain lists 1053 entries where v2's tree listed 1047; not looked into.)
+- **The census:** 302 of 306, the same four. **`ref.*`:** 43 of 43 (41 in the tier, the 2 nightly after).
+- **The cases:** the default `first` worst 1.5911 (as v2, to four places). The nightly worst: `first` 1.6759, the
+  roadster 1.4164, the hot vee 1.4407, under 2.51, 2.12 and 2.06. The hot vee's worst is over the first filing's
+  highest (1.37): v2 is run beside v3 in the breaks' table to see whether the losses' ramp did that.
+- **Over `04e6dd49`:** the six nightly fuzz entries 6 of 6 (quiet), `[guard]` green (core 11 cases, host 4).
+
+## Refiled 24 Dec 12:28Z (v2, SUPERSEDED by v3 above): three commits; the first filing (`66b878eb`) was red in the default tier
 
 **The first filing failed the geometry-in-place cases** ("lands on the fresh start's engine to the bit": 5 of 25, 105
 assertions, every one in the new duct fields `zJTo` and `zJInc`; N1's find, 10:29Z). A size that had glided and landed
