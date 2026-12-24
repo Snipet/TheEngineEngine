@@ -689,3 +689,19 @@ Prediction, before the run, two sim copies:
     one of those, (ii) falls under 4.
 I expect (i): the coupling is the only thing that changes what the engine's ports see
 at the crossover's start by the share g.
+
+Read (19:1xZ): both (i) nearz and (ii) engview read the same bits, 41.00, 10.79 and
+40.13. Neither is it; my expectation (i) missed.
+
+The reading since: first.json is turbocharged. In turbinesTwo the shadow takes the
+downpipes' and gates' ANSWERS the heard system was given (from the heard system's
+waves), not answers to its own waves. That's right only while the two are the same
+downstream; a muffler's kind is downstream. At the crossover's start the new system
+becomes the heard one and gets its own answers at once: a step at its downpipe's end,
+and it reaches the tail some 13 ms later.
+
+Prediction, before the run: give the shadow a peek of its own (Boost::downpipePeek and
+gatePipePeek: the same solve, no state moved, BoostEnd's ratio put back: lent, N2's
+files, for N2 to read) and the first eighth falls under 4 times alone on first's
+three. A non-turbo build's mufKind edit (the economy four) read 2.64–2.81 already,
+which is consistent.
