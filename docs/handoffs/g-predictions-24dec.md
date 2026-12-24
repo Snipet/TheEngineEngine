@@ -601,3 +601,22 @@ green); the census 306 of 306 identical to v6's sim (v3's: nothing reads a move'
 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; over 04e6dd49 the six fuzz
 entries 6 of 6 and [guard] green.
 ```
+
+## Written 18:22:40Z: form 3's code (the new system run ahead, then crossed over), predicted before any code
+
+```
+Drive: X's (first at a warm idle on the bench, exhaust.crossD 0.05 written at 4 s; a one-sided build: the signature
+changes, nothing new is built). Run-ahead 50 ms, crossover 12 ms. Predicted against today's rebuild:
+- the front: the sharpest corner from the write to 0.5 s after, over the same start left alone: today 32; form 3
+  under 3 (the front passes while the new system is silent);
+- the hole: the least rms over 5 ms windows in the 0.1 s after the write, over the same windows left alone: today
+  about 0.04; form 3 at least 0.7 (the old system heard throughout);
+- X's window (the excess over its firing periods at the tailpipe, over copies): today 8.32 against 1.95; form 3
+  under 1.95 (X to read it: I cannot run X's judge);
+- the books: over the crossover the mass into each system from the ports equal to 1e-6 of it (the same qe into both);
+- finish then next: edits 30 ms apart, five of them: never more than two systems; the heard switches each after a
+  full run-ahead; the last edit's description heard at the end;
+- the peek: during the run-ahead no rotor state and no houseSeen moved by the shadow (a turbo build: the rotor's
+  speed the same to the bit with the shadow's calls on as off).
+At rest and in every drive without such an edit: the same to the bit (the census 306 of 306 against the tree under).
+```
