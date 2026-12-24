@@ -32,5 +32,10 @@ branch's tip (the tip's `shell.app.cases` is one entry).*
 ## Checked
 
 - The whole default tier, `ctest --preset dev --parallel 4`, on the stack with the patch: **1082 of 1082**, 1095.04 s.
-  FP counts 1100 on its stack; I have not reconciled the 18 (the window's tests are the application tree's, not the
-  dev preset's: none of them is in this configure).
+- **The 18 to FP's 1100, by name** (the lead's 14:24): my tree was the dev preset with `TEE_BUILD_APP` off, which
+  leaves out every entry that needs the application's target. Configured with it on, the default tier has 21 more:
+  `shell.probe.none`, `.virtual`, and `shell.window.` `await.minimised`, `detached`, `detached.scaled`, `drop.dirty`,
+  `edit`, `faulted`, `faulted.sim`, `faultstop`, `first`, `fullscreen`, `gpu`, `info`, `open`, `post`, `resize`,
+  `resize.edge`, `resize.notrun`, `screenshot.unwritten`, `wake`. 1079 (5 shards) + 21 = 1100, FP's count; with this
+  patch, 1103. Those 21, built and run on the same stack with the patch (an application tree, `ctest --parallel 4`):
+  **21 of 21**, 218.40 s.
