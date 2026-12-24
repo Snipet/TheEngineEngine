@@ -173,7 +173,8 @@ namespace tee::player
         std::thread qualityWorker_;
         std::atomic<bool> qualityBusy_{false};
         mutable std::mutex qualityMutex_;
-        std::string qualityError_;
+        std::string qualityError_;  // of the last one made, and which it was: said only while that one is wanted
+        int qualityFailed_ = -1;
         double rate_ = 0.0;                     // prepare()'s, kept for the host until it is ready
         int maxBlock_ = 0;
         std::unique_ptr<LoadOptions> load_;

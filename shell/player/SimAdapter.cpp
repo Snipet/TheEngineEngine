@@ -217,6 +217,7 @@ namespace tee::player
             {
                 const std::lock_guard<std::mutex> lock(qualityMutex_);
                 qualityError_ = ok ? std::string() : (errors.empty() ? std::string("the quality was not changed") : errors);
+                qualityFailed_ = ok ? -1 : q;
             }
             if (ok)
                 madeQuality_ = q;
@@ -226,8 +227,9 @@ namespace tee::player
 
     std::string SimAdapter::qualityError() const
     {
+        // (one given up while it was made, another asked for since, fails for nobody: docs/handoffs/fp-stamps.md, row 9)
         const std::lock_guard<std::mutex> lock(qualityMutex_);
-        return qualityError_;
+        return qualityFailed_ == wantedQuality_ ? qualityError_ : std::string();
     }
 
     double SimAdapter::innerRate() const
