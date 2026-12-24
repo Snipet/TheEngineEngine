@@ -768,3 +768,7 @@ The pre-800 spike stays at 2904 and halves with the crossover doubled, like firs
 did before the turbines' handover. The pre-400 one moves 2181 later with the run-ahead
 2400 longer, and grows. OPEN: I keep it as a row of the page, not mended. The tree
 under on the same edit is read next for the comparison.
+
+Read (18:57Z), the tree under, the hot vee mufKind (both elements): 136.57 (1145),
+48.25 (1145), 185.22 (1065); the hole 0.168, 0.076, 0.021. Form 3 as it is: 2.46,
+8.80, 6.37; the hole 0.974, 0.405, 0.733.
