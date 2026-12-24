@@ -53,6 +53,11 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
   - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
     table is final only after (c);
   - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
+- **The pickup's idle oscillation, N3's figures (09:50)** for when it comes up:
+  - oscillating in 6 of 10 airs 0.01 to 0.1 K apart: 17.9 Hz, the flow reversing (least −9.3 g/s), boost 9.69 kPa
+    (sd 1.57), shaft 2486 rad/s;
+  - steady in 4 of 10: least +39.8 g/s, 9.05 kPa (sd 0.19), shaft 2347 rad/s;
+  - both states come at 48 kHz too, and at the tailpipe they sound the same to 0.01 dB(A).
 - **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
   The lead recommends (ii).
 
