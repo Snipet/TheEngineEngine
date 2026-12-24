@@ -23,8 +23,10 @@ A refusal's news is said again when that build is opened again in one session. L
 Sixteen breaks, each red. MEASURED, Linux. One line no case holds: the note drawn again when only the refusal changes and the engine is at rest.
 
 **Two mends of tests in it, not the program's:**
-- `build.bake.cells` and `build.bake.checked` (mine, in the round) took a shipped build's tables as current. After any change under `sim/` they are not, until the window's bake: RED on C's gate without this. They now write the keys themselves.
+- (now `patches/fp-own-keys.patch`, sha256 `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a`, by itself for the round after, over `fp-true-stop-v2`) `build.bake.cells` and `build.bake.checked` (mine, in the round) took a shipped build's tables as current. After any change under `sim/` they are not, until the window's bake: RED on C's gate without this. They now write the keys themselves.
 - `TuneRowsTests`' nightly walk (`ui.build.tunenightly`) took `camInRefused` for a row: RED on C's gate alone; left out beside the keys.
 
-Lint clean. The whole tier and `asan`: RUNNING, the line follows here. `host.sim.bakes` is expected red there, C's, by design until the window's bake.
+Lint clean. **The whole default tier: 1099 of 1100 (1549 s); the one red `host.sim.bakes`, at EngineTest.cpp:1508 alone (the shipped cams, stale until the window's bake: C's, by design). `asan`: 494 of 494.** MEASURED, Linux, ended 16:55 UTC (my local a63f49f).
+
+**A v3 follows C's next refile of the gate** (in hand, `patches/wip-fp-cam-refused-v3-NOT-FILED.patch`): the news is a verdict's and not a person's switch, as the table above says (VER-E, MEASURED: v2 says it again at the switch); the words of a map switched on by a person over the cam's map alone (a case); "in use: ..." in `get_status` (A); and it goes over `fp-own-keys`.
 To read: VER-E (`ui/`), A (`Tools.cpp`, `ToolTable.cpp`: the words and one state more), C (the table above).
