@@ -796,6 +796,33 @@ output has its knock table removed and knockLimitAuto set on.
 - **It moves values on every phased build when baked:** for the steady bake's window, with the owner told first.
   Content tooling (mine), no host change.
 
+### 3r. What the 6500 rpm / 1.90 atm scatter is made of (the lead's 02:24; 02:43 to 02:48, `date -u`)
+
+The lead asked whether the knock's scatter at that cell is WITHIN one engine over time or BETWEEN copies. The three
+copies whose 8 s hold landed at 1.90 atm (§3n: the bake read 1.6, 2.0 and 0.6 deg there), each run as the running
+engine (tee-render, today's simulator) held on the dyno at 6500 rpm, full pedal, the 91 kPa target, with no knock table
+(the first stage's input), for 100 s. Knock control's retard was read every block.
+
+| copy | manifold, 20 to 100 s | 20 successive 4 s windows' mean retard | their sd | their range |
+|---|---|---|---|---|
+| 0 | 1.927 atm | 3.27 deg | 0.12 | 3.08 to 3.51 |
+| +1e-6 | 1.927 | 3.20 | 0.17 | 2.98 to 3.55 |
+| −3e-6 | 1.927 | 3.27 | 0.15 | 3.07 to 3.59 |
+
+- **Between copies: sd 0.04 deg.** The engine does not differ under the nudge.
+- **Within one copy over time: sd 0.12 to 0.17 deg** over 4 s windows. Small.
+- **The engine settles fast:** from a direct start the 4 s windows read 2.5 at 2 to 6 s, then 3.1 to 3.6 from 6 s on, on
+  all three copies.
+- **So the bake's 0.6 to 2.0 deg is neither the engine's scatter nor its own drift over time.** It is the bake's held
+  point reading low by 1.2 to 2.6 deg, by an amount that varies by copy. The point is reached through the hold's search
+  (probes at other settings before it), and it reads before the knock comes up to the level the engine settles to.
+- **The cure is in the held point's reading, not in the bound or a median:** the point must reach the engine's settled
+  knock before its windows count (the knock's own settle, as the shaft's and the heat's). With that, at this cell, the
+  copies would agree to about 0.04 deg plus the windows' ±0.15. That is well under the 1 deg bound, so the bound stays
+  as stated. C's (the held point) and mine (the read), and it costs seconds at the cells that need it.
+- The held step at 1.05 atm reading 134 to 149 N·m by copy, with no knock (§3o), is likely the same kind on the
+  torque side: a held point read before it settles. Not run.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
