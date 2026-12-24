@@ -148,6 +148,8 @@ namespace tee::ui
 
     bool ServiceDyno::startRun(const DynoRequest& r)
     {
+        if (running_)
+            return false;   // its curve is still to come, and would land under this one's name
         runError_.clear();
         if (runner_ == nullptr)
             runner_ = std::make_unique<tee::DynoService>(sim_);
