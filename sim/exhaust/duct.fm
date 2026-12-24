@@ -129,6 +129,11 @@ module Duct
     float c;            // the speed of sound in it, m/s
     float y;            // the admittance, up to a constant: area times the speed of sound
     float z;            // the impedance, Pa s / m^3: rho c / area
+    float zJ;           // the impedance its junctions see: z, but while the area moves (a size gliding) it moves to each
+    float zJTo;         // control step's z over that step, a sample at a time, not in one (G, 24 Dec: the tail's bore
+    float zJInc;        // typed, its junction's step once in 16 samples a tick); at rest it is z to the bit
+    int zJN;
+    float aJ;           // the area at the last set (0: never set)
     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15 stage 2): the pipe's mean, at
     // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
     float pAmb;
@@ -254,6 +259,9 @@ module Duct
 
     void clear()
     {
+        zJ = z;            // (a move of the junctions' impedance ends; the next set is taken whole)
+        zJN = 0;
+        aJ = 0.0f;
         for (int j = 0; j < 2 * cap; ++j)
         {
             fw[j] = 0.0f;
@@ -351,6 +359,18 @@ module Duct
         c = cIn;
         y = a * c;
         z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
+        if (aJ > 0.0f && (a != aJ || zJN > 0))
+        {
+            zJTo = z;
+            zJN = 16;
+            zJInc = (zJTo - zJ) / 16.0f;
+        }
+        else
+        {
+            zJ = z;
+            zJN = 0;
+        }
+        aJ = a;
         rho = 1.35f * outside() / (c * c);
         rateD = rate;
         setDelay(len * rate / c);
@@ -446,6 +466,11 @@ module Duct
 
     void read()
     {
+        if (zJN > 0)
+        {
+            zJN = zJN - 1;
+            zJ = zJN > 0 ? zJ + zJInc : zJTo;
+        }
         const int k = w - di + cap;
         float f = 0.0f;
         const int kb = w - bdi + cap;
