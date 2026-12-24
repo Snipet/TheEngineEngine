@@ -87,6 +87,12 @@ Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hu
 
 The coolant warms more slowly with the larger capacity, and the idle follows it. So I answer for those minutes.
 
+**All 31, tip then stack (one run each):** the 28 petrol engines 1.3 to 2.9 minutes, then **2.1 to 5.4** (the middle one 2.3, then 4.6); the three diesels 2.7 to 2.9, then **7.6 to 7.8**.
+
+**Who meets it: only a person who asked for a cold start.** The application starts warm unless told otherwise (`shell/settings/Settings.h`, `coldStart = false`; `SimAdapter.cpp`, `lo.initial = warmEngine()`). Who has chosen Cold and will not wait sets **ENGINE START to Warm** in the settings; it holds from the next launch. Read in the code, not clicked.
+
+**The line for the owner's table:** "If you have chosen to start the engine cold, its idle now takes about two to five and a half minutes to settle on a petrol engine, and nearly eight on a diesel, where it took one and a half to three. The usual warm start is not touched; it is one setting (ENGINE START: Warm, from the next launch)."
+
 - **The diesels do not finish warming at idle with the stack:** 347 to 349 K after 15 minutes, for 368 to 371 on the tip. Their idle comes down in the 8th or 9th minute for the 4th. It is the capacity's ruling (22 kJ/K a litre), and a diesel idling long to warm is not wrong in kind; no source here for these three.
 - The petrol cars settle in the 3rd to 6th minute for the 2nd to 4th.
 
