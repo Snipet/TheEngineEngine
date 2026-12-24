@@ -191,6 +191,8 @@ Key on 1 s, crank 1 s, nothing touched after; rpm, means of 1 s, one run each. T
 - **Why 1510 to 1600 and unsteady, on the bench at 233 K:** at the target + 450 rpm (1500) the bench's spark trim steps
   back to full (READ, `ecu.fm`, beside `trim =`), so it rides on that step. Driving mode has no step, and it is steady at 1393.
 - **It is no latch:** dragged to 1190 rpm it is back at 1546 in 2 s; and the combo V8 put to 1600 is back at 1211 in 3 s.
+- **The −40 °C is deliberate** (READ): the reference's presets are "converted faithfully" (`docs/formats.md`), and −40 was the end
+  of its AMBIENT dial (`sim/spec/env.fm`). The lead: they stay as converted, nothing to mend.
 - **1221 is the reference's 293 K warm figure;** 1213 here is within 8 rpm of it.
 - **D's climb (1130 at 2 s to 1502 at 4.95) I have not reproduced:** mine is over 1500 by 3 s at 233 K and never over
   1265 at 293 K when warm. D's air temperature and the engine's warmth at the key would split it.
