@@ -1,0 +1,997 @@
+From 499c585e18ffc6bf7e6dc4b8df473265743e3a4c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:10:59 +0000
+Subject: [PATCH] two-stroke: the idle on the slide's stop, no overrun fuel
+ cut, a charge that lights or does not
+
+The five two-strokes idled 480 to 750 rpm over what is asked, thrown up and down 2.5 times a second: with its slide shut
+the carburettor passed 3 % of its bore, air for 5000 to 10,000 rpm, and only the ECU's overrun fuel cut held the engine,
+in for 80 % of the time (N3's census, 24 Dec; h2.md items 10 to 12).
+
+- No overrun fuel cut and no idle valve on a two-stroke's slide carburettors, on either ECU (Ecu::carburetted).
+- The shut slide's opening goes by the cylinder's volume and the idle asked (TS_IDLE_STOP), times a new field,
+  engine.tsIdleStop: the stop screw. The road twin, the triple and the utility set theirs.
+- The law of dilution's share is the odds that a charge lights, whole, not the share of it that burns: a steady idle burnt
+  the same weak quarter of every charge. The draws are a generator of the cylinder's own, from its reset. Over a share of
+  0.95 nothing is drawn: a full pedal is the same to the bit.
+- Cold, the opening's rise counts twice, for the choke: judgement, no control yet. Nothing once warm, to the bit.
+- engine.idleTrim reaches 1600 (800 before cut the utility's 1500 without a word): it asks the 2800 rpm of its class. The
+  kart's file says the 800 it ran with.
+
+Each idles within 17 % of what is asked, one turn in three to five firing, and pops down from an overrun. Under a tenth of
+the pedal the torque is a good deal lower: the slide no longer leaks. No other shipped build moves (301 of 306 the same).
+Every baked table's key holds the simulator's source: this lands with a bake.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ content/builds/engines/two-stroke-kart.json   |   2 +-
+ .../builds/engines/two-stroke-road-twin.json  |   1 +
+ content/builds/engines/two-stroke-triple.json |   1 +
+ .../builds/engines/two-stroke-utility.json    |   1 +
+ docs/manual/help.tsv                          |   1 +
+ docs/manual/parameters.md                     |   3 +-
+ docs/models/twostroke.md                      |  17 +-
+ docs/parameters.md                            |   3 +-
+ sim/core/twostroke/cylinder2.fm               |  36 ++-
+ sim/core/twostroke/twostroke.fm               |  21 +-
+ sim/ecu/ecu.fm                                |  10 +-
+ sim/ecu/ecu1.fm                               |   3 +-
+ sim/engine.fm                                 |  14 +-
+ sim/spec/engine.fm                            |   4 +-
+ tests/sim/twostroke/CylinderTest.cpp          |  12 +-
+ tests/sim/twostroke/EngineTest.cpp            |   4 +-
+ tests/sim/twostroke/IdleTest.cpp              | 257 ++++++++++++++++++
+ tests/sim/twostroke/Ts.h                      |   3 +
+ tests/sim/twostroke/rig2.fm                   |  18 +-
+ tests/ui/OutlineSame.h                        |   2 +-
+ tests/ui/build/EnginePagesTests.cpp           |   6 +-
+ tests/ui/build/OutlineTests.cpp               |   6 +-
+ tests/ui/build/SectionPagesTests.cpp          |   2 +-
+ ui/views/engine/EngineDemo.cpp                |   1 +
+ ui/views/valves/ValvesWorkspace.cpp           |   5 +-
+ 25 files changed, 384 insertions(+), 49 deletions(-)
+ create mode 100644 tests/sim/twostroke/IdleTest.cpp
+
+diff --git a/content/builds/engines/two-stroke-kart.json b/content/builds/engines/two-stroke-kart.json
+index 2f3bd0c..629d063 100644
+--- a/content/builds/engines/two-stroke-kart.json
++++ b/content/builds/engines/two-stroke-kart.json
+@@ -32,7 +32,7 @@
+       "cycle": "Two-stroke",
+       "tsCylinders": 1,
+       "flywheelInertia": 0.003,
+-      "idleTrim": 1500,
++      "idleTrim": 800,
+       "tsExhaustDur": 196,
+       "tsTransferDur": 132,
+       "tsInletKind": "Rotary disc",
+diff --git a/content/builds/engines/two-stroke-road-twin.json b/content/builds/engines/two-stroke-road-twin.json
+index 30d43c7..9ae84a5 100644
+--- a/content/builds/engines/two-stroke-road-twin.json
++++ b/content/builds/engines/two-stroke-road-twin.json
+@@ -36,6 +36,7 @@
+       "cycle": "Two-stroke",
+       "tsCylinders": 2,
+       "flywheelInertia": 0.012,
++      "tsIdleStop": 1.1,
+       "idleTrim": 300,
+       "tsExhaustDur": 186,
+       "tsTransferDur": 124,
+diff --git a/content/builds/engines/two-stroke-triple.json b/content/builds/engines/two-stroke-triple.json
+index c40038c..7397220 100644
+--- a/content/builds/engines/two-stroke-triple.json
++++ b/content/builds/engines/two-stroke-triple.json
+@@ -40,6 +40,7 @@
+       "cycle": "Two-stroke",
+       "tsCylinders": 3,
+       "flywheelInertia": 0.02,
++      "tsIdleStop": 1.7,
+       "idleTrim": 200,
+       "tsExhaustDur": 182,
+       "tsTransferDur": 122,
+diff --git a/content/builds/engines/two-stroke-utility.json b/content/builds/engines/two-stroke-utility.json
+index 25ca34a..51f4fd6 100644
+--- a/content/builds/engines/two-stroke-utility.json
++++ b/content/builds/engines/two-stroke-utility.json
+@@ -32,6 +32,7 @@
+       "cycle": "Two-stroke",
+       "tsCylinders": 1,
+       "flywheelInertia": 0.003,
++      "tsIdleStop": 0.9,
+       "idleTrim": 1500,
+       "tsExhaustDur": 150,
+       "tsTransferDur": 118,
+diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
+index 92a2e29..ef46a36 100644
+--- a/docs/manual/help.tsv
++++ b/docs/manual/help.tsv
+@@ -28,6 +28,7 @@ spec.engine.tsInletArea	The inlet's open area when fully open
+ spec.engine.tsReedDamping	How quickly the reed petals' swinging dies away
+ spec.engine.tsDiscDur	How many crank degrees the disc valve's cut-out lets the inlet open
+ spec.engine.tsCarbArea	The carburettor's bore as an area: it limits the engine's breathing at the top
++spec.engine.tsIdleStop	The slide's stop screw: 1 leaves the opening an engine of this size and idle takes; more idles it faster
+ spec.engine.tsBurnDur	How many crank degrees the flame takes to burn the charge
+ spec.engine.tsAfr	The mixture's air over its fuel (petrol burns completely at about 14.7)
+ spec.engine.tsHeaderLen	The expansion chamber's straight first part, from the port
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 15c1e98..cd0e503 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -11,7 +11,7 @@
+ | `boreStroke` | Bore / stroke | number | 0.5 to 2 | 1 | ratio | Above 1 oversquare: a wide bore, a short stroke, high revs |
+ | `compression` | Compression | number | 6 to 25 | 10 | ratio | The compression ratio |
+ | `flywheel` | Flywheel | number | 0 to 1 | 0.5 | fraction | The crank and flywheel's inertia: 0.45 to 2.2 times the layout's |
+-| `idleTrim` | Idle trim | number | -400 to 800 | 0 | rpm | The idle speed over the layout's own |
++| `idleTrim` | Idle trim | number | -400 to 1600 | 0 | rpm | The idle speed over the layout's own |
+ | `redlineTrim` | Redline trim | number | -3000 to 3000 | 0 | rpm | The redline over the layout's own |
+ | `rough` | Rough | number | 0 to 1 | 0.3 | fraction | How much one cycle differs from the next |
+ | `benchLoad` | Bench load | number | 0 to 1 | 0 | fraction | The load a bench puts on the crank, with no vehicle |
+@@ -68,6 +68,7 @@
+ | `tsDiscDur` | Disc open for | number | 90 to 250 | 200 | deg | How many crank degrees the disc valve's cut-out lets the inlet open |
+ | `tsPistonDur` | Piston port open for | number | 90 to 200 | 140 | deg | About top dead centre: the piston's skirt uncovers the inlet. |
+ | `tsCarbArea` | Carburettor bore's area | number | 0.0001 to 0.003 | 0.00057 | area | The carburettor's bore as an area: it limits the engine's breathing at the top |
++| `tsIdleStop` | Idle stop | number | 0.2 to 5 | 1 | ratio | The slide's stop screw: 1 leaves the opening an engine of this size and idle takes; more idles it faster |
+ | `tsMixing` | Scavenging: mixing | number | 0 to 1 | 0.55 | fraction | 0: the fresh charge displaces the burned gas; 1: it mixes with it at once. |
+ | `tsShortCircuit` | Short-circuited share | number | 0 to 0.5 | 0.1 | fraction | Of what the transfers deliver, what goes straight out of the exhaust. |
+ | `tsSpark` | Spark | number | 0 to 40 | 18 | deg | Crank degrees before top dead centre. |
+diff --git a/docs/models/twostroke.md b/docs/models/twostroke.md
+index 42fa3a1..a2213b9 100644
+--- a/docs/models/twostroke.md
++++ b/docs/models/twostroke.md
+@@ -45,8 +45,8 @@ it is read.*
+   wrapped in packing, or a can (a bore over twice the stinger's) with an outlet tube; the packing `Duct::pack`'s shelves with card G's `filtFirst` (the shelves before the steady-flow tracker: passive).
+ - **The pipes' gas** follows the gas leaving the ports, mass-weighted over 0.2 s, with a 1.5 s time constant (the
+   walls' warming): some 680 K at full load on the 125 after 3 s. The tuned speed rises as the pipe heats.
+-- **In the engine** (sim/engine.fm's `twoStrokeTick`, `scopeTwo`; tel.engine.ts*): the ECU's throttle plus its idle valve as a slide's idle stop (12 % of the
+-  bore at most, judgement), the ECU's cut as the spark's; the crank, friction, inertia and starter are the custom
++- **In the engine** (sim/engine.fm's `twoStrokeTick`, `scopeTwo`; tel.engine.ts*): the ECU's throttle as the carburettors' slides, and shut, the opening
++  their stops leave (below); the ECU's cut as the spark's, for the limiter and the key: no overrun cut, no idle valve; the crank, friction, inertia and starter are the custom
+   engine's. The stingers' radiation (the rate their flow out changes) goes to the mix in place of the tails'; the
+   carburettors' draw to the intake's voice. The Scope's cycle is 360 degrees; its valve lifts carry the exhaust and
+   transfer ports' open shares; `portIntake` carries the crankcase's pressure; `inletOpen` the inlet's open share; the work loop (core/work.fm) is fed per cylinder on its 360 degrees. The cycle switch is held to the fade's quiet as the model switches are.
+@@ -86,9 +86,16 @@ to the reed, its mouth the carburettor) and the transfers' gas inertia. Port tim
+ for each class (Jennings, *The Two-Stroke Tuner's Handbook*; Blair, *Design and Simulation of Two-Stroke Engines*), not a
+ maker's drawings; the published powers are the makers' claims.
+ 
+-**Four-stroking**: at idle every build misfires on 80 to 84 % of its cycles (closed throttle at 7000 rpm on the rig:
+-fire and misfire alternate every cycle, purity 0.38), from the dilution law and the unburned charge left behind, with
+-nothing scripted; held on the pipe at full throttle, none. At idle that is nearer eight-stroking than four.
++**The idle** (card H2, 24 Dec; docs/handoffs/h2.md items 10 to 12). The shut slide leaves 1.43e-3 s/m x a cylinder's volume x
++turns a second at the idle asked, times `tsIdleStop`, the stop screw. The five idle at 2100 to 2450 (kart, mx125: 2100
++asked), 1540 to 1650 (road twin: 1500), 1120 to 1150 (triple: 1100) and 2760 to 2820 rpm (utility: 2800). Cold, the opening
++grows for the choke, by the coolant alone (judgement: a real one is a lever, no control yet). In a car's default gearbox,
++in neutral, its drag holds the small ones well under that (kart 1620, mx125 1710): the vehicle's misfit, not the idle's.
++**Four-stroking**: the law of dilution gives the odds that a charge lights, whole; one that does not stays and makes the
++next likelier to. At idle one turn in three to five fires, unevenly; let off from 7500 rpm, one in ten to twenty, closing
++up. On the rig at 7000 rpm, throttle closed, 16 of 100 charges light; held on the pipe at full throttle, all. (Until 24 Dec
++the share burnt in every charge, and the overrun's fuel cut hunted at idle, 600 rpm fast.) A measured single misfired on
++26 % of cycles at 1 bar and 1000 rpm (Energies 2019, 12, 609); these, unloaded, on 64 to 80 %: perhaps too uneven.
+ 
+ **Kept**: mass to 1e-7 of the flow; energy to 0.01 % of the burn's heat (the walls, the work, the enthalpies in and out).
+ **At rest**: from 4 bar, everything settles (port within 0.4 Pa, flows under 5e-6 kg/s in 3 s); at the air's pressure,
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 15c1e98..cd0e503 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -11,7 +11,7 @@
+ | `boreStroke` | Bore / stroke | number | 0.5 to 2 | 1 | ratio | Above 1 oversquare: a wide bore, a short stroke, high revs |
+ | `compression` | Compression | number | 6 to 25 | 10 | ratio | The compression ratio |
+ | `flywheel` | Flywheel | number | 0 to 1 | 0.5 | fraction | The crank and flywheel's inertia: 0.45 to 2.2 times the layout's |
+-| `idleTrim` | Idle trim | number | -400 to 800 | 0 | rpm | The idle speed over the layout's own |
++| `idleTrim` | Idle trim | number | -400 to 1600 | 0 | rpm | The idle speed over the layout's own |
+ | `redlineTrim` | Redline trim | number | -3000 to 3000 | 0 | rpm | The redline over the layout's own |
+ | `rough` | Rough | number | 0 to 1 | 0.3 | fraction | How much one cycle differs from the next |
+ | `benchLoad` | Bench load | number | 0 to 1 | 0 | fraction | The load a bench puts on the crank, with no vehicle |
+@@ -68,6 +68,7 @@
+ | `tsDiscDur` | Disc open for | number | 90 to 250 | 200 | deg | How many crank degrees the disc valve's cut-out lets the inlet open |
+ | `tsPistonDur` | Piston port open for | number | 90 to 200 | 140 | deg | About top dead centre: the piston's skirt uncovers the inlet. |
+ | `tsCarbArea` | Carburettor bore's area | number | 0.0001 to 0.003 | 0.00057 | area | The carburettor's bore as an area: it limits the engine's breathing at the top |
++| `tsIdleStop` | Idle stop | number | 0.2 to 5 | 1 | ratio | The slide's stop screw: 1 leaves the opening an engine of this size and idle takes; more idles it faster |
+ | `tsMixing` | Scavenging: mixing | number | 0 to 1 | 0.55 | fraction | 0: the fresh charge displaces the burned gas; 1: it mixes with it at once. |
+ | `tsShortCircuit` | Short-circuited share | number | 0 to 0.5 | 0.1 | fraction | Of what the transfers deliver, what goes straight out of the exhaust. |
+ | `tsSpark` | Spark | number | 0 to 40 | 18 | deg | Crank degrees before top dead centre. |
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index e3b941b..1f70f6e 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -34,6 +34,7 @@
+ #pragma once
+ #include "exhaust/duct.fm"
+ #include "core/kinematics.fm"
++#include "lib/noise.fm"
+ #include "spec/engine.fm"
+ 
+ module TwoStrokeCylinder
+@@ -85,7 +86,8 @@ module TwoStrokeCylinder
+     float burnAt;       // degrees since the spark (negative: not burning)
+     float xPrev;
+     float qTot;
+-    float cBurn;
++    float odds;         // the law of dilution's share for the last charge: the odds that it lit
++    float cBurn;        // and what of it burns: all or none under odds of 0.95, the share itself over them
+     float ang;
+     // the last exhaust port's closing: what it trapped
+     float trapped;      // kg
+@@ -93,6 +95,7 @@ module TwoStrokeCylinder
+     float purity;
+     float delivered;    // the fresh charge the transfers delivered over the last cycle (kg), and so far this one
+     float deliveredNow;
++    Noise dice;         // the draws of the charges that may not light: the cylinder's own, from its reset on
+     int misfires;       // cycles whose charge mostly did not burn (counted)
+     int cycles;
+     // this sample
+@@ -266,9 +269,12 @@ module TwoStrokeCylinder
+         lastCap = capVol * 1.18f;
+     }
+ 
+-    // At rest, everything at the air outside, the cylinder full of fresh air
+-    void reset(float a, float pAir, float tAir)
++    // At rest, everything at the air outside, the cylinder full of fresh air; the draws from their start (`which`: the
++    // cylinder's number, so that no two draw alike). A remake resets, and starts them again; ports or a pipe changed in
++    // place (setup) leave them where they are
++    void reset(int which, float a, float pAir, float tAir)
+     {
++        dice.rs = 20261 + 7919 * which;
+         ang = a;
+         sc.atDeg(a);
+         v = sc.vol;
+@@ -293,6 +299,7 @@ module TwoStrokeCylinder
+         burnAt = -1.0f;
+         xPrev = 0.0f;
+         qTot = 0.0f;
++        odds = 1.0f;
+         cBurn = 1.0f;
+         trapped = m;
+         trappedFresh = m;
+@@ -325,10 +332,10 @@ module TwoStrokeCylinder
+ 
+     // One sample. a: the crank's angle now (degrees from top dead centre, 0 to 360); dDeg: what it turned; dt: s; rpm;
+     // the header's arriving wave (Pa over the air), impedance and gas temperature; the air's pressure and temperature
+-    // at the carburettor; the throttle (0 to 1); the exhaust's duration now (the power valve's); fire: 0 when the
++    // at the carburettor; the throttle (0 to 1) and what its slide leaves open on its stop (m^2); the exhaust's duration now (the power valve's); fire: 0 when the
+     // ignition is cut (the spark does not come: the charge stays, unburned)
+     void step(const EngineSpec* s, float a, float dDeg, float dt, float rpm, float bE, float zE, float tPipe,
+-              float pAir, float tAir, float throttle, float exDur, int fire)
++              float pAir, float tAir, float throttle, float stop, float exDur, int fire)
+     {
+         const float before = ang;
+         ang = a;
+@@ -357,11 +364,18 @@ module TwoStrokeCylinder
+         }
+         if (passed(before, a, sparkAt))
+         {
+-            // the burn's share: the reference's law of dilution (sim/ref/engine.fm, charge): the flame takes all of a
+-            // charge whose burned share is under some 0.45, half of one at 0.56, little past 0.65 (without the
+-            // reference's scatter from cycle to cycle: here the irregularity comes from the recursion alone)
++            // whether it lights: the reference's law of dilution (sim/ref/engine.fm, charge), whose share is 1 for a
++            // charge whose burned share is under some 0.45, a half at 0.56, little past 0.65, taken as the odds that this
++            // charge lights, and then all of it burns: the mean over many charges as diluted is the law's share. A
++            // charge that does not light stays, so the next holds more fresh gas and its odds are better: the engine's
++            // own pattern (one turn in 3 to 5 at idle, unevenly), not a rate. Taken as the share that burns (before),
++            // a steady idle burnt the same weak quarter of every charge, turn after turn (card H2, 24 Dec).
++            // Over 0.95 the share as it was, with no draw: a full pedal on the pipe is what it was to the bit
+             const float dil = 1.0f - fresh / fmaxf(m, 1.0e-9f);
+-            cBurn = fire != 0 ? 1.0f / (1.0f + expf((dil - 0.56f) / 0.035f)) : 0.0f;
++            odds = fire != 0 ? 1.0f / (1.0f + expf((dil - 0.56f) / 0.035f)) : 0.0f;
++            cBurn = odds;
++            if (fire != 0 && odds < 0.95f)
++                cBurn = 0.5f + 0.5f * dice.rnd() < odds ? 1.0f : 0.0f;
+             qTot = cBurn * fresh / (1.0f + s->tsAfr) * lhv * 0.9f;
+             freshSpark = fresh;
+             if (cBurn < 0.5f)
+@@ -380,7 +394,9 @@ module TwoStrokeCylinder
+         const float aE = x > xE ? tableAt(aTabE, x - xE0, dE) - aCutE : 0.0f;
+         const float aT = tableAt(aTabT, x - xT, dT);
+         // the inlet: the carburettor's throttle and the reed (or disc) in series
+-        const float aCarb = s->tsCarbArea * (0.03f + 0.97f * fminf(fmaxf(throttle, 0.0f), 1.0f));
++        const float aStop = fminf(stop, s->tsCarbArea);
++        const float open = fminf(fmaxf(throttle, 0.0f), 1.0f);
++        const float aCarb = s->tsCarbArea * open + aStop * (1.0f - open);   // (the bore alone at a full pedal)
+         float aValve = 0.0f;
+         if (s->tsInletKind == 0)
+         {
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index 60720ac..a58860a 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -34,6 +34,15 @@ enum
+ // docs/models/twostroke.md)
+ const float TS_LEVEL = 1.0f;
+ 
++// What a slide leaves open on its stop, over the cylinder's volume times its turns a second at the idle asked (s/m): the
++// opening an idle takes. Measured on this model (card H2, 24 Dec, docs/handoffs/h2.md items 11 and 12): each of the five
++// shipped engines, its slide on the stop alone, settles where a turn draws some 12 to 19 % of its displacement, so its
++// speed goes as the opening over the displacement. With this figure three idle 6 to 17 % over what is asked; the road twin
++// (1500 rpm) and the triple (1100 rpm, piston ports) want more and the utility a little less, and their builds' stops
++// (tsIdleStop) say so, as a mechanic turns the screw until the engine idles right. Before, the opening was 3 % of the carburettor's bore whatever the engine:
++// air for 5000 to 10,000 rpm
++const float TS_IDLE_STOP = 1.43e-3f;
++
+ module TwoStroke
+ {
+     float pAirSeen;     // the outside's pressure the last step was handed (item 15); 0 before any: the reference's
+@@ -129,7 +138,7 @@ module TwoStroke
+             ch[c].air(pAir);       // (item 15: every pipe, the ones this engine leaves unused too)
+         for (int c = 0; c < n; ++c)
+         {
+-            cy[c].reset(angleOf(c, theta), pAir, tAir);
++            cy[c].reset(c, angleOf(c, theta), pAir, tAir);
+             cy[c].exhaustEdge(exDur);
+             ch[c].build(s, cSet);
+             pPort[c] = 0.0f;
+@@ -215,11 +224,13 @@ module TwoStroke
+     }
+ 
+     // One sample: the crank's angle (degrees, any range: taken modulo 360), what it turned (degrees), dt (s), its speed
+-    // (rad/s); the throttle (0 to 1); fire 0 when the ignition is cut; the air at the carburettors. Returns the gases'
+-    // torque on the crank (N m).
++    // (rad/s); the throttle (0 to 1); fire 0 when the ignition is cut; the air at the carburettors; the idle speed asked
++    // (rpm: the slides' stops are set for it). Returns the gases' torque on the crank (N m).
+     float step(const EngineSpec* s, float theta, float dDeg, float dt, float omega, float throttle, int fire,
+-               float pAir, float tAir)
++               float pAir, float tAir, float idle)
+     {
++        // the slides' stops: what an idle takes, set as the stop screw is, by the size of a cylinder and the speed asked
++        const float stop = TS_IDLE_STOP * s->tsIdleStop * vd * idle * 0.016666667f;
+         pAirSeen = pAir;
+         const float rpm = omega * 9.5492966f;
+         float tq = 0.0f;
+@@ -231,7 +242,7 @@ module TwoStroke
+         {
+             ch[c].read();
+             cy[c].step(s, angleOf(c, theta), dDeg, dt, rpm, ch[c].seg[0].near, ch[c].seg[0].z, tPipe, pAir, tAir,
+-                       throttle, exDur, fire);
++                       throttle, stop, exDur, fire);
+             pPort[c] = ch[c].write(cy[c].qEa);
+             tq += cy[c].tq;
+             mi += cy[c].mI;
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0afc126..14c12c6 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -91,6 +91,7 @@ module Ecu
+     int bakeSeen;
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
++    int carburetted;    // 1: a two-stroke on slide carburettors (Engine sets it): no idle valve, no overrun fuel cut
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
+     float vSpeed;
+@@ -260,7 +261,9 @@ module Ecu
+             sinceLift += d16;
+         else
+             sinceLift = 0.0f;
+-        if (sinceLift > 0.12f && rpmAvg > idleRpm + 700.0f && state == 2)
++        // (a slide carburettor goes on feeding with its slide shut, through its pilot jet: a two-stroke fires on, unevenly,
++        // as it coasts down; with the cut it hunted at idle between the cut's two speeds, card H2, 24 Dec)
++        if (sinceLift > 0.12f && rpmAvg > idleRpm + 700.0f && state == 2 && carburetted == 0)
+             dfco = true;
+         else if (rpmAvg < idleRpm + 320.0f || pedal >= 0.02f)
+             dfco = false;
+@@ -325,6 +328,8 @@ module Ecu
+         const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
+         if (model1())
+             control1(d16, drive, fuelUse, warm, gear, clutch, omega, manifold, carSpeed, gasT, plateWas);
++        if (carburetted != 0)
++            bypass = 0.0f;
+         return rest;
+     }
+ 
+@@ -370,6 +375,7 @@ module Ecu
+         in->gasT1 = blow[1] > 0.0f ? blow[1] : gasT;
+         in->afr = kFuelAfr[fuelRow(fuelSpec->model == 1 ? fuelSpec->grade : (fuelUse != 0 ? FUEL_DIESEL : FUEL_REGULAR))];
+         in->cylinders = cylinders;
++        in->carburetted = carburetted != 0;
+         in->boostLimit = spec->overBoost > 0.0f ? spec->overBoost : (spec->overBoost == 0.0f ? overBoostRef : 0.0f);
+         one.maps.tune.maxLoad = 1.0f;
+         one.maps.tune.gears = 6;
+@@ -422,7 +428,7 @@ module Ecu
+         tel->peakPressure = watch.lastPeak;
+         tel->peakAngle = watch.lastPeakAt;
+         tel->flags = one.flags;
+-        tel->idleValve = bypass;
++        tel->idleValve = carburetted != 0 ? 0.0f : bypass;
+         tel->idleTarget = idleRpm * 0.10471976f;
+         tel->boostTarget = one.boost;
+         tel->state = state;
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index 3224b88..9380273 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -81,6 +81,7 @@ module EcuIn
+     float gasT1;
+     float afr;          // the fuel's stoichiometric ratio
+     int cylinders;
++    bool carburetted;   // a two-stroke's slide carburettors: no fuel to cut on the overrun
+     float boostLimit;   // the over-boost cut's level, Pa over the air (0: none)
+ };
+ 
+@@ -174,7 +175,7 @@ module Ecu1
+         pedal = running ? fmaxf(in->pedal, driver.pedal) : 0.0f;
+         idle.control(&speed, pedal, in->driven, overrun.sinceLift, in->gasoline, key.sinceStart, d16);
+         trim = driver.holding ? driver.trim : idle.trim;
+-        overrun.control(pedal, speed.avg, idle.target, running, d16);
++        overrun.control(pedal, speed.avg, idle.target, running && !in->carburetted, d16);
+         // the limiter, launch, flat-shift, traction
+         limitRpm = set->limiter.speed > 0.0f ? set->limiter.speed * 9.5492966f : redRpm;
+         limiter.control(in->gasoline ? set->limiter.kind : LIMIT_FUEL, rpm, speed.rate, limitRpm,
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7..8a905b8 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -427,6 +427,7 @@ module Engine
+         boost.setup(rate, &ex.noise);
+         two.setup(rate);
+         cycleUse = 0;
++        ecu.carburetted = 0;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+         quiet = 1.0e9f;
+@@ -747,6 +748,7 @@ module Engine
+         intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+         pipes();
+         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
++        ecu.carburetted = cycleUse;
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+         mechanicsSetup();
+@@ -1892,10 +1894,14 @@ module Engine
+ 
+     void twoStrokeTick(float dDeg)
+     {
+-        // the carburettors' slides: the throttle, with the idle valve as a slide carburettor's idle stop (at most 12 % of
+-        // the bore, judgement; the reference's plenum gives its idle valve 4.5 %, too little for a two-stroke to idle)
+-        const float thr = fminf(ecu.throttle + 0.12f * ecu.bypass, 1.0f);
+-        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, spec.env.pressure, heat.tAmb);
++        // the carburettors' slides: the throttle, and shut, the opening their stops leave for the idle asked (TwoStroke). No
++        // idle valve: a slide carburettor has none, and its engine finds its own speed on the stop. Cold, the cold idle's
++        // rise counted twice, for the choke (on these carburettors a lever a rider pulls, opening a passage beside the slide).
++        // It goes by the coolant alone, and is nothing once warm: judgement, no control yet. On the raised idle's opening
++        // alone three of the five shipped engines stalled at 233 or 253 K; so opened, none does
++        const float thr = fminf(ecu.throttle, 1.0f);
++        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, spec.env.pressure, heat.tAmb,
++                                      ecu.idleRpm + heat.coldIdle(fuelUse));
+         // (each cylinder's p dV: IMEP, BMEP, the cycle's peak; core/work.fm, its cycle 360 degrees from top dead centre)
+         for (int c = 0; c < two.n; ++c)
+             work.sample(c, two.angleOf(c, crank.theta), two.cy[c].p, two.cy[c].v);
+diff --git a/sim/spec/engine.fm b/sim/spec/engine.fm
+index 706ed6e..3d98277 100644
+--- a/sim/spec/engine.fm
++++ b/sim/spec/engine.fm
+@@ -50,7 +50,7 @@ module EngineSpec
+         [[ui::quantity("ratio")]] [[ui::decimals(1)]] [[ui::help("The compression ratio")]];
+     float flywheel [[fminus::range(0, 1)]] [[fminus::default(0.5)]] [[ui::label("Flywheel")]]
+         [[ui::quantity("fraction")]] [[ui::help("The crank and flywheel's inertia: 0.45 to 2.2 times the layout's")]];
+-    float idleTrim [[fminus::range(-400, 800)]] [[fminus::default(0)]] [[ui::label("Idle trim")]] [[ui::unit("rpm")]]
++    float idleTrim [[fminus::range(-400, 1600)]] [[fminus::default(0)]] [[ui::label("Idle trim")]] [[ui::unit("rpm")]]
+         [[ui::decimals(0)]] [[ui::help("The idle speed over the layout's own")]];
+     float redlineTrim [[fminus::range(-3000, 3000)]] [[fminus::default(0)]] [[ui::label("Redline trim")]]
+         [[ui::unit("rpm")]] [[ui::decimals(0)]] [[ui::help("The redline over the layout's own")]];
+@@ -199,6 +199,8 @@ module EngineSpec
+     float tsCarbArea [[fminus::range(0.0001, 0.003)]] [[fminus::default(0.00057)]] [[ui::label("Carburettor bore's area")]]
+         [[ui::help("The carburettor's bore as an area: it limits the engine's breathing at the top")]]
+         [[ui::quantity("area")]];
++    float tsIdleStop [[fminus::range(0.2, 5)]] [[fminus::default(1)]] [[ui::label("Idle stop")]] [[ui::quantity("ratio")]]
++        [[ui::help("The slide's stop screw: 1 leaves the opening an engine of this size and idle takes; more idles it faster")]];
+     // ---- scavenging ----
+     float tsMixing [[fminus::range(0, 1)]] [[fminus::default(0.55)]] [[ui::label("Scavenging: mixing")]]
+         [[ui::quantity("fraction")]] [[ui::group("Scavenging")]]
+diff --git a/tests/sim/twostroke/CylinderTest.cpp b/tests/sim/twostroke/CylinderTest.cpp
+index a985c18..be05bab 100644
+--- a/tests/sim/twostroke/CylinderTest.cpp
++++ b/tests/sim/twostroke/CylinderTest.cpp
+@@ -62,10 +62,11 @@ TEST_CASE("finite under a soak: 60 s of speeds and throttles at random", "[twost
+     CHECK(peak < 150e5);
+ }
+ 
+-TEST_CASE("at light load it four-strokes: fire and misfire alternate from poor scavenging, not scripted", "[twostroke][fourstroke]")
++TEST_CASE("at light load it four-strokes: some charges light and some do not, from poor scavenging, not at a rate", "[twostroke][fourstroke]")
+ {
+-    // closed throttle at 7000 rpm (an overrun): the charge's burned share sits at the reference's limit of dilution, a
+-    // misfire leaves its unburned charge, the next cycle's purer charge fires, and so on
++    // closed throttle at 7000 rpm (an overrun): the charge's burned share sits at the reference's limit of dilution; a
++    // charge that does not light stays, so the next is purer and likelier to. (Until 24 Dec the law's share burnt in
++    // every charge, and strong and weak alternated turn by turn, as regularly as a clock: h2.md item 11)
+     Rig rig;
+     rig.build();
+     rig.run(7000.0, 0.0, 2.0, 100);
+@@ -77,6 +78,9 @@ TEST_CASE("at light load it four-strokes: fire and misfire alternate from poor s
+     std::printf("7000 rpm, throttle closed: the burn %.2f on average, fire and misfire alternated %d times in %d cycles (purity %.2f);"
+                 " at full throttle %d misfires (purity %.2f)\n", rig.get("burnSum") / n, flips, int(n), rig.get("puritySum") / n,
+                 int(full.get("eng.cy[0].misfires")), full.get("puritySum") / full.get("cyc"));
+-    CHECK(flips > 0.8 * n);
++    CHECK(flips > 0.1 * n);
++    CHECK(flips < 0.8 * n);
++    CHECK(rig.get("burnSum") > 0.05 * n);
++    CHECK(rig.get("burnSum") < 0.6 * n);
+     CHECK(full.get("eng.cy[0].misfires") == 0);
+ }
+diff --git a/tests/sim/twostroke/EngineTest.cpp b/tests/sim/twostroke/EngineTest.cpp
+index c1e7b63..83172e5 100644
+--- a/tests/sim/twostroke/EngineTest.cpp
++++ b/tests/sim/twostroke/EngineTest.cpp
+@@ -19,7 +19,7 @@ TEST_CASE("engine: a two-stroke single starts, idles and revs", "[twostroke][eng
+     double top = 0;
+     b.play(3.0, [&] { top = std::max(top, b.rpm()); });
+     b.ctl().throttle = 0.0f;
+-    b.play(3.0);
++    b.play(4.0);                    // (3 before 24 Dec, when the ECU cut its fuel: it now fires as it comes down)
+     const double back = b.rpm();
+     std::printf("mx125: idles at %.0f rpm, revs to %.0f (redline %.0f), back to %.0f; peak sample %.3f; %.2f of a core\n", idle, top,
+                 b.tel("engine.redline") * 30.0 / 3.14159265, back, b.peak(), b.load());
+@@ -110,7 +110,7 @@ namespace
+                     k.peakRpm, 100 * best / k.publishedKw, 100 * bandMisfire, b.peak());
+         CHECK(b.bad() == 0);
+         CHECK(b.peak() <= 1.0);
+-        CHECK(idle > 1200);
++        CHECK(idle > 900);              // (the triple's is 1100 asked; IdleTest.cpp holds each to its own)
+         CHECK(idle < 4500);
+         CHECK(idleMisfire > 0.2);
+         CHECK(bandMisfire == 0.0);
+diff --git a/tests/sim/twostroke/IdleTest.cpp b/tests/sim/twostroke/IdleTest.cpp
+new file mode 100644
+index 0000000..8c38560
+--- /dev/null
++++ b/tests/sim/twostroke/IdleTest.cpp
+@@ -0,0 +1,257 @@
++// tests/sim/twostroke/IdleTest.cpp: the two-strokes' idle on the slide's stop, and their overrun (card H2, 24 Dec;
++// docs/handoffs/h2.md items 10 to 12). Before, the ECU's overrun fuel cut went on and off 2.5 times a second at idle, 600 rpm
++// over what was asked: the slide passed 3 % of the bore on its stop, air for 5000 to 10,000 rpm. Now no cut and no idle
++// valve; the stop's opening by the engine's size and idle; and a charge that lights or does not, by the odds of its dilution.
++#include "Bench.h"
++#include "Ts.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using tee::test::twostroke::Bench;
++using tee::test::twostroke::Rig;
++
++namespace
++{
++    constexpr double kPi = 3.14159265358979;
++
++    // Cylinder 1's turns over a while: whether each fired, and the crank's speed (its mean over 0.2 s: least, most, mean)
++    struct Turns
++    {
++        std::vector<int> gaps;      // turns from one firing to the next
++        int turns = 0, fired = 0, cutBlocks = 0;
++        double least = 1e9, most = 0.0, mean = 0.0;
++    };
++
++    Turns watch(Bench& b, double seconds)
++    {
++        Turns w;
++        int last = int(b.field("two.cy[0].cycles")), lastUnlit = int(b.field("two.cy[0].misfires")), gap = 0, n = 0, blocks = 0;
++        double sum = 0.0, all = 0.0;
++        b.play(seconds, [&] {
++            const int c = int(b.field("two.cy[0].cycles")), u = int(b.field("two.cy[0].misfires"));
++            // (a turn is counted as its transfers open, 220 degrees and more before its next spark: at idle, longer than a
++            // block, so what went unlit since the last count is this turn's)
++            if (c != last)
++            {
++                const int turned = c - last, lit = std::max(turned - (u - lastUnlit), 0);
++                w.turns += turned;
++                w.fired += lit;
++                gap += turned;
++                if (lit > 0)
++                {
++                    w.gaps.push_back(gap);
++                    gap = 0;
++                }
++                last = c;
++                lastUnlit = u;
++            }
++            w.cutBlocks += b.field("ecu.dfco") != 0.0 ? 1 : 0;
++            sum += b.rpm();
++            all += b.rpm();
++            ++blocks;
++            if (++n == 19)                                  // (19 blocks of 512 at 48 kHz: 0.2 s)
++            {
++                w.least = std::min(w.least, sum / n);
++                w.most = std::max(w.most, sum / n);
++                sum = 0.0;
++                n = 0;
++            }
++        });
++        w.mean = all / std::max(blocks, 1);
++        return w;
++    }
++
++    // The idle: near what is asked, no stall, no cut, and fired as a two-stroke fires: some turns, unevenly
++    void checkIdle(const std::string& build, double seconds, bool maps = false)
++    {
++        INFO(build << (maps ? ", on the Maps ECU" : ""));
++        Bench b(build);
++        std::string error;
++        if (maps)
++            REQUIRE(b.player().setSpec("ecu.model", 1.0, error));
++        // warm, as the application starts it: the bounds below are a warm idle's (cool, the choke's part gone and the oil
++        // still thick, the utility stood at 0.75 of what is asked; the coldest start has its own case)
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.start(6.0);
++        const double asked = b.field("ecu.idleRpm");
++        const Turns w = watch(b, seconds);
++        const double share = double(w.fired) / std::max(w.turns, 1);
++        int most = 0;
++        for (const int g : w.gaps)
++            most = std::max(most, g);
++        std::printf("%-20s asked %4.0f: idles at %4.0f (%4.0f to %4.0f), fires %2.0f %% of turns, at most %d turns apart\n", build.c_str(),
++                    asked, w.mean, w.least, w.most, 100 * share, most);
++        CHECK(b.bad() == 0);
++        CHECK(w.cutBlocks == 0);
++        CHECK(w.mean > 0.75 * asked);                       // (measured 0.98 to 1.17)
++        CHECK(w.mean < 1.25 * asked);
++        CHECK(w.least > 0.55 * asked);                      // (no near stall)
++        CHECK(share > 0.12);                                // (measured 0.20 to 0.37)
++        CHECK(share < 0.6);
++        // unevenly: no one gap has most of them
++        std::vector<int> times(std::size_t(most) + 1, 0);
++        for (const int g : w.gaps)
++            ++times[std::size_t(g)];
++        CHECK(*std::max_element(times.begin(), times.end()) < 0.7 * double(w.gaps.size()));
++    }
++
++    // The overrun: from `from` rpm, the pedal let go: no cut; it fires on the way down, further apart than at idle and
++    // not evenly; and it comes to its idle without a stall
++    void checkOverrun(const std::string& build, double from)
++    {
++        INFO(build);
++        Bench b(build);
++        b.start(1.0);
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(from * kPi / 30.0);
++        b.ctl().throttle = 0.6f;
++        b.play(3.0);
++        REQUIRE(b.rpm() > 0.95 * from);
++        b.ctl().mode = 0;
++        b.ctl().throttle = 0.0f;
++        b.play(0.5);                                        // (the throttle's own closing, and the charge it left)
++        const double asked = b.field("ecu.idleRpm");
++        const int c0 = int(b.field("two.cy[0].cycles")), u0 = int(b.field("two.cy[0].misfires"));
++        int cut = 0;
++        double t = 0.5;
++        while (b.rpm() > 1.6 * asked && t < 9.0)
++        {
++            b.play(0.05, [&] { cut += b.field("ecu.dfco") != 0.0 ? 1 : 0; });
++            t += 0.05;
++        }
++        const int turns = int(b.field("two.cy[0].cycles")) - c0, fired = turns - (int(b.field("two.cy[0].misfires")) - u0);
++        const Turns w = watch(b, 6.0);
++        std::printf("%-20s from %.0f: near its idle in %.1f s, firing %d of %d turns; then %4.0f rpm (%4.0f to %4.0f)\n", build.c_str(),
++                    from, t, fired, turns, w.mean, w.least, w.most);
++        CHECK(cut == 0);
++        CHECK(w.cutBlocks == 0);
++        CHECK(t < 9.0);
++        CHECK(fired >= 5);                                  // (with the share burnt in part: none)
++        CHECK(fired < 0.4 * turns);
++        CHECK(w.least > 0.4 * asked);
++    }
++
++    const char* const kBuilds[] = {"two-stroke-kart", "two-stroke-mx125", "two-stroke-road-twin", "two-stroke-triple", "two-stroke-utility"};
++}
++
++TEST_CASE("engine: a two-stroke idles on its slide's stop: near what is asked, unevenly fired, no fuel cut", "[twostroke][engine][idle]")
++{
++    checkIdle("two-stroke-road-twin", 8.0);
++}
++
++TEST_CASE("engine: each two-stroke idles on its slide's stop for half a minute", "[twostroke][engine][idle][nightly]")
++{
++    for (const char* build : kBuilds)
++        checkIdle(build, 30.0);
++    checkIdle("two-stroke-road-twin", 15.0, true);           // (that ECU has an overrun cut of its own)
++}
++
++TEST_CASE("engine: a two-stroke's overrun: no fuel cut, it pops down to its idle", "[twostroke][engine][idle]")
++{
++    checkOverrun("two-stroke-kart", 8000.0);
++}
++
++TEST_CASE("engine: each two-stroke's overrun pops down to its idle", "[twostroke][engine][idle][nightly]")
++{
++    for (const char* build : kBuilds)
++        checkOverrun(build, 7500.0);
++}
++
++TEST_CASE("engine: the idle stop's screw: further open it idles faster", "[twostroke][engine][idle][nightly]")
++{
++    double was = 0.0;
++    for (const double stop : {1.0, 1.4, 1.8})
++    {
++        Bench b("two-stroke-utility");
++        std::string error;
++        REQUIRE(b.player().setSpec("engine.tsIdleStop", stop, error));
++        b.start(6.0);
++        const double rpm = watch(b, 8.0).mean;
++        std::printf("the utility's stop at %.1f: %.0f rpm\n", stop, rpm);
++        CHECK(rpm > was + 150.0);
++        was = rpm;
++    }
++}
++
++TEST_CASE("engine: a cold two-stroke catches and holds its idle, at the coldest air", "[twostroke][engine][idle][nightly]")
++{
++    for (const char* build : kBuilds)
++    {
++        INFO(build);
++        Bench b(build);
++        std::string error;
++        REQUIRE(b.player().setSpec("env.temperature", 233.15, error));
++        b.start(6.0);
++        const Turns w = watch(b, 15.0);
++        std::printf("%-20s at 233 K: %4.0f rpm (%4.0f to %4.0f), asked %.0f\n", build, w.mean, w.least, w.most, b.field("ecu.idleRpm"));
++        CHECK(w.least > 500.0);                             // (on the raised idle's opening alone three stalled)
++    }
++}
++
++TEST_CASE("a two-stroke run twice is the same to the bit: its draws are its own, from its reset", "[twostroke][idle]")
++{
++    // (the rig at a light throttle, where most charges are drawn for)
++    std::vector<double> first;
++    for (int run = 0; run < 2; ++run)
++    {
++        Rig rig;
++        rig.build();
++        rig.run(3000.0, 0.02, 2.0, 60);
++        std::vector<double> got;
++        for (int i = 0; i < 32768; i += 7)
++            got.push_back(rig.get("rec[" + std::to_string(i) + "]"));
++        for (const char* f : {"tqSum", "burnSum", "eng.cy[0].m", "eng.cy[0].fresh", "eng.cy[0].dice.rs"})
++            got.push_back(rig.get(f));
++        CHECK(rig.get("burnSum") > 0.0);
++        CHECK(rig.get("burnSum") < rig.get("cyc"));
++        if (run == 0)
++            first = got;
++        else
++            CHECK(got == first);
++        // ports changed in place leave the draws where they are; a remake (configure, its reset) starts them again
++        const double now = rig.get("eng.cy[0].dice.rs");
++        Rig fresh;
++        fresh.build();
++        const double start = fresh.get("eng.cy[0].dice.rs");
++        CHECK(now != start);
++        rig.ports();
++        CHECK(rig.get("eng.cy[0].dice.rs") == now);
++        rig.build();
++        CHECK(rig.get("eng.cy[0].dice.rs") == start);
++    }
++    // each cylinder's own
++    Rig three;
++    three.set("spec.tsCylinders", 3);
++    three.build();
++    CHECK(three.get("eng.cy[0].dice.rs") != three.get("eng.cy[1].dice.rs"));
++    CHECK(three.get("eng.cy[1].dice.rs") != three.get("eng.cy[2].dice.rs"));
++}
++
++TEST_CASE("a charge lights by the odds its dilution gives: over many, as many as the law's share", "[twostroke][idle]")
++{
++    for (const double throttle : {0.0, 0.02, 0.05})
++    {
++        Rig rig;
++        rig.build();
++        rig.run(4000.0, throttle, 30.0, 1900);
++        const double n = rig.get("cyc"), lit = rig.get("burnSum"), odds = rig.get("oddsSum"), sd = std::sqrt(rig.get("oddsVar"));
++        std::printf("4000 rpm, throttle %.2f: %.0f of %.0f charges lit, the law's shares add to %.0f (sd %.1f)\n", throttle, lit, n, odds, sd);
++        REQUIRE(n > 1500);
++        CHECK(std::fabs(lit - odds) < 4.0 * sd + 1.0);
++    }
++    // and on the pipe at a full pedal nothing is drawn: the share as it was (measured: the sound and the gas the same to
++    // the bit as before the draws, five engines at five speeds, h2.md item 12)
++    Rig rig;
++    rig.build();
++    const double start = rig.get("eng.cy[0].dice.rs");
++    rig.run(11500.0, 1.0, 1.0, 100);
++    CHECK(rig.get("eng.cy[0].dice.rs") == start);
++    CHECK(rig.get("eng.cy[0].misfires") == 0);
++}
+diff --git a/tests/sim/twostroke/Ts.h b/tests/sim/twostroke/Ts.h
+index 45c4b6f..d53d4ee 100644
+--- a/tests/sim/twostroke/Ts.h
++++ b/tests/sim/twostroke/Ts.h
+@@ -35,6 +35,7 @@ namespace tee::test::twostroke
+                 for (const auto& entry : std::filesystem::directory_iterator(root / "sim" / dir))
+                     if (entry.path().extension() == ".fm")
+                         files[std::string(dir) + "/" + entry.path().filename().string()] = readFile(entry.path());
++            files["lib/noise.fm"] = readFile(root / "sim" / "lib" / "noise.fm");
+             files["exhaust/duct.fm"] = readFile(root / "sim" / "exhaust" / "duct.fm");
+             files["rig2.fm"] = readFile(root / "tests" / "sim" / "twostroke" / "rig2.fm");
+             std::string errors;
+@@ -102,6 +103,8 @@ namespace tee::test::twostroke
+ 
+         void build(double tPipe = 800.0) { method<void(void*, float)>("build")(data(), float(tPipe)); }
+ 
++        void ports() { method<void(void*)>("ports")(data()); }
++
+         // a run at a speed: about `seconds` of it, the last `tail` cycles measured
+         void run(double rpm, double throttle, double seconds = 0.6, int tail = 40)
+         {
+diff --git a/tests/sim/twostroke/rig2.fm b/tests/sim/twostroke/rig2.fm
+index 9682c9c..6bd41f8 100644
+--- a/tests/sim/twostroke/rig2.fm
++++ b/tests/sim/twostroke/rig2.fm
+@@ -25,6 +25,8 @@ module TsRig
+     double burnSum;     // each cycle's burned share (cBurn), its sum and its square's, and how many cycles alternated
+     double burnSq;      // (one under 0.5 after one over, or the other way)
+     int flips;
++    double oddsSum;     // each cycle's odds of lighting (the law's share), and their variance summed: what burnSum should be
++    double oddsVar;
+     float burnLast;
+     int cyc;
+     int samples;
+@@ -71,6 +73,13 @@ module TsRig
+         exDur = eng.exDur;
+     }
+ 
++    // The ports made again in place, as the engine does it while it runs (the cylinder's gas left as it is)
++    void ports()
++    {
++        eng.cy[0].setup(&spec, bore, stroke, rod, compression);
++        eng.cy[0].exhaustEdge(eng.exDur);
++    }
++
+     // n samples at rpm and throttle; the last `tail` cycles measured
+     void run(int n, float rpm, float throttle, int tail)
+     {
+@@ -88,6 +97,8 @@ module TsRig
+         burnSum = 0.0;
+         burnSq = 0.0;
+         flips = 0;
++        oddsSum = 0.0;
++        oddsVar = 0.0;
+         pEpcSum = 0.0;
+         burnLast = 1.0f;
+         cyc = 0;
+@@ -106,7 +117,7 @@ module TsRig
+             theta += dDeg;
+             if (theta >= 360.0f)
+                 theta -= 360.0f;
+-            eng.step(&spec, theta, dDeg, dt, omega, throttle, 1, 101325.0f, 300.0f);
++            eng.step(&spec, theta, dDeg, dt, omega, throttle, 1, 101325.0f, 300.0f, 2100.0f);
+             const float pp = eng.pPort[0];
+             if (i >= n - 32768)
+             {
+@@ -139,6 +150,9 @@ module TsRig
+                     deliveredSum += (double)eng.cy[0].delivered;
+                     puritySum += (double)eng.cy[0].purity;
+                     burnSum += (double)eng.cy[0].cBurn;
++                    oddsSum += (double)eng.cy[0].odds;
++                    if (eng.cy[0].odds < 0.95f)
++                        oddsVar += (double)(eng.cy[0].odds * (1.0f - eng.cy[0].odds));
+                     burnSq += (double)eng.cy[0].cBurn * (double)eng.cy[0].cBurn;
+                     if ((eng.cy[0].cBurn < 0.5f) != (burnLast < 0.5f))
+                         flips += 1;
+@@ -173,7 +187,7 @@ module TsRig
+             // (walls at the air's temperature: nothing heats the gas)
+             if ((i & 15) == 0)
+                 eng.control16(&spec, 0.0f, 16.0f / rate, 300.0f, 300.0f);
+-            eng.step(&spec, a, 0.0f, 1.0f / rate, 0.0f, 0.0f, 1, 101325.0f, 300.0f);
++            eng.step(&spec, a, 0.0f, 1.0f / rate, 0.0f, 0.0f, 1, 101325.0f, 300.0f, 2100.0f);
+             const float pp = eng.pPort[0];
+             if (!(fabsf(pp) < 1.0e8f))
+                 bad += 1;
+diff --git a/tests/ui/OutlineSame.h b/tests/ui/OutlineSame.h
+index ca2ecb9..7d9a028 100644
+--- a/tests/ui/OutlineSame.h
++++ b/tests/ui/OutlineSame.h
+@@ -57,7 +57,7 @@ namespace tee::test
+     }
+ 
+     // The page as its text reads back: a page of text has room for 64 fields (kMaxControls), the first in the document's order.
+-    // ENGINE's page of a two-stroke has 69 (build.outline.room).
++    // ENGINE's page of a two-stroke has 70 (build.outline.room).
+     inline tee::ui::Outline withRoomFor64(tee::ui::Outline page)
+     {
+         std::vector<int> named;
+diff --git a/tests/ui/build/EnginePagesTests.cpp b/tests/ui/build/EnginePagesTests.cpp
+index 4f5279c..6fdf5b9 100644
+--- a/tests/ui/build/EnginePagesTests.cpp
++++ b/tests/ui/build/EnginePagesTests.cpp
+@@ -99,7 +99,7 @@ namespace
+                           ownRunning, parts, "FRICTION BY PART:" + friction,
+                           "PORTS: tsExhaustDur tsExhaustWidth tsExhaustRadius tsTransferDur tsTransferWidth tsTransferRadius tsPortCd",
+                           "POWER VALVE: tsValveDur tsValveFrom tsValveTo",
+-                          "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea",
++                          "CRANKCASE: tsCrankcaseRatio tsInletKind tsInletArea tsReedFull tsReedHz tsReedDamping tsDiscOpen tsDiscDur tsPistonDur tsCarbArea tsIdleStop",
+                           "SCAVENGING: tsMixing tsShortCircuit", "BURN: tsSpark tsBurnDur tsAfr",
+                           "EXPANSION CHAMBER: tsHeaderLen tsDiffuserLen tsBellyLen tsBaffleLen tsStingerLen tsHeaderDiam tsBellyDiam tsStingerDiam"
+                           " tsConeSteps tsChamber tsSilencer tsSilencerLen tsSilencerDiam tsSilencerPack" };
+@@ -109,13 +109,13 @@ namespace
+         holds("a two-stroke", "engine.bore", { tsSize, rod });
+         holds("a two-stroke", "engine.cylinder[0]", { "CYLINDER 1: =words" });
+         everyField("a two-stroke");
+-        // one with no bore and stroke set has 71 fields: seven more than a page of text had room for
++        // one with no bore and stroke set has 72 fields: eight more than a page of text had room for
+         set({ { "engine.bore", 0.0 }, { "engine.stroke", 0.0 } });
+         Lines unset = twoStroke("SIZE: =words displacement boreStroke bore stroke =Runs as =The cylinder =Bore x stroke");
+         unset.insert(unset.begin() + 4, "'A TWO-STROKE NEEDS ITS BORE AND STROKE SET'");
+         holds("a two-stroke with no bore and stroke", "", unset);
+         everyField("a two-stroke with no bore and stroke");
+-        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 71, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
++        CHECK_MSG(fieldsOf(outlineOfPage("")).size() == 72, std::to_string(fieldsOf(outlineOfPage("")).size()) + " fields");
+         set({ { "engine.cycle", 0.0 } });
+ 
+         // a rotary: one's own, then the list's
+diff --git a/tests/ui/build/OutlineTests.cpp b/tests/ui/build/OutlineTests.cpp
+index 192714c..f434b06 100644
+--- a/tests/ui/build/OutlineTests.cpp
++++ b/tests/ui/build/OutlineTests.cpp
+@@ -283,7 +283,7 @@ namespace
+         return 0;
+     }
+ 
+-    // ENGINE's page of a two-stroke has 69 fields. Read back from its text it had room for 64, and the five at the Spec's end
++    // ENGINE's page of a two-stroke has 70 fields. Read back from its text it had room for 64, and the five at the Spec's end
+     // had no row and no answer from the search, on each of the five shipped two-strokes (docs/handoffs/insp1.md, ruling 1).
+     // Every field the page names has its row, the five come into view and take a value, and the search finds them.
+     // Fails under: the 64 kept (each of the five without a row).
+@@ -311,7 +311,7 @@ namespace
+             const std::vector<int> shown = rows->fields();
+             for (const int i : named)
+                 CHECK_MSG(std::find(shown.begin(), shown.end(), i) != shown.end(), file + ": " + rig.doc->info(i).path + " has no row");
+-            CHECK_MSG(named.size() == 69, file + ": " + std::to_string(named.size()) + " fields named");
++            CHECK_MSG(named.size() == 70, file + ": " + std::to_string(named.size()) + " fields named");
+             for (const std::string& path : five)
+             {
+                 const tee::ui::AppFrame::Opened opened = f.openInspectorValue(path);
+@@ -328,7 +328,7 @@ namespace
+                 rig.host->tick(5);
+             }
+         }
+-        std::printf("  five two-strokes: 69 fields named, 69 with a row; the five in view, taken and found\n");
++        std::printf("  five two-strokes: 70 fields named, 70 with a row; the five in view, taken and found\n");
+         return 0;
+     }
+ 
+diff --git a/tests/ui/build/SectionPagesTests.cpp b/tests/ui/build/SectionPagesTests.cpp
+index aac3275..a9b4779 100644
+--- a/tests/ui/build/SectionPagesTests.cpp
++++ b/tests/ui/build/SectionPagesTests.cpp
+@@ -130,7 +130,7 @@ namespace
+         const std::string ports = ts("PORTS:", { "ExhaustDur", "ExhaustWidth", "ExhaustRadius", "TransferDur", "TransferWidth", "TransferRadius", "PortCd" });
+         const std::string valve = ts("POWER VALVE:", { "ValveDur", "ValveFrom", "ValveTo" });
+         const std::string crankcase = ts("CRANKCASE:", { "CrankcaseRatio", "InletKind", "InletArea", "ReedFull", "ReedHz", "ReedDamping", "DiscOpen", "DiscDur",
+-                                                         "PistonDur", "CarbArea" });
++                                                         "PistonDur", "CarbArea", "IdleStop" });
+         const std::string scavenging = ts("SCAVENGING:", { "Mixing", "ShortCircuit" });
+         for (const char* selected : { "", "valve.intake", "valve.timing" })
+             holds("a two-stroke", selected, { "'A TWO-STROKE: PORTS IN PLACE OF VALVES'", ports, valve, crankcase, scavenging });
+diff --git a/ui/views/engine/EngineDemo.cpp b/ui/views/engine/EngineDemo.cpp
+index 00fc458..daa8b62 100644
+--- a/ui/views/engine/EngineDemo.cpp
++++ b/ui/views/engine/EngineDemo.cpp
+@@ -73,6 +73,7 @@ namespace tee::ui
+         add("engine.tsDiscDur", FieldKind::number, 90, 250, 200, "Disc open for", Quantity::none, "deg");
+         add("engine.tsPistonDur", FieldKind::number, 90, 200, 140, "Piston port open for", Quantity::none, "deg");
+         add("engine.tsCarbArea", FieldKind::number, 0.0001, 0.003, 0.00057, "Carburettor bore's area", Quantity::area);
++        add("engine.tsIdleStop", FieldKind::number, 0.2, 5, 1, "Idle stop", Quantity::ratio);
+         group = "Scavenging";
+         add("engine.tsMixing", FieldKind::number, 0, 1, 0.55, "Scavenging: mixing", Quantity::fraction);
+         add("engine.tsShortCircuit", FieldKind::number, 0, 0.5, 0.10, "Short-circuited share", Quantity::fraction);
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 903eeed..5a163b4 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -288,9 +288,10 @@ namespace tee::ui
+                                             { "SHUT: OPEN FOR", "OPENS FROM", "FULLY OPEN AT" } };
+                 const pages::Section cc{ "CRANKCASE", { "engine.tsCrankcaseRatio", "engine.tsInletKind", "engine.tsInletArea",
+                                                         "engine.tsReedFull", "engine.tsReedHz", "engine.tsReedDamping",
+-                                                        "engine.tsDiscOpen", "engine.tsDiscDur", "engine.tsPistonDur", "engine.tsCarbArea" },
++                                                        "engine.tsDiscOpen", "engine.tsDiscDur", "engine.tsPistonDur", "engine.tsCarbArea",
++                                                        "engine.tsIdleStop" },
+                                          { "COMPRESSION", "INLET", "INLET AREA", "REED FULL AT", "REED HZ", "REED DAMPING",
+-                                           "DISC OPENS", "DISC OPEN FOR", "PORT OPEN FOR", "CARB AREA" } };
++                                           "DISC OPENS", "DISC OPEN FOR", "PORT OPEN FOR", "CARB AREA", "IDLE STOP" } };
+                 const pages::Section scav{ "SCAVENGING", { "engine.tsMixing", "engine.tsShortCircuit" }, { "MIXING", "SHORT-CIRCUITED" } };
+                 if (s == "valve.ports")
+                     return { { ports, valve }, {}, {}, {} };
+-- 
+2.43.0
+
