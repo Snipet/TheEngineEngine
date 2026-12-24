@@ -22,6 +22,7 @@
 #pragma once
 
 #include "app/BakeStatus.h"
+#include "app/PlayedCar.h"
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
 #include "kit/inspect/Outline.h"
@@ -379,6 +380,10 @@ namespace tee::ui
         // The same bake as fields (BakeStatus.h; card C's bake across edits: the stale tables played meanwhile, the rest
         // before a bake, a restart's field, a stage kept). Served: the words come from it; empty function: from sparkMap.
         std::function<BakeStatus()> bakeStatus;
+        // The car the simulator plays for the build as it stands (PlayedCar.h; ServiceCar in app/host/PlayedCar.h): CAR's
+        // gearing chart and its top speed are drawn from it. Served and unknown (no program yet): the chart says so and
+        // draws no gear. Empty function: not served (a rig with no simulator), and the chart reads the build's fields.
+        std::function<const PlayedCar&()> playedCar;
         // Whether the window ticks now (B's; false while it is minimised or hidden, when neither the bake nor the dyno's
         // prediction is asked for or taken in: the frame's settled answer then says so, AppFrame::waitingOn). Empty:
         // always.

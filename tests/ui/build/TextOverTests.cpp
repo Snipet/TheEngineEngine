@@ -136,7 +136,7 @@ namespace
             tee::ui::BuildDoc doc(build);
             tee::ui::Units units;
             const std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
-            tee::ui::AppFrame frame(doc, units, engine.telemetry, tee::ui::buildServices(build, TEE_UI_BUILDS_DIR, rig.user, {}), nullptr, nullptr, slots);
+            tee::ui::AppFrame frame(doc, units, engine.telemetry, rig.servicesOf(build), nullptr, nullptr, slots);
             funkgui::HeadlessHost host(frame, 0, 2.0f);
             for (const float throttle : { 0.0f, 1.0f })
             {

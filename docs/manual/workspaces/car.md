@@ -10,11 +10,16 @@ aerodynamics and brakes. Four drawings, made from the build's settings and moved
 | The car from the side, to scale | The body squatting or diving a little as load moves, the wheels at the tyre's size on the wheelbase, the centre of mass (a disc with a cross, "CM") at its height and place, the wheelbase dimensioned. Under each axle a bar of its load now as a share of the car's weight, with a tick at its load at rest; under them SQUAT or DIVE and how much load has moved. At speed, drag as an arrow back from the tail and downforce as arrows on the axles, with numbers. |
 | The grip curve | Grip (force over load) against wheel slip for the chosen tyre on the chosen surface, the peak marked; the dry curve dashed when the road is not dry. Each driven wheel's live point sits on it: green below the peak, amber with "PAST THE PEAK" beyond it. |
 | The driveline | From above, front at the left, for the layout chosen: engine, clutch (or torque converter, or belt), gearbox with its gear, the front, rear and centre differentials by kind (OPEN, LSD, VISCOUS, T. BIAS, LOCKED), shafts to the wheels. Driven wheels are filled; the torque reaching each axle is written; a slipping wheel is outlined amber with its slip ("SLIP 16 %"). |
-| The gearing chart | Road speed against engine speed for each gear up to the limiter, each gear's speed at the limiter at the right, the gear in use highlighted and the car's point on it. Shift points (where the next gear pulls harder, from the predicted torque) and the top speed as a dashed line. |
+| The gearing chart | Road speed against engine speed for each gear up to the limiter, each gear's speed at the limiter at the right, the gear in use highlighted and the car's point on it. The gears are the ones the simulator plays, asked of it: those it chose where "Gear it for the engine" is on, a truck's own eighteen, a CVT as the fan between its lowest and highest ratio (LOW, HIGH). Shift points (where the next gear pulls harder, from the predicted torque) and the top speed as a dashed line. |
 
 The top speed is worked out, not measured: the highest speed where the predicted power (less gearbox losses) meets
-drag and rolling resistance, or the limiter's speed in top gear if that comes first. It is labelled "derived". A
-setting the build does not have is drawn from its default and starred.
+drag and rolling resistance, or the limiter's speed in top gear if that comes first. It is labelled "derived". It uses
+the tyres, drag and rolling resistance the simulator plays; the slip of the tyres and of a torque converter is not in it,
+so a car driven flat out reaches a few percent less. A setting the build does not have is drawn from its default and
+starred.
+
+With Vehicle model at Reference the car does not yet reach that speed on the road: from about 240 km/h its speed sticks
+(a rounding fault in the simulator, being mended). The V8 creeps to 275 km/h where the chart rightly says 320.
 
 A motorcycle (Vehicle set to Motorcycle) is drawn as a bike with its rider, its front lifting in a wheelie, a chain
 drive and a slipper clutch where it has one.

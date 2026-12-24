@@ -210,6 +210,8 @@ namespace tee::ui
             k.mix(ctx_.doc.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision()).mix(ctx_.dyno.revision());
             for (const char* n : { kTel.speed, kTel.accel, kTel.gear, kTel.engine, "car.pitch" })
                 k.mix(static_cast<float>(ctx_.live.get(n)));
+            const PlayedCar car = played();   // (its answer comes when the simulator is ready, with nothing in the build moved)
+            k.mix(static_cast<int>(car.drive)).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
             for (int i = 0; i < 4; ++i)
                 k.mix(static_cast<float>(wheelTel(kTel.load, i))).mix(static_cast<float>(wheelTel(kTel.slip, i)))
                     .mix(static_cast<float>(wheelTel(kTel.torque, i)));
@@ -272,7 +274,23 @@ namespace tee::ui
                 *fromBuild = false;
             return kFields[f].fallback;
         }
-        double topSpeed(int* gear = nullptr, bool* limiterBound = nullptr) const;
+        // The car the chart draws: the one the simulator plays (FrameServices::playedCar), where it is served; in a rig with
+        // no simulator, the document's fields.
+        PlayedCar played() const
+        {
+            if (ctx_.services != nullptr && ctx_.services->playedCar)
+                return ctx_.services->playedCar();
+            PlayedCar car;
+            car.drive = PlayedCar::Drive::gears;
+            for (int g = 0; g < gears(); ++g)
+                car.overall.push_back(overall(g));
+            car.radius = field(fTyreRadius);
+            car.drag = 0.5 * kRho * field(fCdA);
+            car.roll = tyre().k->crr * totalMass() * kG;
+            car.efficiency = field(fEfficiency);
+            return car;
+        }
+        double topSpeed(const PlayedCar& car, int* gear = nullptr, bool* limiterBound = nullptr) const;
 
     protected:
         void layout(const Rect& s) override
@@ -424,7 +442,6 @@ namespace tee::ui
             const double r = ctx_.live.get(kTel.redline);
             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
         }
-        // Road speed (m/s) at crank speed w (rad/s) in gear g.
         // The overall ratio in gear g: a car's gear and final drive; a bike's primary, gear and sprockets.
         double overall(int g) const
         {
@@ -438,7 +455,6 @@ namespace tee::ui
             }
             return ratio(g) * field(fFinal);
         }
-        double roadSpeed(double w, int g) const { return w / overall(g) * field(fTyreRadius); }
 
         // ---- the side view's geometry (also what a press hits) -----------------------------------------------------
         struct Side
@@ -612,7 +628,10 @@ namespace tee::ui
             c.segment(s.front, dy - 5.0f, s.front, dy + 5.0f, 1.0f, p.label);
             c.segment(s.rear, dy - 5.0f, s.rear, dy + 5.0f, 1.0f, p.label);
             const std::string wbt = "WHEELBASE " + u.format(Quantity::length, wb, 0) + star(fromWb);
-            c.text(wbt.c_str(), (s.front + s.rear) * 0.5f, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
+            // (between the axles where the card has the room, else as far from its edge as its other words)
+            const float wbHalf = 0.5f * c.textWidth(wbt.c_str(), look::kCaps) + look::kPad;
+            const float wbx = std::max(sideBox_.x + wbHalf, std::min((s.front + s.rear) * 0.5f, sideBox_.right() - wbHalf));
+            c.text(wbt.c_str(), wbx, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
             // The centre of mass: a disc with a cross, at its height and its place between the axles.
             const float cx = s.front + static_cast<float>((1.0 - fw) * wb) * s.k, cy = s.ground - static_cast<float>(cg) * s.k;
             c.disc(cx, cy, 7.0f, p.ground, 2.0f, p.value);
@@ -977,7 +996,9 @@ namespace tee::ui
                 box(l.clutch, slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
             const double g = ctx_.live.get(kTel.gear);
             const std::string inGear = std::isfinite(g) ? (g < 0 ? "IN R" : g < 0.5 ? "IN N" : "IN " + look::num(g)) : "-";
-            std::string gsub = look::num(gears()) + " GEARS  " + inGear;
+            const PlayedCar car = played();
+            const int geared = car.known() && car.drive == PlayedCar::Drive::gears ? static_cast<int>(car.overall.size()) : 0;
+            std::string gsub = geared == 0 ? inGear : look::num(geared) + " GEARS  " + inGear;
             if (l.compact || c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 10.0f)
                 gsub = inGear;
             if (d == Drive::all && l.centre.isEmpty())
@@ -994,8 +1015,8 @@ namespace tee::ui
             if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)
             {
                 gname = "GEARBOX";
-                if (gsub == "-")   // (that box has eighteen of its own, whatever car.gears says: vehicle.fm, gearing)
-                    gsub = look::num(kind.find("eighteen") != std::string::npos ? 18 : gears()) + " GEARS";
+                if (gsub == "-" && geared > 0)
+                    gsub = look::num(geared) + " GEARS";
             }
             box(l.gearbox, gname, gsub, ctx_.selection.is("car.gearbox"));
             const bool dsel = ctx_.selection.is("car.diffs");
@@ -1075,21 +1096,30 @@ namespace tee::ui
             const Units& u = ctx_.units;
             const float side = narrow ? 104.0f : 150.0f;
             const Rect a{ gearBox_.x + 52.0f, gearBox_.y + 40.0f, gearBox_.w - 52.0f - side, gearBox_.h - 40.0f - 62.0f };
-            const int n = gears();
+            const PlayedCar car = played();
+            if (!car.known())
+            {
+                c.text(narrow ? "NO GEARS YET" : "THE GEARS ARE THE SIMULATOR'S: IT IS NOT READY YET", gearBox_.centreX(),
+                       gearBox_.centreY() - 6.0f, look::kCaps, p.dim, funkgui::Align::centre);
+                return;
+            }
+            const bool belt = car.drive == PlayedCar::Drive::belt;
+            const int n = static_cast<int>(car.overall.size());
             const double lim = limiter();
             bool fromR = true, any = false;
-            for (int g = 0; g < n; ++g)
-            {
-                bool f = true;
-                ratio(g, &f);
-                fromR = fromR && f;
-            }
+            if (ctx_.services == nullptr || !ctx_.services->playedCar)
+                for (int g = 0; g < n; ++g)
+                {
+                    bool f = true;
+                    ratio(g, &f);
+                    fromR = fromR && f;
+                }
             double vMax = 0.0;
             for (int g = 0; g < n; ++g)
-                vMax = std::max(vMax, roadSpeed(lim, g));
+                vMax = std::max(vMax, car.speedAt(lim, g));
             int topGear = 0;
             bool bound = false;
-            const double vTop = topSpeed(&topGear, &bound);
+            const double vTop = topSpeed(car, &topGear, &bound);
             if (std::isfinite(vTop))
                 vMax = std::max(vMax, vTop);
             const double ux1 = u.toUser(Quantity::rotation, lim * 1.06), uy1 = u.toUser(Quantity::speed, vMax * 1.08);
@@ -1124,12 +1154,12 @@ namespace tee::ui
             const float colTop = gearBox_.y + 28.0f, colEnd = gearBox_.bottom() - 48.0f;
             const int room = std::max(2, 1 + static_cast<int>((colEnd - colTop) / kLine));
             int step = 1;
-            while ((n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
+            while (step < n && (n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
                 ++step;
             std::vector<std::pair<int, float>> column;   // gear, the top of its words; the first gear's at the bottom
             for (int g = 0; g < n; ++g)
                 if ((n - 1 - g) % step == 0 || g == liveGear)
-                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, roadSpeed(lim, g))) - 6.0f,
+                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, car.speedAt(lim, g))) - 6.0f,
                                                     column.empty() ? colEnd : column.back().second - kLine));
             float least = colTop + (step > 1 ? kLine : 0.0f);
             for (std::size_t i = column.size(); i-- > 0; least += kLine)
@@ -1137,23 +1167,30 @@ namespace tee::ui
             if (step > 1)
                 c.text(("EVERY " + look::num(step) + (step == 2 ? "ND" : step == 3 ? "RD" : "TH") + " OF " + look::num(n)).c_str(),
                        a.right() + 10.0f, colTop, look::kUnit, p.label);
+            // A belt's two ends, and between them every ratio it can take: hatched from rest to the limiter.
+            if (belt)
+                for (int i = 1; i < 16; ++i)
+                {
+                    const double r = car.overall.front() * std::pow(car.overall.back() / car.overall.front(), i / 16.0);
+                    c.segment(X.px(0.0), Y.px(0.0), lx, Y.px(u.toUser(Quantity::speed, lim / r * car.radius)), 1.0f, p.faint);
+                }
             for (int g = 0; g < n; ++g)
             {
-                const double vl = roadSpeed(lim, g);
+                const double vl = car.speedAt(lim, g);
                 const float y = Y.px(u.toUser(Quantity::speed, vl));
-                const bool now = g == liveGear;
+                const bool now = !belt && g == liveGear;
                 c.segment(X.px(0.0), Y.px(0.0), lx, y, now ? 2.25f : 1.5f, now ? p.selected : p.text);
                 // The speed at the limiter, where the column has it.
                 if (const auto at = std::find_if(column.begin(), column.end(), [g](const auto& w) { return w.first == g; }); at != column.end())
                 {
-                    const std::string t = look::num(g + 1) + "   " + u.format(Quantity::speed, vl, 0);
+                    const std::string t = (belt ? std::string(g == 0 ? "LOW" : "HIGH") : look::num(g + 1)) + "   " + u.format(Quantity::speed, vl, 0);
                     c.text(t.c_str(), a.right() + 10.0f, at->second, look::kUnit, now ? p.selected : p.text);
                     c.segment(lx, y, a.right() + 6.0f, at->second + 6.0f, 1.0f, p.faint);
                 }
                 // The shift point: where the next gear pulls harder, from the predicted torque; else the limiter.
-                if (g + 1 < n && !pred.empty())
+                if (!belt && g + 1 < n && !pred.empty())
                 {
-                    const double r0 = ratio(g), r1 = ratio(g + 1);
+                    const double r0 = car.overall[static_cast<std::size_t>(g)], r1 = car.overall[static_cast<std::size_t>(g + 1)];
                     double shift = lim;
                     for (double w = lim * 0.5; w <= lim; w += lim / 200.0)
                     {
@@ -1165,7 +1202,7 @@ namespace tee::ui
                             break;
                         }
                     }
-                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, roadSpeed(shift, g)));
+                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, car.speedAt(shift, g)));
                     c.disc(sx, sy, 3.5f, p.panel, 1.5f, p.ok);
                     any = true;
                 }
@@ -1180,7 +1217,7 @@ namespace tee::ui
             {
                 const float y = Y.px(u.toUser(Quantity::speed, vTop));
                 chart::stroke(c, { a.x, a.right() }, { y, y }, 1.5f, p.ok, { 7.0f, 4.0f });
-                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + " IN " + look::num(topGear + 1) +
+                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (belt ? std::string() : " IN " + look::num(topGear + 1)) +
                                 (bound ? ", AT THE LIMITER" : "");
                 if (c.textWidth(t.c_str(), look::kCaps) > lx - a.x - 12.0f)   // not past the limiter's line
                     t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (bound ? " (LIMITER)" : "");
@@ -1205,54 +1242,59 @@ namespace tee::ui
     };
 
     // The highest speed at which the predicted power at the wheels (through the gearbox's efficiency) still meets the
-    // drag and the rolling resistance, over every gear: derived, not measured.
-    double CarWorkspace::topSpeed(int* gear, bool* limiterBound) const
+    // drag and the rolling resistance, over every gear, or over the belt's whole span: derived, not measured.
+    double CarWorkspace::topSpeed(const PlayedCar& car, int* gear, bool* limiterBound) const
     {
         const DynoTrace& pred = ctx_.dyno.predicted();
-        if (pred.empty())
+        if (pred.empty() || !car.known())
             return std::nan("");
-        const double cdA = field(fCdA), mass = totalMass(), eff = field(fEfficiency), crr = tyre().k->crr;
         const double lim = limiter();
-        const auto need = [&](double v) { return (0.5 * kRho * cdA * v * v + crr * mass * kG) * v; };
         double best = std::nan("");
-        for (int g = 0; g < gears(); ++g)
-        {
-            double prevV = 0.0, prevExcess = std::nan("");
-            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size(); ++i)
-            {
-                const double w = pred.speed[i];
-                if (w > lim)
-                    break;
-                const double v = roadSpeed(w, g), excess = pred.power[i] * eff - need(v);
-                if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
-                {
-                    const double t = prevExcess / (prevExcess - excess);
-                    const double vc = prevV + (v - prevV) * t;
-                    if (!(vc <= best))
-                    {
-                        best = vc;
-                        if (gear != nullptr)
-                            *gear = g;
-                        if (limiterBound != nullptr)
-                            *limiterBound = false;
-                    }
-                }
-                prevV = v;
-                prevExcess = excess;
-            }
-            // Still more power than it needs at the last point under the limiter: the limiter holds it.
+        const auto take = [&](double v, int g, bool bound) {
+            if (v <= best)
+                return;
+            best = v;
+            if (gear != nullptr)
+                *gear = g;
+            if (limiterBound != nullptr)
+                *limiterBound = bound;
+        };
+        // Up through the speeds: where the power falls under what the road takes; else, power to spare to the end, there.
+        double prevV = 0.0, prevExcess = std::nan("");
+        const auto from = [&] { prevV = 0.0, prevExcess = std::nan(""); };
+        const auto step = [&](double v, double power, int g) {
+            const double excess = power * car.efficiency - car.needs(v);
+            if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
+                take(prevV + (v - prevV) * (prevExcess / (prevExcess - excess)), g, false);
+            prevV = v;
+            prevExcess = excess;
+        };
+        const auto ends = [&](int g) {
             if (std::isfinite(prevExcess) && prevExcess >= 0.0)
+                take(prevV, g, true);
+        };
+        if (car.drive == PlayedCar::Drive::belt)
+        {
+            constexpr int kSteps = 400;
+            const double most = car.speedAt(lim, 1);
+            for (int i = 1; i <= kSteps; ++i)
             {
-                const double vl = roadSpeed(std::min(lim, pred.speed.back()), g);
-                if (!(vl <= best))
-                {
-                    best = vl;
-                    if (gear != nullptr)
-                        *gear = g;
-                    if (limiterBound != nullptr)
-                        *limiterBound = true;
-                }
+                const double v = most * i / kSteps, w = car.beltCrank(v);
+                if (w >= pred.speed.front())
+                    step(v, w > pred.speed.back() ? pred.power.back() : chart::at(pred.speed, pred.power, w), 0);
             }
+            ends(0);
+            return best;
+        }
+        for (int g = 0; g < static_cast<int>(car.overall.size()); ++g)
+        {
+            from();
+            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size() && pred.speed[i] <= lim; ++i)
+                step(car.speedAt(pred.speed[i], g), pred.power[i], g);
+            // The curve stops short of the limiter (some 5 % on a governed diesel, which drives on to it): its last power held.
+            if (pred.speed.back() < lim)
+                step(car.speedAt(lim, g), pred.power.back(), g);
+            ends(g);
         }
         return best;
     }
@@ -1262,9 +1304,15 @@ namespace tee::ui
 
 namespace tee::ui
 {
+    PlayedCar carDrawn(Workspace& w)
+    {
+        auto* c = dynamic_cast<CarWorkspace*>(&w);
+        return c != nullptr ? c->played() : PlayedCar{};
+    }
+
     double carTopSpeed(Workspace& w, int* gear, bool* limiterBound)
     {
         auto* c = dynamic_cast<CarWorkspace*>(&w);
-        return c != nullptr ? c->topSpeed(gear, limiterBound) : std::nan("");
+        return c != nullptr ? c->topSpeed(c->played(), gear, limiterBound) : std::nan("");
     }
 }

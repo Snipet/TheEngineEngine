@@ -27,6 +27,7 @@
  #include "app/AppFrame.h"
  #include "app/ViewWorkspace.h"      // UI-P1: --pilot (slotsWithPilots)
  #include "app/host/HostSources.h"     // U1's: the Scope and the dyno over card C's host
+ #include "app/host/PlayedCar.h"      // FP: the car the simulator plays, for CAR
                   // the interface package's (ui/): the frame, its document over a tee::Build
  #include "kit/bind/Units.h"
  #include "kit/bind/host/BuildDoc.h"
@@ -221,6 +222,7 @@ namespace tee::app
                 ui::SimScope scope;
                 LateDyno dyno;                    // U1's ServiceDyno, made when the engine's compile is in
                 LateBake bake;                    // U1's ServiceBake (TUNE's spark map), likewise
+                ui::ServiceCar car;               // the car the simulator plays, for CAR's gearing chart
                 files::BuildFile file;
                 files::BuildLibrary library;
                 GarageLibrary garage;             // GARAGE's (U5's Library), over `file`: after it, so destroyed first
@@ -296,6 +298,9 @@ namespace tee::app
                                     [k = kept.get()](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, k->doc, k->units); } });
             frameServices.sparkMap = [kept] { return kept->bake.state(); };
             frameServices.bakeStatus = [kept] { return kept->bake.status(); };   // U1, 27 Nov: the bake across edits' words
+            frameServices.playedCar = [kept, sim = engine.sim]() -> const ui::PlayedCar& {
+                return kept->car.of(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(), kept->file.build());
+            };
             frameServices.driveStyle = [kept] { return kept->driveStyle; };
             frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
             frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
