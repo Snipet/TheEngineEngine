@@ -658,3 +658,9 @@ that is today's sim, not form 3, and it is reported apart. The given build canno
 the floor for this edit. Against the written run's own settled corner (about 2.8),
 form 3's 41 at the crossover's end is a real step, about 15 times; the tree under
 reads 107 at 927 samples. The 18:42Z "1.97 against the larger" is withdrawn.
+
+## prediction, before the run: does form 3's 41 follow the crossover's end?
+
+Sim copy with xfCross 0.024 s (1152 samples) in place of 0.012. If the step is made at
+the crossover's end, it moves from about 3040 to about 3616 samples (±60) and stays
+over 10 times alone. If it stays near 3040, it is the new system's own, not the end's.
