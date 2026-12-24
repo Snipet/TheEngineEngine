@@ -552,3 +552,34 @@ entries 6 of 6 and [guard] green.
 v5 (4e4aa537): the whole default tier 1052 of 1053, the red host.sim.bakes (held). MISS of "one entry more": the new
 default case runs inside exhaust.engine-2, no entry of its own. Its nightly running.
 ```
+
+## Written 17:47:15Z: g-rebuild-glide's tier, as read: A RED
+
+```
+g-rebuild-glide (d84625a5): the whole tier 1051 of 1053: host.sim.bakes, and "core: geometry in place: a listed
+engine's displacement lands on the fresh start's engine to the bit" (MISS). The fields: exh.b.net.ends[0]'s design
+(r.b0 to a2, kOut, kIn) and its move (rN in place 0, the fresh start 16; rTo, rInc): the fresh start is mid-move at
+the snapshot, the engine in place has had its move landed by the mend's XEnd::clear. So landing a move in clear changes
+state the geometry cases hold to the bit; and the end's rTo/rInc mid-move are in use, not left behind (VER-G's drive
+left none of them; only one pipe's zJTo and zJInc). Census done before the stop (not read: the patch changes). The
+run stopped. Next: the mend reduced to Duct::clear's two lines, which clear only fields dead once zJ = z, zJN = 0.
+```
+
+## Written 17:48:08Z: g-rebuild-glide remade (Duct::clear's two lines only), its checks predicted
+
+```
+38e50744 (cd223d26 the sim, the case as before): the geometry case that was red now green (9 assertions); the case
+0 of 588. Predicted: the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to v4's sim (the
+two lines clear fields nothing reads); 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as
+v5's to the bit; the fuzz 6 of 6 and [guard] green over 04e6dd49.
+```
+
+## Written 17:50:17Z: v6 and g-rebuild-glide over it, their checks predicted
+
+```
+v6 (a7911196; sim v3's, c4a2bd17): the three-pass case's rows as on v4 (first is no open stack: v3 and v4 the same
+bits there): 1.20 and 1.75, green; the exhaust's default entries (ctest -R ^exhaust. -LE nightly) all pass.
+g-rebuild-glide over v6 (e407db1e): the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to
+v3's sim and 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; its own case 0 of
+588; over 04e6dd49 the six fuzz entries 6 of 6 and [guard] green.
+```

@@ -2,8 +2,18 @@
 
 Card G, 24 Dec 16:33Z. A SIMULATOR patch, a document only: the integrator lands it. VER-G's LOW on `g-junction-step`
 (13:38Z), ordered by the lead (13:39Z) as a patch of its own, directly after `g-junction-step` v5.
-**ITS CHECKS ARE RUNNING: NOT YET FOR READING.**
+**ITS CHECKS ARE RUNNING: NOT YET FOR READING.** **A RED (17:47Z):** the first filing (`9a914c8c`, commit `d84625a5`) failed
+one geometry-in-place case: its `XEnd::clear` landed an end's design move that the fresh start is still in. That
+half comes out (the end's fields mid-move are in use, not left behind); the patch is being remade with `Duct::clear`'s
+two lines only.
 
+- **REBASED OVER `g-junction-step` v6 (24 Dec 17:58Z):** v4 and v5 are withdrawn (the two lines for a new end's
+  `dLast` and `rN` stay: VER-G, open stacks). The patch is now two commits, sha256
+  `bbb6fb80ad0462b35dca0acaabd16b9957c2fd0d8dc912ce0fe2b898fb81516b`, on v6 (`a7911196`), tree `29ac4ac5`, sim
+  `f9bcb1ad`. It changes `Duct::clear` only (`zJTo`, `zJInc`); it does not touch `XEnd`, so a new end's `dLast`
+  and `rN` are set in `XNet::open` as v3 sets them, and an end's design move under way at a rebuild goes on, as a
+  fresh start's would. Its checks run on THAT tree. (The first filing `9a914c8c` and the remade one `09a4dc36` stood
+  on v5: withdrawn with it.)
 - **The patch:** `docs/handoffs/patches/g-rebuild-glide.patch`, two commits, on `g-junction-step` v5 (`4e4aa537`,
   tree `0d0f59ca`).
 - **Commit 1** (`sim/exhaust/`): `Duct::clear` also clears `zJTo` and `zJInc` (`zJ = z` already landed the move);
