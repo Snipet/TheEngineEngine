@@ -1,0 +1,179 @@
+From 2cfd14d5c6344f1bc0b095ee789eb1731531a30a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:17:22 +0000
+Subject: [PATCH] content: the camshaft that never lets its engine start leaves
+ the shipped builds
+
+content/builds/cams/compression-brake.json holds a second exhaust event open at
+the firing top on every cycle, so its engine never starts. It is removed (the
+lead's ruling, 24 Dec). The brake a driver switches is ecu.engineBrake, on the
+diesels.
+
+Moved with it:
+- docs/manual/builds.md: its row (made by generate.py's manual()).
+- ValvetrainLabTest.cpp: "the cam presets" counts the files of cams/: at least 9,
+  was 10.
+- The [.simhash] census walks the folder: one build fewer, no number to edit.
+- bake-maps.json and the bake's lists do not hold the file.
+
+The texts that said the brake has no switch: the help of valve.auxOn (valve.fm,
+help.tsv, both parameters.md), valves.md, valvetrain.md, models/README.md.
+
+NEEDS THE WINDOW'S BAKE: the bakes are keyed by the simulator's source text, so
+the help's sentence alone makes every shipped table read stale, and host.sim.bakes
+fails until the keys are made again. With the old sentence it passes. The sound
+does not change: 31 archetypes and 9 cams hash the same with either sentence.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ content/builds/cams/compression-brake.json | 8 --------
+ docs/manual/builds.md                      | 1 -
+ docs/manual/help.tsv                       | 2 +-
+ docs/manual/models/README.md               | 3 ++-
+ docs/manual/models/valvetrain.md           | 5 +++--
+ docs/manual/parameters.md                  | 2 +-
+ docs/manual/workspaces/valves.md           | 5 +++--
+ docs/parameters.md                         | 2 +-
+ sim/spec/valve.fm                          | 2 +-
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 2 +-
+ 10 files changed, 13 insertions(+), 19 deletions(-)
+ delete mode 100644 content/builds/cams/compression-brake.json
+
+diff --git a/content/builds/cams/compression-brake.json b/content/builds/cams/compression-brake.json
+deleted file mode 100644
+index e8f87ea7..00000000
+--- a/content/builds/cams/compression-brake.json
++++ /dev/null
+@@ -1,8 +0,0 @@
+-{
+-  "format": "tee-build", "version": 1,
+-  "name": "Second exhaust event near the top",
+-  "notes": "An auxiliary exhaust event of 2 mm opening 30 degrees before the firing top, as a compression brake's (Jacobs'): the air compressed is let out instead of pushing the piston back down. Wave 2's brake switches it; here it is always on.",
+-  "spec": { "valve": {
+-    "model": "Lab", "auxOn": 1, "auxOpen": 690, "auxDur": 60, "auxLift": 0.002
+-  } }
+-}
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index e2761f14..152742a0 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -128,7 +128,6 @@ Made by the packages that built each part of the simulator, to show or test thei
+ | `boost/roots-v8.json` | V8, Roots blower (the machine) | The default V8 with a Roots blower as card F's machine (boost.model 1), its displacement matched to the engine. |
+ | `boost/turbo-four.json` | 2.0 inline four, turbo (the machine) | A 2 L four with one turbo as card F's machine (boost.model 1), its sizes matched to the engine. |
+ | `boost/twin-turbo-v8.json` | V8, twin turbos (the machine) | The default V8 with two turbos, a bank each, as card F's machine (boost.model 1): sizes matched to the engine. |
+-| `cams/compression-brake.json` | Second exhaust event near the top | An auxiliary exhaust event of 2 mm opening 30 degrees before the firing top, as a compression brake's (Jacobs'): the air compressed is let out instead of ... |
+ | `cams/continuous-lift.json` | Continuous lift as the load control | The intake's lift and duration follow the pedal from 15 % of full lift up, the throttle plate left open, as BMW's Valvetronic: less pumping at part load. |
+ | `cams/cylinder-deactivation.json` | Cylinder deactivation on a V8 | The reference's cross-plane V8 rests every other cylinder in its firing order (cylinders 1, 4, 6 and 7 of its layout's order: bits 0, 3, 5, 6) between 1100 ... |
+ | `cams/dohc-vvt.json` | Four-valve head with two phasers | A modern four-valve head (buckets) with an intake phaser of 50 crank degrees of advance and an exhaust phaser of 40 of retard, on the lab's own schedule ... |
+diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
+index 92a2e29e..0d071b2c 100644
+--- a/docs/manual/help.tsv
++++ b/docs/manual/help.tsv
+@@ -59,7 +59,7 @@ spec.valve.freeInOpen	A free intake valve opens here, in degrees of the cycle
+ spec.valve.freeInClose	A free intake valve closes here, in degrees of the cycle
+ spec.valve.freeExOpen	A free exhaust valve opens here, in degrees of the cycle
+ spec.valve.freeExClose	A free exhaust valve closes here, in degrees of the cycle
+-spec.valve.auxOn	A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start
++spec.valve.auxOn	A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel
+ spec.valve.auxOpen	Where the second exhaust event opens, in degrees of the cycle
+ spec.valve.auxDur	How many degrees the second exhaust event lasts
+ spec.valve.auxLift	How far the valve opens for the second event
+diff --git a/docs/manual/models/README.md b/docs/manual/models/README.md
+index b86ad3cb..fe1ddaeb 100644
+--- a/docs/manual/models/README.md
++++ b/docs/manual/models/README.md
+@@ -26,6 +26,7 @@ Problems that cross several parts, in short:
+ - Exhaust port gas runs 1150 to 1330 K at full load where 900 to 1100 K is usual ([Combustion](combustion.md)).
+ - The exhaust builder's settings are kept but not yet run by the engine ([Exhaust](exhaust.md)).
+ - The warm idle lopes high on builds with hot cams ([The ECU](ecu.md)).
+-- The compression brake has no switch yet ([Valvetrain](valvetrain.md)).
++- The second exhaust event acts on every cycle while it is on, and near the firing top the engine does not start
++  ([Valvetrain](valvetrain.md)).
+ 
+ See also the [workspaces](../workspaces/README.md) and the [glossary](../glossary.md).
+diff --git a/docs/manual/models/valvetrain.md b/docs/manual/models/valvetrain.md
+index ebd82cd4..3af24f9d 100644
+--- a/docs/manual/models/valvetrain.md
++++ b/docs/manual/models/valvetrain.md
+@@ -48,8 +48,9 @@ compared.
+ 
+ ## Known gaps today
+ 
+-- **The compression brake has no switch yet.** The second exhaust event can be set, but it then acts on every cycle,
+-  and an engine with it on does not start. A brake switched by the driver is being built for the heavy diesels.
++- **The second exhaust event has no switch while driving.** On, it acts on every cycle, and near the firing top it lets
++  the compression out, so the engine does not start. The brake a driver switches is the heavy diesels' Engine brake
++  (`ecu.engineBrake`, on TUNE; the J key), which opens the same lobe only while it brakes.
+ - The float's bounce and seat leak are sized by judgement; the cliff (21 % less torque at 1.1 times the float speed,
+   64 % at 1.25 times) has the right shape but has not been checked against a real engine.
+ - The default valve diameters, phaser rates and stage conditions are judgement from typical engines.
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 9b6cb89c..6700469b 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -117,7 +117,7 @@
+ | `freeExOpen` | Free exhaust opens | number | 0 to 720 | 130 | angle | A free exhaust valve opens here, in degrees of the cycle |
+ | `freeExClose` | Free exhaust closes | number | 0 to 720 | 370 | angle | A free exhaust valve closes here, in degrees of the cycle |
+ | `freeFlank` | Free valve flank | number | 10 to 90 | 40 | angle | degrees each opening and closing takes |
+-| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start |
++| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel |
+ | `auxOpen` | Second event opens | number | 0 to 720 | 680 | angle | Where the second exhaust event opens, in degrees of the cycle |
+ | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
+ | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |
+diff --git a/docs/manual/workspaces/valves.md b/docs/manual/workspaces/valves.md
+index b704156c..90b3ab00 100644
+--- a/docs/manual/workspaces/valves.md
++++ b/docs/manual/workspaces/valves.md
+@@ -65,8 +65,9 @@ Reference is kept so the two models can be compared.
+ 
+ ## What is not there yet
+ 
+-- The compression brake has no switch. Turning on the Second exhaust event makes it act on every cycle, and an engine
+-  with it on does not start.
++- The Second exhaust event has no switch while you drive: On, it acts on every cycle, and near the firing top it lets the
++  compression out, so the engine does not start. The compression brake with a switch is TUNE's Engine brake
++  (`ecu.engineBrake`), for a diesel; the J key turns it on and off.
+ - None of the shipped builds uses cylinder deactivation or continuous lift; the settings are there to try.
+ - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
+ - The room above the piston assumes a flat-top piston with no valve pockets: an estimate.
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 9b6cb89c..6700469b 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -117,7 +117,7 @@
+ | `freeExOpen` | Free exhaust opens | number | 0 to 720 | 130 | angle | A free exhaust valve opens here, in degrees of the cycle |
+ | `freeExClose` | Free exhaust closes | number | 0 to 720 | 370 | angle | A free exhaust valve closes here, in degrees of the cycle |
+ | `freeFlank` | Free valve flank | number | 10 to 90 | 40 | angle | degrees each opening and closing takes |
+-| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start |
++| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel |
+ | `auxOpen` | Second event opens | number | 0 to 720 | 680 | angle | Where the second exhaust event opens, in degrees of the cycle |
+ | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
+ | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |
+diff --git a/sim/spec/valve.fm b/sim/spec/valve.fm
+index 7ba84102..9291ce4f 100644
+--- a/sim/spec/valve.fm
++++ b/sim/spec/valve.fm
+@@ -86,7 +86,7 @@ module ValveSpec
+         [[ui::quantity("angle")]] [[ui::help("degrees each opening and closing takes")]];
+     // the auxiliary exhaust event (a compression brake's, or a second event of a free valve)
+     int auxOn [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Second exhaust event")]]
+-        [[ui::help("A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start")]]
++        [[ui::help("A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel")]]
+         [[ui::choices("Off", "On")]] [[ui::group("Free valves")]];
+     float auxOpen [[fminus::range(0, 720)]] [[fminus::default(680)]] [[ui::label("Second event opens")]]
+         [[ui::help("Where the second exhaust event opens, in degrees of the cycle")]] [[ui::quantity("angle")]];
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 2863839c..79db6413 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -753,5 +753,5 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
+             CHECK(v.lab.get("cam[3].reached") == 1.0);
+         }
+     }
+-    CHECK(files >= 10);
++    CHECK(files >= 9);
+ }
+-- 
+2.43.0
+
