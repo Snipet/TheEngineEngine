@@ -431,3 +431,13 @@ rebuild's front, 9 ms on first): the ramp is over before anything reaches it. So
 (the lead's rule: to the bit). (a) stays (the consistent form; 1 census file to the bit), with a line in the code.
 That is v4: v3 less those two lines, plus (a)'s comment; its checks again.
 ```
+
+## Written 14:38:46Z: g-junction-step v4 and g-leave-layout v2, their checks predicted
+
+```
+v4 (136fb48, tree 89e9370) is v3 less two lines shown to the bit on a rebuild: every figure as v3's to the bit: the
+whole tier every entry but host.sim.bakes; the census 302 of 306, the same four; ref.* 43 of 43; the cases' rows
+equal to v3's on all 230; over 04e6dd49 the six fuzz entries 6 of 6, [guard] green.
+g-leave-layout v2 (9c32404, tree ebe27bf, its sim as filed): the whole tier every entry but host.sim.bakes; the
+nightly leavezero cases green (the three builds both ways, and the two rows of their own bounds).
+```
