@@ -13,5 +13,5 @@ At QUALITY Economy a bake first compiles the engine at its full rate: 5 to 8 s b
 It never names the simulator nor the rate: a person did not ask for either. **For B:** the string is `BakeStatus::Phase::preparing` in `ui/app/BakeStatus.cpp`, read from the host's `preparing` in `ServiceBake::status()`. If the shared full-rate program moves where the host sets the field, nothing here changes.
 
 *Cases:* `ui.frame.bake.stale`; and NIGHTLY, `ui.build.bake.preparing.pictures` (11 s): the real program compiled at 48 kHz, an edit, the service: said until the first stage, and never at the full rate. Three breaks, each red. MEASURED, Linux. Lint clean.
-The whole tier and `asan` on the round after (the 28, A's two v3, `fp-followup`, `fp-true-stop-v2`, `fp-own-keys`, K's shards 7e4fa9d6, C's keys, this): RUNNING, the line follows here. B's shared program is not in it.
+**The round after, a first reading** (the 28, A's two v3, `fp-followup`, `fp-true-stop-v2`, `fp-own-keys`, K's shards 7e4fa9d6, C's keys 706338cb, this): **the whole default tier 1103 of 1103 (1286 s), `asan` 494 of 494.** MEASURED, Linux, ended 18:03 UTC (my local 85f752f). Without B's v4, whose case (`QualityBakeTest`) C's keys turn red until B's own patch. The line that counts comes when B's shared program and C's refile are in.
 To read: VER-E.
