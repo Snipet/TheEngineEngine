@@ -710,7 +710,7 @@ The probe: `probes/verg-stage.cpp.txt`.
 ## 29. The loudness stage's high-pass, by its sound
 
 **`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.
-Ten builds at the default camera, with no filter and with 25, 40 and 60 Hz (staging 1.522, 1.512 and 1.494): idle, the dyno from 700 to 3100 rpm in 24 s at 0.2 of throttle, full pedal, idle. Four of them at cameras 0, 2, 3 and 4, with no filter and with 40.
+Ten builds at the default camera, with no filter and with 25, 40 and 60 Hz (staging 1.522, 1.512 and 1.494): idle, the dyno from 700 to 3100 rpm in 24 s at 0.2 of throttle, full pedal, idle. Four of them at cameras 2, 3 and 4 too (0 is the default), with no filter and with 40.
 
 dB(A) against no filter, default camera:
 
