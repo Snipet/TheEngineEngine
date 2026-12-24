@@ -176,3 +176,11 @@ mechanism a row: the hold for what the old system plays until the switch, form 3
   no rotor state and no `houseSeen`; `houseSeen` set by the new topology after the crossover); (d) the load's rule
   (above); and X's window as a nightly row (the excess under 1.95 at the tailpipe on `first`), an open stack's end
   among the rows ((d) of the breaks: a new system run ahead is not at rest when its end is first heard).
+
+## The code: IN PROGRESS, NOT FOR READING (`patches/g-rebuild-ahead.patch`, pushed as made)
+
+On `g-rebuild-glide` (`fda90b36`). Its first read, `first` with `crossD` written at idle (three starts): the corner
+0.95 to 1.86 times the engine's own (the tree under: 8.73 to 45.41), the hole's least 0.79 to 0.83 of the engine left
+alone (0.03 to 0.08). Still to do before it is filed: the other builds and edits (another muffler kind, an open stack,
+a turbo through the peek), at rest to the bit (the census), the four cases, the count, the host's hunk (C), X's window
+(X), the whole tier.
