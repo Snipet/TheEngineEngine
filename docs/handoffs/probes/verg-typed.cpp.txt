@@ -1,0 +1,31 @@
+// VER-G, 24 Dec. VG_SIM (a folder with sim/ in it), VG_B a build, VG_N starts, VG_HELD at 3000 rpm. The sizes a build leaves at 0 are
+// given their first number while it runs (the bang of ver-g.md section 27); state them before the key for the plain typed size.
+// Put in tests/sim/calibration/boost/ as VgTypeTest.cpp; [.vgtyped].
+// a size typed while the engine idles (or runs held), in two simulators: the sharpest corner from the write on, over the same start left alone
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+TEST_CASE("vg typed", "[.vgtyped]")
+{
+    std::string e; tee::Sim::Options opt; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", opt, e); INFO(e); REQUIRE(s != nullptr); [[maybe_unused]] static auto* keep = new std::shared_ptr<tee::Sim>(s); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    const std::string b = std::getenv("VG_B"); const bool held = std::getenv("VG_HELD") != nullptr; const int starts = std::atoi(std::getenv("VG_N"));
+    struct W { const char* f; double by; double d; bool ramp; }; const std::vector<W> ws = { { "exhaust.tailD", 4.0 / 3, 0.05, false }, { "exhaust.tailD", 0.75, 0.05, false }, { "exhaust.mainD", 1.25, 0.05, false }, { "exhaust.primD", 1.2, 0.038, false }, { "exhaust.primD", 0.85, 0.038, false }, { "exhaust.colD", 1.2, 0.05, false }, { "exhaust.tailD", 4.0 / 3, 0.05, true }, { "exhaust.tailLen", 1.5, 0.5, false }, { "engine.bore", 1.08, 0.08, false } };
+    std::vector<std::vector<float>> alone(std::size_t(starts) * 2); 
+    for (int w = -1; w < int(ws.size()); ++w) { std::vector<double> r, pk; double from = 0; for (int st = 0; st < starts; ++st)
+    {
+        tee::EngineBuild eb; std::string wn; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, wn, false)); p->reset(); tee::applyBuild(*p, eb); int k = -1; double v0 = 0; if (w >= 0) { k = p->specIndex(ws[std::size_t(w)].f); REQUIRE(k >= 0); }
+        std::vector<float> a[2]; float l[80], q[80]; p->controls().ignition = tee::EnginePlayer::kIgnitionStart; for (int i = 0; i < st * 1200; i += 80) p->process(l, q, 80);
+        for (int i = 0; i < 5400; ++i) { auto& c = p->controls(); const double t = i / 600.0; c.ignition = t < 0.6 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn; if (held && t >= 1.5) { c.mode = 2; c.dynoSpeed = float(3000 * 0.104719755); c.throttle = 0.4f; }
+            if (w >= 0 && i >= 2400) { const W& x = ws[std::size_t(w)]; if (i == 2400) { v0 = p->spec(std::size_t(k), 0); if (v0 <= 0) v0 = x.d; from = v0; } if (!x.ramp ? i == 2400 : i < 4200 && i % 10 == 0) for (int j = 0; j < (std::string(x.f) == "engine.bore" ? 1 : std::string(x.f) == "exhaust.primD" ? 12 : 2); ++j) p->setSpec(std::size_t(k), v0 * (x.ramp ? 1 + (x.by - 1) * (i - 2390) / 1810.0 : x.by), std::size_t(j)); }
+            p->process(l, q, 80); if (i >= 2400) { a[0].insert(a[0].end(), l, l + 80); a[1].insert(a[1].end(), q, q + 80); } }
+        const auto corner = [](const std::vector<float>& x) { double m = 0; for (std::size_t i = 2; i < x.size(); ++i) m = std::max(m, std::fabs(double(x[i]) - 2.0 * x[i - 1] + x[i - 2])); return m; };
+        const auto peak = [](const std::vector<float>& x) { double m = 0; for (const float v : x) m = std::max(m, double(std::fabs(v))); return m; };
+        if (w < 0) { alone[std::size_t(st) * 2] = a[0]; alone[std::size_t(st) * 2 + 1] = a[1]; continue; }
+        const auto &A = alone[std::size_t(st) * 2], &B = alone[std::size_t(st) * 2 + 1]; r.push_back(std::max(corner(a[0]), corner(a[1])) / std::max(corner(A), corner(B))); pk.push_back(std::max(peak(a[0]), peak(a[1])) / std::max(peak(A), peak(B)));
+    }
+    if (w >= 0) { std::sort(r.begin(), r.end()); std::sort(pk.begin(), pk.end()); std::printf("T\t%s\t%s\t%s x%.2f%s\t%.2f\t%.2f\t%.2f\t(from %.4f)\n", b.c_str(), held ? "held" : "idle", ws[std::size_t(w)].f, ws[std::size_t(w)].by, ws[std::size_t(w)].ramp ? " dragged" : "", r[r.size() / 2], r.back(), pk.back(), from); std::fflush(stdout); } }
+}

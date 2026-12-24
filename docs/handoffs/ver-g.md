@@ -39,7 +39,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
-| `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
+| `n2-scroll-feed.patch` `a5d419af`, `n2-stage-split-case` `6b9be387`, `n2-scroll-feed-apply` `b3d36e13`, after `n2-stage-law` `010529dc` | **GO**, each, in N2's order and beside the content (section 27); `n2-scroll-feed-ui` is VER-E's |
+| `g-junction-step.patch` `66b878eb` | **GO** (section 27) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
@@ -665,7 +666,24 @@ The probe: `probes/verg-stage.cpp.txt`.
 - **MEDIUM, the rule: it is silent on an engine that does not start.** Thirty-one archetypes, eleven events each: the first row's three events stopped every piston engine (29 of 29), and the seven silent ones ran, but on `v12-65`. There an event that opens 40 to 50 degrees after the firing top and is short: 6 of 84 events tried from 40 on, at three lifts (40 for 20 at 2 and 10 mm, 40 for 60 at 2 mm, 45 for 20 at 2 mm, 50 for 20 at 10 mm: never started; 45 for 20 at 10 mm: died). From 60 on none. So the edge at 40 wants to be some 55, or V's word on it.
 - **Ten breaks.** Fail: said last; over the axis's label; in another colour; opening at nought not the top; a reader told at every frame, with the short words, or never; the count one short. Pass, LOW: the two-stroke not asked (the case over the shipped engines counts two-strokes, and passes without the question: they are quiet for another reason); the reader's ids begun at nought.
 
-## 27. Not shown
+## 27. The feed over the law, the junctions, and a bang
+
+**The feed refiled over the stage law, five patches on `d843aef9`: GO.** MEASURED, sim `b62733b7`:
+
+- **A turbo fed by one collector is its single-scroll self to every digit printed**, in all ten such layouts of my twenty but the quad (625.6 and 621.8 N m, one of whose turbos no pipe reaches), held; and in a running engine with the A/R, the target and the size dragged, sound and torque alike. Divided and undivided again, either way first: re-taken within 5 ms. Two scrolls kept where two are fed.
+- **Patch 5 is a fault I had missed:** I had dragged the turbo's own sizes, not the bore. With it out, `first.json`'s bore in one write steps 1.53 for a bound of 1.5; with it 1.33.
+- The whole tier 1050 of 1053: `host.sim.bakes`, `host.sim.cases` (EngineTest.cpp:891, :636, :637), `calibration.boost.warn` (GateTest.cpp:239): the content's and the bake's, as N2 lists them.
+- Seven breaks. Fail: patch 5 out; one turbo left out; each scroll the other's share; always one scroll. Pass, LOW: the count never asked anew when the scrolls asked for change; the volume at half; the second ratio left behind.
+
+**`g-junction-step` `66b878eb`, on `9c15a372`: GO.** MEASURED, sim `ac77ec9b`. Nine sizes typed or dragged on five builds, idling and held at 3000 rpm, five starts each: 90 rows, nothing made worse but by its spread (the hot vee's main pipe 2.49 to 2.97 at the worst of five, the middle 2.23 to 2.27).
+
+- By itself the tail's bore made wider still clicks 18 to 48 times the engine's own on `first.json` and the hot vee: that is the wall filter, not this. Over `g-wall-switch`, `g-filter-order` and `g-wall-rise` (they apply in that order, this last: sim `1d9da5be`): `first.json` 1.29 to 0.76, the hot vee 2.07 to 0.75; made narrower 1.02 to 0.78 and 1.56 to 0.63. So it is heard when the wall's are in.
+- Eight breaks. One fails: the pair sending with one side's old impedance. Pass: **the area losses' move out (the case reads the same to four places: nothing holds that part)**, the open end's losses out of its move, the move half as far, a node or a housing sending with the old impedance, a new end keeping the last one's bore, the count of moving losses not set back. LOW: a node with three pipes and a stepped primary, typed, would hold the first three.
+- The whole tier not run by me.
+
+**HIGH, on `main`, found on the way: the first number given to a derived exhaust size on a running engine bangs.** `first.json` idling: the main pipe's bore 14 times the idle's loudest sample, the tail's length 5; the roadster 18, the economy four 20. The same whatever is typed: `XBuild::glide` starts from the stored 0, and the pipe still playing runs down to the 10 mm floor before the fade is down. Every listening case states its sizes before the key, so none could see it. G has the mend (`g-leave-layout`). The probe: `probes/verg-typed.cpp.txt`.
+
+## 28. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
