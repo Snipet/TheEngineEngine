@@ -514,6 +514,41 @@ at 0.70 to 0.73 of full scale at every rate, near the listener's own ceiling, so
 - **With `m-rate-noise` at 48 kHz:** within about 2 dB of 96 kHz outside, either way. One burst in a noise near the
   ceiling is not a measure finer than that. The rig's steady comparison, −0.39 dB, is the mend's own figure.
 
+## The purge mended: m-truck-purge.patch (the lead's ruling, 13:51)
+
+`docs/handoffs/patches/m-truck-purge.patch` (one commit, b1d896dc, over D's `d-vehsound-level` over `m-economy-torque`;
+sha256 `660dbdac2a6b72e8…`; sim tree `34d65d28`). It touches `sim/engine.fm` (one call's factor and its note: S1
+reads the hunk; card D2's line, lent) and `tests/sim/sound/PurgeTest.cpp` (new).
+
+**The factor:** 10 to **0.03**. The scale is linear below the ceiling, by the tailpipe's purge alone, the truck's air
+on less off:
+
+| Factor | Purge against the idle | Note |
+|---|---|---|
+| 0.3 | +16.6 dB | still pressed a little by the ceiling: the 10's true excess was some 47 dB, not 31 |
+| 0.06 | +5.6 | |
+| 0.044 | +2.9 | |
+| 0.03 | −0.4 | (the case, through SimHost: −0.5) |
+
+At 0.03 the purge is −5.7 dB against the idle at Chase. The mix's own Lmax over the idle's median at the Tailpipe is
++3.5 dB: the idle and the purge together.
+
+**The driver's seat:** the purge alone is some 43 dB under the idle there. The cab's paths take it: card L's floor,
+firewall and glass with their filters. The engine reaches the driver by those paths and by its own mounts; a purge
+outside reaches the driver by the air alone. I found no source that a driver hears a dryer's purge, so it is left as
+the model gives.
+
+**The case:** `tests/sim/sound/PurgeTest.cpp`, `[sound][truck][nightly]`, 1.5 min.
+- It plays the tractor at `p-idle-warm` for 125 s with the truck's air and without, and takes the purge alone (the
+  difference) by its loudest 125 ms, against the idle's median.
+- The band is ±5 dB: not under the idle by more than a few, not over it by more than a few, as the source bears.
+- With the 10 it is red (+30.6); with 0.03 it passes (−0.5).
+
+**D's line:** `d-vehsound-level` holds no line on the truck's air yet. If VER-G's ask brings one that reads the purge,
+this patch moves it by about −50 dB, for this reason.
+
+**Checks** (census, `[guard]`, the whole tier, the six fuzz entries): running at 13:58 UTC; the line follows.
+
 ## What it needs
 
 The lead's read, and VER-G's for the sound. It touches only `sim/sound/**` and `tests/sim/sound/**`, so it lands in
