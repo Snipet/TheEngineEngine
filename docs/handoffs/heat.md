@@ -148,3 +148,25 @@ All of it under the physical walls (Heat's `fanGate`); a build on the reference'
   `dynoOn` and the reference power handed to Heat beside `heat.fanGate` (lines 1589 to 1594).
 - **Not measured yet:** two-strokes, rotaries, diesels and the other 28 archetypes; whether a sum taken every 16 samples
   is close enough; the bake (it holds these temperatures, so its values should not move; its keys may).
+
+## 6. The 2.0 diesel, and how fast the coolant rises (24 Dec 02:01 UTC)
+
+Asked by the lead: `diesel-20-common-rail` at full pedal, 2014 rpm, stops at the thermostat (VER: never over 374.1 K). Played
+here, one run each, 60 s on the dyno, air 288.15 K: from cold 363 K at 23 s, 374.0 K at the most, 372.9 at the end; from the
+application's start 372.6 K. It agrees with VER.
+
+- **The same excess is there:** heat.fm puts in 69 kW on 63 kW of brake (1.10); the walls, ports and 0.6 of the friction
+  come to 43 (0.65). It does not run away because 69 kW is under what its radiator passes at 375 K, some 85 kW.
+- **So which engines meet the clamp** is whether 0.4 of the burn is over what 610 W/K x litres^0.7 can pass.
+- **The rise, by hand,** from 288 to 363 K at full load, seconds after the pedal, the proposal's heat in:
+
+| capacity, kJ/K a litre (as litres^0.9) | turbo four | V6 pickup | V6 without a turbo |
+|---|---|---|---|
+| today (heat and capacity both) | 6 | 5 | 8 |
+| 9 | 13 | 14 | 16 |
+| 14 | 20 | 21 | 26 |
+| 18 | 26 | 27 | 33 |
+| 22 | 32 | 33 | 40 |
+
+About half of the fault in the rise is the heat, the rest the capacity. The masses in section 4 would put a 2 L engine near
+18 to 22, which takes the idle warm-up from 293 K past 8 minutes: outside the nightly band, which is itself judgement.
