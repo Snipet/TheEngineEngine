@@ -1,0 +1,51 @@
+// VER-G, 24 Dec: a build held on the engine dyno ([.vgheld]: VG_B, VG_R, VG_H seconds, VG_N copies, VG_DIV), and the level and
+// brightness of a list of builds at idle and full load ([.vgsound]: VG_L), on the simulator in VG_SIM/sim. Put in
+// tests/sim/calibration/boost/ as VgStageTest.cpp.
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+#include <vector>
+namespace
+{
+    using Sets = std::vector<std::pair<std::string, double>>;
+    std::unique_ptr<tee::EnginePlayer> player() { std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); [[maybe_unused]] static auto* keep = new std::shared_ptr<tee::Sim>(s); auto p = tee::EnginePlayer::create(s, 48000.0, e); INFO(e); REQUIRE(p != nullptr); return p; }
+    void load(tee::EnginePlayer& p, const std::string& b, const Sets& x) { tee::EngineBuild eb; std::string e, w; REQUIRE(tee::loadBuild(p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false)); p.reset(); tee::applyBuild(p, eb);
+        for (const auto& [n, v] : x) { const auto o = n.find('['); const int k = p.specIndex(n.substr(0, o).c_str()); REQUIRE(k >= 0); p.setSpec(std::size_t(k), v, o == std::string::npos ? 0 : std::size_t(std::atoi(n.c_str() + o + 1))); } p.reset(48000.0, true); }
+    const Sets kDiv = { { "exhaust.primaryTo[0]", 0 }, { "exhaust.primaryTo[1]", 1 }, { "exhaust.primaryTo[2]", 1 }, { "exhaust.primaryTo[3]", 0 }, { "exhaust.collectorTo[0]", 0 }, { "exhaust.collectorTo[1]", 0 } };
+}
+// held on the engine dyno: rpm list; mean and spread of boost over the last 5 s of `hold`
+TEST_CASE("vg stage held", "[.vgheld]")
+{
+    auto p = player(); const std::string b = std::getenv("VG_B"); const double hold = std::atof(std::getenv("VG_H")); const int copies = std::atoi(std::getenv("VG_N")); const bool div = std::getenv("VG_DIV") != nullptr;
+    std::vector<double> rpm; for (const char* q = std::getenv("VG_R"); *q;) { char* e; rpm.push_back(std::strtod(q, &e)); q = *e ? e + 1 : e; }
+    const auto rd = [&](const char* n) { double v = 0; std::string e; REQUIRE(p->read(n, v, e)); return v; };
+    const auto T = [&](const char* n) { const int k = p->telemetryIndex(n); REQUIRE(k >= 0); return std::size_t(k); }; const auto fp = T("boost.pressure"), ft = T("engine.torque");
+    for (const double r : rpm) for (int c = 0; c < copies; ++c)
+    {
+        Sets x = div ? kDiv : Sets{}; if (copies > 1) x.push_back({ "env.temperature", 288.15 + 0.01 * (c - copies / 2) }); load(*p, b, x);
+        double s[4] = {}, lo = 1e9, hi = 0; int n = 0; float l[480], rr[480]; const int N = int(hold * 100);
+        for (int k = 0; k < N; ++k) { auto& o = p->controls(); const double t = k / 100.0; o.ignition = t < 1 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn; if (t >= 2) { o.mode = 2; o.dynoSpeed = float(r * 0.104719755); o.throttle = 1; } else { o.mode = 0; o.throttle = 0; } p->process(l, rr, 480);
+            if (k >= N - 500) { const double v = p->telemetry(fp) / 1000; s[0] += v; lo = std::min(lo, v); hi = std::max(hi, v); s[1] += p->telemetry(ft); s[2] += rd("tel.boost.turbineIn[0]") / 1000; s[3] += rd("tel.boost.gate[0]"); ++n; } }
+        std::printf("H %s%s %5.0f copy %d | kPa %6.1f (%.1f to %.1f) | N m %6.1f | before turbine %6.1f | gate %.2f\n", b.c_str(), div ? " DIVIDED" : "", r, c, s[0] / n, lo, hi, s[1] / n, s[2] / n, s[3] / n); std::fflush(stdout);
+    }
+}
+// the sound and the exhaust's own figures of a list of builds: idle, and full load at a share of the redline
+TEST_CASE("vg stage sound", "[.vgsound]")
+{
+    auto p = player(); std::ifstream f(std::getenv("VG_L")); std::string b; const int copies = 3;
+    const auto rd = [&](const char* n) { double v = 0; std::string e; REQUIRE(p->read(n, v, e)); return v; };
+    const auto T = [&](const char* n) { const int k = p->telemetryIndex(n); REQUIRE(k >= 0); return std::size_t(k); };
+    const auto fp = T("boost.pressure"), ft = T("engine.torque"), fpm = T("engine.pmep");
+    while (std::getline(f, b)) for (int mode = 0; mode < 3; ++mode) for (int c = 0; c < copies; ++c)
+    {
+        load(*p, b, { { "env.temperature", 293.15 + 0.01 * (c - 1) } }); double s[4] = {}, e = 0, hf = 0, pk = 0, was[2] = {}; int n = 0; float l[480], r[480]; const double w = mode == 0 ? 0 : p->spec(std::size_t(p->specIndex("engine.redlineSpeed"))) * (mode == 1 ? 0.35 : 0.7), w0 = w > 30 ? w : mode == 1 ? 210 : 420;
+        for (int k = 0; k < 1400; ++k) { auto& o = p->controls(); const double t = k / 100.0; o.ignition = t < 1 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn; if (mode && t >= 2) { o.mode = 2; o.dynoSpeed = float(w0); o.throttle = 1; } else { o.mode = 0; o.throttle = 0; } p->process(l, r, 480);
+            if (k < 1000) { was[0] = l[479]; was[1] = r[479]; continue; } for (int i = 0; i < 480; ++i) { const float* ch[2] = { l, r }; for (int q = 0; q < 2; ++q) { const double v = ch[q][i], d = v - was[q]; was[q] = v; e += v * v; hf += d * d; pk = std::max(pk, std::fabs(v)); } } s[0] += p->telemetry(fp) / 1000; s[1] += p->telemetry(ft); s[2] += rd("tel.boost.turbineIn[0]") / 1000; s[3] += p->telemetry(fpm) / 1000; ++n; }
+        std::printf("N\t%s\t%d\t%d\t%.3f\t%.3f\t%.4f\t%.2f\t%.1f\t%.2f\t%.2f\n", b.c_str(), mode, c, 10 * std::log10(e / (2.0 * n * 480) + 1e-20), 10 * std::log10(hf / (e + 1e-20) + 1e-20), pk, s[0] / n, s[1] / n, s[2] / n, s[3] / n); std::fflush(stdout);
+    }
+}

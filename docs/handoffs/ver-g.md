@@ -40,6 +40,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
 | `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
+| `n2-stage-law.patch` `9b7e0461`, `3e77f732` | **NO** as either stands: a twin scroll takes the wrong scroll's ratio; the law itself is right (section 25) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -623,7 +624,29 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 
 *Breaks:* the rule undone, always one scroll, the decision not cleared by a configure: fail. The volume left at half, compound and sequential brought under the rule, a quad or a single turbo left out: pass, LOW but the last.
 
-## 25. Not shown
+## 25. The turbine as a stage
+
+**`n2-stage-law` `9b7e0461`, and `3e77f732` which adds a case and leaves `sim/` as it was: NO, for one fault; the law itself is right.** MEASURED on `d843aef9`, three simulators in one program: as it is, as filed, and with each scroll on its own ratio (mine, scratch).
+
+**HIGH: one expansion ratio for two scrolls.** The nozzle's share is taken at the ratio of the scroll worked last; on the five starved builds, the default engine's among them, that is often the one no gas reaches. N3 found the same on the turbine alone, before me (`n3-boost-edges.md`, section 10). What it does to the engines:
+
+- *Heard.* `first.json` at full load, 0.35 of the redline: 2.6 dB quieter, 5 dB under 100 Hz, 3 dB more at 300 to 1000 Hz. The straight six -1.8, the hot vee -1.5 (and +1.5 at 0.7 of the redline), the flat-plane -0.9 at 0.7. Each scroll on its own ratio: -0.2 to -0.6.
+- *Torque, N m, as it is / as filed / own ratio:* flat-plane at 7000 658 / 641 / 654; hot vee at 6000 663 / 650 / 661; turbo four at 5000 334 / 327 / 333. So most of what the page lays to "half a turbine" is this.
+- *A divided manifold keeps it*, with the feed's patch or without: the turbo four divided, 3000 rpm, 20 s after the start: 44.9 / 66.6 / 101.8 kPa.
+- *The new case cannot see it:* its rig gives both scrolls the same gas. N3's swap of the two pressures would.
+- Builds with one scroll read the same with and without my mend.
+
+**The law (MEASURED here from the two nozzle equations):** k = 1.5 is the pair's lowest point at a ratio of 1.5 (0.880); the quartic is 0.24 % off at the worst; the choke flow is unchanged. `[.simhash]`: 143 of 167 identical, the 24 as named.
+
+**As the exhaust's reviewer, the 24 at idle and at full load at 0.35 and 0.7 of the redline, three copies each.** The builds with one scroll move the way a turbine that passes less at low ratios should: 0 to 20 kPa more before it, a little more pumping, more boost low down. Their level moves by under 0.5 dB on most; 0.5 to 1.1 dB quieter at 0.35 on seven, where the boost is higher; x024 -1.4 and the two big diesels of the combos -1.3 at idle.
+
+**LOW to MEDIUM: the vanes.** They are the stator, and the rotor does not shut with them, so k is 1.5 over their opening: at 0.3 the pair is 0.99 of an orifice at a ratio of 1.5, where the patch gives 0.915. On the held 2.0 it shows little: 1500 rpm, before the turbine 215.6 / 223.0 / 217.0 kPa.
+
+**Not reproduced: the 2.0 at 2014.** Held 60 s from a start, seven copies: one of seven cycles as it is, none as filed, none with the vanes' own k. N2's set-up is another; the start chooses.
+
+The whole tier waits for the refiled patch. The probe: `probes/verg-stage.cpp.txt`.
+
+## 26. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
