@@ -720,3 +720,21 @@ Read (18:50Z), with the peeks AND the state moved on the two systems' waves cros
 over by g (each system given the answer to its own waves; at g 0 this is the
 run-ahead's own call, bit for bit by reading: answer() is solve()'s return):
 first eighth 3.40, 2.60, 2.56, the settled 2.5–3.2. Under 4 on first's three.
+
+## 18:54Z my probe's fault: the write was not the given build's edit
+
+Rows read at 18:51Z–18:53Z, the turbines handed over by g (5 ms windows; first eighth
+over alone): crossD on first 1.03, 0.96, 0.90; the roadster 0.98, 0.99, 0.98; the
+economy four 1.02 (×3); the hot vee 0.80, 0.90, 0.97 (was 1.52–2.37), its hole
+0.54–0.63. mufKind: first 3.40, 2.69, 2.68; the economy four 2.64, 2.66, 2.81; the
+roadster 2.68, 2.43, 2.61; the hot vee 1.61, 12.19, 6.42 (two lone 32-sample spikes,
+at 3298 and 2904).
+
+Then a fault of my own: EnginePlayer::setSpec(path, v) writes element 0 only, and
+the probe's given build sets both of mufKind's two. So "written" and "given" are not
+the same edit, and the 18:45Z "a rebuilt three-pass is not the given one: today's
+sim" is UNFOUNDED: withdrawn until measured with the same edit.
+
+Prediction, before the run: written with both elements, the written run settles where
+the given does (eighths within 25 % of the given's, late difference under 5 % of the
+given's rms), on first and on the hot vee.
