@@ -1,4 +1,4 @@
-# What a load warns of, said where the person looks (FP, 24 Dec): MEASURED; A PROPOSAL; NO CODE CHANGED
+# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings.patch`; NOT LANDED
 
 **The finding** (H2's): the build's loader makes warnings, for a value cut to its field's range and for what it kept unread, and the ways of loading drop or hide them. **The rule, the lead's:** a load that changed a value says so
 where the person is looking: the status line gives the count and the first in words ("1 value was out of its range and was cut: Idle trim 1500 to 800"); the full list stands somewhere a person can open without a
@@ -32,3 +32,32 @@ The engine got 800 every time, and the build read as saved every time.
    file would then ask on the next load and leave an "Unsaved changes" behind it at each close, with nothing the person did.
 
 Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case for each way. Readers: VER-S; VER-E for `ui`; C for `host`.
+
+## Ruled (the lead, 24 Dec, 05:12 UTC)
+
+All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
+Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
+
+## The patch (24 Dec, 05:50 UTC): `fp-load-warnings.patch`, sha256 `44ad1b9d6f0cfeb4af7a74f06099a8b9ea05781a9cb2a74b348d5f0026013ff5`
+
+Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It lands after them.
+
+**What it does**
+- **The list** is `tee::Build::loadNotes`: the field, what the file had, what the build has, why. A whole load's list goes with the document through Undo and Redo; a part's load replaces the lines of its sections, in its own undo step. An edit of a field spends its line and Undo gives it back; the bake's writes do neither.
+- **The words** are made in one place, `ui/kit/bind/host/LoadWords`, in the person's units.
+- **The status line:** the sentence has the status line's place for 20 seconds after any load, over the bake's words, in two lines where one is too short. After that it is the last part of the window's own status, where there is room.
+- **GARAGE, both views:** the list under the notes. A screen reader is given all of it, and the present view's own message.
+- **The assistant:** `changedFromTheFile` in `load_build`'s answer, each value with both numbers, in the fields' stored units as every tool gives them; forty at most, then how many more.
+- **Save asks** in GARAGE's SAVE, the File menu's Save and Ctrl+S. It also asks when SAVE AS or the chooser is given that same file, since that writes over it.
+
+**Where it goes past the ruling, for the lead to say no to**
+1. **The list stands whichever card is chosen.** A file dropped from outside the builds' folders, and a build never saved, have no card in GARAGE, so "with the build open there" had no place for them. Then the heading is WHEN THE OPEN BUILD WAS LOADED.
+2. **The question covers every value the load changed,** not only one cut to its range: a refused bore, a value of the wrong kind, a number that had to be whole. Save would destroy those as well.
+3. **Two silent cuts are now said:** a list longer than its field, and a table of more than 16 points. READ: none of the 306 build files has either.
+4. **A yes to a build that changed while it was asked saves nothing,** and says so, as the load's question does.
+
+**What a person still does not get:** at the smallest window (1100 wide) the sentence for several values is cut at a whole word, with "...", before "see GARAGE". One value fits whole.
+
+**Cases:** `BuildTest.cpp` (four), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **24 breaks, one at a time, all red.** Lint clean.
+**Running now:** the whole default tier and `asan`. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
+**Readers:** VER-E for `ui/`, VER-S for the rest, C for `host`.

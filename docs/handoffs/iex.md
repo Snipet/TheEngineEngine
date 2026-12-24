@@ -38,6 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
 | `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96` |
 | `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; not yet reviewed | `ec4404bc79caf2f3bbdd06d423c8e7640cc25fdadce30f599f3b2953aa73fcbe` |
+| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; not yet reviewed | `68580f6a0e3cb0255a4ddd06e61d5d5b4f133ef4f577da050f52a5d0429c5de9` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -348,7 +349,13 @@ Each warning takes a line under AIR's row, and past a point each line came off t
 
 **The second patch** (`iex-air-warnings-2.patch`), for what VER-E found no case to hold. The hidden warnings are joined by ". ", not "; ", which one of them has in its own words. `mismatch.keys` also asks that a held key is one press, the menu's button none, and that the focus ring shows. Broken once each: 4, 5, 4 and 1 failures. Whole default tier **1055 of 1055**, `mismatch.keys` among them; no golden moved; nightly not run.
 
-**Not in either, both older than them:** a screen reader has no item for the warnings that are on the screen, only the hidden ones; and SURGING stands up to 2.5 px off its card at 640 px wide, 558 to 560 and 593 to 595 high (VER-E's measure; `overprint.heights` sets no `boost.flags`).
+**The third** (`iex-air-warnings-3.patch`), two faults older than the first:
+
+- **The warnings on the stage were in no accessibility item:** a screen reader had the hidden ones alone, none at all where all have room. Each line is a text now ("Check: " and its words), in the order they stand and where they are drawn, then the button with the rest. New case `air.mismatch.spoken`.
+- **SURGING, CHOKED or OVER-SPEED stood up to 2.5 px off the map's card** at three heights each: 558 to 560 (inline-five, tractor) and 593 to 595 (hot-vee) with no warning, from 586 with four. It comes up from the card's foot there. `overprint.heights` now surges too, with none, four and all of the warnings: 7.2 s, and 9.1 s with N2's 415 in it.
+- **Broken once each:** SURGING as before, `overprint.heights` 5; and in `mismatch.spoken`: the button first, 14; a turn's texts always the first two, 2; the texts a line too high, 2; one id for all, 7.
+- **Run:** no warning, lint ok, whole default tier **1056 of 1056**, no golden moved; nightly `ui.build.overprint.near.pictures` and `shell.workspace.air`, 2 of 2, the rest not run.
+- **Only a real reader can settle:** whether it speaks a changed warning by itself or only when moved to; whether "Check: " is wanted before every line; whether the button's long value is read whole or cut; and whether its focus stays on the button through a turn.
 
 **With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves. The two lines for it are `iex-air-warnings-n2.patch`: without the cards' least, 4 of the 13 failures in `overprint.heights` are 415's.
 

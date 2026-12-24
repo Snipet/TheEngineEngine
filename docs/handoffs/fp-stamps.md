@@ -47,7 +47,7 @@ them only of that very table in use, and writes them in its file (`"stillKnockin
 `generate.py`, which writes the shipped files from `bake-maps.json`, does not carry them: P's, at the next bake.
 
 **`recorder-v2`.** VER-S: with the block taken out of `push()` row 11's fault was back and every case green; the lead wants it held before it lands. *Case:* `push()` itself, its samples on a page that answers only when the case lets it, so the audio thread stands still
-inside the copy with nothing in the recorder for it (VER-S's way). Red with the block out of `push()`, 5 of 5, and with `stop()` not waiting; green 20 of 20. Linux and macOS; Windows has no such signal. And writing into the ring is `Block`'s alone now, so `push()` has no other way in. 150 quick
+inside the copy with nothing in the recorder for it (VER-S's way). Red with the block out of `push()`, 5 of 5, and with `stop()` not waiting; green 20 of 20. Linux and macOS. **Windows is a platform this case does not cover**: it has no such signal, and the case is not built there. And writing into the ring is `Block`'s alone now, so `push()` has no other way in. 150 quick
 takes under the thread and the address sanitizer: clean.
 
 **`after-ver-s-v2`.** Two more LOWs of VER-S's, neither holding a patch. (1) A file opened, another build, the file again: the second was not the first's document again, though this page says so; it is. (2) GARAGE's yes loads the card asked about, not
@@ -87,7 +87,7 @@ So it neither hangs nor discards without a trace. Load, Keep and the window had 
 *Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
 unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
 
-**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The fourteen together, on 9c9f973 (24 Dec, 04:39 UTC): the whole default tier 1077 of 1077 in 1188 s, `asan` 494 of 494.** The twelve before them (02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494. After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The fifteen together, on 9f2523f (24 Dec, ended 05:43 UTC; MEASURED, Linux): the whole default tier 1078 of 1078 in 1870 s (other builds beside it), `asan` 494 of 494.** The fourteen before them, on 9c9f973 (24 Dec, 04:39 UTC): the whole default tier 1077 of 1077 in 1188 s, `asan` 494 of 494. The twelve before them (02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494. After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
 
 ## The mends (23 Dec, 23:50 UTC): four patches
 

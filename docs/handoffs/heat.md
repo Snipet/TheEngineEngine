@@ -297,7 +297,7 @@ the same to the byte, all 75 on the physical walls differ.
 So on these two it moves no further than the bake's own answer to nothing. (A first control, the air nudged by 0.01 K, was void: the bake
 sets its own air.) The bake's idle check from cold: 1005 rpm against 995.
 
-**The cases:** `HeatTest.cpp`, eight: the capacity and the three heats; the radiator on the road, in a cell, by its fan and
+**The cases:** `HeatTest.cpp`, seven: the capacity and the three heats; the radiator on the road, in a cell, by its fan and
 in still air; the reference's walls to the bit; the heat against the engine's own books; the pickup in its car and on the
 dyno; the reference car's air; a two-stroke's coolant. **Sixteen breaks, one at a time, each caught.** The sum read every 16 samples is within 1 % of
 a two-stroke's books kept every sample.
@@ -360,3 +360,18 @@ turbocharged petrol engines measured, where the one source for such an engine gi
 
 **Open:** a motorcycle's or a truck's grille (card D asks; no source, a car's for all);
 turbocharged engines may still take somewhat too much heat (0.52 to 0.55 of the brake against Duan's 0.33 to 0.45).
+
+## 9. VER's reading of 755552d3: GO (the lead's message of 05:23, 24 Dec)
+
+By VER's own runs on the application's path (`tee-render`, 288.15 K, a cold start, nothing held):
+- **The default turbo four in its car,** full pedal 100 s: before, 383 K at 13 s and the clamp at 19, 316 N m and 7.2 degrees of retard over 60 to 100 s; with
+  the patch 368.8 K at 45 s, settling at 369.1, 325 N m and 4.7 degrees.
+- **The 2.0 diesel,** full pedal on the dyno: before, 372.9 K by 40 s; with the patch 352.1 at 60 s, 369.5 from 120. Its torque and steady boost unchanged after 300 s.
+- **Its breaks,** each caught by `[heat]`: the radiator at half the rated power; half the walls' and ports' heat; the capacity at 9.
+
+**Its limits, as VER states them:**
+- The four factors inside `ratedPower` remain judgement, held by the cases only as their product.
+- Not done by VER: the sources not re-read; the census of 306 builds not re-run.
+- Its V6 pickup run was void (its own key presses left the automatic in neutral), so the pickup stands on my case alone.
+
+It goes last in "the tables' faults" window, after P's rehearsal on all 31 builds. The second card is its own page, [diesel-noise.md](diesel-noise.md).

@@ -1,0 +1,179 @@
+From e3293d1b9c1f3275fb3122f5ac814764ac14423e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 05:12:54 +0000
+Subject: [PATCH] AIR: the warnings on the stage are heard, and SURGING stays
+ on its card
+
+A screen reader had the warnings with no room for a line (the button's value) and none of those that are drawn, so none at all
+where all have room. Each line on the stage is a text now, "Check: " and its words, in the order they stand and where they are
+drawn; the button with the rest comes after them.
+
+SURGING, CHOKED or OVER-SPEED is the last line of the map's numbers. Where the column just had room without it, it stood up to
+2.5 px off the card, in a window 558 to 560 or 593 to 595 px high. It comes up from the card's foot there. No golden moves.
+
+ui.air.mismatch.spoken: the texts and the button, their order, places and ids, none, one, six and turned, and that the reader is
+told. ui.build.overprint.heights also runs with the simulator's flag up; it fails on the page as it was.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 25 ++++++++-----
+ tests/ui/views/AirTests.cpp       | 58 +++++++++++++++++++++++++++++++
+ ui/views/air/AirWorkspace.cpp     | 22 +++++++++++-
+ 3 files changed, 95 insertions(+), 10 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index d6f784d..87a6183 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -454,15 +454,22 @@ namespace
+                 stage.engine.set("boost.mismatch", bits);
+                 std::string first;
+                 int bad = 0;
+-                for (const int w : { 640, 1290 })
+-                    for (int h = 440; h <= 599; ++h)
+-                    {
+-                        host.resize(w, h);
+-                        host.tick(2);
+-                        const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
+-                        if (!what.empty() && ++bad == 1)
+-                            first = std::to_string(w) + " x " + std::to_string(h) + ": " + what;
+-                    }
++                for (const double flags : { 0.0, 1.0 })
++                {
++                    // (SURGING is a line more in the numbers: with no warning, some and all)
++                    if (flags > 0.0 && bits != 0 && bits != 7 && bits < 159)
++                        continue;
++                    stage.engine.set("boost.flags", flags);
++                    for (const int w : { 640, 1290 })
++                        for (int h = 440; h <= 599; ++h)
++                        {
++                            host.resize(w, h);
++                            host.tick(2);
++                            const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
++                            if (!what.empty() && ++bad == 1)
++                                first = std::to_string(w) + " x " + std::to_string(h) + (flags > 0.0 ? ", surging: " : ": ") + what;
++                        }
++                }
+                 CHECK_MSG(bad == 0, std::string(file) + ", warnings " + std::to_string(bits) + ": at " + std::to_string(bad) + " sizes, first " + first);
+             }
+         }
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index f543a84..f75cd66 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -633,6 +633,64 @@ namespace
+         return 0;
+     }
+ 
++    // What a screen reader has of the warnings: a text for each line on the stage, in their order and where they are drawn, then the
++    // button with the rest; all of them as texts and no button where there is room; nothing with no warning. It is told when they
++    // change, though nobody turned a page.
++    VIEW_TEST(testAirMismatchSpoken, "air.mismatch.spoken")
++    {
++        AirRig rig("turbo4", 640, 412, 1.0f);
++        const auto heard = [&] {
++            std::vector<funkgui::A11yItem> out;
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.title.rfind("Check: ", 0) == 0 || it.title.rfind("and ", 0) == 0)
++                    out.push_back(it);
++            return out;
++        };
++        const auto check = [&](const char* when, bool button) {
++            const std::vector<funkgui::A11yItem> items = heard();
++            const std::vector<std::string> shown = tee::ui::air::airWarningsShown(*rig.ws);   // (the button's words last, where it is)
++            CHECK_MSG(items.size() == shown.size() && !items.empty(), std::string(when) + ": " + std::to_string(items.size()) + " items for " + std::to_string(shown.size()) + " lines");
++            for (std::size_t i = 0; i < std::min(items.size(), shown.size()); ++i)
++            {
++                const funkgui::A11yItem& it = items[i];
++                const bool last = button && i + 1 == items.size();
++                CHECK_MSG(it.title == (last ? "" : "Check: ") + shown[i], std::string(when) + ": \"" + it.title + "\" for \"" + shown[i] + "\"");
++                CHECK_MSG(it.role == (last ? funkgui::A11yRole::button : funkgui::A11yRole::staticText) && it.readOnly == !last, std::string(when) + ": what it is");
++                CHECK_MSG(i == 0 || (it.id != items[i - 1].id && std::fabs(it.bounds.y - items[i - 1].bounds.bottom()) < 0.01f && it.bounds.x == items[0].bounds.x), std::string(when) + ": where it is");
++            }
++            if (button && !items.empty())   // (the lines end where the button, which the press finds, begins)
++                CHECK(items.back().bounds.y == tee::ui::air::airMoreWarnings(*rig.ws).y);
++        };
++        rig.demo.engine.set("boost.mismatch", 0.0);
++        rig.host->tick(2);
++        CHECK(heard().empty());
++        std::uint32_t told = rig.ws->a11yRevision();
++        const auto news = [&](const char* when) {
++            CHECK_MSG(rig.ws->a11yRevision() != told, std::string(when) + ": a screen reader is not told");
++            told = rig.ws->a11yRevision();
++        };
++        rig.demo.engine.set("boost.mismatch", 1.0);
++        rig.host->tick(2);
++        news("one");
++        check("one", false);
++        rig.demo.engine.set("boost.mismatch", 159.0);
++        rig.host->tick(2);
++        news("six, two shown");
++        check("six, two shown", true);
++        rig.host->keys("tab");
++        rig.host->keys("return");
++        rig.host->tick(2);
++        news("turned");
++        check("turned", true);
++        rig.host->resize(640, 700);
++        rig.ws->place({ 0.0f, 0.0f, 640.0f, 700.0f });
++        rig.host->tick(2);
++        news("room for all");
++        check("room for all", false);
++        CHECK(heard().size() == 6);
++        return 0;
++    }
++
+     // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
+     // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
+     // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 39b8b24..9d525aa 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -201,6 +201,24 @@ namespace tee::ui
+                 return words;
+             });
+             more_->setShown(false);
++            a11yBase_ = nextId();   // the warnings' lines (accessibility()): past every item's ids
++        }
++
++        // The warnings on the stage are drawn, not items: to a screen reader each is a text, in the order they stand, and the line
++        // that says there are more comes after them.
++        void accessibility(std::vector<funkgui::A11yItem>& out) const override
++        {
++            for (int i = 0; i < warnsShown(); ++i)
++            {
++                funkgui::A11yItem it;
++                it.id = a11yBase_ + static_cast<uint32_t>(i);
++                it.role = funkgui::A11yRole::staticText;
++                it.bounds = { row_.x, readY_ + 52.0f + kWarnLine * static_cast<float>(1 + i), row_.w, kWarnLine };
++                it.title = "Check: " + warns_[static_cast<std::size_t>(warnFrom_ + i)].text;
++                it.readOnly = true;
++                out.push_back(std::move(it));
++            }
++            Board::accessibility(out);
+         }
+ 
+         const char* id() const override { return "air"; }
+@@ -1337,7 +1355,8 @@ namespace tee::ui
+                     // what the simulator flags: surge, choke, over-speed, in words
+                     if (const char* word = flagWord(); word != nullptr)
+                     {
+-                        look::lamp(c, p, x, y + 4.0f, word, true, p.warning);
++                        // (the last line of a column that just has room: up from the card's foot, never over it)
++                        look::lamp(c, p, x, std::min(y + 4.0f, mapR_.bottom() - 8.0f), word, true, p.warning);
+                         y += 22.0f;
+                     }
+                     // a variable nozzle: drawn where there is room under the numbers, else said beside the drive
+@@ -1833,6 +1852,7 @@ namespace tee::ui
+         }
+         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
+         int warnLines_ = 0, warnFrom_ = 0;     // the block's lines, and the first warning shown
++        uint32_t a11yBase_ = 0;
+         MoreLine* more_ = nullptr;             // the line that says there are more; shown where not all have room
+         std::vector<Point> trail_;
+         mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
+-- 
+2.43.0
+

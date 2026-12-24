@@ -1120,7 +1120,13 @@ sha256 **010529dcca4e67c78bff0e9e836df79fcbe488420b007af689000628c12cc2e6**, pat
 - **Identities by [.simhash]:** against the filed law, exactly the five twin-scroll builds move (turbo four, first.json,
   straight-six, flat-plane, hot vee). Against main it is still exactly the 24 Machine-model turbos, and the other 143
   are bit-identical.
-- The whole tier on the mended tree: running; its count is added here when it ends.
+- **The whole tier on the mended tree** (05:49 UTC): **1045 of 1047**, the ten null tests green, every `boost.*` and
+  `calibration.boost.*` green (GateTest:81 among them). The two reds:
+  - `host.sim.bakes`: EngineTest.cpp:1422 on five builds. Needs the bake.
+  - `host.sim.cases`: :891 (first.json at 1503 rpm, 13.4 N m off its 224.7; needs re-measuring on the landed model
+    and content). Also :636 and :637 (the top's boost hunting and its spread), red on this run and green on the
+    filed-law run. That is C's coin, being narrowed by `c-hunt-census` (VER-G, 03:34); one run does not attribute it,
+    and it is not counted for or against the law.
 
 **What stood on the fault, read again on the mend** (predictions first, scratchpad mend/pred.txt, 05:14):
 
