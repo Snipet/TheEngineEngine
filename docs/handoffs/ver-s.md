@@ -524,3 +524,38 @@ the application, so `GarageLoadTest.cpp` has not run under asan. No build warnin
 **Not this patch's: the status that never settles.** Opening a build whose tables are current, soon after the start, leaves the frame waiting on "the dyno's prediction of the last change" for as long as I
 watched (a minute on the base; 8 minutes with the patch). The base does the same with a shipped build on its own simulator. READ, not shown: `AppFrame::tick` takes the document's revision when the
 prediction begins; one asked again while the first still runs never shows an idle frame between, so the old revision is kept. A stale build hides it, since its bake asks for another prediction.
+
+# FP's `fp-settled-v2.patch` (5933b166): GO (24 Dec, 00:53 UTC)
+
+*On 73036822. MEASURED through the application's own frame at 16 ms a frame, unless marked. "Early": it said Settled, and within 40 frames the curve changed or it worked again.*
+
+| | The old code | The first filing (9c4c200e) | This one |
+|---|---|---|---|
+| Opened 1 and 5 s after the start | stuck 12 of 12 (6 builds) | not finished; none stuck in 49 | 60 of 60 settle (30 builds) |
+| Opened 15 s after | 6 of 6 settle, 4 early | | 30 of 30 settle |
+| Two edits 2 s apart | stuck on both diesels | settle on 4 builds | settle on 5 builds |
+| Settled in the runs of edits | 28 times, 9 early | 62 times, **22 early** | 65 times, **0 early** |
+| Early in the 90 openings | | | **0** |
+
+- **The first filing's fault:** the coarse curve counted as current, so the frame said Settled while the refined one was made and not yet taken. FP took the cure (`refined_`) and wrote the case.
+- **Who read what the frame stamped (READ):** only `waitingOn()`, and through it the status line and `get_status`. The ribbon, DYNO and GARAGE's card ask `busy()` or `predictedFor()`, unchanged.
+- **Breaks, five:** the request's own hash (`DynoBeforeTests.cpp:86, 90`), the first filing (`:86, 88`), the build last seen, the last request's (`shell.app.settled`, both). The fifth passes: no dyno made yet read as
+  current. READ, harmless: until it is made the frame has its compile to wait on or its error to say.
+- **Tier** 1038 of 1038. **`asan`** 485 of 485, and under it `shell.app.settled` and GARAGE's two entries. (The preset's folder can build them: target `tee-shell-app-tests`. With `TEE_BUILD_APP` on it stops in bgfx's shader
+  compiler, a stack read past its end in `fcpp/cpp5.c:310`: a third party's tool, not ours.)
+
+# FP's row 7, `fp-stamps-save-as.patch` (efd2ac3a): the mend holds, one gap (24 Dec, 00:53 UTC; its breaks still to run)
+
+*By a script of my own over copies of two builds, A (4 cylinders) and B (6). MEASURED.*
+
+| While A's chooser is open | The old code | With the patch |
+|---|---|---|
+| B is opened | the file has **B**, and B's document takes its name | the file is A, byte for byte as asked; B keeps its file, clean |
+| B is opened and undone | A, and the document is that file | A; the document stays B's file, unsaved |
+| A is edited and undone | A | the same |
+| A is edited twice, a bake between | the file has the edits | A as asked; the edits unsaved, and Save writes them |
+| Cancelled; a name that cannot be written | not run | nothing written, said |
+| **B is opened, and the name given is B's own file** | not run | **B.json has A, and the document, still B, reads clean**: closing then loses B unasked |
+
+**Older than the patch, and worse: Open, Undo, Save writes one build over another's file.** A is changed; File, Open takes B with no question; Undo brings A back, but the document's file is still B.json; Save writes A into B.json,
+no question. READ: `BuildFile::open` moves the file and Undo does not move it back, so GARAGE's and the assistant's loads should do the same.
