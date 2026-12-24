@@ -1018,3 +1018,24 @@ given's at the write, read 0.5–1 s after it:
     trimInt, gI, gTrim) brings them in;
 I expect (2), the idle's integral being the slowest loop held against a back pressure.
 Either way, then g-rebuild-pack is filed as the lead set it (19:40Z).
+
+Read (19:42Z), the two looks: (1) the charge side put equal: mufKind rms 0.910,
+sharpest 0.863; bypass 1.002 / 0.468. (2) The ECU's loops put equal: mufKind 0.888 /
+0.910; bypass 0.999 / 0.565. Both MISSED. At the write they already agreed within 0.3 %
+(v2.p 101340 / 101380 Pa; idle integral 0.11969 / 0.11998; the idle valve 0.11688 /
+0.1171; ecu.idleInt 0.42174 / 0.42135). So the engine's operating point, by these
+fields, is not the carrier. The time-box ends here. The two stay OPEN as transients,
+ruled out: the exhaust's every field (1 %), the heat, tLet, the rotor, the charge side,
+the ECU's loops, the idle speed. Both gone by 2.5 s.
+
+## 19:43Z g-rebuild-pack's case as filed (the lead, 19:40Z): bounds before its run
+
+- Flags: every used pipe's dUse, packOn, backOn, wallOn over the 34, exactly.
+- The floor (the lead's (a)): the given itself with every wall 0.3 K warmer at 4 s, its
+  settled statistic against the given's. A switch's bounds: rms within the larger of
+  10 % and 1.5 × the floor's, sharpest within the larger of 30 % and 1.5 × the floor's.
+- Window 2 (THE PROPERTY), 2.5–3 s after the write (6.5–7 s): every switch within its
+  bounds. Predicted: all 34.
+- Window 1, 0.5–1 s after the write, its bounds as the log put them (19:16Z) with the
+  floor above: every switch within, but two named as transients and printed, not held:
+  first mufKind 0→2 and first bypass 0→1. Predicted: the other 32 within.
