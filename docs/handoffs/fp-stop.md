@@ -128,3 +128,10 @@ So the forms, each ending with that: the reason whole; "Engine::process failed a
    set back are two real edits by C's rule: the count clears and the build is as it was. With (3) as written the model
    could do that between starts; with the mend in (3) it cannot gain a start by it, since the hash compares what the
    build IS, not whether it was written.
+
+## FP's read of A's `a-fault-stop-bound.patch` (d8bd3abb), 24 Dec, 10:02 UTC: GO
+
+Read whole, over `fp-draw-checked`; it applies plain there. (3) is mended: the bound is held by the tool, not only said, and lifted by what the build IS or by the owner's own START. VER-S's count of faults is in place of the clock, with its no-audio case. `fileText()` and `wasStoppedByFaults` are where A's own LOWs asked for them.
+Two things, LOW, neither in the way (READ): the flag the stop is read by and the count of faults come by two roads (the host's flag; the telemetry's newest copy), so a start asked within about a block of the stop itself could take the old stop for a new one, and be refused next time. And A's (a), a landing bake lifts the bound once: agreed, a bake writes once a change.
+The full run with it on top: the line follows here.
+
