@@ -322,3 +322,86 @@ The rig, 288.15 K, unmodified simulator: BoostHousing's own pressure, mean of th
 ## 8. Owed, if wanted
 - What a doubled charge does to the torque and the sound, and what a lost exhaust event does.
 - The straight-six's two levels after the scroll's and the charges' mends.
+
+## 9. The turbine as a map: a second hand on N2's 3g (the lead's 02:58; 24 Dec, 02:59 to 03:05 UTC)
+**The answer: N2's finding holds.** The model reaches its full flow too early: it passes too much gas at low expansion
+ratios. Its size is right. I read N2's section only after my own figures were made.
+
+| share of the plateau | at 1.2 | at 1.5 | stops rising at |
+|---|---|---|---|
+| **the model**, every size tried | **78 %** | **97 to 98 %** | **1.75 to 1.85** |
+| Garrett GT2052, 47 mm, A/R 0.50, 2023 page | about 63 % (its curve starts at 1.21) | 84 % | about 2.5 |
+| the same turbine, 2005 page | none (starts at 1.25, about 63 %) | 83 % | about 2.5 |
+| Garrett GT2252, 50 mm, A/R 0.67, 2023 page | 61 % | 85 % | about 2.25 |
+| the same turbine, 2005 page (its A/R is in doubt) | 60 % | 84 % | about 2.4 |
+| BorgWarner's sizing chart, 58 mm, A/R 0.64 | 48 % | 81 % | about 2.5 |
+
+### The model (MEASURED)
+- **Tool:** a scratch module that calls the unmodified BoostMachine: a stiff source of gas at one temperature on every
+  scroll, a stiff sink at the outside's pressure, the rotor held, control() never called. The gate's flow read 0.
+- **Tree:** sim 108c8099, each file of sim/boost checked by its git hash; the whole-engine rig on it prints source hash
+  3252d30a5361488f. The nozzle areas below are read from that rig's running engines.
+- 2.2 s a point; the flow 1 s earlier is the same to six decimals. Gas at 873 K; at 1173 K the shares move by under 1 point.
+- Corrected flow, lb/min, to 288.15 K and 101.325 kPa at the turbine's inlet:
+
+| expansion ratio | 1.1 | 1.2 | 1.35 | 1.5 | 1.75 | 1.85 | 2.0 | 2.5 | 3.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| turbo four as shipped: 431 mm2 (A/R 0.566) | 7.79 | 10.15 | 11.91 | 12.74 | 13.23 | 13.27 | 13.09 | 12.97 | 12.97 |
+| turbo four, A/R 0.45: 343 mm2 | 6.19 | 8.07 | 9.46 | 10.12 | 10.51 | 10.54 | 10.37 | 10.34 | 10.30 |
+| V6 pickup, one of its two: 338 mm2 (A/R 0.454) | 6.10 | 7.96 | 9.34 | 9.99 | 10.37 | 10.40 | 10.18 | 10.32 | 10.18 |
+| the GT2052's sizes put in the model | 6.45 | 8.41 | 9.87 | 10.56 | 10.97 | 11.00 | 10.91 | 10.76 | 10.67 |
+| the GT2252's sizes put in the model | 9.27 | 12.09 | 14.18 | 15.17 | 15.75 | 15.79 | 15.64 | 15.57 | 15.40 |
+
+- The plateau is the mean of the figures at 2.5 and 3.0. Against the greatest flow (at 1.85) the shares are 76 and 96 %.
+- **The rotor's speed changes nothing:** held still and held at a blade speed ratio of 0.7, every figure is the same.
+- **A small fault beside it:** the flow falls 2 to 3 % past 1.85. With the housing's volume set to 3 L the plateau rises
+  to 13.37 (one orifice of that area by hand: 13.4), so the sag comes from the housing's own give over a sample
+  (`zc`, machine.fm:781) in a small housing. The shares at 1.2 and 1.5 are then 78 and 97 %. Owner: N2.
+- Both scrolls are fed here. In the running four only one is (section 7), so the engine does not see this whole map.
+
+### The published maps (READ, by eye and by tracing the curve's pixels; about 0.2 lb/min, 0.3 at the lowest ends)
+Corrected gas turbine flow, lb/min, against "pressure ratio":
+
+| chart | 1.2 | 1.25 | 1.35 | 1.5 | 1.75 | 2.0 | 2.5 | 3.0 |
+|---|---|---|---|---|---|---|---|---|
+| GT2052, 47/40 mm, 0.50, 2023 | 7.1 (at 1.21) | 7.5 | 8.3 | 9.5 | 10.55 | 11.0 | 11.3 | 11.3 |
+| GT2052, 2005 | none | 7.0 | 8.4 | 9.3 | 10.25 | 10.7 | 11.1 | 11.2 |
+| GT2252, 50/43 mm, 0.67, 2023 | 9.6 | 10.5 | 12.0 | 13.4 | 14.7 | 15.4 | 15.7 | 15.6 |
+| GT2252, 2005 | 6.4 | 7.3 | 8.1 | 8.9 | 9.9 | 10.4 | 10.7 | none |
+| GT2554R, 53 mm, 0.64, 2023 | 9.1 | 9.7 | 10.8 | 12.1 | 13.3 | 13.9 | 13.95 | 13.95 |
+| G25-550, 54 mm, 0.49, 2023 | none | none | 10.3 | 11.6 | 12.9 | 13.85 | 15.0 | 15.5 |
+
+- The last two wheels are larger than asked. The GT2554R gives 65 and 87 %; the G25-550 74 % at 1.5, still rising at 3.
+- **Sources:** Garrett Performance Catalog Volume 8 (garrettmotion.com, Catalog-Volume-8_digital.pdf), pages 14, 50, 51
+  and 52; the 2005 Garrett catalogue (jimwolftechnology.com, GARRETT_2006_catalog.pdf), pages 9 and 16; BorgWarner's
+  MatchBot chart "Turbine Sizing Selector" (borgwarner.com/matchbot, images/turbinemap.jpg).
+- **The GT2252's two pages do not agree on size** (10.7 against 15.7). The 2005 chart is headed with the compressor's
+  figures (52.0 mm, 60 trim, 0.51), so I do not know which housing it shows. Only its shape is used.
+- BorgWarner's chart is one shape scaled to every size, a sizing aid and not a test of one turbine.
+
+### What "corrected" is corrected to
+- **BorgWarner says it, in its own program** (borgwarner.com/matchbot/bot.js): flow x sqrt((T in F + 460) / 519) / (P3 / the
+  barometer), under the label "Turbine Corrected Flow @ 59F". That is 288 K and the day's own pressure. Its guide
+  (EFR Technical Training Guide, page 17) gives phi = mass flow x sqrt(absolute temperature) / absolute pressure.
+- **Garrett: not found.** The two catalogues and Turbo Tech 103 print no reference for the turbine's flow.
+- **It does not touch the finding:** a share of the plateau is the same on any reference. Only the size comparison moves:
+  on 545 R and 13.95 psia the model's figures would all be 7 % lower.
+
+### Side by side, the GT2052's own sizes in the model
+- The plateau: 10.7 against 11.2 to 11.3, so the model is 5 % small there. At 1.5 it passes 11 to 14 % more, at 1.2 about
+  18 % more. For the GT2252: 1 % small at the plateau, 13 % more at 1.5, 26 % more at 1.2.
+- **What it costs (worked out from the two maps, not run):** for the same gas flow, where the real GT2052 stands at 1.5 the
+  model stands at 1.39 to 1.41, and at 1.25 it stands at 1.17. The gas then has 1.2 and 1.4 times more work to give in the
+  real one.
+- BorgWarner's program itself calls a turbine choked above 1.85, though its chart rises to about 2.5.
+
+### What I could not find, and what is not shown
+- A map of a 47 to 50 mm wheel by speed line. Each of these charts is one line, so how far the wheel's own speed lowers the
+  flow at 1.2 cannot be read. The curves end at 1.17 to 1.25, some with a hook: **1.2 is the weaker reading, 1.5 the firm
+  one.**
+- Whether Garrett's ratio is total to static. Its charts do not say. The model's is the housing's pressure over the
+  downpipe's.
+- The GT2056 (47 mm, A/R 0.46), the nearest to 0.45: its 2005 page says "Coming Soon".
+- **That this is why the turbo engines come on boost late.** It works in that direction, but no engine was run with another
+  flow law, and the unfed scroll acts on the same symptom. A run with the mended law and a fed scroll, each alone, would
+  split them.
