@@ -1,0 +1,50 @@
+From 209a1c34dee5fb6bd286118607ecfcaf51ed537f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 02:41:40 +0000
+Subject: [PATCH] cams.py: the spark baked again from no table: the cam's
+ output carried the first stage's knock table, so the second stage wrote only
+ what it left
+
+The knock bake measures on the build as given (Bake.cpp: stepBuildOf loads build.save(), table and all). cams.py's
+"spark again" baked on the cam stage's output, which carries the first stage's table with knockLimitAuto off, so it read
+the retard left over that table (0 where the table covered) and wrote that as the table. On the 14 phased builds, 160
+cells dropped by more than 2 deg, the most 19.6 (the hot vee at 2571 rpm full boost: 19.6 to 0.0, the running engine
+then at knock control's 15 deg stop). The application's own background bake sets knockLimitAuto on before it bakes a
+stale table (Bake.cpp:2025), so it is not touched. Measured on the hot vee: 17.9 / 14.7 deg at 2571 / 3357 rpm full
+boost, the running engine's knock retard 0.9 / 0.0 against 15.0 / 15.0 on the shipped table.
+
+MOVES VALUES on every phased build when baked: for the steady bake's window, the owner told first.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ content/builds/archetypes/cams.py | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/content/builds/archetypes/cams.py b/content/builds/archetypes/cams.py
+index 615f9875..1f76afe9 100644
+--- a/content/builds/archetypes/cams.py
++++ b/content/builds/archetypes/cams.py
+@@ -65,7 +65,18 @@ def bake(bin_dir, sim, path, tmp):
+                 s2 = os.path.join(tmp, slug + ".spark2.json")
+                 if os.path.exists(s2):
+                     os.remove(s2)
+-                dyno(bin_dir, sim, ["--bake-spark", "--build", c, "--save", s2])
++                # the spark again from no table: the cam's output carries the first stage's table (knockLimitAuto off),
++                # and the knock bake measures on the build as given, so on it the second stage read only what the first
++                # table left (0 where it already covered) and wrote that as the table (p-bake-steady.md 3q: 160 cells
++                # of the 14 phased builds dropped by more than 2 deg, the hot vee's 19.6 to 0 at 2571 rpm full boost)
++                cb = json.load(open(c))
++                cm = cb["spec"]["ecu"].setdefault("maps", {})
++                for k in ("knockLimit", "knockLimitKey"):
++                    cm.pop(k, None)
++                cm["knockLimitAuto"] = True
++                c0 = os.path.join(tmp, slug + ".cam-nospark.json")
++                json.dump(cb, open(c0, "w"))
++                dyno(bin_dir, sim, ["--bake-spark", "--build", c0, "--save", s2])
+                 log.append("spark again: " + ("baked" if os.path.exists(s2) else "FAILED (the first kept)"))
+                 if os.path.exists(s2):
+                     last = s2
+-- 
+2.43.0
+

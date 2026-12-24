@@ -756,6 +756,46 @@ so the cam asks 60 deg at 750 rpm and 0.15 pedal.
   falls. One rule serves both.
 - Not built; for C (the speed axis) and me (the cam's choice at light pedal).
 
+### 3q. The knock at the stop on full boost: the shipped tables are short, by a fault in cams.py's chain (02:36 to 02:41, `date -u`)
+
+**The held point (the lead's 00:34, N3's finding):** the shipped builds at full pedal on the stepped dyno:
+- twin-turbo-hot-vee-v8-40 at 2301, 2545, 2559 and 2857 rpm: knock control's retard 14.95 to 14.97 deg, its stop;
+- v6-35-twin-turbo-pickup at 2298 to 2848 rpm: 14.88 to 14.99 deg.
+At those cells (full boost, 2.0 to 2.2 atm) the shipped tables hold 0.0 deg.
+
+**Which is short: the table.** The knock bake's first stage measured heavy knock there: on the hot vee at 2571 rpm a
+retard of 14.9 deg, cell 19.6 (still knocking); on the V6 at 2343 rpm 14.7 deg, cell 18.4. The shipped table comes
+from the second stage, and on the second stage those cells are 0.0.
+
+**Why: the fault.** cams.py bakes spark, then cam, then spark again; the spark again bakes on the cam stage's output.
+That build carries the first stage's table with knockLimitAuto off. The knock bake measures on the build as given
+(Bake.cpp, stepBuildOf: build.save(), table and all), so the second stage read only the retard that table left. That
+is 0 where the table covered it, and the second stage wrote it as the table.
+- Shown directly: the hot vee's cam-stage build (knockLimitAuto off, 19.6 at 2571 rpm) baked again: retard 0.0 at
+  2571 and 3357 rpm full boost, a 0.0 table.
+- The running engine on the first stage's table: knock retard 5.1 / 0 / 0 at 2302 / 2546 / 2855 rpm, against 15 at
+  the stop on the shipped table.
+- The application's own background bake sets knockLimitAuto on before it bakes a stale table (Bake.cpp:2025). It is not
+  touched; only cams.py's chain is.
+
+**How far it reaches:** on all 14 phased builds the second stage dropped cells the first had by more than 2 deg. 160
+cells in all:
+- v6-35-twin-turbo-pickup 30 (the most 18.4 deg); twin-turbo-hot-vee-v8-40 24 (19.6); three-cylinder-10-turbo 20 (13.2);
+- turbo-four-20-gdi, the default engine, 18 (14.0); flat-plane-v8-39-twin-turbo 18 (17.9);
+  straight-six-twin-turbo-30 16 (13.5);
+- v12-65 11 (8.6); four-cam-v8-50 9 (6.9); economy-four-15 5; v6-35-na 3; boxer 2; flat-plane-v8-45 2; the high-rev six
+  1; v10-52 1.
+Part of a drop could be real (the cam's new phase knocks less), but where the first table covered a cell the second
+stage reads 0 by construction, so the table can't be told from the cam there.
+
+**The mend, filed for the steady bake's window:** docs/handoffs/patches/p-cams-spark-again.patch, sha256
+c712867c7265a233a6e6be06f3200f9d1097a12477fb89d58785a216a56e85de, on ad07a0a5. Before the spark again, the cam stage's
+output has its knock table removed and knockLimitAuto set on.
+- Measured on the hot vee: 17.9 / 14.7 deg at 2571 / 3357 rpm full boost (shipped 0.0 / 0.0). The running engine's
+  knock retard is 0.9 / 0.0 at 2551 / 2853 rpm, against 15.0 / 15.0 on the shipped table.
+- **It moves values on every phased build when baked:** for the steady bake's window, with the owner told first.
+  Content tooling (mine), no host change.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
