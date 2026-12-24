@@ -366,3 +366,17 @@ The first such log (run 46155625398, 73924cf3):
   test-seconds and what it guards, for their owners (B for `shell/input`, FP and VER-S for the application's, S1 for
   core). Each owner proposes what moves to `[nightly]` by §3's "what guards most per second". What is left after that
   is the tier's true size, and only then are the 2400 and the 10 minutes taken to the owner to restate.
+
+## A simulator window's rehearsal plays the nightly that reads the simulator (the lead's rule, 24 Dec; K)
+
+- **Before the owner is asked for a window's word, the window's exact stack plays these nightly entries (here, or on
+  the integrator's or the lead's machine), and they are green:**
+  - the combination's fuzz entries: `combo.fuzz: …` (seeds 1 to 6, random and at the corners) and every
+    `combo.nightly fuzz: …` (X-089's two, and seeds 100 to 299 in four entries);
+  - every other nightly entry that reads the simulator: all of the nightly label but the `ui.` entries (224 of 251 on
+    24 Dec; the 27 `ui.` entries are the lead's on T at the move, as the checkpoint says).
+- **"The exact stack" is the commit whose word is asked, not a patch of it alone or the window without its last
+  commit.** The seeds are fixed, so a red there is a red of that tree, and a step-through finds its commit.
+- **Why (24 Dec):** a016acf6's long run went red on #222 and #224 (six fuzz rows, the guard stopping engines that were
+  not diverging); c8c2b694, the guard's own commit, fails them alone. The tier and the nightlies of the valves, core,
+  ECU and boost were run on the window, but no one ran the long fuzz, and those two entries would have shown it.
