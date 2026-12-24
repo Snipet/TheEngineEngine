@@ -167,48 +167,48 @@ In the table below:
 
 | build | table | part 1 vs shipped | part 2 vs part 1 | each copy vs part 1 (+1e-5, −1e-5, +3e-6) | part 2 outside the copies |
 |---|---|---|---|---|---|
-| air-cooled-flat-six-36 knock | 0/ 0 most 0.0 | 12/ 2 most 2.6 | 2/ 0/ 0.5 1/ 0/ 0.2 2/ 0/ 0.1 | 10 |
-| big-block-74-pushrod-v8 knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
-| big-bore-70-pushrod-v8 knock | 0/ 0 most 0.0 | 2/ 0 most 0.2 | 1/ 0/ 0.1 2/ 0/ 0.2 1/ 0/ 0.2 | 0 |
-| boxer-four-turbo-unequal knock | 2/ 2 most 4.5 | 1/ 0 most 0.2 | 2/ 0/ 0.5 2/ 0/ 0.2 2/ 0/ 0.3 | 0 |
-| boxer-four-turbo-unequal cam | 8/ 8 most 8.0 | 8/ 8 most 5.0 | 6/ 6/ 5.0 6/ 6/10.0 4/ 4/ 5.0 | 2 |
-| economy-four-15 knock | 18/12 most 8.0 | 13/ 0 most 1.5 | 3/ 0/ 0.7 4/ 0/ 0.5 4/ 0/ 1.5 | 10 |
-| economy-four-15 cam | 4/ 4 most 5.0 | 8/ 8 most 5.0 | 2/ 2/ 5.0 4/ 4/ 5.0 2/ 2/ 5.0 | 4 |
-| flat-plane-v8-39-twin-turbo knock | 14/12 most 15.7 | 9/ 2 most 5.2 | 15/ 5/ 2.7 15/ 3/ 5.9 13/ 2/ 5.2 | 6 |
-| flat-plane-v8-39-twin-turbo cam | 16/16 most 10.0 | 6/ 6 most 10.0 | 4/ 4/ 5.0 4/ 4/ 5.0 4/ 4/ 5.0 | 4 |
-| flat-plane-v8-45 knock | 3/ 2 most 5.4 | 4/ 0 most 0.1 | 4/ 0/ 0.2 1/ 0/ 0.1 3/ 0/ 0.7 | 0 |
-| flat-plane-v8-45 cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 2/ 2/10.0 4/ 4/ 5.0 6/ 6/10.0 | 0 |
-| four-cam-v8-50 knock | 13/ 7 most 6.7 | 11/ 0 most 0.3 | 6/ 0/ 0.2 2/ 0/ 0.2 8/ 0/ 1.9 | 5 |
-| four-cam-v8-50 cam | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 4/ 4/ 5.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
-| hot-hatch-16-16v knock | 0/ 0 most 0.0 | 3/ 0 most 0.2 | 2/ 0/ 0.2 2/ 0/ 0.2 0/ 0/ 0.0 | 1 |
-| inline-five-turbo-rally knock | 0/ 0 most 0.0 | 5/ 0 most 0.2 | 4/ 0/ 1.9 3/ 0/ 1.8 3/ 0/ 1.7 | 2 |
-| kei-660-triple-turbo knock | 0/ 0 most 0.0 | 4/ 0 most 0.1 | 4/ 0/ 0.1 4/ 0/ 0.1 4/ 0/ 0.1 | 0 |
-| pushrod-v6-38 knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 1/ 0/ 0.1 0/ 0/ 0.0 1/ 0/ 0.1 | 0 |
-| rotary-twin-13 knock | 0/ 0 most 0.0 | 28/11 most 4.6 | 21/15/ 5.5 28/17/ 7.1 28/15/ 5.2 | 11 |
-| rotary-twin-na-side-port knock | 0/ 0 most 0.0 | 1/ 0 most 0.1 | 1/ 1/ 3.0 1/ 0/ 0.2 1/ 0/ 0.4 | 0 |
-| small-block-57-carb knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 1/ 0/ 0.1 0/ 0/ 0.0 | 0 |
-| straight-six-32-high-rev knock | 8/ 6 most 6.1 | 8/ 0 most 0.8 | 5/ 0/ 0.6 3/ 0/ 0.8 4/ 0/ 0.5 | 3 |
-| straight-six-32-high-rev cam | 8/ 8 most 5.0 | 0/ 0 most 0.0 | 4/ 4/ 5.0 2/ 2/ 5.0 0/ 0/ 0.0 | 0 |
-| straight-six-twin-turbo-30 knock | 34/24 most 13.1 | 25/ 2 most 3.1 | 36/ 6/ 4.8 31/ 2/ 2.2 22/ 0/ 0.7 | 9 |
-| straight-six-twin-turbo-30 cam | 6/ 6 most 5.0 | 6/ 6 most 5.0 | 8/ 8/10.0 6/ 6/ 5.0 6/ 6/ 5.0 | 4 |
-| supercharged-v8-62 knock | 0/ 0 most 0.0 | 14/ 2 most 2.7 | 4/ 0/ 0.2 4/ 0/ 0.1 9/ 0/ 0.2 | 9 |
-| three-cylinder-10-turbo knock | 33/29 most 13.5 | 19/ 0 most 0.6 | 28/ 0/ 0.7 25/ 0/ 0.4 27/ 0/ 0.5 | 3 |
-| three-cylinder-10-turbo cam | 4/ 4 most 5.0 | 8/ 8 most 5.0 | 10/10/ 5.0 8/ 8/ 5.0 2/ 2/ 5.0 | 0 |
-| turbo-four-20-gdi knock | 28/24 most 14.1 | 28/ 5 most 2.8 | 23/ 1/ 2.0 28/ 2/ 3.3 24/ 1/ 9.4 | 8 |
-| turbo-four-20-gdi cam | 14/10 most 23.4 | 4/ 4 most 5.0 | 10/10/15.0 12/12/10.0 12/12/10.0 | 0 |
-| twin-cam-roadster-18 knock | 0/ 0 most 0.0 | 4/ 0 most 0.3 | 3/ 0/ 0.3 6/ 0/ 0.6 9/ 1/ 2.2 | 1 |
-| twin-turbo-hot-vee-v8-40 knock | 35/30 most 17.5 | 33/ 1 most 2.1 | 26/ 1/ 2.1 33/ 3/ 3.5 36/ 3/ 3.1 | 3 |
-| twin-turbo-hot-vee-v8-40 cam | 10/10 most 5.0 | 14/14 most 5.0 | 12/12/ 5.0 14/14/ 5.0 10/10/ 5.0 | 0 |
-| two-stage-cam-20 knock | 0/ 0 most 0.0 | 3/ 0 most 0.2 | 1/ 0/ 0.1 2/ 0/ 0.1 1/ 1/ 2.8 | 3 |
-| v10-52 knock | 4/ 0 most 0.2 | 1/ 0 most 0.1 | 2/ 0/ 0.1 3/ 0/ 0.4 3/ 0/ 0.4 | 0 |
-| v10-52 cam | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
-| v12-65 knock | 17/ 7 most 6.7 | 8/ 0 most 1.2 | 12/ 0/ 1.5 13/ 0/ 0.9 14/ 0/ 0.7 | 6 |
-| v12-65 cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 2/ 2/ 5.0 2/ 2/10.0 4/ 4/ 5.0 | 0 |
-| v6-35-na knock | 14/10 most 8.6 | 10/ 0 most 1.1 | 6/ 0/ 0.8 6/ 0/ 0.8 7/ 0/ 1.4 | 6 |
-| v6-35-na cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 0/ 0/ 0.0 0/ 0/ 0.0 6/ 6/ 5.0 | 0 |
-| v6-35-twin-turbo-pickup knock | 41/36 most 17.7 | 27/ 0 most 0.3 | 39/ 2/ 2.8 31/ 2/ 3.3 19/ 0/ 0.2 | 4 |
-| v6-35-twin-turbo-pickup cam | 4/ 4 most 10.0 | 0/ 0 most 0.0 | 6/ 6/10.0 4/ 4/10.0 2/ 2/ 5.0 | 0 |
-| vr6-28 knock | 0/ 0 most 0.0 | 2/ 1 most 2.6 | 2/ 0/ 0.1 1/ 0/ 0.1 3/ 1/ 2.6 | 0 |
+| air-cooled-flat-six-36 | knock | 0/ 0 most 0.0 | 12/ 2 most 2.6 | 2/ 0/ 0.5 1/ 0/ 0.2 2/ 0/ 0.1 | 10 |
+| big-block-74-pushrod-v8 | knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
+| big-bore-70-pushrod-v8 | knock | 0/ 0 most 0.0 | 2/ 0 most 0.2 | 1/ 0/ 0.1 2/ 0/ 0.2 1/ 0/ 0.2 | 0 |
+| boxer-four-turbo-unequal | knock | 2/ 2 most 4.5 | 1/ 0 most 0.2 | 2/ 0/ 0.5 2/ 0/ 0.2 2/ 0/ 0.3 | 0 |
+| boxer-four-turbo-unequal | cam | 8/ 8 most 8.0 | 8/ 8 most 5.0 | 6/ 6/ 5.0 6/ 6/10.0 4/ 4/ 5.0 | 2 |
+| economy-four-15 | knock | 18/12 most 8.0 | 13/ 0 most 1.5 | 3/ 0/ 0.7 4/ 0/ 0.5 4/ 0/ 1.5 | 10 |
+| economy-four-15 | cam | 4/ 4 most 5.0 | 8/ 8 most 5.0 | 2/ 2/ 5.0 4/ 4/ 5.0 2/ 2/ 5.0 | 4 |
+| flat-plane-v8-39-twin-turbo | knock | 14/12 most 15.7 | 9/ 2 most 5.2 | 15/ 5/ 2.7 15/ 3/ 5.9 13/ 2/ 5.2 | 6 |
+| flat-plane-v8-39-twin-turbo | cam | 16/16 most 10.0 | 6/ 6 most 10.0 | 4/ 4/ 5.0 4/ 4/ 5.0 4/ 4/ 5.0 | 4 |
+| flat-plane-v8-45 | knock | 3/ 2 most 5.4 | 4/ 0 most 0.1 | 4/ 0/ 0.2 1/ 0/ 0.1 3/ 0/ 0.7 | 0 |
+| flat-plane-v8-45 | cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 2/ 2/10.0 4/ 4/ 5.0 6/ 6/10.0 | 0 |
+| four-cam-v8-50 | knock | 13/ 7 most 6.7 | 11/ 0 most 0.3 | 6/ 0/ 0.2 2/ 0/ 0.2 8/ 0/ 1.9 | 5 |
+| four-cam-v8-50 | cam | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 4/ 4/ 5.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
+| hot-hatch-16-16v | knock | 0/ 0 most 0.0 | 3/ 0 most 0.2 | 2/ 0/ 0.2 2/ 0/ 0.2 0/ 0/ 0.0 | 1 |
+| inline-five-turbo-rally | knock | 0/ 0 most 0.0 | 5/ 0 most 0.2 | 4/ 0/ 1.9 3/ 0/ 1.8 3/ 0/ 1.7 | 2 |
+| kei-660-triple-turbo | knock | 0/ 0 most 0.0 | 4/ 0 most 0.1 | 4/ 0/ 0.1 4/ 0/ 0.1 4/ 0/ 0.1 | 0 |
+| pushrod-v6-38 | knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 1/ 0/ 0.1 0/ 0/ 0.0 1/ 0/ 0.1 | 0 |
+| rotary-twin-13 | knock | 0/ 0 most 0.0 | 28/11 most 4.6 | 21/15/ 5.5 28/17/ 7.1 28/15/ 5.2 | 11 |
+| rotary-twin-na-side-port | knock | 0/ 0 most 0.0 | 1/ 0 most 0.1 | 1/ 1/ 3.0 1/ 0/ 0.2 1/ 0/ 0.4 | 0 |
+| small-block-57-carb | knock | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 1/ 0/ 0.1 0/ 0/ 0.0 | 0 |
+| straight-six-32-high-rev | knock | 8/ 6 most 6.1 | 8/ 0 most 0.8 | 5/ 0/ 0.6 3/ 0/ 0.8 4/ 0/ 0.5 | 3 |
+| straight-six-32-high-rev | cam | 8/ 8 most 5.0 | 0/ 0 most 0.0 | 4/ 4/ 5.0 2/ 2/ 5.0 0/ 0/ 0.0 | 0 |
+| straight-six-twin-turbo-30 | knock | 34/24 most 13.1 | 25/ 2 most 3.1 | 36/ 6/ 4.8 31/ 2/ 2.2 22/ 0/ 0.7 | 9 |
+| straight-six-twin-turbo-30 | cam | 6/ 6 most 5.0 | 6/ 6 most 5.0 | 8/ 8/10.0 6/ 6/ 5.0 6/ 6/ 5.0 | 4 |
+| supercharged-v8-62 | knock | 0/ 0 most 0.0 | 14/ 2 most 2.7 | 4/ 0/ 0.2 4/ 0/ 0.1 9/ 0/ 0.2 | 9 |
+| three-cylinder-10-turbo | knock | 33/29 most 13.5 | 19/ 0 most 0.6 | 28/ 0/ 0.7 25/ 0/ 0.4 27/ 0/ 0.5 | 3 |
+| three-cylinder-10-turbo | cam | 4/ 4 most 5.0 | 8/ 8 most 5.0 | 10/10/ 5.0 8/ 8/ 5.0 2/ 2/ 5.0 | 0 |
+| turbo-four-20-gdi | knock | 28/24 most 14.1 | 28/ 5 most 2.8 | 23/ 1/ 2.0 28/ 2/ 3.3 24/ 1/ 9.4 | 8 |
+| turbo-four-20-gdi | cam | 14/10 most 23.4 | 4/ 4 most 5.0 | 10/10/15.0 12/12/10.0 12/12/10.0 | 0 |
+| twin-cam-roadster-18 | knock | 0/ 0 most 0.0 | 4/ 0 most 0.3 | 3/ 0/ 0.3 6/ 0/ 0.6 9/ 1/ 2.2 | 1 |
+| twin-turbo-hot-vee-v8-40 | knock | 35/30 most 17.5 | 33/ 1 most 2.1 | 26/ 1/ 2.1 33/ 3/ 3.5 36/ 3/ 3.1 | 3 |
+| twin-turbo-hot-vee-v8-40 | cam | 10/10 most 5.0 | 14/14 most 5.0 | 12/12/ 5.0 14/14/ 5.0 10/10/ 5.0 | 0 |
+| two-stage-cam-20 | knock | 0/ 0 most 0.0 | 3/ 0 most 0.2 | 1/ 0/ 0.1 2/ 0/ 0.1 1/ 1/ 2.8 | 3 |
+| v10-52 | knock | 4/ 0 most 0.2 | 1/ 0 most 0.1 | 2/ 0/ 0.1 3/ 0/ 0.4 3/ 0/ 0.4 | 0 |
+| v10-52 | cam | 0/ 0 most 0.0 | 0/ 0 most 0.0 | 0/ 0/ 0.0 0/ 0/ 0.0 0/ 0/ 0.0 | 0 |
+| v12-65 | knock | 17/ 7 most 6.7 | 8/ 0 most 1.2 | 12/ 0/ 1.5 13/ 0/ 0.9 14/ 0/ 0.7 | 6 |
+| v12-65 | cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 2/ 2/ 5.0 2/ 2/10.0 4/ 4/ 5.0 | 0 |
+| v6-35-na | knock | 14/10 most 8.6 | 10/ 0 most 1.1 | 6/ 0/ 0.8 6/ 0/ 0.8 7/ 0/ 1.4 | 6 |
+| v6-35-na | cam | 0/ 0 most 0.0 | 2/ 2 most 5.0 | 0/ 0/ 0.0 0/ 0/ 0.0 6/ 6/ 5.0 | 0 |
+| v6-35-twin-turbo-pickup | knock | 41/36 most 17.7 | 27/ 0 most 0.3 | 39/ 2/ 2.8 31/ 2/ 3.3 19/ 0/ 0.2 | 4 |
+| v6-35-twin-turbo-pickup | cam | 4/ 4 most 10.0 | 0/ 0 most 0.0 | 6/ 6/10.0 4/ 4/10.0 2/ 2/ 5.0 | 0 |
+| vr6-28 | knock | 0/ 0 most 0.0 | 2/ 1 most 2.6 | 2/ 0/ 0.1 1/ 0/ 0.1 3/ 1/ 2.6 | 0 |
 
 **What the three faults move (part 1 against shipped):** the phased builds' knock tables gain back up to 13 to
 17.7 deg at full boost. That is above anything the copies move: the most is 9.4 deg, on the turbo four's +3e-6 copy.
