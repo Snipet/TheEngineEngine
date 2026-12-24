@@ -1,0 +1,154 @@
+From e7b8485d95a704c127e7366c61878d0cccb4883c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 06:10:37 +0000
+Subject: [PATCH] two-stroke: a dragged pipe's waves go on through its rebuilds
+
+A drag of the expansion chamber's lengths or bores rebuilds it in place every half second (V's drags), and each rebuild
+cleared every wave in it: what stood in the pipe went to nothing in one sample, a click of 1.4 to 1.7 times the engine's
+own largest step at a light load. The case that listens to such a drag passed because the idle before was itself loud; on
+the slide's stop's quieter idle (the next patch) it fails, by this click.
+
+With as many sections as before the waves are kept, as they are when the gas's temperature retunes the pipe. A drag that
+changes the number of sections, and every start, clear them as before. A new case measures the step at four points of the
+turn; made to clear again, it fails at each.
+
+Moves the simulator's source, so it lands with a bake; no shipped build's sound moves until its pipe is dragged.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/core/twostroke/chamber.fm          | 24 ++++++++++++++---------
+ sim/core/twostroke/twostroke.fm        |  4 ++--
+ sim/engine.fm                          |  4 ++--
+ tests/sim/core/GeometryInPlaceTest.cpp | 27 ++++++++++++++++++++++++++
+ 4 files changed, 46 insertions(+), 13 deletions(-)
+
+diff --git a/sim/core/twostroke/chamber.fm b/sim/core/twostroke/chamber.fm
+index bdf26ee9..b10b2026 100644
+--- a/sim/core/twostroke/chamber.fm
++++ b/sim/core/twostroke/chamber.fm
+@@ -114,9 +114,12 @@ module ExpansionChamber
+         return i + 2;
+     }
+ 
+-    // The pipe for a spec, its gas's sound speed (m/s). Clears every wave.
+-    void build(const EngineSpec* s, float cIn)
++    // The pipe for a spec, its gas's sound speed (m/s). Clears every wave, but with keep 1 and as many sections as before:
++    // its waves go on in the new lengths and bores, as over retune. Cleared, every half second of a drag cut what stood in
++    // the pipe to nothing in one sample: a click of up to twice the firing's own step (card H2, 24 Dec)
++    void build(const EngineSpec* s, float cIn, int keep)
+     {
++        const int nWas = n;
+         c = cIn;
+         const int k = s->tsConeSteps < 1 ? 1 : (s->tsConeSteps > TS_MAX_STEPS ? TS_MAX_STEPS : s->tsConeSteps);
+         if (s->tsChamber == 0)
+@@ -156,14 +159,17 @@ module ExpansionChamber
+             n = silence(s, i, c);
+             tuned = s->tsHeaderLen + s->tsDiffuserLen + s->tsBellyLen + 0.5f * s->tsBaffleLen;
+         }
+-        aMean = 0.0f;
+-        out = 0.0f;
+-        qPrev = 0.0f;
+-        for (int i = 0; i < n; ++i)
++        if (keep == 0 || n != nWas)
+         {
+-            seg[i].clear();
+-            sl[i] = 0.0f;
+-            q[i] = 0.0f;
++            aMean = 0.0f;
++            out = 0.0f;
++            qPrev = 0.0f;
++            for (int i = 0; i < n; ++i)
++            {
++                seg[i].clear();
++                sl[i] = 0.0f;
++                q[i] = 0.0f;
++            }
+         }
+         losses();
+     }
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index 60720ac3..f3581765 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -107,7 +107,7 @@ module TwoStroke
+         {
+             offset[c] = s->tsFiring == 1 ? 0.0f : 360.0f * (float)c / (float)n;
+             cy[c].setup(s, bore, stroke, rod, compression);
+-            ch[c].build(s, cSet);
++            ch[c].build(s, cSet, 0);
+         }
+         vd = cy[0].sc.vd;
+         valve = 0.0f;
+@@ -131,7 +131,7 @@ module TwoStroke
+         {
+             cy[c].reset(angleOf(c, theta), pAir, tAir);
+             cy[c].exhaustEdge(exDur);
+-            ch[c].build(s, cSet);
++            ch[c].build(s, cSet, 0);
+             pPort[c] = 0.0f;
+         }
+         pSet = pAir;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..1549dba1 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1052,7 +1052,7 @@ module Engine
+ 
+     // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
+     // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
+-    // own waves started at rest: the cylinders and the crankcase run on)
++    // waves going on in them unless their number changed: the cylinders and the crankcase run on)
+     float tsLayoutOf(const EngineSpec* s)
+     {
+         return (float)s->tsCylinders * 1.1f + (float)s->tsFiring * 2.3f;
+@@ -1109,7 +1109,7 @@ module Engine
+         if (tsDue(2, tsPipeSig, tsPipeUsed, d16) != 0)
+         {
+             for (int c = 0; c < two.n; ++c)
+-                two.ch[c].build(s, two.cSet);
++                two.ch[c].build(s, two.cSet, 1);
+             tsPipeUsed = tsPipeSig;
+         }
+         if (tsLaySig == tsLayUsed && tsPortSig == tsPortUsed && tsPipeSig == tsPipeUsed)
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index c0f4726f..6ba8551c 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -845,6 +845,33 @@ TEST_CASE("geometry in place: a two-stroke's port and pipe drags remake nothing
+     twoStrokeLands("engine.tsBellyLen", 0.10, 0.16);
+ }
+ 
++// The pipe's waves go on through its rebuilds: until 24 Dec each, every half second of a drag, cleared them, and the sound
++// stepped from what it was to nothing or back in one sample. The peak's bound above hears that only when it falls between
++// firings and the engine is quiet; here the step's own, at a light load, the drag begun at four points of the turn
++TEST_CASE("geometry in place: a two-stroke's pipe dragged under load steps nothing in the sound", "[core][geometry]")
++{
++    for (int phase = 0; phase < 4; ++phase)
++    {
++        Bench d("engines/two-stroke-mx125", {{"engine.tsBellyLen", 0.10}});
++        d.start(1.5);
++        d.ctl().mode = 2;
++        d.ctl().dynoSpeed = 600.0f;
++        d.ctl().throttle = 0.3f;
++        d.play(2.0 + 0.037 * phase);
++        Ear ear{d};
++        ear.listenBefore();
++        std::string error;
++        for (int i = 1; i <= 90; ++i)
++        {
++            REQUIRE(d.player().setSpec("engine.tsBellyLen", 0.10 + 0.06 * i / 90.0, error));
++            d.play(1.0 / 60.0, [&] { ear.heard(); });
++        }
++        d.play(0.5, [&] { ear.heard(); });
++        ear.check("a two-stroke's belly dragged at 5730 rpm, 0.3 of the pedal, " + std::to_string(phase));
++        CHECK(ear.stepAfter < 1.15 * ear.stepBefore);       // (measured 1.01; with the waves cleared 1.43 to 1.68)
++    }
++}
++
+ // VER-G's dyno drive (23 Dec 02:28): 3000 rpm, full throttle, the bore +12 % in a second (60 writes); each 0.1 s's mean
+ // boost from the drag's start to 6 s after it, against the engine left alone through the same blocks
+ namespace
+-- 
+2.43.0
+
