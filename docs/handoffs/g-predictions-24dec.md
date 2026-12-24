@@ -917,3 +917,15 @@ So something besides these flags is put right only at configure. Next: every fie
 the network, not only the pipes', rebuilt against built from the start, on these four.
 The hot vee's crossKind figures moved with the main pipe's mend (0.818 → 0.876,
 0.956 → 1.137): the census will say whether a build at rest moved too (predicted not).
+
+Read (19:26Z–19:27Z), the network's description rebuilt against built from the start
+(the pack mend with the main pipe's, scratch probe [.f3net]: every used junction's kind,
+count and branch coefficients, every used pipe's delay, length, bore, area, gains,
+shelves, gas and wall), on three of the four:
+- mufKind 0→2: equal within 1 % but the walls of the muffler's pipes, 0.4 % warmer
+  rebuilt (380.6 against 379.2 K), and one pipe's density 0.5 %.
+- bypass 0→1: equal within 1 %. Only bS differs, a junction's running state, not its
+  description. The valve is shut in both (bypass 1: want 0, vT 0). NOT explained.
+- crossKind 0→2 (the hot vee): equal but walls 0.3–0.4 % (warmer or cooler by pipe).
+So no third flag is found. Open: whether a 0.4 % warmer wall can move the settled rms
+10 %, and what bypass 0→1's sharpest step is (0.467 of the given's, its floor 1.000).
