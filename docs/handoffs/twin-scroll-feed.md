@@ -473,7 +473,7 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
 
 ## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch; 02:36 UTC)
 
-sha256 ec32a6457856a606fa20114f1f47e45b62c5de0ecdf2ac656f69428bd3017a37; base 69d3ff74; NOT for landing alone (below).
+sha256 f4c24027db7965804816dbaab47167ac29d4fba09fc335c19efe06740c11e5f0 (refiled with the warning's words; the first filing was ec32a645…); base 69d3ff74; NOT for landing alone (below).
 
 **What it does** (sim/boost/machine.fm, boost.fm, spec/telemetry.fm):
 - Each turbo has its scrolls as the exhaust feeds them: scr[t]. feedScrolls() runs before the turbines' solve each
@@ -512,9 +512,10 @@ sha256 ec32a6457856a606fa20114f1f47e45b62c5de0ecdf2ac656f69428bd3017a37; base 69
 - So: the content first only if the patch is delayed; best, both in one push, the no-warning case going green with it.
 
 **Where the warning shows:** ui/views/air/AirWorkspace.cpp's warnings(), beside bit 128 ("TURBO WITHOUT GAS"), which
-reads telemetry's mismatch bits. It is U1/U3's view (bits 16 and 128 were worded there for N2). The words, ruled:
-"Twin-scroll housing fed by one collector: running as a single scroll (divide the manifold to use both)". Not in this
-patch; the lead lends it.
+reads telemetry's mismatch bits. It is U1/U3's view (bits 16 and 128 were worded there for N2). **Lent to N2 for that one branch (the lead, 02:28);
+in the patch:** "Twin-scroll housing fed by one collector: running as a single scroll (divide the manifold to use
+both)". No open patch of that view touches the bit-128 lines. The ui tier on the patched tree: 493 of 493. VER-E
+reads it.
 
 ## 4. What waits on this
 
