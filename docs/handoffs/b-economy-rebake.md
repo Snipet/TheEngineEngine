@@ -151,3 +151,30 @@ replaces v3 (`404154db6abf5f327409abfb1aa9343a4119e1fd39f7b99df85c412232ba1617`)
   `QualityBakeTest.cpp` beside it. A's patch adds no line there.
 - **Runs on v4's tree:** lint ok (744 sources); the app tree built with no warning of ours; the window step 21 of 21;
   the other `shell.` entries 35 of 35. v3's tier, on the same code, stands for the rest.
+
+## The QUALITY mark out: "restarted: the simulator changed" (24 Dec, 20:35 UTC): filed
+
+**`docs/handoffs/patches/b-simulator-changed.patch`: 17694 bytes, sha256
+`b46637a4c3901986ebb6315aa79d7a97f7b237527faba42a3c6567fc067243f7`.** One commit (685a2cd), `app/` and its case only. It goes over the lead's 19:35 order:
+the 42 (`g-solve-open-older-held-v2` 005a3ebd as the 40th), the six, C's `c-economy-keys` df780aca, FP's `fp-preparing`
+701e2e26 and `fp-text-past-v2` 26a90c00. All 51 apply clean; the trees at their head are `sim` 45adf5c and `content`
+b257829. It shares no file with FP's two. It goes after them, because its step (ii) reads FP's "Preparing to bake" line.
+
+- **Why.** With C's keys a QUALITY change bakes nothing, so a mark naming QUALITY would name a bake that never happens
+  (the lead's ruling; the words settled with C).
+- **What it does.** `LateBake`'s mark is now a service made for any program after the first. While that bake works
+  its status says "restarted: the simulator changed"; it clears when the bake ends, or at once when there is none.
+- **The case.** `QualityBakeTest`, renamed, takes the file whole; C's lent step (2) is replaced by these three.
+  - (i) ECONOMY at 1100: five seconds of frames with no words, and the build's hash and `knockLimitAuto` unmoved.
+  - (ii) An edit at ECONOMY, its bake preparing the full-rate program first: never "the simulator", on the line or in
+    `waitingOn()`.
+  - (iii) A `sim/` copy with one comment line added, compiled with the playing options and played by `host().reload`:
+    its bake says it on the line under the bake at 1100 and in `waitingOn()` in every phase. An edit's bake after it
+    names no simulator.
+  - It takes 80 s.
+- **Breaks:** the mark never set, or set for QUALITY alone (v4's rule), fails `:234`, `:235`, `:236` and `:238`; never
+  cleared fails `:197` and `:248`.
+- **The tier on 685a2cd**, every tree from empty, 19:37 to 20:34 UTC:
+  - lint ok (746 sources);
+  - the `dev` tree with no warning of ours, `ctest -LE nightly` 1093 of 1093;
+  - the app tree on CI's lines with no warning of ours, the window step 21 of 21, its other `shell.` entries 40 of 40.

@@ -1,4 +1,4 @@
-From 5a72fe4a0fcd729330c7fc86ffea68e7428fe7c5 Mon Sep 17 00:00:00 2001
+From 685a2cde00fabf0bf1e89b96a179f527f5a6bf8a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:10:53 +0000
 Subject: [PATCH] app: a bake begun by a new program says "restarted: the
