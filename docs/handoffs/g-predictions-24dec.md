@@ -965,3 +965,11 @@ let-out flow with the turbines fed, moved every 50 ms by a fifth of the books' e
 and carried through a rebuild.
 Prediction, before the run: tLet put equal to the given's at the write brings both in
 (rms within 10 %, sharpest within 30 %). If not, tLet's loop is not where history lives.
+
+Read (19:34Z): tLet put equal (it was 0.5293 / 0.5222 and 0.5135 / 0.5293): bypass
+sharpest 0.467 → 0.627, mufKind rms 0.894 → 0.898. Not it: MISSED.
+Prediction, before the run: everything of the exhaust now agrees but running state, so
+the history is the engine's, its idle held by the ECU's integrator over seconds against
+a back pressure the rebuild changed. (a) engine.speed at 5 s differs between typed and
+given by more than the given against itself 400 samples later; (b) read 3 s after the
+write (6.5–7 s) in place of 0.5, the two come within the case's bounds.
