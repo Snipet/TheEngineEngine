@@ -388,7 +388,11 @@ namespace tee
         std::uint64_t document_ = 1, nextDocument_ = 2;
         std::vector<LoadNote> notes_;
         std::uint64_t loads_ = 0, nextNote_ = 1;
-        std::vector<Knocking> knocking_;   // one a table
+        // One a table, the last told of at the end: the last so many tables, whichever builds they were of (a bake whose table
+        // is one of them already moves it to the end and is no more). A build brought back by undo over a table older than
+        // that says nothing of its cells, as one whose file never did.
+        static constexpr std::size_t kKnockingKept = 32;
+        std::vector<Knocking> knocking_;
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;
         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one

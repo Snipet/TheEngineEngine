@@ -109,6 +109,21 @@ namespace
             CHECK(started.state() == "baked");
             CHECK_MSG(started.stillKnockingCells() == 6, "after a restart: " + std::to_string(started.stillKnockingCells()));
         }
+        // more tables than are kept (the last thirty-two), one after another as bakes make them: TUNE reads the open build's
+        {
+            const int key = rig.build->fieldOf("ecu.maps.knockLimitKey");
+            for (int k = 1; k <= 40; ++k)
+            {
+                CHECK(rig.build->setValuesOutside(key, { static_cast<double>(k) }));
+                rig.build->rememberKnocking({ { true, k % 2 == 0 } });
+                host.tick(1);
+                CHECK_MSG(says() == (k % 2 == 0 ? "2 still knock" : "1 still knock"),
+                          "after " + std::to_string(k) + " tables: '" + says() + "'");
+            }
+            CHECK(rig.build->load(baked.save(), tee::BuildPart::Whole, warnings, error));   // (its file has its own)
+            host.tick(1);
+            CHECK(bake.stillKnockingCells() == 6 && says() == "6 still knock");
+        }
         // its table set by hand: not the table the bake measured
         std::vector<double> table = rig.build->values(rig.build->fieldOf("ecu.maps.knockLimit"));
         table.back() += 1.0;

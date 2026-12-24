@@ -1209,6 +1209,8 @@ namespace tee
         if (table.empty())
             return;
         std::erase_if(knocking_, [&](const Knocking& k) { return k.table == table; });
+        if (knocking_.size() >= kKnockingKept)
+            knocking_.erase(knocking_.begin());
         knocking_.push_back({std::move(table), cells});
     }
 

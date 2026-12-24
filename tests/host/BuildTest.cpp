@@ -357,6 +357,56 @@ TEST_CASE("the cells still knocking are kept with their table: a file, a part, u
     }
 }
 
+// C, 24 Dec: one more table was kept each bake, without end, and each frame of TUNE compares with them all.
+TEST_CASE("the still-knocking cells of the last thirty-two tables are kept, and of the open build's always", "[build][sim][bake]")
+{
+    std::string error;
+    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
+    REQUIRE(sim != nullptr);
+    Build b(sim->fields());
+    const auto bake = [&](int key, int cells) {
+        KnockBakeResult r;
+        r.speeds = {100.0, 200.0, 300.0};
+        r.loads = {0.4, 0.8};
+        r.limit = {{0.0, 1.5}, {0.25, 0.5}, {0.0, 0.1}};
+        r.stillKnocking.assign(3, std::vector<bool>(2, false));
+        for (int k = 0; k < cells; ++k)
+            r.stillKnocking[static_cast<std::size_t>(k / 2)][static_cast<std::size_t>(k % 2)] = true;
+        r.key = key;
+        REQUIRE(applyKnockLimit(b, r, error));
+    };
+    const auto count = [&] {
+        int n = 0;
+        for (const auto& speed : b.stillKnocking())
+            for (const bool cell : speed)
+                n += cell ? 1 : 0;
+        return n;
+    };
+    // the build over the table of that key (all else the same), as undo brings one back
+    const auto over = [&](int key) { REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), {static_cast<double>(key)})); };
+    for (int key = 1; key <= 32; ++key)
+    {
+        bake(key, 1 + key % 5);
+        CHECK(count() == 1 + key % 5);
+    }
+    over(1);
+    CHECK(count() == 2);          // thirty-two: the first still
+    bake(2, 5);                   // a table there already: told again, and none is dropped for it
+    over(1);
+    CHECK(count() == 2);
+    bake(33, 4);                  // the thirty-third table: the first goes, and it alone
+    CHECK(count() == 4);
+    over(1);
+    CHECK(count() == 0);
+    over(3);
+    CHECK(count() == 4);
+    bake(34, 1);                  // the next is the one told of longest ago: 3, not 2, which was told again
+    over(3);
+    CHECK(count() == 0);
+    over(2);
+    CHECK(count() == 5);
+}
+
 // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
 // joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
 // after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
