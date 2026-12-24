@@ -30,7 +30,7 @@ namespace tee::ui
         int done = 0, total = 0;              // the stage's count (total 0: no count)
         bool staleSpark = false, staleCam = false;   // the engine plays on that table from before the edit
         std::string restartedBy;              // the field whose edit restarted the bake, as the interface names it ("" none)
-        std::string kept;                     // the stages kept, unchanged by the edit ("spark map"; "spark map and cam")
+        std::string kept;                     // the stages kept, still current ("spark map"; "spark map and cam")
         bool setAside = false;                // a stale table not fit (another build; a table's axes moved): set aside
         std::string error;
 
@@ -48,10 +48,10 @@ namespace tee::ui
 
     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
     // end when short of room): what the bake does, then why it is where it is. "" when there is nothing to say.
-    //   "Bakes once your edits rest" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
+    //   "Bakes in a moment" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
     //   "Baking the spark map 12 of 80"
     //   "Baking the spark map 0 of 80   restarted: compression changed"
-    //   "Baking the cam 3 of 56   spark map kept, unchanged by the edit"
+    //   "Baking the cam 3 of 56   spark map kept, still current"
     //   "Taking in the baked tables" (done, written at the next tick)
     std::string bakeLine(const BakeStatus& b);
     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use

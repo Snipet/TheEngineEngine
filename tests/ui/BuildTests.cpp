@@ -379,7 +379,7 @@ namespace
     // the real Spec: first.json, its tables current once baked (the shipped bake, or the test's own where the program has
     // moved since it was shipped: it waits for that bake to land, not on the shipped one being current); an edit of the
     // compression keeps both tables playing, marked stale (their Auto switches still 0), the bake resting, said "Bakes
-    // once your edits rest" and "Old tables in use until baked"; an edit of the cylinders (a table's axes) sets them
+    // in a moment" and "Old tables in use until baked"; an edit of the cylinders (a table's axes) sets them
     // aside, today's words alone.
     BUILD_TEST(bakeAcrossEditsTest, "build.bake.stale")
     {
@@ -426,7 +426,7 @@ namespace
         b = bake.status();
         std::printf("  after the compression: %s | %s\n", tee::ui::bakeLine(b).c_str(), tee::ui::bakeStaleLine(b).c_str());
         CHECK(b.phase == P::resting && b.staleSpark && b.staleCam && !b.setAside);
-        CHECK_MSG(tee::ui::bakeLine(b) == "Bakes once your edits rest", tee::ui::bakeLine(b));
+        CHECK_MSG(tee::ui::bakeLine(b) == "Bakes in a moment", tee::ui::bakeLine(b));
         CHECK_MSG(tee::ui::bakeStaleLine(b) == "Old tables in use until baked", tee::ui::bakeStaleLine(b));
         CHECK(rig.doc->get(kla) < 0.5 && rig.doc->get(cia) < 0.5);   // still in use: not set aside
         if (cyl >= 0)

@@ -67,7 +67,7 @@ namespace tee::ui
         switch (b.phase)
         {
             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
-                return "bakes once your edits rest";
+                return "bakes in a moment";
             case BakeStatus::Phase::checking:
                 return "checking the calibration" + countOf(b);
             case BakeStatus::Phase::baking:
@@ -110,7 +110,7 @@ namespace tee::ui
         if (!b.restartedBy.empty())
             line += "   restarted: " + b.restartedBy + " changed";
         else if (!b.kept.empty())
-            line += "   " + b.kept + " kept, unchanged by the edit";
+            line += "   " + b.kept + " kept, still current";
         return line;
     }
 
@@ -121,7 +121,7 @@ namespace tee::ui
         if (!b.restartedBy.empty())
             return { "Restarted: " + b.restartedBy + " changed", capital(b.restartedBy) + " changed", capital(b.restartedBy) };
         if (!b.kept.empty())
-            return { capital(b.kept) + " kept, unchanged by the edit", capital(b.kept) + " kept" };
+            return { capital(b.kept) + " kept, still current", capital(b.kept) + " kept" };
         return {};
     }
 

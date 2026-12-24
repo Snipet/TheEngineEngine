@@ -491,11 +491,14 @@ namespace tee::ui
         std::string out;
         bool bake = true;
         if (b.working())
-            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
-                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
-                                                           : "the bake (" + bakeState(b)
-                                                                 + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
-                                                                 + ")";
+        {
+            // why it was begun again, in each of its phases
+            const std::string why = b.restartedBy.empty() ? std::string() : "restarted: " + b.restartedBy + " changed";
+            const std::string apart = why.empty() ? std::string() : " (" + why + ")";
+            out = b.phase == BakeStatus::Phase::resting    ? "the rest before the bake begins" + apart
+                  : b.phase == BakeStatus::Phase::applying ? "the bake's tables being taken in" + apart
+                                                           : "the bake (" + bakeState(b) + (why.empty() ? "" : ", " + why) + ")";
+        }
         else if (dyno_->busy())
             out = "the dyno's prediction", bake = false;
         else if (!dyno_->predictedCurrent() && dyno_->error().empty())
