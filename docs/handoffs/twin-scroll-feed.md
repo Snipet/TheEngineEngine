@@ -3,6 +3,24 @@
 Started 23 Dec 22:39 UTC. Owner of the boost model's mend: N2. Owner of the exhaust builder: G. Trace only: no mend lands
 until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 
+**AT THE HEAD, BESIDE THE MATCHING (the lead's 00:25, three hands): the shipped 2.0 common-rail diesel, floored at
+2014 rpm in a person's hands by default, surges about 65 kPa about once a second (1.09 s on the application's path,
+VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
+- The application starts every build warm: app/Engine.cpp:237 (`so.warm = !o.cold`) and
+  shell/player/SimAdapter.cpp:114-115 set LoadOptions::initial.
+- VER on tee-render, no settles pressed: 4 of 5 copies cycle for the whole 300 s. From cold, all cycle for the first
+  20 to 60 s, then hold steady to 900 s. After a hot key off and on, 3 of 4 cycle again.
+- The predictor starts and holds warm (Predict.cpp:183-191). tee-render, tee-validate, tee-dyno (Dyno.cpp:222) and the
+  bake's loads (Bake.cpp:819) hold only, and land either way. My probe's steady reading came from its settles pressed
+  at 3 and 5 s.
+- **First read:**
+  - the two starts side by side from the first second: the vanes, the shaft, the turbine's inlet temperature, and
+    the compressor's point against its line;
+  - then whether the vanes' loop keeps a compressor off its surge line (a real controller limits the vanes' closing
+    by flow), with a source.
+- An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
+  takes some ten minutes.
+
 **THE BOOST's WINDOW, after the steady bake's** (the lead's 23:03; nothing of it lands piecemeal):
 1. the scroll's feed, and the floor: (B), or a refusal, for two scrolls on one collector;
 2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
