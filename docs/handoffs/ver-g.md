@@ -750,7 +750,7 @@ The whole engine in the engine bay (Places, true levels), 48 kHz over 96, dB(A),
 - **The neutral rattle** is better than the author's page says. What stays (+1.7 dB at 48 kHz, +1.9 at 192) is one state: the dog box at 13.3 Hz with 4 % ripple. With 2 %, at 20 Hz, or in a manual box, it is within 0.3 dB, where the tip has +5.8 and -6.0.
 - **The anti-lag's bang** is still tied to the rate. READ: its chance is drawn, and its 48 samples counted, a sample at a time.
 - **Noise with the same kind of fault, outside this patch, READ only:** the listener's wind (`sim/listen/scene.fm:879`), the tyres' rumble and squeal and the reference car's wind (`sim/vehicle/sound.fm`, `car.fm`) and the truck's air (`truckair.fm`) take white noise without the scale the mechanical voices have. By arithmetic some 3 dB more at 48 kHz.
-- **Breaks:** of seventeen, one scale taken out each time, nine are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
+- **Breaks:** of eighteen, a scale taken out or made wrong each time, ten are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
 - Not repeated by me: the author's census at 96 kHz.
 
 ## 31. Not shown
