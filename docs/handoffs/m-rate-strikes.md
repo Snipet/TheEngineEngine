@@ -169,8 +169,10 @@ The old starter line is now named for the motor.
 
 ## Card (3): the noise that took no rate scale: m-rate-noise.patch
 
-`docs/handoffs/patches/m-rate-noise.patch` (one commit, 96d69b68, over `m-rate-strikes-cases`; sha256
-`54e76144f626770a…`; sim tree `79c5cb71`, tests tree `2e0a0a58`). By the lead's ruling (10:55): one writer for one
+`docs/handoffs/patches/m-rate-noise.patch` (one commit, 64bf495a, over `m-rate-strikes-cases`; sha256
+`f1a7dfe237a2efd7…`; sim tree `79c5cb71`, tests tree `d714813b`). **Refiled at 11:52 UTC** in place of 54e76144,
+with the two lines below that hold the air's colour and the grind's envelope. The change is tests only: the
+patch-id of `sim/` is the same in 96d69b68 and 64bf495a (1b14db7d3e6eabce…). By the lead's ruling (10:55): one writer for one
 form. `vehicle/sound.fm`, `truckair.fm` and `roadranger.fm` were given to me; HEAT reads the `listen/scene.fm`
 hunk; VER-G reads it for the sound.
 
@@ -218,13 +220,19 @@ unscaled noise, so I left it, as the lead's rule says. G may want to know where 
   The strikes' lines barely move with the change (0.05 dB at most).
 - **With the mend:** 21 lines, all within 0.39 dB.
 - **The break** (the four files as before the mend): the six noise lines red, +2.7 to +3.4 dB.
-- **Not held by a line:** the truck air's corner alone (taken out alone, −0.39 → +0.35: it sets the hiss's colour,
-  not its level) and the grind's envelope time (a steady grind's level does not depend on it).
+- **What a level cannot see, held by a case of its own** ("rate: the truck air's colour and the grind's envelope are
+  the same at 48 kHz as at 96"; the lead asked for it at 11:47). Taken out alone, the corner moved the level line only
+  from −0.39 to +0.35 dB, and a steady grind's level does not depend on its envelope time.
+  - **The air's colour:** the ratio of 200–800 Hz over 4–12 kHz, −21.1 dB at 96 kHz and −21.3 at 48. With the 0.9 a
+    sample put back, it reads −16.8 at 48: red.
+  - **The grind's envelope:** its time to half, 3.60 ms at 96 kHz and 3.58 at 48. With the 0.002 a sample put back,
+    7.21 ms at 48: red. The rig reads the envelope on channel 29.
+  - Nothing in the mend is now unheld. `ctest -R "null|sound" -LE nightly`: 45 of 45; lint ok.
 
 **At 96 kHz to the bit:** the cruise's 96 kHz renders are identical byte for byte (8 of 8, the base and three zeroed
 trees). The census and the rest are below.
 
-**Checks, on the filed file's commit 96d69b68** (= this patch over `m-rate-strikes-cases` d631e3cb, over
+**Checks, on 96d69b68** (the first filing: the same `sim/` as the refile; since then only the case has grown) (= this patch over `m-rate-strikes-cases` d631e3cb, over
 `m-rate-strikes` 343d52f1, over a980f475 + `git am` s1-guard-bounds 04e6dd49; dev, Linux; 24 Dec, by `date -u`):
 - **The census** (`[.simhash]` with the parts, 11:04): 306 of 306 identical to the strikes' tree, which is itself
   306 of 306 identical to the tip.
