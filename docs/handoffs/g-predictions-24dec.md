@@ -904,3 +904,16 @@ floor for the sound: each switch's given against itself started 400 samples late
 switch's bound becomes the larger of 10 % / 30 % and 1.5 times its floor (stated now,
 before the floor is read). I expect the hot vee's crossKind 0→2 and first's mufKind 0→2
 within it, and bypass 0→1 (sharpest 0.47) still out: a real one.
+
+Read (19:25Z), the widened case with the main pipe's mend and the floor: 4 of 34.
+(1) held: the resonator's three now read flags equal. (2) the floor is tiny: the given
+against itself 400 samples later moves 0.3 % at most (rms 0.997–1.008, sharpest 1.000),
+so nothing is explained by a spread. My expectation (crossKind and mufKind 0→2 within
+the floor) MISSED. Four switches are not the build's, flags equal:
+- mufKind 0→2: rms 0.894, sharpest 0.830
+- crossKind 1→2 (the hot vee): rms 1.137; 0→2: rms 0.876
+- bypass 0→1: sharpest 0.467
+So something besides these flags is put right only at configure. Next: every field of
+the network, not only the pipes', rebuilt against built from the start, on these four.
+The hot vee's crossKind figures moved with the main pipe's mend (0.818 → 0.876,
+0.956 → 1.137): the census will say whether a build at rest moved too (predicted not).
