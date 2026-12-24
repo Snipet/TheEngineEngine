@@ -823,6 +823,32 @@ engine (tee-render, today's simulator) held on the dyno at 6500 rpm, full pedal,
 - The held step at 1.05 atm reading 134 to 149 N·m by copy, with no knock (§3o), is likely the same kind on the
   torque side: a held point read before it settles. Not run.
 
+### 3s. The proof again, with the chain mended (the lead's 02:43 (1); 03:20 to 03:49, `date -u`)
+
+C's v6c (8ca07f76…) with p-cams-spark-again applied to its cams.py, in the window's form (TEE_K2_HOLD=1
+TEE_BOOST_ROUNDS=-1 TEE_KNOCK_MOST=16 TEE_BOOST_WINDOWS=1) and 4 s windows (P_KW=4). first.json on the proof's five
+copies, the whole chain, the bounds as before:
+
+| bound | v6 (01:43) | v6c + the chain mend |
+|---|---|---|
+| knock cells' spread ≤ 1 deg | 8.80 | **8.08** (4 cells) |
+| cam cells' spread ≤ 5 deg | 15.0 | **10.0** (2 cells) |
+| the 1796 rpm hold's spread ≤ 1.92 N·m | 5.82 | **1.08: GREEN** (384.12 / 384.99 / 384.34 / 384.00 / 383.91) |
+
+- **The hold is green on the window's form for the first time,** and every copy is near the pin (384.2).
+- **The knock limit's four cells over 1 deg:**
+  - 1000 rpm, load 0.77: one copy 8.08 where four read 0. This is the low-speed many-valued column (K2's kind, §2), at
+    the idle-speed edge (§3p).
+  - 6500 rpm, load 1.90: one copy 0.05 where four read 3.5 to 3.8. That is the held point reading before the knock
+    settles (§3r), on the copy whose hold reads it earliest.
+  - 6500 rpm, load 2.18: 6.2 to 7.5 (spread 1.28); 4929 rpm, load 1.90: 0.89 to 2.06 (spread 1.17). The retard's own
+    read, which the settled-knock rule (§3r) should close.
+- **The cam:** the flat top at 2772 rpm, 45 to 55 deg. No C1 form is in it.
+- **Which of tonight's findings the chain fault changed:** the proofs' knock and hold figures, which were baked through
+  the chain (this run supersedes them), and the census's shipped-map cells, whose knock tables were short.
+  - Not changed: K2's collapsed loads and the 6500 rpm spread. Those were first-stage measures.
+  - The diesel isn't phased, so no spark again runs for it.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
