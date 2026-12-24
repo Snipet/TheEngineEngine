@@ -3,6 +3,8 @@
 The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minutes, through SimHost as the application plays it: cold start at 288 K, 15 minutes of idle, a blip, 5 minutes at 100 km/h, a minute of full pedal, a stop, idle, key off 30 s, start, 2 minutes of idle.
 **Twice:** the tip as it is (0b024f94), and the stack about to land (it, with `s1-guard-bounds`, `heat-coolant` 755552d3 and `h2-idle-law` 9d4a4305). Table by build: `docs/measurements/2026-12-24-long-quiet.md`; every minute: `2026-12-24-long-quiet-minutes.csv`.
 
+**The stack held H2's idle law in the file 9d4a4305** (rebuilt from the patches, 24 Dec 13:43: the same tree to the byte). **H2 has since withdrawn it.** Every "stack" figure here about the restart, the stops and the idle is that file's, not its successor's.
+
 ## The answer, by what a person would notice
 
 | | what | tip | stack | whose |
@@ -10,7 +12,7 @@ The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minut
 | **1** | **Q from first to neutral at a stand kills the engine.** Manual boxes, on the keys | **10 of 16** manual cars that never moved (warm); 11 three seconds after a 50 km/h stop | the isolated press not run; the script's own stop kills 16 there for the tip's 15. Neither patch touches the lines | **new:** the gearbox's (D as integrator; card I's vehicle) |
 | 2 | the idle 510 to 690 rpm high for good after a restart, 4 to 14 dB(A) louder | 16 of 31 | **0** | known; H2's patch **cures it** |
 | 3 | the coolant on the 420 K stop in a minute of full pedal | 20 of 31 | **0**, hottest 373 K | known; mine **cures it** |
-| 4 | **knock all the way through a steady cruise:** straight-six twin turbo, 9.8 degrees held back for five minutes at 100 km/h; turbo four, 2.1 | 2 | 2 | **new:** C's bake, and whoever owns the spark map |
+| 4 | **knock all the way through a steady cruise:** straight-six twin turbo, 9.8 degrees held back for five minutes at 100 km/h; turbo four, 2.1 | 2 | 2 | **new:** the shipped table (P's, C's bake) and the light-load spark (N2): `knock-light-load.md` |
 | 5 | the V12 dies as it is braked hard to a stop | lives in the script; dies in 2 of 2 short hard stops | dies in the script; lives in the 1 short one | **new**, not traced: the idle's air (H2) first |
 | 6 | the truck's dryer purges once, 105 s into its idle: a second some 25 dB over it | yes | yes | as written (D2's); is it as loud as wanted? |
 | 7 | after a cold start the idle takes longer to come down | 2 to 4 minutes | **3 to 9** | mine: the larger heat capacity, meant |
@@ -45,6 +47,8 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 
 **Shown by one change in a scratch copy** (`robot = launch * open`, whatever the shift goes to): 34 of 35 runs survive, standing and braked. The one left is the V12, a dual clutch: row 5. The kei car, which stalls after both 0.3 stops, was left out of these runs by oversight. Not proposed as the mend: its effect on a shift to neutral at speed was not looked at.
 
+**It is not the restart's latch** (the lead's question, from D's reading that a latched idle half closes the automatic clutch): only 5 of the script's 15 are among the 16 that latch (boxer four, hot hatch, turbo rotary, twin cam, two-stage); the stop comes before the restart, with the idle where it belongs; and the stack, which has no latch, stalls the same 15.
+
 ## 4. Knock at a cruise
 
 **Straight-six twin turbo, 1675 rpm, warm, held** (the coolant's patch changes nothing: 9.8 against 9.6 in the car):
@@ -60,14 +64,34 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 | 0.50 | 376 | 8 | 1.0 | 63 |
 
 - **It knocks at light load, stops, and knocks again at high load.** At light load the spark is asked 22 to 29 degrees early.
-- **The bake cannot see it.** It starts at full pedal and steps down only while a cell still knocks (`Bake.cpp`, "still knocking: the next pedal down is run here"). At 0.3 pedal it finds none and stops, and the table reads 0 below. *Read, not run in the bake.*
-- So knock control does by ear, all day, what the table should. Whether the light-load spark is too early or the end gas too ready is not looked at. The turbo four is the same in kind: 1.1 at 0.13 pedal, 0 at 0.20.
+- **Why, measured since: `knock-light-load.md`.** The shipped table is short at 1814 rpm (P's known fault of `cams.py`, by the look of it); a clean bake brings 8.0 degrees down to 2.7; the rest the table's load axis cannot hold.
+- **Withdrawn:** "the bake cannot see it, and the table reads 0 below". I read the table's rows as loads; they are speeds.
 
 ## 5. The V12
 
 Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hunts once and dies, in gear or out of it. At 0.3 brake it lives. The only one of 30 that dies in gear at 0.5 brake. Lives on one tree and dies on the other, each way round: an edge.
 
+## 6. The truck's purge
+
+**It is the dryer:** `air.purges` goes from 0 to 1 at that second, the tanks at 830 kPa; the same run with `car.truckAir` off has no burst (-52.5 dB(A), for -27.2). Peak 0.73 of full scale. The output then sits some 6 dB under the idle for about a second and comes back over two. Once in 15 minutes, since nothing uses the air.
+
 ## 7. Warming
+
+**It is all the coolant patch's, none of the idle law's** (24 Dec, 13:43 to 14:05; each patch alone, `s1-guard-bounds` in both). Seconds from the cold start until the idle stays within 10 rpm of its last speed:
+
+| | tip | coolant alone | idle law (9d4a4305) alone | both |
+|---|---|---|---|---|
+| small-block 5.7 | 145 | 284 | 145 | 284 |
+| high-rev six | 142 | 291 | 142 | 291 |
+| 2.0 diesel | 175 | 468 | 175 | 468 |
+
+The coolant warms more slowly with the larger capacity, and the idle follows it. So I answer for those minutes.
+
+**All 31, tip then stack (one run each):** the 28 petrol engines 1.3 to 2.9 minutes, then **2.1 to 5.4** (the middle one 2.3, then 4.6); the three diesels 2.7 to 2.9, then **7.6 to 7.8**.
+
+**Who meets it: only a person who asked for a cold start.** The application starts warm unless told otherwise (`shell/settings/Settings.h`, `coldStart = false`; `SimAdapter.cpp`, `lo.initial = warmEngine()`). Who has chosen Cold and will not wait sets **ENGINE START to Warm** in the settings; it holds from the next launch. Read in the code, not clicked.
+
+**The line for the owner's table:** "If you have chosen to start the engine cold, its idle now takes about two to five and a half minutes to settle on a petrol engine, and nearly eight on a diesel, where it took one and a half to three. The usual warm start is not touched; it is one setting (ENGINE START: Warm, from the next launch)."
 
 - **The diesels do not finish warming at idle with the stack:** 347 to 349 K after 15 minutes, for 368 to 371 on the tip. Their idle comes down in the 8th or 9th minute for the 4th. It is the capacity's ruling (22 kJ/K a litre), and a diesel idling long to warm is not wrong in kind; no source here for these three.
 - The petrol cars settle in the 3rd to 6th minute for the 2nd to 4th.

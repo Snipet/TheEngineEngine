@@ -95,7 +95,11 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
       energy, the charge's temperature, the fuel film or enrichment, the walls taking the exhaust's heat), and which
       of them is physics (a cold manifold does delay boost) and which is a fault where two models meet. The fuel's
       side may be another card's;
-  - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
+  - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation;
+  - then **the twin-turbo six's knock at light load that retard cannot reach** (HEAT, knock-light-load.md, item 4). At
+    1000 rpm and 0.10 to 0.14 pedal, with the table's 25 to 29 degrees taken off, the control still holds 14 to 15 back
+    and the torque falls from 78 to 53 N m; at 1675 rpm, earlier spark buys nothing. It is the model's (the charge's
+    temperature, the residuals, the end gas's law), not the table's.
 - **The pickup's idle oscillation, N3's figures (09:50)** for when it comes up:
   - oscillating in 6 of 10 airs 0.01 to 0.1 K apart: 17.9 Hz, the flow reversing (least −9.3 g/s), boost 9.69 kPa
     (sd 1.57), shaft 2486 rad/s;
