@@ -59,6 +59,16 @@ B's find, the lead's word of 07:30 UTC. "Bakes once your edits rest" was said of
 `fp-fault-stop` has the place for it: `FrameServices::engineSaid`, the sentence in the forms it can take, the longest first, each ending with what to do or where to look. The first that fits **whole** has the status line's place, over the load's words, the bake's and the Quality advice; at 1100 that is two lines of some 40 characters.
 "the engine is not starting: second exhaust event at the firing top" (66) fits it in two lines by that count; a shorter form under it is still owed for a longer reason, and "the engine is not starting" last. Supplied in `app/Offline.cpp`, after the faults' stop, which goes first.
 
+## 6. FILED: a true stop is always said: `patches/fp-stop-words.patch`, sha256 `bf0f2de66f565ebd7e8c5217016123c11eb9792ecd8f56eb6340c58a5318e779`, over `fp-fault-stop`
+
+VER-S's finding, the lead's word of 08:30 UTC: a real stop ("a fresh instance failed too") that is not said to the person passed every case. The rule is now a function of its own, `SimAdapter::stopOf(words, faultStopped)`, and "shell: which of the host's words are a stop" gives it each of the host's words:
+the guard's, the bounds check's, the loop budget's and the simulator's own restart are no stop; each of the first three with "a fresh instance failed too" is, and that alone, without its leading "; " (VER-S's (b)); so is a new instance that failed; the restart policy's stop is one while it lasts, whatever the last fault was.
+Five breaks, each red. `shell.window.faultstop` also goes red on a stop latched and read once (VER-S's s4). MEASURED.
+
+**`fp-fault-stop` must not land without it.** On `fp-fault-stop` alone, `fp-status`'s own case ("an engine the host's guard restarted is not said to be stopped") is RED: it held its bad value through three faults, and C's policy then stops the engine, rightly. I had not run that case on that top. The case now puts the value right at the first restart. I stopped the full run on `fp-fault-stop` unfinished when I found this, so there is no result for it.
+
+Run on it: `tee-shell-tests` 97 cases, `shell.headless.fault*`, `shell.window.fault*`, `FaultStopTest`: green. Lint clean. The whole tier and `asan` on this top: running, the line follows here. It touches `shell/player/SimAdapter.h`, `.cpp` and its test, nothing of the assistant's. VER-S to read.
+
 ## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
 
 **Verdict: GO on (1), (2) and the no-op half of (4); NOT GO on (3) as written: the bound is said once and not held.**
