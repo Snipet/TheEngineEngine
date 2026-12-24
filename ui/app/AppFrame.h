@@ -509,6 +509,7 @@ namespace tee::ui
         std::uint64_t loadsSeen_ = 0;
         std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
         bool saidShown_ = false;
+        bool bakeReason_ = false;   // the bake's line had a reason after the count ("   restarted: ..."), as last laid out
         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
         Button *undo_ = nullptr, *redo_ = nullptr;
         // the cockpit

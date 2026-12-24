@@ -709,6 +709,32 @@ namespace
                     return true;
             return false;
         };
+        // A reason that joins a bake already on the line gets the room it would have had from the first (its tables set
+        // aside, so that nothing else moves the line), and gives it back.
+        {
+            FrameRig rig(1400, 800, 1.0f);
+            rig.bakeServed = true;
+            rig.showWorkspace("drive");
+            B why = restarted;
+            why.setAside = true;
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK(shown(rig, "restarted: compression changed"));
+            const auto width = [&rig] {
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.value.rfind("Baking the spark map", 0) == 0)
+                        return it.bounds.w;
+                return 0.0f;
+            };
+            const float whole = width();
+            rig.bake = aside;
+            rig.host->tick(3);
+            CHECK_MSG(width() < whole, "the room not given back: " + std::to_string(width()));
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(shown(rig, "restarted: compression changed") && width() == whole,
+                      "a reason after the bake began: " + std::to_string(width()) + " of " + std::to_string(whole));
+        }
         for (const float dpi : { 2.0f, 1.0f })
             for (const int w : { 1600, 1100 })
             {

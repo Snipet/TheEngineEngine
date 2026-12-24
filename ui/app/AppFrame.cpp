@@ -1649,6 +1649,7 @@ namespace tee::ui
         float statusW = 0.0f;
         bakeShown_ = !bakeWords().empty();
         staleShown_ = !bakeStaleLine(bakeStatus()).empty();
+        bakeReason_ = bakeWords().find("   ") != std::string::npos;
         saidShown_ = !loadSaid_.empty();
         if (load_->verdict() < 1 && !saidShown_)
         {
@@ -1670,7 +1671,7 @@ namespace tee::ui
                 statusW = std::max(statusW, std::min(200.0f, x - left - 182.0f));
             // across an edit (old tables in play, or a reason after the count: card C's options 1 and 2), up to 420 px, the
             // name keeping 200
-            if (staleShown_ || bakeWords().find("   ") != std::string::npos)
+            if (staleShown_ || bakeReason_)
                 statusW = std::max(statusW, std::min(420.0f, x - left - 200.0f));
             // two lines while old tables play (the bake, then which tables), else the one line where it always was
             bool two = staleShown_;
@@ -2205,8 +2206,9 @@ namespace tee::ui
             else if (sawRunning_ && std::isfinite(st) && !tryFirstNotes_.empty())
                 closeTryFirst();
         }
-        if (bakeWords().empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_)
-            arrange();   // a bake began or ended, or old tables came into play or left: the status line's room
+        if (const std::string bake = bakeWords(); bake.empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_
+                                                  || (bake.find("   ") != std::string::npos) != bakeReason_)
+            arrange();   // a bake began or ended, its reason came or went, or old tables came into play or left: the line's room
         if (services_.loads && services_.loads() != loadsSeen_)
         {
             loadsSeen_ = services_.loads();
