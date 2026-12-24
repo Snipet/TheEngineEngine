@@ -961,7 +961,7 @@ namespace tee::assistant
         struct Asked
         {
             std::future<bool> answer;
-            std::uint64_t hash = 0;
+            std::shared_ptr<const files::BuildFile::Seen> seen;   // the build asked about (the bake's writes move it on)
             std::string open;
             std::shared_ptr<std::atomic<bool>> withdrawn = std::make_shared<std::atomic<bool>>(false);
         };
@@ -1045,7 +1045,7 @@ namespace tee::assistant
                     return load();
                 if (!host_.ask)
                     return Reply::failed("the open build has unsaved changes and the owner cannot be asked; nothing was loaded");
-                asked->hash = host_.document.build().hash();
+                asked->seen = host_.document.see();
                 asked->open = host_.document.build().name;
                 asked->answer = host_.ask("Claude asks to load \"" + found + "\". The open build, \"" + asked->open
                                               + "\", has unsaved changes, which would be lost. Load it?",
@@ -1076,7 +1076,7 @@ namespace tee::assistant
             [this, asked, load, wait, handOn]() -> std::optional<Reply> {
                 if (handOn())
                     return wait();
-                if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
+                if (!host_.document.still(*asked->seen))
                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
                 return load();
             },
