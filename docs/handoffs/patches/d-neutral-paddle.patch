@@ -1,4 +1,4 @@
-From 94c6c27aa0318c4f9712a7d07c217a1f675d2282 Mon Sep 17 00:00:00 2001
+From 3cf8dbf113bc2efcf3292d3a7cee471beb8d20ed Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:42:00 +0000
 Subject: [PATCH] vehicle: a manual's paddle into neutral takes the dogs out at
@@ -11,16 +11,18 @@ standing car the clutch closed into first, pulled the car and stalled the engine
 at once, as the sequential's do; out of gear nothing is driven. The bike's box already goes to neutral at once.
 
 The case (tests/sim/vehicle/NeutralTest.cpp): standing, the three manuals that died (boxer four, side-port rotary,
-supercharged V8: 0 rpm after the press before, 921 to 1027 after); and, nightly, every manual archetype (16) three
+supercharged V8: 0 rpm after the press before, 921 to 1027 after); out of reverse into neutral at a stand (the
+boxer four, the hot hatch, the supercharged V8: 0, 594 and 384 rpm before, and with the mend narrowed to gear > 0;
+1027, 1074 and 921 after); and, nightly, every manual archetype (16) three
 ways: standing (the lowest after the press 222 to 614 rpm or 0 before, 895 to 1124 after), after a braked stop, and
 at speed (out of gear, the car coasting at some 0.13 m/s a second, the engine back towards its idle).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- sim/vehicle/gearbox.fm            |   9 ++-
- tests/sim/vehicle/NeutralTest.cpp | 122 ++++++++++++++++++++++++++++++
- 2 files changed, 130 insertions(+), 1 deletion(-)
+ sim/vehicle/gearbox.fm            |   9 +-
+ tests/sim/vehicle/NeutralTest.cpp | 151 ++++++++++++++++++++++++++++++
+ 2 files changed, 159 insertions(+), 1 deletion(-)
  create mode 100644 tests/sim/vehicle/NeutralTest.cpp
 
 diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
@@ -45,10 +47,10 @@ index de42439..27a1223 100644
                  if (gear != 0)
 diff --git a/tests/sim/vehicle/NeutralTest.cpp b/tests/sim/vehicle/NeutralTest.cpp
 new file mode 100644
-index 0000000..b8f0ce4
+index 0000000..9a3dcce
 --- /dev/null
 +++ b/tests/sim/vehicle/NeutralTest.cpp
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,151 @@
 +// NeutralTest.cpp: a manual's paddle into neutral leaves the engine running. A shift into neutral ran the paddle
 +// shift's timeline (the clutch open by 35 ms, closed again from 60 to 210 ms) while the drive still ran through the
 +// gear it left, so on a standing car the clutch closed into first, pulled the car and stalled the engine (HEAT's long
@@ -105,6 +107,36 @@ index 0000000..b8f0ce4
 +            INFO(b << " standing: the engine's lowest " << low << " rpm after the press; the car's top " << moved << " m/s");
 +            CHECK(low > 300.0);
 +            CHECK(moved < 0.3);
++        }
++    }
++}
++
++// Standing, out of reverse: down into reverse at a stand, then up into neutral (the mend takes any gear out at once,
++// reverse too: before it, the boxer four stopped dead and rolled 0.88 m/s, the hot hatch fell to 594 rpm and the V8 to
++// 384; VER, 24 Dec)
++TEST_CASE("neutral: standing, a manual's paddle out of reverse into neutral leaves the engine running", "[vehicle][neutral]")
++{
++    for (const char* b : {"boxer-four-turbo-unequal", "hot-hatch-16-16v", "supercharged-v8-62"})
++    {
++        DYNAMIC_SECTION(b)
++        {
++            tee::test::Scenario s("archetypes/" + std::string(b));
++            s.block(16);
++            s.at(0.0).mode(1).lever(0).clutch(0.0).brake(0.0).throttle(0.0).ignition(tee::On);
++            s.at(0.25).ignition(tee::Start).until(2.0).ignition(tee::On);
++            s.at(6.0).shiftDown();   // reverse, on the paddle, at a stand
++            s.at(11.0).shiftUp();    // and back up into neutral
++            const tee::test::Run r = s.run(14.0);
++            INFO(b << ": " << r.error());
++            REQUIRE(r.ok());
++            REQUIRE(r.tel("car.gear").at(10.9) == -1.0);
++            const double low = r.tel("engine.speed").during(11.0, 14.0).min() * kRpm;
++            const double moved = std::fabs(r.tel("car.speed").during(11.0, 14.0).min());
++            const double moved2 = std::fabs(r.tel("car.speed").during(11.0, 14.0).max());
++            INFO(b << " out of reverse: the engine's lowest " << low << " rpm after the press; the car's top " << std::fmax(moved, moved2) << " m/s");
++            CHECK(low > 300.0);
++            CHECK(std::fmax(moved, moved2) < 0.3);
++            CHECK(r.tel("car.gear").last() == 0.0);
 +        }
 +    }
 +}
@@ -170,7 +202,6 @@ index 0000000..b8f0ce4
 +        }
 +    }
 +}
-+
 -- 
 2.43.0
 
