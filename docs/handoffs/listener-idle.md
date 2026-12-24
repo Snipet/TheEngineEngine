@@ -160,6 +160,32 @@ deepest goes from 1.7 to 2.4 dB, no other by 0.1.
 
 **I expected "true levels" to fail. It passes, with 0.5 dB left.** No bound was touched. The room is real but small: the next change that lifts `first.json`'s idle will meet it.
 
+## D. The vanes open, with the high-pass in; and the corner (24 Dec 08:02 UTC, the lead's question)
+
+**With the high-pass the stage still hears an exhaust's rumble, about half of it.** Two poles at 40 Hz take 4 dB off a 35 Hz line and 10 off one at 25: a corner, not a wall. Warm idle at the Tailpipe camera, vanes fixed open:
+
+| | firing | taken back: today | with the high-pass | heard, dB(A): today | with it | (vanes shut, with it) |
+|---|---|---|---|---|---|---|
+| tractor | 35 Hz | 4.6 dB | 3.2 | -56.0 | **-54.7** | -53.6 |
+| pickup | 37 Hz | 3.2 | 2.1 | -56.8 | **-55.7** | -55.2 |
+| 2.0 | 26.6 Hz | 1.6 | 0.0 | -59.2 | **-57.7** | -57.9 |
+
+- **So the idle is not louder by the rumble's whole worth.** It comes 1.1 to 1.5 dB(A) up from today's, and the tractor's and the pickup's knock are still turned down some by their own exhaust. In the engine bay the vanes open change little either way.
+- **The limiter does not meet it:** no reduction in any of the twelve; the largest peak at the Tailpipe 0.052 (0.7 is its line), in the bay 0.27.
+
+**The corner, tried at 25, 40 and 60 Hz on the 45 builds** (dB(A) against today, named point kept; least / median / most; over 1 dB):
+
+| | 25 Hz | **40 Hz** | 60 Hz |
+|---|---|---|---|
+| idle, tailpipe | -0.6 / 0 / +1.5; 5 | -0.4 / +0.2 / +2.6; 15 | -0.3 / +0.5 / +3.7; 19 |
+| idle, engine bay | -0.2 / -0.1 / +0.7; 0 | -0.1 / -0.1 / +1.4; 1 | -0.2 / -0.2 / +1.2; 1 |
+| mid load, tailpipe | -0.3 / 0 / +0.9; 0 | -0.4 / -0.1 / +1.3; 1 | -0.6 / -0.1 / +2.4; 1 |
+| the pickup's 18 Hz still takes | **1.1 dB** | 0.0 | 0.0 |
+| staging | 1.522 | 1.512 | 1.494 |
+
+**I would keep 40.** A corner under the lowest firing line of a shipped idle is a corner under **20 Hz** (the 1.0 three at 19.9 Hz, the kei at 21.0, the fours at 25 to 28), and the pickup's oscillation is at 18: no corner spares the one and stops the other. At 25 a third of the pickup's fault is left. At 60 the staging moves twice as
+far and firing lines people do hear start to go uncounted. An idle's firing at 25 to 37 Hz is itself hardly heard, which is why the 15 petrol idles rise: the same fault, not a side effect.
+
 ## What I would do
 
 1. **The vanes at a diesel's idle, N2's,** first: it is what leaves the knock alone at an idle. G only if, with the vanes right, the exhaust still falls short.
