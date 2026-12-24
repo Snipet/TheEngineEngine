@@ -43,7 +43,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-junction-step.patch` `66b878eb` | my GO was **WRONG**: red in the default tier, and it made a three-pass muffler click (section 32) |
 | the same, `0b11fb89` | **NO**: the three-pass muffler's click (section 32) |
 | the same, v3 `306d784a` | **GO** (section 32) |
-| the same, v4 `ba49a867` | **GO WITH** the three-pass case the lead ordered (section 32) |
+| the same, v4 `ba49a867` | **NO to its removal of two lines** (section 32): they stay, as in v3; my first GO on it withdrawn |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
@@ -55,6 +55,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `m-rate-noise.patch` `f1a7dfe2` | **GO**: the noises at 48 kHz are 96's, by thirds of an octave and in the whole car (section 31) |
 | `m-rate-noise.patch` refiled, `a4599a10` | **GO**: tests only, the squeal's window (section 31) |
 | `d-vehsound-level.patch` `9a3bf263` | **GO**: the car's three noises held at their level (section 33) |
+| `d-vehsound-level.patch` refiled, `954abc04` | **GO**: my LOW closed (section 33) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -817,10 +818,20 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 - **LOW:** a rebuild that comes while a size is still gliding leaves the move's target and step behind (`zJTo`, `zJInc`, `rTo`, `rInc`: four fields on `first` with v3): `Duct::clear` and a new end set the count to 0 and not these. The sound does not read them. Set to 0 there, nothing is left and the sound is the same to the bit (24 of 24 runs, on `0b11fb89`).
 - **No case holds a size typed on a three-pass muffler,** which is how this passed two filings and me.
 
-**v4 `ba49a867` (sim `4f47eaf5`): GO WITH the case that types a size on a three-pass muffler,** which the lead ordered into the patch at 13:39 and which it does not have yet. Against v3 it drops two lines (a new end's `dLast` and `rN` set to 0) and adds a comment.
+**v4 `ba49a867` (sim `4f47eaf5`): NO to its removal of the new end's two lines (`dLast` and `rN` set to 0). v3's `sim/` is the form.** I first passed it, on 138 runs that gave v3's bits; none of them had a short pipe with an open end. The lead named the weak spot: an end reached within the 16 samples, and a system not at rest. MEASURED, `first` and the four-cam V8, v4 against v3, four moments each, idle and at 3000 rpm half throttle, the engine at 96 and at 48 kHz:
 
-- **The two lines were not needed.** MEASURED: v4 gives v3's bits in 138 of 138 runs. 54 are rebuilds I chose against it (another muffler, another exit, the two sides, a bypass, two rebuilds 5 ms apart, a rebuild 20 and 60 ms into a glide) on three builds, idle and at 3000 rpm; 84 are the seven layouts above.
-- The geometry, exhaust, `ref` and null cases of the default tier: 75 of 75. The whole tier on v4 is the author's, stated on the page (1052 of 1053).
+| the rebuild | the same bits |
+|---|---|
+| to a tail of 1 mm (the delay's own least, 2 samples), another bore, no muffler | 32 of 32 |
+| from such a tail to another end | 32 of 32 |
+| to open stacks 20 mm long | 23 of 32 |
+| to open stacks 1 mm long | 23 of 32 |
+| from open stacks back to a system | 32 of 32 |
+| 5 ms into a primary's glide, open stacks 20 mm long | **0 of 32** |
+
+- **The author's reason holds for the tail and not for a stack:** a wave from the engine must cross the whole system to reach the tail, but an open primary ends 20 mm from a valve that may be open.
+- **It is not heard as a click:** in 24 of those rebuilds at 96 kHz v4's sharpest corner is within 4 % of v3's. The rule here is the bits, and they differ.
+- **Still owed in the patch:** the case that types a size on a build where the area losses act, red with the ramp back.
 
 ## 33. The car's noises held at a level
 
@@ -831,6 +842,8 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 - **It closes what I left open in section 31:** the break that lifts all three by 3 dB at both rates is red now. So is half a decibel either way.
 - **Breaks:** also red are the rumble's low-pass at 800 Hz, the wind's at 4400, the squeal's Q at 7, the wind by the square of the speed and the rumble by the first power. Green: the rumble's high-pass at 160 Hz for 110, which moves the level by 0.09 dB. Nobody would hear it.
 - **LOW, not this patch's: three more noises have no level held.** The listener's wind, the truck's air and the range box's grind, each 3 dB up at both rates, and the car's wind left out of the car's sum: all 89 of the default cases of the sound, listener, vehicle and diesel groups pass each time. I did not run the rest of the tier with them.
+
+**Refiled as `954abc04`: GO.** Six noises now, and the car's sum against its parts. MEASURED: the three new figures come out the same when I work them out (-20.91, -25.85, -16.57 dB(A)); each of the three 3 dB up is red, and so is the car's sum without its wind, or without its squeal; the sound group's default cases 32 of 32. The whole tier is the author's, stated (1056 of 1057).
 
 ## 34. Not shown
 
