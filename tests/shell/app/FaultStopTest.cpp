@@ -24,7 +24,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -38,7 +40,8 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    fs::path faultySim()
+    // `noStart`: over the bound the program fails a bounds check in place of the flag, and so does every fresh one's init
+    fs::path faultySim(bool noStart)
     {
         const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim" / test::caseName();
         std::error_code ec;
@@ -51,8 +54,16 @@ namespace
         const std::string last = "        writeTelemetry(peak);\n";
         const std::size_t at = text.rfind(last);
         REQUIRE(at != std::string::npos);
+        const std::string outside = "            modelUse[(int)spec.engine.idleTrim] = 0;\n";
         text.insert(at + last.size(), "        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n"
-                                      "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n");
+                                          + (noStart ? outside : "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n"));
+        if (noStart)
+        {
+            const std::string init = "    void init(float hostRate)\n    {\n";
+            const std::size_t body = text.find(init);
+            REQUIRE(body != std::string::npos);
+            text.insert(body + init.size(), "        if (spec.engine.idleTrim > 700.0f)\n" + outside);
+        }
         std::ofstream(out / "engine.fm", std::ios::binary) << text;
         return out;
     }
@@ -66,10 +77,11 @@ namespace
         std::unique_ptr<funkgui::HeadlessHost> host;
         std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
 
-        Rig()
+        explicit Rig(bool noStart = false)
         {
             options.engine = "sim";
-            options.sim = faultySim().string();
+            options.sim = faultySim(noStart).string();
+            options.checks = noStart;
             engine = app::loadEngine(options, 48000.0);
             INFO(engine.error);
             REQUIRE(engine.sim != nullptr);
@@ -196,6 +208,48 @@ TEST_CASE("app: the words of an engine its faults stopped, in the room there is,
     CHECK(forms[1] == "stopped: the engine faulted 3 times in a row: press start");
     CHECK(forms[2] == "the engine stopped: press start");
     CHECK(app::stopForms("").empty());
+}
+
+// Only a build with checks (--checks) can have it: no instance to run, and neither START, an edit nor another build makes
+// one, so "press start" would be false. The frame said nothing at its smallest window (24 Dec).
+TEST_CASE("app: an engine with no instance to run is said to be stopped, and not to press start", "[shell][app]")
+{
+    Rig rig(true);
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, [&] { return rig.controls->engineState() == "running"; }));
+    CHECK(rig.engine.stopped().empty());
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    REQUIRE(rig.runUntil(8.0, [&] { return !rig.engine.stopped().empty(); }));
+    rig.run(0.2);
+    const std::string why = rig.engine.stopped();
+    INFO(why);
+    CHECK_FALSE(rig.sim().faultStopped());
+    const std::vector<std::string> forms = app::stopForms(why);
+    REQUIRE(forms.size() == 3);
+    CHECK(forms[0].find("; a fresh instance failed too: ") != std::string::npos);
+    CHECK(forms[0].find('\n') == std::string::npos);
+    CHECK(forms[1] == "Engine::process failed a bounds check: restart the application");
+    CHECK(forms[2] == "the engine stopped: restart the application");
+    for (const std::string& form : forms)
+    {
+        CHECK(form.ends_with(": restart the application"));
+        CHECK(form.find("press start") == std::string::npos);
+    }
+    CHECK(rig.said() == forms[1]);
+
+    // the words are true: the cause put right, and START, run nothing
+    REQUIRE(rig.build().set("engine.idleTrim", 0.0));
+    rig.holdStart(1.0);
+    rig.run(3.0);
+    CHECK(rig.said() == forms[1]);
+    double loudest = 0.0;
+    for (int i = 0; i < 30; ++i)
+    {
+        rig.frame();
+        for (const float v : rig.l)
+            loudest = std::max(loudest, std::fabs(static_cast<double>(v)));
+    }
+    CHECK(loudest == 0.0);
 }
 
 TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")

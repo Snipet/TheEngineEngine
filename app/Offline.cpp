@@ -125,6 +125,17 @@ namespace tee::app
         // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
         if (reason.empty())
             return {};
+        if (reason.rfind("stopped: the engine faulted", 0) != 0)
+        {
+            // "Engine::process failed a bounds check: <where>; a fresh instance failed too: <its own>\n"
+            const std::string todo = ": restart the application";
+            const std::string whole = reason.substr(0, reason.find_last_not_of(" \n") + 1);
+            std::vector<std::string> forms = { whole + todo };
+            if (const std::size_t first = whole.find(": "); first != std::string::npos)
+                forms.push_back(whole.substr(0, first) + todo);
+            forms.push_back("the engine stopped" + todo);
+            return forms;
+        }
         std::vector<std::string> forms = { reason };
         const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
         if (from != std::string::npos && to != std::string::npos && from < to)
@@ -273,7 +284,7 @@ namespace tee::app
             frameServices.loads = [kept] { return kept->file.build().loads(); };
             frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
             frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
-                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
+                return sim->ready() ? stopForms(sim->why()) : std::vector<std::string>();
             };
             shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
                 const std::uint64_t loads = kept->file.build().loads();
