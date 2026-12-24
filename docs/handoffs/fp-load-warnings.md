@@ -1,4 +1,4 @@
-# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings.patch`; NOT LANDED
+# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v2.patch`; NOT LANDED
 
 **The finding** (H2's): the build's loader makes warnings, for a value cut to its field's range and for what it kept unread, and the ways of loading drop or hide them. **The rule, the lead's:** a load that changed a value says so
 where the person is looking: the status line gives the count and the first in words ("1 value was out of its range and was cut: Idle trim 1500 to 800"); the full list stands somewhere a person can open without a
@@ -38,7 +38,7 @@ Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case f
 All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
 Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
 
-## The patch (24 Dec, 05:50 UTC): `fp-load-warnings.patch`, sha256 `44ad1b9d6f0cfeb4af7a74f06099a8b9ea05781a9cb2a74b348d5f0026013ff5`
+## The patch (24 Dec, 05:59 UTC): `fp-load-warnings-v2.patch`, sha256 `60a9134dd6be573096275455350c7f7ad8fabf9ec75d8b601f82970e19b6851d`
 
 Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It lands after them.
 
@@ -50,14 +50,18 @@ Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It
 - **The assistant:** `changedFromTheFile` in `load_build`'s answer, each value with both numbers, in the fields' stored units as every tool gives them; forty at most, then how many more.
 - **Save asks** in GARAGE's SAVE, the File menu's Save and Ctrl+S. It also asks when SAVE AS or the chooser is given that same file, since that writes over it.
 
-**Where it goes past the ruling, for the lead to say no to**
+**Where it goes past the ruling (the lead, 05:50 UTC: yes to all four)**
 1. **The list stands whichever card is chosen.** A file dropped from outside the builds' folders, and a build never saved, have no card in GARAGE, so "with the build open there" had no place for them. Then the heading is WHEN THE OPEN BUILD WAS LOADED.
 2. **The question covers every value the load changed,** not only one cut to its range: a refused bore, a value of the wrong kind, a number that had to be whole. Save would destroy those as well.
 3. **Two silent cuts are now said:** a list longer than its field, and a table of more than 16 points. READ: none of the 306 build files has either.
 4. **A yes to a build that changed while it was asked saves nothing,** and says so, as the load's question does.
 
-**What a person still does not get:** at the smallest window (1100 wide) the sentence for several values is cut at a whole word, with "...", before "see GARAGE". One value fits whole.
+**At the smallest window (1100 wide): the lead's fault to mend, mended in v2.** The first patch cut the sentence for several values before "see GARAGE". The sentence now has forms, and the line shows the first that fits whole, never a part of one:
+- several: "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE"; then "3 cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE"; then "3 values were cut: see GARAGE". Where one of them was not a cut (a refused bore, a wrong kind), "changed" stands for "were cut".
+- one: "1 value was out of its range and was cut: Idle trim 1500 to 800 rpm"; then "1 value was cut: Idle trim 1500 to 800 rpm"; then "1 value was cut: see GARAGE".
 
-**Cases:** `BuildTest.cpp` (four), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **24 breaks, one at a time, all red.** Lint clean.
+MEASURED at 1100, each of 224 number fields at over three times its range's top, metric units: as the first of three, 216 show their numbers and 8 the count alone; alone, 223 show them. The case measures each line against its room on the screen, and goes red with the fitting left out and with the shorter forms left out (155 checks each).
+
+**Cases:** `BuildTest.cpp` (four), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, whose parts are unchanged, and the two of the smallest window). Lint clean.
 **Running now:** the whole default tier and `asan`. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
 **Readers:** VER-E for `ui/`, VER-S for the rest, C for `host`.

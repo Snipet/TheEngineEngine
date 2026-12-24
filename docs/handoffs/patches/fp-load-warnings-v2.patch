@@ -1,4 +1,4 @@
-From f5c0f497684c2c126636605f7dec8f7c6f80b0c7 Mon Sep 17 00:00:00 2001
+From c71fc63a082f867948bdb7ebad43e26af05073d4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:49:10 +0000
 Subject: [PATCH] What a load changed of its file is said, whichever way it was
@@ -26,9 +26,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  app/GarageLibrary.cpp               |  14 +-
  app/GarageLibrary.h                 |  15 ++
  app/Main.cpp                        |   8 +
- app/Offline.cpp                     |  12 ++
+ app/Offline.cpp                     |  12 +
  app/Offline.h                       |   6 +
- app/WindowCommands.cpp              |  74 +++++--
+ app/WindowCommands.cpp              |  74 ++++--
  app/WindowCommands.h                |   5 +
  assistant/src/ToolTable.cpp         |   7 +-
  assistant/src/Tools.cpp             |  44 ++++
@@ -37,30 +37,30 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  docs/manual/claude.md               |   3 +-
  docs/manual/workspaces/garage.md    |   9 +
  host/include/tee/Build.h            |  44 ++++
- host/src/Build.cpp                  | 168 ++++++++++++++--
- shell/files/BuildFiles.cpp          |  47 ++++-
+ host/src/Build.cpp                  | 168 +++++++++++--
+ shell/files/BuildFiles.cpp          |  47 +++-
  shell/files/BuildFiles.h            |   9 +
- tests/assistant/ToolsTest.cpp       |  36 ++++
- tests/host/BuildTest.cpp            | 156 +++++++++++++++
- tests/shell/BuildFilesTest.cpp      |  80 ++++++++
+ tests/assistant/ToolsTest.cpp       |  36 +++
+ tests/host/BuildTest.cpp            | 156 ++++++++++++
+ tests/shell/BuildFilesTest.cpp      |  80 ++++++
  tests/shell/CMakeLists.txt          |   5 +-
- tests/shell/app/GarageLoadTest.cpp  | 299 ++++++++++++++++++++++++++++
- tests/shell/app/WindowStateTest.cpp |  93 +++++++++
- tests/shell/frame/LoadWordsTest.cpp | 121 +++++++++++
+ tests/shell/app/GarageLoadTest.cpp  | 371 ++++++++++++++++++++++++++++
+ tests/shell/app/WindowStateTest.cpp |  93 +++++++
+ tests/shell/frame/LoadWordsTest.cpp | 122 +++++++++
  ui/CMakeLists.txt                   |   1 +
- ui/app/AppFrame.cpp                 |  50 ++++-
+ ui/app/AppFrame.cpp                 |  46 +++-
  ui/app/AppFrame.h                   |   7 +
- ui/app/Workspace.h                  |   4 +
- ui/kit/bind/host/LoadWords.cpp      | 170 ++++++++++++++++
- ui/kit/bind/host/LoadWords.h        |  25 +++
+ ui/app/Workspace.h                  |   5 +
+ ui/kit/bind/host/LoadWords.cpp      | 180 ++++++++++++++
+ ui/kit/bind/host/LoadWords.h        |  28 +++
  ui/views/garage/Describe.h          |   6 +
- ui/views/garage/GarageView.cpp      |  56 +++++-
+ ui/views/garage/GarageView.cpp      |  56 ++++-
  ui/views/garage/GarageView.h        |   7 +
- ui/views/garage/GarageWorkspace.cpp | 111 ++++++++++-
+ ui/views/garage/GarageWorkspace.cpp | 111 ++++++++-
  ui/views/garage/GarageWorkspace.h   |  10 +
  ui/views/garage/Library.h           |   6 +
- ui/views/garage/LoadQuestion.h      |  53 +++++
- 37 files changed, 1700 insertions(+), 74 deletions(-)
+ ui/views/garage/LoadQuestion.h      |  53 ++++
+ 37 files changed, 1783 insertions(+), 74 deletions(-)
  create mode 100644 tests/shell/frame/LoadWordsTest.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.h
@@ -157,7 +157,7 @@ index 1a2affb..6a3d60f 100644
              for (const app::ScriptEvent* e : scriptChecks)
                  checkScript(*e, seconds);
 diff --git a/app/Offline.cpp b/app/Offline.cpp
-index 005f9e3..a3aaf35 100644
+index 005f9e3..d51c6ce 100644
 --- a/app/Offline.cpp
 +++ b/app/Offline.cpp
 @@ -30,6 +30,7 @@
@@ -174,7 +174,7 @@ index 005f9e3..a3aaf35 100644
              addFileServices(frameServices, kept->file, kept->library);
 +            // What a load changed of its file, said the same whichever way it was loaded: by the build's own list
 +            frameServices.loads = [kept] { return kept->file.build().loads(); };
-+            frameServices.loadSaid = [kept] { return ui::loadSentence(kept->file.build(), kept->doc, kept->units); };
++            frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
 +            shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
 +                const std::uint64_t loads = kept->file.build().loads();
 +                return std::exchange(seen, loads) == loads ? std::string()
@@ -1403,10 +1403,10 @@ index a3d474f..3041c3c 100644
    add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
             "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
 diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
-index 8eb5821..68f8398 100644
+index 8eb5821..9d2593e 100644
 --- a/tests/shell/app/GarageLoadTest.cpp
 +++ b/tests/shell/app/GarageLoadTest.cpp
-@@ -6,17 +6,22 @@
+@@ -6,25 +6,36 @@
  #include "Engine.h"
  #include "Offline.h"
  #include "Options.h"
@@ -1421,6 +1421,8 @@ index 8eb5821..68f8398 100644
  #include "WindowState.h"
  
  #include "app/AppFrame.h"
++#include "kit/bind/host/BuildDoc.h"
++#include "kit/bind/host/LoadWords.h"
  #include "views/garage/GarageView.h"
  #include "views/garage/GarageWorkspace.h"
  #include "tee/Build.h"
@@ -1428,8 +1430,11 @@ index 8eb5821..68f8398 100644
 +#include "tee/assistant/Tools.h"
  
  #include <funkgui/panel/HeadlessHost.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/TextFit.h>
  
-@@ -25,6 +30,8 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
  #include <algorithm>
  #include <chrono>
  #include <filesystem>
@@ -1438,7 +1443,7 @@ index 8eb5821..68f8398 100644
  #include <memory>
  #include <thread>
  #include <string>
-@@ -551,3 +558,295 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
+@@ -551,3 +562,363 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still
      CHECK(build.sourcesText() == rig.markedSources);
      CHECK(rig.shown.document->dirty());
  }
@@ -1734,6 +1739,74 @@ index 8eb5821..68f8398 100644
 +{
 +    saveAsks(true);
 +}
++
++// At the smallest window what a load says is whole, and with several values it ends with where the rest is (the lead, 24
++// Dec: it was cut at a word before "see GARAGE").
++TEST_CASE("the status line at the smallest window: three values cut, the sentence whole to its \"see GARAGE\"",
++          "[app][garage][load-notes]")
++{
++    Rig rig;
++    rig.host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
++    Build& b = rig.shown.document->build();
++    const ui::BuildDoc doc(b);
++    const ui::Units units;
++    // the two lines as the screen has them, joined
++    const auto status = [&] {
++        rig.host->tick(1);
++        const auto onScreen = [&rig](const std::string& words) {   // there, and within its own room
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.title == words && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(),
++                                                              ui::kWidgetSmall) <= it.bounds.w)
++                    return true;
++            return false;
++        };
++        for (const std::string& form : ui::loadSentences(b, doc, units))
++        {
++            if (onScreen(form))
++                return form;
++            for (std::size_t at = form.find(' '); at != std::string::npos; at = form.find(' ', at + 1))
++                if (onScreen(form.substr(0, at)) && onScreen(form.substr(at + 1)))
++                    return form;
++        }
++        return std::string("not whole on the screen");
++    };
++    const auto load = [&](const std::string& spec) {
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "spec": )" + spec + "}", BuildPart::Whole, warnings, error));
++    };
++    load(R"({"engine": {"idleTrim": 1500}, "car": {"mass": 1, "wheelbase": 900}})");
++    REQUIRE(b.loadNotes().size() == 3);
++    CHECK(status() == "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE");
++
++    // every number a build has, one alone and as the first of three: always a whole form
++    int fields = 0, numbers = 0, alone = 0;
++    std::string longest;
++    for (const FieldInfo& info : b.fields().all())
++    {
++        if (info.block != "spec" || info.hidden || info.kind != FieldKind::Number || !info.hasRange())
++            continue;
++        const std::size_t dot = info.path.find('.', 5);
++        const std::string section = info.path.substr(5, dot - 5), name = info.path.substr(dot + 1);
++        if (dot == std::string::npos || name.find('.') != std::string::npos || section == "car")
++            continue;
++        const std::string value = std::to_string(*info.maximum * 3.0 + 1.0);
++        load("{\"" + section + "\": {\"" + name + "\": " + value + "}, \"car\": {\"mass\": 1, \"wheelbase\": 900}}");
++        std::string s = status();
++        INFO(s);
++        CHECK(s.ends_with("see GARAGE"));
++        ++fields;
++        numbers += s.find(" more: ") != std::string::npos ? 1 : 0;
++        load("{\"" + section + "\": {\"" + name + "\": " + value + "}}");
++        s = status();
++        CHECK(s.rfind("1 value ", 0) == 0);
++        alone += s.find(" to ") != std::string::npos ? 1 : 0;
++    }
++    CHECK(fields > 50);
++    CHECK(numbers * 10 >= fields * 9);   // (the rest: the count, and see GARAGE)
++    std::printf("load words at 1100: of %d numbers, the first of three with its numbers %d, alone with its numbers %d\n", fields,
++                numbers, alone);
++}
 diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
 index b7be03d..823ccf9 100644
 --- a/tests/shell/app/WindowStateTest.cpp
@@ -1840,10 +1913,10 @@ index b7be03d..823ccf9 100644
  TEST_CASE("app: New and a dropped build do not discard a change made after they asked", "[shell][app][window-commands]")
 diff --git a/tests/shell/frame/LoadWordsTest.cpp b/tests/shell/frame/LoadWordsTest.cpp
 new file mode 100644
-index 0000000..4f75f50
+index 0000000..3d58ddf
 --- /dev/null
 +++ b/tests/shell/frame/LoadWordsTest.cpp
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,122 @@
 +// tests/shell/frame/LoadWordsTest.cpp: what a load found, in a person's words and units (ui/kit/bind/host/LoadWords.h),
 +// over the simulator's own document (docs/handoffs/fp-load-warnings.md).
 +#include "kit/bind/host/BuildDoc.h"
@@ -1911,8 +1984,9 @@ index 0000000..4f75f50
 +    rig.load(R"({"engine": {"idleTrim": 1500, "compression": 40}, "car": {"mass": 1}})");
 +    const std::string s = rig.sentence();
 +    INFO(s);
-+    CHECK(s.rfind("3 values were out of their ranges and were cut: ", 0) == 0);
-+    CHECK(s.find(", and 2 more: see GARAGE") != std::string::npos);
++    CHECK(s.rfind("3 values were cut: ", 0) == 0);
++    CHECK(s.ends_with(", and 2 more: see GARAGE"));
++    CHECK(ui::loadSentences(rig.sim->build(), *rig.doc, rig.units).back() == "3 values were cut: see GARAGE");
 +    CHECK(rig.asks().find(", and 2 more values differ.") != std::string::npos);
 +    CHECK(rig.lines().size() == 3);
 +}
@@ -1978,7 +2052,7 @@ index 8a3a98f..fe0496e 100644
      "${TEE_UI_DIR}/app/host/HostSources.cpp" "${TEE_UI_DIR}/app/host/HostSources.h")
    target_link_libraries(tee_ui_build PUBLIC tee_ui_app tee_host)
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index bf12582..7319e2f 100644
+index bf12582..a1ae461 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
 @@ -195,6 +195,8 @@ namespace tee::ui
@@ -1986,7 +2060,7 @@ index bf12582..7319e2f 100644
          // The status line, cut at whole fields ("   " apart) then whole words to its room: never part of a word.
          status_ = &make<Label>([this] {
 +            if (!loadSaid_.empty())
-+                return loadSaidLines().first;
++                return loadSaidLines(status_ != nullptr ? status_->bounds().w : 0.0f).first;
              // The calibration's bake first while it works (the lead's ruling: a person on any workspace knows something
              // is happening), then the application's line.
              std::string line = services_.app.status ? firstLine(services_.app.status()) : std::string();
@@ -1995,7 +2069,7 @@ index bf12582..7319e2f 100644
          // in the label's ink (information, not a warning), cut at whole words to its room.
          staleLine_ = &make<Label>([this] {
 +            if (!loadSaid_.empty())
-+                return loadSaidLines().second;
++                return loadSaidLines(staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f).second;
              std::string line = bakeStaleLine(bakeStatus());
              const float room = staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f;
              while (!line.empty() && funkgui::text::width(funkgui::FontService::get().atlas(), line.c_str(), kWidgetSmall) > room)
@@ -2018,7 +2092,7 @@ index bf12582..7319e2f 100644
 +            if (saidShown_)   // what a load changed: whole, in one line or two, the name keeping 170
 +            {
 +                statusW = std::max(statusW, std::min(420.0f, x - left - 182.0f));
-+                two = funkgui::text::width(funkgui::FontService::get().atlas(), loadSaid_.c_str(), kWidgetSmall) > statusW;
++                two = !loadSaidLines(statusW).second.empty();
 +            }
              status_->setPlace({ x - statusW, two ? 9.0f : 18.0f, statusW, 14.0f }, statusW > 60.0f);
              staleLine_->setPlace({ x - statusW, 27.0f, statusW, 14.0f }, two && statusW > 60.0f);
@@ -2033,7 +2107,7 @@ index bf12582..7319e2f 100644
 +            loadsSeen_ = services_.loads();
 +            loadSaidLeft_ = kSaidSeconds;
 +        }
-+        loadSaid_ = loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::string();
++        loadSaid_ = loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>();
 +        loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
 +        if (loadSaid_.empty() == saidShown_)
 +            arrange();
@@ -2041,40 +2115,36 @@ index bf12582..7319e2f 100644
              arrange();   // the build stopped fitting, or fits again: the sentence comes or goes by itself
          if (engineBrakeState(*ctx_).shown != brake_->shown())
              arrange();   // a truck loaded, or one put away: its brake's lamps
-@@ -2206,6 +2225,31 @@ namespace tee::ui
+@@ -2206,6 +2225,27 @@ namespace tee::ui
              dirty_ = true;
      }
  
-+    std::pair<std::string, std::string> AppFrame::loadSaidLines() const
++    std::pair<std::string, std::string> AppFrame::loadSaidLines(float room) const
 +    {
-+        const float room = status_ != nullptr ? status_->bounds().w : 0.0f;
 +        const auto fits = [&](const std::string& t) {
 +            return funkgui::text::width(funkgui::FontService::get().atlas(), t.c_str(), kWidgetSmall) <= room;
 +        };
-+        // as many whole words of `t` as fit, `end` after them when some do not; the rest left in `t`
-+        const auto take = [&](std::string& t, const char* end) {
-+            if (fits(t))
-+                return std::exchange(t, std::string());
-+            std::size_t cut = t.size();
-+            do
-+                cut = t.rfind(' ', cut - 1);
-+            while (cut != std::string::npos && cut > 0 && !fits(t.substr(0, cut) + end));
-+            if (cut == std::string::npos || cut == 0)
-+                return std::string();
-+            const std::string line = t.substr(0, cut) + end;
-+            t.erase(0, cut + 1);
-+            return line;
-+        };
-+        std::string rest = loadSaid_;
-+        const std::string first = take(rest, "");
-+        return { first, take(rest, " ...") };
++        for (const std::string& form : loadSaid_)
++        {
++            if (fits(form))
++                return { form, {} };
++            // as many whole words as fit on the first line, if the rest then fits on the second
++            for (std::size_t at = form.rfind(' '); at != std::string::npos && at > 0; at = form.rfind(' ', at - 1))
++                if (fits(form.substr(0, at)))
++                {
++                    if (std::string rest = form.substr(at + 1); fits(rest))
++                        return { form.substr(0, at), std::move(rest) };
++                    break;
++                }
++        }
++        return loadSaid_.empty() ? std::pair<std::string, std::string>() : std::pair{ loadSaid_.back(), std::string() };
 +    }
 +
      bool AppFrame::wantsFullRate() const
      {
          if (Board::wantsFullRate() || (!detachedShown() && current().moving()) || dyno_->busy())
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 5aadd4e..93511a1 100644
+index 5aadd4e..7a15681 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
 @@ -502,6 +502,13 @@ namespace tee::ui
@@ -2083,35 +2153,36 @@ index 5aadd4e..93511a1 100644
      private:
 +        // What the last load changed of its file, said in the status line's place, over the bake's words, for this long
 +        static constexpr float kSaidSeconds = 20.0f;
-+        std::string loadSaid_;
++        std::vector<std::string> loadSaid_;   // its forms, the longest first
 +        float loadSaidLeft_ = 0.0f;
 +        std::uint64_t loadsSeen_ = 0;
-+        std::pair<std::string, std::string> loadSaidLines() const;   // it, in the one or two lines there is room for
++        std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
 +        bool saidShown_ = false;
          bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
          Button *undo_ = nullptr, *redo_ = nullptr;
          // the cockpit
 diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
-index a907235..eff89cf 100644
+index a907235..0faed0a 100644
 --- a/ui/app/Workspace.h
 +++ b/ui/app/Workspace.h
-@@ -349,6 +349,10 @@ namespace tee::ui
+@@ -349,6 +349,11 @@ namespace tee::ui
          std::function<bool(const std::string& name, std::string& error)> load;
          std::function<bool(const std::string& name, std::string& error)> save;   // as that name
          std::function<float()> outputLevel;                       // 0..1; none: the telemetry's output peak
-+        // How many loads were made into the build, and what the last one changed of its file's values, a sentence ("": none,
-+        // or that load was undone): the status line says it for a while (docs/handoffs/fp-load-warnings.md).
++        // How many loads were made into the build, and what the last one changed of its file's values, a sentence in the
++        // forms it can take, the longest first (none: nothing, or that load was undone): the status line says the first that
++        // fits whole, for a while (docs/handoffs/fp-load-warnings.md).
 +        std::function<std::uint64_t()> loads;
-+        std::function<std::string()> loadSaid;
++        std::function<std::vector<std::string>()> loadSaid;
          // U1
          std::function<bool()> unsaved;                            // the build differs from what was loaded or saved
          std::function<float()> simLoad;                           // the simulator's share of its time budget, 0..1+
 diff --git a/ui/kit/bind/host/LoadWords.cpp b/ui/kit/bind/host/LoadWords.cpp
 new file mode 100644
-index 0000000..a4e9549
+index 0000000..b71c785
 --- /dev/null
 +++ b/ui/kit/bind/host/LoadWords.cpp
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,180 @@
 +// ui/kit/bind/host/LoadWords.cpp: LoadWords.h.
 +#include "kit/bind/host/LoadWords.h"
 +
@@ -2241,7 +2312,7 @@ index 0000000..a4e9549
 +        return out;
 +    }
 +
-+    std::string loadSentence(const tee::Build& build, const FieldDoc& doc, const Units& units)
++    std::vector<std::string> loadSentences(const tee::Build& build, const FieldDoc& doc, const Units& units)
 +    {
 +        const LoadNote* first = nullptr;
 +        std::size_t count = 0;
@@ -2256,12 +2327,22 @@ index 0000000..a4e9549
 +            }
 +        if (first == nullptr)
 +            return {};
-+        const bool one = count == 1;
-+        std::string s = std::to_string(count) + (one ? " value" : " values");
-+        s += cut ? (one ? " was out of its range and was cut: " : " were out of their ranges and were cut: ")
-+                 : (one ? " is not as the file has it: " : " are not as the file has them: ");
-+        s += shortly(*first, doc, units);
-+        return one ? s : s + ", and " + std::to_string(count - 1) + " more: see GARAGE";
++        const std::string what = shortly(*first, doc, units), see = "see GARAGE";
++        if (count > 1)
++        {
++            const std::string many = std::to_string(count) + (cut ? " values were cut: " : " values changed: ");
++            const std::string more = ", and " + std::to_string(count - 1) + " more: " + see;
++            return { many + what + more, std::to_string(count) + (cut ? " cut: " : " changed: ") + what + more, many + see };
++        }
++        const std::string one = cut ? "1 value was cut: " : "1 value changed: ";
++        return { (cut ? "1 value was out of its range and was cut: " : "1 value is not as the file has it: ") + what, one + what,
++                 one + see };
++    }
++
++    std::string loadSentence(const tee::Build& build, const FieldDoc& doc, const Units& units)
++    {
++        const std::vector<std::string> forms = loadSentences(build, doc, units);
++        return forms.empty() ? std::string() : forms.front();
 +    }
 +
 +    std::string cutWords(const std::vector<LoadNote>& cut, const FieldDoc& doc, const Units& units)
@@ -2284,10 +2365,10 @@ index 0000000..a4e9549
 +}
 diff --git a/ui/kit/bind/host/LoadWords.h b/ui/kit/bind/host/LoadWords.h
 new file mode 100644
-index 0000000..c8debf2
+index 0000000..5f9ddbd
 --- /dev/null
 +++ b/ui/kit/bind/host/LoadWords.h
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,28 @@
 +// ui/kit/bind/host/LoadWords.h: what the last load of a build found in its file (tee::Build::loadNotes), in the words a
 +// person reads, in their units: one place for the status line, GARAGE's list and the question before a save
 +// (docs/handoffs/fp-load-warnings.md). The assistant has the notes as data (assistant/src/Tools.cpp).
@@ -2308,8 +2389,11 @@ index 0000000..c8debf2
 +    // The whole list of the build as it is: a value edited since the load is no more in it.
 +    std::vector<std::string> loadNoteLines(const tee::Build& build, const FieldDoc& doc, const Units& units);
 +    // The status line's sentence of the last load alone: "1 value was out of its range and was cut: Idle trim 1500 to
-+    // 800 rpm", then "and 2 more: see GARAGE". "" when that load changed no value.
-+    std::string loadSentence(const tee::Build& build, const FieldDoc& doc, const Units& units);
++    // 800 rpm", or "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE". "" when that load changed no
++    // value. In the forms it can take, the longest first: whoever has little room shows the first that fits whole (never a
++    // part of one: the end says where the rest is), and the last, "3 values were cut: see GARAGE", fits anywhere.
++    std::vector<std::string> loadSentences(const tee::Build& build, const FieldDoc& doc, const Units& units);
++    std::string loadSentence(const tee::Build& build, const FieldDoc& doc, const Units& units);   // the first of them
 +    // What a save would lose (files::BuildFile::cutIn): "The file has Idle trim 1500; this build has 800." "" for none.
 +    std::string cutWords(const std::vector<LoadNote>& cut, const FieldDoc& doc, const Units& units);
 +}
