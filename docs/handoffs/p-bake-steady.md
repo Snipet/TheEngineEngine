@@ -676,6 +676,153 @@ The same setting lands on two levels, so that is the starved scroll's upper and 
 with the twin-scroll fault. The running engine from a cold start sits on the lower one (252 N·m at 31 kPa, both
 copies' tables alike).
 
+### 3n. The longer read, on C's v6c (01:56 to 02:23, `date -u`)
+
+C's c-k2-stack-scratch-v6c.patch (8ca07f76…): the held block's windows made floors, so a longer value of
+KnockBakeOptions::windowSeconds now reaches the held points; and TEE_BOOST_WINDOWS=1, the crest refused. The knock
+limit's first stage of first.json on the proof's five copies, with TEE_K2_HOLD=1 TEE_BOOST_ROUNDS=-1 TEE_KNOCK_MOST=16
+TEE_BOOST_WINDOWS=1:
+
+| windows | widest knock spread | cells over 1 deg | the 6500 rpm / 1.90 cell, by copy | a copy's wall time |
+|---|---|---|---|---|
+| 2 s (today) | 3.54 deg | 3 of 64 | 1.79 3.13 2.39 4.52 0.97 | 267 s |
+| 4 s | **1.63** | 3 | 3.24 2.92 3.42 4.07 3.63 (spread 1.15) | 388 s |
+| 8 s | 1.97 | 2 | 3.58 3.98 3.11 3.38 2.01 | 323 s |
+
+- **The longer read helps but does not reach the 1 deg bound.** 4 s halves the widest spread (3.54 → 1.63) for about
+  1.45 times the knock stage's time. 8 s buys no more.
+- **The retard varies at one held load, even over 8 s:** at 6500 rpm the 91 kPa step held at 1.90 atm reads 1.6, 2.0,
+  1.4 and 0.6 deg on the four copies that land there. That is about ±0.7 deg of the engine's own knock at a settled
+  point, and on K1's ramp it becomes about ±1 deg of cell.
+- **The hold still misses on some copies:** at 2 s, 1.79 / 1.83 / 1.71 against 1.90; at 4 s, 2.19 / 1.72; at 8 s,
+  1.68. That is C's.
+- The other cell over 1 deg, at 4143 rpm load 1.62, is K1's ramp with the retard's noise too (1.11 to 1.98 at 4 s).
+- **Proposed:** 4 s windows in the real form (the option made the one place for it, as the lead asks). Then the
+  knock's own scatter at a settled point sets a floor on how steady a cell can be, about ±0.7 deg of retard at this
+  cell. Either the bound is drawn from that scatter (say 1.5 deg), or the cell takes the median of several held reads.
+  The lead's to rule.
+
+### 3o. One level or two at 1786 rpm on N2's re-matched turbo four (the lead's 01:55; 02:24 to 02:33, `date -u`)
+
+N2's scratch-t4-rematch.patch (e20bffcf…, content only, not for landing): spec.boost's scrolls "Single scroll",
+turbAR 0.45, gateDiameter 0.0223. Its three lines were put on each of the proof's five first.json copies (the cam
+stage's output, the second spark stage's input). Then the second spark stage on the same v6 tree and switches as §3m.
+
+| 1786 rpm, full pedal, the 120 kPa target | load | torque | retard |
+|---|---|---|---|
+| shipped boost, copy 0 | 1.64 atm | 309 N·m | 0.0 deg |
+| shipped boost, copy +3e-6 | 2.18 | 384 | 6.8 |
+| re-matched, all five copies | 1.26 to 1.27 | 238 to 240 | 0.0 |
+
+- **On the re-matched content the five copies agree: one level.** The odd copy joins the other four.
+- So the two levels at 1786 rpm are the starved scroll's, as ruled, and with it fed the knock cell there is one-valued.
+- **As N2 says, the level is not the one the engine will ship with:** this first re-match is lazy below 2000 rpm
+  (1.27 atm at 1786, against 1.64 on the shipped lower state).
+- One thing still moves by copy on this content: the 1.05 atm held step's torque reads 134 to 149 N·m, with no knock,
+  so it does not touch a cell. It's the held point's own reading (C's).
+
+### 3p. The idle-speed cell (the lead's 00:34, N3's finding; 02:33 to 02:34, `date -u`)
+
+**Where the bakes' lowest speeds sit:** both bakes start their speed axis at 1000 rpm (KnockBakeOptions::speeds over
+the predictor's from and to: "0: 1000 rpm, the redline less 300"). The default engine idles at 750 rpm, the V12 at 900.
+So a pull-away from idle reads the 1000 rpm row carried flat below the axis: an extrapolation to a speed no bake
+measured.
+
+**Which cells it reads:** at light pedal near idle the manifold is still near the outside pressure, so the cam map's
+load axis (0 / 0.75 / 0.95 / 3.0) gives its full-load columns. On first.json the 1000 rpm row is 0 / 0 / 60 / 60 deg,
+so the cam asks 60 deg at 750 rpm and 0.15 pedal.
+
+**One held point, by my hand** (first.json on today's simulator, the stepped dyno at 750 rpm):
+
+| pedal | shipped map | the cam at 0 |
+|---|---|---|
+| 0.15 | phase 60 deg, 73.1 N·m, knock retard 15.0 deg (at its stop), manifold 0.98 atm | 103.5 N·m, no knock, 0.97 atm |
+| 0.25 | phase 60 deg, 113.4 N·m, knock retard 12.5 deg | 108.1 N·m, no knock |
+
+- At 0.15 pedal the shipped map makes 29 % less torque and knocks at the stop. That matches N3.
+- At 0.25 the cam's 60 deg gives a little more torque (+5 %), but with 12.5 deg of knock retard.
+- The knock table there gives 5.8 deg at about 1 atm (the 1000 rpm row), far short of what the 60 deg cam needs at
+  750 rpm. Knock control does the rest, at its stop.
+
+**What the map should hold there, and the proposed form:**
+- An engine at 750 rpm with its plenum at atmosphere is lugging. A real map parks the cam there, and the measure
+  agrees: 0 deg beats 60 at 0.15 pedal, without knock.
+- **The bakes' speed axes should start at the build's idle speed, not 1000 rpm.** The cam bake then measures the
+  lowest row where a pull-away happens, and chooses on the light pedals that reach atmosphere there, not on full
+  pedal alone (at idle speed, full pedal and 0.15 pedal reach the same manifold pressure).
+- The knock bake would measure the same row, so the knock limit there is not carried flat from 1000 rpm.
+- Cost: one more row of 8 to 10 in each bake, about +10 to 12 % of the bake's time.
+- With S1's gap (measure the lower pedals after a clean one), this is the same shape: knock coming back as the pedal
+  falls. One rule serves both.
+- Not built; for C (the speed axis) and me (the cam's choice at light pedal).
+
+### 3q. The knock at the stop on full boost: the shipped tables are short, by a fault in cams.py's chain (02:36 to 02:41, `date -u`)
+
+**The held point (the lead's 00:34, N3's finding):** the shipped builds at full pedal on the stepped dyno:
+- twin-turbo-hot-vee-v8-40 at 2301, 2545, 2559 and 2857 rpm: knock control's retard 14.95 to 14.97 deg, its stop;
+- v6-35-twin-turbo-pickup at 2298 to 2848 rpm: 14.88 to 14.99 deg.
+At those cells (full boost, 2.0 to 2.2 atm) the shipped tables hold 0.0 deg.
+
+**Which is short: the table.** The knock bake's first stage measured heavy knock there: on the hot vee at 2571 rpm a
+retard of 14.9 deg, cell 19.6 (still knocking); on the V6 at 2343 rpm 14.7 deg, cell 18.4. The shipped table comes
+from the second stage, and on the second stage those cells are 0.0.
+
+**Why: the fault.** cams.py bakes spark, then cam, then spark again; the spark again bakes on the cam stage's output.
+That build carries the first stage's table with knockLimitAuto off. The knock bake measures on the build as given
+(Bake.cpp, stepBuildOf: build.save(), table and all), so the second stage read only the retard that table left. That
+is 0 where the table covered it, and the second stage wrote it as the table.
+- Shown directly: the hot vee's cam-stage build (knockLimitAuto off, 19.6 at 2571 rpm) baked again: retard 0.0 at
+  2571 and 3357 rpm full boost, a 0.0 table.
+- The running engine on the first stage's table: knock retard 5.1 / 0 / 0 at 2302 / 2546 / 2855 rpm, against 15 at
+  the stop on the shipped table.
+- The application's own background bake sets knockLimitAuto on before it bakes a stale table (Bake.cpp:2025). It is not
+  touched; only cams.py's chain is.
+
+**How far it reaches:** on all 14 phased builds the second stage dropped cells the first had by more than 2 deg. 160
+cells in all:
+- v6-35-twin-turbo-pickup 30 (the most 18.4 deg); twin-turbo-hot-vee-v8-40 24 (19.6); three-cylinder-10-turbo 20 (13.2);
+- turbo-four-20-gdi, the default engine, 18 (14.0); flat-plane-v8-39-twin-turbo 18 (17.9);
+  straight-six-twin-turbo-30 16 (13.5);
+- v12-65 11 (8.6); four-cam-v8-50 9 (6.9); economy-four-15 5; v6-35-na 3; boxer 2; flat-plane-v8-45 2; the high-rev six
+  1; v10-52 1.
+Part of a drop could be real (the cam's new phase knocks less), but where the first table covered a cell the second
+stage reads 0 by construction, so the table can't be told from the cam there.
+
+**The mend, filed for the steady bake's window:** docs/handoffs/patches/p-cams-spark-again.patch, sha256
+c712867c7265a233a6e6be06f3200f9d1097a12477fb89d58785a216a56e85de, on ad07a0a5. Before the spark again, the cam stage's
+output has its knock table removed and knockLimitAuto set on.
+- Measured on the hot vee: 17.9 / 14.7 deg at 2571 / 3357 rpm full boost (shipped 0.0 / 0.0). The running engine's
+  knock retard is 0.9 / 0.0 at 2551 / 2853 rpm, against 15.0 / 15.0 on the shipped table.
+- **It moves values on every phased build when baked:** for the steady bake's window, with the owner told first.
+  Content tooling (mine), no host change.
+
+### 3r. What the 6500 rpm / 1.90 atm scatter is made of (the lead's 02:24; 02:43 to 02:48, `date -u`)
+
+The lead asked whether the knock's scatter at that cell is WITHIN one engine over time or BETWEEN copies. The three
+copies whose 8 s hold landed at 1.90 atm (§3n: the bake read 1.6, 2.0 and 0.6 deg there), each run as the running
+engine (tee-render, today's simulator) held on the dyno at 6500 rpm, full pedal, the 91 kPa target, with no knock table
+(the first stage's input), for 100 s. Knock control's retard was read every block.
+
+| copy | manifold, 20 to 100 s | 20 successive 4 s windows' mean retard | their sd | their range |
+|---|---|---|---|---|
+| 0 | 1.927 atm | 3.27 deg | 0.12 | 3.08 to 3.51 |
+| +1e-6 | 1.927 | 3.20 | 0.17 | 2.98 to 3.55 |
+| −3e-6 | 1.927 | 3.27 | 0.15 | 3.07 to 3.59 |
+
+- **Between copies: sd 0.04 deg.** The engine does not differ under the nudge.
+- **Within one copy over time: sd 0.12 to 0.17 deg** over 4 s windows. Small.
+- **The engine settles fast:** from a direct start the 4 s windows read 2.5 at 2 to 6 s, then 3.1 to 3.6 from 6 s on, on
+  all three copies.
+- **So the bake's 0.6 to 2.0 deg is neither the engine's scatter nor its own drift over time.** It is the bake's held
+  point reading low by 1.2 to 2.6 deg, by an amount that varies by copy. The point is reached through the hold's search
+  (probes at other settings before it), and it reads before the knock comes up to the level the engine settles to.
+- **The cure is in the held point's reading, not in the bound or a median:** the point must reach the engine's settled
+  knock before its windows count (the knock's own settle, as the shaft's and the heat's). With that, at this cell, the
+  copies would agree to about 0.04 deg plus the windows' ±0.15. That is well under the 1 deg bound, so the bound stays
+  as stated. C's (the held point) and mine (the read), and it costs seconds at the cells that need it.
+- The held step at 1.05 atm reading 134 to 149 N·m by copy, with no knock (§3o), is likely the same kind on the
+  torque side: a held point read before it settles. Not run.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

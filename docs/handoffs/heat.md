@@ -93,7 +93,7 @@ engine's own cylinder walls and ports take in the simulator (each cylinder's hA 
 
 ## 4. Sources
 
-Looked up by a helper of this session, which opened each; **I have not re-read them myself.** "Graph": read off a plot.
+**Section 7 says which of these I have since read myself**; the rest were opened by a helper only. "Graph": read off a plot.
 
 | what | figure | source |
 |---|---|---|
@@ -115,6 +115,8 @@ S3 .../e84e6a01-0a2d-4692-b4fb-001a1aadbd6a; S4 etheses.durham.ac.uk/id/eprint/6
 engine's J/K stated as such; an idle warm-up curve; an engine on a stand with only its own fan, timed.
 
 ## 5. The proposal (nothing written in `sim/`)
+
+**Points 2, 3 and 5 and the hand projections below are replaced by section 7.**
 
 All of it under the physical walls (Heat's `fanGate`); a build on the reference's walls stays to the bit.
 
@@ -170,3 +172,80 @@ application's start 372.6 K. It agrees with VER.
 
 About half of the fault in the rise is the heat, the rest the capacity. The masses in section 4 would put a 2 L engine near
 18 to 22, which takes the idle warm-up from 293 K past 8 minutes: outside the nightly band, which is itself judgement.
+
+## 7. The capacity: the sources re-read, and the table measured (24 Dec 02:20 UTC)
+
+Asked by the lead with the rulings of 01:59: (a) the lines of `engine.fm` lent, (b) the dyno as a test cell, (c) overheating
+standing allowed if its timing is a real engine's, (d) no capacity chosen to fit the nightly band; the sources first.
+
+### Read by me, page by page
+
+| what | figure | where |
+|---|---|---|
+| heat to the coolant, **turbocharged direct injection, full load** (it was "not found") | 19, 22, 27, 32 kW beside 42, 52, 81, 93 kW of brake: 0.45, 0.42, 0.33, 0.34. 1.5 L; the numbers printed on the maps' top line. "Up to 50 %" of the fuel at low speed and load | Duan et al., Thermal Science 24 (2020) 1A, figs 9a and 17a, pp. 251, 255 |
+| the same, naturally aspirated, full throttle | about 0.55 to 0.9 of the brake (graph); "approximately 60 %" is the load it sizes for | S4, fig. 2.7 p. 37; p. 31 |
+| the same, part load | 38.5, 28.4, 23.9 % of the fuel | S1, fig. 6.8 p. 185 |
+| a radiator's size | 33 kW (0.6 of 55 kW) at 20 m/s in second gear; the radiator chosen passes 35 kW at 58 K and 0.7 m3/s | S4, pp. 16 to 17 |
+| the same, against air | 320 W/K at 0.3 m3/s, 600 at 0.7, 735 at 1.0 (graph); 0.3 m3/s is the target standing | S4, fig. 4.15 p. 150; p. 138 |
+| masses | 1.0 L: block 22.7, head 7.9, crank 6.4, cams and valves 4.7, rods 1.2, pistons 0.7 kg | S2, fig. 23 p. 61 |
+| | 1.25 L: 29.5 kg, 1.4 L of coolant; 2.5 L V6: 46 kg, 2.9 L (graph) | S3, fig. 3.6 p. 213 |
+| specific heats | cast aluminium 871, grey iron 470 J/kg K | S3, table 7.1 p. 188 |
+| **an idle's warm-up** (no curve found; two end points) | -10 to 80 C: 30 minutes idling, 12 driving. The vehicle's size is not given | Natural Resources Canada, FleetSmart idling toolkit, p. 7 |
+| | a 1.0 L turbo on a bench, the radiator shut off, 5.4 L of coolant: 70 C after 774 s, 80 C after 1118 s, stood 24 h. Its speed and load are not given | MDPI Energies 17 (2024) 4556, p. 10 |
+| a test cell | the radiator replaced; the coolant controlled to 85 C | EPA, SAE 2018-01-0319 |
+
+Not re-read: S5, the ijraset paper, Mobil's sheet, the thermostats' and Opel's pages. The proposal takes no number from them.
+
+**The capacity the masses give:** 28, 26 and 44 kJ/K for the 1.0, 1.25 and 2.5 L, which is 28, 22 and 19 kJ/K a litre (as
+litres^0.9). **I take 22.** Judgement in it: the 1.0 L's block and shafts taken as iron and its coolant as 1.15 L; the
+other two taken as 63 % aluminium (the 1.6 L aluminium head and block over the 1.25 L's mass); 3.7 kJ/K a litre of
+coolant. Oil is left out: heat.fm keeps it apart.
+
+### The table, measured
+
+A prototype in a scratch copy of `sim/`, not the patch: the heat from the walls and ports with 0.6 of the friction; the
+radiator 0.6 of the reference power over 58 K at 20 m/s; the standing fan 0.53 of that; the dyno's cell at the whole.
+**With its switch off it is the unmodified simulator byte for byte** (a dyno and a car run, 25 s, every column). One run each.
+
+| | today | 14 | 18 | 22 (sourced) |
+|---|---|---|---|---|
+| idle, turbo four, 288 to 363 K | 318 s | 392 s | 505 s | **620 s** |
+| the same, 293 to 363 K within that run | | 373 | 480 | **590** |
+| car, full pedal from cold (288 K air), settled within 2 K at: turbo four | clamp | 25 s | 30 s | **35 s** |
+| V6 pickup | clamp | 26 | 31 | **37** |
+| V6 without a turbo | 409 K at 100 s | 33 | 43 | **53** |
+| and the coolant then | 409 to 420 K | 369 to 370 K | 369 to 370 K | **369 to 370 K** |
+| full pedal on the brakes, the fan working: 383 K at | pickup 9 s, four 15 s | never | never | **never** |
+| the same with no fan: pickup / V6 without a turbo / turbo four | | 14 s / 26 s / never | 15 / 31 / never | **17 / 36 / never** |
+
+- **The band moves.** At 22 the 2 L takes 590 s from 20 to 90 C, 9.8 minutes, outside 3.5 to 8. Both idle end points found
+  are slower still.
+- **With the fan working it does not overheat standing:** 370 to 373 K in 288 K air; in 313 K air 372 K, and the pickup 378.
+  My hand projection of 397 to 420 K had a smaller radiator, from judgement; this one is S4's rule.
+- **With no fan the pickup lights the warning in 14 to 17 s at any of the three.** That is arithmetic, not the capacity:
+  some 230 kW at the crank, held on the brakes, and only 15 K from 368 to 383.
+- "On the brakes" is not quite standing: at full pedal the turbo four creeps at 5 m/s and the V6 without a turbo at 2.
+- In 313 K air, full pedal moving, capacity 18: 371 to 372 K on all three. On the dyno the pickup at 5000 rpm: 370 K, 564 N m
+  (565 held, 537 today).
+
+### The reference power, at rest from the build
+
+12 bar of BMEP x (1 + 0.75 x the boost target in atmospheres) x the displacement x 0.9 of the redline; a diesel 0.6 of that,
+a rotary twice. The four factors are judgement, set against the published peak power (the validation targets' middle) of the
+31 archetypes: 0.80 to 2.03 of it. Lowest: the 2.0 diesel 0.80, the flat-plane V8 0.86, the two-stage 2.0 0.91. Highest: the
+carburetted small block 2.03, the big block 1.85. Too large costs nothing at full load, the thermostat holding. The 10 bar
+of section 5 gave 0.50 to 2.15. Against the measured peak: with the patch.
+
+### Which paths are the test cell
+
+| path | today | after |
+|---|---|---|
+| the mode button's DYNO, and any run in MODE_DYNO_ENGINE while the engine runs | the bench fan, free to 420 K | the cell cools it |
+| `host/src/Dyno.cpp`; the predictor; the bake's loads that are warm | held at 368 K by the host | the same |
+| the bake's cold-start idle check (`Bake.cpp:807` to 819) | NOT held | **it can move** |
+| the chassis dyno | not read yet | not read yet |
+
+So the bake is not inert by assumption: its cold idle case runs free. To be measured with the patch.
+
+**S1's `s1-cam-maps-smoothed.patch`** has one hunk in `engine.fm`, at 1757; mine is at 1589. They should not meet; applying
+both in either order will be shown with the patch.

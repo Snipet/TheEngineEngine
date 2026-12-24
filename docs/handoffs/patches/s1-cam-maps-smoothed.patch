@@ -1,4 +1,4 @@
-From 9fe96b432ff3f1a42dc837a51e6e5cb0df2dec95 Mon Sep 17 00:00:00 2001
+From 7abd607475f420f9aa563c4d30757058720fd83f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 23:08:06 +0000
 Subject: [PATCH] ecu: the cams' maps go by the averaged speed and load, the
@@ -17,12 +17,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  sim/ecu/ecu1.fm                            | 10 +++-
- sim/engine.fm                              |  4 +-
- sim/valvetrain/lab.fm                      |  8 +--
+ sim/engine.fm                              |  8 +--
+ sim/valvetrain/lab.fm                      | 10 ++--
  sim/valvetrain/valvetrain.fm               |  7 ++-
  tests/sim/core/EventsTest.cpp              | 68 ++++++++++++++++++++--
+ tests/sim/core/GuardTest.cpp               |  2 +-
  tests/sim/valvetrain/ValvetrainLabTest.cpp | 60 +++++++++----------
- 6 files changed, 110 insertions(+), 47 deletions(-)
+ 7 files changed, 114 insertions(+), 51 deletions(-)
 
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
 index 3224b88..0019396 100644
@@ -60,7 +61,7 @@ index 3224b88..0019396 100644
          plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
          plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7..a6fd366 100644
+index 307e3c7..1c6c29e 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -1757,8 +1757,8 @@ module Engine
@@ -74,8 +75,19 @@ index 307e3c7..a6fd366 100644
          }
          if (spec.ecu.model != 0 && set.drive != 0)
              ecu.vehicle(car.drivenSlip(), car.speedNow(), car.gearNow(), car.upshifts(), car.cutRequest(), car.blipRequest());
+@@ -2817,8 +2817,8 @@ module Engine
+                 + off(boost.mach.telIcOut, 2.0e4f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
+                 + off(exh.mdotSlow, 1.0e3f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
+                 + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e6f)
+-                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.idle.integral, 1.0e6f) + off(burnK, 1.0e3f)
+-                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
++                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.loadAvg, 1.0e6f) + off(ecu.one.idle.integral, 1.0e6f)
++                + off(burnK, 1.0e3f) + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
+                 + off(boost.mach.seqXfer, 1.0e3f) + off(boost.mach.seqOpen, 1.0e3f) + off(two.valve, 1.0e3f) + off(two.cSet, 1.0e5f);
+         for (int t = 0; t < BOOST_TURBOS; ++t)
+             n += off(boost.mach.shaft[t].omega, 1.0e6f) + off(boost.mach.bpOpen[t], 1.0e3f);
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index d89f41b..c070b30 100644
+index d89f41b..0e0ad4a 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
 @@ -433,10 +433,10 @@ module ValveLab
@@ -84,10 +96,11 @@ index d89f41b..c070b30 100644
      // ---- every 16 samples ----
 -    // d16: seconds; omega: the crank (rad/s); redline (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang:
 -    // each cylinder's angle now. The ECU's targets: the phasers' (degrees from parked) and the lift command (0 to 1); a
-+    // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
-+    // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the phasers' (degrees from parked) and the lift command (0 to 1); a
-     // negative one: none, this lab's own schedule.
+-    // negative one: none, this lab's own schedule.
 -    void control(float d16, float omega, float redline, float load, float pOil, float tOil, float* ang,
++    // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
++    // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the
++    // phasers' (degrees from parked) and the lift command (0 to 1); a negative one: none, this lab's own schedule.
 +    void control(float d16, float omega, float omegaSlow, float redline, float load, float pOil, float tOil, float* ang,
                   float inTarget, float exTarget, float liftTarget)
      {
@@ -224,6 +237,19 @@ index 4ee3292..e790b61 100644
 +    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, dither());
      once("the V12 at 2086 rpm, a third of the pedal", c);
      CHECK(c.movedEx > 50.0);
+ }
+diff --git a/tests/sim/core/GuardTest.cpp b/tests/sim/core/GuardTest.cpp
+index f1909ab..c888861 100644
+--- a/tests/sim/core/GuardTest.cpp
++++ b/tests/sim/core/GuardTest.cpp
+@@ -62,7 +62,7 @@ TEST_CASE("the guard: a value that is not a number, or absurd, in what carries t
+     const double nan = std::nan("");
+     each("first", {{"cyl[0].p", nan}, {"cyl[1].t", 1e18}, {"cyl[0].p", 1e18}, {"heat.tSurf", nan}, {"vt.lab.dpOverlap", nan},
+                    {"boost.turbo", nan}, {"boost.mach.telIcOut", nan}, {"exh.prim[0].mInF", 1e18}, {"exh.mdotSlow", nan},
+-                   {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
++                   {"ecu.one.speed.avg", nan}, {"ecu.one.loadAvg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
+                    {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
+                    {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan}});
  }
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 index cad57d8..10e381d 100644

@@ -205,7 +205,7 @@ The spark looked the likeliest and is not moved: it is read once a charge, at th
 | `cams/continuous-lift` | 178, 5 | 173, 3 | 0, 0 |
 | `cams/dohc-vvt` | 176, 5 | 173, 3 | 0, 0 |
 
-The phase then stays within 0.2 degrees over the hold, at the same mean within 0.15; the torque moves by 2.2 N m at most. The flat-plane V8 at 6750 rpm still moves, by 0.1 degree; I have not traced it.
+The phase then stays within 0.2 degrees over the hold, at the same mean within 0.15; the torque moves by 2.2 N m at most. **Open:** the flat-plane V8 at 6750 rpm still moves, at 32 degrees a second within 0.1 degree. Not traced.
 
 ### What it does not reach
 
@@ -225,11 +225,12 @@ Seven held points: a map steep in speed, two steep in load at part pedal, the sc
 
 **The bake** (`cams.py`, whole, against the first patch's): it moves tables of the 14 builds with a phaser and none of the other 14. The cam maps move by 5 to 15 degrees in some cells; the knock tables by more than a degree in four cells, on four builds, the largest 10.2 on the turbo four. P's nudges move both as much, so I read nothing into it. This patch and the first want one bake, together.
 
-**The tests** (1044, dev, Linux, on d076499 with both patches): 12 failed. The 21 nightlies of the valves, core, ECU and boost pass.
+**The file: sha256 `4df39a54afbfb4acb5b888b9ea4feab187d50c9d476b57c383dea04697241711`. The whole tier on exactly this file, with the first patch (`b80186d3`), on 0acc0f9, dev, Linux, 24 Dec 02:46 UTC: 1051 of 1053 pass; the 21 nightlies of the valves, core, ECU and boost pass; no compiler warning.** The two red ones:
 
-- **Ten of the valvetrain: my fault, mended.** The patch gives `ValveLab::control` one more number, and that file's bench calls it directly. The patch now brings its 17 calls along, each given the same speed twice. The 36 valvetrain tests then pass. Only that test file changed, so I ran the rest no second time.
 - **`host.sim.bakes`:** its table waits for the window's bake, as before.
-- **`host.sim.cases`, "a boost-hunting point carries its size": a coin in the predicted curve, not this patch.** It wants the turbo four's top point, 6700 rpm, told as hunting. The engine hunts there on all three simulators alike, some 25 to 30 kPa over a hold of 40 s. But the predictor sometimes calls the point settled at about 90 cycles, just past the 1.5 s it waits. With the rod changed by a millionth to a hundred-thousandth, six copies each: **not told as hunting in 4 of 6 with the first patch alone, and in 3 of 6 with both.** So the case can go red at any change of the simulator. Its cure is in `Predict.cpp`, the host's. I have not touched it.
+- **`host.sim.cases`, "a boost-hunting point carries its size": a coin in the predicted curve, not this patch.** It wants the turbo four's top point, 6700 rpm, told as hunting. The engine hunts there on all three simulators alike, some 25 to 30 kPa over a hold of 40 s. But the predictor sometimes calls the point settled at about 90 cycles, just past the 1.5 s it waits. With the rod changed by a millionth to a hundred-thousandth, six copies each: **not told as hunting in 4 of 6 with the first patch alone, and in 3 of 6 with both.** So the case can go red at any change of the simulator. Its cure is in `Predict.cpp`, the host's. The lead has placed it with C.
+
+**It replaces `ad41ad05`, by H2's reading (GO with one).** The averaged load kept a value that is not a number for good, and the engine's guard did not list it. Planted in `ecu.one.loadAvg`: no fault told, and the engine ran on. It is in the guard's list now (`Engine::carried`), and `GuardTest` plants it: the case fails without the term. The census against the replaced file: 0 of 306 move, so the figures above stand. The first file's tier had ten more red, all in the valvetrain's bench, which calls `ValveLab::control` directly; the patch brings its 17 calls along.
 
 ## Not done
 

@@ -399,6 +399,319 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
 - Suspected: that gap is a slow carried heat, not a state; the turbo four's carried level decayed by 300 s. It would
   be read at 300 s before it is called either.
 
+## 3d. THE DEFAULT ENGINE's TABLE: shipped, the best honest match, the source (measured 02:27 UTC; for the owner)
+
+**Set-up:**
+- the shipped simulator, 288.15 K;
+- the application's own start: started warm (LoadOptions::initial = warmEngine()), no settles pressed;
+- each low speed held 300 s from below (from rest at it) and from above (4500 rpm to 40 s, then the speed), read
+  290 to 300 s; the two halves of each window within 0.6 kPa;
+- above 2500 rpm, tee-dyno held steps;
+- time to 90 % of the target: from rest at the speed, the same start, a 60 s run;
+- the predictions were written before (the scratchpad's pred-match.txt).
+
+**The candidates, apart and together,** from one scroll at A/R 0.45 with a 22.3 mm gate (part 3b):
+
+| at rpm, from below / from above | 1500 | 1750 | 2000 | 2500 |
+|---|---|---|---|---|
+| shipped (twin scroll, half starved) | 225.8 / 226.3 N m (20.0 / 20.4 kPa) | **276.9 / 380.4** (44.8 / **120.0**: two states) | 380.9 / 380.1 | 374.7 / 374.4 |
+| one scroll, A/R 0.45 | 209.9 / 211.4 (14.2 / 14.6) | 236.4 / 237.7 (24.8 / 25.4) | 377.5 / 377.9 | 369.9 / 370.4 |
+| + the rotor's inertia × 0.5 alone | 210.6 / 211.7 | 236.5 / 237.6 | 377.5 / 378.1 | 369.6 / 370.4 |
+| + the turbine's peak efficiency 0.72 → 0.80 alone | 224.3 / 225.7 (19.5 / 20.0) | **272.1 / 275.8** (42.0 / 43.9: one state) | 381.3 / 381.3 | 375.7 / 376.0 |
+| both together | 224.5 / 225.6 | 273.8 / 276.7 | 381.6 / 381.2 | 375.1 / 376.4 |
+
+| time to 90 % of the target from rest | 1750 | 2000 | 2500 |
+|---|---|---|---|
+| shipped | not within 60 s | 15.9 s | 4.0 s |
+| one scroll, A/R 0.45 | not within 60 s | not within 60 s | 6.7 s |
+| + inertia × 0.5 | not | not | 5.5 s |
+| + efficiency 0.80 | not | 23.7 s | 4.1 s |
+
+- **Measured:**
+  - The inertia moves the held curve by at most 0.6 kPa (prediction 1 held) and the spool at 2500 by 18 %, not half
+    (prediction 1's time, wrong).
+  - **The turbine's efficiency is what limits the low end:** 0.80 gives back shipped's 1500 and 1750 within 2 %, and
+    from 2000 up within 1 %. Prediction 2 said +8 % at 1750; it is +15 % (42 kPa, 272 N m).
+  - **And it is one state at 1750 rpm from both sides** (42.0 / 43.9 kPa), where shipped has two (44.8 and 120.0).
+  - At the low points the gate is shut, the compressor is clear of surge (no reversed flow), and the turbine's inlet
+    stands at 950 to 1000 K.
+
+**THE TABLE** (the best honest match: one scroll, A/R 0.45, gate 22.3 mm, turbine peak efficiency 0.80):
+
+| | shipped | the best honest match | the source (EA888 gen 3, Mk7 GTI) |
+|---|---|---|---|
+| 1500 rpm | 226 N m | 224 | **350** |
+| 1750 | 277 from below, **380 from above** (two states) | 272 / 276 (one state) | 350 |
+| 2000 | 381 | 381 | 350 |
+| 3000 | 378 | 381 | 350 |
+| 4500 | 356 | 360 | 344 (162 kW) |
+| 5500 | 310 | 311 | 281 (162 kW) |
+| 6500 | 281 | 282 | |
+| on boost (90 % of the target held) | from 1750 (from above) or 2000 | 2000 | 1500 |
+| time to boost from rest at 2000 / 2500 | 15.9 / 4.0 s | 23.7 / 4.1 s | not published |
+| the base boost at 6700 (no duty) | 67.7 kPa | 75.2 | |
+| sound: idle / pull, tee-render's mix | −36.7 / −31.4 dBFS | **−35.1 / −29.0** (+1.6 / +2.3 dB), brighter (high band over low 0.107 against 0.067 at idle, 16.2 against 8.9 in the pull) | |
+
+- **What the person feels:**
+  - The same curve from 2000 rpm up, within 1 %.
+  - One state at 1750 where shipped gives 380 N m only when the engine comes down from higher.
+  - The boost comes on at 2000 rpm, a little later from rest (23.7 s against 15.9 at 2000; the same 4 s at 2500).
+  - Louder and brighter: a turbine fed by all four pulses.
+- **What it still misses, and what limits it:**
+  - **Nothing in the model reaches the source's 350 N m at 1500 rpm,** shipped included (226). At 1500 the gate is
+    shut and the compressor is clear of surge, so the shaft is short of the turbine's work there.
+  - A smaller nozzle (A/R 0.28) makes 47 kPa at 1500, but costs more in back pressure than it gives (243 N m at 1500,
+    230 at 2000).
+  - Suspected, not traced: the turbine's efficiency at low flow (the model's parabola in the blade speed ratio) and
+    the compressor's efficiency at the low ratio. That is a finding about the turbine's model at low flow, as the lead
+    foresaw.
+  - From 2000 up the match is 9 % over the source's plateau; the content's 120 kPa target there is judgement (its note
+    says so).
+- **The 0.80 is judgement, not yet sourced:** a small turbine's peak total-to-static efficiency. Its source is owed
+  before landing, with a turbine map of the IS20's class if one is published.
+- **The kei and the other three** follow in this form.
+
+## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch, and
+n2-scroll-feed-ui.patch over it)
+
+- **The simulator's part:** n2-scroll-feed.patch, sha256 6d555dfffb0dfdce56e82097774c422fb52ba617cabd7532fc6c3a0a963c71d3
+  (base 69d3ff74). It holds sim/ and its two cases, green by itself on today's content. Reader: VER-G.
+- **The warning's words:** n2-scroll-feed-ui.patch, sha256
+  c70c52fc064ccca984179005d187c2de3eb4b7c8eaedd853de0683323f6fc64f, applied over it (ui/views/air/AirWorkspace.cpp
+  alone, the lent branch beside bit 128). Reader: VER-E.
+- **"No shipped build warns"** (red on today's content by design) is NOT in either. It goes with the content's patch,
+  the four re-matches, so that the feed's patch is green by itself and the landing is still one. Kept, written, in my
+  scratch.
+- (The earlier filings ec32a645 and f4c24027 carried all three in one file: superseded.)
+
+**What it does** (sim/boost/machine.fm, boost.fm, spec/telemetry.fm):
+- Each turbo has its scrolls as the exhaust feeds them: scr[t]. feedScrolls() runs before the turbines' solve each
+  sample and acts only when houseSeen has changed, the samples after a configure or a rebuild.
+- A twin-scroll turbo of a single, twin or quad layout whose first scroll has a pipe and whose second has none runs as
+  one scroll: the whole nozzle, the whole gate, the whole housing's volume on the fed one.
+- Compound and sequential pairs keep their scrolls; their second housings are fed by the first turbo, not by pipes.
+- Telemetry: mismatch bit 256, "a twin-scroll housing fed by one collector, run as a single scroll".
+- A rebuild clears the decision, so it is taken again (the first draft missed this, measured: the rule never acted).
+
+**Measured:**
+- **The shipped turbo four on the patched simulator** against the one-scroll content on the shipped simulator: 237.6
+  against 237.3 N m at 2000, 390.8 against 390.8 at 3000, 366.8 against 366.9 at 4500, 286.9 against 288.0 at 6500.
+  Within 0.4 %, the warning set.
+- **Shipped builds by hash** ([.simhash], every shipped build's sound and speed, both trees): **145 of 150 identical.**
+  The five that move are the four twin-scroll archetypes and first.json, which carries the default engine's boost.
+- **A divided manifold keeps both scrolls bit-identically:** the turbo four with primaryTo 0, 1, 1, 0 gives the same
+  audio to the byte on both simulators (combo/pull.json, sha256 cf3253a9…).
+- **The cases** (tests/sim/calibration/boost/ScrollTest.cpp):
+  - a made build, the V6 pickup asked for twin scrolls on its one collector a bank, warns and runs as its
+    single-scroll self: 643.8 against 642.2 N m at 2500, 594.0 against 592.4 at 4500 (within 1 %). The two cases took
+    39 s;
+  - the divided turbo four keeps two scrolls with no warning (362.7 N m at 4500);
+  - "no shipped build warns" (106 s, every archetype; red today on exactly first.json and the four) goes with the
+    content's patch, as above.
+- **The break, measured:** with feedScrolls' rule undone (an early return), the made V6 does not warn (mismatch 0)
+  and runs on half a turbine: 630.1 against 642.2 N m at 2500 (−1.9 %), 573.4 against 592.4 at 4500 (−3.2 %).
+  - The case is one deterministic run. 4 of its 15 assertions fail, every run, two at each speed: the warning
+    (exact: the bit is set or not), and the torque within 1 %.
+  - The other 11 are the ones the break does not touch (the single-scroll build's own warning off, the REQUIREs).
+  - The warning's assertion alone catches the break without any per cent.
+
+**THE ORDER INSIDE THE WINDOW (the lead's 01:59 (3)): the patch and the four re-matches are ONE landing.**
+- The patch alone on today's content runs the four as one scroll at their shipped match: the default engine 237 N m
+  at 2000 against its 389.5.
+- The content alone on today's model is also possible (the re-matched four declare one scroll, or divided
+  manifolds, and need no new code). But then a person's own twin-scroll-on-one-collector builds stay half-starved
+  until the patch.
+- So: the content first only if the patch is delayed; best, both in one push, the no-warning case going green with it.
+
+**Where the warning shows:** ui/views/air/AirWorkspace.cpp's warnings(), beside bit 128 ("TURBO WITHOUT GAS"), which
+reads telemetry's mismatch bits. It is U1/U3's view (bits 16 and 128 were worded there for N2). **Lent to N2 for that one branch (the lead, 02:28);
+in the patch:** "Twin-scroll housing fed by one collector: running as a single scroll (divide the manifold to use
+both)". No open patch of that view touches the bit-128 lines. The ui tier on the patched tree: 493 of 493. VER-E
+reads it.
+
+## 3f. The low end's gap, one finding at a time (the lead's 02:28; 02:46 UTC)
+
+**The 0.72 itself is a default, not a source.**
+- spec.boost.turbEta defaults to 0.72 (sim/spec/boost.fm:44, "The turbine's best efficiency"). It came with card F's
+  spec, 38c7e370 on 24 Nov, with no source in its comment.
+- **No content file states turbEta:** every turbo build carries the 0.72. So the 0.80 of part 3d, and the 0.72
+  under it, are questions for all of them, not this one.
+- A reader is looking for a published peak for a turbine of this size and kind.
+
+**Size first** (the IS20's wheels and housing against the content's): a reader's search is out. The content's own
+figures: compressor 42.5 / 54.0 mm, turbine "about 50 mm", the A/R matched (none found), per its note. The model's
+match is A/R 0.566 in, the gate 31.5 mm (part 3b).
+
+**The blade-speed ratio and the efficiency at 1500 rpm, full pedal, the gate shut, measured** (a scratch
+simulator reporting turb[0].bsr and eta each sample, telemetry only; the application's start; held 150 s, the last
+0.2 s traced, two cycles and a half):
+
+| | turbine inlet, mean (min to max) kPa abs | U/C0, mean (min to max) | efficiency, mean (min to max) |
+|---|---|---|---|
+| shipped (twin scroll, half starved; its inlet is the scrolls' mean) | 112.5 (105.6 to 126.1) | 0.52 (0.35 to 0.76) | 0.65 (0.54 to 0.72) |
+| one scroll, A/R 0.45 | 121.0 (107.7 to 145.1) | 0.52 (0.33 to 0.81) | 0.64 (0.52 to 0.72) |
+| one scroll, A/R 0.45, peak 0.80 | 124.1 (109.8 to 150.1) | 0.56 (0.36 to 0.82) | 0.74 (0.61 to 0.80) |
+
+- **The predictions (written before) said U/C0 about 0.3 to 0.4 and 0.6 to 0.75 of the peak: both wrong.**
+  - Measured, the turbine runs at U/C0 0.52 on average, about 0.89 of its peak through the cycle (the model's
+    parabola, peak at 0.7). The efficiency is not where the low end is lost.
+- **The pulse, measured: the model's turbine sees it.** Its work is taken each sample from the housing's
+  instantaneous pressure and flow (turbine.fm:130-146), quasi-steady per sample. Through the cycle the inlet swings
+  from 108 to 145 kPa abs about its 121 mean (one scroll at 0.45).
+- **So what is short at 1500 is the energy before the turbine:** an inlet of some 121 kPa abs, an expansion ratio near
+  1.2, with the gate shut.
+  - The source makes 350 N m there, which wants some 100 kPa of boost. The turbine at this nozzle is too large for
+    1500 rpm: the lead's "a size too large", by the measure.
+  - The size's source is the next reading. A smaller nozzle (A/R 0.28) made 46.6 kPa at 1500 but did not spool above
+    it (81 kPa at 2000): that is to be traced with the size, not taken as the answer.
+- Why the 0.80 helped (part 3d) is then the energy too: more work from the same gas, the efficiency's own share
+  being small.
+
+**The sources, read** (02:47 UTC; a reader's search, the lines verbatim on the pages):
+- **The IS20's size: the content's wheels are the source's.**
+  - mygolfmk7.com/mk7-gti-turbochargers: "| IS20 / IHI | ... | 42.5/54.0 | 50.5/46.8 | 6+6 blade comp / 8 blade
+    turbine |" (the IS38: 45.2/58.0, 54.7/47.4). An aftermarket wheel (mambatek.com) gives 50.4 / 41.8 mm.
+  - rwcmotorsport.com/turbo-guide/ea888-gen3.php: "both single-scroll, internally wastegated IHI turbochargers".
+  - The content's 42.5 / 54.0 mm compressor and 50 mm turbine match.
+  - **Not found:** the turbine housing's A/R or flow, the compressor's map, the shaft's limit.
+  - So the size question narrows to the nozzle's area, which no source gives.
+- **A small radial turbine's peak efficiency:** Baines and Dubitsky, Concepts NREC 2016, p. 5: "a conventional radial
+  turbine for this application ... has a tip radius of about 23 mm ... The efficiency of the radial turbine at full
+  load is predicted to be 75% and at part load, 57%". Peak at "U/C0 ≅ 0.7" (p. 2).
+  - **So the model's 0.72 stands near the source (0.75); the 0.80 of part 3d is above it and is withdrawn** as a
+    content figure. The best honest match is restated at 0.72 to 0.75.
+- **The pulse:** Baines 2010 ("Turbocharger turbine pulse flow performance and modelling – 25 years on", p. 348):
+  "under pulse flow, the turbine does not operate in a quasi-steady manner", while "the rotor component of the
+  turbine is operating in a quasi-steady manner during pulse flow". And p. 358: "the time-average power output varies
+  by almost 20%, but the isentropic efficiency ... varies by only two percentage points".
+  - The model's turbine is quasi-steady each sample, its housing a volume. Whether that misses the low-speed pulse's
+    energy (the volute's filling and emptying) is the next finding, a model one.
+- **So the low end's limit, by the sources so far:**
+  - not the wheels' size (they are the source's);
+  - not the efficiency's level (0.72 to 0.75);
+  - left: the nozzle's area, unpublished, and the model's pulse.
+  - The source's 350 N m at 1500 rpm stays out of reach on this model; said plainly in the owner's table.
+
+**The best honest match restated at the sourced 0.75** (02:52 UTC; part 3d's set-up; one scroll, A/R 0.45, gate
+22.3 mm). N m, from below / from above:
+
+| rpm | shipped | at 0.72 | **at 0.75** | at 0.80 (withdrawn) | source |
+|---|---|---|---|---|---|
+| 1500 | 226 / 226 | 210 / 211 | **215 / 216** (16 kPa) | 224 / 226 | 350 |
+| 1750 | 277 / 380 (two states) | 236 / 238 | **246 / 248** (29 / 30 kPa, one state) | 272 / 276 | 350 |
+| 2000 | 381 / 380 | 377 / 378 | **379 / 380** | 381 / 381 | 350 |
+| 2500 | 375 / 374 | 370 / 370 | **373 / 373** | 376 / 376 | 350 |
+
+- Time to 90 % from rest: at 2500, 5.3 s at 0.75 (shipped 4.0, 0.72 6.7). At 2000, none within 60 s (shipped 15.9).
+- **So, honestly matched, the default engine loses 5 % at 1500 and 11 % at 1750 (from below) against shipped, and the
+  upper state at 1750 is gone. It is the same from 2000 up (within 1 %). Its boost comes on between 1750 and 2000.**
+- This row replaces part 3d's best match in the owner's table.
+
+## 3g. The model's turbine as a map, beside published ones (02:57 UTC; the lead's 02:48 (b))
+
+**Where A/R becomes an area** (machine.fm:575-581):
+- given an A/R: aNoz = turbAR × 0.0254 × rc, with rc = 0.6 × the turbine wheel's diameter;
+- left at 0: matched as a choked nozzle passing 0.65 of the design flow at 2.4 bar and 1150 K
+  (aNozMatched = 0.65 × m × √(R T) / (p × 0.667)).
+- The flow law: an isentropic orifice of that area (gas.fm:184-216), γ 1.333, with no discharge coefficient and no
+  rotor's reaction. It chokes at an expansion ratio near 1.85.
+- Garrett's definition (Turbo Tech 102, section 2, p. 3): "the inlet ... cross-sectional area divided by the radius
+  from the turbo centerline to the centroid of that area". So A = (A/R) × R_centroid. The model's R is 0.6 of the
+  wheel's diameter (1.2 × its radius): judgement, no source in the code.
+- At the turbo four's 50 mm wheel: 343 mm² at A/R 0.45, 431 mm² at the model's own match (0.566).
+
+**The published maps** (Garrett's turbine flow charts, read by eye, ±0.3 lb/min; the axis "CORRECTED GAS TURBINE
+FLOW (LB/MIN)" against "PRESSURE RATIO"; its reference not printed, 288 K and 1.013 bar by a forum's account; the
+reader's report, the charts in the scratchpad's dl/):
+
+| turbine (wheel inducer / exducer) | A/R | at 1.2 | 1.5 | 2.0 | 2.5 | plateau |
+|---|---|---|---|---|---|---|
+| GT2052 (47 / 40 mm) | 0.50 | ~7.1 | ~9.6 | ~11.0 | ~11.3 | ~11.3 |
+| GT2554R (53 / 42 mm) | 0.64 | ~9.2 | ~12.1 | ~13.9 | ~13.95 | ~13.9 |
+| GT2860R (54 / 47 mm) | 0.57 | ~8.0 | ~11.0 | ~13.3 | ~14.2 | ~14.7 |
+| **the model, 50 mm wheel, A/R 0.45 (343 mm²)** | 0.45 | **8.3** | **10.4** | 10.8 | 10.8 | **10.8 from about 1.85** |
+| the model at its match (0.566, 431 mm²) | 0.566 | 10.5 | 13.1 | 13.6 | 13.6 | 13.6 |
+
+The model's figures are converted to the same axis on the 288 K and 1.013 bar reference: ṁ √(T/288) / (p/101.3 kPa).
+
+- **Measured, by the sources: the model's nozzle is of a real housing's size, but it swallows too much at the low
+  expansion ratios.**
+  - Its plateau at A/R 0.45 (10.8 lb/min) sits by the GT2052 at 0.50 (11.3).
+  - At 1.2 it passes 77 %% of its plateau, where the published turbines pass 56 to 66 %%. At 1.5 it passes 96 %%,
+    where they pass 79 to 87 %%.
+  - So at the low speeds' ratios (1.2 to 1.5), the model passes some 10 to 20 %% more gas for the same pressure than a
+    real turbine of its capacity. Equally, at the same flow it builds less pressure before the turbine: the low end's
+    missing energy.
+  - **The cause, by the law:** a single nozzle chokes at a ratio of 1.85. A radial turbine's rotor takes about half
+    the expansion (Baines and Dubitsky: a reaction "of about 0.5"), so its flow keeps rising to a ratio of 2.5 to 3.
+- **So the mend is in the model, for every turbo build**, as the lead foresaw: the turbine's flow law as a stage
+  (stator and rotor, or a flow coefficient fitted to the published curves' shape), not one orifice.
+  - Then every turbo build's match is read again, before any content.
+  - The 0.6 × diameter for the volute's radius wants its source, or the fitted curve absorbs it.
+- **Not done:** no change written. The published reference conditions for Garrett's axis are a forum's account.
+  Total-to-static against total-to-total is not printed on the charts.
+
+## 3h. PROPOSAL, written, not coded: the turbine's flow law as a stage (the lead's 02:58 (2); 02:59 UTC)
+
+**The order** (ruled):
+1. N3's second hand on §3g's two ratios (asked 02:59);
+2. the stage law, in the model;
+3. the feed's patch (filed);
+4. every match read again;
+5. the owner's table;
+6. the steady bake.
+No content before the model.
+
+**The form:** two nozzles in series, the stator (the volute and its throat) and the rotor's passages, with the
+housing's volume before them as today. The rotor takes its share of the expansion by the stage's reaction.
+- **The rotor's flow is taken in its own frame:** its upstream total pressure raised by the centrifugal term (the
+  rothalpy's ½ U² against the relative velocity), so that a turning wheel passes less at a low ratio than a still
+  one. That is what makes a real turbine's swallowing depend on its speed.
+- **Sources** (to be read verbatim before a line is written; named from memory here):
+  - the CMT-Valencia line of one-dimensional radial-turbine models (Serrano, Arnau, Dolz, Tiseira and others,
+    about 2008), stator and rotor as nozzles with the rotor's centrifugal term, built for zero- and one-dimensional
+    engine codes;
+  - Watson and Janota, *Turbocharging the Internal Combustion Engine*, on the turbine as a nozzle pair and its
+    reaction;
+  - Baines and Dubitsky (read): "A radial-inflow turbine with radial section blades has a reaction of about 0.5".
+- **What fixes its numbers, none of them per build:**
+  - the two areas' ratio and the centrifugal term's weight are fitted once to the published maps' SHAPE (the share
+    of the plateau at 1.2, 1.5, 2.0 and 2.5, and its rise to about 2.5 to 3, Garrett's GT2052, GT2554R and GT2860R:
+    §3g);
+  - the stator's area still comes from the build's A/R (or the match) as today;
+  - the volute's radius (today 0.6 × the wheel's diameter, unsourced) is read against Garrett's definition, the
+    centroid's radius, or absorbed by the fit and said so.
+  - No number per build that a person cannot find on a housing's data.
+
+**What the series pair alone does, computed** (isentropic, no centrifugal term, the share of its own choke flow;
+scratch arithmetic, to be checked by the fit):
+
+| | at 1.2 | 1.5 | 2.0 | 2.5 | 3.0 |
+|---|---|---|---|---|---|
+| one nozzle (today) | 77 % | 96 % | 100 % | 100 % | 100 % |
+| two in series, rotor area 1.0 of the stator's (reaction about 0.45 at 1.5) | 69 % | 90 % | 99 % | 100 % | 100 % |
+| two in series, rotor area 1.5 | 67 % | 88 % | 97 % | 100 % | 100 % |
+| published (Garrett, by eye) | 56 to 66 % | 79 to 87 % | 93 to 97 % | 98 to 100 % | |
+
+- So the pair alone gets part of the way. The rotor's centrifugal term is needed for the rest; it is its own
+  measured step in the fit.
+
+**Predictions, before any of it is built:**
+- the default engine's low end rises toward shipped's without the starved scroll: more pressure before the turbine
+  at the same flow, so more work at 1500 to 1750;
+- the time to boost from rest at 2000 falls from "not within 60 s" toward shipped's 15.9 s;
+- the top unchanged within 2 % (choked flow as today, the gate holding the target);
+- the source's 350 N m at 1500 is approached but not promised.
+
+**What it touches beyond the turbo four:**
+- **The VGT diesels:** their vanes ARE the stator, so the vanes' area becomes the stator's in the pair. Their
+  back-pressure loop (N3's 0.9 s hunt) and the 2.0 diesel's surge at 2014 (the start-chosen states) are read again
+  on it.
+- **Every turbo build:** the census before any content: the boost's threshold, the time to boost from rest, the
+  peak and the base, before and after, against its source where there is one.
+- **Identities:** every build without a turbo bit-identical (by hash, as §3e's).
+- **The bake:** every turbo build's baked tables move. The steady bake comes after.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
