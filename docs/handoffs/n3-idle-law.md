@@ -1,6 +1,6 @@
 # N3: the second hand on `h2-idle-law.patch`
 
-24 Dec, 19:45 to 23:40 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
+24 Dec, 19:45 to 23:35 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
 MEASURED unless marked READ, one run a row unless said.
 
 **The file:** 86e949b17bfb…, as H2 filed it at 19:42 UTC (b7c42321). **The tree:** sim 108c8099 with `s1-guard-bounds`
