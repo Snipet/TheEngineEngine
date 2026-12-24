@@ -252,7 +252,7 @@ both in either order will be shown with the patch.
 
 ## 8. The patch: `patches/heat-coolant.patch` (24 Dec 04:00 UTC)
 
-**Refiled 24 Dec 04:43 UTC: sha256 `a8c9407edfb76fbfdd0fde1dfc573470cbf26be5bc5eda1a4ea27569eb3fec54`. The whole default tier was run on this very tree: 1055 of 1056, the one red `host.sim.bakes`, by design.** One commit on 47c0d541. By the lead's rulings of 01:59 and
+**Refiled 24 Dec 05:10 UTC: sha256 `755552d364fbd834b1709966aefe2bdf911d1de2aa5d1d8e33e3b9112be014ef`. The whole default tier was run on this very tree: 1055 of 1056, the one red `host.sim.bakes`, by design.** One commit on 47c0d541. By the lead's rulings of 01:59 and
 02:01. Not applied; it lands only in a simulator window, on the lead's word by name.
 
 **What it does,** under the physical walls alone: section 7's prototype, with
@@ -341,14 +341,17 @@ and the engine cases here pass on it.
 
 ### The three reds, mended by the lead's rulings of 04:15 (this replaces points 2 and 3 of the tier's list above)
 
-- **H8 (quick):** the engine set warm by Warm.h's three temperatures after `bench()`. Regular 338 knocks a second against a bound of over 2, E85 0
+- **H8 (quick):** the engine set warm by `warmEngine()`, whole, after `bench()`. Regular 338 knocks a second against a bound of over 2, E85 0
   against under 1. The bounds are not moved.
 - **Later timing and a diesel's noise:** a census now, printed and not judged: warm and settled 124 Pa at the timing, 132 with it 6 degrees later
   (the old simulator 126 and 131). It does not fall. OPEN in `docs/models/diesel.md`, and mine as a second card once this patch is read.
-- **The torque ceiling's ripple:** the median of five copies against the same 9.6 N m, the air nudged by the combination judge's own five (`kBoundNudges`: 0,
-  -0.07, -0.03, 0.03, 0.07 K). 6.6 at 2500 rpm (5.4 to 10.4) and 5.5 at 3000 (4.1 to 7.4).
-- **Its time, over the rules' limits:** that case takes 71 s (the limit is 30) and its ctest entry, `diesel.governor-injection`, 142 s with little beside it and
-  204 in the tier (the limit for a group is 90). Splitting it needs `tests/sim/diesel/CMakeLists.txt`, which is not lent.
+- **The torque ceiling's ripple:** a `[nightly]` case of its own (the lead, 04:43: moved, not split), the median of five copies against the same 9.6 N m,
+  the air nudged by the combination judge's own five (`kBoundNudges`: 0, -0.07, -0.03, 0.03, 0.07 K): 6.6 at 2500 rpm (5.4 to 10.4), 5.5 at 3000 (4.1 to
+  7.4), 53 s. The fast case keeps one copy and every other check, 22 s, and says in its comment why no ripple check may come back. Its entry took 125 s in
+  the tier, against 89 on the patch's first run: the noise's census is part of that.
+- **H8's nightly brothers** (H2's question): they do lean. They start from a cold `bench()` and warm as they sweep (H6 from 348 to 379 K, H8's boost
+  sweep from 309 to 345). Held warm throughout they all still hold, moved by a step at most: regular's onset 25 degrees for 27.5, methanol's boost
+  level 0.8 for 0.9, H6's best (20 degrees) and H7's (0.9) the same. Left as they are.
 - The hashes of the 306 builds were taken before the exponent's comment; the simulator's code has not changed since, comments apart.
 
 **For the core's owner, not this card's:** at full load the walls and ports, with 0.6 of the friction, come to 0.52 to 0.55 of the brake power on the two
