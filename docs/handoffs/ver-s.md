@@ -683,3 +683,11 @@ The thirteen that pass:
 **`n1-remake-carry`, the third form** (790a7a48; sim 450981ca unchanged, one case added): **GO WITH P's re-bake in its window** (14:54 UTC), in place of 5b120ecb. MEASURED, Linux: the case for the exhaust's store is green (the plenum 0.967 to 1.039 of the engine left alone at the furthest) and red with the exhaust cleared at each remake (0.895 to 1.092); 8 of my 14 breaks caught; the whole default tier 1057 of 1058, the one red `host.sim.bakes` by the shipped tables' keys.
 
 **`a-fault-stop-cases-v3`** (f0349605) and **`a-fault-stop-unread-v3`** (be5c6be7), in place of their v2: **GO, GO** (15:07 UTC). One case changed, shorter; the program is v2's to the byte. MEASURED, Linux: each of its two branches red with its own break (a failed read not waited for; a copy behind not waited for); 20.5 s alone; green 3 of 3 with sixteen busy loops on 4 cores; the application's entries 7 of 7, the nightly one among them.
+
+## b-simulator-changed (24 December, from 20:36 UTC): the first form NO, its cure measured
+
+Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's), the nine after it, then B's.
+
+**The first form** (b46637a4): **NO.** Every program after the first was taken for a changed simulator, a QUALITY's too, and an edit's bake that a QUALITY change interrupts (or an edit made while the quality compiles) then said "restarted: the simulator changed" from its rest on, to the assistant as well. MEASURED on `twin-cam-roadster-18`; on `turbo-six-mild` only for an edit in the very frame of the switch, since it bakes faster than the quality compiles. The whole default tier on it: 1114 passed, 0 failed, 0 skipped of 1114: no case met it.
+
+**The cure**, one line, taken by B: `byNewProgram_ = made_ != nullptr && (now->bakeHash() != made_->bakeHash() || byNewProgram_)`. MEASURED here over the first form, twelve runs of the words: named in the three where `sim/` really changed (alone, with an edit waiting, and with its bake interrupted by a QUALITY change), in none of the nine others; an edit over a changed simulator's bake is said by its own field. The verdict is on B's refile.

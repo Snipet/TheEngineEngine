@@ -1,10 +1,10 @@
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
-**Refiled 24 Dec (the commit 065c92d7; the file sha256 df780aca6518d6c2…) over the lead's whole stack** (its 42, s1-guard-bounds ... k-soak-warnings, then the round
-after: a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, k-app-cases-shards;
-base 228d61c), off the gate: host and tests only. With FP's guard on `preparing`, the made define's case, and the case
-lent to C (the lead's 17:30, B's two lines of 18:05): QualityBakeTest's step (2) says a change of QUALITY starts no
-bake and sets nothing aside (no words, no reason, knockLimitAuto and the build's hash unmoved, both switches).
+**Refiled 24 Dec (the commit b96a64b; the file sha256 40fb587dc5e2ef18…) over the lead's whole stack** (its 42, then
+the round after's six; base 228d61c): VER's reading mended by the lead's rulings of 19:38, 20:18 and 20:24 (a shared
+full-rate program, FullRateProgram.h; below), with the lent QUALITY case (B's two lines) as before. Lent lines besides:
+app/Main.cpp's two finishAll calls (B's file) and tests/shell/support/SharedSim.h's one. Earlier: df780aca (the commit
+065c92d7), taken, then reopened for VER's (1).
 
 The lead's ruling of 09:13 and form of 09:28, on N3's measures (`n3-economy.md`): a table is a function of the build,
 not of the quality it is played at.
@@ -42,7 +42,47 @@ B's patch takes it out; a service made for a new program says "restarted: the si
 
 ## Proof of this refile
 
-- Whole default tier on that stack, alone: **100% tests passed, 0 tests failed out of 1093** (2874 s): no red by design.
-- Break: the keys holding the rate again (Sim.cpp's bakeHash as sourceHash): QualityBakeTest.cpp:160-164 red on both
-  switches (:163 knockLimitAuto and :164 the hash among them); restored, green (29 assertions).
-- tsan, the two Economy cases: 9917 assertions, no report; asan: 8957, no report.
+- Whole default tier on that stack, alone: **passed 1093, failed 0, skipped 0 of 1093** (2886 s). Five pass on a
+  required regular expression in their output, not an exit code (combo.fast-tags, listen.sim-tags,
+  shell.headless.short, shell.headless.says, shell.workspace.all): VER's five, none skipped. No Catch case skipped
+  inside an entry.
+- The lent QUALITY case's break (the keys holding the rate): QualityBakeTest.cpp:160-164 red on both switches.
+- tsan (the default keys case, the nightly Economy case, the quit case): 11077 assertions, no report; asan: 10229, no
+  report. The paced player is not run under them (its timing does not hold at a sanitizer's speed).
+
+## The refile of VER's reading (the lead's rulings of 19:38, 20:18 and 20:24)
+
+**For the owner:** switching QUALITY no longer freezes the window. Before, a switch, or a quit, while Economy prepared
+a bake waited for the full-rate compile: VER measured 9.05, 7.89 and 6.92 s. Now the service lets go at once (under
+0.1 s), and the compile carries on alone and is reused. A quit within a compile closes the window and the sound at once;
+the process itself ends when the compile does (10.5 s here).
+
+- **One full-rate program per program** (`host/include/tee/FullRateProgram.h`, new). The key is the program less its
+  rate, so a Full program and its Economy twin are one object (B's next readers, the DYNO card and GARAGE, hold the Full
+  one and a switch to Economy compiles nothing; `program()` is the same `shared_ptr` for both). At most one compile is
+  in flight per program, on its own thread, which reads copies of the directory and options only; a compile let go is
+  taken by the next asker.
+- **Worst case:** one compile on one core and one full-rate program (about 84 MB) per program. Toggling QUALITY never
+  changes the program. Only an edit of `sim/` itself during a compile makes another, each saved version its own key.
+- **The macOS rule:** the registry is never destroyed and owns no program: weak references, and while a compile runs
+  the object it will fill. The compile's thread hands its program in under the lock, or frees it itself when no one
+  holds the object.
+- **The process's end:** `FullRateProgram::finishAll()` joins the compiles still running. `app/Main.cpp` calls it
+  before `main`'s two returns, after the window and the device are closed (two lines lent, B's file). The host tests'
+  listener and `tests/shell/support/SharedSim.h`'s (lent) call it at the run's end. The registry also registers it with
+  `atexit` at its first ask, as a net for an exit that passes neither. That net relies on the order of `atexit` against
+  the statics' destructors (FMinus's and LLVM's, made before the first ask), and it has **never been run on macOS or
+  Windows**. With the explicit call in `main`, the net is only for abnormal ends. The quit case is Linux's (it runs the
+  test program again through `/proc/self/exe`).
+
+| Case | Tier | Result | Break: red at |
+|---|---|---|---|
+| A Full program and its Economy twin: one object, no compile | default | green | Full programs unregistered: EngineTest.cpp:3087-3090 |
+| An Economy service dropped while it prepares | default | under 0.1 s | on df780aca 11.26 s; the wait ignoring cancel_: 10.13 s, :3120-3121 |
+| Ten QUALITY toggles with an edit between, each let go mid-compile | nightly | one compile, each under 0.1 s | compiles never shared: 10, :3222 |
+| A full-rate program that cannot be made (compiled from memory) | nightly | Failed, its words, no table written | the 48 kHz program in its place: :3186-3187 |
+| A 48 kHz player paced as a device, beside a let-go compile and a second bake | nightly | 9489 blocks, worst 8.33 ms of 10.67, none late, one compile | (none) |
+| A quit within a compile (Linux) | nightly | the process ends 10.5 s after its case, exit 0 | (none) |
+
+Not held by a case: the full-rate program freed when idle (VER's 4b), and the one-worker rule at Economy (4c, held
+only by the nightly case's three points being the full-rate service's to the bit).
