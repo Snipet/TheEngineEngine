@@ -471,6 +471,49 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
   before landing, with a turbine map of the IS20's class if one is published.
 - **The kei and the other three** follow in this form.
 
+## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch; 02:36 UTC)
+
+sha256 ec32a6457856a606fa20114f1f47e45b62c5de0ecdf2ac656f69428bd3017a37; base 69d3ff74; NOT for landing alone (below).
+
+**What it does** (sim/boost/machine.fm, boost.fm, spec/telemetry.fm):
+- Each turbo has its scrolls as the exhaust feeds them: scr[t]. feedScrolls() runs before the turbines' solve each
+  sample and acts only when houseSeen has changed, the samples after a configure or a rebuild.
+- A twin-scroll turbo of a single, twin or quad layout whose first scroll has a pipe and whose second has none runs as
+  one scroll: the whole nozzle, the whole gate, the whole housing's volume on the fed one.
+- Compound and sequential pairs keep their scrolls; their second housings are fed by the first turbo, not by pipes.
+- Telemetry: mismatch bit 256, "a twin-scroll housing fed by one collector, run as a single scroll".
+- A rebuild clears the decision, so it is taken again (the first draft missed this, measured: the rule never acted).
+
+**Measured:**
+- **The shipped turbo four on the patched simulator** against the one-scroll content on the shipped simulator: 237.6
+  against 237.3 N m at 2000, 390.8 against 390.8 at 3000, 366.8 against 366.9 at 4500, 286.9 against 288.0 at 6500.
+  Within 0.4 %, the warning set.
+- **Shipped builds by hash** ([.simhash], every shipped build's sound and speed, both trees): **145 of 150 identical.**
+  The five that move are the four twin-scroll archetypes and first.json, which carries the default engine's boost.
+- **A divided manifold keeps both scrolls bit-identically:** the turbo four with primaryTo 0, 1, 1, 0 gives the same
+  audio to the byte on both simulators (combo/pull.json, sha256 cf3253a9…).
+- **The cases** (tests/sim/calibration/boost/ScrollTest.cpp):
+  - a made build, the V6 pickup asked for twin scrolls on its one collector a bank, warns and runs as its
+    single-scroll self: 643.8 against 642.2 N m at 2500, 594.0 against 592.4 at 4500 (within 1 %). The two cases took
+    39 s;
+  - the divided turbo four keeps two scrolls with no warning (362.7 N m at 4500);
+  - **no shipped build warns: RED on today's content, by design,** on exactly first.json and the four (106 s, every
+    archetype). It passes only when their re-matched content is in.
+- **The break:** with feedScrolls' rule undone, the made build does not warn, and the case fails.
+
+**THE ORDER INSIDE THE WINDOW (the lead's 01:59 (3)): the patch and the four re-matches are ONE landing.**
+- The patch alone on today's content runs the four as one scroll at their shipped match: the default engine 237 N m
+  at 2000 against its 389.5.
+- The content alone on today's model is also possible (the re-matched four declare one scroll, or divided
+  manifolds, and need no new code). But then a person's own twin-scroll-on-one-collector builds stay half-starved
+  until the patch.
+- So: the content first only if the patch is delayed; best, both in one push, the no-warning case going green with it.
+
+**Where the warning shows:** ui/views/air/AirWorkspace.cpp's warnings(), beside bit 128 ("TURBO WITHOUT GAS"), which
+reads telemetry's mismatch bits. It is U1/U3's view (bits 16 and 128 were worded there for N2). The words, ruled:
+"Twin-scroll housing fed by one collector: running as a single scroll (divide the manifold to use both)". Not in this
+patch; the lead lends it.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
