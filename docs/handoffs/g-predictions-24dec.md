@@ -515,3 +515,14 @@ start left alone, ten starts 80 samples apart, on v4 (the bound drawn per row fr
 red on rows 1 and 2 by more than twice the drawn bound (VER-G: 4.70, 5.48); row 3 I cannot say: v2 red there too if
 the rally five's muffler is one whose turn adds its loss after areaLoss.
 ```
+
+## Written 16:13:49Z: the four fields a rebuild in a glide leaves (VER-G's LOW, the lead's 13:39Z (4)), predicted
+
+```
+VER-G's drive on first: exhaust.tailD 0.05 at 4 s, 0.065 at 5 s, exhaust.mufLen 0.5 at 5.02 s (a rebuild while the
+tail glides); then at 6 s every builder duct's zJTo and zJInc and every end's rTo and rInc read from the instance.
+On v4: some not 0 (VER-G). The mend: Duct::clear also clears zJTo and zJInc (zJ = z already lands it); XEnd::clear
+first lands a ramp under way (its last step, then the clearing v4 already does on landing). Predicted with it: all 0;
+the output of that drive identical to the bit to v4's (VER-G: "the sound the same to the bit"); the census 306 of 306
+identical to v4's.
+```
