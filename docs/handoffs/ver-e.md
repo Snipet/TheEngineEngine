@@ -54,6 +54,7 @@
 | `fp-reason-line.patch`, `fp-rest-words.patch` | `b8a87598…`, `001002b7…` | **GO** each (section 28) |
 | `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
 | `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
+| `fp-cam-refused-v2.patch` (its `ui/`) | `4c8c4095…` | **GO** on what it does; a v3 follows C's refile, to be diffed (section 30); void: `b3c6b7c2…`, a MEDIUM |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -982,3 +983,15 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **Section 28's older LOW is closed (MEASURED):** 30,000 looks as there, the bake's count now asked to have its total: 0 wrong; 14 times in a shorter form, always the longest that fits.
 - **Broken by me, 6, 3 caught:** the shorter forms never asked for; the reason's six seconds at one; a load put before a stop (the last two were section 28's uncaught). Not caught, LOW: always the shortest form; the middle form gone; the shortest without its count, which no room at 1100 comes to.
 - **Open, FP's own and the lead's:** a stop that is not the restart policy's is not said by the frame at 1100 (READ by FP; I have not made one).
+
+## 30. The idle gate's verdict on a cam map, said (verdict 17:28 UTC, 24 Dec)
+
+**GO for `fp-cam-refused-v2` `4c8c4095d96bc228459897c784e56b16360c3a48e7847d9188a26a53051cc0f1`, its `ui/`**, over C's gate `9aa3d7e0…`. FP has a v3 in hand for C's next refile: what differs is to be read then. The assistant's two files are A's.
+
+- **Run** (`537f3c76`: section 28's stack, `a-fault-stop-bound`, `fp-case-folders`, A's two v3, `fp-followup`, `fp-true-stop-v2`, C's three, this): no warning in either tree, lint ok (744); **the default tier 1,081 of 1,082, each once; the one red `host.sim.bakes`**, C's by design until the window's bake (below: the only failing check of the log); window and probe cases 21 of 21; nightly 20 of 20, FP's real bakes (`camgate.pictures`) among them; the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **MEDIUM on v1 (`b3c6b7c2…`), MADE with real bakes, closed: one build's refusal said of another.** The economy four at 250 rpm refused; the V12 opened; then the twin-turbo six, refused by its file's mark: the status line gave it the economy four's figures, as news. The guard that stood beside it would not have done: a build whose spark alone is baked still got them (made in scratch). C's words carry the key of the build they are of now, the refusal's, the lifted one's and "not checked" alike; FP's nightly has both sequences.
+- **Nine transitions of one build by real bakes** (refused, switched on, off, undo, another build between, opened again, its idle put right, wrong again): state, TUNE and figures right each time. **LOW, MEASURED:** the page says nothing is said at a person's switch; the line has its news again at each, for 20 s. The words are true. FP's v3 mends it.
+- **Random looks at the line with five claimants:** 29,899 on v1 and 29,845 on v2 with the new states: 0 wrong; the news has its own 20 s after a load's.
+- **By picture, TUNE at 91 widths, 1100 to 2000, in the three states:** the note over the table says a refusal at every width; the line at the top is left out from 1360 to 1740, where the note stands; "Did not hold the idle asked" and "Not checked for idle" take the long line's place from 1360 to 1650 and to 1580. The four pictures looked at: whole, over nothing.
+  LOW, older: at 1100, "not in this program yet" in the knock's card runs some 15 px past the card.
+- **Broken by me:** v1 8, 4 caught; v2 8, 7 caught. Not, LOW: the switched-on map's words over every map of TUNE's (a case comes in v3).
