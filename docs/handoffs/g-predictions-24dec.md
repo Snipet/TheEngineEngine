@@ -881,3 +881,19 @@ Predictions, on the pack mend: mufKind's 12 flags all equal. By reading, the cha
 → straight-through leaves +2 packed only if +2 stays in use; I expect it is not in use,
 so it reads equal. The rest: I don't know; that is what the case is for. Sound within
 its bounds wherever the flags are equal.
+
+Read (19:21Z), the widened case, 34 switches, on three sims (NOT the build's: a flag
+differs, or the settled sound outside 10 % rms / 30 % sharpest):
+- glide v4: 8 of 34. mufKind 1→3 (53 packed) and 2→3 (53, 55): the pack fault, sharpest
+  0.216 and 0.114. Resonator 0→1, 0→2, 0→3: d[48].backOn 0 given, 1 typed. mufKind 0→2:
+  rms 0.894. crossKind 0→2 (the hot vee): rms 0.818. bypass 0→1: sharpest 0.467.
+- the pack mend: 6 of 34. All 12 muffler pairs' flags equal (the prediction held); the
+  three-pass pairs' sound within (0.905, 0.821). The rest as on glide v4.
+- form 3 on the pack mend: 5 of 34. The resonator's three, mufKind 0→2 (rms 0.876,
+  sharpest 0.765) and bypass 0→1 (sharpest 0.504). crossKind 0→2 reads 1.047 here,
+  against 0.818 on the other two: the hot vee's settled statistic moves some 20 % from
+  run to run, so my 10 % rms bound has no measured floor under it. A floor is read next:
+  the given against itself started 400 samples later.
+Found: a second flag put right only at configure (backOn on the pipe before the muffler
+when a resonator is added). Not explained: bypass 0→1's sharpest at half the given's,
+flags equal.
