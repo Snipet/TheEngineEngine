@@ -287,3 +287,47 @@ a68ef04b: 6bd1591 (the refile with G's line) and 9fb8c02 (the law). Sim `aa6265f
 - The checks.
 
 **The large step's tick** (bore to 250 mm, on the tip at 2 s): S1's, by the lead's ruling. My rows go with it.
+
+## 9. The law measured on the mended Ramp; the bounds; G's case found (24 Dec 18:40Z)
+
+**VER-F's Ramp mend, taken.** `Ramp::step` read the running cubic's place and rate with the length handed to it, which
+under the law is the new target's. A retarget mid-ramp then read the old cubic wrongly and could drop its rate to 0 at
+once. The Ramp now keeps the running cubic's own length (`len`, set where the cubic begins). Under a constant length
+nothing changes. The two Engine fields the scratch law had (`pipeDur`, `tailDur`) are gone.
+
+**The bounds, by the rule stated at 18:00Z.** The tip's own constant 2 s, warm, over the louder of the engine left
+alone and the engine it becomes, worst of 20 moments (raw lines in `data/n1-ramp-tip2s-louder.txt`):
+- newer: +12 % typed 1.11, dragged 1.07, wheel 1.09; +30 % typed 1.29, dragged 1.05, wheel 1.03. So B = 1.5 × 1.29 =
+  **1.93**;
+- older: +12 % 1.09, 1.11, 1.20; +30 % 1.68, 1.26, 1.26. So B = 1.5 × 1.68 = **2.52**.
+
+**The law and the law twice as fast** (rate × 2, least ÷ 2), on the mended Ramp, the same drives (raw lines in
+`data/n1-ramp-law-mended.txt`):
+
+| model | change | the law: typed / dragged / wheel | twice as fast | its bound |
+|---|---|---|---|---|
+| newer | +12 % | 1.29 / 1.10 / 1.22 | **2.36** / 1.49 / 1.65 | 1.93 |
+| newer | +30 % | 1.41 / 1.62 / 1.84 | **2.47 / 2.96 / 2.72** | 1.93 |
+| older | +12 % | 1.19 / 1.23 / 1.18 | 2.24 / 1.34 / 1.51 | 2.52 |
+| older | +30 % | 1.68 / 1.27 / 1.55 | 1.85 / 1.76 / 1.76 | 2.52 |
+
+- The law is green on every drive and both models.
+- Its thinnest margin is the newer wheel at +30 %: 1.84 against 1.93, 5 %. The mended Ramp moved it up from the
+  scratch's 1.67.
+- The law twice as fast is red on the newer exhaust: at +12 % typed, and at +30 % on every drive.
+- **On the older exhaust the law twice as fast is NOT red.** Its worst is 2.24 against 2.52. So the older model's
+  cases cannot tell the law from the law twice as fast, and they do not hold its number. That is said here and
+  nothing is tightened (the lead's ruling of 18:01). The older bound is wide because the tip's own +30 % typed reads
+  1.68.
+
+**G's case, found (the lead's ruling of 18:07).** The case's drive was not what it said, as the lead's (c) put it. The
+engine runs at 96 kHz inside (`engine.fm`:430), so its control step (16 of its own samples) is 8 host samples at 48
+kHz. The drive wrote the ramps' `s` once per 16 host samples, which is two control steps. The step between fell where
+the engine's own ramp length put it: a 3 kHz sawtooth in the geometry, different at each length. How it was found:
+- ramps owned from their first step: the diameters bit-identical at every logged step, yet the output different in
+  that first step;
+- no bounds violation with the checks on;
+- not the compiled code.
+
+Driven one control step at a time, the case reads 1.99, 2.01 and 1.99 at 0.25, 1 and 2 s, and 13.13 (red against 6)
+with the half out. The 2.12, 3.15 and 3.31 were readings of the sawtooth. Nothing in `sim/` reads the ramp's length.
