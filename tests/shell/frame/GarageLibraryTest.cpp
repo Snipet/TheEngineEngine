@@ -587,3 +587,50 @@ TEST_CASE("shell: GARAGE asks for the curve of a build named outside the code pa
     CHECK(lib.curvesAsked() == 1);
     CHECK(lib.lastAsked() == id);
 }
+
+// A file saved over after its card was read, by something that does not tell this library (the frame's save, an editor):
+// its curve was made of the file as it had become and kept under the values the card still had, so another file that
+// still holds those values showed it (docs/handoffs/fp-stamps.md, row 8). Asked for only: no curve is waited for.
+TEST_CASE("shell: GARAGE asks for no curve of a file written since its card was read, until it has read it again",
+          "[shell][files][garage]")
+{
+    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
+    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-written-since";
+    std::error_code ec;
+    fs::remove_all(user, ec);
+    fs::create_directories(user, ec);
+    const fs::path file = user / "a.json", copy = user / "copy.json";
+    fs::copy_file(archetypes / "small-block-57-carb.json", file);
+    fs::copy_file(archetypes / "small-block-57-carb.json", copy);
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    files::BuildFile doc(sim->build());
+    app::GarageLibrary lib(doc, sim->host().sim(), fs::path(), user);
+    REQUIRE(lib.builds().size() == 2);
+    const std::string id = files::utf8(file);
+    fs::copy_file(archetypes / "vr6-28.json", file, fs::copy_options::overwrite_existing);
+
+    // chosen, so asked for first: passed over, and the one whose file is as it was read is asked for
+    lib.prefer(id);
+    for (int i = 0; i < 10; ++i)
+    {
+        lib.wanted({ id });
+        lib.tick(0.001f);
+    }
+    CHECK(lib.curvesAsked() == 1);
+    CHECK(lib.lastAsked() == files::utf8(copy));
+
+    // the folder looked at again: the card has the new values, and is asked for
+    lib.tick(60.0f);
+    REQUIRE(valueOf(*byFile(lib, file), "engine.cylinders") == 6.0);
+    lib.prefer(id);
+    for (int i = 0; i < 10 && lib.lastAsked() != id; ++i)
+    {
+        lib.wanted({ id });
+        lib.tick(0.001f);
+    }
+    CHECK(lib.lastAsked() == id);
+    CHECK(lib.curvesAsked() == 2);
+}

@@ -354,6 +354,10 @@ namespace tee::app
             std::string error;
             if (!scratch.loadFile(e.file, BuildPart::Whole, warnings, error))
                 continue;
+            // written since its card was read: its curve would be kept under the values the card still has, which another
+            // file may hold (docs/handoffs/fp-stamps.md, row 8). The next look at the folder reads it, and it is asked then.
+            if (scratch.hash() != e.hash)
+                continue;
             askedFor_ = e.hash;
             asked_ = predict_->request(scratch);
             ++curvesAsked_;
