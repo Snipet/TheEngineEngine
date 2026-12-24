@@ -25,7 +25,11 @@ target_link_libraries(tee-tests PRIVATE Tee::host Catch2::Catch2WithMain)
 target_compile_definitions(tee-tests PRIVATE
   "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
   "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim/ref\""
-  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\"")
+  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\""
+  # the null's reference: sim/ref copied here with its stated departures applied, in tests/sim/ (tests/support/Ref.h
+  # names them, in order)
+  "TEE_REF_MENDED_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/ref-mended\""
+  "TEE_REF_PATCHES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/sim\"")
 # its own prefix (ref.): the reference's and the host's top-level tests, a row of their own in the budget (01-rules.md 3)
 catch_discover_tests(tee-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_PREFIX "ref." PROPERTIES TIMEOUT 900)
 add_subdirectory(host)   # card C: the host's and the tools' tests (tests/host/CMakeLists.txt)

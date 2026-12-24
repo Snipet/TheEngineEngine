@@ -6,8 +6,13 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
+#include <fstream>
+#include <map>
 #include <memory>
+#include <mutex>
+#include <sstream>
 #include <string>
+#include <vector>
 
 namespace tee::test
 {
@@ -24,6 +29,165 @@ namespace tee::test
         REQUIRE(player != nullptr);
         return player;
     }
+
+#ifdef TEE_REF_MENDED_DIR
+    // The null test's reference: sim/ref copied into the build tree with its STATED DEPARTURES applied, each a unified
+    // diff under tests/sim/ headed with what it is and why, applied in this order, each on the text the ones before it
+    // left. sim/ref itself is never touched (docs/plan/01-rules.md rule 1). Every hunk must match its file exactly
+    // once, or nothing is built and the test fails, naming the patch and the hunk. Made once a process.
+    // TO ADD ONE: put its file in tests/sim/ (its header in the first one's form) and append its name here; no other
+    // place names them.
+    inline const std::vector<std::string>& refStatedPatches()
+    {
+        static const std::vector<std::string> list = {
+            "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
+        };
+        return list;
+    }
+
+    inline std::string applyUnifiedDiff(const std::string& diff, std::map<std::string, std::string>& files)
+    {
+        std::istringstream in(diff);
+        std::string line, file;
+        std::vector<std::string> oldBlock, newBlock;
+        bool inHunk = false;
+        auto split = [](const std::string& text) {
+            std::vector<std::string> out;
+            std::string cur;
+            for (char c : text)
+            {
+                if (c == '\n')
+                {
+                    out.push_back(cur);
+                    cur.clear();
+                }
+                else
+                    cur += c;
+            }
+            out.push_back(cur);
+            return out;
+        };
+        auto join = [](const std::vector<std::string>& lines) {
+            std::string out;
+            for (std::size_t i = 0; i < lines.size(); ++i)
+                out += (i ? "\n" : "") + lines[i];
+            return out;
+        };
+        auto flush = [&]() -> std::string {
+            if (!inHunk)
+                return {};
+            inHunk = false;
+            auto it = files.find(file);
+            if (it == files.end())
+                return "no file " + file + " for a hunk";
+            std::vector<std::string> lines = split(it->second);
+            int found = -1, count = 0;
+            for (std::size_t i = 0; i + oldBlock.size() <= lines.size(); ++i)
+            {
+                bool same = true;
+                for (std::size_t k = 0; k < oldBlock.size() && same; ++k)
+                    same = lines[i + k] == oldBlock[k];
+                if (same)
+                {
+                    found = int(i);
+                    ++count;
+                }
+            }
+            if (count != 1)
+                return file + ": a hunk starting \"" + (oldBlock.empty() ? std::string() : oldBlock[0]) + "\" matches " +
+                       std::to_string(count) + " times";
+            lines.erase(lines.begin() + found, lines.begin() + found + long(oldBlock.size()));
+            lines.insert(lines.begin() + found, newBlock.begin(), newBlock.end());
+            it->second = join(lines);
+            oldBlock.clear();
+            newBlock.clear();
+            return {};
+        };
+        while (std::getline(in, line))
+        {
+            if (line.rfind("--- ", 0) == 0 || line.rfind("+++ ", 0) == 0)
+            {
+                if (std::string e = flush(); !e.empty())
+                    return e;
+                if (line.rfind("+++ ", 0) == 0)
+                    file = line.substr(line.rfind('/') + 1);
+                continue;
+            }
+            if (line.rfind("@@", 0) == 0)
+            {
+                if (std::string e = flush(); !e.empty())
+                    return e;
+                inHunk = true;
+                continue;
+            }
+            if (!inHunk || line.empty())
+                continue;
+            if (line[0] == ' ' || line[0] == '-')
+                oldBlock.push_back(line.substr(1));
+            if (line[0] == ' ' || line[0] == '+')
+                newBlock.push_back(line.substr(1));
+        }
+        return flush();
+    }
+
+    inline std::filesystem::path refMendedDirectory()
+    {
+        static std::once_flag once;
+        static std::string error;
+        std::call_once(once, [] {
+            namespace fs = std::filesystem;
+            const fs::path from = TEE_SOURCE_SIM_DIR, to = TEE_REF_MENDED_DIR;
+            std::map<std::string, std::string> files;
+            for (const auto& e : fs::directory_iterator(from))
+                if (e.is_regular_file())
+                {
+                    std::ifstream f(e.path(), std::ios::binary);
+                    std::ostringstream text;
+                    text << f.rdbuf();
+                    files[e.path().filename().string()] = text.str();
+                }
+            for (const std::string& name : refStatedPatches())
+            {
+                const fs::path path = fs::path(TEE_REF_PATCHES_DIR) / name;
+                std::ifstream p(path, std::ios::binary);
+                std::ostringstream diff;
+                diff << p.rdbuf();
+                if (diff.str().empty())
+                {
+                    error = "no patch at " + path.string();
+                    return;
+                }
+                error = applyUnifiedDiff(diff.str(), files);
+                if (!error.empty())
+                {
+                    error = name + ": " + error;
+                    return;
+                }
+            }
+            fs::create_directories(to);
+            for (const auto& [name, text] : files)
+            {
+                std::ofstream f(to / name, std::ios::binary | std::ios::trunc);
+                f << text;
+            }
+        });
+        INFO("the null's reference (sim/ref with its stated departures, tests/sim/*.patch): " << error);
+        REQUIRE(error.empty());
+        return TEE_REF_MENDED_DIR;
+    }
+
+    inline std::unique_ptr<RefPlayer> refPlayerMended(double rate = 48000.0)
+    {
+        RefPlayer::Options options;
+        options.directory = refMendedDirectory();
+        options.sampleRate = rate;
+        std::string errors;
+        std::unique_ptr<RefPlayer> player = RefPlayer::create(options, errors);
+        INFO(errors);
+        REQUIRE(player != nullptr);
+        return player;
+    }
+#endif
 
     inline Preset preset(const std::string& name)
     {

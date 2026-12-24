@@ -1051,13 +1051,15 @@ module Vehicle
         }
         // every speed moves
         const float w0 = w;
-        const float wo0 = wo;
+        const double wo0 = wo;
         const float wt0 = wt;
         float wn = w + te * iE * dt;
         // (the engine does not turn backwards: its compression holds it)
         if (wn < 0.0f)
             wn = 0.0f;
-        float won = wo + to * iO * dt;
+        // (a double, as wo: stepped through a float the double did no good, a lag of about a step, some 1 to 3 N m of
+        // bias; VER's sweep of sim/, card D's mend, 24 Dec; the bike's is a double already)
+        double won = wo + (double)(to * iO * dt);
         float wtn = wt;
         if (fluid && !merged)
             wtn = wt + tt * iT * dt;
@@ -1105,9 +1107,9 @@ module Vehicle
         }
         // the springs move with the new speeds
         if (fluid && merged)
-            wtn = gA * won;
-        const float wcn = share[0] * ww[0] + share[1] * ww[1] + share[2] * ww[2] + share[3] * ww[3];
-        twist += (won - wcn) * dt;
+            wtn = gA * (float)won;
+        const double wcn = (double)share[0] * ww[0] + (double)share[1] * ww[1] + (double)share[2] * ww[2] + (double)share[3] * ww[3];
+        twist += (float)((won - wcn) * (double)dt);
         const float gfn = groundFront();
         const float grn = groundRear();
         for (int i = 0; i < VEH_WHEELS; ++i)
@@ -1117,7 +1119,7 @@ module Vehicle
         if (audit)
         {
             const float wm = 0.5f * (w0 + wn);
-            const float wom = 0.5f * (wo0 + won);
+            const float wom = (float)(0.5 * (wo0 + won));
             const float wtm = 0.5f * (wt0 + wtn);
             eIn += (double)(tq * wm * dt);
             if (fluid)

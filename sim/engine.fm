@@ -742,7 +742,7 @@ module Engine
             for (int i = 0; i < 5; ++i)
                 exh.tWall[i] = heat.tAmb + 120.0f * heat.warm;
             for (int it = 0; it < 400; ++it)
-                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf(car.v) : 0.0f);
+                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f);
             for (int i = 0; i < 5; ++i)
                 exh.tUse[i] = exh.tGas[i];
         }
@@ -1703,7 +1703,7 @@ module Engine
             car.lastDrive = 0;
         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
-                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf(car.v) : 0.0f, exh.gasTemperature(0)))
+                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
             crank.omega = 0.0f;
         // card D2: a diesel's governor and brakes (nothing at the defaults: hd.on 0, the lever the reference's)
         hd.control16(d16, fuelUse, ecu.state, ecu.throttle, crank.omega, ecu.idleRpm, ecu.redRef, ecu.sinceStart,
@@ -1743,7 +1743,7 @@ module Engine
         if (spec.boost.model != 0)
         {
             // (card F: its machine's air at the throttle, toward the ECU's target; card H's)
-            boost.airSpeed(set.drive != 0 ? fabsf(car.v) : 0.0f);
+            boost.airSpeed(set.drive != 0 ? fabsf((float)car.v) : 0.0f);
             boost.testCell(dynoOn);   // (N2: an engine test cell's rated cooling, SAE J1349)
             if (hd.on != 0)
                 boost.vanesAndPurge(hd.vaneCommand(d16, boost.mach.turbos > 0 ? boost.mach.shaft[0].omega / fmaxf(boost.mach.omegaMax[0], 1.0f) : 0.0f,
@@ -1798,7 +1798,7 @@ module Engine
                 cyl[c].leakA = 0.0f;
             }
         }
-        exh.heatUp(d16, bore, set.drive != 0 ? fabsf(car.v) : 0.0f, crank.rpm, ecu.throttle);
+        exh.heatUp(d16, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f, crank.rpm, ecu.throttle);
         pipes();
         exh.flow16();
         intk.flow16(lay.ports, exh.xiWall, exh.k16Flow);
@@ -1844,7 +1844,7 @@ module Engine
                      bk != 0 ? car.bikeGearboxInput() : (m1 != 0 ? crank.omega - car.m1.slipC : car.wG),
                      bk != 0 ? car.bikeGearboxRatio() : (m1 != 0 ? car.m1.box.ratioOf(car.gear) : car.ratioOf(car.gear)),
                      bk != 0 ? 1.0f : (m1 != 0 ? car.m1.box.fd : car.finalDrive),
-                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : car.wW * car.finalDrive),
+                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : (float)car.wW * car.finalDrive),
                      tqBrake, peakTorque(), bk != 0 ? 1.0f - set.clutch : (m1 != 0 ? car.m1.engage * car.m1.box.robot : car.engage * car.robot),
                      aspUse, bShare, gateNow, bm1 != 0 ? spec.boost.gate : 0, exh.mdot / fmaxf(mRef, 1.0e-6f),
                      lay.n, lay.cyc, vt.clatter, vTotal, fuelUse, bk, car.sprocketSpeed(),
@@ -2767,7 +2767,7 @@ module Engine
         // (degrees before the top; a spark after it, retarded past the top, negative, not a cycle less a little: X-011)
         tel.ecu.advance = lay.cyc - cyl[0].sparkAt > 0.5f * lay.cyc ? -cyl[0].sparkAt : lay.cyc - cyl[0].sparkAt;
         tel.sound.rate = hostRateSeen;
-        tel.car.speed = driven ? fabsf(car.v) : 0.0f;
+        tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
         tel.car.gear = driven ? car.gear : 0;
         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
