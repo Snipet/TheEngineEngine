@@ -1,0 +1,145 @@
+From 8bb5cffde59dbd63c328fd2ca8ce16225a310cb0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 01:31:53 +0000
+Subject: [PATCH] assistant: load_build's question is about the build a person
+ sees
+
+Load, answered after the calibration bake had written its tables, was refused:
+"the build changed while the owner was asked". It had not, for anyone. The
+question keeps the build as GARAGE's, New's and a drop's do (files::BuildFile::
+see). And two cases through the application: an edit meanwhile, which does
+refuse, and nobody answering, which ends the call at its limit with nothing
+loaded. (docs/handoffs/fp-stamps.md. Reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ assistant/src/Tools.cpp          |  6 +--
+ tests/shell/app/AskChainTest.cpp | 80 ++++++++++++++++++++++++++++++++
+ 2 files changed, 83 insertions(+), 3 deletions(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 26e700b..d202513 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -961,7 +961,7 @@ namespace tee::assistant
+         struct Asked
+         {
+             std::future<bool> answer;
+-            std::uint64_t hash = 0;
++            std::shared_ptr<const files::BuildFile::Seen> seen;   // the build asked about (the bake's writes move it on)
+             std::string open;
+             std::shared_ptr<std::atomic<bool>> withdrawn = std::make_shared<std::atomic<bool>>(false);
+         };
+@@ -1045,7 +1045,7 @@ namespace tee::assistant
+                     return load();
+                 if (!host_.ask)
+                     return Reply::failed("the open build has unsaved changes and the owner cannot be asked; nothing was loaded");
+-                asked->hash = host_.document.build().hash();
++                asked->seen = host_.document.see();
+                 asked->open = host_.document.build().name;
+                 asked->answer = host_.ask("Claude asks to load \"" + found + "\". The open build, \"" + asked->open
+                                               + "\", has unsaved changes, which would be lost. Load it?",
+@@ -1076,7 +1076,7 @@ namespace tee::assistant
+             [this, asked, load, wait, handOn]() -> std::optional<Reply> {
+                 if (handOn())
+                     return wait();
+-                if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
++                if (!host_.document.still(*asked->seen))
+                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
+                 return load();
+             },
+diff --git a/tests/shell/app/AskChainTest.cpp b/tests/shell/app/AskChainTest.cpp
+index 7beae01..4c18426 100644
+--- a/tests/shell/app/AskChainTest.cpp
++++ b/tests/shell/app/AskChainTest.cpp
+@@ -287,6 +287,86 @@ TEST_CASE("app: the assistant's load over unsaved work asks through the frame's
+     CHECK(doc.dirty());
+ }
+ 
++// The build changing while the assistant's question is open, through the same chain: the calibration bake's own write is no
++// change of the person's (as for GARAGE's question, New and a drop), so Load loads; an edit is, so it refuses and says so.
++TEST_CASE("app: the assistant's load answered over a bake's write loads; over an edit it refuses, and nothing is lost",
++          "[shell][app][assistant]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    Build& b = doc.build();
++    const auto asked = [&](const char* name) {
++        auto call = rig.call("load_build", { { "name", name } });
++        std::string seen;
++        const bool open = rig.waitAsked(call, seen);
++        INFO(seen);
++        REQUIRE(open);
++        return call;
++    };
++    rig.dirty();
++    auto edited = asked("v10");
++    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
++    const std::uint64_t mine = b.hash();
++    const fs::path file = doc.file();
++    REQUIRE(clickOn(*rig.host, "Load"));
++    {
++        const assistant::Result r = rig.finish(edited);
++        INFO(r.value.dump());
++        CHECK(r.isError);
++        CHECK(r.value.value("error", std::string()).find("the build changed while the owner was asked") != std::string::npos);
++    }
++    CHECK(b.hash() == mine);
++    CHECK(doc.file() == file);
++    CHECK(doc.dirty());
++
++    auto baked = asked("v10");
++    const std::uint64_t before = b.hash();
++    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
++    doc.absorbBake(before, b.hash());            // (as ServiceBake's hook tells it)
++    REQUIRE(clickOn(*rig.host, "Load"));
++    {
++        const assistant::Result r = rig.finish(baked);
++        INFO(r.value.dump());
++        CHECK_FALSE(r.isError);
++    }
++    CHECK(doc.file().stem() == "v10");
++}
++
++// Nobody at the screen: the call neither waits for good nor loads. It ends at the tools' own limit (40 s) with a reason
++// Claude can say, the question is taken down, and the build is as it was. (The soak's, for the wait; with a short limit
++// and no application it is ToolsTest's.)
++TEST_CASE("app: the assistant's load that nobody answers ends in words, its question gone, nothing loaded",
++          "[shell][app][assistant][nightly]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    rig.dirty();
++    const auto mine = doc.see();                 // (not by its hash: the build's own bake may write meanwhile)
++    const fs::path file = doc.file();
++    const auto start = Clock::now();
++    auto call = rig.call("load_build", { { "name", "v10" } });
++    {
++        std::string seen;
++        const bool open = rig.waitAsked(call, seen);
++        INFO(seen);
++        REQUIRE(open);
++    }
++    REQUIRE(rig.tickUntil([&] { return call.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
++    const double took = std::chrono::duration<double>(Clock::now() - start).count();
++    const assistant::Result r = call.get();
++    INFO(took << " s: " << r.value.dump());
++    CHECK(r.isError);
++    CHECK(r.value.value("error", std::string()).find("has not answered") != std::string::npos);
++    CHECK(took > 30.0);
++    CHECK(took < 60.0);
++    rig.tick();
++    rig.tick();
++    CHECK_FALSE(rig.frame()->askOpen());
++    CHECK(doc.still(*mine));
++    CHECK(doc.file() == file);
++    CHECK(doc.dirty());
++}
++
+ // The hook that stops the questions moves with the Panel: a Shown moved from never calls it. The chain above was red on
+ // macOS alone (c06258e5: "the call: an error {"error":"the owner said no; nothing was loaded"}" within one frame): the
+ // rig's `shown = makePanel(...)` left a moved-from Shown whose std::function libc++ keeps, and its destructor cleared
+-- 
+2.43.0
+
