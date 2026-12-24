@@ -21,8 +21,7 @@
   - The full history is in `g-predictions-24dec.md`, 19:16Z–19:49Z.
 - **The hot vee's crossover rows: what a rebuild rightly carries** (the walls' heat). The heat put equal at the write
   brings them in, and the control above shows the sensitivity.
-- **For P and X:** an idle that swings 9 % in settled rms for 0.3 K of wall is an idle near a fork. Which signal forks
-  is not looked at here.
+- **For P and X:** the hot vee idle's settled rms swings 9 % for 0.3 K of wall. Looked at (20:31Z): NOT a fork. No signal takes two states (the gates stay shut), and +0.3 K and −0.3 K part the same way. A small difference grows about an e-fold every 0.05 s up to the idle's cycle-to-cycle scatter (speed 0.3 %, rotors 0.6 %), and a 0.5 s rms is a statistic of that scatter.
 
 First filing (19:11Z), kept below:
 (`fda90b36`), sha256 `5cd594b6…00eb6c`. It touches `sim/exhaust/slots.fm` (+7) and
