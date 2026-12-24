@@ -59,6 +59,7 @@
 | `fp-text-past-v2.patch` | `26a90c00…` | **GO** (section 32); void: `581b0806…`, a MEDIUM |
 | `fp-gears-chart.patch` | `5b0226e4…` | **GO** (section 33); a MEDIUM each for the label and the rotary's clutch, both older |
 | `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
+| `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1046,3 +1047,14 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **Run** (`2c8ecf86`): no warning, lint ok (749); `build.gearsnightly.road` green in 403 s (its entry's limit is 1,800 s), every figure FP's to 0.1 km/h: truck -2.9 %, CVT +3.3, flat-plane +2.8, automatic +1.9, bike +3.5; the V8 +16.4, driven and not judged. The rest of the tier not run again: no other case is touched.
 - **Broken by me, 3, each as it should be:** the limiter's end taken out: red (the truck -7.5 %); the drag a tenth less: red three times (+6.4 to +7.2 %), the truck and the automatic not moved, as FP says; the guard of the platform taken as another's with half the drag: +28.7 % reported, passed. On macOS and Windows itself: not run.
 - **To know:** a drive that never holds its speed in 600 s would be judged where it stands, without a word; none of the six comes near (329 s the longest).
+
+## 35. CAR's chart asks off the frame's thread (verdict 23:34 UTC, 24 Dec)
+
+**NO-GO as filed for `fp-gears-async` `75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4`: one MEDIUM, a small mend; the rest of it is right.** The whole tier waits for the refile. Built (`c371dcfd`): no warning, lint ok (749), its five daily cases green.
+
+- **MEDIUM, the patch's own, MEASURED with the real `tee-headless`: pictures taken with no window are wrong.** (a) `--workspace car --frames N --shot`: "NO GEARS YET" in 12 of 12 at 5 and 30 frames, and with `--frames 60 --dyno-wait 60`; on the version before (`2c8ecf86`) each has its gears. The page is first drawn at the shot, and the shot does not wait. (b) A script's edit of the final drive and a shot at the same time: the gears of the build before the edit (382 km/h in 7th, the new build's 308), and nothing says so. JUDGEMENT: no frame is held up there; `Answers::waited` is made for it. No case of the tier sees it.
+- **In a window's time, MEASURED at 60 frames a second:** after one edit the chart is behind for 1 frame, 2 on the marine V12, with the predictor at work or not; first shown within 3 frames. A dragged frame: 1.8 to 2.6 ms at the median, 5.6 and 6.3 on two builds with the predictor at work; the worst 9.7. In those frames the last car stands beside the new fields and its top speed is reckoned of both: false for a frame or two, not to be read.
+- **ThreadSanitizer, on the class:** `build.gears.late` and a stress of mine (150 services, 24 calls each, some let go in the middle of an ask): no report; a race planted in it: six. The compiled simulator itself is not seen by it. A current answer was never another build's. READ: who joins at the close: its destructor, after one ask at the most; it goes before the engine's program does.
+- **The labels:** 3,500 looks at random powers and sizes over seven builds: nothing hidden, nothing across a card.
+- **Broken by me, 10; 4 caught**, one of them by never ending; one void (it did not build). **LOW, no case:** the page drawn again when a late answer comes (without it the old gears stay on the screen); an answer of the program before drawn for the new one, which the head of `build.gears.late` says it fails under, and does not; the car kept over a change of program; a drag's answers shown on the way; how far under the limiter's words the label goes.
+- **LOW, READ:** with CAR closed after a change of QUALITY the service keeps the old program in memory until CAR is opened again.
