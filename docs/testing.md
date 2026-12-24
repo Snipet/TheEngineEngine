@@ -331,3 +331,38 @@ The first such log (run 46155625398, 73924cf3):
   lets a push go: while it is pending, no push goes. (23 Dec: T's macOS, started again at 17:24:25 into an empty group,
   read queued at once, and INSP-1's push at 17:25 left it alone; the word was given on that state, and the rule is
   written so that it is always read first.)
+
+## The fast tier's time: how §3's 90 s is applied, and where the tier stands (the lead's ruling, 24 Dec 02:08; K)
+
+`docs/plan/01-rules.md` §3 stands as written (the owner's word). This is how its figures are read on CI.
+
+- **A grouped entry is split when it is among the last to end on CI's Linux Test step (it holds the tier's tail),
+  read from the step's log; its time alone is no reason.** §3's "a grouped entry may take up to 90 s (longer, and it
+  is split into two entries, so that ctest's four jobs still pack the tier)" is a packing line. CI does not enforce it:
+  the entries' own limit is ctest's TIMEOUT (900 s for `host.sim.cases`, `host.sim.bakes` and "core: the engine's
+  cases, one process"). The measure, 24 Dec, from ctest's own start and end lines:
+
+  | job | Test step | host.sim.cases | core: the engine's cases | listen.sim | last to end |
+  |---|---|---|---|---|---|
+  | a016acf6 linux-x64 (159059526566) | 00:46:43 to 01:03:19 | 00:49:02 to 00:50:45 (103.03 s) | 00:53:44 to 00:56:25 (161.52 s) | 00:56:24 to 00:58:26 (121.83 s) | shell.app.bake.2, .3, shell.workspace.all, host.timing |
+  | b57cf4c8 linux-x64 (159085659287) | 01:15:15 to 01:38:54 | 01:18:34 to 01:21:14 (160.24 s) | 01:25:20 to 01:29:22 (242.04 s) | 01:29:21 to 01:32:28 (187.19 s) | the same four |
+
+  None of the three held the tail, so a split would have bought no wall and cost a compile and a process start
+  (§3's 6.6 CPU-s a process). `host.sim.cases` is not split. If its owner (C) wants a split, it goes by a Catch tag the
+  cases already carry, not by a count.
+- **An entry's time is read scaled to the reference runner,** with `scripts/test-budget.sh <ctest log> <tee-bench
+  --quick table>`, never bare. The same tree read 161.52 s to 280.03 s for "core: the engine's cases" across tonight's
+  four jobs (a016acf6's Linux, macOS 179.81 s, Windows 280.03 s; b57cf4c8's Linux 242.04 s): a bare figure judges the
+  machine.
+- **The whole fast tier is over its §3 figures, and is written here as over, not restated** (24 Dec; the figures stay
+  as §3 has them until the owner restates them, with the reason). On a016acf6's Linux job, `scripts/test-budget.sh`
+  on its log:
+  - the whole tier 4070 test-s against the 2400 cap;
+  - the Test step 16.6 min (a016acf6) and 23.7 min (b57cf4c8) against "under 10 minutes on Linux";
+  - packages over budget (test-s against budget): shell 730 / 80, core 617 / 80, ui 369 / 80, diesel 224 / 135,
+    host 208 / 70, exhaust 201 / 135 (and assistant, vehicle and twostroke over by less).
+
+  The first step is the steward's measured list of shell's 730 and core's 617, entry by entry, with each entry's
+  test-seconds and what it guards, for their owners (B for `shell/input`, FP and VER-S for the application's, S1 for
+  core). Each owner proposes what moves to `[nightly]` by §3's "what guards most per second". What is left after that
+  is the tier's true size, and only then are the 2400 and the 10 minutes taken to the owner to restate.

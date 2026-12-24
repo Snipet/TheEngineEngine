@@ -1,8 +1,30 @@
 # N3: a census of held points over the whole fleet: what is flagged, and what nobody has explained
 
-23 Dec 23:10 to 24 Dec 00:30 UTC (`date -u`). Asked by the lead. Measuring only: no code is proposed. Tree: sim
-5a71fa80, host 5ee0c2b2, content 4d3f86f4; the simulator is unmodified. The air is 288.15 K unless said. MEASURED unless
+23 Dec 23:10 to 24 Dec 00:30 UTC (`date -u`). Asked by the lead. Measuring only: no code is proposed. The
+simulator is unmodified; its tree is named by section, below. The air is 288.15 K unless said. MEASURED unless
 marked READ. **Every cell is a held dyno point, not a drive, and one run.** Tonight's earlier page is n3-boost-edges.md.
+
+**The tree of each section, by the source hash every run prints** (host 5ee0c2b2 throughout):
+
+| sections | sim | source hash |
+|---|---|---|
+| 1 to 7 (the census, the diesel's states, the light pedal, the idles) | 5a71fa80 (content 4d3f86f4) | 64f5c7defe784363 |
+| 8 (the cold start) and 9 (the coolant in the cars) | 108c8099, the fourth window's | 3252d30a5361488f |
+
+**Do the census's rows hold on 108c8099? Every one tried is the same,** to every digit printed. Run again whole, warm, from a
+frozen copy:
+
+| row | run again | on 108c8099 |
+|---|---|---|
+| the three diesels' cycles, large and small | all their cells but the pickup's at 0.15 pedal | the same |
+| the half-pedal surges | hot vee and flat-plane twin turbo at 0.5 | the same |
+| knock at the stop on full boost | hot vee at 0.5 and 1; V6 pickup at 1 | the same |
+| the idle-speed cam | V12 and turbo four at 0.15 | the same |
+| the default engine's hunt at 6700 | turbo four at 1 | the same |
+| the two-strokes' idle | all five | the same |
+| lost and doubled events (n3-boost-edges.md 2c) | V6 pickup, turbo four, straight-six twin turbo and 4.5 V8, the lower half of their speeds at full pedal; the turbo four at 0.3 pedal and its pull | the same |
+
+The other cells were not run again.
 
 ## 1. What was held, and how
 
@@ -171,8 +193,60 @@ and the flat-plane's half-pedal surge at 3445 rpm, which this start does not giv
 - What it costs: on the V6 pickup at 2559 rpm every firing knocks with the coolant at 418 K, against 53 % with the coolant held, and the
   torque is 603 N m against 639. The application starts warm but, by VER's reading, does not hold: not tested here.
 
-## 9. Owed, if wanted
+## 9. The coolant, every build in its car from the application's warm start (for HEAT)
+24 Dec 01:40 to 02:02 UTC. **The air is 288.15 K.** Sim 108c8099, from a frozen copy; sim/core/heat.fm is the same file on
+5a71fa80 (blob 4106a8c9 in both). One run a build.
+- **The start:** the coolant at 368 K, the oil at 378 and the walls at 455 written ONCE (Warm.h's values, which the
+  application gives a new engine), then nothing held. By the rig in the driving mode, not the application itself.
+- **Full pedal:** first gear at 3 s, half pedal from 3.3 s, full from 4.6 to 120 s. An automatic or CVT shifts itself;
+  other boxes are shifted up at 95 % of the redline. The times below are counted from full pedal.
+- **Cruise:** 0.3 pedal held from 3.5 to 240 s, shifted up at 55 % of the redline. A steady pedal, so the car gathers speed.
+- **Torque lost:** against a second run with the coolant alone held at 368 K, at the same gear and rpm (within 1.5 %), the
+  median of the steady seconds with the coolant over 410 K (or past 90 s where it never is).
+
+| build | s to 383 K | to 400 | to the clamp, 420 | most, K | oil at 120 s, K | torque, % | cruise: to 383 | 400 | 420 | most, K |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rotary-twin-13 | 1.7 | 3.0 | 4.8 | 420 | 398 | -0.4 | 7.9 | 34 | - | 405 |
+| flat-plane-v8-39-twin-turbo | 2.1 | 3.7 | 5.1 | 420 | 397 | -2.0 | 20 | 43 | 56 | 420 |
+| twin-turbo-hot-vee-v8-40 | 1.5 | 3.2 | 5.5 | 420 | 398 | -4.9 | 31 | - | - | 389 |
+| v12-65 | 1.4 | 3.5 | 5.7 | 420 | 398 | -2.8 | - | - | - | 377 |
+| rotary-twin-na-side-port | 2.1 | 3.7 | 5.9 | 420 | 397 | -4.2 | 15 | - | - | 391 |
+| flat-plane-v8-45 | 1.3 | 3.5 | 6.4 | 420 | 398 | -4.5 | - | - | - | 381 |
+| supercharged-v8-62 | 1.3 | 3.6 | 7.0 | 420 | 398 | -0.4 | 41 | 151 | - | 401 |
+| v10-52 | 2.7 | 4.6 | 7.1 | 420 | 397 | -3.6 | - | - | - | 382 |
+| v6-35-twin-turbo-pickup | 1.8 | 4.1 | 7.4 | 420 | 397 | -4.9 | - | - | - | 383 |
+| inline-five-turbo-rally | 3.2 | 5.1 | 7.6 | 420 | 397 | +0.6 | 14 | 30 | 45 | 420 |
+| straight-six-twin-turbo-30 | 2.2 | 4.3 | 7.9 | 420 | 397 | -3.8 | 19 | - | - | 398 |
+| boxer-four-turbo-unequal | 3.2 | 5.6 | 8.8 | 420 | 397 | -3.3 | 32 | 94 | - | 401 |
+| turbo-four-20-gdi | 2.7 | 5.3 | 8.8 | 420 | 397 | -3.7 | 10 | 32 | - | 417 |
+| two-stage-cam-20 | 3.9 | 6.4 | 10 | 420 | 397 | -4.6 | 76 | - | - | 390 |
+| straight-six-32-high-rev | 1.9 | 6.7 | 13 | 420 | 397 | -4.8 | - | - | - | 379 |
+| three-cylinder-10-turbo | 3.5 | 7.1 | 14 | 420 | 397 | -4.9 | 19 | 42 | 98 | 420 |
+| air-cooled-flat-six-36 | 3.2 | 8.2 | 17 | 420 | 397 | -3.7 | 98 | - | - | 383 |
+| four-cam-v8-50 | 1.9 | 4.8 | 19 | 420 | 397 | -4.6 | - | - | - | 374 |
+| hot-hatch-16-16v | 4.0 | 10 | 23 | 420 | 397 | -4.5 | 70 | - | - | 391 |
+| twin-cam-roadster-18 | 4.7 | 11 | 24 | 420 | 397 | -4.5 | 79 | - | - | 388 |
+| big-bore-70-pushrod-v8 | 1.8 | 6.6 | 28 | 420 | 396 | -5.2 | - | - | - | 374 |
+| economy-four-15 | 6.1 | 13 | 34 | 420 | 396 | -4.2 | - | - | - | 372 |
+| vr6-28 | 4.6 | 16 | 48 | 420 | 396 | -3.6 | 78 | - | - | 384 |
+| v6-35-na | 3.0 | 11 | - | 419 | 393 | -4.2 | - | - | - | 374 |
+| kei-660-triple-turbo | 5.2 | 14 | - | 419 | 392 | -4.1 | 24 | - | - | 390 |
+| big-block-74-pushrod-v8 | 5.8 | 15 | - | 407 | 388 | -0.0 | - | - | - | 378 |
+| small-block-57-carb | 8.5 | 24 | - | 401 | 386 | +0.2 | - | - | - | 379 |
+| diesel-20-common-rail | 9.6 | 26 | - | 413 | 390 | +0.4 | - | - | - | 370 |
+| pushrod-v6-38 | 4.4 | 32 | - | 400 | 387 | -2.2 | - | - | - | 374 |
+| pickup-diesel-67-inline-six | 20 | - | - | 397 | 384 | -0.1 | - | - | - | 371 |
+
+- **23 of the 30 cars reach the clamp at full pedal, half of them within 9 s.** The other seven peak at 397 to 419 K.
+- At 0.3 pedal 3 reach it, 7 pass 400 K and 16 pass 383.
+- **What it costs at speed:** up to 5 % of the torque. At most 3 % of firings knock in these seconds, hot or held: the heavy
+  knock of section 8 is at low speed and full load (the V6 pickup at 2559 rpm), which a pull passes through quickly.
+- **The tractor says nothing here:** its eighteen-speed needs a driver's foot to shift, so it sat in third at 13 km/h,
+  unloaded (374 K at most).
+- **On the bench** (free, no car, full pedal on the limiter, 120 s): the V12 reaches the clamp in 51 s; the V6 pickup and the
+  turbo four level at 375 K.
+
+## 10. Owed, if wanted
 - Rows 2, 5, 8, 10 and 12 traced.
-- The coolant's stop, on the other builds in their cars and from a warm start.
 - The two rotaries' events counted by a three-turn cycle.
 - Every cell's figures are kept locally as they were read (about 1,900 cells), not in the repository.
