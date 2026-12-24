@@ -252,7 +252,7 @@ both in either order will be shown with the patch.
 
 ## 8. The patch: `patches/heat-coolant.patch` (24 Dec 04:00 UTC)
 
-sha256 `79fbf618a2a66824ce263af5ab5901aacc4f74f8b22d4b4711a1fea59572a6e9`, one commit on 47c0d541. By the lead's rulings of 01:59 and
+sha256 `eefad104bde6d888c7a80598b317c9f1811af411fb6b84cc7f9dcfc7e07d7264`, one commit on 47c0d541. By the lead's rulings of 01:59 and
 02:01. Not applied; it lands only in a simulator window, on the lead's word by name.
 
 **What it does,** under the physical walls alone: section 7's prototype, with
@@ -322,5 +322,25 @@ starts, fuzz corners): all pass. The whole soak was not run. **The three red, no
 **S1's patch:** `s1-cam-events` and `s1-cam-maps-smoothed` with this one, before or after: both orders apply and give one tree,
 and the engine cases here pass on it.
 
-**Open:** the chassis dyno's air (not looked at); a motorcycle's or a truck's grille (card D asks; no source, a car's for all);
+### The lead's ruling of 02:21, answered
+
+- **The exponent:** the 0.9 is kept, not fitted. 22 is one number set to three points and misses them by -22, +1 and +14 %. A fit of both
+  numbers gives 26 at the 0.54th power, within 11 %; that is two numbers from three points, and it would take a 7 L engine from 127 to 75 kJ/K, far
+  outside them. It is in the code's comment.
+- **The cruise:** 0.3 pedal held 240 s from the warm start, 288.15 K, all 31 archetypes, the box shifting itself (N3 shifted by hand at 55 % of
+  the redline): **none over 370.5 K.** Before (N3): 3 on the clamp, 16 of 30 past 383.
+- **A 313 K day,** full pedal 100 s, the five hottest: V10 379 K, the 1.5 economy four 379, the 2.0 diesel 378, the hot hatch 377, the
+  air-cooled flat six 376. None reaches 383.
+- **How a person comes to have no fan:** the voices' setting "Cooling fan" at None (`voices.fan` 0). It takes the fan from the radiator as
+  well as from the sound.
+- **The chassis dyno:** the car stands on the rollers (`Vehicle::speedNow` is the car's), so its radiator has its own fan alone. A person
+  reaches it only through the host's dyno run (`Dyno.cpp`), which holds the engine warm.
+- **The bake moves values** on both builds measured (above). So by the ruling it goes with the steady bake, not a keys-only window. The other 29 were not baked.
+- The patch was refiled at this point: the exponent's comment is its only change since the tier and the hashes above.
+
+**For the core's owner, not this card's:** at full load the walls and ports, with 0.6 of the friction, come to 0.52 to 0.55 of the brake power on the two
+turbocharged petrol engines measured, where the one source for such an engine gives 0.33 to 0.45 (Duan et al., Thermal Science 24 (2020) 1A, 243-257, figs 9a and
+17a; 1.5 L). The cylinder's wall heat (`wallheat.fm`) may run somewhat high. The patch takes the walls as they are.
+
+**Open:** a motorcycle's or a truck's grille (card D asks; no source, a car's for all);
 turbocharged engines may still take somewhat too much heat (0.52 to 0.55 of the brake against Duan's 0.33 to 0.45).

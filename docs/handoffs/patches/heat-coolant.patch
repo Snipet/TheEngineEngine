@@ -1,4 +1,4 @@
-From a5015fd47ba00aeb0cf6e27b758b6489fae2344e Mon Sep 17 00:00:00 2001
+From 2a7e4f4bd923daf5bae4960b8a67ef5cfa38c104 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:55:43 +0000
 Subject: [PATCH] heat: the coolant takes the engine's own heat, held by a
@@ -16,13 +16,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
 ---
  docs/models/mechanics.md         |  42 ++++--
- sim/core/heat.fm                 |  75 ++++++++---
+ sim/core/heat.fm                 |  78 ++++++++---
  sim/engine.fm                    |  31 ++++-
  tests/sim/core/EngineExplore.cpp |   4 +-
  tests/sim/core/EngineTest.cpp    |  36 ++---
  tests/sim/core/HeatTest.cpp      | 218 +++++++++++++++++++++++++++++++
  tests/sim/core/rig.fm            |  22 ++++
- 7 files changed, 379 insertions(+), 49 deletions(-)
+ 7 files changed, 382 insertions(+), 49 deletions(-)
  create mode 100644 tests/sim/core/HeatTest.cpp
 
 diff --git a/docs/models/mechanics.md b/docs/models/mechanics.md
@@ -81,7 +81,7 @@ index fd10f4cb..e60abf9c 100644
  ## Wall heat (spec.engine.wallHeat)
  
 diff --git a/sim/core/heat.fm b/sim/core/heat.fm
-index 4106a8c9..15cf8d67 100644
+index 4106a8c9..92ecdf20 100644
 --- a/sim/core/heat.fm
 +++ b/sim/core/heat.fm
 @@ -4,7 +4,21 @@
@@ -161,7 +161,7 @@ index 4106a8c9..15cf8d67 100644
      }
  
      // A cold engine's fast idle: its ECU idles it up to 500 rpm higher (a diesel's 250) as the coolant is colder than
-@@ -125,13 +154,17 @@ module Heat
+@@ -125,13 +154,20 @@ module Heat
          return (fuelUse != 0 ? 250.0f : 500.0f) * fminf(fmaxf((328.0f - tCool) / 75.0f, 0.0f), 1.0f);
      }
  
@@ -176,9 +176,12 @@ index 4106a8c9..15cf8d67 100644
 +    // Under the physical walls: the coolant takes the walls' heat, the ports' and 0.6 of the rubbing's (judgement), at full
 +    // load 0.5 to 0.7 of the brake power on the three builds measured, against [F]'s 0.6 and [D]'s 0.33 to 0.45 (0.4 of
 +    // the burn, the reference's, was 1.2 to 1.5 of it and ran most cars to the 420 K stop). The block, the head and the
-+    // coolant in them hold 22 kJ/K a litre, as the size's 0.9th power: the masses of [B] and [M] come to 28, 22 and 19 at
-+    // 1.0, 1.25 and 2.5 L (their split into iron and aluminium, 3.7 kJ/K a litre of coolant and the 0.9: judgement; the
-+    // oil left out). The radiator passes 0.6 of the rated power over 58 K at 20 m/s [F].
++    // coolant in them hold 22 kJ/K a litre, as the size's 0.9th power: the masses of [B] and [M] come to 28.2, 26.5 and
++    // 44.0 kJ/K at 1.0, 1.25 and 2.5 L (their split into iron and aluminium and 3.7 kJ/K a litre of coolant: judgement;
++    // the oil left out). The 0.9 is kept, not fitted: 22 is one number set to three points, and misses them by -22, +1 and
++    // +14 %, the smallest being the one with an iron block. They fall faster with size than it does: a fit of both numbers
++    // would give 26 at the 0.54th power, within 11 %, but that is two numbers from three points, and it would take a 7 L
++    // engine, far outside them, from 127 to 75 kJ/K. The radiator passes 0.6 of the rated power over 58 K at 20 m/s [F].
 +    // Under the reference's walls: some 40 % of the burns' heat and 60 % of the rubbing's, 9 kJ/K a litre, and a radiator
 +    // by the size (all judgement).
 +    // The coolant loses a little to the air, and the thermostat opens from 363 K, wide at 375. 420 K is a stop, not
@@ -186,7 +189,7 @@ index 4106a8c9..15cf8d67 100644
      // behind, 10 K over the coolant while it runs; the combustion chamber's walls
      // some 25 s behind, 87 K over it while it runs (a cold start's thin flame-quenching walls warm long before the
      // coolant does), sinking back to it over minutes once it stops. Its thickness (a 5W-30's:
-@@ -143,20 +176,28 @@ module Heat
+@@ -143,20 +179,28 @@ module Heat
          tAmb = 300.0f + 0.5555556f * (ambSm - 80.33f);
          // (the slow temperatures step every 20 ms: a 16 samples' change in them is under what a float can add)
          heatT += fmaxf(d16, 0.0f);
