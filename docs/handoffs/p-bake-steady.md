@@ -658,6 +658,24 @@ own readings, judged as points):
   one load (a VGT's?) or a hold that settles early. With C, and N3 (tracing the diesel).
 - These are measured, not traced. For C: the turbo four's 1786 rpm copy, and the diesel's held steps.
 
+### 3m. Which of 3l's two failures are the engine's own states (the lead's 01:44; 01:44 to 01:56, `date -u`)
+
+**The pickup diesel: NOT the engine's.** The running engine (tee-render, today's simulator), held on the dyno at
+2014 rpm, full pedal, the 160 kPa target with boostAuto, 30 s from a warm start; 20 to 30 s read. Four copies,
+including the one the bake read at 834 N·m:
+- torque 1033 / 1032 / 1033 / 1032 N·m, manifold 2.58 atm, boost 160.2 kPa on all four;
+- one small cycle on all four alike: a 5 kPa swing at 0.70 Hz.
+So the engine has one state there, and no 56 to 65 kPa surge cycle. The bake's 762 to 1037 N·m at that load is the
+bake's own point reading, not the engine's two states. It stays C's and mine.
+
+**The turbo four's odd copy at 1786 rpm: the engine's two states.** The second spark stage run again on the copy and
+on copy 0, printouts kept, at 1786 rpm, full pedal, the 120 kPa target:
+- copy +3e-6 reaches 2.18 atm, 384 N·m, 6.8 deg of retard;
+- copy 0 reaches only 1.64 atm, 309 N·m, no retard.
+The same setting lands on two levels, so that is the starved scroll's upper and lower states (C's and VER's). It goes
+with the twin-scroll fault. The running engine from a cold start sits on the lower one (252 N·m at 31 kPa, both
+copies' tables alike).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
