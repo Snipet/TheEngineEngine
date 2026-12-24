@@ -22,14 +22,15 @@ watching it only for a value that is not a number. That is right for the guard. 
   The guard no longer stops these builds (S1's bound), so they now play with that charge. That is the cost of the
   bound, and it is why the cap is owed.
 
-## Proposal (not measured; for a window with a census)
+## Proposal: WITHDRAWN (24 Dec, 04:5x UTC)
 
-- Hold `rvMass` to the runner's own gas: its volume at the plenum's density, or the arriving wave's.
-- Hand the excess on to the plenum's mass and heat (as the reference does when nothing is kept), so the books close.
-- `rvInert` and `rvMT` scale with it.
+My proposal, a plain cap at the runner's own gas with the excess handed on to the plenum, was naive. N1 had already
+measured one: `docs/handoffs/n1-runner-tally.md`. As N1 told S1, a plain cap at the runner's contents moves 223 of 306
+builds, through hot backflow at idle, and makes corner 133 worse. There the cylinder's own mass is 35 to 350 times
+what it can hold, so mass is made at the port and the tally only follows. N1's page is the measure to build on, and
+the store came from N1's own conserve change (e8c65755). Who takes the mend is settled with N1 (see the queue); I read
+it as cylinder.fm's owner.
 
-**Before any code:**
-- the census, predicted to be 0 of 306 in the hash's 3 s drive, a lower bound, given the shipped peak of 0.0029 kg
-  against a runner's grams;
-- the energy books case (the cylinder's sum) on a fuzz corner build, before and after;
-- the two fuzz entries #222 and #224.
+What still stands from this page: the tally is uncapped, and the guard (S1's 1e12) no longer stops the fuzz's corners.
+So these play with it until the mend, which is a fuzz-corner matter: shipped builds peak at 0.0029 kg (S1), and N1
+found that a hot stall on the three builds it tried does not get there.
