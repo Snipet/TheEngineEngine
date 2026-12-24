@@ -255,6 +255,16 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## A list that comes again has a wheel that has rested: `ie1-list-again.patch`, filed 24 Dec, 00:10 UTC, for VER-E, over `ie1-settings-lines`; the round after that one's
+
+sha256 `bcf2609b7e7dcff91dc8b644ac7a32e6a24cf5688ae09884455602c5ce35004e`. VER-E's find, MEDIUM, older than the settings' patches.
+
+- **The fault, MEASURED here too:** the list scrolled, the chat or another page shown for ten seconds, back, and a notch at once over a value: the list scrolls and the value is not written. What is not shown is not ticked, so the half second stood still. Another workspace's return makes its list anew and does NOT have it. Nothing was written wrongly.
+- **The cure in one place:** `AppFrame::comesAgain()`: the wheel has rested, the pointer's place, no row its own. `listWaits()` asks it for every list that comes, the settings for the one they give back; so the line `ie1-settings-lines` keeps goes again, for its reason stands here. (One line in `listWaits()` alone would have left two tellers: the settings' old stand is given after it.)
+- **Case:** `build.page.stands.again`: the settings, the chat, another page, another workspace. The settings' case of `ie1-settings-lines` is the first of them. **Breaks, each caught:** the line out; `0.0f`; the settings not asking; `listWaits()` not asking.
+- **By reading, no case:** a swipe still going when a page is turned by the keys is not carried on to the page that comes; its wheel waits for the pointer.
+- **Run, Linux:** `ui.*` and `docs.*` 485 of 485; under `asan` 484 of 484, no report; lint 0. The whole tier, the application, window and nightly: running.
+
 ## One line less, and one with its reason: `ie1-settings-lines.patch`, REFILED 23 Dec, 23:33 UTC (before it 4f8c1d1d, not to land), over b3323aa5
 
 sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The lead's ruling, 23:31.
