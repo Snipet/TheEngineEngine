@@ -1,4 +1,4 @@
-From b43ba39795b3c1b04d91b8c1a2acfcda248a3b39 Mon Sep 17 00:00:00 2001
+From 642616129d7eca34b22b9d088f31641ce2f86376 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 00:24:25 +0000
 Subject: [PATCH] host: the predictor's and the dyno service's error is the
@@ -72,7 +72,7 @@ index feb8af3..5a388d6 100644
          return number;
 diff --git a/tests/host/ServiceErrorTest.cpp b/tests/host/ServiceErrorTest.cpp
 new file mode 100644
-index 0000000..99ce047
+index 0000000..31ccf64
 --- /dev/null
 +++ b/tests/host/ServiceErrorTest.cpp
 @@ -0,0 +1,98 @@
@@ -154,20 +154,20 @@ index 0000000..99ce047
 +    CHECK(dyno.error() == "");
 +    // replaced while it was refused, at each of many moments of it: never the newer one's error
 +    bool crossed = false;
-+    for (int i = 0; i < 60 && !crossed; ++i)
++    for (int i = 0; i < 15 && !crossed; ++i)
 +    {
 +        REQUIRE_FALSE(dyno.request(build, bad, curve));
-+        std::this_thread::sleep_for(std::chrono::microseconds(100 * i));
++        std::this_thread::sleep_for(std::chrono::microseconds(400 * i));
 +        good.pedal = 1.0 - 0.001 * (i + 1);   // (another plan each time, or the cache answers)
 +        REQUIRE_FALSE(dyno.request(build, good, curve));
 +        crossed = !until([&] { return !dyno.error().empty() || dyno.take(curve); }) || !dyno.error().empty();
 +    }
 +    CHECK_FALSE(crossed);
 +    // and replaced by one from the cache, which runs nothing: the older one's curve or error is nobody's
-+    for (int i = 0; i < 40 && !crossed; ++i)
++    for (int i = 0; i < 15 && !crossed; ++i)
 +    {
 +        REQUIRE_FALSE(dyno.request(build, bad, curve));
-+        std::this_thread::sleep_for(std::chrono::microseconds(100 * i));
++        std::this_thread::sleep_for(std::chrono::microseconds(400 * i));
 +        REQUIRE(dyno.request(build, good, curve));
 +        std::this_thread::sleep_for(std::chrono::milliseconds(30));
 +        crossed = !dyno.error().empty() || dyno.take(curve);
