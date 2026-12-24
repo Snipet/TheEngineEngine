@@ -489,3 +489,11 @@ changed case's last lines are its context; it went with `git am -3` only).
 Run on 796ab287 (cases-v3 and unread-v3 over `fp-case-folders`, over the bound): lint ok (744); the whole default tier
 (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 14:29 UTC, ctest 1580 s;
 `shell.app.cases.5` 64.4 s (VER-S's 133 s before). Not run: macOS, Windows, asan.
+
+### 24 Dec, 16:2x: owed when FP's fp-cam-refused-v2 (4c8c4095) lands: one manual line, the lead's word of 16:25
+
+In `docs/manual/claude.md`'s list of what Claude can do, pushed by me in the same window as FP's patch, directly after
+it (not before the code is on the branch, not a round later), on the lead's call:
+"- tell you when the intake cam map the app baked for this build did not hold the idle you asked, so the engine runs on
+the formula's cam (or on that map, if you switched it on yourself)". My read of the patch's assistant side: GO (shape,
+nothing hidden settable, the description).
