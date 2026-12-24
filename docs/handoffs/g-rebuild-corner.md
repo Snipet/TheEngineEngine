@@ -247,3 +247,25 @@ start, at 17 to 25. The tree under reads the same, so it is today's sim. To be f
 - The carry form.
 - C's host hunk and N2's read of the peeks.
 - The manual's line where repeatability is described: under heavy load the app takes the fade and says so.
+
+### ctl.hostLoad against the lead's four conditions: where each path stands (traced 19:16Z, by reading; cases to come)
+
+1. **Panels.** The UI's field document takes Spec fields only (`ui/kit/bind/host/BuildDoc.cpp:53`,
+   `f.block != "spec"`), and hidden is filtered again at `ui/app/AppFrame.cpp:78` and `FieldInspector.cpp:229`. No GUI
+   code lists ctl fields by name.
+2. **The assistant's tools.** `assistant/src/Tools.cpp:186` refuses `block != "spec" || hidden` (and `Chat.cpp:121`).
+   Scenario and timeline "ctl" objects take names from two hard-coded lists (`host/src/EnginePlayer.cpp:36` kControls;
+   `host/src/SimHost.cpp:40` controlFields), which check no `hidden` flag. So hostLoad must stay out of `kControls`'
+   script names. `SimControls` must carry it: `tests/host/EngineTest.cpp:175` asserts it carries every ctl field. That
+   is C's half, and the likely red in `host.sim.cases`.
+3. **Files.** Build files write and read Spec only (`host/src/Build.cpp:196`, `:260`; `shell/files/BuildFiles.cpp:759`);
+   recordings replay Spec only (`host/src/Replay.cpp:176`). No path writes ctl values.
+4. **Keys and hashes.**
+   - The bake's keys are Spec only (`host/src/Bake.cpp:42`, `:907`).
+   - Every key also mixes in the sim's source hash (`:142`, `:934`), so editing `controls.fm` makes the baked tables
+     stale once (as any sim edit does).
+   - C's verdict key is in the plan and `c-idle-verdict.md`, with no code yet.
+   - The census hashes the sound and `engine.speed` only (`tests/sim/core/EngineExplore.cpp:1149`). At its default 0,
+     hostLoad cannot move it unless the sound moves.
+
+The cases asked (a file saved under load equals one saved at rest; the census unmoved) come with C's half.
