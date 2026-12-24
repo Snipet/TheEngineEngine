@@ -1,7 +1,7 @@
-From 9766387f18fcb6ec80820c1837d317aefcb5ffe3 Mon Sep 17 00:00:00 2001
+From 9e2e91de43f52780334492de878799dbfba5a2a3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:28:55 +0000
-Subject: [PATCH 1/3] exhaust: a rebuild runs the new system ahead and crosses
+Subject: [PATCH 1/5] exhaust: a rebuild runs the new system ahead and crosses
  over to it, not faded (form 3; in progress)
 
 A change of the builder's signature no longer fades the exhaust down and up over a new system built empty. The system
@@ -499,10 +499,10 @@ index e8578ce0..682c2545 100644
 2.43.0
 
 
-From 8226e94499869373512d15edf5d849163d650d7a Mon Sep 17 00:00:00 2001
+From 62be42172c49967db26bf5dd4e7c928fff95bd33 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:51:16 +0000
-Subject: [PATCH 2/3] WIP form 3: rebuildBy before the glide, the noise kept
+Subject: [PATCH 2/5] WIP form 3: rebuildBy before the glide, the noise kept
  apart, the shadow's own turbine answers, the turbines handed over by g
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -884,10 +884,10 @@ index 00000000..24b3923a
 2.43.0
 
 
-From 9b564d98d64cad8cb18577455aec624c56fb90f9 Mon Sep 17 00:00:00 2001
+From a476529f9e97ff96b9c033f8a85c1a42b40d851e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 19:02:36 +0000
-Subject: [PATCH 3/3] WIP form 3: the old system's view of the engine kept
+Subject: [PATCH 3/5] WIP form 3: the old system's view of the engine kept
  running, ctl.hostLoad (lent), tel.exhaust.rebuildForm, the cases
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1272,6 +1272,218 @@ index 00000000..ab8b4135
 +        CHECK(kind.corner < 5.1);
 +    }
 +}
+-- 
+2.43.0
+
+
+From 4e978efafc944e2a508fa113b8a5e523baf6e7ee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:12:26 +0000
+Subject: [PATCH 4/5] WIP form 3: scratch probe reads (not for commit)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/Form3Scratch.cpp | 66 ++++++++++++++++++++++++++++++
+ 1 file changed, 66 insertions(+)
+
+diff --git a/tests/sim/exhaust/Form3Scratch.cpp b/tests/sim/exhaust/Form3Scratch.cpp
+index ad5837a7..c245a0f0 100644
+--- a/tests/sim/exhaust/Form3Scratch.cpp
++++ b/tests/sim/exhaust/Form3Scratch.cpp
+@@ -6,6 +6,7 @@
+ #include <cmath>
+ #include <cstdio>
+ #include <cstdlib>
++#include <map>
+ #include <string>
+ #include <vector>
+ using namespace tee;
+@@ -94,6 +95,12 @@ TEST_CASE("scratch: form 3", "[.form3]")
+             }
+             std::printf("  trace (written's corner by 32 samples over alone's sharpest):%s\n", t.c_str());
+         }
++        {
++            long d = -1;
++            for (long i = k0; i < k0 + 6000; ++i)
++                if (a[i] != w[i]) { d = i - k0; break; }
++            std::printf("  the first sample unlike alone: %ld\n", d);
++        }
+         double least = 1e9; long at = 0;
+         std::string row;
+         const long wl = std::getenv("F3_WIN") ? std::atol(std::getenv("F3_WIN")) : 240;
+@@ -109,3 +116,62 @@ TEST_CASE("scratch: form 3", "[.form3]")
+         std::printf("%s %s pre %d: the corner %.2f times alone (at %ld samples), the hole's least %.3f of alone\n", file, key, pre, cw / ca, iw, least);
+     }
+ }
++// SCRATCH: the system built by a write against the one built from the start, field by field (structural fields)
++TEST_CASE("scratch: built against given", "[.f3diff]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const char* file = std::getenv("F3_FILE") ? std::getenv("F3_FILE") : "first";
++    std::map<std::string, double> got[2];
++    for (int w = 0; w < 2; ++w)
++    {
++        EngineBuild b = test::engineBuild(*p, file);
++        if (w == 0)
++            b.values["exhaust.mufKind"] = std::vector<double>(2, 3.0);
++        p->reset();
++        applyBuild(*p, b);
++        p->reset(48000.0, true);
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        for (int k = 0; k < 500; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (w == 1 && k == 400)
++            {
++                const int ix = p->specIndex("exhaust.mufKind");
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 0);
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 1);
++            }
++            p->process(l.data(), r.data(), 480);
++        }
++        for (int i = 0; i < 400; ++i)
++            for (const char* f : {"cap", "di", "c0", "wallOn", "packOn", "backOn", "bdi", "area", "diam", "len", "c", "z", "zJ", "aJ", "rWall", "dNom"})
++            {
++                const std::string path = "exh.b.net.d[" + std::to_string(i) + "]." + f;
++                double v = 0.0;
++                std::string e;
++                if (p->instance().read(p->schema(), path, v, e))
++                    got[w][path] = v;
++            }
++        for (const char* f : {"exh.b.net.nD", "exh.b.nDucts", "exh.b.net.nJ", "exh.b.net.nE", "exh.seenSig", "exh.model"})
++        {
++            double v = 0.0;
++            std::string e;
++            if (p->instance().read(p->schema(), f, v, e))
++                got[w][f] = v;
++        }
++    }
++    int n = 0;
++    for (const auto& [k, v] : got[0])
++    {
++        const double u = got[1].count(k) ? got[1][k] : -12345.0;
++        if (v != u && std::fabs(v - u) > 1e-6 * std::max(1.0, std::fabs(v)))
++        {
++            if (n < 60)
++                std::printf("  %s given %.6g written %.6g\n", k.c_str(), v, u);
++            ++n;
++        }
++    }
++    std::printf("%s: %d of %zu fields differ\n", file, n, got[0].size());
++}
+-- 
+2.43.0
+
+
+From 3fd4005df36c68decfe5fd8a2f0bc838635da3be Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:14:11 +0000
+Subject: [PATCH 5/5] WIP form 3: the mufKind row over the larger of alone's
+ and the given's (on g-rebuild-pack)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/RebuildAheadTest.cpp | 41 ++++++++++++++++++++------
+ 1 file changed, 32 insertions(+), 9 deletions(-)
+
+diff --git a/tests/sim/exhaust/RebuildAheadTest.cpp b/tests/sim/exhaust/RebuildAheadTest.cpp
+index ab8b4135..093375ed 100644
+--- a/tests/sim/exhaust/RebuildAheadTest.cpp
++++ b/tests/sim/exhaust/RebuildAheadTest.cpp
+@@ -56,9 +56,27 @@ namespace
+     }
+ 
+     // first at idle from the key, 480-sample blocks, the write at 4 s (block 400): the left channel
+-    std::vector<float> idle(EnginePlayer& p, const char* file, const char* key, double v, int pre, bool write)
++    // (given: the edit made in the build itself, both elements, so the engine starts with it)
++    std::vector<float> idle(EnginePlayer& p, const char* file, const char* key, double v, int pre, bool write,
++                            bool given = false)
+     {
+-        start(p, file, pre);
++        if (given)
++        {
++            EngineBuild b = test::engineBuild(p, file);
++            b.values[key] = std::vector<double>(2, v);
++            p.reset();
++            applyBuild(p, b);
++            p.reset(48000.0, true);
++            EnginePlayer::Controls& c = p.controls();
++            c.mode = EnginePlayer::kModeBench;
++            c.throttle = 0.0f;
++            c.ignition = EnginePlayer::kIgnitionStart;
++            std::vector<float> l(80), r(80);
++            for (int i = 0; i < pre; i += 80)
++                p.process(l.data(), r.data(), 80);
++        }
++        else
++            start(p, file, pre);
+         EnginePlayer::Controls& c = p.controls();
+         std::vector<float> l(480), r(480), out;
+         for (int k = 0; k < 500; ++k)
+@@ -76,18 +94,21 @@ namespace
+     {
+         double corner;  // the written run's sharpest second difference in the 0.5 s after the write, over alone's
+         double hole;    // the least rms of a 5 ms window in the 0.1 s after it, over alone's
++        double over;    // the corner over the larger of alone's and the given build's own (an edit that changes the sound)
+     };
+ 
+     Row row(EnginePlayer& p, const char* key, double v, int pre)
+     {
+         const auto a = idle(p, "first", key, v, pre, false);
+         const auto w = idle(p, "first", key, v, pre, true);
++        const auto g = idle(p, "first", key, v, pre, false, true);
+         const long k0 = 400L * 480;
+-        double ca = 0.0, cw = 0.0;
++        double ca = 0.0, cw = 0.0, cg = 0.0;
+         for (long i = k0; i < k0 + 24000; ++i)
+         {
+             ca = std::max(ca, std::fabs(static_cast<double>(a[i]) - 2.0 * a[i - 1] + a[i - 2]));
+             cw = std::max(cw, std::fabs(static_cast<double>(w[i]) - 2.0 * w[i - 1] + w[i - 2]));
++            cg = std::max(cg, std::fabs(static_cast<double>(g[i]) - 2.0 * g[i - 1] + g[i - 2]));
+         }
+         double least = 1e9;
+         for (long s0 = k0; s0 < k0 + 4800; s0 += 240)
+@@ -100,7 +121,7 @@ namespace
+             }
+             least = std::min(least, std::sqrt(ew / std::max(ea, 1e-30)));
+         }
+-        return {cw / ca, least};
++        return {cw / ca, least, cw / std::max(ca, cg)};
+     }
+ }
+ 
+@@ -230,9 +251,10 @@ TEST_CASE("a rebuild by two systems is made only while the host's load leaves ro
+ 
+ // The rows: first at idle, an edit typed at three moments of its cycle. crossD 0.05 (the graph the same): the corner under
+ // 1.55 times alone's, no window of 5 ms under 0.9 of alone's (24 Dec 18:58Z: 1.5 times the highest read, 1.03; the least
+-// read 0.985). mufKind 3 (the graph another: a three-pass muffler, whose own corner is some 2.5 to 3.2 times the
+-// chambered one's): under 5.1 (1.5 times 3.40). The tree under (the fade): crossD 9 to 45 times, the hole 0.03 to 0.08;
+-// mufKind 107 on first
++// read 0.985). mufKind 3 (the graph another: a three-pass muffler, whose own sharpest step is some 21 times the
++// chambered one's): under 1.62 times the larger of alone's and the three-pass built from the start (19:11Z: 1.5 times
++// the highest read, 1.08). (Its first bound, 5.1 times alone's, was set against a three-pass that kept the chambered's
++// packing, g-rebuild-pack's fault.) The tree under (the fade): crossD 9 to 45 times, the hole 0.03 to 0.08; mufKind 107
+ TEST_CASE("a rebuild by two systems is not heard as a tick nor a hole: first at idle, three moments",
+           "[exhaust][engine][rebuild][nightly]")
+ {
+@@ -242,9 +264,10 @@ TEST_CASE("a rebuild by two systems is not heard as a tick nor a hole: first at
+         const Row cross = row(*p, "exhaust.crossD", 0.05, pre);
+         const Row kind = row(*p, "exhaust.mufKind", 3.0, pre);
+         std::printf("first.json at idle, %d samples on: crossD 0.05 the corner %.2f times alone's, the hole's least %.3f; "
+-                    "mufKind 3 the corner %.2f\n", pre, cross.corner, cross.hole, kind.corner);
++                    "mufKind 3 the corner %.2f times alone's, %.2f times the larger of alone's and the given's\n", pre,
++                    cross.corner, cross.hole, kind.corner, kind.over);
+         CHECK(cross.corner < 1.55);
+         CHECK(cross.hole > 0.9);
+-        CHECK(kind.corner < 5.1);
++        CHECK(kind.over < 1.62);
+     }
+ }
 -- 
 2.43.0
 

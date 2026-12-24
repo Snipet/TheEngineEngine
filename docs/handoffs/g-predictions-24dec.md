@@ -860,3 +860,8 @@ alone's and the given's corner: 1.08, 1.07, 1.07. The hot vee: 0.93, 0.99, 2.34 
 800: 58 times alone at 2905, still open). Form 3's nightly mufKind row (5.1 over alone)
 was set against the packed sound; it is restated over the larger of the two before
 form 3 is run on the pack patch: bound 1.62 (1.5 × 1.08).
+
+Read (19:14Z), form 3 rebased on g-rebuild-pack (wtF3), the [rebuild] cases: all 5
+green. The pack case 0 of 252; (a)+(c) to the bit (-1, -1); (b) 12120; (d) 2 and 0;
+nightly first: crossD 1.02, 0.98, 0.90 (hole 1.000, 0.999, 0.985); mufKind 22.46,
+22.32, 22.34 times alone's = 1.08, 1.07, 1.07 times the larger (bound 1.62).
