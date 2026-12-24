@@ -194,8 +194,28 @@ Key on 1 s, crank 1 s, nothing touched after; rpm, means of 1 s, one run each. T
 - **The −40 °C is deliberate** (READ): the reference's presets are "converted faithfully" (`docs/formats.md`), and −40 was the end
   of its AMBIENT dial (`sim/spec/env.fm`). The lead: they stay as converted, nothing to mend.
 - **1221 is the reference's 293 K warm figure;** 1213 here is within 8 rpm of it.
-- **D's climb (1130 at 2 s to 1502 at 4.95) I have not reproduced:** mine is over 1500 by 3 s at 233 K and never over
-  1265 at 293 K when warm. D's air temperature and the engine's warmth at the key would split it.
+
+**D's climb is a cold engine hunting, read at four moments; the idle does not climb.** D's run was `combo/v8.json` in the
+tour: 293 K air, driving mode, keyed at 0.25 s with no warming (READ, D by the lead, and `Combo.cpp`). The same here, one run:
+
+| rpm | 2.0 s | 3.0 s | 4.0 s | 4.95 s |
+|---|---|---|---|---|
+| D | 1130 | 1366 | 1427 | 1502 |
+| **mine, cold, the single reading at that moment** | **1092** | **1335** | **1404** | **1502** |
+| mine, cold, the range within the half second from there (the last: before 5 s) | 1011 to 1640 | 1155 to 1548 | 1155 to 1542 | 1150 to 1522 |
+| mine, warm, at that moment | 1160 | 1133 | 1228 | 1262 |
+
+The cold means over 2 to 3, 3 to 4 and 4 to 5 s are 1351, 1347 and 1332: falling. Left alone, it comes to its warm speed:
+
+| cold, 293 K, driving | 5 s | 20 s | 60 s | 120 s | 150 s | 300 s | 600 s |
+|---|---|---|---|---|---|---|---|
+| mean of the last 5 s (at 5 s: of 3 s), rpm | 1344 | 1239 | 1177 | 1144 | 1171 | 1233 | **1251** |
+| range | 1247 to 1466 | 1070 to 1400 | 1023 to 1326 | 1001 to 1276 | 1051 to 1281 | 1223 to 1247 | 1245 to 1258 |
+| coolant, K | 295 | 302 | 318 | 339 | 348 | 364 | 364 |
+| oil, K | 293 | 294 | 298 | 307 | 313 | 340 | 364 |
+
+(The ranges are of 0.2 s means, so they understate the swing.) Started warm in this mode it is 1259; on the bench 1213.
+**The tour's idle window, 3 to 5 s, therefore reads a cold hunting engine:** its mean is sound, single readings are not.
 
 **Any other build still climbing at 5 s:** of the 31 archetypes, none away from its target. After the start's sag seventeen are
 still 3 rpm or more under it, the furthest `diesel-20-common-rail` (763 on 800), the tractor (679 on 700), the straight-six 3.2
