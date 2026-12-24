@@ -633,3 +633,16 @@ pointers made at setup (Duct::configure's calloc), so the two systems wrote the 
 samples after the write. Mended: b2 keeps its own stores (held in a small module across the copy) and takes the waves
 of the pipes in use into them.
 ```
+
+## 18:42Z form 3, the corner on a graph-changing edit (mufKind 3 on first): what it is
+
+No prediction was written before this run; it is a reading, not a test.
+The probe now also reads the given build's own corner (the build made with
+mufKind 3, no write) against alone: **20.79**. So the 41× "corner" was measured
+against the wrong floor: a three-pass muffler's own sound has 21× the second
+difference of the chambered one. Against the larger of alone and given the
+written run reads **1.97, 0.52, 1.93** (pre 0, 400, 800). So the crossover's end
+is about twice the new sound's own sharpest step, not 41×. The corner metric for
+an edit that changes the sound is from here max(alone, given), and it will be
+stated so on the page. Whether 2× is a tick is still open: the bound will be set
+from the rows of edits that do not change the graph before it is read.
