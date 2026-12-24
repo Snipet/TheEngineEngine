@@ -21,7 +21,7 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
 - An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
   takes some ten minutes.
 
-**STANDING STATE, 24 Dec 08:35 UTC (one line each; read this first)**
+**STANDING STATE, 24 Dec 08:32 UTC (one line each; read this first)**
 - **The series to read, on d843aef9, in order:**
   1. n2-stage-law 3401599e, sha 010529dc (VER-G GO);
   2. n2-scroll-feed da0df28f, a5d419af;
