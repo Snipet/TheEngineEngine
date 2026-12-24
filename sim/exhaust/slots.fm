@@ -1460,6 +1460,13 @@ module XBuild
                 c2->extra(0.0f, 0.95f, rate);
                 t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
                 t2->extra(0.0f, 0.95f, rate);
+                // (unpacked, said so: a rebuild from another kind reuses these slots, and the chambered packs +0 and
+                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
+                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
+                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                t1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                c2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                t2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
                 const float sc = 25.0f * e;
                 scIn = sc;
                 scOut = sc;
