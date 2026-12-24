@@ -750,3 +750,11 @@ first) and mine to find, apart from form 3. The hot vee's two spikes stand: 8.80
 
 Prediction, before the run: with ecu.pops 0 in all three runs, the hot vee's two spikes
 go (under 4), if they are bangs heard through the new muffler.
+
+Read (18:55Z): ecu.pops 0 gives the same bits (8.80, 6.37): the hot vee does not pop
+at idle; not bangs. The prediction missed.
+
+Prediction, before the run (two copies of the tree as it is now): with xfCross doubled
+the hot vee's spikes stay where they are in samples if they are the new system's own
+events (they fall in the crossover then and scale by g); with xfAhead doubled they
+move 2400 later if they follow the crossover. I expect them to follow the crossover.
