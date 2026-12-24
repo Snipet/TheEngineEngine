@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 13:08 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS 42 FILES, EVERY ONE READ, AND THE WHOLE OF IT
+IS IN ONE TREE IN THE LEAD's BUILD. NOTHING HAS LANDED; `main` AT 028a81d9; the owner's word on the guard's mend still
+awaited (asked 05:51 in the integrator's session; D's stack is made again and ready).**
+
+- **THE 42nd: `fp-case-folders` 1382431c, the 28th of FP's-and-A's block, directly over `a-fault-stop-bound`** (tests
+  only: `tests/shell/app/CaseName.h`, `FaultStopTest.cpp`, `GarageLoadTest.cpp`): VER-S found that every case of
+  `FaultStopTest.cpp` made its simulator in one shared folder while `shell.app.cases.4` and `.5` run side by side (two
+  started at one moment: red 3 of 3; seldom in the entries' own timing): a chance red on the round's own run would
+  freeze `main` under "never run a failed job again": mended in the round: each case's folder carries the case's own
+  name; FP's pass found a second of the kind (`app-bake-stale.json`, four bake cases, the nightly one without the
+  lock), mended in the same patch. VER-S: CONFIRMED (four at one moment, ten rounds: 0 red of 40; the five entries
+  side by side 3 of 3; the nightly bake case beside two default ones: 0 red of 12). FP's line on the 28: the tier 1099
+  of 1099, `asan` 494 of 494, the five `shell.app.cases` side by side in it.
+- **THE ORDER:** `s1-guard-bounds` 04e6dd49 and `p-guard-bounds-bake` ea99a57e (the integrator's, first, its own green
+  and `main` moved); then FP's 26, A's `a-fault-stop-bound` d8bd3abb, `fp-case-folders` 1382431c; B's
+  `b-quality-reason-v4` 9959adb7; H2's `h2-stall` 1e6b3434, `h2-dyno-hold` 9a9b5178; IE-1's `ie1-list-again` bcf2609b,
+  `ie1-long-drags` 95d07e7d; IE-X's three (44529273, 91f85638, 5d19d313); `c-hunt-census` d1a03170;
+  `g-solve-open-older-held` a68ef04b; K's `k-fuzz-cost-bound` 63eed47d and, last, `k-soak-warnings` fe988051.
+- **THE LEAD's TREE with all of it** (the folder's patch touches nothing a later patch does, so its place in the order
+  does not change the tree): `sim` 45adf5c, `content` b257829 (as the guard's stack), `app` 5d78354, `tests` aec00a5;
+  the build with no warning; the `shell.` default entries 37 of 37. Before the last three files: the tier 1089 of 1089
+  and the 27 nightly `ui.` entries 27 of 27 (11:08). The application's own tree is off in the lead's build: its cases
+  are FP's, A's and VER-S's lines.
+- **THE ROUND AFTER (no `sim/`, no bake), in order:** `fp-followup` 7c615d1c, `fp-true-stop-v2` 2587d3b9 (replaces
+  17e957cd: `app/` equal by patch-id, the lead's check), `a-fault-stop-cases-v2` 785ead3e: all three VER-S GO, FP GO
+  on A's; then C's `c-economy-keys` rebased over the round, a shared `tee::FullRateProgram` (B drafts, C reads), FP's
+  words for `preparing`, B's QUALITY mark out, B's card-and-GARAGE at the full rate (the DYNO card's curve depends
+  today on which QUALITY the application started in: M's find; ruled: a measure of a build is a function of the build;
+  the ribbon open is a need: Economy pays the compile and 84 MB at the start unless the ribbon is folded), C's host at
+  rest, B's "the engine is not starting".
+- **SINCE 12:18, elsewhere:** the air conditioner's cause measured (N3: 18 builds stall at least once; a constant
+  torque and the valve stepped 0.2 s before the clutch: 0 of 18; H2 writes it after the idle's file; the compressor's
+  size is before the owner). The own-geometry rotaries' torque RISES when the pedal is lifted (the manifold at 187 kPa
+  with no blower): N1's shared-port fault from outside; N1's. A light pedal lifted stops the big-block and the
+  supercharged V8 on today's code: a row for H2. The reference's presets state their air at 233.15 K by design
+  (`docs/formats.md:256`; seven files): not a fault; D's "climbing" V8 was a cold engine hunting, withdrawn. Economy's
+  torque against Full (M, 93 cells): about a per cent either way unboosted; a turbo below its target up to +7.6 %
+  (N2's `zc`). X's proof (ii): the five predicted reds and one not predicted (the pickup diesel's cut with item 17's
+  pair on: 1.54 of its bound over 15 copies): being split between the pair and the quiet idle. `g-junction-step` is
+  now v3 306d784a (the losses' ramp out), its checks running. `n1-remake-carry` 5b120ecb: VER-S GO with P's re-bake.
+  `heat-loudness-highpass` 35158fcd: every read in; before the owner.
+
 **24 Dec, 12:18 UTC (the lead, by `date -u`). NOTHING HAS LANDED; `main` AT 028a81d9; THE OWNER's WORD ON THE GUARD's
 MEND STILL AWAITED (asked 05:51 in the integrator's session). THE PLATFORM IS REPLACING CONTAINERS TODAY (the lead's
 about 10:05, D's about 12:00, G's 12:10): unpushed scratch is lost with them: every session is told to push pages and

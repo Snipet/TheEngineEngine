@@ -661,9 +661,13 @@ The thirteen that pass:
 
 - Found beside `fp-true-stop`, low, a build with `--checks` only: after a true stop `get_status` says "running" at the last speed, the assistant's start says "already running", its stop fails after 10 s. The lead gave it to C: the host publishes an engine at rest when it has no instance.
 
-**`a-fault-stop-cases-v2`** (785ead3e): READ, it cures my LOW and FP's by one read. MEASURED: a read that never succeeds ends in 10.0 s with "could not be read", nothing pressed then or after; the owner's START while the call waits ends it at once; the seam is called by the test file only. The verdict waits for the random sequences with one read in three failing.
+**`a-fault-stop-cases-v2`** (785ead3e): READ, it cures my LOW and FP's by one read. MEASURED: a read that never succeeds ends in 10.0 s with "could not be read", nothing pressed then or after; the owner's START while the call waits ends it at once; the seam is called by the test file only. **GO** (12:52 UTC): 30 random sequences, one read in three failing in most of them, 274 calls, 32 refusals, none wrong. Asked for, no condition: a case for the "could not be read" answer.
 
-**A race in `tests/shell/app/FaultStopTest.cpp`** (told to the lead, FP and A at 12:20 UTC): every case deletes and copies one folder, `out/shell/fault-stop-sim`, and from `a-fault-stop-bound` on the cases fall in two entries that ctest runs side by side (`shell.app.cases.4` and `.5`). MEASURED: two cases started together by hand, 3 rounds of 3 red ("cannot copy: File exists", "file not found"). In the entries' own timing seldom: no whole tier met it by itself. The mend: the process's id or the case's name in the folder.
+**A race in `tests/shell/app/FaultStopTest.cpp`** (told to the lead, FP and A at 12:20 UTC): every case deletes and copies one folder, `out/shell/fault-stop-sim`, and from `a-fault-stop-bound` on the cases fall in two entries that ctest runs side by side (`shell.app.cases.4` and `.5`). MEASURED: two cases started together by hand, 3 rounds of 3 red ("cannot copy: File exists", "file not found"). In the entries' own timing seldom: no whole tier met it by itself. The lead ruled the mend into the application's round.
+
+**`fp-case-folders`** (1382431c), the mend, the case's own name in each folder: **CONFIRMED, GO.** MEASURED over `a-fault-stop-bound` with `b-quality-reason-v4`: four of the cases at one moment, ten rounds, 0 red of 40, alone in the folder; the five entries side by side, green 3 of 3; the nightly bake case beside two default ones, four rounds, 0 red of 12, each with its own file. READ: no two names give one folder at 80 characters.
+
+**`fp-true-stop-v2`** (2587d3b9): v1's GO carries: the same but for the folder's line in the case. It applies with `fp-followup` and `a-fault-stop-cases-v2` over the round.
 
 **`n1-remake-carry` refiled** (5b120ecb; sim 450981ca with `s1-guard-bounds` and `s1-cam-events` under it): **GO WITH P's re-bake in its window** (24 December, after 12:23 UTC). The case for the exhaust's store, below, is asked for and is no condition.
 

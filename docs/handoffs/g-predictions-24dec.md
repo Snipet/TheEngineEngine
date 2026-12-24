@@ -301,3 +301,24 @@ own (main repo) if any show.
  (knockLimitCurrent): held. v2's census: 302 of 306, the same four: held. ref.* nightly two on v2: 2 of 2 (43 of 43).
 ## v2's fuzz and [guard] over 04e6dd49 (written 12:09Z, before): 6 of 6 and green, on a quiet machine.
 ```
+
+## Written 12:30:40Z (after the rebuild of this page: written here directly)
+
+```
+## g-junction-step v3 (d03f33a, tree 5a27d6b): its checks (written 2026-12-24 12:30Z, before the runs)
+v3 is v2 with the area-loss ramp out; on first that ramp's sound was identical to the bit, so: the whole default
+tier 1046 of 1047 (host.sim.bakes only); the census 302 of 306, the same four (h-pipe-dual, long-tube-x-pipe,
+stock-quiet, truck-stack; whether all four still move without the losses' part is the one thing I cannot say:
+their move came from part 1, which held both the impedance and the losses); ref.* 43 of 43; the junction cases:
+the default first worst 1.5911 as before (to four places), the nightly green at 2.51 / 2.12 / 2.06; over 04e6dd49 the
+six fuzz entries 6 of 6 and [guard] green.
+```
+
+## Written 13:08:44Z: v3's results so far
+
+```
+v3 (d03f33a): the whole default tier 1052 of 1053, the red host.sim.bakes (the 5 knockLimitCurrent REQUIREs):
+held. (1053 entries here against 1047 on v2's tree, the same base: this container's rebuilt toolchain lists 6
+more; not looked into.) The census: 302 of 306, the same four: held (the four still move without the losses' part).
+ref.* nightly two: 2 of 2 (with the tier's 41: 43 of 43). Running: the junction cases, then fuzz and [guard].
+```

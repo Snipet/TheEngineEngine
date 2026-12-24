@@ -2,7 +2,8 @@
 
 Card G, filed 24 Dec 09:39Z. A SIMULATOR patch, a document only: the integrator lands it. Found by VER-G while reading
 `g-junction-step` (an old fault, on the tip with and without that patch); taken by the lead's ruling of 08:25Z.
-Scratch: G's `duct/predictions.md` (each prediction stamped before its run, the misses with them).
+Scratch: G's `duct/predictions.md` (each prediction stamped before its run, the misses with them), lost in a
+container restart about 12:10Z and rebuilt as `g-predictions-24dec.md`; the `duct/f223/` logs were lost with it.
 
 - **The patch:** `docs/handoffs/patches/g-leave-layout.patch`, two commits, sha256
   `491275778558ca02892145abd96a3154180181b835377526bbbede674e73a174`. It goes on `dc132538`
@@ -90,6 +91,9 @@ of the reference's to keep.
 - **The census** (`[.simhash]`, the parts, against the tip's sim; written before its run: 306 of 306): 306 of 306
   identical (held). A build snaps the glided sizes to the owner's; the hold acts only while a size leaves or returns
   to the layout's on a running engine.
+- **The whole default tier** (run after `g-junction-step`'s first filing was found red in it; not run before this
+  page's first filing): 1047 of 1048. The red is `host.sim.bakes` (the shipped V12's knock table, keyed to the
+  program: stale until the keys are baked, as with any simulator change).
 - **The null:** `ref.*` 43 of 43 (the nightly two included). `sim/ref` and the older exhaust are untouched.
 - **The guard:** over `s1-guard-bounds.patch` (`04e6dd49`), `git am` on this patch: `[guard]` green
   (`tee-tests-core` 11 cases, `tee-host-tests` 4); the six nightly fuzz entries 6 of 6 on a quiet machine. **The first run was 5 of 6:** #223 (seeds 150 to 199) failed in 265 s, and passed
