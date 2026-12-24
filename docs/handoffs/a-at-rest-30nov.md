@@ -403,3 +403,27 @@ bake that finished after Claude's failed start would lift it once. (b) A start o
 answers "running" at once (FP's), and if the faults stop it after the call, nothing is armed: the next start is "the
 first after a fault stop", made once; the one after that is refused. At most two of Claude's starts per build.
 Run: lint ok (743); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) on 226f1b32: 1077 of 1078 (started 09:08 UTC with its build, ctest 1626 s), the one red `ui.frames.checked`, a source scan that names `GarageLoadTest.cpp`'s `rig.host->draw()` from `fp-load-follow` (FP's, told 09:5x; not this patch's files); `tee-shell-app-tests` whole in an app tree (TEE_BUILD_APP ON): 84 cases, 3579 assertions, green. Not run: macOS, Windows, asan.
+
+### 24 Dec, 11:0x: the bound's two untested lines, a case each (a-fault-stop-cases.patch), and "at most twice"
+
+The lead's word of 10:02 on a-fault-stop-bound. (1) **It applies over FP's 26** (the 24, `fp-stop-words`,
+`fp-draw-checked` 987be65a): `git am` plain on 0f30c30f, 10:03 UTC, the tree the same as filed. (2) FP's run had
+begun, so the two cases are a small patch of their own: `patches/a-fault-stop-cases.patch`, one commit OVER
+`a-fault-stop-bound`; sha256 23f5890d646c38c2c30a507645e3d68946e4da6bdb3fce5ce5ffed220a99541c.
+- **The reason through `fileText()`:** the rig's reasons are the host's own ASCII words (FLAG_FAULT's fixed text; a
+  bounds check's message comes from FMinus), so no rig can be given one that is not. The words are now a function by
+  themselves, `faultStopWords(reason)` (Tools.h), and a case in ToolsTest gives it a reason with a bidi override, a line
+  break, a byte that is not text and an overlong '/', one with a path, and one a moment behind the stop. Break:
+  `fileText` off: ToolsTest.cpp:2379, :2380 red.
+- **The taken reply:** FaultStopTest, the owner presses START while Claude's start over a faults' stop is down:
+  `taken`, `wasStoppedByFaults`. Break: `told()` off the taken reply: FaultStopTest.cpp:418 red.
+- **The manual** (the lead's (a) and (b), accepted): a bake that lands is a change; "Claude will try a start at most
+  twice on a build that keeps faulting".
+Run on e3c55223 (over 40241f3d, over FP's 26): lint ok (743); the whole default tier (build-dev, TEE_BUILD_APP OFF)
+1079 of 1079, started 10:10 UTC, ctest 1726 s; `tee-shell-app-tests` whole in an app tree: 85 cases, 3591 assertions,
+green. Not run: macOS, Windows, asan.
+**FP's LOW (10:02), said, not mended:** `faultStop()` reads the host's flag and `faultsOf()` the telemetry's newest copy,
+so a start asked within about a block of the stop could count the old stop's third fault as new: with no audio after
+it, that would arm the bound falsely. The cure would be to ask also that `restarts` grew since the press (the stop
+itself makes no restart; the press's fresh instance does, and clears the flag). No case can hold it in the rig (its
+telemetry is published in the same process() as the fault), so it waits for the lead's word.
