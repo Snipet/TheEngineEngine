@@ -1,67 +1,125 @@
-From 57c05267ded38759f10162568e29f85f6f055f22 Mon Sep 17 00:00:00 2001
+From 311095c09adc99296b9c199adda0d6f9c491ad29 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:09:25 +0000
 Subject: [PATCH] tests: sound: the vehicle's own noises hold their level at 96
- kHz (the rumble, the squeal, the wind)
+ kHz, in dB(A) (the rumble, the squeal, the wind)
 
-Nothing held VehSound's level: the three noises 3 dB up moved no test (card M's finding, 24 Dec). One case, each
-noise alone from the rig's channels 23 to 25 at 96 kHz, its mean square against its figure from the module's own
-filters (white noise of variance 1/3 through each transfer function to Nyquist, times its gain), within 0.5 dB:
-the rumble at 30 m/s -21.84 (measured -21.844), the squeal at 0.5 -5.32 (-5.217, over 4 s), the wind at 50 m/s
--26.07 (-26.101). Red with the three 3 dB up (-18.84, -2.22, -23.10). Tests only; on m-rate-noise's rig.
+Nothing held VehSound's level: the three noises 3 dB up at both rates moved no test and no census hash (card M's
+probe, 24 Dec). One case, each noise alone from the rig's channels 23 to 25 at 96 kHz, A-weighted power below
+20 kHz (M's measure), at the cruise M and VER-G measured (first.json in D at 0.35 pedal, 47 m/s, asphalt), against
+its figure from the module's own filters (white noise of variance 1/3 through each transfer function, weighted, to
+20 kHz, times its gain), each within a bound drawn from its own scatter:
+  the rumble at 47 m/s: -15.44 dB(A), within 0.25 (measured -15.51)
+  the squeal at 0.5, over 4 s: -5.42, within 0.4 (-5.32)
+  the wind past the car at 47 m/s: -28.42, within 0.15 (-28.47)
+Red with the three 3 dB up (-12.51, -2.32, -25.47). Tests only; over m-rate-noise's rig (a4599a10).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- tests/sim/sound/VehLevelTest.cpp | 61 ++++++++++++++++++++++++++++++++
- 1 file changed, 61 insertions(+)
+ tests/sim/sound/VehLevelTest.cpp | 116 +++++++++++++++++++++++++++++++
+ 1 file changed, 116 insertions(+)
  create mode 100644 tests/sim/sound/VehLevelTest.cpp
 
 diff --git a/tests/sim/sound/VehLevelTest.cpp b/tests/sim/sound/VehLevelTest.cpp
 new file mode 100644
-index 0000000..d51abc6
+index 0000000..c98cb4d
 --- /dev/null
 +++ b/tests/sim/sound/VehLevelTest.cpp
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,116 @@
 +// VehLevelTest.cpp: the vehicle's own noises (VehSound: sim/vehicle/sound.fm) hold their level. The rate case
 +// (RateTest.cpp) holds 48 kHz against 96, and nothing held the level itself: the rumble, the squeal and the wind 3 dB
-+// up at both rates moved no test (card M's finding, 24 Dec). Each line here is one noise alone from the rig (channels
-+// 23 to 25: VehSound's own signal, before any listener), at 96 kHz, as a mean square in dB, against its figure worked
-+// from the module's own filters: white noise of variance 1/3 (its rnd() is uniform on -1 to 1) through each filter's
-+// transfer function, integrated to the Nyquist frequency, times the module's gain at that speed:
-+//   the rumble at 30 m/s: 1-pole high-pass 110 Hz, then low-pass 700 Hz; gain (30 / 30)^2 = 1:      -21.84 dB
-+//   the squeal at sq 0.5: RBJ band-pass 950 Hz, Q 9, peak gain 1; gain 32 x 0.5 = 16:                -5.32 dB
-+//   the wind at 50 m/s: 1-pole low-pass 4000 Hz, then high-pass 300 Hz; gain 0.25 (50 / 50)^3:      -26.07 dB
-+// Within 0.5 dB. The estimate's own scatter, by its degrees of freedom (bandwidth x seconds): the rumble's some 600 Hz
-+// over 2 s, about 0.13 dB; the squeal's some 105 Hz needs 4 s for about 0.21 (its 1 s would scatter some 0.42, too
-+// near the bound); the wind's is broad. At 96 kHz the rate's scale (nScale) is exactly 1: the figures stand with or
-+// without it. Card D, the vehicle's owner.
++// up at both rates moved no test and no census hash (card M's probe, 24 Dec, m-rate-strikes.md "The vehicle noise's
++// level"). Each line is one noise alone from the rig (channels 23 to 25: VehSound's own signal, before any listener),
++// at 96 kHz, in dB(A) by the power below 20 kHz (M's measure, which VER-G judged the fair one; A-weighting by IEC 61672,
++// 0 dB at 1 kHz), against its figure from the module's own filters: white noise of variance 1/3 (its rnd() is uniform
++// on -1 to 1) through each filter's transfer function, weighted, to 20 kHz, times the module's gain at that point.
++// The point is the cruise M and VER-G measured (first.json in D at 0.35 pedal, 47 m/s, on asphalt): VehSound's
++// output depends on nothing but the speed, the surface and the squeal, so the rig at 47 m/s is the car's own.
++//   the rumble at 47 m/s: 1-pole high-pass 110 Hz, low-pass 700 Hz; gain (47 / 30)^2:           -15.44 dB(A)
++//   the squeal at 0.5 (silent at a steady cruise; the rig's slide): RBJ band 950 Hz, Q 9; 16:   -5.42 dB(A)
++//   the wind past the car at 47 m/s: 1-pole low-pass 4000 Hz, high-pass 300 Hz; 0.25 (47 / 50)^3: -28.42 dB(A)
++// Each bound is drawn from its line's own scatter (the estimate's degrees of freedom, bandwidth x seconds, fixed
++// seeds): the rumble's some 600 Hz over 2 s, 0.25 dB; the wind's broad band over 2 s, 0.15; the squeal's 105 Hz over
++// 4 s, 0.4 (its 1 s would scatter as much as a bound). Red with M's probe, the three 3 dB up. At 96 kHz the rate's
++// scale (nScale) is exactly 1: the figures are the mended ones at both rates. Card D, the vehicle's owner.
 +#include "Rig.h"
 +
 +#include <catch2/catch_test_macros.hpp>
 +
 +#include <cmath>
++#include <complex>
 +#include <functional>
 +#include <string>
 +#include <vector>
 +
 +namespace
 +{
-+    // dB of a channel's mean square over `seconds` after `settle`, the rig at 96 kHz set up by `setup`
-+    double meanSquareDb(int which, const std::function<void(tee::test::sound::Rig&)>& setup, double seconds)
++    // IEC 61672's A-weighting as a gain (not dB), 1 at 1 kHz
++    double aWeight(double f)
 +    {
-+        tee::test::sound::Rig rig(96000.0);
++        const double f2 = f * f;
++        const double ra = 12194.0 * 12194.0 * f2 * f2
++                          / ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
++        return ra * 1.2589254;   // +2.00 dB
++    }
++
++    // The A-weighted mean square below `hi` Hz (Parseval over a zero-padded radix-2 FFT, as RateTest's bandPower)
++    double weightedPower(const std::vector<float>& x, double rate, double hi)
++    {
++        std::size_t n = 1;
++        while (n < x.size())
++            n <<= 1;
++        std::vector<std::complex<double>> a(n);
++        for (std::size_t i = 0; i < x.size(); ++i)
++            a[i] = x[i];
++        for (std::size_t i = 1, j = 0; i < n; ++i)
++        {
++            std::size_t bit = n >> 1;
++            for (; j & bit; bit >>= 1)
++                j ^= bit;
++            j ^= bit;
++            if (i < j)
++                std::swap(a[i], a[j]);
++        }
++        for (std::size_t len = 2; len <= n; len <<= 1)
++        {
++            const double ang = -2.0 * 3.14159265358979323846 / double(len);
++            const std::complex<double> wl(std::cos(ang), std::sin(ang));
++            for (std::size_t i = 0; i < n; i += len)
++            {
++                std::complex<double> w = 1.0;
++                for (std::size_t k = 0; k < len / 2; ++k, w *= wl)
++                {
++                    const auto u = a[i + k], v = a[i + k + len / 2] * w;
++                    a[i + k] = u + v;
++                    a[i + k + len / 2] = u - v;
++                }
++            }
++        }
++        const std::size_t top = std::size_t(hi / rate * double(n));
++        double p = 0.0;
++        for (std::size_t k = 1; k <= top && k < n / 2; ++k)
++        {
++            const double g = aWeight(double(k) * rate / double(n));
++            p += 2.0 * std::norm(a[k]) * g * g;
++        }
++        return p / (double(n) * double(x.size()));
++    }
++
++    // dB(A) of a channel below 20 kHz over `seconds` after 0.2 s, the rig at 96 kHz set up by `setup`
++    double levelA(int which, const std::function<void(tee::test::sound::Rig&)>& setup, double seconds)
++    {
++        const double rate = 96000.0;
++        tee::test::sound::Rig rig(rate);
 +        setup(rig);
 +        rig.run(0.2, which);
 +        const auto x = rig.run(seconds, which);
-+        double p = 0.0;
-+        for (float v : x)
-+            p += double(v) * double(v);
-+        return 10.0 * std::log10(p / double(x.size() > 0 ? x.size() : 1) + 1e-60);
++        return 10.0 * std::log10(weightedPower(x, rate, 20000.0) + 1e-60);
 +    }
 +}
 +
-+TEST_CASE("vehicle noise: the rumble, the squeal and the wind hold their level at 96 kHz, within 0.5 dB", "[sound][vehicle][level]")
++TEST_CASE("vehicle noise: the rumble, the squeal and the wind hold their level at 96 kHz, in dB(A)", "[sound][vehicle][level]")
 +{
 +    using tee::test::sound::Rig;
 +    struct Line
@@ -71,17 +129,18 @@ index 0000000..d51abc6
 +        std::function<void(Rig&)> setup;
 +        double seconds;
 +        double expected;
++        double bound;
 +    };
 +    const std::vector<Line> lines = {
-+        {"the tyres' rumble at 30 m/s", 23, [](Rig& r) { r.set("carV", 30.0); }, 2.0, -21.84},
-+        {"the tyres' squeal at 0.5", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 4.0, -5.32},
-+        {"the wind past the car at 50 m/s", 25, [](Rig& r) { r.set("carV", 50.0); }, 2.0, -26.07},
++        {"the tyres' rumble at the cruise, 47 m/s", 23, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -15.44, 0.25},
++        {"the tyres' squeal at 0.5", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 4.0, -5.42, 0.4},
++        {"the wind past the car at the cruise, 47 m/s", 25, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -28.42, 0.15},
 +    };
 +    for (const auto& l : lines)
 +    {
-+        const double got = meanSquareDb(l.which, l.setup, l.seconds);
-+        INFO(l.name << ": " << got << " dB against " << l.expected);
-+        CHECK(std::fabs(got - l.expected) < 0.5);
++        const double got = levelA(l.which, l.setup, l.seconds);
++        INFO(l.name << ": " << got << " dB(A) against " << l.expected << ", within " << l.bound);
++        CHECK(std::fabs(got - l.expected) < l.bound);
 +    }
 +}
 -- 

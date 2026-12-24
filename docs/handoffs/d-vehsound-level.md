@@ -1,25 +1,36 @@
 # d-vehsound-level: the vehicle's own noises hold their level (card D, 24 Dec)
 
-`docs/handoffs/patches/d-vehsound-level.patch`: one commit, tests only (`tests/sim/sound/VehLevelTest.cpp`, new). It
-answers M's finding (`m-rate-strikes.md`, "The vehicle noise's level"): nothing held VehSound's level, and the
-rumble, the squeal and the wind 3 dB up moved no test.
+`docs/handoffs/patches/d-vehsound-level.patch`: one commit, tests only (`tests/sim/sound/VehLevelTest.cpp`, new),
+sha256 9a3bf263bd32d8b7…. It answers M's probe (`m-rate-strikes.md`, "The vehicle noise's level"): VehSound's rumble,
+squeal and wind 3 dB up at both rates moved no test and no census hash. It is the lead's case of 13:08.
 
-**Base:** the guard stack (e97ac65b + s1-guard-bounds + p-guard-bounds-bake), then m-rate-strikes, m-rate-strikes-cases
-and m-rate-noise (a4599a10), in that order. It uses m-rate-noise's rig channels 23 to 25, so it lands after it.
+**Base:** the guard stack (e97ac65b + s1-guard-bounds + p-guard-bounds-bake), then m-rate-strikes,
+m-rate-strikes-cases and m-rate-noise (a4599a10), applied with `git am` in that order. It uses m-rate-noise's rig
+channels 23 to 25, so it lands with M's stack, after it.
 
-**The case.** Each noise alone, at 96 kHz, as a mean square in dB, against a figure from the module's own filters
-(white noise of variance 1/3 through each transfer function to the Nyquist frequency, times the module's gain), within
-0.5 dB. At 96 kHz the rate's scale is exactly 1, so the figures hold with or without m-rate-noise's mend.
+**The case.**
+- Each noise alone from the rig, which is VehSound's own signal before any listener, at 96 kHz.
+- Measured in dB(A) by the power below 20 kHz (M's measure; IEC 61672 A-weighting, 0 dB at 1 kHz).
+- At the cruise M and VER-G measured: first.json in D at 0.35 pedal, 47 m/s, asphalt. VehSound's output depends only on
+  the speed, the surface and the squeal, so the rig at 47 m/s gives the car's own module output. The squeal is silent at
+  a steady cruise, so it runs on the rig's slide at 0.5.
+- The figure for each: white noise of variance 1/3 through the module's own filters, weighted, to 20 kHz, times its gain.
+- Each bound is drawn from the line's own scatter (bandwidth × seconds, with fixed seeds).
+- At 96 kHz the rate's scale is exactly 1, so the figure is the mended one at both rates.
 
-| noise | expected (dB) | measured (dB) | 3 dB up (dB) |
-|---|---|---|---|
-| the rumble at 30 m/s, over 2 s | -21.84 | -21.844 | -18.845 |
-| the squeal at sq 0.5, over 4 s | -5.32 | -5.217 | -2.218 |
-| the wind at 50 m/s, over 2 s | -26.07 | -26.101 | -23.101 |
+| noise | expected dB(A) | bound | measured | with M's probe (3 dB up) |
+|---|---|---|---|---|
+| the rumble at 47 m/s, over 2 s | -15.44 | 0.25 | -15.51 | -12.51 (red) |
+| the squeal at 0.5, over 4 s | -5.42 | 0.4 | -5.32 | -2.32 (red) |
+| the wind past the car at 47 m/s, over 2 s | -28.42 | 0.15 | -28.47 | -25.47 (red) |
 
-The "3 dB up" column is red: nScale times 1.4125 in sim/vehicle/sound.fm, reverted at once (`git status` clean on
-sim/). The squeal's +0.10 is inside its scatter: about 0.21 dB over 4 s of a 105 Hz band.
+The probe was nScale × 1.4125 in `sim/vehicle/sound.fm`, reverted at once (`git status` clean on sim/).
 
-**Checks** (24 Dec, 13:05-13:09 UTC, dev RelWithDebInfo): tee-tests-sound built with 0 warnings; the case green; lint exit 0
-(732 sources). Not run: the whole sound tier over the patch. It adds one case and touches nothing else, but that is
-the window's to run.
+**The tier's line** (24 Dec, 13:11:22 to 13:11:56 UTC, dev RelWithDebInfo, this patch over the base above):
+- `ctest -R '^sound\.' -LE nightly`: **31 of 31**;
+- tee-tests-sound built with 0 warnings;
+- lint exit 0.
+- Not run here: the whole default tier. The case adds one test file and touches nothing else.
+
+(This page replaces the patch first filed at 13:09, sha256 d5d7cf84: unweighted mean square at 30 and 50 m/s within a
+flat 0.5 dB. The lead asked for dB(A) at the cruise, with bounds from each line's scatter.)
