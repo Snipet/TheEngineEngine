@@ -702,6 +702,25 @@ TEE_BOOST_WINDOWS=1:
   cell. Either the bound is drawn from that scatter (say 1.5 deg), or the cell takes the median of several held reads.
   The lead's to rule.
 
+### 3o. One level or two at 1786 rpm on N2's re-matched turbo four (the lead's 01:55; 02:24 to 02:33, `date -u`)
+
+N2's scratch-t4-rematch.patch (e20bffcf…, content only, not for landing): spec.boost's scrolls "Single scroll",
+turbAR 0.45, gateDiameter 0.0223. Its three lines were put on each of the proof's five first.json copies (the cam
+stage's output, the second spark stage's input). Then the second spark stage on the same v6 tree and switches as §3m.
+
+| 1786 rpm, full pedal, the 120 kPa target | load | torque | retard |
+|---|---|---|---|
+| shipped boost, copy 0 | 1.64 atm | 309 N·m | 0.0 deg |
+| shipped boost, copy +3e-6 | 2.18 | 384 | 6.8 |
+| re-matched, all five copies | 1.26 to 1.27 | 238 to 240 | 0.0 |
+
+- **On the re-matched content the five copies agree: one level.** The odd copy joins the other four.
+- So the two levels at 1786 rpm are the starved scroll's, as ruled, and with it fed the knock cell there is one-valued.
+- **As N2 says, the level is not the one the engine will ship with:** this first re-match is lazy below 2000 rpm
+  (1.27 atm at 1786, against 1.64 on the shipped lower state).
+- One thing still moves by copy on this content: the 1.05 atm held step's torque reads 134 to 149 N·m, with no knock,
+  so it does not touch a cell. It's the held point's own reading (C's).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
