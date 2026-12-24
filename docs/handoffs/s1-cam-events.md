@@ -230,6 +230,13 @@ Seven held points: a map steep in speed, two steep in load at part pedal, the sc
 - **`host.sim.bakes`:** its table waits for the window's bake, as before.
 - **`host.sim.cases`, "a boost-hunting point carries its size": a coin in the predicted curve, not this patch.** It wants the turbo four's top point, 6700 rpm, told as hunting. The engine hunts there on all three simulators alike, some 25 to 30 kPa over a hold of 40 s. But the predictor sometimes calls the point settled at about 90 cycles, just past the 1.5 s it waits. With the rod changed by a millionth to a hundred-thousandth, six copies each: **not told as hunting in 4 of 6 with the first patch alone, and in 3 of 6 with both.** So the case can go red at any change of the simulator. Its cure is in `Predict.cpp`, the host's. The lead has placed it with C.
 
+**REFILED 24 Dec 22:56 UTC over the guard's mend, sha256 `b02bee013811e3f3410ed2704b9a85e3edf5139dfebec3be3d4bf72500c8c10a`.** The file above (4df39a54) does not go over `s1-guard-bounds` (04e6dd49): both write in the guard's list. The new one is the same change on the new lines: guard's mend, then `s1-cam-events` (b80186d3), then this. Nothing else differs. Run on that stack:
+
+- **The tier: 1051 passed, 2 failed, 0 skipped of 1053.** Red: `host.sim.bakes` (the bake), and `host.sim.cases` at `EngineTest.cpp:636`, the coin that `c-hunt-census` narrows.
+- **The nightlies** of the valves, core, ECU and boost: 21 of 21. **The six long fuzz entries:** 6 of 6.
+- **The new store's margin** over the 400 builds of the long fuzz (`s1-guard-bounds.md`'s rule): `ecu.one.loadAvg` at most 481 against its bound of 1e6, some 2000 times.
+- **The census** is the one below, 45 of 306: run on 4df39a54's code, which the guard's bounds do not move (0 of 306, measured on them alone).
+
 **It replaces `ad41ad05`, by H2's reading (GO with one).** The averaged load kept a value that is not a number for good, and the engine's guard did not list it. Planted in `ecu.one.loadAvg`: no fault told, and the engine ran on. It is in the guard's list now (`Engine::carried`), and `GuardTest` plants it: the case fails without the term. The census against the replaced file: 0 of 306 move, so the figures above stand. The first file's tier had ten more red, all in the valvetrain's bench, which calls `ValveLab::control` directly; the patch brings its 17 calls along.
 
 ## Not done
