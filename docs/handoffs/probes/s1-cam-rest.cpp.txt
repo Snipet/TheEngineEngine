@@ -1,0 +1,21 @@
+#include "sim/core/Engine.h"
+#include "tee/Warm.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+using tee::test::core::Bench;
+TEST_CASE("vb", "[.vb]")
+{
+    const std::string build = std::getenv("BB") ? std::getenv("BB") : "archetypes/v12-65"; const bool trace = std::getenv("BT") != nullptr;
+    for (double kmh : {45.0, 50.0, 55.0, 60.0})
+    {
+        Bench b(build); std::string e; REQUIRE(b.player().setSpec("env.temperature", 288.15, e)); for (const auto& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, e);
+        b.start(1.5); b.ctl().mode = 1; b.play(2.0); b.ctl().shiftUp += 1; b.play(0.5); b.ctl().throttle = 0.5f;
+        for (int i = 0; i < 2000 && b.tel("car.speed") < kmh / 3.6; ++i) b.play(512.0 / 48000);
+        b.ctl().throttle = 0; b.ctl().brake = 0.5f; double least = 1e9, t = 0, most = 0, next = 0; std::string tr;
+        b.play(14.0, [&] { t += 512.0 / 48000; const double r = b.field("ecu.rpmAvg"), c = b.field("vt.lab.phIn.phase"); least = std::min(least, r); if (r < 1400) most = std::max(most, c); if (trace && kmh == 50 && t >= next && t < 5) { next += .2; char s[120]; std::snprintf(s, sizeof s, "\nV   %.1f s %5.0f rpm man %.2f cam %.0f", t, r, b.field("intk.pPlenum") / b.field("spec.env.pressure"), c); tr += s; } });
+        std::printf("V %s %g km/h: least %.0f, state %g, end %.0f; most intake cam under 1400 rpm %.0f deg%s\n", build.c_str(), kmh, least, b.tel("engine.state"), b.field("ecu.rpmAvg"), most, tr.c_str()); std::fflush(stdout);
+    }
+}

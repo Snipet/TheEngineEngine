@@ -269,3 +269,17 @@ start, at 17 to 25. The tree under reads the same, so it is today's sim. To be f
      hostLoad cannot move it unless the sound moves.
 
 The cases asked (a file saved under load equals one saved at rest; the census unmoved) come with C's half.
+
+### A case changed to fit the design (the lead, 19:53Z): what it held before, and the fade's case still red without it
+
+`tests/sim/exhaust/EngineTest.cpp`, "lengths and bores dragged glide, kinds rebuild":
+- **Before:** after the glides, mufKind typed to 1 on both sides must fade (`fadeKind < 0.5`), so a kind's rebuild was
+  the fade.
+- **Under form 3:** with room for two systems a kind's rebuild does not fade by design, and the case went red (its
+  first tier, 9b564d98).
+- **Now:** the same kind change is typed under `ctl.hostLoad` 0.7 (0.7 × 1.51 over 0.9: the fade), put back to 0 after.
+  It reads 0.388.
+- **Red without the fade (19:54Z):** a copy of the tree whose load rule always gives two systems reads 1.000 there,
+  and the case fails.
+- **The two-system path** has its own cases in `RebuildAheadTest.cpp`, the load rule's among them (0.5 gives two
+  systems, 0.7 the fade).

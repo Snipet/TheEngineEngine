@@ -1,0 +1,1317 @@
+From 1ae246c7a1eb5d4c7ab08d4187857578897c6b6e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 21:02:29 +0000
+Subject: [PATCH] ui: CAR's gearing chart draws the gears the simulator plays
+
+It drew the build's fields, and the simulator reads those only where it is
+told to: with "Gear it for the engine" on (the default), an eighteen-speed, a
+CVT or the reference's car it plays others. 179 of the 216 shipped whole builds
+were drawn wrong, 177 of them with every gear on one line, and the top speed
+too low by a median of 23 %.
+
+FrameServices::playedCar (ui/app/PlayedCar.h) is asked of the simulator
+(ServiceCar: a spare instance, given the build, its gears read from its state,
+5 to 8 ms once a build): the overall ratios, the tyre, the drag, the rolling and
+the efficiency. The chart, its shift points, the driveline's count of gears and
+the top speed take all from it; a belt is a fan between its two ends. Before
+there is a program the chart says so and draws no gear.
+
+Cases: build.gears.kinds (each kind of box, and after an edit), .list (what a
+shortened list says, in a gear), .unknown; nightly every shipped build, and
+five builds driven flat out against the chart's top speed, within 5 %; v8 is
+driven and not judged until the reference's car's speed is mended in sim/.
+And CAR alone at 640 to 1000 wide: WHEELBASE ran past its card.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/Offline.cpp                  |   5 +
+ docs/manual/workspaces/car.md    |  11 +-
+ docs/ui/car.md                   |  15 +-
+ tests/ui/CMakeLists.txt          |   4 +-
+ tests/ui/build/BuildKit.h        |  12 +-
+ tests/ui/build/GearsTests.cpp    | 417 +++++++++++++++++++++++++++++++
+ tests/ui/build/TextOverTests.cpp |   2 +-
+ tests/ui/build/TextPastTests.cpp |  29 ++-
+ ui/CMakeLists.txt                |   4 +-
+ ui/app/PlayedCar.h               |  44 ++++
+ ui/app/Workspace.h               |   5 +
+ ui/app/host/PlayedCar.cpp        | 171 +++++++++++++
+ ui/app/host/PlayedCar.h          |  30 +++
+ ui/views/car/Car.h               |   3 +
+ ui/views/car/CarWorkspace.cpp    | 180 ++++++++-----
+ 15 files changed, 853 insertions(+), 79 deletions(-)
+ create mode 100644 tests/ui/build/GearsTests.cpp
+ create mode 100644 ui/app/PlayedCar.h
+ create mode 100644 ui/app/host/PlayedCar.cpp
+ create mode 100644 ui/app/host/PlayedCar.h
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 4ccbad4..d94e72a 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -27,6 +27,7 @@
+  #include "app/AppFrame.h"
+  #include "app/ViewWorkspace.h"      // UI-P1: --pilot (slotsWithPilots)
+  #include "app/host/HostSources.h"     // U1's: the Scope and the dyno over card C's host
++ #include "app/host/PlayedCar.h"      // FP: the car the simulator plays, for CAR
+                   // the interface package's (ui/): the frame, its document over a tee::Build
+  #include "kit/bind/Units.h"
+  #include "kit/bind/host/BuildDoc.h"
+@@ -221,6 +222,7 @@ namespace tee::app
+                 ui::SimScope scope;
+                 LateDyno dyno;                    // U1's ServiceDyno, made when the engine's compile is in
+                 LateBake bake;                    // U1's ServiceBake (TUNE's spark map), likewise
++                ui::ServiceCar car;               // the car the simulator plays, for CAR's gearing chart
+                 files::BuildFile file;
+                 files::BuildLibrary library;
+                 GarageLibrary garage;             // GARAGE's (U5's Library), over `file`: after it, so destroyed first
+@@ -296,6 +298,9 @@ namespace tee::app
+                                     [k = kept.get()](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, k->doc, k->units); } });
+             frameServices.sparkMap = [kept] { return kept->bake.state(); };
+             frameServices.bakeStatus = [kept] { return kept->bake.status(); };   // U1, 27 Nov: the bake across edits' words
++            frameServices.playedCar = [kept, sim = engine.sim]() -> const ui::PlayedCar& {
++                return kept->car.of(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(), kept->file.build());
++            };
+             frameServices.driveStyle = [kept] { return kept->driveStyle; };
+             frameServices.setDriveStyle = [kept](int s) { kept->driveStyle = s; };
+             frameServices.stillKnocking = [kept] { return kept->bake.stillKnocking(); };
+diff --git a/docs/manual/workspaces/car.md b/docs/manual/workspaces/car.md
+index 6c64094..a847bc4 100644
+--- a/docs/manual/workspaces/car.md
++++ b/docs/manual/workspaces/car.md
+@@ -10,11 +10,16 @@ aerodynamics and brakes. Four drawings, made from the build's settings and moved
+ | The car from the side, to scale | The body squatting or diving a little as load moves, the wheels at the tyre's size on the wheelbase, the centre of mass (a disc with a cross, "CM") at its height and place, the wheelbase dimensioned. Under each axle a bar of its load now as a share of the car's weight, with a tick at its load at rest; under them SQUAT or DIVE and how much load has moved. At speed, drag as an arrow back from the tail and downforce as arrows on the axles, with numbers. |
+ | The grip curve | Grip (force over load) against wheel slip for the chosen tyre on the chosen surface, the peak marked; the dry curve dashed when the road is not dry. Each driven wheel's live point sits on it: green below the peak, amber with "PAST THE PEAK" beyond it. |
+ | The driveline | From above, front at the left, for the layout chosen: engine, clutch (or torque converter, or belt), gearbox with its gear, the front, rear and centre differentials by kind (OPEN, LSD, VISCOUS, T. BIAS, LOCKED), shafts to the wheels. Driven wheels are filled; the torque reaching each axle is written; a slipping wheel is outlined amber with its slip ("SLIP 16 %"). |
+-| The gearing chart | Road speed against engine speed for each gear up to the limiter, each gear's speed at the limiter at the right, the gear in use highlighted and the car's point on it. Shift points (where the next gear pulls harder, from the predicted torque) and the top speed as a dashed line. |
++| The gearing chart | Road speed against engine speed for each gear up to the limiter, each gear's speed at the limiter at the right, the gear in use highlighted and the car's point on it. The gears are the ones the simulator plays, asked of it: those it chose where "Gear it for the engine" is on, a truck's own eighteen, a CVT as the fan between its lowest and highest ratio (LOW, HIGH). Shift points (where the next gear pulls harder, from the predicted torque) and the top speed as a dashed line. |
+ 
+ The top speed is worked out, not measured: the highest speed where the predicted power (less gearbox losses) meets
+-drag and rolling resistance, or the limiter's speed in top gear if that comes first. It is labelled "derived". A
+-setting the build does not have is drawn from its default and starred.
++drag and rolling resistance, or the limiter's speed in top gear if that comes first. It is labelled "derived". It uses
++the tyres, drag and rolling resistance the simulator plays; the slip of the tyres and of a torque converter is not in it,
++so a car driven flat out reaches a few percent less. A setting the build does not have is drawn from its default and
++starred.
++
++With Vehicle model at Reference the car does not yet reach that speed on the road: from about 240 km/h its speed sticks
++(a rounding fault in the simulator, being mended). The V8 creeps to 275 km/h where the chart rightly says 320.
+ 
+ A motorcycle (Vehicle set to Motorcycle) is drawn as a bike with its rider, its front lifting in a wheelie, a chain
+ drive and a slipper clutch where it has one.
+diff --git a/docs/ui/car.md b/docs/ui/car.md
+index 39fbc5b..2076766 100644
+--- a/docs/ui/car.md
++++ b/docs/ui/car.md
+@@ -19,7 +19,11 @@
+   "SLIP 16 %".
+ - **The gearing chart**: road speed against engine speed for each gear to the limiter, each gear's speed there at the
+   right, the gear in use in the accent, where the car is now; shift points (where the next gear pulls harder, from
+-  the predicted torque); the top speed as a dashed line.
++  the predicted torque); the top speed as a dashed line. Its car is `PlayedCar` (`ui/app/PlayedCar.h`), asked of the
++  simulator through `FrameServices::playedCar` (`ServiceCar`: a spare instance, its gears read from its state), never the
++  build's fields: with `car.autoGearing` on, or an eighteen-speed, or `car.model` 0, the simulator does not read those. A
++  belt is a fan between its two ends. Before there is a program: no gears, and a line that says so. In a rig with no
++  simulator (`playedCar` empty) the document's fields are drawn.
+ 
+ ## A motorcycle
+ 
+@@ -27,7 +31,7 @@ When `car.kind` is "Motorcycle" (card B2): the side view is a bike with its ride
+ lifted by `car.liftAngle` about the rear tyre's contact (the points turned, not the Canvas); the axle loads are wheels
+ [0] and [2] and the weight includes `car.riderMass`; the grip curve is `car.bikeTyre`'s (`bike.fm`'s BIKE_TYRE_MU over
+ its compound's curve); the driveline is engine, clutch (SLIPPER with `car.slipper`), gearbox and chain (`frontSprocket`
+-/ `rearSprocket`) to the rear wheel; the gearing goes through `primaryRatio x ratio[g] x rearSprocket / frontSprocket`;
++/ `rearSprocket`) to the rear wheel; the gearing is the one played (primary, gear and chain);
+ no downforce; and each group lists what a bike reads (rider, chain and wheelie, shifting), none of a car's it ignores.
+ 
+ ## What is clickable
+@@ -41,7 +45,8 @@ lists that group's fields the build has, as a generated page.
+ 
+ Static axle loads (mass, weight on the front), drag and downforce (`0.5 rho v^2 CdA`, `ClA`, rho 1.2), the shift points
+ and the top speed: the highest speed at which the predicted power through the gearbox's efficiency meets drag and
+-rolling resistance (the compound's coefficient), over every gear, or the limiter's speed when it gets there first;
+-labelled "derived". A field not in the build is drawn from the Spec's default and starred.
++rolling resistance, all three the played car's, over every gear (a belt: at the crank speed it holds), or the limiter's
++speed when it gets there first; labelled "derived". A field not in the build is drawn from the Spec's default and starred.
+ 
+-Tests: `ui.car.stage`, `ui.car.large` (with `car.paper`), `ui.car.select`, `ui.car.topspeed`, `ui.car.absent`.
++Tests: `ui.car.stage`, `ui.car.large` (with `car.paper`), `ui.car.select`, `ui.car.topspeed`, `ui.car.absent`; on the real simulator `build.gears.*`, and nightly every
++shipped build's gears and five builds driven flat out (`build.gearsnightly.*`).
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index b8d485b..239ad47 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -176,7 +176,9 @@ if(TARGET tee_ui_build)
+     "build.listen"
+     "build.page"
+     "build.valvesnightly"
+-    "build.exhaustnightly")
++    "build.exhaustnightly"
++    "build.gears"
++    "build.gearsnightly")
+   # one case long enough to have an entry of its own, by its whole name; its group leaves it out
+   set(TEE_BUILD_ALONE "build.tune.rows")
+ 
+diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
+index 97dd93a..ddce4a7 100644
+--- a/tests/ui/build/BuildKit.h
++++ b/tests/ui/build/BuildKit.h
+@@ -15,6 +15,7 @@
+ #include "Picture.h"
+ 
+ #include "app/AppFrame.h"
++#include "app/host/PlayedCar.h"
+ #include "kit/bind/Binding.h"
+ #include "kit/bind/host/BuildDoc.h"
+ 
+@@ -58,6 +59,15 @@ namespace tee::test::build
+         // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
+         std::unique_ptr<tee::test::GestureWatch> watch;
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::ui::ServiceCar car;
++
++        // The build's services as the application gives them to its frame: CAR's chart asks this simulator for the car it plays.
++        tee::ui::FrameServices servicesOf(tee::Build& of)
++        {
++            tee::ui::FrameServices s = tee::ui::buildServices(of, TEE_UI_BUILDS_DIR, user, {});
++            s.playedCar = [this, &of]() -> const tee::ui::PlayedCar& { return car.of(sim, of); };
++            return s;
++        }
+ 
+         // sim/ compiled once for the run (the costly part: about 6.6 CPU-s), then reset() before each case.
+         bool open()
+@@ -88,7 +98,7 @@ namespace tee::test::build
+             build->name = "Test build";
+             doc = std::make_unique<tee::ui::BuildDoc>(*build);
+             frame = std::make_unique<tee::ui::AppFrame>(*doc, units, telemetry,
+-                                                        tee::ui::buildServices(*build, TEE_UI_BUILDS_DIR, user, {}));
++                                                        servicesOf(*build));
+             watch = std::make_unique<tee::test::GestureWatch>(
+                 *frame, *doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); });
+             host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
+new file mode 100644
+index 0000000..f443095
+--- /dev/null
++++ b/tests/ui/build/GearsTests.cpp
+@@ -0,0 +1,417 @@
++// tests/ui/build/GearsTests.cpp: CAR's gearing chart draws the gears the simulator plays (FP; the lead's ruling, 24 Dec;
++// docs/handoffs/fp-gears-chart.md). It drew the build's fields, and the simulator reads those only where it is told to: 179 of
++// the 216 shipped builds were drawn with gears nobody drove, six on one line.
++#include "build/EngineRig.h"
++
++#include "TextInk.h"
++
++#include "app/host/HostSources.h"
++#include "app/host/PlayedCar.h"
++#include "views/car/Car.h"
++#include "views/dyno/Chart.h"
++#include "views/engine/EngineModel.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <cstdlib>
++#include <set>
++#include <thread>
++
++namespace
++{
++    using namespace tee::test::build;
++    using tee::ui::PlayedCar;
++
++    // What the engine that plays has in its state after it was started and driven for a while: the witness, read by the paths
++    // of the vehicle in use, the reference's ratios from its code (sim/vehicle/car.fm, ratioOf).
++    PlayedCar playing(PlayedEngine& engine, const tee::Build& build, const std::string& name)
++    {
++        PlayedCar car;
++        engine.player->reset();
++        CHECK_MSG(engine.follow(build, name), name + ": " + engine.error);
++        engine.player->controls().mode = tee::EnginePlayer::kModeDrive;
++        engine.player->controls().ignition = tee::EnginePlayer::kIgnitionStart;
++        engine.run(60);
++        engine.player->controls().ignition = tee::EnginePlayer::kIgnitionOn;
++        engine.player->controls().throttle = 0.3f;
++        engine.run(60);
++        const auto get = [&](const std::string& path) {
++            double v = 0.0;
++            std::string error;
++            CHECK_MSG(engine.player->read(path, v, error), error);
++            return v;
++        };
++        car.drive = PlayedCar::Drive::gears;
++        if (get("car.model") < 0.5)
++        {
++            const std::vector<double> six{ 3.15, 2.18, 1.62, 1.28, 1.05, 0.86 };
++            const std::vector<double> truck{ 14.40, 12.29, 8.56, 7.30, 6.05, 5.16, 4.38, 3.74, 3.20, 2.73, 2.29, 1.95, 1.62, 1.38, 1.17, 1.00, 0.86, 0.73 };
++            for (const double r : get("car.truck") > 0.5 ? truck : six)
++                car.overall.push_back(r * get("car.finalDrive"));
++            car.radius = get("car.radius");
++            return car;
++        }
++        const bool bike = get("car.bikeOn") > 0.5;
++        const std::string v = bike ? "car.b1." : "car.m1.";
++        const double ends = bike ? get(v + "box.primary") * get(v + "box.chain") : get(v + "box.fd");
++        car.radius = get(v + "radius");
++        if (!bike && std::lround(get(v + "box.kind")) == 4)
++        {
++            car.drive = PlayedCar::Drive::belt;
++            car.overall = { ends * get(v + "box.cvtLo"), ends * get(v + "box.cvtHi") };
++            return car;
++        }
++        for (int g = 0; g < static_cast<int>(get(v + "box.n")); ++g)
++            car.overall.push_back(ends * get(v + "box.r[" + std::to_string(g) + "]"));
++        return car;
++    }
++
++    // The witness ran for longer than the probe, and the redline the gearing is for is glided (ecu.fm): gears apart by some
++    // 0.07 % on a truck of the reference's, 0.02 % on the tractor (MEASURED). A thousandth: under half a km/h of any speed drawn.
++    constexpr double kSame = 1e-3;
++
++    // "" when the two are the same car; else the first difference.
++    std::string unlike(const PlayedCar& drawn, const PlayedCar& played)
++    {
++        if (drawn.drive != played.drive || drawn.overall.size() != played.overall.size())
++            return "drawn with " + std::to_string(drawn.overall.size()) + " gears, played with " + std::to_string(played.overall.size());
++        for (std::size_t g = 0; g < drawn.overall.size(); ++g)
++            if (std::fabs(drawn.overall[g] / played.overall[g] - 1.0) > kSame)
++                return "gear " + std::to_string(g + 1) + " drawn " + std::to_string(drawn.overall[g]) + ", played " + std::to_string(played.overall[g]);
++        if (std::fabs(drawn.radius / played.radius - 1.0) > kSame)
++            return "the tyre drawn " + std::to_string(drawn.radius) + " m, played " + std::to_string(played.radius);
++        return {};
++    }
++
++    struct Shown
++    {
++        tee::Build build;
++        tee::ui::ServiceCar car;
++        std::unique_ptr<tee::ui::BuildDoc> doc;
++        std::unique_ptr<tee::ui::ServiceDyno> dyno;   // (asked for: the predicted curve the top speed is of)
++        tee::ui::Units units;
++        std::unique_ptr<tee::ui::AppFrame> frame;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++
++        Shown(Rig& rig, const std::filesystem::path& file, bool curve = false) : build(rig.sim->fields())
++        {
++            std::vector<std::string> notes;
++            std::string error;
++            if (!build.loadFile(file, tee::BuildPart::Whole, notes, error))
++                return;
++            doc = std::make_unique<tee::ui::BuildDoc>(build);
++            tee::ui::FrameServices services = tee::ui::buildServices(build, TEE_UI_BUILDS_DIR, rig.user, {});
++            services.playedCar = [this, &rig]() -> const PlayedCar& { return car.of(rig.sim, build); };
++            if (curve)
++                dyno = std::make_unique<tee::ui::ServiceDyno>(rig.sim, build);
++            frame = std::make_unique<tee::ui::AppFrame>(*doc, units, rig.telemetry, services, dyno.get());
++            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 1.0f);
++            host->resize(1440, 900);
++            frame->show(frame->find("car"));
++            host->tick(10);
++        }
++        PlayedCar drawn() { return tee::ui::carDrawn(frame->current()); }
++        std::set<std::string> words()
++        {
++            std::set<std::string> out;
++            for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(*host)))
++                out.insert(w.text);
++            return out;
++        }
++    };
++
++    std::filesystem::path shipped(const std::string& name) { return std::filesystem::path(TEE_UI_BUILDS_DIR) / (name + ".json"); }
++
++    // A build of each kind of box, and the reference's car and truck. Each field that decides the box is then moved, and the
++    // chart follows in the same frame.
++    // Fails under: the chart reading car.ratio, car.gears, car.finalDrive or car.tyreRadius; the reference's radius left as the
++    // file's; the belt drawn as gears; the answer kept over an edit.
++    BUILD_TEST(gearsKinds, "build.gears.kinds")
++    {
++        PlayedEngine engine(rig);
++        CHECK_MSG(engine.player != nullptr, engine.error);
++        if (engine.player == nullptr)
++            return 0;
++        struct Of
++        {
++            const char* build;
++            std::size_t gears;
++        };
++        for (const Of& of : { Of{ "v8", 6 }, Of{ "diesel-marine-v12", 18 }, Of{ "diesel-v8-truck", 18 }, Of{ "truck-15l-six", 18 },
++                              Of{ "archetypes/economy-four-15", 2 }, Of{ "archetypes/flat-plane-v8-45", 7 },
++                              Of{ "archetypes/inline-five-turbo-rally", 6 }, Of{ "archetypes/big-block-74-pushrod-v8", 3 },
++                              Of{ "archetypes/air-cooled-flat-six-36", 5 }, Of{ "bike-naked-twin", 6 } })
++        {
++            Shown s(rig, shipped(of.build));
++            CHECK_MSG(s.frame != nullptr, of.build);
++            if (s.frame == nullptr)
++                continue;
++            const auto same = [&](const std::string& what) {
++                const PlayedCar drawn = s.drawn();
++                const std::string why = unlike(drawn, playing(engine, s.build, of.build));
++                CHECK_MSG(why.empty(), std::string(of.build) + what + ": " + why);
++                return drawn;
++            };
++            const PlayedCar drawn = same("");
++            CHECK_MSG(drawn.overall.size() == of.gears, std::string(of.build) + ": " + std::to_string(drawn.overall.size()) + " gears");
++            // The words beside the lines are of those gears: each speed at the limiter, the witness's.
++            const PlayedCar witness = playing(engine, s.build, of.build);
++            const std::set<std::string> words = s.words();
++            const double limiter = tee::ui::engine::revLimitOf(*s.doc).rpm * tee::ui::chart::kRpm;
++            const bool belt = drawn.drive == PlayedCar::Drive::belt;
++            for (std::size_t g = 0; g < of.gears; ++g)
++            {
++                const std::string word = (belt ? std::string(g == 0 ? "LOW" : "HIGH") : std::to_string(g + 1)) + " "
++                                         + std::to_string(std::lround(witness.speedAt(limiter, static_cast<int>(g)) * 3.6)) + " km/h";
++                CHECK_MSG(words.count(word) == 1, std::string(of.build) + ": not written: " + word);
++            }
++            // An edit: geared for the engine or by hand, a gear fewer, another final drive.
++            const auto edit = [&](const char* path, double v) {
++                const int f = s.doc->find(path);
++                CHECK_MSG(f >= 0, path);
++                s.doc->beginGesture();
++                s.doc->set(f, v);
++                s.doc->endGesture();
++                s.host->tick(1);
++                same(std::string(", ") + path + " at " + std::to_string(v));
++            };
++            edit("car.autoGearing", s.doc->get(s.doc->find("car.autoGearing")) > 0.5 ? 0.0 : 1.0);
++            edit("car.gears", 4.0);
++            edit("car.finalDrive", 2.9);
++            edit("car.model", s.doc->get(s.doc->find("car.model")) > 0.5 ? 0.0 : 1.0);
++        }
++        return 0;
++    }
++
++    // Every whole build shipped.
++    BUILD_TEST(gearsShipped, "build.gearsnightly.shipped")
++    {
++        PlayedEngine engine(rig);
++        CHECK_MSG(engine.player != nullptr, engine.error);
++        if (engine.player == nullptr)
++            return 0;
++        int builds = 0;
++        tee::ui::ServiceCar service;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++        {
++            if (e.path().extension() != ".json")
++                continue;
++            tee::Build build(rig.sim->fields());
++            std::vector<std::string> notes;
++            std::string error;
++            if (!build.loadFile(e.path(), tee::BuildPart::Whole, notes, error))
++                continue;
++            ++builds;
++            const std::string name = e.path().stem().string();
++            const std::string why = unlike(service.of(rig.sim, build), playing(engine, build, name));
++            CHECK_MSG(why.empty(), name + ": " + why);
++            const int asked = service.asked();
++            service.of(rig.sim, build);
++            CHECK_MSG(service.asked() == asked, name + ": asked again with nothing moved");
++        }
++        std::printf("  %d builds\n", builds);
++        CHECK_MSG(builds >= 200, std::to_string(builds));
++        return 0;
++    }
++
++    // The chart's top speed against the road: the build driven flat out from rest in the simulator, a gear up as the engine
++    // nears its limiter, until the speed holds. A reckoning that agrees with a reckoning is no speed.
++    // The bound, set before the first run: 5 %. The chart knows no slip of the tyres (some 2 to 3 % at such a push) nor of a
++    // converter, and a speed goes as the cube root of the power, so 5 % of it is some 15 % of power.
++    // v8 is driven and not judged: the reference's car's speed is a float, and from some 240 km/h what a sample adds is under half
++    // its step, so it stays at whatever speed it is put to (docs/handoffs/fp-gears-chart.md). Its mend takes the word away here.
++    // Fails under: the drag, the rolling or the efficiency left out; the belt held at one end; a gear's ratio wrong by a gear.
++    BUILD_TEST(gearsRoad, "build.gearsnightly.road")
++    {
++        struct Of
++        {
++            const char* build;
++            const char* waits;   // what it waits for: driven and said, not judged
++        };
++        for (const Of& of : { Of{ "truck-15l-six", nullptr }, Of{ "archetypes/economy-four-15", nullptr }, Of{ "archetypes/flat-plane-v8-45", nullptr },
++                              Of{ "archetypes/big-block-74-pushrod-v8", nullptr }, Of{ "bike-naked-twin", nullptr },
++                              Of{ "v8", "the reference's car's speed held in a double (D's mend of sim/vehicle/car.fm)" } })
++        {
++            const char* const name = of.build;
++            Shown s(rig, shipped(name), true);
++            CHECK_MSG(s.frame != nullptr, name);
++            if (s.frame == nullptr)
++                continue;
++            for (int i = 0; i < 12000 && !s.dyno->predictedCurrent(); ++i)
++            {
++                s.host->tick(1);
++                std::this_thread::sleep_for(std::chrono::milliseconds(10));
++            }
++            CHECK_MSG(s.dyno->predictedCurrent(), name);
++            int topGear = 0;
++            bool bound = false;
++            const double said = tee::ui::carTopSpeed(s.frame->current(), &topGear, &bound);
++            const double shiftAt = 0.96 * tee::ui::engine::revLimitOf(*s.doc).rpm;
++
++            PlayedEngine engine(rig);
++            CHECK_MSG(engine.player != nullptr && engine.follow(s.build, name), engine.error);
++            auto& c = engine.player->controls();
++            const auto tel = [&](const char* path) {
++                double v = 0.0;
++                std::string error;
++                CHECK_MSG(engine.player->read(std::string("tel.") + path, v, error), error);
++                return v;
++            };
++            const int second = 188;   // blocks of 256 at 48 kHz
++            c.mode = tee::EnginePlayer::kModeDrive;
++            c.ignition = tee::EnginePlayer::kIgnitionOn;
++            engine.run(second / 4);
++            c.ignition = tee::EnginePlayer::kIgnitionStart;
++            engine.run(second * 2);
++            c.ignition = tee::EnginePlayer::kIgnitionOn;
++            engine.run(second);
++            // Into gear g (from 1): an automatic's or a belt's lever at D, and it does the rest; the eighteen-speed, which
++            // has no synchromesh, with the pedal lifted and the clutch down until the dogs go in (roadranger.fm); the others by
++            // the paddle.
++            const auto box = std::lround(s.doc->get(s.doc->find("car.gearbox")));
++            const bool bike = std::lround(s.doc->get(s.doc->find("car.kind"))) == 2;
++            const bool itself = !bike && (box == 3 || box == 4), truck = !bike && box == 5;
++            const auto into = [&](int g) {
++                if (itself)
++                    c.lever = 1;
++                else if (!truck)
++                    ++c.shiftUp;
++                else
++                {
++                    c.throttle = 0.0f;
++                    c.clutch = 1.0f;
++                    engine.run(20);
++                    const bool high = g > 10, split = g % 2 == 0;
++                    c.lever = g < 3 ? 5 : ((g - 1) / 2 - (high ? 4 : 0));
++                    c.buttons = (split ? 16 : 0) + (high ? 32 : 0);
++                    for (int i = 0; i < 4 * second && std::lround(tel("car.gear")) != g; ++i)
++                        engine.run(1);
++                    CHECK_MSG(std::lround(tel("car.gear")) == g, std::string(name) + ": gear " + std::to_string(g) + " did not go in");
++                    c.clutch = 0.0f;
++                    c.throttle = 1.0f;
++                }
++            };
++            int asked = 1;
++            into(asked);
++            engine.run(second / 2);
++            c.throttle = 1.0f;
++            double before = 0.0, now = 0.0;
++            int t = 0, since = 0;
++            for (; t < 4 * 400; ++t, ++since)
++            {
++                engine.run(second / 4);
++                const double gear = tel("car.gear"), rpm = tel("engine.speed") / tee::ui::chart::kRpm;
++                if (!itself && since >= 4 && asked < topGear + 1 && std::lround(gear) == asked && rpm > shiftAt)
++                {
++                    into(++asked);
++                    since = 0;
++                }
++                if (t % 40 == 39)
++                {
++                    now = tel("car.speed");
++                    if (std::getenv("TEE_ROAD") != nullptr)
++                        std::printf("    %3d s: %.1f km/h in %.0f at %.0f rpm\n", (t + 1) / 4, now * 3.6, gear, rpm);
++                    if (now > 5.0 && std::fabs(now - before) < 0.0005 * now)
++                        break;
++                    before = now;
++                }
++            }
++            std::printf("  %s: the chart %.1f km/h in %d%s, driven %.1f in %.0f after %d s: %+.1f %%\n", name, said * 3.6, topGear + 1, bound ? " at the limiter" : "",
++                        now * 3.6, tel("car.gear"), t / 4, 100.0 * (said / now - 1.0));
++            if (of.waits != nullptr)
++            {
++                std::printf("  %s: NOT JUDGED, it waits for %s\n", name, of.waits);
++                continue;
++            }
++            CHECK_MSG(std::fabs(said / now - 1.0) < 0.05, std::string(name) + ": the chart " + std::to_string(said * 3.6) + " km/h, driven " + std::to_string(now * 3.6));
++        }
++        return 0;
++    }
++
++    // Eighteen gears in the smallest window: more than the card has lines for. The list then says which it left out, keeps the
++    // top gear, every so manyth down from it and the one that is in, each once, in order; with the gears' count in the
++    // driveline's box before an engine has said a gear, and the gear when one is in (VER-E's lows on fp-text-past, 24 Dec).
++    // Fails under: the live gear left out of a shortened list, or written twice; "2ND" for a third; the count lost.
++    BUILD_TEST(gearsList, "build.gears.list")
++    {
++        struct InGear final : tee::TelemetrySource
++        {
++            double gear = 0.0;
++            int findValue(std::string_view name) const override { return name == "car.gear" && gear >= 0.0 ? 0 : -1; }
++            double value(int) const override { return gear; }
++            float outputPeak() const override { return 0.0f; }
++        } telemetry;
++        std::vector<std::string> notes;
++        std::string error;
++        CHECK_MSG(rig.build->loadFile(shipped("truck-15l-six"), tee::BuildPart::Whole, notes, error), error);
++        std::set<int> steps;
++        for (const int h : { 700, 560, 480, 420, 380 })
++            for (const int in : { -1, 0, 1, 5, 6, 17, 18 })   // (-1: no engine has said)
++            {
++                telemetry.gear = in;
++                tee::ui::AppFrame frame(*rig.doc, rig.units, telemetry, rig.servicesOf(*rig.build));
++                tee::ui::Workspace& car = frame.workspace(frame.find("car"));
++                funkgui::HeadlessHost host(car, 0, 1.0f);
++                host.resize(972, h);
++                car.place({ 0.0f, 0.0f, 972.0f, static_cast<float>(h) });
++                host.tick(5);
++                std::vector<std::pair<float, int>> listed;   // the height, the gear
++                std::string every;
++                bool count = false, live = false;
++                for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(host)))
++                {
++                    if (w.text.ends_with(" km/h") && std::isdigit(static_cast<unsigned char>(w.text[0])) != 0 && w.x0 > 700.0f)
++                        listed.emplace_back(w.y0, std::atoi(w.text.c_str()));
++                    if (w.text.rfind("EVERY ", 0) == 0)
++                        every = w.text;
++                    count = count || w.text.find("18 GEARS") != std::string::npos;
++                    live = live || w.text.find("IN " + std::to_string(in)) != std::string::npos;
++                }
++                std::sort(listed.begin(), listed.end());
++                const std::string at = std::to_string(h) + " high, in " + std::to_string(in) + ": ";
++                int step = 1;
++                if (!every.empty())
++                {
++                    step = std::atoi(every.c_str() + 6);
++                    CHECK_MSG(every == "EVERY " + std::to_string(step) + (step == 2 ? "ND" : step == 3 ? "RD" : "TH") + " OF 18", at + every);
++                }
++                steps.insert(step);
++                std::vector<int> want, got;
++                for (int g = 18; g >= 1; --g)
++                    if ((18 - g) % step == 0 || g == in)
++                        want.push_back(g);
++                for (const auto& [y, g] : listed)
++                    got.push_back(g);
++                std::string all;
++                for (const int g : got)
++                    all += " " + std::to_string(g);
++                CHECK_MSG(got == want, at + every + ", listed" + all);
++                CHECK_MSG(in < 0 ? count : in == 0 || live, at + "the driveline's box does not say " + (in < 0 ? "18 GEARS" : "the gear"));
++            }
++        CHECK_MSG(steps.count(1) == 1 && steps.count(2) == 1 && steps.count(3) == 1, "not every length was met: whole, every second, every third");
++        return 0;
++    }
++
++    // Before there is a program: the chart draws no gear, and says why.
++    BUILD_TEST(gearsUnknown, "build.gears.unknown")
++    {
++        tee::ui::ServiceCar none;
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        services.playedCar = [&]() -> const PlayedCar& { return none.of(nullptr, *rig.build); };
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        host.resize(1440, 900);
++        frame.show(frame.find("car"));
++        host.tick(10);
++        bool said = false;
++        for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(host)))
++        {
++            said = said || w.text.find("NOT READY YET") != std::string::npos || w.text == "NO GEARS YET";
++            CHECK_MSG(w.text.find("LIMITER") == std::string::npos && w.text.find("TOP SPEED") == std::string::npos, w.text);
++        }
++        CHECK(said);
++        CHECK(std::isnan(tee::ui::carTopSpeed(frame.current())));
++        return 0;
++    }
++}
+diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
+index b73017d..5845639 100644
+--- a/tests/ui/build/TextOverTests.cpp
++++ b/tests/ui/build/TextOverTests.cpp
+@@ -136,7 +136,7 @@ namespace
+             tee::ui::BuildDoc doc(build);
+             tee::ui::Units units;
+             const std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
+-            tee::ui::AppFrame frame(doc, units, engine.telemetry, tee::ui::buildServices(build, TEE_UI_BUILDS_DIR, rig.user, {}), nullptr, nullptr, slots);
++            tee::ui::AppFrame frame(doc, units, engine.telemetry, rig.servicesOf(build), nullptr, nullptr, slots);
+             funkgui::HeadlessHost host(frame, 0, 2.0f);
+             for (const float throttle : { 0.0f, 1.0f })
+             {
+diff --git a/tests/ui/build/TextPastTests.cpp b/tests/ui/build/TextPastTests.cpp
+index 9aa9142..c4e1d5d 100644
+--- a/tests/ui/build/TextPastTests.cpp
++++ b/tests/ui/build/TextPastTests.cpp
+@@ -2,6 +2,7 @@
+ // the window from the smallest, before an engine plays as after (FP, and the rule VER-E's; the lead's rulings, 24 Dec:
+ // docs/handoffs/fp-text-past-its-card.md). Before a start is when a card says why it is empty, in a sentence where a number will be.
+ //
++//   car.window.past   CAR alone, as in a window of its own, at six widths from the smallest it takes.
+ //   frame.text.past   ui.build's, some seven seconds: the cards (180 x 60 and up). One build at every width; every shipped
+ //                     build at the smallest, before a start, and its CAR page, whose list grows with the gears, at two more.
+ // The small boxes, the drawn parts' blocks and the buttons, are frame.text.over's to ask (TextOverTests.cpp), over the builds
+@@ -36,12 +37,38 @@ namespace
+         return frames;
+     }
+ 
++    // Fails under: WHEELBASE written between the axles of a short car whatever its card's edge.
++    BUILD_TEST(carWindowPast, "car.window.past")
++    {
++        std::vector<std::string> notes;
++        std::string error;
++        int builds = 0;
++        for (const char* const name : { "v8", "truck-15l-six", "bike-naked-twin", "archetypes/economy-four-15", "archetypes/kei-660-triple-turbo" })
++        {
++            CHECK_MSG(rig.build->loadFile(fs::path(TEE_UI_BUILDS_DIR) / (std::string(name) + ".json"), tee::BuildPart::Whole, notes, error), error);
++            ++builds;
++            for (const int w : { 640, 700, 760, 820, 900, 1000 })
++            {
++                const int h = w * 5 / 8;
++                tee::ui::Workspace& car = rig.frame->workspace(rig.frame->find("car"));
++                funkgui::HeadlessHost host(car, 0, 1.0f);
++                host.resize(w, h);
++                car.place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
++                host.tick(5);
++                for (const tee::test::InkPast& past : tee::test::textPast(TEE_DRAW(host), kCardW, kCardH))
++                    CHECK_MSG(false, std::string(name) + ", CAR alone, " + std::to_string(w) + " wide: " + past.words());
++            }
++        }
++        CHECK(builds == 5);
++        return 0;
++    }
++
+     BUILD_TEST(textPastTest, "frame.text.past")
+     {
+         std::vector<std::string> notes;
+         std::string error;
+         const fs::path builds = TEE_UI_BUILDS_DIR;
+-        const auto services = [&] { return tee::ui::buildServices(*rig.build, builds, rig.user, {}); };
++        const auto services = [&] { return rig.servicesOf(*rig.build); };
+         int frames = 0;
+         const fs::path six = builds / "archetypes" / "straight-six-twin-turbo-30.json";
+         CHECK_MSG(rig.build->loadFile(six, tee::BuildPart::Whole, notes, error), error);
+diff --git a/ui/CMakeLists.txt b/ui/CMakeLists.txt
+index fe0496e..f7e26f5 100644
+--- a/ui/CMakeLists.txt
++++ b/ui/CMakeLists.txt
+@@ -274,7 +274,9 @@ if(TARGET tee_host)
+   add_library(tee_ui_build STATIC "${TEE_UI_DIR}/kit/bind/host/BuildDoc.cpp" "${TEE_UI_DIR}/kit/bind/host/BuildDoc.h"
+     "${TEE_UI_DIR}/kit/bind/host/LoadWords.cpp" "${TEE_UI_DIR}/kit/bind/host/LoadWords.h"
+     # U1: the frame's dyno and Scope over the host (ServiceDyno, SimScope)
+-    "${TEE_UI_DIR}/app/host/HostSources.cpp" "${TEE_UI_DIR}/app/host/HostSources.h")
++    "${TEE_UI_DIR}/app/host/HostSources.cpp" "${TEE_UI_DIR}/app/host/HostSources.h"
++    # FP: the car the simulator plays, asked of it (ServiceCar)
++    "${TEE_UI_DIR}/app/host/PlayedCar.cpp" "${TEE_UI_DIR}/app/host/PlayedCar.h")
+   target_link_libraries(tee_ui_build PUBLIC tee_ui_app tee_host)
+   tee_ui_warnings(tee_ui_build)
+ endif()
+diff --git a/ui/app/PlayedCar.h b/ui/app/PlayedCar.h
+new file mode 100644
+index 0000000..07a1fc8
+--- /dev/null
++++ b/ui/app/PlayedCar.h
+@@ -0,0 +1,44 @@
++// ui/app/PlayedCar.h: the car the simulator plays for a build, as the interface draws it (FP; the lead's ruling, 24 Dec: THE
++// CHART DRAWS WHAT THE SIMULATOR PLAYS). A build's fields do not say it: with "Gear it for the engine" on, the default, the
++// simulator chooses the ratios and the final drive; the eighteen-speed has ratios of its own; the reference's car (car.model
++// 0) has its own tyres, drag and rolling too. So nothing here is worked out from the fields: FrameServices::playedCar asks the
++// simulator (ServiceCar, app/host/PlayedCar.h) and CAR draws the answer.
++#pragma once
++
++#include <algorithm>
++#include <vector>
++
++namespace tee::ui
++{
++    struct PlayedCar
++    {
++        enum class Drive
++        {
++            unknown,   // no answer yet: no program, or it stopped
++            gears,
++            belt,      // a CVT: overall holds its lowest and its highest ratio, and it plays any between
++        };
++        Drive drive = Drive::unknown;
++        // Turns of the crank to one of the driven wheels, the first gear first: the gearbox, the final drive, a motorcycle's
++        // primary and chain, all in it.
++        std::vector<double> overall;
++        double held = 0.0;         // rad/s: a belt's, the crank speed it holds with the pedal down, by its ratio
++        double radius = 0.0;       // m: the driven tyres'
++        double drag = 0.0;         // N per (m/s)^2: half the air's density times the drag area
++        double roll = 0.0;         // N: the rolling resistance at a walk
++        double rollGrowth = 0.0;   // its growth with the speed: roll (1 + rollGrowth v^2)
++        double efficiency = 1.0;   // the crank's power that reaches the wheels
++
++        bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }
++        // Road speed (m/s) at a crank speed (rad/s) in gear g, from 0.
++        double speedAt(double crank, int g) const { return crank / overall[static_cast<std::size_t>(g)] * radius; }
++        // The crank speed (rad/s) a belt gives at v (m/s), pedal down: the one it holds, or what its nearer end makes of v.
++        double beltCrank(double v) const
++        {
++            const double wheel = v / radius;
++            return std::clamp(held, wheel * overall.back(), wheel * overall.front());
++        }
++        // The power (W) the road takes at v (m/s), on the level.
++        double needs(double v) const { return (drag * v * v + roll * (1.0 + rollGrowth * v * v)) * v; }
++    };
++}
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index e958092..c05cfb2 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -22,6 +22,7 @@
+ #pragma once
+ 
+ #include "app/BakeStatus.h"
++#include "app/PlayedCar.h"
+ #include "kit/bind/Fields.h"
+ #include "kit/bind/Units.h"
+ #include "kit/inspect/Outline.h"
+@@ -379,6 +380,10 @@ namespace tee::ui
+         // The same bake as fields (BakeStatus.h; card C's bake across edits: the stale tables played meanwhile, the rest
+         // before a bake, a restart's field, a stage kept). Served: the words come from it; empty function: from sparkMap.
+         std::function<BakeStatus()> bakeStatus;
++        // The car the simulator plays for the build as it stands (PlayedCar.h; ServiceCar in app/host/PlayedCar.h): CAR's
++        // gearing chart and its top speed are drawn from it. Served and unknown (no program yet): the chart says so and
++        // draws no gear. Empty function: not served (a rig with no simulator), and the chart reads the build's fields.
++        std::function<const PlayedCar&()> playedCar;
+         // Whether the window ticks now (B's; false while it is minimised or hidden, when neither the bake nor the dyno's
+         // prediction is asked for or taken in: the frame's settled answer then says so, AppFrame::waitingOn). Empty:
+         // always.
+diff --git a/ui/app/host/PlayedCar.cpp b/ui/app/host/PlayedCar.cpp
+new file mode 100644
+index 0000000..2d73a0c
+--- /dev/null
++++ b/ui/app/host/PlayedCar.cpp
+@@ -0,0 +1,171 @@
++#include "app/host/PlayedCar.h"
++
++#include "tee/Denormals.h"
++#include "tee/Instance.h"
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstring>
++#include <string>
++
++namespace tee::ui
++{
++    namespace
++    {
++        constexpr double kRate = 48000.0;
++        constexpr int kBlock = 64;       // four of the simulator's 16-sample control steps
++        constexpr int kSettle = 8;       // blocks before the gears are read
++        constexpr double kModeDrive = 1.0, kIgnitionStart = 2.0;
++
++        // One instance, begun and ended with this.
++        class Probe
++        {
++        public:
++            Probe(const tee::Sim& sim, const tee::Build& build) : sim_(sim), instance_(sim.module())
++            {
++                sim_.writeDefaults(instance_.data());
++                writeSpec(build);
++                sim_.init()(instance_.data(), static_cast<float>(kRate));
++                writeSpec(build);        // (init may have set the Spec's memory from its own idea)
++                auto* const data = static_cast<unsigned char*>(instance_.data());
++                for (const Section& s : sim_.fields().sections())
++                {
++                    std::int32_t rev = 0;
++                    std::memcpy(&rev, data + s.revOffset, sizeof rev);
++                    ++rev;
++                    std::memcpy(data + s.revOffset, &rev, sizeof rev);
++                }
++            }
++            ~Probe() { sim_.end()(instance_.data()); }
++            Probe(const Probe&) = delete;
++            Probe& operator=(const Probe&) = delete;
++
++            void run(int blocks)
++            {
++                std::array<float, kBlock> left{}, right{};
++                for (int i = 0; i < blocks; ++i)
++                    sim_.process()(instance_.data(), left.data(), right.data(), kBlock);
++            }
++            // A field of the state; one the program lacks makes the answer unknown.
++            double get(const std::string& path)
++            {
++                Schema::Handle h;
++                std::string error;
++                if (sim_.schema().find(path, h, error))
++                    return instance_.read(h);
++                lacks_ = true;
++                return 0.0;
++            }
++            void set(const std::string& path, double v)
++            {
++                Schema::Handle h;
++                std::string error;
++                if (sim_.schema().find(path, h, error))
++                    instance_.write(h, v);
++                else
++                    lacks_ = true;
++            }
++            bool lacks() const noexcept { return lacks_; }
++
++        private:
++            void writeSpec(const tee::Build& build)
++            {
++                auto* const data = static_cast<unsigned char*>(instance_.data());
++                const auto& all = sim_.fields().all();
++                for (std::size_t i = 0; i < all.size(); ++i)
++                    if (all[i].block == "spec" && !build.values(static_cast<int>(i)).empty())
++                    {
++                        const std::vector<unsigned char> bytes = build.bytes(static_cast<int>(i));
++                        std::memcpy(data + all[i].offset, bytes.data(), std::min(bytes.size(), all[i].size));
++                    }
++            }
++
++            const tee::Sim& sim_;
++            tee::Instance instance_;
++            bool lacks_ = false;
++        };
++
++        PlayedCar ask(const tee::Sim& sim, const tee::Build& build)
++        {
++            const ScopedFlushDenormals flush;
++            Probe p(sim, build);
++            p.set("ctl.mode", kModeDrive);
++            p.set("ctl.ignition", kIgnitionStart);
++            p.run(kSettle);
++
++            PlayedCar car;
++            car.drive = PlayedCar::Drive::gears;
++            const auto element = [](const std::string& array, int i) { return array + "[" + std::to_string(i) + "]"; };
++            const auto tyres = [&](const std::string& path) { return p.get(path + ".roll"); };
++            if (p.get("car.model") < 0.5)
++            {
++                // The reference's car keeps its ratios in its code and in its state only the one that is in: so each gear is
++                // put in, and the ratio it then plays read.
++                const int n = static_cast<int>(p.get("car.nGears"));
++                for (int g = 1; g <= n && !p.lacks(); ++g)
++                {
++                    p.set("car.gear", g);
++                    p.run(1);
++                    car.overall.push_back(p.get("car.G"));
++                }
++                car.radius = p.get("car.radius");
++                car.drag = 0.6 * p.get("car.cdA");     // (car.fm, road: half of an air of 1.2 kg/m^3, whatever env says)
++                car.roll = p.get("car.roll");
++            }
++            else if (p.get("car.bikeOn") > 0.5)
++            {
++                const int n = static_cast<int>(p.get("car.b1.box.n"));
++                const double ends = p.get("car.b1.box.primary") * p.get("car.b1.box.chain");
++                for (int g = 0; g < n; ++g)
++                    car.overall.push_back(ends * p.get(element("car.b1.box.r", g)));
++                car.radius = p.get("car.b1.radius");
++                car.drag = p.get("car.b1.dragK");
++                car.roll = tyres("car.b1.front") + tyres("car.b1.rear");
++                car.efficiency = p.get("car.b1.eff");
++                car.rollGrowth = 0.00005102;           // (tyre.fm, Tyre::step: how a tyre's rolling grows)
++            }
++            else
++            {
++                const double fd = p.get("car.m1.box.fd");
++                if (std::lround(p.get("car.m1.box.kind")) == 4)
++                {
++                    car.drive = PlayedCar::Drive::belt;
++                    car.overall = { fd * p.get("car.m1.box.cvtLo"), fd * p.get("car.m1.box.cvtHi") };
++                    car.held = 0.9 * p.get("car.m1.redW");   // (gearbox.fm, the belt's target with the pedal at 1)
++                }
++                else
++                    for (int g = 0; g < static_cast<int>(p.get("car.m1.box.n")); ++g)
++                        car.overall.push_back(fd * p.get(element("car.m1.box.r", g)));
++                car.radius = p.get("car.m1.radius");
++                car.drag = p.get("car.m1.dragK");
++                for (int i = 0; i < 4; ++i)
++                    car.roll += tyres(element("car.m1.tyre", i));
++                car.efficiency = p.get("car.m1.eff");
++                car.rollGrowth = 0.00005102;
++            }
++            const bool sound = !p.lacks() && car.radius > 0.0
++                               && std::all_of(car.overall.begin(), car.overall.end(), [](double r) { return std::isfinite(r) && r > 0.0; });
++            return sound ? car : PlayedCar{};
++        }
++    }
++
++    const PlayedCar& ServiceCar::of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build)
++    {
++        // (a program compiled with the checks plays for one host at a time, Sim.h: it is not asked)
++        if (sim == nullptr || sim->options().checks)
++        {
++            sim_.reset();
++            car_ = {};
++            return car_;
++        }
++        if (const std::uint64_t hash = build.hash(); sim != sim_ || hash != hash_)
++        {
++            sim_ = sim;
++            hash_ = hash;
++            ++asked_;
++            car_ = ask(*sim, build);
++        }
++        return car_;
++    }
++}
+diff --git a/ui/app/host/PlayedCar.h b/ui/app/host/PlayedCar.h
+new file mode 100644
+index 0000000..b9abe97
+--- /dev/null
++++ b/ui/app/host/PlayedCar.h
+@@ -0,0 +1,30 @@
++// ui/app/host/PlayedCar.h: FrameServices::playedCar over card C's host (target tee_ui_build).
++#pragma once
++
++#include "app/PlayedCar.h"
++
++#include "tee/Build.h"
++#include "tee/Sim.h"
++
++#include <cstdint>
++#include <memory>
++
++namespace tee::ui
++{
++    // The car the simulator plays for a build, asked of the simulator: an instance of its own, given the build, put in DRIVE
++    // with the starter on for a few milliseconds of its time, its gears read from its state, and let go. The engine that plays
++    // is not touched. MEASURED (docs/handoffs/fp-gears-chart.md): 5 to 8 ms, and the gears so read are the same as after three
++    // seconds of running on every shipped build. Asked once a build (its hash) and a program. UI thread.
++    class ServiceCar
++    {
++    public:
++        const PlayedCar& of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build);
++        int asked() const noexcept { return asked_; }   // probes made: tests
++
++    private:
++        std::shared_ptr<tee::Sim> sim_;
++        std::uint64_t hash_ = 0;
++        PlayedCar car_;
++        int asked_ = 0;
++    };
++}
+diff --git a/ui/views/car/Car.h b/ui/views/car/Car.h
+index 1a8d16a..418a602 100644
+--- a/ui/views/car/Car.h
++++ b/ui/views/car/Car.h
+@@ -1,11 +1,14 @@
+ // ui/views/car/Car.h: the CAR workspace's factory and what its tests reach (CarWorkspace.cpp).
+ #pragma once
+ 
++#include "app/PlayedCar.h"
+ #include "app/Workspace.h"
+ 
+ namespace tee::ui
+ {
+     std::unique_ptr<Workspace> makeCarWorkspace(WorkspaceContext& c);
++    // The car the gearing chart draws: its gears, tyres and what the road takes.
++    PlayedCar carDrawn(Workspace& w);
+     // The top speed the gearing chart marks (m/s; NaN: no predicted curve), the gear it is in (from 0), and whether
+     // the limiter holds it rather than drag.
+     double carTopSpeed(Workspace& w, int* gear = nullptr, bool* limiterBound = nullptr);
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index 435184f..6817d5e 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -210,6 +210,8 @@ namespace tee::ui
+             k.mix(ctx_.doc.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision()).mix(ctx_.dyno.revision());
+             for (const char* n : { kTel.speed, kTel.accel, kTel.gear, kTel.engine, "car.pitch" })
+                 k.mix(static_cast<float>(ctx_.live.get(n)));
++            const PlayedCar car = played();   // (its answer comes when the simulator is ready, with nothing in the build moved)
++            k.mix(static_cast<int>(car.drive)).mix(car.known() ? static_cast<float>(car.overall.front()) : 0.0f);
+             for (int i = 0; i < 4; ++i)
+                 k.mix(static_cast<float>(wheelTel(kTel.load, i))).mix(static_cast<float>(wheelTel(kTel.slip, i)))
+                     .mix(static_cast<float>(wheelTel(kTel.torque, i)));
+@@ -272,7 +274,23 @@ namespace tee::ui
+                 *fromBuild = false;
+             return kFields[f].fallback;
+         }
+-        double topSpeed(int* gear = nullptr, bool* limiterBound = nullptr) const;
++        // The car the chart draws: the one the simulator plays (FrameServices::playedCar), where it is served; in a rig with
++        // no simulator, the document's fields.
++        PlayedCar played() const
++        {
++            if (ctx_.services != nullptr && ctx_.services->playedCar)
++                return ctx_.services->playedCar();
++            PlayedCar car;
++            car.drive = PlayedCar::Drive::gears;
++            for (int g = 0; g < gears(); ++g)
++                car.overall.push_back(overall(g));
++            car.radius = field(fTyreRadius);
++            car.drag = 0.5 * kRho * field(fCdA);
++            car.roll = tyre().k->crr * totalMass() * kG;
++            car.efficiency = field(fEfficiency);
++            return car;
++        }
++        double topSpeed(const PlayedCar& car, int* gear = nullptr, bool* limiterBound = nullptr) const;
+ 
+     protected:
+         void layout(const Rect& s) override
+@@ -424,7 +442,6 @@ namespace tee::ui
+             const double r = ctx_.live.get(kTel.redline);
+             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
+         }
+-        // Road speed (m/s) at crank speed w (rad/s) in gear g.
+         // The overall ratio in gear g: a car's gear and final drive; a bike's primary, gear and sprockets.
+         double overall(int g) const
+         {
+@@ -438,7 +455,6 @@ namespace tee::ui
+             }
+             return ratio(g) * field(fFinal);
+         }
+-        double roadSpeed(double w, int g) const { return w / overall(g) * field(fTyreRadius); }
+ 
+         // ---- the side view's geometry (also what a press hits) -----------------------------------------------------
+         struct Side
+@@ -612,7 +628,10 @@ namespace tee::ui
+             c.segment(s.front, dy - 5.0f, s.front, dy + 5.0f, 1.0f, p.label);
+             c.segment(s.rear, dy - 5.0f, s.rear, dy + 5.0f, 1.0f, p.label);
+             const std::string wbt = "WHEELBASE " + u.format(Quantity::length, wb, 0) + star(fromWb);
+-            c.text(wbt.c_str(), (s.front + s.rear) * 0.5f, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
++            // (between the axles where the card has the room, else as far from its edge as its other words)
++            const float wbHalf = 0.5f * c.textWidth(wbt.c_str(), look::kCaps) + look::kPad;
++            const float wbx = std::max(sideBox_.x + wbHalf, std::min((s.front + s.rear) * 0.5f, sideBox_.right() - wbHalf));
++            c.text(wbt.c_str(), wbx, dy - 15.0f, look::kCaps, p.text, funkgui::Align::centre);
+             // The centre of mass: a disc with a cross, at its height and its place between the axles.
+             const float cx = s.front + static_cast<float>((1.0 - fw) * wb) * s.k, cy = s.ground - static_cast<float>(cg) * s.k;
+             c.disc(cx, cy, 7.0f, p.ground, 2.0f, p.value);
+@@ -977,7 +996,9 @@ namespace tee::ui
+                 box(l.clutch, slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
+             const double g = ctx_.live.get(kTel.gear);
+             const std::string inGear = std::isfinite(g) ? (g < 0 ? "IN R" : g < 0.5 ? "IN N" : "IN " + look::num(g)) : "-";
+-            std::string gsub = look::num(gears()) + " GEARS  " + inGear;
++            const PlayedCar car = played();
++            const int geared = car.known() && car.drive == PlayedCar::Drive::gears ? static_cast<int>(car.overall.size()) : 0;
++            std::string gsub = geared == 0 ? inGear : look::num(geared) + " GEARS  " + inGear;
+             if (l.compact || c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 10.0f)
+                 gsub = inGear;
+             if (d == Drive::all && l.centre.isEmpty())
+@@ -994,8 +1015,8 @@ namespace tee::ui
+             if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)
+             {
+                 gname = "GEARBOX";
+-                if (gsub == "-")   // (that box has eighteen of its own, whatever car.gears says: vehicle.fm, gearing)
+-                    gsub = look::num(kind.find("eighteen") != std::string::npos ? 18 : gears()) + " GEARS";
++                if (gsub == "-" && geared > 0)
++                    gsub = look::num(geared) + " GEARS";
+             }
+             box(l.gearbox, gname, gsub, ctx_.selection.is("car.gearbox"));
+             const bool dsel = ctx_.selection.is("car.diffs");
+@@ -1075,21 +1096,30 @@ namespace tee::ui
+             const Units& u = ctx_.units;
+             const float side = narrow ? 104.0f : 150.0f;
+             const Rect a{ gearBox_.x + 52.0f, gearBox_.y + 40.0f, gearBox_.w - 52.0f - side, gearBox_.h - 40.0f - 62.0f };
+-            const int n = gears();
+-            const double lim = limiter();
+-            bool fromR = true, any = false;
+-            for (int g = 0; g < n; ++g)
++            const PlayedCar car = played();
++            if (!car.known())
+             {
+-                bool f = true;
+-                ratio(g, &f);
+-                fromR = fromR && f;
++                c.text(narrow ? "NO GEARS YET" : "THE GEARS ARE THE SIMULATOR'S: IT IS NOT READY YET", gearBox_.centreX(),
++                       gearBox_.centreY() - 6.0f, look::kCaps, p.dim, funkgui::Align::centre);
++                return;
+             }
++            const bool belt = car.drive == PlayedCar::Drive::belt;
++            const int n = static_cast<int>(car.overall.size());
++            const double lim = limiter();
++            bool fromR = true, any = false;
++            if (ctx_.services == nullptr || !ctx_.services->playedCar)
++                for (int g = 0; g < n; ++g)
++                {
++                    bool f = true;
++                    ratio(g, &f);
++                    fromR = fromR && f;
++                }
+             double vMax = 0.0;
+             for (int g = 0; g < n; ++g)
+-                vMax = std::max(vMax, roadSpeed(lim, g));
++                vMax = std::max(vMax, car.speedAt(lim, g));
+             int topGear = 0;
+             bool bound = false;
+-            const double vTop = topSpeed(&topGear, &bound);
++            const double vTop = topSpeed(car, &topGear, &bound);
+             if (std::isfinite(vTop))
+                 vMax = std::max(vMax, vTop);
+             const double ux1 = u.toUser(Quantity::rotation, lim * 1.06), uy1 = u.toUser(Quantity::speed, vMax * 1.08);
+@@ -1124,12 +1154,12 @@ namespace tee::ui
+             const float colTop = gearBox_.y + 28.0f, colEnd = gearBox_.bottom() - 48.0f;
+             const int room = std::max(2, 1 + static_cast<int>((colEnd - colTop) / kLine));
+             int step = 1;
+-            while ((n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
++            while (step < n && (n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
+                 ++step;
+             std::vector<std::pair<int, float>> column;   // gear, the top of its words; the first gear's at the bottom
+             for (int g = 0; g < n; ++g)
+                 if ((n - 1 - g) % step == 0 || g == liveGear)
+-                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, roadSpeed(lim, g))) - 6.0f,
++                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, car.speedAt(lim, g))) - 6.0f,
+                                                     column.empty() ? colEnd : column.back().second - kLine));
+             float least = colTop + (step > 1 ? kLine : 0.0f);
+             for (std::size_t i = column.size(); i-- > 0; least += kLine)
+@@ -1137,23 +1167,30 @@ namespace tee::ui
+             if (step > 1)
+                 c.text(("EVERY " + look::num(step) + (step == 2 ? "ND" : step == 3 ? "RD" : "TH") + " OF " + look::num(n)).c_str(),
+                        a.right() + 10.0f, colTop, look::kUnit, p.label);
++            // A belt's two ends, and between them every ratio it can take: hatched from rest to the limiter.
++            if (belt)
++                for (int i = 1; i < 16; ++i)
++                {
++                    const double r = car.overall.front() * std::pow(car.overall.back() / car.overall.front(), i / 16.0);
++                    c.segment(X.px(0.0), Y.px(0.0), lx, Y.px(u.toUser(Quantity::speed, lim / r * car.radius)), 1.0f, p.faint);
++                }
+             for (int g = 0; g < n; ++g)
+             {
+-                const double vl = roadSpeed(lim, g);
++                const double vl = car.speedAt(lim, g);
+                 const float y = Y.px(u.toUser(Quantity::speed, vl));
+-                const bool now = g == liveGear;
++                const bool now = !belt && g == liveGear;
+                 c.segment(X.px(0.0), Y.px(0.0), lx, y, now ? 2.25f : 1.5f, now ? p.selected : p.text);
+                 // The speed at the limiter, where the column has it.
+                 if (const auto at = std::find_if(column.begin(), column.end(), [g](const auto& w) { return w.first == g; }); at != column.end())
+                 {
+-                    const std::string t = look::num(g + 1) + "   " + u.format(Quantity::speed, vl, 0);
++                    const std::string t = (belt ? std::string(g == 0 ? "LOW" : "HIGH") : look::num(g + 1)) + "   " + u.format(Quantity::speed, vl, 0);
+                     c.text(t.c_str(), a.right() + 10.0f, at->second, look::kUnit, now ? p.selected : p.text);
+                     c.segment(lx, y, a.right() + 6.0f, at->second + 6.0f, 1.0f, p.faint);
+                 }
+                 // The shift point: where the next gear pulls harder, from the predicted torque; else the limiter.
+-                if (g + 1 < n && !pred.empty())
++                if (!belt && g + 1 < n && !pred.empty())
+                 {
+-                    const double r0 = ratio(g), r1 = ratio(g + 1);
++                    const double r0 = car.overall[static_cast<std::size_t>(g)], r1 = car.overall[static_cast<std::size_t>(g + 1)];
+                     double shift = lim;
+                     for (double w = lim * 0.5; w <= lim; w += lim / 200.0)
+                     {
+@@ -1165,7 +1202,7 @@ namespace tee::ui
+                             break;
+                         }
+                     }
+-                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, roadSpeed(shift, g)));
++                    const float sx = X.px(u.toUser(Quantity::rotation, shift)), sy = Y.px(u.toUser(Quantity::speed, car.speedAt(shift, g)));
+                     c.disc(sx, sy, 3.5f, p.panel, 1.5f, p.ok);
+                     any = true;
+                 }
+@@ -1180,7 +1217,7 @@ namespace tee::ui
+             {
+                 const float y = Y.px(u.toUser(Quantity::speed, vTop));
+                 chart::stroke(c, { a.x, a.right() }, { y, y }, 1.5f, p.ok, { 7.0f, 4.0f });
+-                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + " IN " + look::num(topGear + 1) +
++                std::string t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (belt ? std::string() : " IN " + look::num(topGear + 1)) +
+                                 (bound ? ", AT THE LIMITER" : "");
+                 if (c.textWidth(t.c_str(), look::kCaps) > lx - a.x - 12.0f)   // not past the limiter's line
+                     t = "TOP SPEED " + u.format(Quantity::speed, vTop, 0) + (bound ? " (LIMITER)" : "");
+@@ -1205,54 +1242,59 @@ namespace tee::ui
+     };
+ 
+     // The highest speed at which the predicted power at the wheels (through the gearbox's efficiency) still meets the
+-    // drag and the rolling resistance, over every gear: derived, not measured.
+-    double CarWorkspace::topSpeed(int* gear, bool* limiterBound) const
++    // drag and the rolling resistance, over every gear, or over the belt's whole span: derived, not measured.
++    double CarWorkspace::topSpeed(const PlayedCar& car, int* gear, bool* limiterBound) const
+     {
+         const DynoTrace& pred = ctx_.dyno.predicted();
+-        if (pred.empty())
++        if (pred.empty() || !car.known())
+             return std::nan("");
+-        const double cdA = field(fCdA), mass = totalMass(), eff = field(fEfficiency), crr = tyre().k->crr;
+         const double lim = limiter();
+-        const auto need = [&](double v) { return (0.5 * kRho * cdA * v * v + crr * mass * kG) * v; };
+         double best = std::nan("");
+-        for (int g = 0; g < gears(); ++g)
+-        {
+-            double prevV = 0.0, prevExcess = std::nan("");
+-            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size(); ++i)
+-            {
+-                const double w = pred.speed[i];
+-                if (w > lim)
+-                    break;
+-                const double v = roadSpeed(w, g), excess = pred.power[i] * eff - need(v);
+-                if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
+-                {
+-                    const double t = prevExcess / (prevExcess - excess);
+-                    const double vc = prevV + (v - prevV) * t;
+-                    if (!(vc <= best))
+-                    {
+-                        best = vc;
+-                        if (gear != nullptr)
+-                            *gear = g;
+-                        if (limiterBound != nullptr)
+-                            *limiterBound = false;
+-                    }
+-                }
+-                prevV = v;
+-                prevExcess = excess;
+-            }
+-            // Still more power than it needs at the last point under the limiter: the limiter holds it.
++        const auto take = [&](double v, int g, bool bound) {
++            if (v <= best)
++                return;
++            best = v;
++            if (gear != nullptr)
++                *gear = g;
++            if (limiterBound != nullptr)
++                *limiterBound = bound;
++        };
++        // Up through the speeds: where the power falls under what the road takes; else, power to spare to the end, there.
++        double prevV = 0.0, prevExcess = std::nan("");
++        const auto from = [&] { prevV = 0.0, prevExcess = std::nan(""); };
++        const auto step = [&](double v, double power, int g) {
++            const double excess = power * car.efficiency - car.needs(v);
++            if (std::isfinite(prevExcess) && prevExcess >= 0.0 && excess < 0.0)
++                take(prevV + (v - prevV) * (prevExcess / (prevExcess - excess)), g, false);
++            prevV = v;
++            prevExcess = excess;
++        };
++        const auto ends = [&](int g) {
+             if (std::isfinite(prevExcess) && prevExcess >= 0.0)
++                take(prevV, g, true);
++        };
++        if (car.drive == PlayedCar::Drive::belt)
++        {
++            constexpr int kSteps = 400;
++            const double most = car.speedAt(lim, 1);
++            for (int i = 1; i <= kSteps; ++i)
+             {
+-                const double vl = roadSpeed(std::min(lim, pred.speed.back()), g);
+-                if (!(vl <= best))
+-                {
+-                    best = vl;
+-                    if (gear != nullptr)
+-                        *gear = g;
+-                    if (limiterBound != nullptr)
+-                        *limiterBound = true;
+-                }
++                const double v = most * i / kSteps, w = car.beltCrank(v);
++                if (w >= pred.speed.front())
++                    step(v, w > pred.speed.back() ? pred.power.back() : chart::at(pred.speed, pred.power, w), 0);
+             }
++            ends(0);
++            return best;
++        }
++        for (int g = 0; g < static_cast<int>(car.overall.size()); ++g)
++        {
++            from();
++            for (std::size_t i = 0; i < pred.speed.size() && i < pred.power.size() && pred.speed[i] <= lim; ++i)
++                step(car.speedAt(pred.speed[i], g), pred.power[i], g);
++            // The curve stops short of the limiter (some 5 % on a governed diesel, which drives on to it): its last power held.
++            if (pred.speed.back() < lim)
++                step(car.speedAt(lim, g), pred.power.back(), g);
++            ends(g);
+         }
+         return best;
+     }
+@@ -1262,9 +1304,15 @@ namespace tee::ui
+ 
+ namespace tee::ui
+ {
++    PlayedCar carDrawn(Workspace& w)
++    {
++        auto* c = dynamic_cast<CarWorkspace*>(&w);
++        return c != nullptr ? c->played() : PlayedCar{};
++    }
++
+     double carTopSpeed(Workspace& w, int* gear, bool* limiterBound)
+     {
+         auto* c = dynamic_cast<CarWorkspace*>(&w);
+-        return c != nullptr ? c->topSpeed(gear, limiterBound) : std::nan("");
++        return c != nullptr ? c->topSpeed(c->played(), gear, limiterBound) : std::nan("");
+     }
+ }
+-- 
+2.43.0
+

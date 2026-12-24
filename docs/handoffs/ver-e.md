@@ -56,6 +56,10 @@
 | `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
 | `fp-cam-refused-v2.patch` (its `ui/`) | `4c8c4095…` | **GO** on what it does; a v3 follows C's refile, to be diffed (section 30); void: `b3c6b7c2…`, a MEDIUM |
 | `fp-own-keys.patch`, `fp-preparing.patch` | `827aa858…`, `701e2e26…` | **GO**, both (section 31) |
+| `fp-text-past-v2.patch` | `26a90c00…` | **GO** (section 32); void: `581b0806…`, a MEDIUM |
+| `fp-gears-chart.patch` | `5b0226e4…` | **GO** (section 33); a MEDIUM each for the label and the rotary's clutch, both older |
+| `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
+| `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1006,3 +1010,51 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **`fp-preparing`, real sequences at Economy:** left alone: in a moment, preparing (7.6 s), baking the spark map; the edit undone while it prepares: nothing said; another build opened: nothing said; another edit: "in a moment, restarted: compression changed" for as long as the first compile still runs (some 6 s, longer than the wait itself), then baking. All true enough; nothing to mend.
 - **Random looks at the line with the phase in it:** 30,000, 0 wrong; all 476 field names whole at 1100.
 - **Broken by me: 4, 3 caught** (the phase not counted as working; other words; the host's flag not read). The fourth, preparing put over waiting, changes nothing: `Bake.cpp` never has both, each set under one lock. No finding.
+
+## 32. No word lies across a card's edge (verdict 20:19 UTC, 24 Dec)
+
+**GO for `fp-text-past-v2` `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692`**, over `fp-preparing`. Void: v1 `581b0806…`, a MEDIUM. Applied as filed, no hunk moved.
+
+- **Run** (`1de13ea3`: section 31's stack and this): no warning in either tree, lint ok (745); the default tier 1,082 of 1,082, each once; window and probe cases 21 of 21; nightly 20 of 20 by section 31's list; the six `frame.text.over` parts 6 of 6, run by themselves at 20:23 (this line first said they were in the 20: my filter had missed them); the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **MEDIUM on v1, MEASURED, closed: the check passed a word that climbs out of the top of its card.** It measured sideways only, and there was such a fault, older than the patch: CAR's list of gear speeds. Eighteen gears at 1100: two lines out. Six gears, before a start: 152 of 241 looks at 1100, 123 at 1280, 26 at 1440. v2 takes the rule I measured with (any word any card's edge cuts), and brings the list down.
+- **Old against new, every word of every page, every shipped build, five widths, before a start (10,945 frames each):** v1 moved only the words FP names, nothing at 1920; from v1 to v2 only CAR's column, its count of gears and EXHAUST's note moved. By my own rule v2 leaves three words across a card, LISTEN's, all meant.
+- **Pictures:** CAR with eighteen gears before a start and running at 1100 ("EVERY 2ND OF 18"), running at 1440 (all eighteen); six before a start at 1280; EXHAUST's note; v1's VALVES and TUNE. Whole, over nothing. In neutral only: the live gear of a shortened list I have READ, not seen.
+- **The 26 names, each meant:** 12,404 cuts of the nightly by the box that cuts: LISTEN's by the car's outline (11,673) or the drawn 6 by 7 m garage's wall (731), never by a real card; ENGINE's SPARK by a low box, about 130 by 18.
+- **LISTEN's " POP", added after the names are fitted:** 2,341 looks, never past the plan (16 px to spare at 1100).
+- **Broken by me:** v1 6, 2 caught; one more void (it changed nothing), and VALVES' mend taken back whole instead: red in three nightly parts, green by day. v2 9, 3 caught. One cannot show. **LOW: no case asks what the shortened list says:** which gears, the one it is in, the "2ND", the count under GEARBOX.
+- **LOW, READ: the search for how many gears to skip has no end** in a card with room for two lines (under about 115 px high) and three gears or more. No window comes to it: a CAR window of its own at its smallest has nine. `step < n` closes it.
+- **Older, MEASURED:** LOW, CAR in a window of its own 640 wide: "WHEELBASE 2430 mm" 6.8 px past its card; no text check looks at such windows.
+  **MEDIUM: CAR's gearing chart is wrong for far more than the eighteen-speed FP found.** 208 of the 304 files that show two gears or more give every gear one road speed (the Roots V8: six gears, 225 km/h each). READ: `car.autoGearing` is on by default and the simulator then makes the ratios itself; the chart draws the file's, all 1. Its top speed is reckoned from the same.
+
+## 33. CAR's chart draws the gears the simulator plays (verdict 22:52 UTC, 24 Dec)
+
+**GO for `fp-gears-chart` `5b0226e4984992321744590884a30ccd2176e830ef9cc1e28393463a6b0e7d9c`**, over `fp-text-past-v2`. Applied as filed, no hunk moved. It closes section 32's MEDIUM on the chart and its three LOWs. Only the application's tree compiles `app/Offline.cpp`.
+
+- **Run** (`34e0d09a`: section 32's stack and this): no warning in either tree, lint ok (749); the default tier 1,083 of 1,083, each once; window and probe cases 21 of 21; nightly 27 of 27 (listed by name before the run: the 20, the six `frame.text.over` parts, `ui.build.gearsnightly`); the `ui.` entries under `asan` 498 of 498, no report. Not run: macOS, Windows, a real window.
+- **The gears, MEASURED: 1,500 random builds** (a shipped file, kind, box, model and "Gear it for the engine" at random, one to eight of 69 `car.` fields moved) against the state of the engine that plays them: 0 wrong, 0 without an answer. At Economy the same car on six builds.
+- **The top speed's two loops, against a search by brute force:** 13 shipped builds the same within 0.1 %; 6,000 made-up curves and cars that end by the limiter: 30 off by more than 1 %, the worst 4.9 %, where a coarse curve ends far short of it. LOW: a curve that runs PAST the limiter is read to its last point under it and not at it (565 of 6,000 off, the worst 12 %, always low); none of the 13 has one; it could be met between an edit of the redline and the next curve. As before the patch.
+- **The road, seven more builds driven by FP's case:** the tractor +4.0 %, `diesel-v8-truck` +2.9, the hot hatch +0.7, the V12 +1.7, the rally five +1.4, the flat six +1.7. So the last power held to the limiter stands, on the two whose curve ends 15 % short of it too (the comment says "some 5 %"). **`rotary-twin-13` +11.0 %, and not the chart's: its clutch slips for good.** After 199 s flat out in fifth: engine 7,946 rpm, the wheels' speed says 6,406; the engine makes 183 kW, the road takes 141. **MEDIUM, older, `sim/`'s:** READ, the clutch holds 1.35 times the engine's own estimate of its peak torque (`vehicle.fm:315`). FP's own runs and mine give the same speeds to 0.1 km/h.
+- **What an edit costs, MEASURED:** the instance is asked on the UI thread, in the frame, not beside it: 3 to 8 ms a changed build at the median, 15 the worst of 720. So a drag of any field with CAR open holds each frame that long: inside a 60 Hz frame, not always inside a 120 Hz one. LOW. The chart is never behind the edit for it. Off the audio thread: READ, yes. On other pages nothing is asked.
+- **Before an answer:** no gears, no speed, a line that says why. READ: an answer that is not sound would say "not ready yet" too; none of the 1,500 was.
+- **MEDIUM, older, seen in a picture: "TOP SPEED 153 km/h (LIMITER)" covers part of another word at the small widths.** It stands on an opaque ground and runs past the limiter's line. All six of twelve builds held by their limiter, 1100 to 1140 wide: the top of the top gear's speed cut by 1.6 px, or on the V12 "LIMITER 8900 rpm" by 7 px, there to 1340. No text check sees it: none draws CAR with a predicted curve.
+- **Pictures:** the V8 at 1440; the CVT and the eighteen-speed at 1100; the flat-plane V8 (its own ratios) at 1280; the tractor at 1920. Right, but for the label above.
+- **Broken by me, 12; 2 caught by day** (the shift points, the gear beside the top speed). LOW, no case of the day: the page told when the simulator comes; a new program asked again; a program with the checks left alone; the belt's fan, its count of gears and its live gear; the reference car's drag and rolling (159 of 216 builds; READ right against `car.fm`; the V8's road case judges them once D's mend is in). The limiter's end is held by the nightly's truck (FP's). The search's end shows nothing in any window.
+
+## 34. The road's case waits for a warm engine (verdict 23:09 UTC, 24 Dec)
+
+**GO for `fp-gears-road` `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610`**, over `fp-gears-chart`. One test file; applied as filed. READ, no fault.
+
+- **Run** (`2c8ecf86`): no warning, lint ok (749); `build.gearsnightly.road` green in 403 s (its entry's limit is 1,800 s), every figure FP's to 0.1 km/h: truck -2.9 %, CVT +3.3, flat-plane +2.8, automatic +1.9, bike +3.5; the V8 +16.4, driven and not judged. The rest of the tier not run again: no other case is touched.
+- **Broken by me, 3, each as it should be:** the limiter's end taken out: red (the truck -7.5 %); the drag a tenth less: red three times (+6.4 to +7.2 %), the truck and the automatic not moved, as FP says; the guard of the platform taken as another's with half the drag: +28.7 % reported, passed. On macOS and Windows itself: not run.
+- **To know:** a drive that never holds its speed in 600 s would be judged where it stands, without a word; none of the six comes near (329 s the longest).
+
+## 35. CAR's chart asks off the frame's thread (verdict 23:34 UTC, 24 Dec)
+
+**NO-GO as filed for `fp-gears-async` `75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4`: one MEDIUM, a small mend; the rest of it is right.** The whole tier waits for the refile. Built (`c371dcfd`): no warning, lint ok (749), its five daily cases green.
+
+- **MEDIUM, the patch's own, MEASURED with the real `tee-headless`: pictures taken with no window are wrong.** (a) `--workspace car --frames N --shot`: "NO GEARS YET" in 12 of 12 at 5 and 30 frames, and with `--frames 60 --dyno-wait 60`; on the version before (`2c8ecf86`) each has its gears. The page is first drawn at the shot, and the shot does not wait. (b) A script's edit of the final drive and a shot at the same time: the gears of the build before the edit (382 km/h in 7th, the new build's 308), and nothing says so. JUDGEMENT: no frame is held up there; `Answers::waited` is made for it. No case of the tier sees it.
+- **In a window's time, MEASURED at 60 frames a second:** after one edit the chart is behind for 1 frame, 2 on the marine V12, with the predictor at work or not; first shown within 3 frames. A dragged frame: 1.8 to 2.6 ms at the median, 5.6 and 6.3 on two builds with the predictor at work; the worst 9.7. In those frames the last car stands beside the new fields and its top speed is reckoned of both: false for a frame or two, not to be read.
+- **ThreadSanitizer, on the class:** `build.gears.late` and a stress of mine (150 services, 24 calls each, some let go in the middle of an ask): no report; a race planted in it: six. The compiled simulator itself is not seen by it. A current answer was never another build's. READ: who joins at the close: its destructor, after one ask at the most; it goes before the engine's program does.
+- **The labels:** 3,500 looks at random powers and sizes over seven builds: nothing hidden, nothing across a card.
+- **Broken by me, 10; 4 caught**, one of them by never ending; one void (it did not build). **LOW, no case:** the page drawn again when a late answer comes (without it the old gears stay on the screen); an answer of the program before drawn for the new one, which the head of `build.gears.late` says it fails under, and does not; the car kept over a change of program; a drag's answers shown on the way; how far under the limiter's words the label goes.
+- **LOW, READ:** with CAR closed after a change of QUALITY the service keeps the old program in memory until CAR is opened again.
