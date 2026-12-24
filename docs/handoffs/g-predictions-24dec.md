@@ -1174,3 +1174,25 @@ Put right (21:50Z): the hot vee IS one of the 24 (a non-inlet main pipe scatters
 300 of 300 blocks from the key). So on glide v4 the six crossKind switches' references
 held the wrong scattering, and so did the typed runs. On the mend both are right, and
 the six agree with the right reference (green there). first's switches had no such pipe.
+
+## 21:55Z the four explained (the lead, 21:50Z: tree against tree, then which side is right)
+
+Each of the four played on the census's own drive and in its own load order (Bench:
+reset at the rate with the Spec at its defaults, then the build applied, so the default
+build is configured first and the build after it), before and after, every used pipe's
+flags each block:
+- parts/exhausts/stock-quiet, glide v4 → commit 1: at block 0, packOn 1 on the three-pass's
+  slots 53, 55, 68, 70 (glide) → 0 (commit 1). The three-pass is unpacked by design:
+  COMMIT 1 IS RIGHT (reading (i)).
+- exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
+  parts/exhausts/h-pipe-dual, commit 1 → commit 2: at block 0, pipes 48 and 63 (side 0's and
+  side 1's main pipes in these layouts) backOn 1, bComp 39.88 → 0. Their muffler inlets:
+  52/67 (dual-x, its bypass on; glasspack) and 49/64 (h-pipe-dual). So neither 48 nor 63
+  is any side's inlet. COMMIT 2 IS RIGHT (reading (i)), on none is it (ii).
+- Why my probes missed them: they reset with the Spec kept (one configure), and the
+  census configures the default first. The stale flags here come from that first
+  configure, the same fault's shape. My 306-count also assumed side 1's main pipe is 64;
+  in these layouts it is 63. Both are faults of the probe, said.
+All 28 now have a reason: the stale flag on 24 seen in a single configure, on these 4
+in the census's order. Each is cleared by the mend, and the mend is right by the model's
+rule each time.
