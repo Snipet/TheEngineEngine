@@ -450,3 +450,7 @@ The lead's word of 10:08 reached me at 10:59, after v1 (its item (3) only) was f
 Run on 69e5f977: lint ok (743); the whole default tier (build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 11:13 UTC,
 ctest 1677 s; `tee-shell-app-tests` whole in an app tree: 86 cases, 3616 assertions, green. Not run: macOS, Windows,
 asan.
+**The lead, 12:02 UTC:** v2 STANDS (785ead3e), no v3: the restarts cure of the 10:59 ruling is withdrawn, the one read
+held by a case closing the same gap. FP: GO (12:02; fp-followup and fp-true-stop apply plain over it). VER-S: verdict
+to come. Owed only if VER-S asks: a case for the 10 s "could not be read" answer (a held clock on `setHostRead`'s seam).
+For the round after the application's.
