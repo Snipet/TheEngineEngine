@@ -1,0 +1,54 @@
+From 3ef805e20fa67a9c9a3fc26bd8530dc4c0d678c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 16:24:33 +0000
+Subject: [PATCH] tests: ui.build's bake cases write the tables' keys
+ themselves
+
+They took a shipped build's tables as current: any change under sim/ turned them red until that window's bake, beside
+host.sim.bakes, whose job that is.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/BakeTablesTests.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
+index 5f4570f..864c9ce 100644
+--- a/tests/ui/build/BakeTablesTests.cpp
++++ b/tests/ui/build/BakeTablesTests.cpp
+@@ -24,6 +24,15 @@ namespace
+                               tee::BuildPart::Whole, warnings, error);
+     }
+ 
++    // The cam's and the spark's keys the build's own: nothing to bake. A shipped build's are so, but after a change under
++    // sim/ only once that window's bake is in, and that is host.sim.bakes' to say, not a case's here.
++    void current(tee::Build& b, const tee::Sim& sim)
++    {
++        b.set("ecu.maps.knockLimitAuto", 0.0);
++        b.set("ecu.maps.camInKey", static_cast<double>(tee::intakeCamKey(b, sim)));
++        b.set("ecu.maps.knockLimitKey", static_cast<double>(tee::knockLimitKey(b, sim)));
++    }
++
+     // The bake's cache with one spark table in it for `build` (its own values), every one of its first 3 x 2 cells still
+     // knocking: under `key`, or (key 1: no program's) as one baked for these fields under another program, to check.
+     fs::path cacheWith(const tee::Build& build, std::int64_t key, std::int64_t fieldsKey, const char* folder)
+@@ -85,6 +94,7 @@ namespace
+         // another build opened, its shipped table current: nothing is baked, and nothing is said of it
+         const tee::Build baked = *rig.build;
+         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
++        current(*rig.build, *rig.sim);
+         bake.tick();
+         host.tick(3);
+         CHECK(bake.state() == "baked");
+@@ -152,6 +162,7 @@ namespace
+         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::checked);
+         const tee::Build baked = *rig.build;
+         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
++        current(*rig.build, *rig.sim);
+         bake.tick();
+         CHECK_MSG(bake.state() == "baked", "of a build nobody checked: " + bake.state());
+         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::baked);
+-- 
+2.43.0
+
