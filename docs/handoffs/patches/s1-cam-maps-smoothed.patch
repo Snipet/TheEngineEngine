@@ -1,0 +1,468 @@
+From 9fe96b432ff3f1a42dc837a51e6e5cb0df2dec95 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 23:08:06 +0000
+Subject: [PATCH] ecu: the cams' maps go by the averaged speed and load, the
+ valvetrain's schedule by the averaged speed
+
+Both were read every 16 samples at the crank's speed of that moment, and the maps at the manifold's pressure of that
+moment. Each swings with every firing, and the maps are steep in both (some 2 degrees for a hundredth of load), so the
+phase asked for swung too and the phaser followed at its full pace: a cam that never rested at a held speed. Both now
+go by values smoothed over the 35 ms the idle and the driver already use.
+
+At held points the phasers of the V6, the 3.2 six and the V12 move 2 to 10 degrees a second, from 145 to 199. A turbo
+four at part pedal still moves at 119, from 199: its manifold swings 8 % with each firing. Nothing else that reads
+the speed or the load is changed: the other maps, the limiter, launch, anti-lag, nitrous, traction, the idle, the key.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/ecu/ecu1.fm                            | 10 +++-
+ sim/engine.fm                              |  4 +-
+ sim/valvetrain/lab.fm                      |  8 +--
+ sim/valvetrain/valvetrain.fm               |  7 ++-
+ tests/sim/core/EventsTest.cpp              | 68 ++++++++++++++++++++--
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 60 +++++++++----------
+ 6 files changed, 110 insertions(+), 47 deletions(-)
+
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index 3224b88..0019396 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -111,6 +111,7 @@ module Ecu1
+     float fuelFactor;   // the fuel injected over what that mixture holds: a start's and a cold engine's enrichment (the
+                         // extra wets the cold walls and the oil, state.fm), 1 warm
+     float boost;        // Pa over the air
++    float loadAvg;      // the manifold over the outside (0 to 1 and past it, boosted), its firings' ripple smoothed out
+     float camIn;
+     float camEx;
+     float lift;
+@@ -152,6 +153,7 @@ module Ecu1
+         flags = 0;
+         overBoostT = 0.0f;
+         overBoost = false;
++        loadAvg = 0.0f;
+     }
+ 
+     void control(EcuIn* in, EcuSpec* set, float d16)
+@@ -201,8 +203,12 @@ module Ecu1
+         lambda = maps.read(&m->lambda, m->lambdaAuto, MAP_LAMBDA, w, load);
+         fuelFactor = 1.0f / fmaxf(key.enrich, 0.3f);
+         boost = maps.read(&m->boost, m->boostAuto, MAP_BOOST, w, (float)(in->gear < 1 ? 1 : in->gear));
+-        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, w, load);
+-        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, w, load);
++        // (the cams' maps at the speed and the load without each firing's ripple, both over the same 35 ms: they are steep in
++        // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
++        const float wCam = speed.avg * 0.10471976f;
++        loadAvg += (load - loadAvg) * speed.kAvg;
++        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg);
++        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, loadAvg);
+         lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
+         plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
+         plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7..a6fd366 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1757,8 +1757,8 @@ module Engine
+         {
+             vt.oil(heat.oilPressure(), heat.oilTemperature());
+             vt.tCool = heat.tCool;   // (N1, for card E: the cam stage's gate reads the coolant, as an ECU does)
+-            vt.control16(d16, crank.omega, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta, &lay.fire[0], ecu.camTarget(0),
+-                         ecu.camTarget(1), ecu.liftCommand());
++            vt.control16(d16, crank.omega, ecu.rpmAvg * 0.10471976f, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta,
++                         &lay.fire[0], ecu.camTarget(0), ecu.camTarget(1), ecu.liftCommand());
+         }
+         if (spec.ecu.model != 0 && set.drive != 0)
+             ecu.vehicle(car.drivenSlip(), car.speedNow(), car.gearNow(), car.upshifts(), car.cutRequest(), car.blipRequest());
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index d89f41b..c070b30 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -433,10 +433,10 @@ module ValveLab
+     }
+ 
+     // ---- every 16 samples ----
+-    // d16: seconds; omega: the crank (rad/s); redline (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang:
+-    // each cylinder's angle now. The ECU's targets: the phasers' (degrees from parked) and the lift command (0 to 1); a
++    // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
++    // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the phasers' (degrees from parked) and the lift command (0 to 1); a
+     // negative one: none, this lab's own schedule.
+-    void control(float d16, float omega, float redline, float load, float pOil, float tOil, float* ang,
++    void control(float d16, float omega, float omegaSlow, float redline, float load, float pOil, float tOil, float* ang,
+                  float inTarget, float exTarget, float liftTarget)
+     {
+         // the queue: one table a tick
+@@ -453,7 +453,7 @@ module ValveLab
+             flt.omega[VT_EX_A + b] = flt.speedFor(&cam[VT_EX_A + b], springRate, springPre, mEx, train);
+         }
+         // the phasers
+-        const float share = omega / fmaxf(redline, 1.0f);
++        const float share = omegaSlow / fmaxf(redline, 1.0f);
+         // (the intake's parked closing after bottom dead centre, for the schedule: the cam's centre is in the cycle, the
+         // overlap's top dead centre at 360)
+         const float ivcPark = cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;
+diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
+index e5c257c..cecb8c2 100644
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -160,11 +160,12 @@ module Valvetrain
+         }
+     }
+ 
+-    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. theta: the crank's angle (degrees),
++    // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. omegaSlow: the crank's speed without its
++    // firings' ripple, which the phasers' schedules go by. theta: the crank's angle (degrees),
+     // fire: each cylinder's offset; load 0 to 1; the oil's pressure (Pa over the air) and temperature (K); the ECU's
+     // targets (-1: none)
+     // (the ECU's lift command: one of 0 or less is none until card H's Ecu gives one: its stub's 0)
+-    void control16(float d16, float omega, float redline, float load, float theta, float* fire, float inT, float exT,
++    void control16(float d16, float omega, float omegaSlow, float redline, float load, float theta, float* fire, float inT, float exT,
+                    float liftCmd)
+     {
+         const float liftT = liftCmd > 0.0f ? liftCmd : -1.0f;
+@@ -195,7 +196,7 @@ module Valvetrain
+             dpN = 0;
+         }
+         lab.dpOverlap = dpOverlap;
+-        lab.control(d16, omega, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
++        lab.control(d16, omega, omegaSlow, redline, load, pOil, tOil, &ang[0], inT, exT, liftT);
+         clatter = lab.clatter;
+         place();
+     }
+diff --git a/tests/sim/core/EventsTest.cpp b/tests/sim/core/EventsTest.cpp
+index 4ee3292..e790b61 100644
+--- a/tests/sim/core/EventsTest.cpp
++++ b/tests/sim/core/EventsTest.cpp
+@@ -113,6 +113,20 @@ namespace
+         return out;
+     }
+ 
++    // Both phases half a degree to and fro at a phaser's pace, 200 degrees a second, as the maps moved them when they were
++    // read at the crank's speed of the moment (now they leave them at rest)
++    std::function<void(EnginePlayer&, double)> dither()
++    {
++        return [k = 0](EnginePlayer& p, double) mutable
++        {
++            const int i = k++ % 480;
++            const double at = 0.5 * (i < 240 ? i : 480 - i) / 240.0;
++            std::string error;
++            p.instance().write(p.schema(), "vt.lab.phIn.phase", 30.0 + at, error);
++            p.instance().write(p.schema(), "vt.lab.phEx.phase", 10.0 + at, error);
++        };
++    }
++
+     void once(const char* what, const Counted& c)
+     {
+         INFO(what << ": " << c.cycles << " cycles, the intake's phase moved " << c.moved << " degrees, the exhaust's " << c.movedEx
+@@ -124,22 +138,64 @@ namespace
+             CHECK(c.twice[k] == 0);
+         }
+         CHECK(c.cycles > 100.0);
+-        CHECK(c.moved > 50.0);      // (a phase that stands still would tell nothing)
++        CHECK(c.moved + c.movedEx > 50.0);      // (phases that stand still would tell nothing)
+     }
+ }
+ 
+-TEST_CASE("each valve event comes once a cycle at a held speed, the cam's map moving its phase", "[core][engine][events]")
++TEST_CASE("each valve event comes once a cycle at a held speed, its phase going to and fro", "[core][engine][events]")
++{
++    once("the V6 pickup at 3014 rpm", count("archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 3.0, dither()));
++    once("the turbo four at 3356 rpm", count("archetypes/turbo-four-20-gdi", 3356.0, 1.0f, 3.0, dither()));
++}
++
++TEST_CASE("a cam's phase rests at a held speed, from its map and from the valvetrain's own schedule", "[core][engine][events]")
+ {
+-    const auto still = [](EnginePlayer&, double) {};
+-    once("the V6 pickup at 3014 rpm (charges were lost)", count("archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 3.0, still));
+-    once("the turbo four at 3356 rpm (charges came twice)", count("archetypes/turbo-four-20-gdi", 3356.0, 1.0f, 3.0, still));
++    // (read at the crank's speed and the manifold's pressure of the moment, the maps had it follow every firing, half a
++    // degree to two, at the phaser's full pace)
++    struct Point
++    {
++        const char* build;
++        double rpm;
++        float pedal;
++        double most;    // degrees the phase may travel in 2 s
++    };
++    // (a map steep in speed; maps steep in load, which a part pedal stands on; no map, the valvetrain's schedule: these
++    // rest, 4 to 20 degrees, from 110 to 345. The last two do not: their manifold swings some 4 and 8 % with each firing,
++    // more than 35 ms flattens. Twelve holds each, the speed 6 rpm either way: 306 to 332 on the four, from 374, and 111
++    // to 113 on the V6, from 360: held to no worse)
++    for (const Point& at : {Point{"archetypes/v6-35-twin-turbo-pickup", 3014.0, 1.0f, 40.0}, Point{"archetypes/straight-six-32-high-rev", 2000.0, 0.15f, 40.0},
++                            Point{"archetypes/v12-65", 2086.0, 0.3f, 40.0}, Point{"cams/dohc-vvt", 2275.0, 1.0f, 40.0}, Point{"cams/dohc-vvt", 2275.0, 0.2f, 40.0},
++                            Point{"archetypes/turbo-four-20-gdi", 2900.0, 0.15f, 350.0}, Point{"archetypes/v6-35-twin-turbo-pickup", 3014.0, 0.2f, 130.0}})
++    {
++        Bench b(at.build);
++        b.start(0.3);
++        b.warm();
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(at.rpm * kRpm);
++        b.ctl().throttle = at.pedal;
++        b.play(6.0);
++        double moved = 0.0;
++        double was = b.field("vt.lab.phIn.phase");
++        REQUIRE(was > 1.0);
++        std::vector<float> l(32);
++        std::vector<float> r(32);
++        for (int i = 0; i < 3000; ++i)
++        {
++            b.player().process(l.data(), r.data(), 32);
++            const double now = b.field("vt.lab.phIn.phase");
++            moved += std::fabs(now - was);
++            was = now;
++        }
++        INFO(at.build << " at " << at.rpm << " rpm, pedal " << at.pedal << ": the phase at " << was << " degrees, moved " << moved << " in 2 s");
++        CHECK(moved < at.most);
++    }
+ }
+ 
+ TEST_CASE("each valve event comes once a cycle at part pedal, both cams' phases moving", "[core][engine][events]")
+ {
+     // (at full pedal the exhaust's phaser stands still. N3's cell: 27 intake closings and 21 exhaust openings lost, 17
+     // exhaust closings twice, in 10 s)
+-    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, [](EnginePlayer&, double) {});
++    const Counted c = count("archetypes/v12-65", 2086.0, 0.3f, 4.0, dither());
+     once("the V12 at 2086 rpm, a third of the pedal", c);
+     CHECK(c.movedEx > 50.0);
+ }
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index cad57d8..10e381d 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -305,7 +305,7 @@ TEST_CASE("two stages: every cylinder changes with its valve shut, no lift jumps
+     v.start();
+     auto* areaIn = v.lab.fn<float(void*, int, float)>("areaIn");
+     auto* areaEx = v.lab.fn<float(void*, int, float)>("areaEx");
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     // the most a table's area moves a degree: the step a sample may take at this speed
+     auto slope = [&](const std::string& t) {
+         double s = 0.0;
+@@ -340,7 +340,7 @@ TEST_CASE("two stages: every cylinder changes with its valve shut, no lift jumps
+         v.angles();
+         if (n % 16 == 0)
+         {
+-            control(v.lab.data(), 16.0f * dt, omega, redline, 0.9f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f * dt, omega, omega, redline, 0.9f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+             if (switchedUpAt < 0 && v.lab.get("stageWant") == 1.0)
+             {
+                 switchedUpAt = n;
+@@ -406,7 +406,7 @@ TEST_CASE("a cam edited while the engine runs: each cylinder takes the new one w
+     v.start();
+     auto* areaIn = v.lab.fn<float(void*, int, float)>("areaIn");
+     auto* apply = v.lab.fn<void(void*, void*, int)>("apply");
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     auto slope = [&](const std::string& t) {
+         double s = 0.0;
+         const double k = v.lab.get(t + ".k");
+@@ -434,7 +434,7 @@ TEST_CASE("a cam edited while the engine runs: each cylinder takes the new one w
+         v.angles();
+         if (n % 16 == 0)
+         {
+-            control(v.lab.data(), 16.0f * dt, omega, 680.0f, 0.9f, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f * dt, omega, omega, 680.0f, 0.9f, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+             if (n == 4016)
+                 slopeMost = std::max(slopeMost, slope("tab[10]"));
+         }
+@@ -464,7 +464,7 @@ TEST_CASE("deactivation: chosen cylinders rest in their power stroke, exhaust sh
+     V8Lab v;
+     v.spec.set("deacMask", 0b10010110);     // four of eight
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     auto* areaIn = v.lab.fn<float(void*, int, float)>("areaIn");
+     auto* areaEx = v.lab.fn<float(void*, int, float)>("areaEx");
+     auto* active = v.lab.fn<bool(void*, int)>("active");
+@@ -480,7 +480,7 @@ TEST_CASE("deactivation: chosen cylinders rest in their power stroke, exhaust sh
+             v.theta = std::fmod(v.theta + omega * dt * 57.2957795f, 720.0f);
+             v.angles();
+             if (n % 16 == 0)
+-                control(v.lab.data(), 16.0f * dt, omega, 680.0f, load, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++                control(v.lab.data(), 16.0f * dt, omega, omega, 680.0f, load, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+             for (int c = 0; c < 8; ++c)
+             {
+                 const float ai = areaIn(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]);
+@@ -510,7 +510,7 @@ TEST_CASE("deactivation: chosen cylinders rest in their power stroke, exhaust sh
+             v.theta = std::fmod(v.theta + omega * dt * 57.2957795f, 720.0f);
+             v.angles();
+             if (n % 16 == 0)
+-                control(v.lab.data(), 16.0f * dt, omega, 680.0f, 0.2f, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++                control(v.lab.data(), 16.0f * dt, omega, omega, 680.0f, 0.2f, 300000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+             for (int c : {1, 2, 4, 7})
+                 most = std::max({most, areaIn(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]),
+                                  areaEx(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)])});
+@@ -558,15 +558,15 @@ TEST_CASE("float: the speed rises with the spring, falls with the mass and with
+     v.spec.set("springPreload", preload);
+     v.spec.set("valveMass", 0.12);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     for (int i = 0; i < 4; ++i)
+-        control(v.lab.data(), 16.0f / 96000.0f, 0.8f * v.lab.get("flt.omegaIn"), 900.0f, 1.0f, 400000.0f, 363.0f,
++        control(v.lab.data(), 16.0f / 96000.0f, 0.8f * v.lab.get("flt.omegaIn"), 0.8f * v.lab.get("flt.omegaIn"), 900.0f, 1.0f, 400000.0f, 363.0f,
+                 v.ang.data(), -1.0f, -1.0f, -1.0f);
+     const double wf = v.lab.get("flt.omegaIn");
+     CHECK(wf > 0.0);
+     CHECK(v.lab.get("floating") == 0.0);
+     CHECK(v.lab.get("tab[0].tailDeg") == 0.0);
+-    control(v.lab.data(), 16.0f / 96000.0f, static_cast<float>(1.2 * wf), 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(),
++    control(v.lab.data(), 16.0f / 96000.0f, static_cast<float>(1.2 * wf), static_cast<float>(1.2 * wf), 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(),
+             -1.0f, -1.0f, -1.0f);
+     CHECK(v.lab.get("floating") == 1.0);
+     CHECK(v.lab.get("clatter") > 0.0);
+@@ -594,13 +594,13 @@ TEST_CASE("float: with two stages each lobe floats at its own speed, on the cyli
+     // held at a speed; the oil's pressure brings stage B in (and out)
+     const auto run = [&](V8Lab& v, float omega, float pOil, double degrees, const std::function<void()>& each) {
+         auto* control =
+-            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++            v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+         const float step = omega * 16.0f * dt * 57.2957795f;
+         for (double turned = 0.0; turned < degrees; turned += step)
+         {
+             v.theta = std::fmod(v.theta + step, 720.0f);
+             v.angles();
+-            control(v.lab.data(), 16.0f * dt, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f * dt, omega, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+             each();
+         }
+     };
+@@ -709,14 +709,14 @@ TEST_CASE("a cam dragged while the engine floats: each step is taken up within t
+     v.spec.set("springRate", 52540.0);
+     v.spec.set("springPreload", 534.0);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     const float dt = 16.0f / 96000.0f;
+     const float omega = 1000.0f;
+     const double step = omega * dt * 57.2957795;
+     const auto tick = [&] {
+         v.theta = std::fmod(v.theta + static_cast<float>(step), 720.0f);
+         v.angles();
+-        control(v.lab.data(), dt, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++        control(v.lab.data(), dt, omega, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+     };
+     // every edit in the tables, and every cylinder on the newest of them
+     const auto taken = [&] {
+@@ -921,7 +921,7 @@ module LabBench
+                 acc += lab.areaIn(c, a) + lab.areaEx(c, a);
+             }
+             if ((i & 15) == 0)
+-                lab.control(16.0f / 96000.0f, omega, 680.0f, 0.5f, 300000.0f, 363.0f, ang, -1.0f, -1.0f, -1.0f);
++                lab.control(16.0f / 96000.0f, omega, omega, 680.0f, 0.5f, 300000.0f, 363.0f, ang, -1.0f, -1.0f, -1.0f);
+         }
+         return acc;
+     }
+@@ -1079,7 +1079,7 @@ TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[va
+         v.start();
+         v.theta = 7.0f * static_cast<float>(phase);
+         auto* control =
+-            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++            v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+         auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
+         const float omega = 620.0f + 20.0f * static_cast<float>(phase);
+         const float dt = 16.0f / 96000.0f;
+@@ -1102,7 +1102,7 @@ TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[va
+                     before[c] = area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]);
+                     table[c] = uses(c);
+                 }
+-                control(v.lab.data(), dt, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++                control(v.lab.data(), dt, omega, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+                 for (int c = 0; c < 8; ++c)
+                 {
+                     const double step = std::fabs(area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]) - before[c]) / peak;
+@@ -1125,17 +1125,17 @@ TEST_CASE("a floating valve's lift is the one that has its bounce's area", "[val
+     v.spec.set("springRate", 52540.0);
+     v.spec.set("springPreload", 534.0);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     auto* lift = v.lab.fn<float(void*, int, float)>("liftAt");
+     auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
+     Obj head(labProgram(), "Head");
+     head.call<void>("setup", 2, 0.1016f, 0.0f, 0.0f, static_cast<float>(v.spec.get("portIn")), static_cast<float>(v.spec.get("portEx")));
+     auto* headArea = head.fn<float(void*, float)>("areaIn");
+     for (int i = 0; i < 4; ++i)
+-        control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++        control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 300.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+     const float omega = static_cast<float>(1.1 * v.lab.get("flt.omegaIn"));
+     for (int i = 0; i < 100; ++i)
+-        control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++        control(v.lab.data(), 16.0f / 96000.0f, omega, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+     REQUIRE(v.lab.get("floating") == 1.0);
+     const double end = v.lab.get("tab[0].openNow") + v.lab.get("tab[0].span");
+     const double tail = v.lab.get("tab[0].tailDeg");
+@@ -1194,14 +1194,14 @@ TEST_CASE("float: the bounce is on the valve that floats, though the other stops
+     v.spec.set("dEx", 0.045);
+     lobes(true);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     const float omega = 610.0f;
+     const auto run = [&] {
+         for (int i = 0; i < 400; ++i)
+         {
+             v.theta = std::fmod(v.theta + omega * 16.0f / 96000.0f * 57.2957795f, 720.0f);
+             v.angles();
+-            control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f / 96000.0f, omega, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+         }
+     };
+     for (const bool intakeFloats : {true, false, true})
+@@ -1234,9 +1234,9 @@ TEST_CASE("float: a free valve has no cam to leave: the cam's spring does not fl
+         v.spec.set(intake ? "inKind" : "exKind", 1);
+         v.start();
+         auto* control =
+-            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++            v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+         for (int i = 0; i < 100; ++i)
+-            control(v.lab.data(), 16.0f / 96000.0f, 900.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f / 96000.0f, 900.0f, 900.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+         INFO((intake ? "a free intake" : "a free exhaust"));
+         CHECK(v.lab.get(intake ? "flt.omegaIn" : "flt.omegaEx") == 0.0);
+         CHECK(v.lab.get(intake ? "tab[0].tailDeg" : "tab[2].tailDeg") == 0.0);
+@@ -1295,11 +1295,11 @@ TEST_CASE("the 1 mm duration shown under continuous lift: the live event's lengt
+     V8Lab v;
+     v.spec.set("liftControl", 1);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     auto* live = v.lab.fn<float(void*, float)>("liftLive");
+     const auto at = [&](float command) {
+         for (int i = 0; i < 50; ++i)
+-            control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 700.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, command);
++            control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 300.0f, 700.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, command);
+         int over = 0;
+         for (int i = 0; i < 7200; ++i)
+             over += live(v.lab.data(), 0.1f * static_cast<float>(i)) >= 0.001f ? 1 : 0;
+@@ -1328,12 +1328,12 @@ namespace
+         void run(float omega, int ticks)
+         {
+             auto* control =
+-                v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++                v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+             for (int i = 0; i < ticks; ++i)
+             {
+                 v.theta = std::fmod(v.theta + omega * 16.0f / 96000.0f * 57.2957795f, 720.0f);
+                 v.angles();
+-                control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, lift);
++                control(v.lab.data(), 16.0f / 96000.0f, omega, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, lift);
+             }
+         }
+ 
+@@ -1474,10 +1474,10 @@ TEST_CASE("float: far past its speed a valve comes back to its cam as soon as it
+     v.spec.set("springRate", 52540.0);
+     v.spec.set("springPreload", 534.0);
+     v.start();
+-    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float, float*, float, float, float)>("control");
+     const auto run = [&](float omega, int ticks) {
+         for (int i = 0; i < ticks; ++i)
+-            control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++            control(v.lab.data(), 16.0f / 96000.0f, omega, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+     };
+     run(300.0f, 4);
+     run(static_cast<float>(3.0 * v.lab.get("flt.omegaIn")), 1000);
+-- 
+2.43.0
+

@@ -133,7 +133,10 @@ Up against down: three cells differed. The boxer at 3018 rpm is one level reache
 cycling cell; the flat-plane is row 11.
 
 ## 8. The flagged cells from a cold start
-24 Dec 00:33 to 01:23 UTC. The same simulator and rig, started cold (coolant 288 K), nothing held, no settle pressed: the
+24 Dec 00:33 to 01:23 UTC. **Corrected at 01:40: this pass ran on sim 108c8099** (the fourth window's stack, brought in by
+a merge), not on the census's 5a71fa80 as first written. The control: 26 of its cells, all the ones that were gone or
+changed and a sample of the rest, run again on 5a71fa80, give the same readings to the byte. So the comparison stands.
+The same rig, started cold (coolant 288 K), nothing held, no settle pressed: the
 engine warms only by running. One run a cell.
 - **196 cells** (sections 2 and 3's causes) each on a cold engine of its own: started at the cell, held 130 s, then 10 s read.
 - **The cells with a known cause** (moving cams, the rotary, reversal at low spool) in 47 chains, each from one cold start,
