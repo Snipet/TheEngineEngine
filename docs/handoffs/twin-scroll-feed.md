@@ -8,7 +8,14 @@ until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
 2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
    (G's builder takes it as content);
 3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
-4. (a) with its springs on the mended model;
+4. (a) with its springs on the mended model. **Its measure on the owner's click is the COUNT of cuts** in X's tour,
+   not their worst (the lead's 23:59, from X): the mild six's row has 94 to 96 cut windows against the all-off
+   reference's 2, each cut like the reference's. My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a)
+   1.46 to 1.79, median 1.60) measured mostly how many cuts, not how hard. Owed when (a) is measured again:
+   - the count (shipped 95, the reference 2, (a)'s);
+   - one trace of why a held-shut gate makes the cut repeat: the overrun's cut and the boost's cut-off chasing each
+     other, and at what period, which is what the owner heard.
+   - X files X-092 as a count record.
 5. the surge tapers, where any surge still stands after all that.
 6. **N3's held census, three rows named** (the lead's 23:32; the unmodified simulator, 288.15 K; N3's
    n3-fleet-census.md). No action tonight.
