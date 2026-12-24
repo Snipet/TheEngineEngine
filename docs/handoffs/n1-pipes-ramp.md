@@ -71,9 +71,18 @@ case.
    time stated in the case. That's G's to write, with this page. VER-E's LOW said the 2 s stands in it as a number.
 2. **A case that holds the number:** the older exhaust's typed bore at the chosen ramp, bounded from a distribution
    over starts, so it is red when the ramp is shortened below. At 0.25 s it reads 1.73 at the case's one start, and
-   4.29 at 0.08 s. Its bound needs the spread first: VER-F read 2.44 to 5.73 over 24 starts on an older tree at 2 s. I
-   measure the spread at 0.25 and 0.08 s (twenty starts each) before stating a bound. If the two spreads overlap, no
-   bound separates them, and 0.25 s cannot be held by it; I say so then.
+   4.29 at 0.08 s. **Its spread is now measured**, at twenty write times across an idle cycle (4.000 to 4.101 s), with
+   the engine left alone at the same moment each time (the tip, sim 108c8099):
+
+   | ramp | the typed bore, over the engine's own corner |
+   |---|---|
+   | 0.08 s | 3.91 to 4.99, mean 4.28 |
+   | 0.25 s | 1.59 to 1.76, mean 1.71 |
+   | 2 s | 0.97 to 1.10, mean 1.03 |
+
+   The spreads do not overlap. A bound of **2.5** has room over 0.25 s's worst (1.76) and is red at 0.08 s's least
+   (3.91). The case, with the ramp at 0.25 s, is "the older exhaust's typed bore stays under 2.5 times the engine's own
+   corner at every write time of a cycle".
 3. **The geometry cases at 0.25 s on the final tree, the nightly and a census**, in the simulator window it would go
    in. The census will move: every file whose sizes glide at a load would land 8 times sooner.
 
