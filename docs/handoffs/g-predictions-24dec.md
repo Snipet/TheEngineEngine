@@ -646,3 +646,15 @@ is about twice the new sound's own sharpest step, not 41×. The corner metric fo
 an edit that changes the sound is from here max(alone, given), and it will be
 stated so on the page. Whether 2× is a tick is still open: the bound will be set
 from the rows of edits that do not change the graph before it is read.
+
+## 19:0xZ correction to 18:42Z: the given build is NOT the floor
+
+Read by eighths of a second after the write (first, mufKind 3), the written run settles
+at 2.5–3.2 times alone's corner, the given build (mufKind 3 from the start) at 17–25.
+Their rms agree (1.00–1.05) but they differ by 19–23 % of the given's rms. The tree
+under (no form 3) settles at the same 2.3–2.8 and differs from the given by the same
+23 %. So a three-pass muffler made by a rebuild is not the one made from the start:
+that is today's sim, not form 3, and it is reported apart. The given build cannot be
+the floor for this edit. Against the written run's own settled corner (about 2.8),
+form 3's 41 at the crossover's end is a real step, about 15 times; the tree under
+reads 107 at 927 samples. The 18:42Z "1.97 against the larger" is withdrawn.
