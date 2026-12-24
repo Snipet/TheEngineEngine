@@ -13,7 +13,7 @@ The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minut
 | 2 | the idle 510 to 690 rpm high for good after a restart, 4 to 14 dB(A) louder | 16 of 31 | **0** | known; H2's patch **cures it** |
 | 3 | the coolant on the 420 K stop in a minute of full pedal | 20 of 31 | **0**, hottest 373 K | known; mine **cures it** |
 | 4 | **knock all the way through a steady cruise:** straight-six twin turbo, 9.8 degrees held back for five minutes at 100 km/h; turbo four, 2.1 | 2 | 2 | **new:** the shipped table (P's, C's bake) and the light-load spark (N2): `knock-light-load.md` |
-| 5 | the V12 dies as it is braked hard to a stop | lives in the script; dies in 2 of 2 short hard stops | dies in the script; lives in the 1 short one | **new**, not traced: the idle's air (H2) first |
+| 5 | the V12 dies as it is braked hard to a stop | lives in the script; dies in 2 of 2 short hard stops | dies in the script; lives in the 1 short one | **new:** the idle's (H2); traced at the page's end. Not an edge: it dies from 45 to 60 km/h |
 | 6 | the truck's dryer purges once, 105 s into its idle: a second some 25 dB over it | yes | yes | as written (D2's); is it as loud as wanted? |
 | 7 | after a cold start the idle takes longer to come down | 2 to 4 minutes | **3 to 9** | mine: the larger heat capacity, meant |
 
@@ -36,6 +36,8 @@ The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minut
 | never moved: start, E, five seconds, Q | 10 of 23 (16 manual, 6 dual clutch, 1 sequential) |
 
 All ten of the last row are manuals. No automatic in any row.
+
+**MENDED by D's `d-neutral-paddle.patch` (c8a511e3, filed): see the page's end.**
 
 **Traced** (the 5.7 V8, every 11 ms): 700 rpm at the press; the car, standing, is pushed to 1.7 km/h while the engine is dragged to under 200 rpm in a fifth of a second. The clutch is closing on first gear.
 
@@ -104,3 +106,68 @@ The coolant warms more slowly with the larger capacity, and the idle follows it.
 - "The worst step in the sound" was read each second (a sample's jump over the level around it): nothing stands out but the truck's purge and starts from silence, where the measure divides by nothing. It is not X's judge.
 - The stored tables were stale under the stack's `sim/`; both rounds played them as they are.
 - 48 kHz out, the engine at 96 inside. The rear and other cameras not read.
+
+## The stops on D's mend (24 Dec, 16:12 to 16:48 UTC)
+
+`d-neutral-paddle.patch` c8a511e3 over `s1-guard-bounds.patch` 04e6dd49, on the tip's `sim/` (`p-guard-bounds-bake` left out: it moves keys, no value). 147 runs on each tree, warm; speed 5 to 8 s after, or dies.
+
+| died | tip | D's mend |
+|---|---|---|
+| first to neutral, standing | 10 of 23 | **0** |
+| 50 km/h, 0.5 brake, neutral at the stop | 16 of 30 | 1: the V12 |
+| 0.3 brake, neutral at the stop | 12 of 30 | **0** |
+| 0.3 brake, neutral 3 s later | 11 of 30 | **0** |
+| 0.5 brake, left in first | 1 of 30: the V12 | 1: the V12 |
+
+**The mend cures all of it that was the box's.** Left in first, all 30 read the same rpm on both trees. The tip's counts are the morning's again; the simulator repeats itself, so that is no second reading.
+
+**The V12 is the idle's, as predicted at 14:42, and no edge as I had called it:** left in first, 0.5 brake, it dies from 45, 50, 55 and 60 km/h, and lives from 40. Read each block, from 50 km/h on the mend:
+
+| s | rpm | clutch | idle valve | its integral | manifold, kPa | torque, N m |
+|---|---|---|---|---|---|---|
+| 23.15 | 1246 | 1.00 | 0 | 0 | 52 | -19 |
+| 23.32 | 976 | **0** | 0.10 | 0 | 48 | -56 |
+| 23.57 | 780 | 0 | 0.11 | 0.00 | 59 | -43 |
+| 23.83 | 628 | 0 | 0.12 | 0.03 | 69 | -37 |
+| 24.17 | 565 | 0 | 0.16 | 0.08 | 86 | -4 |
+| 24.34 | 399 | 0 | 0.44 | 0.11 | 98 | -53 |
+| 24.77 | 0 | 0 | 0.79 | 0.26 | 101 | -53 |
+
+- **The clutch is fully open from 976 rpm down:** nothing drags the engine but itself. The box is out of it.
+- **The valve's integral is at 0** after the braking on the overrun, and a settled idle wants some 0.18. The proportional part opens the valve to only 0.10 to 0.16 while the speed falls from 980 to 550, so the manifold takes a second to fill.
+- **From 40 km/h it falls to 469 rpm and is only just caught:** the same fault, survived.
+- **Not explained:** from 24.2 s the manifold is full and the torque still falls. Why it does not fire well there I have not traced.
+- H2's, for the new form of the idle's law: this stop is a hard row for it.
+
+| build (tip / D's mend) | first to neutral, standing | 0.5 brake, neutral | 0.3 brake, neutral | 0.3, 3 s, neutral | 0.5, left in first |
+|---|---|---|---|---|---|
+| air-cooled-flat-six-36 | **dies** / 842 | **dies** / 857 | **dies** / 854 | **dies** / 849 | 848 / 848 |
+| big-block-74-pushrod-v8 | - / - | 651 / 651 | 641 / 641 | 653 / 653 | 649 / 649 |
+| big-bore-70-pushrod-v8 | **dies** / 751 | **dies** / 746 | **dies** / 753 | **dies** / 750 | 750 / 750 |
+| boxer-four-turbo-unequal | **dies** / 790 | **dies** / 803 | **dies** / 800 | **dies** / 791 | 805 / 805 |
+| diesel-20-common-rail | 806 / 797 | 803 / 799 | 812 / 813 | 813 / 811 | 812 / 812 |
+| economy-four-15 | - / - | 751 / 751 | 750 / 750 | 741 / 741 | 742 / 742 |
+| flat-plane-v8-39-twin-turbo | 901 / 901 | 899 / 899 | 902 / 902 | 898 / 898 | 900 / 900 |
+| flat-plane-v8-45 | 1001 / 1001 | 998 / 998 | 1004 / 1004 | 997 / 997 | 1004 / 1004 |
+| four-cam-v8-50 | **dies** / 703 | **dies** / 702 | **dies** / 704 | **dies** / 697 | 702 / 702 |
+| hot-hatch-16-16v | 844 / 845 | **dies** / 841 | 840 / 842 | 851 / 852 | 853 / 853 |
+| inline-five-turbo-rally | 998 / 998 | 992 / 992 | 1007 / 1007 | 999 / 999 | 1004 / 1004 |
+| kei-660-triple-turbo | 832 / 832 | **dies** / 860 | **dies** / 857 | **dies** / 856 | 860 / 860 |
+| pickup-diesel-67-inline-six | - / - | 747 / 747 | 752 / 752 | 759 / 759 | 758 / 758 |
+| pushrod-v6-38 | - / - | 657 / 657 | 650 / 650 | 639 / 639 | 649 / 649 |
+| rotary-twin-13 | **dies** / 803 | **dies** / 795 | **dies** / 805 | **dies** / 807 | 807 / 807 |
+| rotary-twin-na-side-port | **dies** / 807 | **dies** / 789 | **dies** / 802 | **dies** / 792 | 795 / 795 |
+| small-block-57-carb | **dies** / 704 | **dies** / 701 | **dies** / 701 | **dies** / 697 | 697 / 697 |
+| straight-six-32-high-rev | 852 / 852 | **dies** / 854 | **dies** / 850 | 845 / 845 | 852 / 852 |
+| straight-six-twin-turbo-30 | 654 / 654 | 656 / 656 | 645 / 645 | 642 / 642 | 643 / 643 |
+| supercharged-v8-62 | **dies** / 699 | **dies** / 692 | **dies** / 705 | **dies** / 697 | 706 / 706 |
+| three-cylinder-10-turbo | **dies** / 809 | **dies** / 807 | **dies** / 787 | **dies** / 788 | 809 / 809 |
+| turbo-four-20-gdi | 758 / 758 | 748 / 748 | 756 / 756 | 755 / 755 | 738 / 738 |
+| twin-cam-roadster-18 | 845 / 845 | **dies** / 852 | 842 / 840 | 853 / 855 | 856 / 856 |
+| twin-turbo-hot-vee-v8-40 | - / - | 647 / 647 | 650 / 650 | 648 / 648 | 653 / 653 |
+| two-stage-cam-20 | 898 / 898 | **dies** / 902 | 889 / 891 | 901 / 903 | 905 / 905 |
+| v10-52 | 900 / 900 | 900 / 900 | 898 / 898 | 899 / 899 | 899 / 899 |
+| v12-65 | 898 / 898 | **dies** / **dies** | 903 / 903 | 899 / 899 | **dies** / **dies** |
+| v6-35-na | - / - | 703 / 703 | 700 / 700 | 708 / 708 | 706 / 706 |
+| v6-35-twin-turbo-pickup | - / - | 650 / 650 | 653 / 653 | 642 / 642 | 658 / 658 |
+| vr6-28 | **dies** / 754 | **dies** / 751 | **dies** / 749 | **dies** / 744 | 747 / 747 |
