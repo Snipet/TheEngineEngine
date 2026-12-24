@@ -399,6 +399,78 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
 - Suspected: that gap is a slow carried heat, not a state; the turbo four's carried level decayed by 300 s. It would
   be read at 300 s before it is called either.
 
+## 3d. THE DEFAULT ENGINE's TABLE: shipped, the best honest match, the source (measured 02:27 UTC; for the owner)
+
+**Set-up:**
+- the shipped simulator, 288.15 K;
+- the application's own start: started warm (LoadOptions::initial = warmEngine()), no settles pressed;
+- each low speed held 300 s from below (from rest at it) and from above (4500 rpm to 40 s, then the speed), read
+  290 to 300 s; the two halves of each window within 0.6 kPa;
+- above 2500 rpm, tee-dyno held steps;
+- time to 90 % of the target: from rest at the speed, the same start, a 60 s run;
+- the predictions were written before (the scratchpad's pred-match.txt).
+
+**The candidates, apart and together,** from one scroll at A/R 0.45 with a 22.3 mm gate (part 3b):
+
+| at rpm, from below / from above | 1500 | 1750 | 2000 | 2500 |
+|---|---|---|---|---|
+| shipped (twin scroll, half starved) | 225.8 / 226.3 N m (20.0 / 20.4 kPa) | **276.9 / 380.4** (44.8 / **120.0**: two states) | 380.9 / 380.1 | 374.7 / 374.4 |
+| one scroll, A/R 0.45 | 209.9 / 211.4 (14.2 / 14.6) | 236.4 / 237.7 (24.8 / 25.4) | 377.5 / 377.9 | 369.9 / 370.4 |
+| + the rotor's inertia × 0.5 alone | 210.6 / 211.7 | 236.5 / 237.6 | 377.5 / 378.1 | 369.6 / 370.4 |
+| + the turbine's peak efficiency 0.72 → 0.80 alone | 224.3 / 225.7 (19.5 / 20.0) | **272.1 / 275.8** (42.0 / 43.9: one state) | 381.3 / 381.3 | 375.7 / 376.0 |
+| both together | 224.5 / 225.6 | 273.8 / 276.7 | 381.6 / 381.2 | 375.1 / 376.4 |
+
+| time to 90 % of the target from rest | 1750 | 2000 | 2500 |
+|---|---|---|---|
+| shipped | not within 60 s | 15.9 s | 4.0 s |
+| one scroll, A/R 0.45 | not within 60 s | not within 60 s | 6.7 s |
+| + inertia × 0.5 | not | not | 5.5 s |
+| + efficiency 0.80 | not | 23.7 s | 4.1 s |
+
+- **Measured:**
+  - The inertia moves the held curve by at most 0.6 kPa (prediction 1 held) and the spool at 2500 by 18 %, not half
+    (prediction 1's time, wrong).
+  - **The turbine's efficiency is what limits the low end:** 0.80 gives back shipped's 1500 and 1750 within 2 %, and
+    from 2000 up within 1 %. Prediction 2 said +8 % at 1750; it is +15 % (42 kPa, 272 N m).
+  - **And it is one state at 1750 rpm from both sides** (42.0 / 43.9 kPa), where shipped has two (44.8 and 120.0).
+  - At the low points the gate is shut, the compressor is clear of surge (no reversed flow), and the turbine's inlet
+    stands at 950 to 1000 K.
+
+**THE TABLE** (the best honest match: one scroll, A/R 0.45, gate 22.3 mm, turbine peak efficiency 0.80):
+
+| | shipped | the best honest match | the source (EA888 gen 3, Mk7 GTI) |
+|---|---|---|---|
+| 1500 rpm | 226 N m | 224 | **350** |
+| 1750 | 277 from below, **380 from above** (two states) | 272 / 276 (one state) | 350 |
+| 2000 | 381 | 381 | 350 |
+| 3000 | 378 | 381 | 350 |
+| 4500 | 356 | 360 | 344 (162 kW) |
+| 5500 | 310 | 311 | 281 (162 kW) |
+| 6500 | 281 | 282 | |
+| on boost (90 % of the target held) | from 1750 (from above) or 2000 | 2000 | 1500 |
+| time to boost from rest at 2000 / 2500 | 15.9 / 4.0 s | 23.7 / 4.1 s | not published |
+| the base boost at 6700 (no duty) | 67.7 kPa | 75.2 | |
+| sound: idle / pull, tee-render's mix | −36.7 / −31.4 dBFS | **−35.1 / −29.0** (+1.6 / +2.3 dB), brighter (high band over low 0.107 against 0.067 at idle, 16.2 against 8.9 in the pull) | |
+
+- **What the person feels:**
+  - The same curve from 2000 rpm up, within 1 %.
+  - One state at 1750 where shipped gives 380 N m only when the engine comes down from higher.
+  - The boost comes on at 2000 rpm, a little later from rest (23.7 s against 15.9 at 2000; the same 4 s at 2500).
+  - Louder and brighter: a turbine fed by all four pulses.
+- **What it still misses, and what limits it:**
+  - **Nothing in the model reaches the source's 350 N m at 1500 rpm,** shipped included (226). At 1500 the gate is
+    shut and the compressor is clear of surge, so the shaft is short of the turbine's work there.
+  - A smaller nozzle (A/R 0.28) makes 47 kPa at 1500, but costs more in back pressure than it gives (243 N m at 1500,
+    230 at 2000).
+  - Suspected, not traced: the turbine's efficiency at low flow (the model's parabola in the blade speed ratio) and
+    the compressor's efficiency at the low ratio. That is a finding about the turbine's model at low flow, as the lead
+    foresaw.
+  - From 2000 up the match is 9 % over the source's plateau; the content's 120 kPa target there is judgement (its note
+    says so).
+- **The 0.80 is judgement, not yet sourced:** a small turbine's peak total-to-static efficiency. Its source is owed
+  before landing, with a turbine map of the IS20's class if one is published.
+- **The kei and the other three** follow in this form.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
