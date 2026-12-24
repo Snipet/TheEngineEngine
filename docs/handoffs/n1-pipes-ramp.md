@@ -270,7 +270,9 @@ a68ef04b: 6bd1591 (the refile with G's line) and 9fb8c02 (the law). Sim `aa6265f
   `kPipesRateOlder` 0.107. Both cap at `kPipesLongest`, 2 s. The two-ramp form is set aside.
 - In a person's words, the price: on the newer exhaust, a drag or the wheel over a large change reads up to 1.6 to 1.7
   times the engine's own where today it reads 1.0. That buys following the hand in a quarter of a second where today
-  takes two. A small typed change (+12 %) reads no worse than the tip.
+  takes two. **Corrected (VER-F, 18:36Z):** a small typed change (+12 %) does read worse than the tip on the newer
+  exhaust, though under its bound: 1.62 against 1.16 by VER-F's moments and window, and 1.29 against 1.11 by mine. The
+  way back from +30 % typed is the nearest to a bound of all: 2.04 against 1.35 (VER-F).
 - `IntakeZeroTest` now also holds VER-F's two low breaks: the idle valve follows a stated throttle area (red under its
   break), and the plenum's pressure across a volume write stays within 3 % of an untouched step (measured 1.00009 and
   1.00409 untouched; red at 0.686 under the gas-kept break).
