@@ -29,6 +29,7 @@ namespace tee::test
     {
         float x0, y0, x1, y1, texel;
         std::size_t at;   // its primitive
+        bool cut = false;   // a clip took some of its quad's top or bottom (a list scrolled half out of its window)
         bool in(const funkgui::Rect& r) const { return x1 > r.x && x0 < r.right() && y1 > r.y && y0 < r.bottom(); }
     };
     struct InkWord
@@ -103,7 +104,8 @@ namespace tee::test
             const float x = p.x0 - (p.d0[0] - g->u0) * sx, y = p.y0 - (p.d0[1] - g->v0) * sy;
             const float w = (g->u1 - g->u0) * sx, h = (g->v1 - g->v0) * sy;
             const float texel = w / std::max(1.0f, g->w), pad = static_cast<float>(FontAtlasSdf::kSpread + 1) * texel;
-            const Ink ink{ std::max(p.x0, x + pad), std::max(p.y0, y + pad), std::min(p.x1, x + w - pad), std::min(p.y1, y + h - pad), texel, i };
+            const Ink ink{ std::max(p.x0, x + pad), std::max(p.y0, y + pad), std::min(p.x1, x + w - pad), std::min(p.y1, y + h - pad), texel, i,
+                           p.y0 > y + 0.05f || p.y1 < y + h - 0.05f };
             if (ink.x1 <= ink.x0 || ink.y1 <= ink.y0)
                 continue;
             const float size = texel * 48.0f, baseline = y - g->by * texel, pen = x - g->bx * texel;
@@ -185,5 +187,64 @@ namespace tee::test
             if (where.contains({ o.x, o.y }) && (worst == nullptr || o.px > worst->px))
                 worst = &o;
         return worst == nullptr ? std::string() : worst->words();
+    }
+
+    // A word that a card's edge cuts: part of its ink inside, part outside, sideways or up and down (FP and VER-E, 24 Dec:
+    // TUNE's "not in this program yet" ran 14 px past the knock card, CAR's speeds climbed out of the top of theirs, over
+    // empty ground, so no word lay over another). A card: a rounded rectangle of at least `minW` x `minH`, drawn before the
+    // word, whatever a clip left of it, and no disc or pill (a wheel's corners are empty); one that something opaque hides
+    // under the whole word is not looked at.
+    //   NOT SEEN: a word whose top or bottom a clip cuts (a list half scrolled away); one left out for want of room (a case
+    //     that reads what was drawn has to ask that); one altogether outside the card it belongs to; a card drawn as anything
+    //     but a rounded rectangle.
+    struct InkPast
+    {
+        std::string text;
+        float px = 0.0f, x = 0.0f, y = 0.0f;   // how much of it is outside, the way it is cut (the least it would have to move)
+        bool sideways = false;
+        std::string words() const
+        {
+            char buf[96];
+            std::snprintf(buf, sizeof buf, " is cut by a card's %s: %.1f px past it, at %.0f,%.0f", sideways ? "side" : "top or bottom",
+                          static_cast<double>(px), static_cast<double>(x), static_cast<double>(y));
+            return "\"" + text + "\"" + buf;
+        }
+    };
+    inline std::vector<InkPast> textPast(const funkgui::PrimList& list, float minW, float minH)
+    {
+        struct Card { float x0, y0, x1, y1; std::size_t at; bool opaque; };
+        std::vector<Card> cards;
+        for (std::size_t i = 0; i < list.prims.size(); ++i)
+        {
+            const funkgui::Prim& p = list.prims[i];   // (its apron, 1.5 px, off)
+            if (primKind(p) == static_cast<int>(funkgui::PrimKind::rrect) && (p.c0 >> 24 >= 40 || p.c1 >> 24 >= 40)
+                && p.x1 - p.x0 - 3.0f >= minW && p.y1 - p.y0 - 3.0f >= minH && p.d1[0] < 0.45f * std::min(p.x1 - p.x0, p.y1 - p.y0))
+                cards.push_back({ p.x0 + 1.5f, p.y0 + 1.5f, p.x1 - 1.5f, p.y1 - 1.5f, i, p.c0 >> 24 >= 245 });
+        }
+        constexpr float kEdge = 0.5f;   // (the glyphs' antialiased edge)
+        std::vector<InkPast> out;
+        for (const InkWord& w : inkWords(list))
+        {
+            if (std::any_of(w.ink.begin(), w.ink.end(), [](const Ink& g) { return g.cut; }))
+                continue;   // (the clip's edge, not the card's)
+            InkPast worst{ w.text };
+            for (std::size_t k = 0; k < cards.size() && cards[k].at < w.ink.front().at; ++k)
+            {
+                const Card& c = cards[k];
+                if (std::min(w.x1, c.x1) - std::max(w.x0, c.x0) <= kEdge || std::min(w.y1, c.y1) - std::max(w.y0, c.y0) <= kEdge)
+                    continue;   // (none of it inside)
+                const float side = std::max(w.x1 - c.x1, c.x0 - w.x0), up = std::max(w.y1 - c.y1, c.y0 - w.y0);
+                if (std::max(side, up) <= kEdge)
+                    continue;   // (all of it inside)
+                const bool hidden = std::any_of(cards.begin() + static_cast<std::ptrdiff_t>(k) + 1, cards.end(), [&](const Card& o) {
+                    return o.at < w.ink.front().at && o.opaque && o.x0 <= w.x0 && o.y0 <= w.y0 && o.x1 >= w.x1 && o.y1 >= w.y1;
+                });
+                if (!hidden && std::max(side, up) > worst.px)
+                    worst.px = std::max(side, up), worst.x = w.x0, worst.y = w.y0, worst.sideways = side >= up;
+            }
+            if (worst.px > 0.0f)
+                out.push_back(std::move(worst));
+        }
+        return out;
     }
 }

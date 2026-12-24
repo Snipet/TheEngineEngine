@@ -798,6 +798,8 @@ namespace tee::ui
             if (shown == 0)
             {
                 const char* w = "- NO WHEEL'S SLIP IN THIS PROGRAM YET";
+                if (c.textWidth(w, look::kUnit) > a.w - 14.0f)   // (the smallest window: whole, and inside the card)
+                    w = "- NO WHEEL'S SLIP YET";
                 c.rrect(a.x + 6.0f, a.bottom() - 28.0f, c.textWidth(w, look::kUnit) + 8.0f, 16.0f, 3.0f, p.panel);
                 c.text(w, a.x + 10.0f, a.bottom() - 25.0f, look::kUnit, p.dim);
             }
@@ -959,7 +961,8 @@ namespace tee::ui
             }
             const auto box = [&](const Rect& r, const std::string& name, const std::string& sub, bool sel) {
                 c.rrect(r.x, r.y, r.w, r.h, 5.0f, p.raised, sel ? 2.0f : 1.25f, sel ? p.selected : p.text);
-                c.text(name.c_str(), r.centreX(), r.y + 5.0f, look::kCaps, p.value, funkgui::Align::centre);
+                const bool fits = c.textWidth(name.c_str(), look::kCaps) <= r.w - 4.0f;   // (DUAL CLUTCH at the smallest window)
+                c.text(name.c_str(), r.centreX(), r.y + 5.0f, fits ? look::kCaps : look::kUnit, p.value, funkgui::Align::centre);
                 if (!sub.empty())
                     c.text(sub.c_str(), r.centreX(), r.y + r.h - 15.0f, look::kUnit, p.label, funkgui::Align::centre);
             };
@@ -986,7 +989,15 @@ namespace tee::ui
                 if (c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 6.0f)
                     gsub = split + (fromS ? "" : "*") + "% FRONT";
             }
-            box(l.gearbox, l.bike ? "GEARBOX" : gbx >= 0 ? upper(gb) : "GEARBOX", gsub, ctx_.selection.is("car.gearbox"));
+            // (EIGHTEEN-SPEED where it has no room: GEARBOX, over the gears' count until one is in)
+            std::string gname = l.bike || gbx < 0 ? std::string("GEARBOX") : upper(gb);
+            if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)
+            {
+                gname = "GEARBOX";
+                if (gsub == "-")   // (that box has eighteen of its own, whatever car.gears says: vehicle.fm, gearing)
+                    gsub = look::num(kind.find("eighteen") != std::string::npos ? 18 : gears()) + " GEARS";
+            }
+            box(l.gearbox, gname, gsub, ctx_.selection.is("car.gearbox"));
             const bool dsel = ctx_.selection.is("car.diffs");
             // The torque reaching each axle: the sum of its wheels' drive torque.
             const auto axleTorque = [&](int w0) {
@@ -1106,19 +1117,39 @@ namespace tee::ui
             const DynoTrace& pred = ctx_.dyno.predicted();
             const double g0 = ctx_.live.get(kTel.gear);
             const int liveGear = std::isfinite(g0) ? static_cast<int>(std::lround(g0)) - 1 : -1;
-            float lastY = 1e9f;
+            // Their words in a column at the right, each by its line's end, a line of text apart and inside the card: they climb
+            // from the first gear's, and the whole column comes down as far as it must. More gears than the card has lines
+            // for (eighteen): every second, or third, down from the top gear, with the one it is in; and that is said.
+            constexpr float kLine = 13.0f;
+            const float colTop = gearBox_.y + 28.0f, colEnd = gearBox_.bottom() - 48.0f;
+            const int room = std::max(2, 1 + static_cast<int>((colEnd - colTop) / kLine));
+            int step = 1;
+            while ((n + step - 1) / step + (step > 1 ? 2 : 0) > room)   // (its own line, and the live gear's)
+                ++step;
+            std::vector<std::pair<int, float>> column;   // gear, the top of its words; the first gear's at the bottom
+            for (int g = 0; g < n; ++g)
+                if ((n - 1 - g) % step == 0 || g == liveGear)
+                    column.emplace_back(g, std::min(Y.px(u.toUser(Quantity::speed, roadSpeed(lim, g))) - 6.0f,
+                                                    column.empty() ? colEnd : column.back().second - kLine));
+            float least = colTop + (step > 1 ? kLine : 0.0f);
+            for (std::size_t i = column.size(); i-- > 0; least += kLine)
+                column[i].second = std::max(column[i].second, least);
+            if (step > 1)
+                c.text(("EVERY " + look::num(step) + (step == 2 ? "ND" : step == 3 ? "RD" : "TH") + " OF " + look::num(n)).c_str(),
+                       a.right() + 10.0f, colTop, look::kUnit, p.label);
             for (int g = 0; g < n; ++g)
             {
                 const double vl = roadSpeed(lim, g);
                 const float y = Y.px(u.toUser(Quantity::speed, vl));
                 const bool now = g == liveGear;
                 c.segment(X.px(0.0), Y.px(0.0), lx, y, now ? 2.25f : 1.5f, now ? p.selected : p.text);
-                // The speed at the limiter, kept apart from the one under it.
-                const float ty = std::min(y - 6.0f, lastY - 13.0f);
-                lastY = ty;
-                const std::string t = look::num(g + 1) + "   " + u.format(Quantity::speed, vl, 0);
-                c.text(t.c_str(), a.right() + 10.0f, ty, look::kUnit, now ? p.selected : p.text);
-                c.segment(lx, y, a.right() + 6.0f, ty + 6.0f, 1.0f, p.faint);
+                // The speed at the limiter, where the column has it.
+                if (const auto at = std::find_if(column.begin(), column.end(), [g](const auto& w) { return w.first == g; }); at != column.end())
+                {
+                    const std::string t = look::num(g + 1) + "   " + u.format(Quantity::speed, vl, 0);
+                    c.text(t.c_str(), a.right() + 10.0f, at->second, look::kUnit, now ? p.selected : p.text);
+                    c.segment(lx, y, a.right() + 6.0f, at->second + 6.0f, 1.0f, p.faint);
+                }
                 // The shift point: where the next gear pulls harder, from the predicted torque; else the limiter.
                 if (g + 1 < n && !pred.empty())
                 {

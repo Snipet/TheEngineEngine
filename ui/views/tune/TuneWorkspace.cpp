@@ -1636,7 +1636,7 @@ namespace tee::ui
                 }
             if (!any)
             {
-                c.text("-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, look::kUnit, p.dim);
+                chart::wrap(c, "-  not in this program yet", lamps_.x + 6.0f, lamps_.y + 16.0f, lamps_.w - 12.0f, look::kUnit, p.dim, 13.0f, 2);
                 return;
             }
             const float x0 = lamps_.x + 6.0f, w = lamps_.w - 12.0f, gap = 2.0f;

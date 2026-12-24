@@ -9,6 +9,7 @@
 //       the builds each small button of a stage pressed, at two sizes.
 //   frame.text.over              ui.build's: the builds that showed the most, at full throttle in the smallest window.
 //
+// And no word lies across the edge of a card or a small box (FP and VER-E, 24 Dec; TextInk.h's textPast), but those kAcross names.
 // What counts is tests/ui/TextInk.h's: more than the glyphs' antialiased edge. A word that something opaque hides counts too
 // (CAR's CENTRE box over REAR did: kMeant names the one that is meant).
 // PROVES NOTHING of a place that only some moments show: the compressor's number over CHOKE on AIR's map (VER-G's T14) was met
@@ -39,6 +40,22 @@ namespace
     struct Meant { const char* page; const char* words; };
     constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" }, { "tune", "itsstateisoverthemap" } };
 
+    // Words meant to lie across a box's edge, each by its page and its name, its digits apart: another is a find. LISTEN's
+    // names and levels of the sources over the car seen from above, which is drawn as a box; ENGINE's spark, by its plug and
+    // over the piston's crown. (One of these past its card itself is not seen here.)
+    struct Across { const char* page; const char* words; };
+    constexpr Across kAcross[] = {
+        { "engine", "SPARK" },
+        { "listen", "EXHAUST L" }, { "listen", "EXHAUST R" }, { "listen", "EXHAUST L, EXHAUST R" }, { "listen", "INTAKE" },
+        { "listen", "ENGINE, TURBO" }, { "listen", "ENGINE, TURBO, TYRES, TANK" }, { "listen", "ENGINE, TURBO, TYRES, WIND, TANK" },
+        { "listen", "INTAKE, ENGINE, TURBO, AXLE" }, { "listen", "WIND, GEARBOX" }, { "listen", "TYRES" }, { "listen", "TANK" },
+        { "listen", "EXHAUST L, EXHAUST R, INTAKE, ENGINE, TURBO, TYRES, WIND, # MORE" },
+        { "listen", "EXHAUST L, EXHAUST R, INTAKE, ENGINE, TURBO, TYRES, WIND, GEARBOX, AXLE, TANK" },
+        { "listen", "# dB" }, { "listen", "-# dB" }, { "listen", "# m" }, { "listen", "WINDOW #% OPEN" },
+        { "listen", "LISTENER, TAILPIPE" }, { "listen", "LISTENER, REAR" }, { "listen", "LISTENER, SIDE" },
+        { "listen", "LISTENER, ENGINE BAY" }, { "listen", "LISTENER, DRIVER" }, { "listen", "LISTENER, TRACKSIDE" },
+        { "listen", "LISTENER, CHASE" }, { "listen", "LISTENER, EXHAUST" } };
+
     std::string only(const char* variable)
     {
         const char* v = std::getenv(variable);
@@ -56,6 +73,8 @@ namespace
 
         struct Find { tee::test::InkOver over; std::string build; int frames = 0; };
         std::map<std::string, Find> finds;
+        struct Past { tee::test::InkPast word; std::string build; int frames = 0; };
+        std::map<std::string, Past> pasts;
         int frames = 0, builds = 0, others = 0;
         const auto see = [&](const funkgui::PrimList& list, const std::string& page, const std::string& build) {
             ++frames;
@@ -75,6 +94,23 @@ namespace
                 ++f.frames;
                 if (o.px > f.over.px)
                     f.over = o, f.build = build;
+            }
+            // and across the edge of a card, or of a small box, a drawn part's block, a button, a chip (frame.text.past has the
+            // cards of every build before a start)
+            for (const tee::test::InkPast& w : tee::test::textPast(list, 20.0f, 12.0f))
+            {
+                std::string name;
+                for (const char c : w.text)
+                    if (c < '0' || c > '9')
+                        name += c;
+                    else if (name.empty() || name.back() != '#')
+                        name += '#';
+                if (std::any_of(std::begin(kAcross), std::end(kAcross), [&](const Across& a) { return page.rfind(a.page, 0) == 0 && name == a.words; }))
+                    continue;
+                Past& f = pasts[page + ": " + name];
+                ++f.frames;
+                if (w.px > f.word.px)
+                    f.word = w, f.build = build;
             }
         };
 
@@ -204,6 +240,8 @@ namespace
         }
         for (const auto& [key, f] : finds)
             CHECK_MSG(false, key.substr(0, key.find(':')) + ", " + f.build + ": " + f.over.words() + ", in " + std::to_string(f.frames) + " frames");
+        for (const auto& [key, f] : pasts)
+            CHECK_MSG(false, key.substr(0, key.find(':')) + ", " + f.build + ": " + f.word.words() + ", in " + std::to_string(f.frames) + " frames");
         std::printf("  %d builds (%d files more are none), %d frames looked at, %zu places\n", builds, others, frames, finds.size());
         CHECK_MSG(builds > 0 && frames > 0, "nothing was looked at");
     }

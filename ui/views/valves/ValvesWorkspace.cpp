@@ -2149,8 +2149,14 @@ namespace tee::ui
             const float down = compact_ ? 10.0f : 0.0f;
             if (!t.hasValve())
             {
-                putCentred(c, "NO POWER VALVE: THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED", bench_.centreX(),
-                           bench_.centreY(), lk::kCaps, p.dim);
+                const std::string none = "NO POWER VALVE:", opens = "THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED";
+                if (c.textWidth((none + " " + opens).c_str(), lk::kCaps) <= in.w)
+                    putCentred(c, none + " " + opens, bench_.centreX(), bench_.centreY(), lk::kCaps, p.dim);
+                else   // (in two lines, inside the card)
+                {
+                    putCentred(c, none, bench_.centreX(), bench_.centreY() - 8.0f, lk::kCaps, p.dim);
+                    putCentred(c, opens, bench_.centreX(), bench_.centreY() + 8.0f, lk::kCaps, p.dim);
+                }
                 return;
             }
             const Rect plot{ in.x + 40.0f, in.y + 14.0f + down, in.w - 44.0f, in.h - 14.0f - down - 30.0f };
