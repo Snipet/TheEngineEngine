@@ -255,20 +255,17 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
-## Bore's long drags are played always: `ie1-long-drags.patch`, filed 24 Dec, 01:33 UTC, for VER-E, over dff2a2ff; for a later round
+## Bore's long drags are played always: `ie1-long-drags.patch`, REFILED 24 Dec, 01:59 UTC (before it 6e43639c, not to be used), for VER-E, over dff2a2ff; for a later round
 
-sha256 `6e43639cd2d5c41e80fc44d8b481bcbae631a5bb3add80f5cd383caaf57af3da`. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every moment, no bound moved; the most, times the idle's own:
+sha256 `33fb552f36516f5ddbb24e9e50154ee853a24d79e67efa45d58a21d72b54e6bc`. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every one, also with the room at 0.9; no bound moved.
 
-| | 7 px | 10 px | 25 px | 45 px | before, 45 px |
-|---|---|---|---|---|---|
-| tick, for 3 | 1.07 | 1.12 | 1.17 | 1.26 | 15.2 |
-| thump, for 1.7 | 1.05 | 1.08 | 1.20 | 1.35 | 2.12 |
+Times the FIRST idle's own, to set beside the old figures: tick 1.12, 1.17 and 1.26 at 10, 25 and 45 px (4.5, 11.3, 15.2 before; bound 3); thump 1.08, 1.20, 1.35 (2.12 before at 45 px; bound 1.7).
 
-- **`build.listen.held`** plays 45 px at 960, 4960 and 5440 (its worst thump, loudest sample and tick) and 25 and 10 px once. `TEE_HELD_FAR` is gone, and the 7 px drag.
-- **Near its bound:** the loudest sample of 45 px, 0.88 of it: a larger engine idles louder. If a window brings it over 0.9 with nothing wrong, `Bounds::there` is the measure for it, not a name. The tick, 0.89 before, is at 0.42.
-- **Time:** 21 s of play, 8 more than now; `ui.build.listen` 53 s here beside the others, for a limit of 900.
-- **Breaks, each caught:** the page not held; the last write not sent.
-- **Run, Linux:** `ui.*` and `docs.*` 494 of 494; under `asan` `ui.build.listen` and `ui.build.page`, no report; lint 0. The whole tier not: one test file moves.
+- **The lead's ruling (01:33): held to the idle it comes to** (`Bounds::there`), for the loudest sample of 45 px stood at 0.88 of its bound. MEASURED: the engine at 127 mm idles at 0.0544 by itself, 1.7 times the first idle; the drag's loudest is 0.0552. So the loudness is the size's own. Held so, the most of 75 moments: tick 1.15 (0.38 of its bound), thump 1.16 (0.68), loudest 1.02 (0.51).
+- **`build.listen.held`** plays 45 px at 4640, 4960 and 5520, and 25 and 10 px once, at 4640 (where 25 px has the worst thump of all). `TEE_HELD_FAR` is gone, and the 7 px drag.
+- **Time:** 28 to 34 s of play here, 13 before; `ui.build.listen` 63 s beside the others, for a limit of 900. By day (the lead, for 21 s).
+- **Broken:** the page not held: caught. (The last write not sent: caught on the first filing.)
+- **Run, Linux:** `ui.*` and `docs.*` 494 of 494; under `asan` `ui.build.listen`, no report; lint 0. The whole tier not: one test file moves.
 
 ## A list that comes again has a wheel that has rested: `ie1-list-again.patch`, filed 24 Dec, 00:10 UTC, for VER-E, over `ie1-settings-lines`; the round after that one's
 

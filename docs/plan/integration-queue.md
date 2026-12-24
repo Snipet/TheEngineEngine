@@ -3093,6 +3093,76 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 01:47 UTC (the lead, by `date -u`). R = b57cf4c8 HAS THREE OF ITS FOUR GREEN. ITS macOS JOB WAS CANCELLED
+UNACQUIRED AND IS STARTED AGAIN (attempt 2, 01:47:08). a016acf6's OWN FOUR ARE GREEN; ITS LONG RUN IS IN PROGRESS.**
+
+- **R's run 51478682353 (K, from the jobs' logs; the lead read the API at 01:46:56):** `linux-x64-asan` GREEN, 493 of
+  493, no report (01:11:28 to 01:21:36); `linux-x64` GREEN, 1053 of 1053, window 18 of 18, `host.sim.bakes` and
+  `ui.picture.folder` passing (to 01:40:52); `windows-x64` GREEN, 1043 of 1043 (to 01:45:38); `macos-arm64` job
+  159085659345 CANCELLED at 01:45:23 with NO RUNNER AND NO STEP RUN ("not acquired by Runner of type hosted", under
+  GitHub's macOS arm64 capacity notice); the run ended (failure, attempt 1).
+- **THE RESTART (the standing exception in `docs/testing.md`; the first on R, so it went at once):** the lead sent
+  `rerun-failed-jobs` at 01:47:08; the run is attempt 2, its macOS job queued. If it is cancelled unacquired with no
+  step run again, the next start is at about 02:47 (one an hour), or at once if a macOS job of ours is seen getting a
+  runner. The three greens of attempt 1 stand.
+- **a016acf6's own four (run 51470893546):** ASan 484 of 484; Linux 1044 of 1044; Windows 1034 of 1034; macOS 1043 of
+  1043 (runner from 00:58:17 to 01:28:01), `host.sim.bakes` passing on all three. Its `linux-x64-soak` in progress
+  since 00:13:30. The lead ran the 27 nightly-labelled `ui.` entries on a016acf6 itself: 27 of 27 (1147.24 s, ended
+  01:06). **a016acf6 is a whole fallback tip when its long run is green.**
+- **Second hands on the pushed round, on Linux:** IE-1 on dff2a2ff (`ui.` and `docs.` 494 of 494; the sanitizer 493
+  of 493); M3 on e8ee48bc (498 of 498 from no `out/ui`; the sanitizer 493 of 493).
+- **`main` stays at 028a81d9.** It moves to R when R's macOS and a016acf6's long run are green; if R's macOS is not
+  served and the long run is green, the lead decides between waiting and the fallback, and says which.
+
+**FOUND SINCE 01:03, none of it in a round yet:**
+
+- **THE COOLANT RUNS TO A CLAMP (N3 found it; HEAT, a new session, reproduced it; the lead read the lines).**
+  `sim/core/heat.fm` `control`: `tCool` clamped at 420 K; a lumped heat capacity of `9000 * litres^0.9` J/K, set to
+  the idle's warm-up and marked a judgement (24 Nov). HEAT (one run each, the engine dyno, full pedal from 3 s,
+  288.15 K, sim 108c8099, the application's warm start / cold): the turbo four at 5000 rpm reaches 420 K in 13 s /
+  18 s; the V6 pickup at 5000 in 12 / 17; the V6 without a turbo at 6000 in 22 / 28; the pickup at 2559 levels at
+  417.6 / 418.8 K with every firing knocking at 15.0 degrees of retard, 613 / 604 N·m (N3: 603 against 639 with the
+  coolant held). VER's logs: the 2.0 diesel free at 2014 rpm never passes 374.1 K, and every HELD finding of the
+  night was at 368 K coolant and 378 K oil. The predictor, the bake and the DYNO page hold the engine warm and do
+  not see it. OWNER: HEAT (`session_01LFAGgSLu6F6S88BzyErb2B`; `heat.fm` and this card only; page
+  `docs/handoffs/heat.md`): reproduce, sources, a proposal to the lead, then a patch for a simulator window.
+- **N3's COLD PASS** (`n3-fleet-census.md` section 8): nearly every flag is the engine's, not the warm start's. It ran
+  on sim 108c8099 where the census ran on 5a71fa80 (N3's correction); N3's control (26 cold cells, every one that was
+  gone or changed, on 5a71fa80 from a frozen copy) reads the same TO THE BYTE, so the section stands.
+- **THE IDLES (H2, `h2.md` section 10; its own runs):** the five two-strokes: the overrun fuel cut going on and off
+  2.2 to 2.7 times a second (with the cut out each holds within 1 to 3 rpm; the shut slide's floor of 3 % passes air
+  for 5000 to 10,000 rpm, `cylinder2.fm:383`); the four bike twins: the idle valve's loop (valve frozen: the spread
+  falls from 57 to 84 rpm to 4 or 5). RULED: the two-strokes first, three parts as one patch, each with a source,
+  `cylinder2.fm:383` lent to H2; the twins by a gain normalised by the plant, never a number per engine.
+- **`h2-dyno-hold.patch` 9a9b5178 filed; it lands with `h2-stall` 1e6b3434, in that order.** B's view as the owner of
+  `shell/input`, ruled: DYNO stays in the mode button's round; a follow-up of B's gives it the wheel over the
+  cockpit's tach (DYNO only; idle to redline; 100 rpm a notch, 10 with Shift; the words "held at N rpm, wheel to
+  change" in the bar's own rect), written after the pair lands; its files checked by the lead against every open
+  patch: clear.
+- **S1's CORRECTION:** the mended straight-six twin turbo does NOT need 0 degrees at 1814 rpm: the knock bake drops a
+  speed once it stops knocking (`Bake.cpp`, `active`); held at 0.15 pedal both simulators take back about 11 degrees.
+  C: the held form measures every load at every speed already. And that engine at 1833 rpm held 400 s: 477 to 489
+  N·m at 67 to 70 kPa today; 550 N·m at 100 kPa with `s1-cam-events` (the lost charges tip both compressors into
+  surge and they stay; 2 to 3 minutes to show).
+- **VER:** `s1-cam-events` b80186d3: GO (its own counter: 19, 12 lost and 11 twice before; 0 with the mend).
+  `c-cam-both-lobes` d4de746b: GO WITH 2 LOW (the second lobe moved the wrong way passes; the refine pass's call site
+  is not reached): C closes both before the window.
+- **P:** K1's ramp by measure: no ramp buys anything; today's is kept. THE PROOF WITH THE PICKUP DIESEL ON C's v6 IS
+  RED (knock 8.80 degrees; cam 15; the diesel not held: 762 to 1037 N·m by copy at one load). The lead's question:
+  is the diesel's spread the engine's own surge cycle (then its bake waits for N2's mend and the steady bake's proof
+  is stated per build).
+- **X:** the tail fit against 500 copies: the form holds within 1.5 %; the fit from 80 is within the 500's re-draw
+  width in 5 of 6 and 3.3 % LOW in the sixth (the strict side). RULED: the fit is taken for every reference, the
+  500 kept as its proof, the NEAR band as ruled.
+- **FP (twelve patches now; `fp-stamps.md`, "The state now"):** `fp-document-file` 2f40080e (Open, Undo, Save: the
+  undo step of a whole load carries the file, the name, the notes and the unknown fields; Open, a recent file and
+  the library's builds ask over unsaved changes; `fp-stamps-save-as` withdrawn into it); (B) v2 292b2256; (D) v2
+  ad1fe8ba; row 10 v2 ed03889a; one-run v2 bf1dfc5e; `fp-stamps-assistant` 11ba978e (the assistant's load over
+  unsaved changes: the person is asked and the call waits; it ends by itself after 40 s).
+- **IE-1:** the bore's tick is gone with the fourth window (45 px: the tick 1.26 times the idle's own against 15.2
+  before, bound 3; the thump 1.35 against 2.12, bound 1.7); `ie1-long-drags.patch` 6e43639c filed for the round
+  after, to be refiled with its loudest sample measured against the idle it comes to.
+
 **24 Dec, 01:03 UTC (the lead, by `date -u`). THE `ui/`-`tests/` ROUND IS CALLED, ABOVE THE FOURTH WINDOW (a016acf6).
 R IS ITS LAST COMMIT, K's. a016acf6 KEEPS ITS OWN FOUR JOBS AND IS THE FALLBACK TIP.**
 

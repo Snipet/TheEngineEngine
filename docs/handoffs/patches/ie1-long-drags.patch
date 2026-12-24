@@ -1,29 +1,33 @@
-From cd0ad7b5d3bfc08f36f968034ed96f3ba67ad436 Mon Sep 17 00:00:00 2001
+From 37ac4ffaa51f5f605ab50ece2bf0eb242865d2f5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 01:28:48 +0000
+Date: Thu, 24 Dec 2026 01:54:41 +0000
 Subject: [PATCH] tests/ui/build: Bore's long drags are listened to always
 
 Dragged 10, 25 and 45 px by its row while the engine idled, Bore ticked at 4.5,
 11.3 and 15.2 times the idle's own, half a second after the drag began. That was
 the simulator's, so they were played by hand alone, with TEE_HELD_FAR, and the case
-kept to 7 px. N1's pipes go smoothly now, and of 75 moments over the cycle the
-worst is 1.26, for 3. No bound moved.
+kept to 7 px. N1's pipes go smoothly now, and at 75 moments over the cycle every
+one is green. No bound moved.
 
-build.listen.held plays 45 px at three moments, those where its tick, its thump and
-its loudest sample stand highest, and 25 and 10 px once. The switch is gone, and
-the 7 px drag with it: the longer ones go through it. The loudest sample of 45 px is
-at 0.88 of its bound, for a larger engine idles louder; the head says so.
+45 px take the bore from 83 to 127 mm, another engine, and it idles 1.7 times as
+loud by itself. So a drag is held to the louder of the two idles (Bounds::there).
+By that the worst are a tick of 1.15, for 3, a thump of 1.16, for 1.7, and a
+loudest sample of 1.02, for 2.
+
+build.listen.held plays 45 px at three moments, the worst among them, and 25 and
+10 px once. The switch is gone, and the 7 px drag with it: the longer ones go
+through it.
 
 Fails under: the page not held.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/PageHeldTests.cpp | 32 ++++++++++++++------------------
- 1 file changed, 14 insertions(+), 18 deletions(-)
+ tests/ui/build/PageHeldTests.cpp | 33 +++++++++++++++-----------------
+ 1 file changed, 15 insertions(+), 18 deletions(-)
 
 diff --git a/tests/ui/build/PageHeldTests.cpp b/tests/ui/build/PageHeldTests.cpp
-index 476f33bb..a184a000 100644
+index 476f33bb..8c92db1b 100644
 --- a/tests/ui/build/PageHeldTests.cpp
 +++ b/tests/ui/build/PageHeldTests.cpp
 @@ -6,23 +6,20 @@
@@ -43,15 +47,15 @@ index 476f33bb..a184a000 100644
 -//                            They wait for N1's pipes, n1-pipes-smooth, in the fourth window. When it is in, drag these always.
 -//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.listen.held
 +//   build.listen.held        Bore dragged 45 px by its row in the application's frame, 83 to 127 mm, the roadster idling; and 25 and
-+//                            10 px once: Listen.h's meters and bounds. Of 75 moments of the cycle, on the simulator of 24 Dec (a016acf6),
-+//                            the most, times the idle's own, and where (the starter held so many samples longer):
++//                            10 px once: Listen.h's meters and bounds, held to the louder of two idles, the engine's own and the one it
++//                            comes to (Bounds::there): at 127 mm it idles 1.7 times as loud by itself. Of 75 moments of the cycle, on
++//                            the simulator of 24 Dec (a016acf6), the most, times that idle, and where for the worst (the starter held so
++//                            many samples longer):
 +//                                                    10 px         25 px         45 px
-+//                                tick, for 3         1.12          1.17          1.26 (5440)
-+//                                thump, for 1.7      1.08          1.20          1.35 (960)
-+//                                loudest, for 2      1.06          1.37          1.76 (4960)
-+//                            The loudest is the size's own: a larger engine idles louder. It stands at 0.88 of its bound; should a window
-+//                            bring it over 0.9 with nothing wrong, Bounds::there measures it against the idle it comes to.
-+//                            Until N1's pipes went smoothly (e76c023a, ff57c381) these ticked at 4.5, 11.3 and 15.2.
++//                                tick, for 3         1.07          1.04          1.15 (5520)
++//                                thump, for 1.7      1.04          1.16 (4640)   1.04
++//                                loudest, for 2      1.01          1.02          1.01 (4960)
++//                            Until N1's pipes went smoothly (e76c023a, ff57c381) these ticked at 4.5, 11.3 and 15.2 times the first idle's.
  #include "build/Listen.h"
  
  #include <algorithm>
@@ -85,12 +89,13 @@ index 476f33bb..a184a000 100644
          const char* roadster = "archetypes/twin-cam-roadster-18.json";
          listen::Bounds bounds{};
          bounds.tick = 3.0;
-@@ -207,7 +203,7 @@ namespace
+@@ -207,7 +203,8 @@ namespace
          // (of 75 moments: in 10 ms 0.01 and 0.00 at the most; in 50 ms 0.51 and 0.66; and it is heard after 199 samples at the soonest)
          bounds.begun = { { 10, 0.3, 0.1 }, { 50, 1.0, 1.25 } };
          bounds.silent = 96;
 -        listen::play(rig, stage, hands, { { roadster, 0 }, { roadster, 3920 }, { roadster, 5200 } }, bounds);
-+        listen::play(rig, stage, hands, { { roadster, 960 }, { roadster, 4960 }, { roadster, 5440 } }, bounds);
++        bounds.there = true;             // (127 mm is another engine, and idles louder: held to the louder of the two idles)
++        listen::play(rig, stage, hands, { { roadster, 4640 }, { roadster, 4960 }, { roadster, 5520 } }, bounds);
          return 0;
      }
  }
