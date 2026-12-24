@@ -1,4 +1,4 @@
-From 690275dde497a1395b135d7a66712be376f9631c Mon Sep 17 00:00:00 2001
+From 578575209e54b8e1acf548da2959d1dfcce6ada7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:18:32 +0000
 Subject: [PATCH] tools: tee-dyno's bakes run on each bake's own options,
@@ -19,7 +19,10 @@ the keys, the knock-limit table and the cam map applied; the predictor's switche
 Case (EngineTest, nightly: 29 s): tee-dyno --bake-spark --points 2 --save on the V12 equals, to the bit, the host's
 bake with CalibrationBakeOptions' spark options and those two changed. A break that lets a bake's default drift from
 PredictOptions' (KnockBakeOptions' redline margin 350 rpm): the old tee-dyno fails at EngineTest.cpp:3025, this one
-passes. Run by hand: --bake-calibration on the economy four with its compression edited, --points 3: three stages in
+passes. Its twin for the cam (VER's LOW, 24 Dec: the case held --bake-spark alone): tee-dyno --bake-cam with no
+predictor switch on the economy four equals, to the bit, the host's cam bake on CalibrationBakeOptions' cam options
+(its best advances and their torques, as the tool prints them; nightly, 37 s); --bake-cam put back the old way (the
+tool's 16 points where the bake has 8): red at EngineTest.cpp:3076. Run by hand: --bake-calibration on the economy four with its compression edited, --points 3: three stages in
 14.4 s, both tables applied and saved.
 
 The whole default tier, alone, on 6d3c5d3b: 100% tests passed, 0 tests failed out of 1047 (947 s). Not run: nightly.
@@ -27,15 +30,15 @@ The whole default tier, alone, on 6d3c5d3b: 100% tests passed, 0 tests failed ou
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- tests/host/EngineTest.cpp |  48 +++++++
+ tests/host/EngineTest.cpp | 108 ++++++++++++++++
  tools/tee-dyno/main.cpp   | 263 +++++++++++++++++++++++++++++++++-----
- 2 files changed, 278 insertions(+), 33 deletions(-)
+ 2 files changed, 338 insertions(+), 33 deletions(-)
 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index f7e840a6..8aa82d59 100644
+index f7e840a6..e8b42470 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -2977,3 +2977,51 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+@@ -2977,3 +2977,111 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
      REQUIRE(build.set("fuel.octane", 95.0));
      CHECK_FALSE(knockLimitCurrent(build, *sim));
  }
@@ -87,6 +90,66 @@ index f7e840a6..8aa82d59 100644
 +        CHECK(tool.values(tool.fieldOf(path)) == build.values(build.fieldOf(path)));
 +    }
 +}
++
++// The same for the cam (VER, 24 Dec: the case above held --bake-spark alone; --bake-cam put back the old way, the
++// tool's own PredictOptions where the bake has 8 points, passed): tee-dyno --bake-cam with no predictor switch is, to
++// the bit, the host's cam bake on CalibrationBakeOptions' cam options (a switch such as --points would hide the very
++// field the two sets differ in). The economy four (without --save: the result read from the tool's printout of its
++// best advances and their torques).
++TEST_CASE("tee-dyno --bake-cam runs on the bake's own options and changes only the switches given",
++          "[engine][sim][bake][tools][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, warnings, error));
++    REQUIRE(build.get("valve.inPhaseRange") > 0.0);
++    const std::filesystem::path out = std::filesystem::temp_directory_path() / "tee-dyno-cam-options";
++    std::filesystem::create_directories(out);
++    REQUIRE(build.saveFile(out / "in.json", BuildPart::Whole, error));
++
++    const CamBakeOptions c = CalibrationBakeOptions{}.cam;   // the service's
++    CamBakeResult r;
++    REQUIRE(bakeIntakeCam(sim, build, c, r, error));
++
++    const std::string command = std::string("\"") + TEE_BIN_DIR + "/tee-dyno\" --sim \"" + simDir().string()
++                                + "\" --build \"" + (out / "in.json").string() + "\" --bake-cam > \""
++                                + (out / "log.txt").string() + "\"";
++#if defined(_WIN32)
++    const std::string line = "\"" + command + "\"";   // cmd /c strips the outer pair of quotes
++#else
++    const std::string& line = command;
++#endif
++    REQUIRE(std::system(line.c_str()) == 0);
++    // the tool's table, a row a speed: "    1000 ... best   25 deg (123.4 N m)"
++    std::ifstream in(out / "log.txt");
++    std::vector<double> best;
++    for (std::string l; std::getline(in, l);)
++        if (const std::size_t at = l.find("   best"); at == std::string::npos && l.find(" deg (") != std::string::npos)
++        {
++            std::istringstream words(l.substr(l.rfind("   ", l.find(" deg (")) ));
++            double a = 0.0;
++            if (words >> a)
++                best.push_back(a);
++        }
++    CAPTURE(best);
++    REQUIRE(best.size() == r.best.size());
++    for (std::size_t i = 0; i < best.size(); ++i)
++        CHECK(best[i] == r.best[i]);
++    // and the torques it chose on, to the tenth the tool prints
++    std::ifstream again(out / "log.txt");
++    std::ostringstream text;
++    text << again.rdbuf();
++    char first[64];
++    std::snprintf(first, sizeof first, "(%.1f N m)", r.bestTorque.front());
++    CHECK(text.str().find(first) != std::string::npos);
++}
++
 diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
 index c594cfff..ba64d504 100644
 --- a/tools/tee-dyno/main.cpp

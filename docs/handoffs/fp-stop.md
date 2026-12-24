@@ -136,3 +136,4 @@ Two things, LOW, neither in the way (READ): the flag the stop is read by and the
 
 **THE ROUND'S LINE. The whole default tier: 1099 of 1099 (1628 s). `asan`: 494 of 494.** MEASURED, Linux, ended 10:31 UTC, on all 27 patches: the 26 through `fp-draw-checked`, then `a-fault-stop-bound` (my local b11640c). Not run: nightly, tsan, macOS, Windows, a real screen.
 
+**`fp-followup` and `fp-true-stop` over the 27: the whole default tier 1099 of 1099, `asan` 494 of 494** (my local e09fba5). MEASURED, Linux, 24 Dec, started 10:31 UTC. `a-fault-stop-cases` (23f5890d) is not in that run; both apply plain over it.
