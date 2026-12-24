@@ -1440,7 +1440,7 @@ for the four):
 - **six:** (i), or (ii) at A/R 0.40 for its low end. Either waits on S1.
 - **kei:** (i), as shipped with the law. Its gap to the source is its content's target.
 
-## 3q. A40E's SOUND against shipped (08:33 UTC; the lead's 05:05 (3))
+## 3q. A40E's SOUND against shipped (08:29 UTC; the lead's 05:05 (3))
 
 **Set-up:**
 - tee-render, the scenarios idle-warm and combo/pull. Shipped is on today's sim; A40E and M75 are on the fixed stack
