@@ -171,3 +171,58 @@ The coolant warms more slowly with the larger capacity, and the idle follows it.
 | v6-35-na | - / - | 703 / 703 | 700 / 700 | 708 / 708 | 706 / 706 |
 | v6-35-twin-turbo-pickup | - / - | 650 / 650 | 653 / 653 | 642 / 642 | 658 / 658 |
 | vr6-28 | **dies** / 754 | **dies** / 751 | **dies** / 749 | **dies** / 744 | 747 / 747 |
+
+## H2's idle law as filed (86e949b1), alone and with everything (24 Dec, 19:43 to 21:32 UTC)
+
+"Stack": `s1-guard-bounds`, `heat-coolant` 755552d3, `d-neutral-paddle` and `h2-idle-law` 86e949b1, applied without a conflict. **It replaces every "stack" figure above that rested on 9d4a4305.** One run a cell.
+
+| | tip | D's mend alone | H2's law alone | stack |
+|---|---|---|---|---|
+| first to neutral, standing: died | 10 of 23 | 0 | 10 | **0** |
+| 50 km/h, 0.5 brake, neutral: died | 16 of 30 | 1 | 10 | **0** |
+| 0.3 brake, neutral: died | 12 of 30 | 0 | 11 | **0** |
+| 0.3 brake, 3 s, neutral: died | 11 of 30 | 0 | 10 | **0** |
+| 0.5 brake, left in first: died | 1 of 30 | 1 | 0 | **0** |
+| the V12, that stop from 40, 45, 50, 55, 60 km/h: died | 4 of 5 | 4 | 0 | **0** |
+| a restart that idles high | 16 of 31 | not run | **0** | **0** |
+| dead at the end of the short script's stop | 15 of 31 | not run | 10 | **0** |
+
+- **The stops want both patches:** the box's stalls are D's, the V12's and the rest H2's.
+- **The short script** is the long one with its long phases at a tenth (90 s of idle, 30 s of cruise, 24 s of full pedal; key off 30 s; 48 s after the restart). The tip latches on 16 in it as in the 26 minutes, 15 of them the same: here the 1.0 three in place of the 3.5 V6. So which builds latch moves with the drive before.
+- **H2's law does not touch the warm-up:** small-block 145 s, high-rev six 142, 2.0 diesel 175 with it alone, the tip's figures; 284, 291 and 468 in the stack, the coolant's.
+- **The V12's full manifold that would not fire** (not explained above) is explained by H2: too much spent gas in the cylinder below 1000 rpm, then the cam's map swinging the intake cam early (H2's trace, `h2.md` 13b).
+- No guard trip and no clipped block in the 93 runs.
+
+| build (tip / H2's alone / stack) | idle after the restart, rpm | its level, dB(A) | after the stop |
+|---|---|---|---|
+| air-cooled-flat-six-36 | 850 / 850 / 850 | -61.0 / -61.1 / -61.1 | dead / dead / runs |
+| big-block-74-pushrod-v8 | 650 / 650 / 650 | -55.4 / -55.4 / -55.3 | runs / runs / runs |
+| big-bore-70-pushrod-v8 | 750 / 750 / 750 | -37.8 / -37.8 / -37.8 | dead / dead / runs |
+| boxer-four-turbo-unequal | 1416 / 800 / 800 | -58.4 / -64.2 / -64.2 | dead / dead / runs |
+| diesel-20-common-rail | 800 / 800 / 800 | -57.8 / -57.8 / -57.7 | runs / runs / runs |
+| economy-four-15 | 1396 / 750 / 750 | -60.2 / -67.7 / -67.9 | runs / runs / runs |
+| flat-plane-v8-39-twin-turbo | 1516 / 900 / 900 | -36.1 / -41.2 / -41.3 | runs / runs / runs |
+| flat-plane-v8-45 | 1615 / 1000 / 1000 | -34.1 / -38.3 / -38.3 | runs / runs / runs |
+| four-cam-v8-50 | 700 / 700 / 700 | -58.5 / -58.5 / -58.5 | dead / dead / runs |
+| hot-hatch-16-16v | 1450 / 850 / 850 | -58.1 / -68.9 / -68.7 | dead / runs / runs |
+| inline-five-turbo-rally | 1656 / 1000 / 1000 | -38.5 / -45.5 / -45.3 | runs / runs / runs |
+| kei-660-triple-turbo | 850 / 850 / 850 | -67.0 / -67.2 / -67.1 | dead / runs / runs |
+| pickup-diesel-67-inline-six | 750 / 750 / 750 | -55.2 / -55.2 / -55.1 | runs / runs / runs |
+| pushrod-v6-38 | 650 / 650 / 650 | -64.2 / -64.2 / -64.4 | runs / runs / runs |
+| rotary-twin-13 | 1436 / 800 / 800 | -58.3 / -62.7 / -62.6 | dead / dead / runs |
+| rotary-twin-na-side-port | 800 / 800 / 800 | -43.5 / -43.1 / -42.9 | dead / dead / runs |
+| small-block-57-carb | 700 / 700 / 700 | -58.9 / -58.9 / -58.9 | dead / dead / runs |
+| straight-six-32-high-rev | 850 / 850 / 850 | -42.5 / -42.4 / -42.4 | dead / runs / runs |
+| straight-six-twin-turbo-30 | 1268 / 650 / 650 | -56.7 / -70.6 / -70.6 | runs / runs / runs |
+| supercharged-v8-62 | 700 / 700 / 700 | -56.0 / -56.0 / -56.0 | dead / dead / runs |
+| three-cylinder-10-turbo | 1325 / 800 / 800 | -68.2 / -76.1 / -76.2 | dead / dead / runs |
+| tractor-15-inline-six | 700 / 700 / 700 | -53.8 / -53.8 / -53.4 | runs / runs / runs |
+| turbo-four-20-gdi | 1363 / 750 / 750 | -61.6 / -68.2 / -68.3 | runs / runs / runs |
+| twin-cam-roadster-18 | 1446 / 850 / 850 | -57.9 / -68.9 / -69.0 | dead / runs / runs |
+| twin-turbo-hot-vee-v8-40 | 1273 / 650 / 650 | -55.9 / -61.9 / -62.0 | runs / runs / runs |
+| two-stage-cam-20 | 1490 / 900 / 900 | -41.0 / -47.9 / -48.0 | dead / runs / runs |
+| v10-52 | 1573 / 900 / 900 | -45.2 / -50.1 / -50.2 | runs / runs / runs |
+| v12-65 | 1528 / 900 / 900 | -29.2 / -37.0 / -36.9 | runs / runs / runs |
+| v6-35-na | 700 / 700 / 700 | -62.8 / -62.8 / -63.0 | runs / runs / runs |
+| v6-35-twin-turbo-pickup | 1291 / 650 / 650 | -58.4 / -66.4 / -66.6 | runs / runs / runs |
+| vr6-28 | 750 / 750 / 750 | -62.0 / -62.0 / -62.0 | dead / dead / runs |
