@@ -1,4 +1,4 @@
-From ee335ba6aa53a898b3fab3f96b28b10645b424a2 Mon Sep 17 00:00:00 2001
+From 065c92d7c643151f2bb63663b3dd34f319121d7a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 12:34:29 +0000
 Subject: [PATCH] bake: the tables' keys do not hold the engine's rate; a bake
@@ -42,8 +42,15 @@ Not measured: a machine slower than this one, where the player's own block nears
 
 Docs: formats.md (the cache entry's key), Bake.h, Sim.h.
 
-Needs nothing of the gate (the lead's 12:04): over the application's round in FP's order (its 28, B's
-b-quality-reason-v4, a-fault-stop-cases-v2, fp-followup, fp-true-stop-v2), host and tests only, no sim/.
+Needs nothing of the gate (the lead's 12:04): over the lead's whole stack of 42 (s1-guard-bounds ... k-soak-warnings)
+and the round after (a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys,
+k-app-cases-shards), host and tests only, no sim/.
+
+The case lent to C (the lead's 17:30): b-quality-reason-v4's QualityBakeTest step (2) says the new truth: a change of
+QUALITY (to Economy at 1100 wide, back at 1400) starts no bake and sets nothing aside. After the switch has ended, ten
+seconds of frames show no bake words, no QUALITY and no reason, and (B's, 18:05) the shown build's knockLimitAuto and
+its hash are as they were before the request. Break: the keys holding the rate again (Sim.cpp's bakeHash as
+sourceHash): red at QualityBakeTest.cpp:160-164 on both switches. B's patch over this one makes the case its three.
 
 FP's (24 Dec): the two preparing words are said only while the bake is wanted (cancel_ asked first, as every word since
 fp-stamps-given-up), and consider()'s give-up paths clear preparing_, so it never outlives its bake. Case (in the
@@ -51,29 +58,28 @@ nightly one): an Economy service shown a current build while it prepares: Curren
 past the compile's end. Break: the give-up path's clear taken out: red at EngineTest.cpp:3152, :3158. The made define's
 check moved to the nightly case (its compiles took the default case to 47 s on this container; it is 23 s without).
 
-The whole default tier on that stack, alone: 99% tests passed, 1 tests failed out of 1079 (3309 s): shell.app.cases.5,
-QualityBakeTest.cpp:183, b-quality-reason-v4's case waiting for a bake that a change of QUALITY no longer starts: red
-by this patch's design; B's small patch over it (agreed, "restarted: the simulator changed", and the case's QUALITY
-change baking nothing) is its cure. tsan (its preset, the two Economy cases): 9577 assertions, no report; asan (its own
-ASAN_OPTIONS): 9829, no report. Not run: the nightly tier but the new case.
+The whole default tier on that stack, alone: 100% tests passed, 0 tests failed out of 1093 (2874 s); no red by design.
+tsan (its preset, the two Economy cases): 9917 assertions, no report; asan (its own ASAN_OPTIONS): 8957, no report. Not
+run: the nightly tier but the new case.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- docs/formats.md            |   4 +-
- host/include/tee/Bake.h    |  11 ++-
- host/include/tee/Sim.h     |  13 +++
- host/include/tee/SimHost.h |   6 +-
- host/src/Bake.cpp          | 107 +++++++++++++++++++---
- host/src/Sim.cpp           |  24 ++++-
- tests/host/EngineTest.cpp  | 182 +++++++++++++++++++++++++++++++++++++
- 7 files changed, 322 insertions(+), 25 deletions(-)
+ docs/formats.md                     |   4 +-
+ host/include/tee/Bake.h             |  11 +-
+ host/include/tee/Sim.h              |  13 ++
+ host/include/tee/SimHost.h          |   6 +-
+ host/src/Bake.cpp                   | 107 +++++++++++++---
+ host/src/Sim.cpp                    |  24 +++-
+ tests/host/EngineTest.cpp           | 182 ++++++++++++++++++++++++++++
+ tests/shell/app/QualityBakeTest.cpp |  79 ++++--------
+ 8 files changed, 346 insertions(+), 80 deletions(-)
 
 diff --git a/docs/formats.md b/docs/formats.md
-index 8ed222b..7d9ddb5 100644
+index a7ae451..24de51d 100644
 --- a/docs/formats.md
 +++ b/docs/formats.md
-@@ -332,7 +332,9 @@ another layout is refused when an offset fits no field).
+@@ -339,7 +339,9 @@ another layout is refused when an offset fits no field).
  
  `CalibrationBakeOptions::cacheDirectory` holds one file per table baked (host/include/tee/Bake.h):
  `spark-<key>.json` for a knock-limit table and `cam-<key>.json` for an intake cam map. `<key>` is the table's exact
@@ -517,10 +523,10 @@ index 589d6eb..700ac82 100644
      }
  
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 741215f..1e4b5bd 100644
+index 069c18e..85e20fd 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -2980,3 +2980,185 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+@@ -3015,3 +3015,185 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
      REQUIRE(build.set("fuel.octane", 95.0));
      CHECK_FALSE(knockLimitCurrent(build, *sim));
  }
@@ -706,6 +712,110 @@ index 741215f..1e4b5bd 100644
 +        }
 +    }
 +}
+diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
+index 5d3360c..3b636ba 100644
+--- a/tests/shell/app/QualityBakeTest.cpp
++++ b/tests/shell/app/QualityBakeTest.cpp
+@@ -116,7 +116,7 @@ namespace
+     }
+ }
+ 
+-TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a later edit's bake names its own field",
++TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names its own field",
+           "[app][bake][quality]")
+ {
+     Rig rig;
+@@ -135,67 +135,36 @@ TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a la
+     }));
+     CHECK_FALSE(sawQuality);
+ 
+-    // (2) a change of QUALITY: a new program; while its bake works its words name QUALITY as the reason, and the window
+-    // and the assistant say it. (The new service is made on the first frame after the switch: the words wait for it,
+-    // then for the bake to end.) ECONOMY at 1100 wide, the smallest: on a line of its own; FULL again at 1400: on the
+-    // bake's own line.
+-    const auto switchTo = [&](int quality, int width, int wantWhere) {
++    // (2) a change of QUALITY starts no bake and sets nothing aside: the tables' keys do not hold the engine's rate
++    // (C's c-economy-keys, the lead's ruling of 24 Dec; B's patch over it makes this case its own three). For ten
++    // seconds of frames after each switch, no bake words and no reason shown; and nothing set aside, words or none
++    // (B's: the build's knock Auto and its hash as they were before the request; on the keys holding the rate both moved)
++    const auto switchTo = [&](int quality, int width) {
+         INFO("quality " << quality << " at " << width << " wide");
++        const Build& shownBuild = rig.shown.document->build();
++        const double autoBefore = shownBuild.get("ecu.maps.knockLimitAuto");
++        const auto hashBefore = shownBuild.hash();
+         rig.host->resize(width, 760);
+         rig.host->tick(2);
+         rig.engine.sim->requestQuality(quality);
+         REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
+         REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+-        std::string first;
+-        bool working = false, said = false, baked = false, rested = false, assistantTold = true, shownThere = false,
+-             shownElsewhere = false, speaksOfEdits = false;
+-        std::string notTold, editWords;
+-        const auto watch = [&](const std::string& w) {
+-            if (w.empty())
+-                return;
+-            working = true;
+-            if (first.empty())
+-                first = w;
+-            said = said || has(w, kQuality);
+-            if (has(w, kQuality))
+-            {
+-                // the assistant is told it in every phase (FP's waitingOn, fp-rest-words: "the rest before the bake
+-                // begins (restarted: QUALITY changed)", "the bake (baking ..., restarted: QUALITY changed)", "the bake's
+-                // tables being taken in (restarted: QUALITY changed)"); and no phase speaks of edits nobody made
+-                const std::string told = rig.frame()->waitingOn();
+-                const bool doing = w.rfind("Baking", 0) == 0 || w.rfind("Checking", 0) == 0;
+-                (doing ? baked : rested) = true;
+-                if (!has(told, kQuality))
+-                {
+-                    assistantTold = false;
+-                    notTold = told;
+-                }
+-                if (has(w, "edit") || has(told, "edit"))
+-                {
+-                    speaksOfEdits = true;
+-                    editWords = w + " | " + told;
+-                }
+-                const int where = reasonShown(*rig.host);
+-                shownThere = shownThere || where == wantWhere;
+-                shownElsewhere = shownElsewhere || (where != 0 && where != wantWhere);
+-            }
+-        };
+-        REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
+-        REQUIRE(rig.settled(600.0, watch));
+-        INFO("the first words of the bake: " << first);
+-        INFO("waitingOn without it: " << notTold);
+-        INFO("words of edits: " << editWords);
+-        CHECK(working);
+-        CHECK(said);
+-        CHECK(baked);
+-        CHECK(rested);
+-        CHECK(assistantTold);
+-        CHECK_FALSE(speaksOfEdits);
+-        CHECK(shownThere);
+-        CHECK_FALSE(shownElsewhere);
++        std::string seen;
++        int shown = 0;
++        rig.until([] { return false; }, 10.0, [&](const std::string& w) {
++            if (!w.empty() && seen.empty())
++                seen = w;
++            shown = std::max(shown, reasonShown(*rig.host));
++        });
++        INFO("words after the switch: " << seen);
++        CHECK(seen.empty());
++        CHECK_FALSE(has(seen, kQuality));
++        CHECK(shown == 0);
++        CHECK(rig.shown.document->build().get("ecu.maps.knockLimitAuto") == autoBefore);
++        CHECK(rig.shown.document->build().hash() == hashBefore);
+     };
+-    switchTo(1, 1100, 2);
+-    switchTo(0, 1400, 1);
++    switchTo(1, 1100);
++    switchTo(0, 1400);
+ 
+     // (3) after it, an edit's bake never names QUALITY
+     Build& b = rig.shown.document->build();
 -- 
 2.43.0
 

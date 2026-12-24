@@ -1,4 +1,4 @@
-From 600555bd83d78f16c8004719caa11ada1d44b886 Mon Sep 17 00:00:00 2001
+From e9639d3471d222ad3d795ce8bdc96c2f9fb1273f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:43:15 +0000
 Subject: [PATCH] engine: the pipes' ramps bounded in rate, not time; an intake
@@ -12,13 +12,13 @@ constant 0.25 s read 4.50 times the engine's own corner on the newer with the bo
 Ramp keeps its running cubic's own length (VER-F's reading): a new target's place and rate are read on the cubic it
 leaves.
 
-Cases, warm (as the application starts), over the louder of the engine left alone and the engine it becomes, at
-twenty moments of an idle cycle, each model's bound 1.5 times the tip's own 2 s worst (1.93 the newer, 2.52 the older):
-the bore +30 % typed on both models (default tier), and the whole grid, +12 and +30 %, typed, dragged and by the wheel
-(nightly). The law twice as fast is red on the newer; on the older it is not (2.24 against 2.52): the older's cases do
-not hold its number, said on the page. After a small typed bore the pipes are on their new size within 1.1 times the
-law's least (red at the tip's 2 s). G's case (v2's) driven as a share of the engine's own ramp length read in a
-pre-run, one write a control step: 1.99 at any length, 13.13 with the older half taken out.
+The law held by its geometry (default tier): after a typed bore of three sizes a model, one where each term governs,
+the pipes and the tail arrive at clamp(|change| / x / rate, least, 2 s) read off the ramp, within one control step and
+the ramp's own float clock's drift either side; red at the rate doubled, the rate halved and the least halved. The
+sound's reason for the numbers (nightly, a case a row, twenty moments): warm, over the louder of the engine left alone
+and the engine it becomes, each row under 1.5 times the tip's own 2 s on the same row; the newer's +30 % drag and wheel,
+over that, held under 1.93 while X judges them. G's case (v2's) driven as a share of the engine's own ramp length read in
+a pre-run, one write a control step: 2.01.
 
 The throttle's area and the plenum's volume, set back to 0 on a running engine, take the engine's own again, as a
 fresh start has them; the idle valve follows a stated throttle area and the plenum's gas follows a stated volume
@@ -27,12 +27,12 @@ fresh start has them; the idle valve follows a stated throttle area and the plen
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  55 ++++--
+ sim/engine.fm                          |  55 +++--
  sim/intake/intake.fm                   |  13 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   9 +-
- tests/sim/core/IntakeZeroTest.cpp      |  65 +++++++
- tests/sim/exhaust/RadiateTest.cpp      | 254 ++++++++++++++++++++++---
- 5 files changed, 351 insertions(+), 45 deletions(-)
+ tests/sim/core/IntakeZeroTest.cpp      |  65 ++++++
+ tests/sim/exhaust/RadiateTest.cpp      | 306 +++++++++++++++++++++++--
+ 5 files changed, 403 insertions(+), 45 deletions(-)
  create mode 100644 tests/sim/core/IntakeZeroTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
@@ -287,7 +287,7 @@ index 0000000..92b2e5b
 +    }
 +}
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 5dd978c..13165f4 100644
+index 5dd978c..c25258a 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -1,6 +1,7 @@
@@ -491,88 +491,114 @@ index 5dd978c..13165f4 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -247,3 +324,132 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -247,3 +324,184 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
      CHECK(alone.corner > 0.0);
      CHECK(fast.corner < 6.0 * alone.corner);
  }
 +
 +// The pipes' ramps bounded in rate (engine.fm: pipesGlide, kPipesLeast and kPipesRate, the older exhaust's, kPipesLongest;
-+// the lead's rulings of 24 Dec 17:13 and 18:00, docs/handoffs/n1-pipes-ramp.md sections 5 to 9). A bore moved on a warm
-+// engine (as the application starts) is the drive a fast ramp is heard on: typed in one write, dragged over 1 s, or by
-+// the wheel (VER-F's: 8 notches of the whole change, 10 a second). Each reading is the sharpest corner after the change
-+// over the louder of the engine left alone and the engine it becomes (first.json started at the new bore), at twenty
-+// moments of an idle cycle, the worst. Each model's bound, stated before its figures (18:00Z), is 1.5 times the worst
-+// of the tip's own constant 2 s over the same drives and sizes. Measured 24 Dec on the tip's ramp: the newer 1.11 / 1.07
-+// / 1.09 typed, dragged and by the wheel at +12 %, 1.29 / 1.05 / 1.03 at +30 %; the older 1.09 / 1.11 / 1.20 and 1.68 /
-+// 1.26 / 1.26. So 1.5 x 1.29 = 1.93 on the newer and 1.5 x 1.68 = 2.52 on the older, both from the +30 % typed
++// the lead's rulings of 24 Dec 17:13, 18:00, 18:38 and 18:45, docs/handoffs/n1-pipes-ramp.md sections 5 to 12): the
++// sound's reason for the numbers, row by row. A bore moved on a warm engine (as the application starts): typed in one
++// write, dragged over 1 s (a write each block of 512), or by the wheel (VER-F's: 8 notches of the whole change, 10 a
++// second). Each reading is the sharpest corner after the change over the louder of the engine left alone and the
++// engine it becomes (first.json started at the new bore), at twenty moments of an idle cycle, the worst. Each row's
++// bound is 1.5 times the tip's own constant 2 s on the same row (the same drive, the same size), measured 24 Dec
++// before the law's rows were read. Rows that cannot tell the law from the law twice as fast (said on the page) are held
++// by the geometry's case below, not by these
 +namespace
 +{
-+    const double kLawBoundNewer = 1.93;
-+    const double kLawBoundOlder = 2.52;
-+
-+    // The worst over twenty moments of one drive (writes: 1 typed, 94 dragged, -8 the wheel) at a bore + by
-+    double lawWorst(EnginePlayer& p, bool older, double by, int writes, double bound)
++    struct SoundRow
 +    {
++        bool older;
++        double by;
++        int writes;    // 1 typed, 94 dragged, -8 by the wheel
++        double tip;    // the tip's own 2 s on this row
++        bool judged;   // false: over 1.5 times its tip, waiting for X's judge, held under the model's 1.93 meanwhile
++    };
++    const SoundRow kSoundRows[] = {
++        {false, 0.12, 1, 1.11, true}, {false, 0.12, 94, 1.07, true}, {false, 0.12, -8, 1.09, true},
++        {false, 0.30, 1, 1.29, true}, {false, 0.30, 94, 1.05, false}, {false, 0.30, -8, 1.03, false},
++        {true, 0.06, 1, 1.15, true},
++        {true, 0.12, 1, 1.09, true},  {true, 0.12, 94, 1.11, true},  {true, 0.12, -8, 1.20, true},
++        {true, 0.30, 1, 1.68, true},  {true, 0.30, 94, 1.26, true},  {true, 0.30, -8, 1.26, true},
++    };
++
++    double rowBound(const SoundRow& row)
++    {
++        return row.judged ? 1.5 * row.tip : 1.93;
++    }
++
++    // The worst over `moments` of the twenty moments (every 20 / moments-th) of one row
++    double lawWorst(EnginePlayer& p, const SoundRow& row, int moments)
++    {
++        const double bound = rowBound(row);
 +        double most = 0.0;
-+        for (int i = 0; i < 20; ++i)
++        for (int i = 0; i < 20; i += 20 / moments)
 +        {
 +            const double at = 4.0 + 0.0053 * i;
-+            const Older alone = boreCornerOlder(p, by, 0, 0, at, true, older);
-+            const Older becomes = boreCornerOlder(p, by, 0, 0, at, true, older, 1.0 + by);
-+            const Older moved = boreCornerOlder(p, by, writes, 0, at, true, older);
-+            REQUIRE(std::fabs(moved.bore - (1.0 + by) * moved.bore0) <= 1.0e-6 * moved.bore0);
++            const Older alone = boreCornerOlder(p, row.by, 0, 0, at, true, row.older);
++            const Older becomes = boreCornerOlder(p, row.by, 0, 0, at, true, row.older, 1.0 + row.by);
++            const Older moved = boreCornerOlder(p, row.by, row.writes, 0, at, true, row.older);
++            REQUIRE(std::fabs(moved.bore - (1.0 + row.by) * moved.bore0) <= 1.0e-6 * moved.bore0);
 +            const double den = std::fmax(alone.corner, becomes.corner);
 +            REQUIRE(den > 0.0);
-+            INFO((older ? "older" : "newer") << " +" << 100.0 * by << " %, " << writes << " writes, at " << at << " s: "
-+                                             << moved.corner / den << " times");
++            INFO((row.older ? "older" : "newer") << " +" << 100.0 * row.by << " %, " << row.writes << " writes, at " << at
++                                                 << " s: " << moved.corner / den << " times (the bound " << bound << ")");
 +            CHECK(moved.corner < bound * den);
 +            most = std::fmax(most, moved.corner / den);
 +        }
-+        std::printf("first.json warm on the %s exhaust, the bore +%.0f %% (%s) at twenty moments of an idle cycle: at most %.2f "
-+                    "times the louder of the engine left alone and the engine it becomes (the bound %.2f)\n",
-+                    older ? "older" : "newer", 100.0 * by, writes == 1 ? "typed" : (writes > 0 ? "dragged" : "by the wheel"), most,
-+                    bound);
++        std::printf("first.json warm on the %s exhaust, the bore +%.0f %% (%s) at %d moments of an idle cycle: at most %.2f times "
++                    "the louder of the engine left alone and the engine it becomes (the bound %.2f, the tip's own %.2f)\n",
++                    row.older ? "older" : "newer", 100.0 * row.by,
++                    row.writes == 1 ? "typed" : (row.writes > 0 ? "dragged" : "by the wheel"), moments, most, bound, row.tip);
 +        return most;
 +    }
 +}
 +
-+TEST_CASE("a bore typed +30 % on a warm engine's newer exhaust at any moment of its cycle is not heard as a tick",
++// Every row at twenty moments, 254 samples (5.3 ms) apart from 4.0 s, 0.10 s in all: a worst needs them (a few moments of
++// the turn tick; eight found +6 % at 0.5 s as 1.31 where thirty-six found 2.30: VER-F, the lead's rule of 18:59). Too
++// long for the default tier (some 50 minutes), so the nightly's; the default tier holds the law by its geometry (the
++// arrival case below)
++#define RADIATE_SOUND_ROW(i)                                                                                                        TEST_CASE("nightly: a bore moved on a warm engine is not heard as a tick, row " #i " of 13",                                        "[exhaust][engine][radiate][nightly]")                                                                        {                                                                                                                            static EnginePlayer* p = test::enginePlayer(48000.0).release();                                                          lawWorst(*p, kSoundRows[i - 1], 20);                                                                                 }
++RADIATE_SOUND_ROW(1)
++RADIATE_SOUND_ROW(2)
++RADIATE_SOUND_ROW(3)
++RADIATE_SOUND_ROW(4)
++RADIATE_SOUND_ROW(5)
++RADIATE_SOUND_ROW(6)
++RADIATE_SOUND_ROW(7)
++RADIATE_SOUND_ROW(8)
++RADIATE_SOUND_ROW(9)
++RADIATE_SOUND_ROW(10)
++RADIATE_SOUND_ROW(11)
++RADIATE_SOUND_ROW(12)
++RADIATE_SOUND_ROW(13)
++#undef RADIATE_SOUND_ROW
++
++// The law itself, held by the geometry (the lead's ruling of 18:38): after a typed bore the pipes and the tail arrive at
++// the law's length, clamp(|change| / x / rate, least, 2 s) read off the ramp where its last target moved, not later
++// than it and one control step and not sooner than it less one. Three sizes a model, one where each term governs: the
++// newer exhaust (the builder) at least 0.25 s and 0.43 a second, the older at least 1 s and 0.107 a second, the cap 2 s
++// (engine.fm: kPipesLeast, kPipesRate, kPipesLeastOlder, kPipesRateOlder, kPipesLongest). So the case is red with any
++// of them moved: the rate doubled or halved, the least halved, the cap moved. Its tolerance either side: one control
++// step and the ramp's own clock's drift, by its float sum (below)
++TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's",
 +          "[exhaust][engine][radiate][part-2]")
 +{
 +    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    lawWorst(*p, false, 0.30, 1, kLawBoundNewer);
-+}
-+
-+TEST_CASE("a bore typed +30 % on a warm engine's older exhaust at any moment of its cycle is not heard as a tick",
-+          "[exhaust][engine][radiate][part-2]")
-+{
-+    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    lawWorst(*p, true, 0.30, 1, kLawBoundOlder);
-+}
-+
-+// The whole grid (each model, +12 and +30 %, typed, dragged and by the wheel): the nightly's, some 50 minutes
-+TEST_CASE("nightly: a bore moved on a warm engine, every drive and both sizes, on both exhausts, is not heard as a tick",
-+          "[exhaust][engine][radiate][nightly]")
-+{
-+    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    for (const bool older : {false, true})
-+        for (const double by : {0.12, 0.30})
-+            for (const int writes : {1, 94, -8})
-+                lawWorst(*p, older, by, writes, older ? kLawBoundOlder : kLawBoundNewer);
-+}
-+
-+// The pipes follow the hand (VER-F, 24 Dec: with the ramp back at 2 s no case went red): after a small typed change
-+// (the bore +12 %, warm) each model's pipes and tail are on their targets within 1.1 times the law's least (kPipesLeast,
-+// the older's kPipesLeastOlder; +12 % asks 1.00 of it on the newer and 1.004 on the older) and one control step from the
-+// moment the target moved. At the tip's 2 s both are red
-+TEST_CASE("after a small typed bore the pipes are on their new size within the law's least and a tenth",
-+          "[exhaust][engine][radiate][part-2]")
-+{
-+    EnginePlayer* p = test::enginePlayer(48000.0).release();
-+    for (const bool older : {false, true})
++    const double d = 8.0 / 48000.0;   // (one control step: 16 of the engine's samples at its 96 kHz)
++    struct Row
 +    {
++        bool older;
++        double by;
++        int term;   // 0 the least governs, 1 the rate, 2 the cap
++    };
++    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.30, 1}, Row{false, 1.20, 2}, Row{true, 0.06, 0},
++                          Row{true, 0.15, 1}, Row{true, 0.30, 2}})
++    {
++        const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.43, longest = 2.0;
 +        EngineBuild b = test::engineBuild(*p, "first");
-+        if (older)
++        if (row.older)
 +        {
 +            b.values["exhaust.model"] = {0.0};
 +            b.values["boost.model"] = {0.0};
@@ -587,12 +613,16 @@ index 5dd978c..13165f4 100644
 +        const double v0 = p->spec(static_cast<std::size_t>(fb));
 +        EnginePlayer::Controls& c = p->controls();
 +        c.mode = EnginePlayer::kModeBench;
-+        std::vector<float> l(16), r(16);
-+        const double least = older ? 1.0 : 0.25, d16 = 16.0 / 48000.0;
-+        double moved = -1.0, arrived = -1.0, want0 = 0.0;
-+        for (int k = 0; k < static_cast<int>(9.0 / d16) && arrived < 0.0; ++k)
++        std::vector<float> l(8), r(8);
++        // per ramp (the pipes', the tail's): its target, where it stood when the target last moved, when it moved, and
++        // when it stood on it
++        const char* want[2] = {"pipeDWant", "tailDWant"};
++        const char* at[2] = {"fPipeD.x", "fTailD.x"};
++        double lastWant[2] = {-1.0, -1.0}, xBefore[2] = {0.0, 0.0}, xFrom[2] = {0.0, 0.0}, moved[2] = {-1.0, -1.0};
++        double arrived[2] = {-1.0, -1.0};
++        for (int k = 0; k < static_cast<int>(9.0 / d); ++k)
 +        {
-+            const double t = k * d16;
++            const double t = (k + 1) * d;   // (the time at the end of this step)
 +            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
 +            c.throttle = 0.0f;
 +            {
@@ -600,28 +630,50 @@ index 5dd978c..13165f4 100644
 +                for (const tee::HeldValue& h : tee::warmEngine())
 +                    REQUIRE(p->instance().write(p->schema(), h.path, h.value, we));
 +            }
-+            if (k == static_cast<int>(4.0 / d16))
-+                p->setSpec(static_cast<std::size_t>(fb), 1.12 * v0);
-+            p->process(l.data(), r.data(), 16);
-+            std::string e;
-+            double wp = 0.0, wt = 0.0, xp = 0.0, xt = 0.0;
-+            REQUIRE(p->instance().read(p->schema(), "pipeDWant", wp, e));
-+            REQUIRE(p->instance().read(p->schema(), "tailDWant", wt, e));
-+            REQUIRE(p->instance().read(p->schema(), "fPipeD.x", xp, e));
-+            REQUIRE(p->instance().read(p->schema(), "fTailD.x", xt, e));
-+            if (k == static_cast<int>(3.9 / d16))
-+                want0 = wp;
-+            if (moved < 0.0 && t > 4.0 && wp != want0)
-+                moved = t;
-+            if (moved >= 0.0 && xp == wp && xt == wt)
-+                arrived = t;
++            if (k == static_cast<int>(4.0 / d))
++                p->setSpec(static_cast<std::size_t>(fb), (1.0 + row.by) * v0);
++            p->process(l.data(), r.data(), 8);
++            for (int j = 0; j < 2; ++j)
++            {
++                std::string e;
++                double w = 0.0, x = 0.0;
++                REQUIRE(p->instance().read(p->schema(), want[j], w, e));
++                REQUIRE(p->instance().read(p->schema(), at[j], x, e));
++                if (t > 4.0 && w != lastWant[j] && lastWant[j] >= 0.0)
++                {
++                    moved[j] = t;              // (this step began its cubic, from where the last one left it)
++                    xFrom[j] = xBefore[j];
++                    arrived[j] = -1.0;
++                }
++                if (moved[j] > 0.0 && arrived[j] < 0.0 && x == w)
++                    arrived[j] = t;
++                lastWant[j] = w;
++                xBefore[j] = x;
++            }
 +        }
-+        INFO((older ? "older" : "newer") << ": the target moved at " << moved << " s, the pipes on it at " << arrived << " s");
-+        REQUIRE(moved > 0.0);
-+        REQUIRE(arrived > 0.0);
-+        std::printf("first.json warm on the %s exhaust, the bore +12 %% typed: the pipes on their new size %.4f s after their "
-+                    "target moved (the law's least %.2f s)\n", older ? "older" : "newer", arrived - moved, least);
-+        CHECK(arrived - moved <= 1.1 * least + d16);
++        for (int j = 0; j < 2; ++j)
++        {
++            REQUIRE(moved[j] > 0.0);
++            REQUIRE(arrived[j] > 0.0);
++            const double change = std::fabs(lastWant[j] - xFrom[j]) / xFrom[j];
++            const double ask = change / rate;
++            const double law = std::fmin(std::fmax(ask, least), longest);
++            const int term = ask < least ? 0 : (ask > longest ? 2 : 1);
++            const double took = arrived[j] - moved[j] + d;   // (its first step included)
++            INFO((row.older ? "older" : "newer") << " +" << 100.0 * row.by << " %, the " << (j == 0 ? "pipes" : "tail")
++                 << ": " << 100.0 * change << " % asks " << ask << " s, the law " << law << " s; on it in " << took << " s");
++            std::printf("first.json warm on the %s exhaust, the bore +%.0f %%, the %s: they move %.1f %%, the law's %.4f s (%s); on "
++                        "it in %.4f s\n", row.older ? "older" : "newer", 100.0 * row.by, j == 0 ? "pipes" : "tail", 100.0 * change, law,
++                        term == 0 ? "the least" : (term == 1 ? "the rate" : "the cap"), took);
++            // (either side, one control step and the most the ramp's own clock can drift: Ramp::step sums s += d16 in
++            // float, each add rounding by up to half an ulp of s, so over L / d steps by up to (L / d) ulp(L) / 2: 3.6e-4 s
++            // over 1 s, 1.4e-3 over 2 s; measured 24 Dec it lands up to 3e-4 s early. The lead's ruling of 19:08)
++            const double ulp = std::ldexp(1.0, std::ilogb(law) - 23);
++            const double tolerance = d + (law / d) * ulp / 2.0;
++            CHECK(term == row.term);
++            CHECK(took <= law + tolerance);
++            CHECK(took >= law - tolerance);
++        }
 +    }
 +}
 -- 

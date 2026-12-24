@@ -1,0 +1,364 @@
+From 223e7db55eef78e4cdb491736b738f87ccde8e16 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:11:45 +0000
+Subject: [PATCH 1/2] exhaust: a muffler typed to a three-pass is the one built
+ from the start: its pipes unpacked on every build
+
+A rebuild reuses the muffler's slots, and a pipe's packing (Duct::packOn) was put to 0
+only at configure. The three-pass is unpacked and never called pack(), so a chambered
+muffler (which packs its slots +0 and +2) or a straight-through (+0) typed to a
+three-pass kept its packing. On first, typed at idle: packOn 1 on pipes 53 and 55,
+where the one built from the start has 0, and its sound settled at 2.5 to 3.2 times
+the chambered's sharpest step where the one from the start makes 17 to 25. Now its
+four pipes are given pack(700, 0, 4000, 0) on every build (one key: pack's cache
+holds): the flags of all 252 pipes' packing, scattering and walls the same as built
+from the start (2 differ before), the sound settled 16.7 to 24 times (the given's
+16.8 to 24.8). Measured 24 Dec, bounds stated before (g-predictions-24dec.md).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/slots.fm                  |  7 +++
+ tests/sim/exhaust/RebuildKindTest.cpp | 74 +++++++++++++++++++++++++++
+ 2 files changed, 81 insertions(+)
+ create mode 100644 tests/sim/exhaust/RebuildKindTest.cpp
+
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 1f6f58dc..711903e7 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1460,6 +1460,13 @@ module XBuild
+                 c2->extra(0.0f, 0.95f, rate);
+                 t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
+                 t2->extra(0.0f, 0.95f, rate);
++                // (unpacked, said so: a rebuild from another kind reuses these slots, and the chambered packs +0 and
++                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
++                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
++                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                t1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                c2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                t2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                 const float sc = 25.0f * e;
+                 scIn = sc;
+                 scOut = sc;
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+new file mode 100644
+index 00000000..3d52632c
+--- /dev/null
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -0,0 +1,74 @@
++// tests/sim/exhaust/RebuildKindTest.cpp: a muffler typed to another kind on a running engine is the one built from the
++// start (sim/exhaust/slots.fm, the three-pass's pipes unpacked on every build). Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdio>
++#include <map>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++// 24 Dec: a rebuild reuses the muffler's slots, and packOn was put to 0 only at configure, so the chambered muffler (which
++// packs its slots +0 and +2) typed to a three-pass (unpacked) kept its packing: on first, packOn 1 on pipes 53 and 55
++// where the three-pass built from the start has 0, its sound some 2.5 to 3.2 times the chambered's sharpest step where
++// the one built from the start makes 17 to 25. Here every pipe's packing, scattering and wall flags, built by the write
++// against built from the start, half a second on
++TEST_CASE("a muffler typed to a three-pass is the one built from the start: its packing",
++          "[exhaust][engine][rebuild][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    std::map<std::string, double> got[2];
++    for (int w = 0; w < 2; ++w)
++    {
++        EngineBuild b = test::engineBuild(*p, "first");
++        if (w == 0)
++            b.values["exhaust.mufKind"] = std::vector<double>(2, 3.0);
++        p->reset();
++        applyBuild(*p, b);
++        p->reset(48000.0, true);
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        for (int k = 0; k < 450; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (w == 1 && k == 400)
++            {
++                // (both sides' kind: setSpec(path, v) writes the first alone)
++                const int ix = p->specIndex("exhaust.mufKind");
++                REQUIRE(ix >= 0);
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 0);
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 1);
++            }
++            p->process(l.data(), r.data(), 480);
++        }
++        for (int i = 0; i < 400; ++i)
++            for (const char* f : {"packOn", "backOn", "wallOn"})
++            {
++                const std::string path = "exh.b.net.d[" + std::to_string(i) + "]." + f;
++                double v = 0.0;
++                std::string error;
++                if (p->instance().read(p->schema(), path, v, error))
++                    got[w][path] = v;
++            }
++    }
++    int differ = 0;
++    for (const auto& [path, v] : got[0])
++    {
++        const auto u = got[1].find(path);
++        if (u == got[1].end() || u->second != v)
++        {
++            std::printf("  %s: built from the start %.0f, by the write %.0f\n", path.c_str(), v,
++                        u == got[1].end() ? -1.0 : u->second);
++            ++differ;
++        }
++    }
++    std::printf("first.json, mufKind 3 typed at 4 s against built so: %d of %zu flags differ\n", differ, got[0].size());
++    CHECK(got[0].size() > 100);
++    CHECK(differ == 0);
++}
+-- 
+2.43.0
+
+
+From 4d60614d891a4d9e5f76dad37af94e0b44a3e5cf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:25:38 +0000
+Subject: [PATCH 2/2] exhaust: the main pipe scatters only as the muffler's
+ inlet; every part a rebuild switches is the one built from the start
+
+A second flag put right only at configure, found by widening g-rebuild-pack's case to
+every switch a rebuild makes (the lead, 24 Dec): a resonator typed on left the main pipe
+scattering (Duct::backOn 1, where built from the start it is 0: the main pipe scatters
+only as the muffler's inlet, and with a resonator the inlet is the resonator's link).
+Now it is given back(500, 0) where it is set, the inlet's call after it overriding.
+
+The case (nightly) over 34 switches: the 12 ordered pairs of muffler kinds, the
+resonator 0 to 1, 2, 3 and back, the converter 0, 1, 2 both ways, the hot vee's
+crossover kind 0, 1, 2 both ways, the bypass and a stepped primary on and off. Each set
+from the start to one and typed to another at 4 s, against the other from the start:
+every used pipe's flags exactly; the settled sound, 2.5 to 3 s on, the rms within the
+larger of 10 % and 1.5 times the floor's, the sharpest step within 30 % or 1.5 times
+the floor's (the floor: the given with its walls 0.3 K warmer at 4 s); half a second on
+the same, two transients named (first: mufKind 0 to 2, bypass 0 to 1; their carrier
+open, every field of the exhaust and the engine's operating point ruled out). Green
+here; on glide v4 5 switches' flags and 3 settled sounds are not the build's.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/slots.fm                  |   3 +
+ tests/sim/exhaust/RebuildKindTest.cpp | 175 ++++++++++++++++++++++++++
+ 2 files changed, 178 insertions(+)
+
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 711903e7..e04378be 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1197,6 +1197,9 @@ module XBuild
+             mp->set(pl, dPipe, aPipe, cP, rate);
+             const float convKeep = conv[s] == 1 ? 1.0f : (conv[s] == 2 ? 1.122f : 1.259f);
+             mp->extra(0.0f, keepP * convKeep, rate);
++            // (it scatters only as the muffler's inlet, set below when it is: a rebuild that puts a resonator after it
++            // left it scattering, a flag put right only at configure; G, 24 Dec)
++            mp->back(500.0f, 0.0f, rate);
+             if (conv[s] == 1)
+                 mp->pack(700.0f, 2.5f, 4000.0f, 5.0f, rate);
+             else if (conv[s] == 2)
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index 3d52632c..e10fc567 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -5,6 +5,8 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
++#include <cmath>
+ #include <cstdio>
+ #include <map>
+ #include <string>
+@@ -72,3 +74,176 @@ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its
+     CHECK(got[0].size() > 100);
+     CHECK(differ == 0);
+ }
++
++namespace
++{
++    struct Built
++    {
++        std::map<std::string, double> flags;
++        double rms[2] = {0.0, 0.0};     // 0.5 to 1 s after the write, and 2.5 to 3 s after it
++        double corner[2] = {0.0, 0.0};
++    };
++
++    // first (or the hot vee) with `key` at `from` (both sides) from the start, typed to `to` at 4 s if typed (else built
++    // with `to`); nudge: the walls that many kelvin warmer at 4 s (the floor). Read at 5 s: the used pipes' flags; and
++    // the sound in two windows
++    Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double nudge = 0.0)
++    {
++        EngineBuild b = test::engineBuild(p, file);
++        b.values[key] = std::vector<double>(2, typed ? from : to);
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        Built out;
++        double e[2] = {0.0, 0.0};
++        float x1 = 0.0f, x2 = 0.0f;
++        for (int k = 0; k < 700; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (typed && k == 400)
++            {
++                // (both sides: setSpec(path, v) writes the first alone)
++                const int ix = p.specIndex(key);
++                REQUIRE(ix >= 0);
++                p.setSpec(static_cast<std::size_t>(ix), to, 0);
++                p.setSpec(static_cast<std::size_t>(ix), to, 1);
++            }
++            if (nudge != 0.0 && k == 400)
++                for (int s = 0; s < 7; ++s)
++                {
++                    const std::string path = "exh.b.heat.tWall[" + std::to_string(s) + "]";
++                    double v = 0.0;
++                    std::string error;
++                    REQUIRE(p.instance().read(p.schema(), path, v, error));
++                    REQUIRE(p.instance().write(p.schema(), path, v + nudge, error));
++                }
++            p.process(l.data(), r.data(), 480);
++            const int win = k >= 450 && k < 500 ? 0 : (k >= 650 ? 1 : -1);
++            for (int i = 0; i < 480; ++i)
++            {
++                if (win >= 0)
++                {
++                    e[win] += static_cast<double>(l[i]) * l[i];
++                    out.corner[win] = std::max(out.corner[win], std::fabs(static_cast<double>(l[i]) - 2.0 * x1 + x2));
++                }
++                x2 = x1;
++                x1 = l[i];
++            }
++            if (k != 499)
++                continue;
++            for (int i = 0; i < 400; ++i)
++            {
++                std::string error;
++                double used = 0.0;
++                if (!p.instance().read(p.schema(), "exh.b.net.dUse[" + std::to_string(i) + "]", used, error))
++                    continue;
++                out.flags["dUse[" + std::to_string(i) + "]"] = used;
++                if (used == 0.0)
++                    continue;
++                for (const char* f : {"packOn", "backOn", "wallOn"})
++                {
++                    double v = 0.0;
++                    if (p.instance().read(p.schema(), "exh.b.net.d[" + std::to_string(i) + "]." + f, v, error))
++                        out.flags["d[" + std::to_string(i) + "]." + f] = v;
++                }
++            }
++        }
++        for (int w = 0; w < 2; ++w)
++            out.rms[w] = std::sqrt(e[w] / (50.0 * 480.0));
++        return out;
++    }
++}
++
++// The lead, 24 Dec 19:15Z and 19:40Z: the fault's shape is "a flag put right only at configure", and the property is that a
++// build's sound is the build's, not its history's. Every switch a rebuild makes, set from the start to one and typed to
++// another at 4 s, against the other from the start: every used pipe's flags the same, exactly; and the settled sound the
++// build's: 2.5 to 3 s after the write, the rms within the larger of 10 % and 1.5 times the floor's, the sharpest step
++// within the larger of 30 % and 1.5 times the floor's. The floor is the given itself with its walls 0.3 K warmer at 4 s
++// (the hot vee's idle moves 6 to 9 % for that; first's 0.3 %). Half a second after the write (0.5 to 1 s) the same
++// bounds hold but for two transients, printed and named (first: mufKind 0 to 2, bypass 0 to 1, both settled by 2.5 s;
++// ruled out as their carrier: every field of the exhaust to 1 %, its heat, the books' gain, the rotor, the charge side, the
++// ECU's loops; open). All bounds stated before the run (g-predictions-24dec.md, 19:16Z and 19:43Z)
++TEST_CASE("every part a rebuild switches is the one built from the start: flags and settled sound",
++          "[exhaust][engine][rebuild][nightly]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    struct Switch
++    {
++        const char* file;
++        const char* key;
++        double from;
++        double to;
++        bool transient;     // named: its first window printed, not held
++    };
++    std::vector<Switch> all;
++    for (int a = 0; a < 4; ++a)
++        for (int b = 0; b < 4; ++b)
++            if (a != b)
++                all.push_back({"first", "exhaust.mufKind", static_cast<double>(a), static_cast<double>(b), a == 0 && b == 2});
++    for (double r : {1.0, 2.0, 3.0})
++    {
++        all.push_back({"first", "exhaust.resonator", 0.0, r, false});
++        all.push_back({"first", "exhaust.resonator", r, 0.0, false});
++    }
++    for (auto [a, b] : {std::pair{0.0, 1.0}, std::pair{1.0, 2.0}, std::pair{2.0, 0.0}})
++    {
++        all.push_back({"first", "exhaust.converter", a, b, false});
++        all.push_back({"first", "exhaust.converter", b, a, false});
++        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", a, b, false});
++        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", b, a, false});
++    }
++    all.push_back({"first", "exhaust.bypass", 0.0, 1.0, true});
++    all.push_back({"first", "exhaust.bypass", 1.0, 0.0, false});
++    all.push_back({"first", "exhaust.primStepAt", 0.0, 0.5, false});
++    all.push_back({"first", "exhaust.primStepAt", 0.5, 0.0, false});
++    int flagsBad = 0, settledBad = 0, earlyBad = 0;
++    for (const Switch& s : all)
++    {
++        const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false);
++        const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true);
++        const Built floor = builtSo(*p, s.file, s.key, s.from, s.to, false, 0.3);
++        std::string differ;
++        int n = 0;
++        for (const auto& [k, v] : given.flags)
++        {
++            const auto u = typed.flags.find(k);
++            if (u == typed.flags.end() || u->second != v)
++            {
++                if (n < 6)
++                    differ += " " + k + " " + std::to_string(static_cast<int>(v)) + "/" +
++                              (u == typed.flags.end() ? std::string("-") : std::to_string(static_cast<int>(u->second)));
++                ++n;
++            }
++        }
++        for (const auto& [k, v] : typed.flags)
++            if (given.flags.find(k) == given.flags.end())
++                ++n;
++        bool in[2];
++        std::string row;
++        for (int w = 0; w < 2; ++w)
++        {
++            const double rr = typed.rms[w] / given.rms[w], cr = typed.corner[w] / given.corner[w];
++            const double fr = std::fabs(floor.rms[w] / given.rms[w] - 1.0), fc = std::fabs(floor.corner[w] / given.corner[w] - 1.0);
++            in[w] = std::fabs(rr - 1.0) < std::max(0.10, 1.5 * fr) && std::fabs(cr - 1.0) < std::max(0.30, 1.5 * fc);
++            char b[160];
++            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (floor %.3f, %.3f)", w == 0 ? "0.5 s on" : "2.5 s on", rr,
++                          cr, floor.rms[w] / given.rms[w], floor.corner[w] / given.corner[w]);
++            row += b;
++        }
++        std::printf("%s %s %.1f -> %.1f: flags differ %d%s%s%s%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(),
++                    row.c_str(), in[1] ? "" : "  <-- SETTLED NOT the build's",
++                    in[0] ? "" : (s.transient ? "  (0.5 s on: a named transient)" : "  <-- 0.5 s on NOT the build's"));
++        flagsBad += n != 0 ? 1 : 0;
++        settledBad += in[1] ? 0 : 1;
++        earlyBad += in[0] || s.transient ? 0 : 1;
++    }
++    std::printf("of %zu switches: flags not the build's %d; settled not %d; half a second on, not %d (two named transients "
++                "aside)\n", all.size(), flagsBad, settledBad, earlyBad);
++    CHECK(flagsBad == 0);
++    CHECK(settledBad == 0);
++    CHECK(earlyBad == 0);
++}
+-- 
+2.43.0
+

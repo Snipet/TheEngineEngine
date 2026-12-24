@@ -65,6 +65,10 @@ on the tip as on the pair's tree. The tip's pass and the pair's red were both dr
     reads 27 over; played as the nightly plays it, the nominal draw was 2.11 and 9 of 15 copies were over: held.
   - Its band was predicted at 8 to 13 of 15: held.
 
+**The default tier on the patched tree (owed at filing): GREEN, 1053 of 1053** (2194 s at 2 lanes, 24 Dec 19:20 to 19:57), on
+004b4012: c4103419 with `x-judge-copies-NOT-FILED.patch` (judge-I) applied by `git am`, in a plain worktree. The night on
+that same tree began at 19:57; proof (iii)'s at 19:04.
+
 **Lost and remade (24 Dec).** My container was replaced some time after 14:28. Proof (iii) on judge-I (begun 13:56), the tip's
 second night and the patched tree's tier were lost with it; the pushed page and patch file were not. All three were begun again
 at 19:01 from the pushed patch file, applied with `git am`:
@@ -76,10 +80,16 @@ at 19:01 from the pushed patch file, applied with `git am`:
   - The bore goes 0.0825 to 0.10725 (+30 %) from 4.0 s, either dragged over 1 s or by the wheel (8 notches, 10 a second).
   - The window from the first write to 0.5 s after the last is judged as flip windows, against the same idle with no
     write, over copies, at the default camera.
-  - The three simulators by TEE_SIM_DIR: the tip's 2 s; N1's `n1-pipes-ramp-law.patch` (7973a32f) at 0.43 per s; and the
-    same at 0.30.
+  - The three simulators by TEE_SIM_DIR: the tip's 2 s; N1's law at 0.43 per s; and the same at 0.30 (the files as
+    corrected below).
 - Every way and drive reads 1.09 to 1.14 against bounds of 1.96 and 1.98: the median of five copies at 0.57 or 0.58 of the
   bound. None is NEAR and none red.
+- **Corrected (19:06):** those first runs used N1's earlier law file (7973a32f) and a drag of 100 writes 10 ms apart. Run
+  again on N1's exact form, they read the same:
+  - the tip with `g-solve-open-older-held-v2.patch` (005a3ebd);
+  - + `n1-pipes-ramp-law.patch` (fb978da2) at 0.43, and at 0.3;
+  - the drag as 94 writes one a block.
+  Drag 0.56, 0.57 and 0.58; wheel 0.58, 0.58 and 0.57 of the bound. No click. The prediction (no click) held.
 - A check: the write does reach the engine (rms over 6 to 7 s 0.0167 to 0.0226).
 - Predicted: the law's wheel NEAR or red; it missed (nothing).
 - N1's 1.62 and 1.84 are a corner over the louder engine's own sound. This judge's excess is a step over the neighbouring
