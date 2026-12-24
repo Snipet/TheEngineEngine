@@ -1,0 +1,224 @@
+From 4631254c9d96f0dc2d57c8550c61bd9bc7130d37 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:42:35 +0000
+Subject: [PATCH] idle: a cold engine is caught by its valve after the start;
+ held under its idle by the dyno, the valve opens to an idle's air
+
+Two things the idle's law (h2.md 13b) left worse than before it.
+
+- The law starts an engine on an empty valve. A V6 with a race cam in air of 253 K, stalled half warm, needs it half open: it
+  caught at some 500 rpm and died on 9 first cranks of 32 (N3's row; none before the law, whose valve stood wound to its end).
+  For 6 s after a cold start the valve now opens on what the speed is heading further than a fifth under its idle: the engine
+  cranks on it wide open and nears its idle on the loop's own, with no more flare than before. All of it from 298 K down,
+  nothing from 328 K up: a warm start is the same to the bit. A first position by the coolant and another once the engine
+  turns is production practice (US patent 4,364,348); the figures are judgement.
+- The dyno holding an engine under its idle, the valve stood still, and the V12 let go 50 to 90 rpm under died in 8 of 20
+  (VER-F). It opens there now, as before the law, but no further than an idle's air (0.2), so nothing latches.
+
+Moves the simulator's source, so it lands with a bake. On h2-idle-law, h2-continuous-lift and h2-idle-cases.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/idle.fm                | 27 +++++++++++++++---
+ tests/sim/core/OwnIdleTest.cpp | 50 ++++++++++++++++++++++++++++++++++
+ tests/sim/ecu/EcuTest.cpp      | 42 ++++++++++++++++++++++++++--
+ 3 files changed, 113 insertions(+), 6 deletions(-)
+
+diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
+index 4cb54dc9..727f74df 100644
+--- a/sim/ecu/idle.fm
++++ b/sim/ecu/idle.fm
+@@ -28,9 +28,22 @@
+ //   the big twins dipped 280 rpm under 700;
+ // - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
+ //   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
+-// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle.
++// - while the engine's dyno holds the speed it takes nothing away: what the speed is there tells nothing of the idle. Held
++//   under the target it opens, but no further than IDLE_ENOUGH: opened to its end it latched when let go, and not at all, it
++//   left the V12 let go 50 to 90 rpm under its idle to die, 8 of 20 (VER-F).
+ // (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
+ // The caller sets it to its start's value at a stand.
++//
++// A cold engine is caught by its valve in the first COLD_CATCH_TIME after it starts: opened by COLD_CATCH_GAIN (a share of it
++// per 1000 rpm) on what the speed is heading further under the idle than COLD_CATCH_FROM of it. So it cranks on the valve
++// wide open and nears its idle on the loop's own; a first position by the coolant and another once the engine turns is
++// production practice (US patent 4,364,348). A V6 with a race cam at 253 K idles on its valve half open, and the loop,
++// which starts from an empty one at a stand, let it die at some 500 rpm on 9 first cranks of 32, stalled half warm (N3).
++// All of it from 298 K down, nothing from 328 K up. The figures are judgement: half the gain let it dip to 244 rpm; an
++// opening that faded with time instead threw every archetype some 700 rpm over its idle at a cold start.
++const float COLD_CATCH_GAIN = 4.0f;
++const float COLD_CATCH_FROM = 0.2f;
++const float COLD_CATCH_TIME = 6.0f;
+ const float IDLE_FALLING = -300.0f;
+ const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
+ const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
+@@ -45,7 +58,7 @@ enum
+ float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
+ {
+     if (held == IDLE_DYNO)
+-        return air;
++        return ie > 0.0f ? fmaxf(air, fminf(air + gain * ie * d16, IDLE_ENOUGH)) : air;
+     float a = air;
+     const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
+     if (ie >= 0.0f || (ie > -0.5f && falls))
+@@ -97,6 +110,7 @@ module IdleControl
+     float look;         // the spark trim's look-ahead on the speed's rate, s: the manifold's filling time (Ecu sets it; the
+                         // reference's 0.08 when the plenum is unknown)
+     float startAir;     // the valve's integral as the engine caught (its start position): the after-start air
++    float cold;         // how cold the coolant is, 0 (328 K and over) to 1 (253 K)
+     float trimInt;      // its integral (model 1's own): what the spark must take out to hold the idle once the valve is
+                         // shut, the torque in reserve a real idle's retarded spark keeps
+ 
+@@ -106,6 +120,7 @@ module IdleControl
+         slow = 0.0f;
+         look = 0.08f;
+         startAir = 0.0f;
++        cold = 0.0f;
+         bypass = 0.0f;
+         trim = 1.0f;
+         trimInt = 0.0f;
+@@ -122,7 +137,8 @@ module IdleControl
+     // dial, 0 to 1), the coolant
+     void speed(float base, float cam, float coolant, float rise)
+     {
+-        target = fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle(coolant, rise), 350.0f);
++        cold = coldIdle(coolant, 1.0f);
++        target = fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + rise * cold, 350.0f);
+     }
+ 
+     // Every 16 samples: the speed, the pedal, whether driven (a car's idle spark), seconds since the pedal lifted, the
+@@ -166,7 +182,10 @@ module IdleControl
+         slow += (s->avg - slow) * (1.0f - expf(-d16 / 0.5f));
+         const float off = s->avg < 0.6f * target ? 1.0f : fminf(fmaxf((fabsf(target - slow) * 0.001f - 0.15f) / 0.15f, 0.0f), 1.0f);
+         const float near = !gasoline ? 1.0f : (sinceStart < 3.0f ? 0.5f : 0.25f + 0.25f * off);
+-        bypass = fminf(fmaxf(integral + near * iep, 0.0f), 1.0f);
++        // (and a cold start's catch, above)
++        const float catching = gasoline && sinceStart < COLD_CATCH_TIME
++                                   ? COLD_CATCH_GAIN * fminf(2.5f * cold, 1.0f) * fmaxf(iep - COLD_CATCH_FROM * target * 0.001f, 0.0f) : 0.0f;
++        bypass = fminf(fmaxf(integral + near * iep + catching, 0.0f), 1.0f);
+         // the spark's integral: with the pedal up near the idle and the valve shut (it can take no more air away), the
+         // spark takes the excess torque out over a second or two; it gives it back as the valve opens again
+         // (and gives it back at once under the target: after a start's flare the integral must not hold the torque down
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index f0888c28..014b5254 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -564,3 +564,53 @@ TEST_CASE("at a stand the idle valve's integral goes back to its start's value",
+         CHECK(std::fabs(b.field(s.field) - s.value) < 1.0e-6);
+     }
+ }
++
++// N3's row: idling 60 to 160 s in air of 253 K, a V6 with a race cam stalled with the key on, 3 s at a stand, started: 9 first
++// cranks of 32 caught at some 500 rpm and died. (Its coolant only written to 300 K does not show it: its walls and oil are not)
++TEST_CASE("half warm in hard cold, a race cam's first crank catches and holds after a stall", "[core][engine][idle][nightly]")
++{
++    Bench b("archetypes/v6-35-na");
++    std::string error;
++    for (const auto& [field, value] : {std::pair<const char*, double>{"env.temperature", 253.15}, {"valve.inDurSeat", 310.0}, {"valve.inDur1mm", 270.0},
++                                       {"valve.inLift", 0.0152}, {"valve.inCentre", 104.0}, {"valve.exDurSeat", 316.0}, {"valve.exDur1mm", 276.0},
++                                       {"valve.exLift", 0.015}, {"valve.exCentre", 108.0}})
++        REQUIRE(b.player().setSpec(field, value, error));
++    b.ctl().mode = 1;
++    b.start(135.0);
++    int died = 0;
++    for (int n = 0; n < 12; ++n)
++    {
++        for (int i = 0; i < 400 && b.tel("engine.state") != 0.0; ++i)
++        {
++            b.write("crank.omega", 0.0);
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        }
++        b.play(3.0);
++        const double coolant = b.field("heat.tCool");
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        double least = 1.0e9;
++        b.play(1.0);
++        b.play(4.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        std::printf("v6-35-na, a race cam, 253 K, coolant %.0f, stalled and started: least %4.0f of %4.0f\n", coolant, least, b.field("ecu.idleRpm"));
++        died += b.tel("engine.state") != 2.0;
++        if (b.tel("engine.state") != 2.0)
++        {
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;       // (a second crank, for the rows after it)
++            b.play(2.0);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(4.0);
++        }
++    }
++    CHECK(died == 0);
++}
++
++TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly]")
++{
++    // (its valve standing still there, it died at each; VER-F's row. One row in twenty, 10 under for 3 s, dies still, as
++    // one did on the reference's loop)
++    for (const double over : {-90.0, -80.0, -70.0, -60.0})
++        letGo("archetypes/v12-65", over, 20.0, 0.25);
++}
+diff --git a/tests/sim/ecu/EcuTest.cpp b/tests/sim/ecu/EcuTest.cpp
+index cb38f83e..eff09607 100644
+--- a/tests/sim/ecu/EcuTest.cpp
++++ b/tests/sim/ecu/EcuTest.cpp
+@@ -251,9 +251,10 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the
+     // in gear: down to an idle's air and no further, however long; an idle's own is left
+     CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
+     CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
+-    // the dyno holds the speed, over the target or under it: it stands
++    // the dyno holds the speed: over the target it stands, under it it opens to an idle's air and no further
+     CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+-    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
++    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.2) < 1e-6);
++    CHECK(std::fabs(after(0.5, -45, 0, 10, kDyno, 60) - 0.5) < 1e-6);
+     // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
+     CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+     CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);
+@@ -263,6 +264,43 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the
+     CHECK(after(0.08, 100, 0, 10, kFree, 1) < 0.04);
+ }
+ 
++TEST_CASE("a cold engine is caught by its idle valve after the start, a warm one by its loop", "[h][ecu][idle]")
++{
++    // the valve, cranking; then a second after the start, held at a share of its idle
++    struct Valve { double cranking, low, near, late; };
++    const auto valve = [](double coolant) {
++        Fm fm = engine();
++        fm.set("coolant", coolant);
++        fm.set("in.key", 2);
++        fm.call<void>("OneLine::run", 0.05f);
++        REQUIRE(fm.get("ecu.key.state") == 1.0);
++        Valve v{fm.get("ecu.idle.bypass"), 0.0, 0.0, 0.0};
++        for (int i = 0; i < 400 && fm.get("ecu.key.state") != 2.0; ++i)
++            fm.call<void>("OneLine::run", 0.01f);
++        REQUIRE(fm.get("ecu.key.state") == 2.0);
++        fm.set("in.key", 1);
++        const auto held = [&](double share, double seconds) {
++            for (int i = 0; i < int(seconds * 100.0); ++i)
++            {
++                fm.set("omega", share * fm.get("ecu.idle.target") * 3.14159265358979 / 30.0);
++                fm.set("ecu.idle.integral", 0.05);
++                fm.call<void>("OneLine::run", 0.01f);
++            }
++            return fm.get("ecu.idle.bypass");
++        };
++        v.low = held(0.6, 1.0);
++        v.near = held(0.9, 1.0);
++        v.late = held(0.6, 6.0);
++        return v;
++    };
++    const Valve cold = valve(290.0), warm = valve(340.0);
++    CHECK(cold.cranking > 0.999);
++    CHECK(cold.low > 0.7);                                          // (0.83)
++    CHECK(warm.low < 0.35);                                         // (0.20)
++    CHECK(std::fabs(cold.near - warm.near) < 0.05);                 // (near its idle it is the loop's, cold too: no flare)
++    CHECK(cold.late < 0.35);                                        // (and after the first seconds)
++}
++
+ TEST_CASE("the idle valve's integral gives nothing back in the first three seconds after a start", "[h][ecu][idle]")
+ {
+     Fm fm = engine();
+-- 
+2.43.0
+

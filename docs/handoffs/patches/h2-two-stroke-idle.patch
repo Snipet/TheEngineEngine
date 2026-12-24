@@ -1,4 +1,4 @@
-From fae7d62bd5f2b4b8962eaf5c2436a4f151a4a1f8 Mon Sep 17 00:00:00 2001
+From bf86910060ff46c83db9d019957b6233e3533358 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 10:18:45 +0000
 Subject: [PATCH] two-stroke: the idle on the slide's stop, no overrun fuel
@@ -400,18 +400,18 @@ index f3581765..bdf49edf 100644
              tq += cy[c].tq;
              mi += cy[c].mI;
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
-index a4df5761..b069021c 100644
+index a7e0ffc1..cf80f892 100644
 --- a/sim/ecu/ecu.fm
 +++ b/sim/ecu/ecu.fm
-@@ -103,6 +103,7 @@ module Ecu
-     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+@@ -110,6 +110,7 @@ module Ecu
      int cylinders;
      int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+     float fireGap;      // and the longest gap between two of its firings, crank degrees
 +    int carburetted;    // 1: a two-stroke on slide carburettors (Engine sets it): no idle valve, no overrun fuel cut
      float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
      float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
      float vSpeed;
-@@ -301,7 +302,9 @@ module Ecu
+@@ -315,7 +316,9 @@ module Ecu
              sinceLift += d16;
          else
              sinceLift = 0.0f;
@@ -422,7 +422,7 @@ index a4df5761..b069021c 100644
              dfco = true;
          else if (rpmAvg < idleRpm + 320.0f || pedal >= 0.02f)
              dfco = false;
-@@ -366,6 +369,8 @@ module Ecu
+@@ -380,6 +383,8 @@ module Ecu
          const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
          if (model1())
              control1(d16, drive, fuelUse, warm, gear, clutch, omega, manifold, carSpeed, gasT, plateWas);
@@ -431,7 +431,7 @@ index a4df5761..b069021c 100644
          return rest;
      }
  
-@@ -412,6 +417,7 @@ module Ecu
+@@ -426,6 +431,7 @@ module Ecu
          in->gasT1 = blow[1] > 0.0f ? blow[1] : gasT;
          in->afr = kFuelAfr[fuelRow(fuelSpec->model == 1 ? fuelSpec->grade : (fuelUse != 0 ? FUEL_DIESEL : FUEL_REGULAR))];
          in->cylinders = cylinders;
@@ -439,7 +439,7 @@ index a4df5761..b069021c 100644
          in->boostLimit = spec->overBoost > 0.0f ? spec->overBoost : (spec->overBoost == 0.0f ? overBoostRef : 0.0f);
          one.maps.tune.maxLoad = 1.0f;
          one.maps.tune.gears = 6;
-@@ -464,7 +470,7 @@ module Ecu
+@@ -478,7 +484,7 @@ module Ecu
          tel->peakPressure = watch.lastPeak;
          tel->peakAngle = watch.lastPeakAt;
          tel->flags = one.flags;
@@ -470,26 +470,26 @@ index 1229b069..48fbeecc 100644
          limitRpm = set->limiter.speed > 0.0f ? set->limiter.speed * 9.5492966f : redRpm;
          limiter.control(in->gasoline ? set->limiter.kind : LIMIT_FUEL, rpm, speed.rate, limitRpm,
 diff --git a/sim/engine.fm b/sim/engine.fm
-index eac1dde7..50885c7b 100644
+index c3380cb6..097d7891 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -428,6 +428,7 @@ module Engine
-         two.setup(rate);
+@@ -429,6 +429,7 @@ module Engine
          cycleUse = 0;
          ecu.ownGeometry = 0;
+         ecu.fireGap = 0.0f;
 +        ecu.carburetted = 0;
          cycleRefused = 0;
          tsSig = 0.0f;
          quiet = 1.0e9f;
-@@ -749,6 +750,7 @@ module Engine
-         pipes();
+@@ -751,6 +752,7 @@ module Engine
          cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
          ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+         ecu.fireGap = longestGap();
 +        ecu.carburetted = cycleUse;
          // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
          cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
          mechanicsSetup();
-@@ -1894,10 +1896,16 @@ module Engine
+@@ -1914,10 +1916,16 @@ module Engine
  
      void twoStrokeTick(float dDeg)
      {
