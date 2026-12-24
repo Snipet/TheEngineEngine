@@ -1138,3 +1138,9 @@ Prediction, before the run: the 28 move with any edit to that region of slots.fm
 comment alone included: through something keyed on the sim's source, not the reset's
 effect (the bakes' keys mix in the sim's source hash). If a comment alone moves them, the
 census here measures source, not sound, for those builds.
+
+Read (21:40Z): a comment alone (in another loop of slots.fm) moves none. MISSED: not the
+source hash. Prediction, before the run: a statement that never runs, placed where the
+reset is (before shape()'s side loop: `if (nSides < 0) net.d[0].backOn = 0;`), moves
+the same 28. If so, the 28 are the JIT's code for shape() (its contraction or ordering
+of floating-point work changed by any code there), not the reset's values.
