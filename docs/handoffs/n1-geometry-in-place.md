@@ -1335,7 +1335,7 @@ sha256 `2056b02eb7e326cb7bfb3d37100d8b568350e2a672ae894d6f5d7adcbabf9fea`. One c
 `tests/sim/core/GeometryInPlaceTest.cpp`. Its trees: sim `3d0715ee`, tests `93604be0`, builds `bc7f18e0` (the tip's).
 Every figure below was played on that tree's own binary, so the sim and the builds are the ones quoted.
 For D (`engine.fm`, `cylinder.fm`, `intake.fm`) to read, for VER-S to measure by its corner, and for the simulator window
-after "the tables' faults" (the lead's ruling, 04:42). No bake is needed: the census moves nothing.
+after "the tables' faults" (the lead's ruling, 04:42). **CORRECTED (24 Dec, from VER-S's measure): its window needs P's bake.** The shipped tables' keys hold the simulator's source text, so any change under `sim/` stales them, whether or not a hash moves. With the tip's sim `host.sim.bakes` passes; with this one it fails five cases at `EngineTest.cpp:1422` (`knockLimitCurrent` on `v12-65`). The census of 0 of 306 says the engine's 3 s do not move; it does not speak for the bake's tables, measured at full load over many seconds. The bake is expected to change keys only, and the bake shows it.
 
 ### What it carries (a remake while running, of the same engine: same count, cycle, kind, fuel, firing angles)
 
@@ -1381,7 +1381,7 @@ the carry. They failed only at the first flip, 5.023 s, in 2 of 5 copies (2.72 t
   geometry in place, not a remake, so the return does not reach it.
 - **Geometry in place:** 27 of 27 cases.
 - **Census against the tip's sim (108c8099):** 0 of 306 move.
-- **Default tier:** 1048 of 1049. The one red is `host.sim.bakes`, the base's own.
+- **Default tier:** 1048 of 1049. The one red is `host.sim.bakes`, and it is **this patch's**: the shipped tables' keys stale under any `sim/` change (corrected above). It is not the base's.
 - **Nightly:** 249 of 251. The two reds are the fuzz entries 100-149 and 200-249, whose rows are S1's guard's six seeds (corners 133, 202, 247 and 248, random 227 and 248, each FLAG_FAULT). They are not this patch's: they fail the same way on the head, and S1's `s1-guard-bounds` 04e6dd49 lands first. X-051 passes. Switches 11 to 14 are skipped, by design.
 
 ### The carry's figures (from (24), re-measured there on the tip's builds; the cases hold them)
@@ -1507,7 +1507,9 @@ carry mends.
 | 0.5 | 0.43 to 0.78 | 17 and 18 of 20 over, worst 6.4 |
 
 Either floor gives the corner back. The fade to nothing is what covers the switch's own change of sound (with no fade,
-the flips clicked at 3.1 to 6.9). **So it is the price, stated:** about 30 ms under a tenth of the level, where the tip
+the flips clicked at 3.1 to 6.9). **In a person's words:** a switch of that kind (a model, a pipe, a size, on a running engine) now leaves a hole of about a thirtieth of a second, where before it gave a click and a wobble. Whether a person hears the hole is for IE-X's ear when the window is listened to.
+
+**So it is the price, stated:** about 30 ms under a tenth of the level, where the tip
 swings to twice it.
 
 **The case** "the quiet of a remake that kept its engine is no deeper than its fade" (nightly; 20 runs, 3 min):
