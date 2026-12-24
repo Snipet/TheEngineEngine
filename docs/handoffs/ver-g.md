@@ -46,6 +46,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
 | `g-leave-layout.patch` `49127577` | **GO**: the bang of section 27 is gone (section 28) |
 | `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
+| `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
+| `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -727,7 +729,31 @@ dB(A) against no filter, default camera:
 - **What the owner should know:** the step from idle to full pedal shrinks by what the idle gains (`first.json`, 28.5 -> 26.9 dB).
 - Not run by me: its own cases (VER did), other sample rates.
 
-## 30. Not shown
+## 30. The mechanical strikes at 48 kHz
+
+**`m-rate-strikes` `2b59e31c`: GO.** MEASURED, Linux, unless marked.
+
+The whole engine in the engine bay (Places, true levels), 48 kHz over 96, dB(A), before -> after:
+
+| | idle | 3000 rpm, 0.3 of throttle |
+|---|---|---|
+| `first` | +5.4 -> -0.3 | +0.6 -> +0.1 |
+| small-block, carburettor | +4.4 -> -0.1 | +0.4 -> -0.1 |
+| 6.7 pickup diesel | +3.6 -> 0.0 | +3.4 -> 0.0 |
+| 2.0 diesel | +5.5 -> +0.4 | +3.7 -> 0.0 |
+| tuned pickup diesel | +4.4 -> 0.0 | +3.0 -> -0.1 |
+
+- **The V12 and the superbike** change little: their strikes are not what is heard there.
+- **The spectrum,** the test rig's nine channels by thirds of an octave: within 0.5 dB up to 6.4 kHz, within 1.8 at 10 kHz, then falling: -1.7 to -2.4 at 12.8 kHz, -3.5 at 16 kHz. READ: the bandpass has a zero at half the rate; no gain a mode can mend that, and ECONOMY loses its top octave anyway.
+- **192 kHz** (the rig only; the program has no such rate): the nine within 0.1 dB overall.
+- **The 2.0 diesel's idle** keeps +6.2 dB in the 250 Hz octave at 48 kHz, before and after alike: not the strikes', not traced.
+- **The neutral rattle** is better than the author's page says. What stays (+1.7 dB at 48 kHz, +1.9 at 192) is one state: the dog box at 13.3 Hz with 4 % ripple. With 2 %, at 20 Hz, or in a manual box, it is within 0.3 dB, where the tip has +5.8 and -6.0.
+- **The anti-lag's bang** is still tied to the rate. READ: its chance is drawn, and its 48 samples counted, a sample at a time.
+- **Noise with the same kind of fault, outside this patch, READ only:** the listener's wind (`sim/listen/scene.fm:879`), the tyres' rumble and squeal and the reference car's wind (`sim/vehicle/sound.fm`, `car.fm`) and the truck's air (`truckair.fm`) take white noise without the scale the mechanical voices have. By arithmetic some 3 dB more at 48 kHz.
+- **Breaks:** of seventeen, one scale taken out each time, nine are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
+- Not repeated by me: the author's census at 96 kHz.
+
+## 31. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
