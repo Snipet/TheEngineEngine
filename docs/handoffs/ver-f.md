@@ -981,7 +981,7 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 | baffle's length | 9 of 24 | 0 of 24 | 1.00 |
 
    So the patch is a plain gain, 81 of 120 down to 8, and no drag is worse in kind. But "the waves go on" is not "nothing steps", and the new case drags the belly alone. READ: `Duct::set` moves the place the kept line is read from at once, so the wave that arrives jumps.
-   The bores (header, belly, stinger) and the belly's length: none in 72. **Wanted:** the comment at `chamber.fm:117`, the commit's words and the page to say so; the glide of the length may be a card of its own.
+   The bores (header, belly, stinger) and the belly's length: none in 90. **Wanted:** the comment at `chamber.fm:117`, the commit's words and the page to say so; the glide of the length may be a card of its own.
 5. **LOW, as H2 said: what changes the number of sections clears them still.** At idle, a worst step of 3.5 (the belly to nothing), 3.9 (cone steps 8 to 2), 2.7 (the silencer off), 4.0 (the chamber to a straight pipe); under load up to 1.3. A silencer's bore dragged through twice the stinger's: 1.55 at full.
 
 | My break | What fails |
