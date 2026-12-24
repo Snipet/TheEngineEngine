@@ -993,3 +993,17 @@ Prediction, before the run: the rotor (boost.mach.shaft[0].omega) put equal to t
 given's at the write brings both in at 0.5 s on (rms 10 %, sharpest 30 %). Then both are
 what a rebuild rightly carries: a turbo's rotor spinning at the old back pressure's
 speed, settling in some 2 s.
+
+Read (19:40Z), the rotor put equal at the write (typed 330.4 → the given's 442.3 for
+mufKind 0→2; 442.8 → 419.6 for bypass 0→1): mufKind rms 0.894 → 0.910, sharpest 0.830 →
+0.797; bypass sharpest 0.467 → 0.479. NOT it: MISSED.
+Where the two stand (first, mufKind 0→2 and bypass 0→1):
+- Every field of the exhaust's description (network, build, ends, Exhaust) is equal to
+  the given within 1 %.
+- Put equal at the write, each leaves them out: the heat, tLet, the rotor.
+- engine.speed agrees within the given's own spread.
+- Both come in by 2.5 s after the write (1.004 / 1.099; 0.997 / 0.987).
+So it is a transient of something carried, outside the exhaust's own slow state, gone
+within 2.5 s. OPEN, named so in the case. Next candidates: the charge side's slow state
+(the intake plenum, the intercooler and charge pipe's gas), and the engine's own
+loops (the ECU's).
