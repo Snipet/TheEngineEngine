@@ -151,6 +151,11 @@ module XEnd
             r.a2 = rTo[4];
             kOut = rTo[5];
             kIn = rTo[6];
+            for (int i = 0; i < 7; ++i)     // landed: nothing of the move is left
+            {
+                rTo[i] = 0.0f;
+                rInc[i] = 0.0f;
+            }
         }
     }
 

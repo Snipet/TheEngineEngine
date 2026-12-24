@@ -464,13 +464,27 @@ module Duct
         qsA = 1.0f - expf(-6.28318531f * fqs / rateD);
     }
 
-    void read()
+    // One sample of the junctions' impedance moving (set); landed, nothing of the move is left (a fresh start's, to the
+    // bit). Both reads take it: the older exhaust's (readRaw) never reads zJ, but its count must land as well
+    void moveJ()
     {
         if (zJN > 0)
         {
             zJN = zJN - 1;
-            zJ = zJN > 0 ? zJ + zJInc : zJTo;
+            if (zJN > 0)
+                zJ += zJInc;
+            else
+            {
+                zJ = zJTo;
+                zJTo = 0.0f;
+                zJInc = 0.0f;
+            }
         }
+    }
+
+    void read()
+    {
+        moveJ();
         const int k = w - di + cap;
         float f = 0.0f;
         const int kb = w - bdi + cap;
@@ -556,6 +570,7 @@ module Duct
     // DuctLanes::run, the rest in finishRead: the same arithmetic in the same order for each pipe
     void readRaw()
     {
+        moveJ();
         const int k = w - di + cap;
         float f = 0.0f;
         const int kb = w - bdi + cap;
