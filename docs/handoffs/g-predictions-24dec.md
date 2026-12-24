@@ -673,3 +673,19 @@ step at a fixed time after the write, heard by the share g gives it.
 Prediction, before the run: with xfAhead 0.10 s (4800) in place of 0.05, the new
 system's step at 3040 falls in the run-ahead, unheard: the first eighth's corner falls
 under 4 times alone (the settled 2.5–3.2), unless it has a twin later.
+
+Read (19:0xZ): with xfAhead 0.10 s the step moves to 5436–5442 (29.40, 40.21, 18.77).
+With the run-ahead doubled it moved, and with the crossover doubled it did not. So it
+comes a fixed 624 samples (13 ms) after the crossover BEGINS, in the new system's
+share. (The 18:5x read "a fixed time after the write" is wrong: it was a fixed time
+after the crossover's start.)
+
+Prediction, before the run, two sim copies:
+(i) "nearz": the ports keep hearing the old system's near and z through the whole
+    crossover (no blend of the coupling). If the step is the coupling's, the first
+    eighth falls under 4 times alone.
+(ii) "engview": the engine's other views of the system (tUse, faceP, gasTemperature,
+    exhaustSides) stay the old system's until the crossover ends. If the step is
+    one of those, (ii) falls under 4.
+I expect (i): the coupling is the only thing that changes what the engine's ports see
+at the crossover's start by the share g.
