@@ -956,3 +956,12 @@ Read (19:31Z), the control: the given itself with every wall nudged at 4 s:
 - first mufKind 0→2's given: ±0.3 K → rms 0.997–0.998, sharpest 0.981–1.006. first is not
   sensitive, so its 0.894 is NOT the heat: a third thing, as is bypass 0→1's 0.467.
 Next: every field of the build outside the network (XBuild's own), on those two.
+
+Read (19:32Z–19:33Z), every field of XBuild (429) and of the ends and the Exhaust
+(329), on mufKind 0→2 and bypass 0→1: only running quantities differ (Mach numbers and
+pressures 1–3 %, the first end's state), and one adaptive one: the books' ratio
+(bookRatio 0.904 / 0.868; 0.773 / 0.890). Behind it is tLet, stepLet's gain on the
+let-out flow with the turbines fed, moved every 50 ms by a fifth of the books' error
+and carried through a rebuild.
+Prediction, before the run: tLet put equal to the given's at the write brings both in
+(rms within 10 %, sharpest within 30 %). If not, tLet's loop is not where history lives.
