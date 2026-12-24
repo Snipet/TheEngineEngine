@@ -397,3 +397,16 @@ MISS of the prediction: the tip does not rise with the value; at the case's mome
 near on most rows. Two rows tell them apart by the mend's own rule: primD 0.4 of range on first (rule 1.317, the
 tip's worst 1.778) and tailD 0.4 on the economy four (rule 1.854, the tip's worst 2.077). Next: the two breaks there.
 ```
+
+## Written 14:25:31Z: the breaks' table as read, and two checks predicted
+
+```
+Against v3 over 230 rows of its own cases (default 5 + nightly 225), the largest difference (four places):
+v2 (the losses' ramp in) 0 on all 230: so the hot vee's 1.44 is not the losses' ramp; (a) node sends with z: 0 on
+all 230; (b) the end's kOut/kIn out of the move: 0.378 (the hot vee, 1.0627 against 1.4407), none identical;
+(c) zJInc halved: 0.560 (the hot vee), none identical; (d) dLast kept at a new end: 0 on all 230.
+Predicted, two checks: (a) the census with (a)'s sim against v3's: the four parts files that move their sizes in the
+hash's drive differ (zJ is not z while an area moves): small, not zero. (d) a rebuild (crossD 0.05 written at idle on
+first, the rebuild probe): (d) differs from v3 (a new end's first design ramps from the last build's coefficients
+when dLast is kept): small, not zero. If either is identical to the bit, its code goes out, by the lead's rule.
+```
