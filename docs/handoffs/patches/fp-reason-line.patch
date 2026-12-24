@@ -1,0 +1,305 @@
+From 44822d63b0ad6f95b9fa36f6c585cb1dcf408c86 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:17:17 +0000
+Subject: [PATCH] The bake's reason is read at every width, and by the
+ assistant
+
+"restarted: compression changed" was dropped whole at the smallest window. Where it does not fit after the count it has
+the line below, whole, the longest field's name too. While old tables are in use and that line is theirs, the reason has
+it for its first six seconds: it is news, and they are a state that lasts.
+
+What the frame waits on (get_status's waitingOn) says it too: "the bake (baking the spark map 12 of 80, restarted:
+compression changed)".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/views/FrameTests.cpp | 78 ++++++++++++++++++++++++++++++++++-
+ ui/app/AppFrame.cpp           | 44 +++++++++++++++++---
+ ui/app/AppFrame.h             | 11 ++++-
+ ui/app/BakeStatus.cpp         | 13 +++++-
+ ui/app/BakeStatus.h           |  4 ++
+ 5 files changed, 141 insertions(+), 9 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 9568674..c842666 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -735,6 +735,67 @@ namespace
+             CHECK_MSG(shown(rig, "restarted: compression changed") && width() == whole,
+                       "a reason after the bake began: " + std::to_string(width()) + " of " + std::to_string(whole));
+         }
++        // The reason is read at the smallest window (the lead, 24 Dec), where the line has room for the count alone: on the
++        // line under it, whole, the field of the longest name too; while old tables are in use, for its first seconds.
++        {
++            FrameRig rig(1100, 700, 1.0f);
++            rig.bakeServed = true;
++            rig.showWorkspace("drive");
++            const auto lines = [&rig] {   // the two lines, each within its room, the second right under the first
++                std::string all;
++                funkgui::Rect first{};
++                for (const funkgui::A11yItem& it : rig.host->accessibility())
++                    if (it.visible && it.bounds.y < 48.0f && it.bounds.h == 14.0f && !it.value.empty()
++                        && funkgui::text::width(funkgui::FontService::get().atlas(), it.value.c_str(), tee::ui::kWidgetSmall) <= it.bounds.w
++                        && (first.isEmpty() || (it.bounds.x == first.x && it.bounds.y >= first.bottom())))
++                    {
++                        std::string line = it.value;   // (less the application's own words, last on the line)
++                        if (const auto own = line.find("   demo engine"); own != std::string::npos)
++                            line.erase(own);
++                        all += (all.empty() ? "" : " / ") + line;
++                        first = it.bounds;
++                    }
++                return all;
++            };
++            B why = aside;
++            why.done = 72, why.total = 72;
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72", lines());
++            why.restartedBy = "compression";
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
++            rig.host->tick(600);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "ten seconds on: " + lines());
++            why.restartedBy = "Friction: rings and skirts by piston speed";
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Friction: rings and skirts by piston speed changed", lines());
++            picture("frame.bake.reason.small", *rig.host);
++            why.restartedBy.clear();
++            why.kept = "spark map and cam";
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Spark map and cam kept, unchanged by the edit", lines());
++            // old tables in use: the reason first, then which tables, and a new reason again
++            why.kept.clear();
++            why.setAside = false;
++            why.restartedBy = "compression";
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
++            rig.host->tick(static_cast<int>(6.5 * 60.0));
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Old tables in use until baked", lines());
++            why.restartedBy = "bore";
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: bore changed", lines());
++            // and wide enough, all on the one line, with the tables under it, as it was
++            rig.host->resize(1600, 900);
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72   restarted: bore changed / Old tables in use until baked", lines());
++        }
+         for (const float dpi : { 2.0f, 1.0f })
+             for (const int w : { 1600, 1100 })
+             {
+@@ -753,12 +814,14 @@ namespace
+                 rig.showWorkspace("dyno");
+                 rig.host->tick(3);
+                 CHECK_MSG(shown(rig, "Baking the spark map 0 of 80"), sfx);
+-                CHECK_MSG(shown(rig, "restarted: compression changed") || !shown(rig, "restarted"), sfx);
++                CHECK_MSG(shown(rig, "estarted: compression changed") || !shown(rig, "estarted"), sfx);
+                 picture("frame.bake.restarted" + sfx, *rig.host);
+                 rig.bake = kept;
+                 rig.host->tick(3);
++                if (w == 1100)   // (its reason has the second line first: below)
++                    rig.host->tick(static_cast<int>(6.5 * 60.0));
+                 CHECK_MSG(shown(rig, "Baking the cam 3 of 56") && shown(rig, "Old cam in use until baked"), sfx);
+-                CHECK_MSG(shown(rig, "spark map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
++                CHECK_MSG(shown(rig, "park map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
+                 std::printf("  %d at %.0f: the kept reason %s\n", w, dpi, shown(rig, "kept") ? "said" : "dropped (no room)");
+                 picture("frame.bake.kept" + sfx, *rig.host);
+                 // The ribbon (not on DRIVE or DYNO): its caption says the curve is on the old tables while they play.
+@@ -2171,6 +2234,17 @@ namespace
+         rig.bake.total = 56;
+         rig.host->tick(2);
+         CHECK_MSG(f.waitingOn().rfind("the bake (", 0) == 0, f.waitingOn());
++        {   // and why it was begun again, for one who reads this alone (the assistant's get_status)
++            tee::ui::BakeStatus again = tee::ui::bakeStatusOf("baking spark map 12 of 80");
++            again.restartedBy = "compression";
++            rig.bakeServed = true;
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80, restarted: compression changed)", f.waitingOn());
++            again.restartedBy.clear();
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80)", f.waitingOn());
++            rig.bakeServed = false;
++        }
+         // Baked again; an edit: the dyno's prediction of it waited on until it is made.
+         rig.bake.phase = P::baked;
+         const int comp = rig.demo.doc.find("engine.compression");
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 3f507a1..9787b95 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -200,7 +200,7 @@ namespace tee::ui
+             // The calibration's bake first while it works (the lead's ruling: a person on any workspace knows something
+             // is happening), then the application's line.
+             std::string line = services_.app.status ? firstLine(services_.app.status()) : std::string();
+-            if (const std::string bake = bakeWords(); !bake.empty())
++            if (const std::string bake = bakeReasonBelow_ ? bakeWords().substr(0, bakeWords().find("   ")) : bakeWords(); !bake.empty())
+                 line = line.empty() ? bake : bake + "   " + line;
+             else if (const BakeStatus b = bakeStatus();
+                      (b.phase == BakeStatus::Phase::baked || b.phase == BakeStatus::Phase::checked) && settled())
+@@ -224,6 +224,14 @@ namespace tee::ui
+             if (!loadSaid_.empty())
+                 return loadSaidLines(staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f).second;
+             std::string line = bakeStaleLine(bakeStatus());
++            if (bakeReasonBelow_)
++                for (const std::string& form : bakeReasonForms(bakeStatus()))
++                {
++                    line = form;
++                    if (funkgui::text::width(funkgui::FontService::get().atlas(), form.c_str(), kWidgetSmall)
++                        <= (staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f))
++                        break;
++                }
+             const float room = staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f;
+             while (!line.empty() && funkgui::text::width(funkgui::FontService::get().atlas(), line.c_str(), kWidgetSmall) > room)
+             {
+@@ -485,7 +493,9 @@ namespace tee::ui
+         if (b.working())
+             out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
+                   : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
+-                                                           : "the bake (" + bakeState(b) + ")";
++                                                           : "the bake (" + bakeState(b)
++                                                                 + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
++                                                                 + ")";
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+         else if (!dyno_->predictedCurrent() && dyno_->error().empty())
+@@ -1650,6 +1660,8 @@ namespace tee::ui
+         bakeShown_ = !bakeWords().empty();
+         staleShown_ = !bakeStaleLine(bakeStatus()).empty();
+         bakeReason_ = bakeWords().find("   ") != std::string::npos;
++        statusSpan_ = x - left;
++        bakeReasonBelow_ = bakeReasonBelowNow(statusSpan_);
+         saidShown_ = !loadSaid_.empty();
+         if (load_->verdict() < 1 && !saidShown_)
+         {
+@@ -1673,8 +1685,11 @@ namespace tee::ui
+             // name keeping 200
+             if (staleShown_ || bakeReason_)
+                 statusW = std::max(statusW, std::min(420.0f, x - left - 200.0f));
+-            // two lines while old tables play (the bake, then which tables), else the one line where it always was
+-            bool two = staleShown_;
++            if (bakeReasonBelow_)   // on its own line: the longest field's name whole at the smallest window (the name keeps 150)
++                statusW = std::max(statusW, std::min(420.0f, x - left - 162.0f));
++            // two lines while old tables play (the bake, then which tables) or the reason is under the bake, else the one
++            // line where it always was
++            bool two = staleShown_ || bakeReasonBelow_;
+             if (saidShown_)   // what a load changed: whole, in one line or two, the name keeping 170
+             {
+                 statusW = std::max(statusW, std::min(420.0f, x - left - 182.0f));
+@@ -2206,8 +2221,16 @@ namespace tee::ui
+             else if (sawRunning_ && std::isfinite(st) && !tryFirstNotes_.empty())
+                 closeTryFirst();
+         }
++        const std::vector<std::string> reason = bakeReasonForms(bakeStatus());
++        bakeReasonLeft_ = std::max(0.0f, bakeReasonLeft_ - std::max(0.0f, dt));
++        if (std::string is = reason.empty() ? std::string() : reason.front(); is != bakeReasonSeen_)
++        {
++            bakeReasonSeen_ = std::move(is);
++            bakeReasonLeft_ = kReasonSeconds;
++        }
+         if (const std::string bake = bakeWords(); bake.empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_
+-                                                  || (bake.find("   ") != std::string::npos) != bakeReason_)
++                                                  || (bake.find("   ") != std::string::npos) != bakeReason_
++                                                  || bakeReasonBelowNow(statusSpan_) != bakeReasonBelow_)
+             arrange();   // a bake began or ended, its reason came or went, or old tables came into play or left: the line's room
+         if (services_.loads && services_.loads() != loadsSeen_)
+         {
+@@ -2228,6 +2251,17 @@ namespace tee::ui
+             dirty_ = true;
+     }
+ 
++    bool AppFrame::bakeReasonBelowNow(float span) const
++    {
++        const std::string whole = bakeWords();
++        if (whole.find("   ") == std::string::npos)
++            return false;
++        const float line = std::max(std::clamp(span - 420.0f, 200.0f, 300.0f), std::min(420.0f, span - 200.0f));
++        if (funkgui::text::width(funkgui::FontService::get().atlas(), whole.c_str(), kWidgetSmall) <= line)
++            return false;
++        return bakeStaleLine(bakeStatus()).empty() || bakeReasonLeft_ > 0.0f;
++    }
++
+     std::pair<std::string, std::string> AppFrame::loadSaidLines(float room) const
+     {
+         const auto fits = [&](const std::string& t) {
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 27c9122..ff8d50e 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -509,7 +509,16 @@ namespace tee::ui
+         std::uint64_t loadsSeen_ = 0;
+         std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
+         bool saidShown_ = false;
+-        bool bakeReason_ = false;   // the bake's line had a reason after the count ("   restarted: ..."), as last laid out
++        // The bake's reason ("restarted: compression changed") follows its count where both fit the line. Where they do not
++        // it has the line below: for as long as it stands, or, while old tables are in use and that line is theirs, for its
++        // first seconds (it is news, and they are a state that lasts).
++        static constexpr float kReasonSeconds = 6.0f;
++        std::string bakeReasonSeen_;
++        float bakeReasonLeft_ = 0.0f;
++        float statusSpan_ = 0.0f;       // from the name's left edge to the load, as last laid out
++        bool bakeReason_ = false;       // there was a reason, as last laid out
++        bool bakeReasonBelow_ = false;  // on the line below, as last laid out
++        bool bakeReasonBelowNow(float span) const;
+         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
+         Button *undo_ = nullptr, *redo_ = nullptr;
+         // the cockpit
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index ab81907..b6dfe6f 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -106,7 +106,7 @@ namespace tee::ui
+             return {};
+         // the doing first
+         std::string line = capital(bakeDoing(b));
+-        // then why it is where it is, a field of its own the line drops first when short of room
++        // then why it is where it is, a field of its own (the frame has it on a line of its own where this is too long)
+         if (!b.restartedBy.empty())
+             line += "   restarted: " + b.restartedBy + " changed";
+         else if (!b.kept.empty())
+@@ -114,5 +114,16 @@ namespace tee::ui
+         return line;
+     }
+ 
++    std::vector<std::string> bakeReasonForms(const BakeStatus& b)
++    {
++        if (b.phase == BakeStatus::Phase::failed || !b.working())
++            return {};
++        if (!b.restartedBy.empty())
++            return { "Restarted: " + b.restartedBy + " changed", capital(b.restartedBy) + " changed", capital(b.restartedBy) };
++        if (!b.kept.empty())
++            return { capital(b.kept) + " kept, unchanged by the edit", capital(b.kept) + " kept" };
++        return {};
++    }
++
+     std::string bakeStaleLine(const BakeStatus& b) { return capital(bakeStaleWords(b)); }
+ }
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 83cb6a1..e934082 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -7,6 +7,7 @@
+ 
+ #include <cmath>
+ #include <string>
++#include <vector>
+ 
+ namespace tee::ui
+ {
+@@ -56,6 +57,9 @@ namespace tee::ui
+     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
+     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
+     std::string bakeStaleLine(const BakeStatus& b);
++    // Why the bake is where it is, alone, in the forms it can take on a line of its own, the longest first: "Restarted:
++    // compression changed", "Compression changed", "Compression"; none when there is nothing to say.
++    std::vector<std::string> bakeReasonForms(const BakeStatus& b);
+     // The bake alone, lower case, for a sentence that carries it ("baking the spark map 12 of 80"); "" when not working.
+     std::string bakeDoing(const BakeStatus& b);
+     // The stale words, lower case ("old tables in use until baked"); "" when nothing stale.
+-- 
+2.43.0
+

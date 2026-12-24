@@ -2,7 +2,7 @@
 
 Two parts. The first is today's own fault, and lands without anyone. The second goes over C's restart policy (`c-restart-policy.md`) once that is filed.
 
-## 1. FILED: `patches/fp-status.patch`, sha256 `9400701e21ee7f98fb8ef66ca55c46332c33559145b10bed7725d79254b2c109`
+## 1. FILED: `patches/fp-status.patch`, sha256 `d8ac50c8ce08a38b5d7027458cc3081236ced866053743252a7fbc9f72b74168`
 
 **The fault, SHOWN BY A RUN** (MEASURED, Linux, the real window; `sim/` with one line added, a sample past the host's guard while the pedal is on the floor). The guard restarted the engine 7 times while the pedal was down. Eight seconds after the last, with the engine running at 691 rpm, the status line said:
 
@@ -18,14 +18,28 @@ It would have said so until the application was closed, in place of the file, he
 *Cases:* `SimAdapterTest.cpp` (the host's stand-in, a level that is not a number), and `shell.window.faulted`, the run above in the real window. Both red with the words taken for a stop again; the window's red on the old program too. Lint clean. NOT RUN on it: the whole tier, `asan`, macOS, Windows.
 Its base is `fp-bake-reason` (the top of my stack); it touches none of the same lines.
 
-## 2. TO WRITE, over C's patch
+(Refiled 24 Dec, 07:25 UTC: the window's case lets the pedal go at the first restart. With C's policy under it the first version met three faults in a row, and was rightly stopped.)
 
-C's words are "stopped: the engine faulted 3 times in a row (...): press start". READ, what the application would do with them today:
+## 2. WRITTEN, over C's patch; waits for C's refile
 
-1. **The words would not be on the screen.** The status shows the first line, "error: the program was stopped". At 1100 wide it has no room at all, and where the load is too high its place is the Quality advice's.
-2. **The engine would read as running.** The host keeps the last telemetry frame, so `engine.state` stays 2: START stays lit, the revs stand still, and START held past 1.4 s would switch the engine off rather than start it (`Driver.cpp`, `startOnRunning_`).
-3. **The assistant could not start it:** `engine` answers "already running: nothing was pressed".
+C's words are "stopped: the engine faulted 3 times in a row (...): press start". What the application did with them, and where each cure belongs:
 
-So: the stop has the status line's place as a load's sentence has, in forms that end whole with "press start"; `SimAdapter` answers state and speed 0 while `faultStopped`; the assistant is told the stop and its reason, and a start it presses says what came of it.
+1. **The words were not on the screen.** The status shows a first line, "error: the program was stopped"; at 1100 wide it has no room at all, and where the load is too high its place is the Quality advice's. **The application's cure:** they have the status line's place while the stop lasts, over the load's and the bake's words, in the first form that fits whole: C's sentence; "stopped: the engine faulted 3 times in a row: press start"; "the engine stopped: press start".
+2. **The engine read as running** (state 2 and its last speed), so START held past 1.4 s would have switched it off, and
+3. **the assistant could not start it** ("already running"). **THE HOST'S CURE, settled with C (07:09 UTC):** a stopped engine's frame says off and 0 rpm. My own version of it, in `SimAdapter`, goes when C refiles; my case then proves C's.
 
-**Who writes to the engine with no hand on it** (the lead's question: any write zeroes C's count). MEASURED, the real window, the first build, the engine started and left 60 s: the 452 fields as the program is attached, and **nothing after**. Still to measure: a bake that lands (the machine was too busy for one to finish in 150 s).
+**The assistant.** `get_status` gives `stoppedByFaults`, C's sentence, and says the gauges are the engine's last moment. A stop asked of it: "already stopped, by its own faults". **A start it presses after such a stop is pressed, and never silently:** the answer has `wasStoppedByFaults` and a note to tell the owner, and is given only when the engine has run two seconds.
+If the faults stop it again the answer is an error with the reason, and says not to start it again until the build is changed or the owner asks.
+
+**Found on the way, in C's patch as filed:** `shell.headless.fault.expected`, a nightly case, would have gone red: `tee-headless --expect-fault` took the new stop for a failure. Mended in mine.
+
+*Cases:* `FaultStopTest.cpp` (the application's own panel at 1100, driver and assistant, over a `sim/` that says FLAG_FAULT at every start while one field is over a bound: stopped, said, still stopped after eight seconds with a bake's writes between; START held two seconds runs it), and `shell.window.faultstop` (the real window, nobody touching it: stopped, still so ten seconds on, START, stopped again). Nine breaks, each red.
+
+**Who writes to the engine with no hand on it** (any write zeroes C's count). MEASURED, the real window: left alone for 60 s, the 452 fields as the program is attached and nothing after. With tables that are stale, for 150 s: the attach, then **one moment, 121 s in, as the bake landed: four fields** (the two tables' keys and switches; the tables came out as they were). So a landing bake clears the count once, and nothing in the application writes from frame to frame.
+
+## 3. FILED: the bake's reason at every width: `patches/fp-reason-line.patch`, sha256 `b8a875989627017b275871fe665bf5d943e4a9c08b0e19007e708d9ce526243f`, over `fp-status`
+
+The lead's ruling, 06:53 UTC. "restarted: compression changed" was dropped whole at 1100. Where it does not fit after the count it has **the line below, whole**, the longest field's name too ("Restarted: Friction: rings and skirts by piston speed changed" becomes "Friction: rings and skirts by piston speed changed").
+**While old tables are in use** that line is theirs, and the two cannot both have it: the reason has it for its **first six seconds**, then the tables. JUDGEMENT: the reason is news, of an edit just made; the tables are a state that lasts for the whole bake.
+And `waitingOn()`, which the assistant's `get_status` gives, now carries it: "the bake (baking the spark map 12 of 80, restarted: compression changed)" (B's find).
+*Cases:* `frame.bake.stale` and `frame.settled`. Five breaks, each red. Lint clean. VER-E to read.
