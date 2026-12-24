@@ -71,3 +71,27 @@ settles it.
 
 **Not measured:** whether the build reads unsaved after these bakes, the bakes' tables against each other (C's measure),
 and a real machine's times.
+
+## (2)(b) filed: the words name QUALITY (24 Dec, 07:29 UTC)
+
+**`docs/handoffs/patches/b-quality-reason.patch`: 14367 bytes, sha256
+`5add3224b1d74659b3fce05564fea8ac0c4411e2f9b7c92a5728d9ba1c9b6970`.** One commit (90b5b389) on 8bb36acf. It is not
+pushed as code: it lands over FP's stack, on the lead's word.
+
+- **What it does.** `LateBake` (`app/FrameSources.*`) marks a service it made because the player's quality differs from
+  the last service's; a compile of `sim/` at the same quality is not marked. While that bake works, `status()` carries
+  `restartedBy = "QUALITY"`, by today's route, so `bakeLine` says "restarted: QUALITY changed". The mark clears when the
+  bake ends (baked, checked or failed). It adds no `ui/` change; FP's second-line part carries the reason at narrow
+  widths.
+- **A test hook.** `app::Shown::bakeWords` (`app/Offline.*`) gives a test the status line's words, `ui::bakeLine` of the
+  same status.
+- **The case.** `tests/shell/app/QualityBakeTest.cpp`, tagged `[app][bake][quality]`, runs in `shell.app.cases`. It opens
+  the mild six, whose spark-only bake takes seconds. Its launch bake names no QUALITY. At ECONOMY the words name QUALITY
+  while the bake works. An edit's bake after that never names QUALITY. It takes 27 s.
+- **Breaks:** the mark never set fails `QualityBakeTest.cpp:136`; the mark never cleared fails `:150`.
+- **Runs:** lint ok (731 sources); the app tree built with no warning of ours; every day-time `shell.app.` entry, 24 of 24.
+- **NOT in it: what the assistant is given.** `AppFrame::waitingOn()` (`ui/`) says "the bake (…)" through `bakeState`,
+  which reads no `restartedBy` for any reason. That needs one line, by the lead's choice: opened to me, or FP's.
+- **Seen on the way.** While the bake rests the line reads "Bakes once your edits rest   restarted: QUALITY changed",
+  though nobody edited anything. That doing-word is U1's and FP's, the same one the lead named for "restarted"/"baking
+  again".
