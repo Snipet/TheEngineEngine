@@ -89,11 +89,32 @@ VER-E's lows on `fp-text-past`: (5) `build.gears.list`, whole, every second and 
 
 **Run (Linux):** the cases above and `ui.car.*` green, lint clean. (The `ui.` entries once before the last change: 494 of 495, the red one `ui.car.stage`: my loop had met the demo's curve at other points; the loop was put back to the curve's own, the golden untouched, and it is green.) On ab525c5 with this over it, 21:33 UTC: the default tier passed 1104, failed 0, skipped 0 of 1104; `asan` passed 495, failed 0, skipped 0 of 495. Not nightly whole, tsan, macOS, Windows.
 
-**The bike's 4.1 %, understood** (the lead's condition for a gate). `fp-gears-road.patch`, sha256 654f2ea658db85d76e06b449ab044c86150bd46c112193421a9ffd63547b2ea6, tests only, right after this one. My case stopped as soon as the speed held, with the engine's pipes
+**The bike's 4.1 %, understood** (the lead's condition for a gate). `fp-gears-road.patch`, sha256 554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610, tests only, right after this one. My case stopped as soon as the speed held, with the engine's pipes
 still warming; the chart's curve is of a warm engine. The heat is now settled once the speed first holds and the car driven on. Driven then: truck 157.1 (-2.9 %), CVT 197.1 (+3.3), flat-plane 329.7 (+2.8), automatic 191.7 (+1.9), bike 176.4 (+3.5).
 What is left, MEASURED at the end of longer drives without that settling: the engine in the car makes 5 to 6 % less than the predicted curve says there (the bike 42.2 kW for 44.9 after 8 minutes, the CVT 85.1 for 89.6 and the flat-plane 333 for 355 after 5),
 which is 2 % of speed; the rest is the tyres' slip and the CVT's converter. Why the engine makes less in the car than on the curve I have not looked into.
-**The spread:** six runs of the case as first filed, three side by side under load: the same speeds to 0.1 km/h each time. The nearest to the bound is now the bike, 1.5 of the 5 %. Not measured on another machine or compiler.
+**The spread:** six runs of the case as first filed, three side by side under load: the same speeds to 0.1 km/h each time. The nearest to the bound is now the bike, 1.5 of the 5 %. Not measured on another machine or compiler, so the case judges on Linux and reports elsewhere (the lead, 22:02).
+
+## 2b. VER-E's four: `fp-gears-async.patch`
+
+sha256 75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4, over `fp-gears-road` 554dac96. (VER-E on the chart 5b0226e4: GO; 1,500 random builds, 0 gears wrong.)
+
+- **The ask is off the frame's thread.** MEASURED, Linux: a frame (tick and draw, 1440 x 900) while the mass is dragged with CAR open, 400 frames, three runs; the median, and the worst of all three:
+
+| build | no simulator asked | the ask on its own thread | the ask waited for (as the chart was filed) |
+|---|---|---|---|
+| `v8` | 1.4 to 1.5 ms, 2.3 | 1.4, 2.1 | 6.1 to 6.6, 7.5 |
+| `flat-plane-v8-45` | 1.5 to 1.6, 2.7 | 1.4 to 1.5, 2.4 | 6.7 to 7.0, 8.1 |
+| `diesel-marine-v12` | 1.5 to 1.6, 2.4 | 1.4 to 1.5, 2.6 | 13.2 to 13.6, 19.5 |
+| `v12-65` | 1.5 to 1.6, 2.7 | 1.4 to 1.5, 2.5 | 7.5, 9.0 |
+
+  The headless frame, not a window's or a GPU's. `build.gears.late` holds it by which thread asks and that `of()` returns with the answer not yet in, not by a clock. The class is run under `asan`, not `tsan`.
+- **The labels.** TOP SPEED goes under its line where the limiter's words are in its way, and drops "(LIMITER)" where the chart has no room. `build.gears.labels`: ten builds, sixteen widths from 1100, with a predicted curve that the limiter holds.
+- **A curve that runs past the limiter** is read at the limiter.
+- **The reference's car's drag and rolling** are held by `build.gears.kinds` against the numbers of its code (0.70, 6.0, 0.45 m2; 0.013, 0.0065) and its state.
+- **The breaks, each red:** `of()` waiting; the drag's last build never asked; the drag from the file; the rolling a compound's; the label over the limiter's; the last point under the limiter; no short label.
+
+**The engine in the car against the predicted curve: closed by P.** On the brake at the car's own coolant (420 K), oil and charge temperatures the flat-plane makes 335.9 kW, the car 332.2, the warm hold 352.0: the car's heat, not the chart.
 
 ## 3. What the page still shows and the car does not play
 

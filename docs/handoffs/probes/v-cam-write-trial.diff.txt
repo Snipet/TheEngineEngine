@@ -1,0 +1,194 @@
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1458,6 +1458,7 @@
+     // configure()'s
+     void valvesMade()
+     {
++        vt.settle();
+         vt.events(&cyl[0], lay.n, lay.rotary, lay.cyc, bore, vTotal);
+         if (customUse != 0 && lay.rotary != 0)
+             customPorts();
+@@ -1610,7 +1611,7 @@
+         exh.smPipe += (set.pipe - exh.smPipe) * kDial;
+         exh.smXp += (set.xpipe - exh.smXp) * kDial;
+         boost.glide(set.turbo, set.tsize, kDial);
+-        vt.smCam += (set.cam - vt.smCam) * kDial;
++        vt.smCam += crank.omega > 1.0f ? fminf((set.cam - vt.smCam) * kDial, 0.55f * d16) : (set.cam - vt.smCam) * kDial;
+         if (fabsf(vt.smCam - vt.lastCam) > 0.0005f)
+             valves();
+         // the compression: the cylinders' clearance follows it (the gas in them takes the change as the piston's)
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -82,6 +82,7 @@
+     float springRate;
+     float springPre;
+     float valveMass;
++    int turning;        // the crank turns
+     // the table queue: a bit a profile still to build (lowest first), and whether the float speeds wait for it
+     int dirty;
+     int floatDirty;
+@@ -125,6 +126,8 @@
+     // At rest: stage A, every valve working, the phasers parked, no lift command yet
+     void reset()
+     {
++        haveShape = 0;
++        shapeMoving = 0;
+         stageWant = 0;
+         deacWant = 0;
+         for (int c = 0; c < VT_MAXCYL; ++c)
+@@ -155,6 +158,65 @@
+         return i + VT_PROFILES * front[i];
+     }
+ 
++    // ---- the lobes as they stand on their way to what the Spec asks ----
++    float shape[23];
++    float ask[23];
++    int kindIn;
++    int kindEx;
++    int haveShape;
++    int shapeMoving;
++
++    void lobes()
++    {
++        if (kindIn == 1)
++            cam[VT_IN_A].requestFree(shape[18], shape[19], shape[2], shape[22]);
++        else
++            cam[VT_IN_A].request(shape[0], shape[1], shape[2], 360.0f + shape[3], shape[4]);
++        if (kindEx == 1)
++            cam[VT_EX_A].requestFree(shape[20], shape[21], shape[7], shape[22]);
++        else
++            cam[VT_EX_A].request(shape[5], shape[6], shape[7], 360.0f - shape[8], shape[9]);
++        // (a free valve has no second lobe to change to: with two stages it goes on as it is, whatever the other valve does)
++        if (kindIn == 1)
++            cam[VT_IN_B].requestFree(shape[18], shape[19], shape[2], shape[22]);
++        else
++            cam[VT_IN_B].request(shape[10], shape[11], shape[12], 360.0f + shape[13], shape[4]);
++        if (kindEx == 1)
++            cam[VT_EX_B].requestFree(shape[20], shape[21], shape[7], shape[22]);
++        else
++            cam[VT_EX_B].request(shape[14], shape[15], shape[16], 360.0f - shape[17], shape[9]);
++    }
++
++    float overlapOf(float* v, int b)
++    {
++        const float io = kindIn == 1 ? v[18] : 360.0f + (b != 0 ? v[13] - 0.5f * v[10] : v[3] - 0.5f * v[0]);
++        const float ec = kindEx == 1 ? v[21] : 360.0f - (b != 0 ? v[17] - 0.5f * v[14] : v[8] - 0.5f * v[5]);
++        return ec - io;
++    }
++
++    // One step toward the ask: at once unless it grows the overlap, then no faster than the rate
++    void shapeStep(float most)
++    {
++        float g = overlapOf(&ask[0], 0) - overlapOf(&shape[0], 0);
++        if (stagesOn != 0)
++            g = fmaxf(g, overlapOf(&ask[0], 1) - overlapOf(&shape[0], 1));
++        const int all = g <= most + 1.0e-3f ? 1 : 0;
++        const float f = all != 0 ? 1.0f : most / g;
++        for (int i = 0; i < 23; ++i)
++            shape[i] = all != 0 ? ask[i] : shape[i] + (ask[i] - shape[i]) * f;
++        shapeMoving = all != 0 ? 0 : 1;
++    }
++
++    void lobesDirty()
++    {
++        for (int i = 0; i < VT_LIFT0; ++i)
++            if (cam[i].changed != 0)
++                dirty = dirty | (1 << i);
++        if ((dirty & 1) != 0)
++            dirty = dirty | (((1 << VT_LIFTS) - 1) << VT_LIFT0);
++        floatDirty = 1;
++    }
++
+     // The Spec's section: what it says becomes requests, and the profiles whose request changed are queued. now 1:
+     // build every profile at once into its first copy, and every cylinder reads it (in init, off the audio thread);
+     // 0: one table a tick, each cylinder moving to it with its valve shut
+@@ -168,23 +230,38 @@
+         qInAsk = s->portIn;
+         qExAsk = s->portEx;
+         head.setup(s->valves, bore, s->dIn, s->dEx, s->portIn, s->portEx);
+-        if (s->inKind == 1)
+-            cam[VT_IN_A].requestFree(s->freeInOpen, s->freeInClose, s->inLift, s->freeFlank);
+-        else
+-            cam[VT_IN_A].request(s->inDurSeat, s->inDur1mm, s->inLift, 360.0f + s->inCentre, s->inFat);
+-        if (s->exKind == 1)
+-            cam[VT_EX_A].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
+-        else
+-            cam[VT_EX_A].request(s->exDurSeat, s->exDur1mm, s->exLift, 360.0f - s->exCentre, s->exFat);
+-        // (a free valve has no second lobe to change to: with two stages it goes on as it is, whatever the other valve does)
+-        if (s->inKind == 1)
+-            cam[VT_IN_B].requestFree(s->freeInOpen, s->freeInClose, s->inLift, s->freeFlank);
+-        else
+-            cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
+-        if (s->exKind == 1)
+-            cam[VT_EX_B].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
+-        else
+-            cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
++        ask[0] = s->inDurSeat;
++        ask[1] = s->inDur1mm;
++        ask[2] = s->inLift;
++        ask[3] = s->inCentre;
++        ask[4] = s->inFat;
++        ask[5] = s->exDurSeat;
++        ask[6] = s->exDur1mm;
++        ask[7] = s->exLift;
++        ask[8] = s->exCentre;
++        ask[9] = s->exFat;
++        ask[10] = s->inDurSeatB;
++        ask[11] = s->inDur1mmB;
++        ask[12] = s->inLiftB;
++        ask[13] = s->inCentreB;
++        ask[14] = s->exDurSeatB;
++        ask[15] = s->exDur1mmB;
++        ask[16] = s->exLiftB;
++        ask[17] = s->exCentreB;
++        ask[18] = s->freeInOpen;
++        ask[19] = s->freeInClose;
++        ask[20] = s->freeExOpen;
++        ask[21] = s->freeExClose;
++        ask[22] = s->freeFlank;
++        kindIn = s->inKind;
++        kindEx = s->exKind;
++        stagesOn = s->stages;
++        if (haveShape == 0 || turning == 0)
++            shapeStep(1.0e30f);
++        else if (now == 0)
++            shapeStep(0.0f);
++        haveShape = 1;
++        lobes();
+         cam[VT_AUX].requestFree(s->auxOpen, s->auxOpen + s->auxDur, s->auxLift, fminf(0.4f * s->auxDur, s->freeFlank));
+         phIn.setup(s->inPhaseRange, s->phaseRate);
+         phEx.setup(s->exPhaseRange, s->phaseRate);
+@@ -439,6 +516,16 @@
+     void control(float d16, float omega, float redline, float load, float pOil, float tOil, float* ang,
+                  float inTarget, float exTarget, float liftTarget)
+     {
++        turning = omega > 1.0f ? 1 : 0;
++        if (shapeMoving != 0)
++        {
++            shapeStep(turning != 0 ? 25.0f * d16 : 1.0e30f);
++            if (dirty == 0 || shapeMoving == 0)
++            {
++                lobes();
++                lobesDirty();
++            }
++        }
+         // the queue: one table a tick
+         if (dirty != 0)
+             buildNext();
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -64,6 +64,14 @@
+             lab.apply(s, 0);
+     }
+ 
++    // A configure: the lobes stand where the Spec asks at once
++    void settle()
++    {
++        lab.haveShape = 0;
++        if (model == 1 && lab.shapeMoving != 0 && haveSpec != 0)
++            lab.apply(spec, 1);
++    }
++
+     // The cams: how long the valves open and how much they overlap, and the valves' areas
+     void events(Cylinder* cylIn, int n, int rotaryIn, float cyc, float bore, float vTotal)
+     {
