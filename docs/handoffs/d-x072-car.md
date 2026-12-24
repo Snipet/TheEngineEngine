@@ -220,3 +220,23 @@ press, so my reading under (2), "the shift law upshifts before the limiter", is 
 a guess: the 1 window against the reference's 84 is the Soft limiter's kind (it trims, and seldom opens a window).
 That is H2's to confirm. On a .json path, --play's "all" and "none" are bit-identical: the switches don't reach a build
 file, so this is the build as shipped, on the Vehicle model.
+
+**Correction (10:40 UTC), after X's answer.** X's counts are **limiter windows in the pull**, not spins, on the nominal
+copy. sound, voices and exhaust carry 14 because that is boost+car's own figure. That agrees with the wheels above: there
+is no sound-row anomaly, and my "it must come from the way the spin is counted" stands only in that sense. The zero-window
+rows are fuel, wallHeat and intake. Engine speed in the pull, rad/s, the range over the 40 ms around each time (measured,
+nominal copy):
+
+| row | 5.0 s | 5.5 s | 6.0 s | 6.4 s |
+|---|---|---|---|---|
+| boost+car | 318-382 | 659-680 | 659-680 | 659-680 |
+| boost+fuel+car | 180-188 | 192-204 | 245-259 | 299-309 |
+| wallHeat+boost+car | 180-192 | 195-211 | 255-268 | 310-326 |
+| intake+boost+car | 187-195 | 241-258 | 361-414 | 625-671 |
+
+With the wheels spinning, boost+car runs up to 659-680 by 5.5 s and holds there until the 6.5 s press: those are its
+windows. fuel and wallHeat are still at 1,700-3,100 rpm a second and a half after full throttle, so they never reach the
+cut in first. intake gets there only at 6.4 s, just before the press. So the windows are decided by how much torque these
+models make in the first second of full throttle on boost, not by the tyre. Whether 1,800 rpm 0.5 s after full throttle in
+first is right for fuel.model and wallHeat on this build (a bog, while the tyre is at its peak) is a question for the boost
+and fuel owners. I have not looked into why.
