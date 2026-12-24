@@ -1,6 +1,6 @@
 # G: the junction family: a size gliding steps what a junction and an end see once a control step
 
-Card G, 24 Dec 05:55Z. Predictions, before any code (the lead's ruling of 04:58: one section for the family). Nothing
+Card G, 24 Dec 05:54Z. Predictions, before any code (the lead's ruling of 04:58: one section for the family). Nothing
 is coded; what was measured is in scratch (G's `duct/predictions.md`, `duct/tail-summary2.txt`).
 
 ## What was measured (23 Dec, 21:21Z to 22:35Z; 24 Dec, 04:55Z to 05:01Z)
