@@ -352,3 +352,48 @@ already over the mend's rule on the roadster for tailD (VER-G read 2.5 by its ow
 1.0 of the range over it on all three for both. If a break stays under its field's bound at every value on a build,
 no value of that size can hold it there, and that is said.
 ```
+
+## Written 14:20:29Z: the per-field probe, read (tip / mend)
+
+```
+tip | first | exhaust.tailD 0.40 of range | mean 0.819 sd 0.073 worst 0.974 | rule 1.461
+tip | first | exhaust.tailD 0.70 of range | mean 0.959 sd 0.180 worst 1.344 | rule 2.040
+tip | first | exhaust.tailD 1.00 of range | mean 1.043 sd 0.152 worst 1.292 | rule 1.958
+tip | first | exhaust.primD 0.40 of range | mean 1.293 sd 0.388 worst 1.778 | rule 3.621
+tip | first | exhaust.primD 0.70 of range | mean 1.153 sd 0.393 worst 1.625 | rule 3.511
+tip | first | exhaust.primD 1.00 of range | mean 0.887 sd 0.324 worst 1.274 | rule 2.832
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.144 sd 0.221 worst 1.756 | rule 2.634
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.370 sd 0.364 worst 1.989 | rule 3.554
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.429 sd 0.471 worst 2.224 | rule 4.255
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.023 sd 0.185 worst 1.523 | rule 2.284
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.834 sd 0.179 worst 1.271 | rule 1.911
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.693 sd 0.182 worst 0.937 | rule 1.784
+tip | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.530 sd 0.370 worst 2.077 | rule 3.748
+tip | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.611 sd 0.278 worst 1.939 | rule 3.279
+tip | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.790 sd 0.429 worst 2.318 | rule 4.364
+tip | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.943 sd 0.146 worst 1.150 | rule 1.821
+tip | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.769 sd 0.096 worst 0.897 | rule 1.345
+tip | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.734 sd 0.099 worst 0.844 | rule 1.326
+mend | first | exhaust.tailD 0.40 of range | mean 0.812 sd 0.066 worst 0.973 | rule 1.460
+mend | first | exhaust.tailD 0.70 of range | mean 0.992 sd 0.111 worst 1.092 | rule 1.655
+mend | first | exhaust.tailD 1.00 of range | mean 1.135 sd 0.216 worst 1.512 | rule 2.434
+mend | first | exhaust.primD 0.40 of range | mean 0.770 sd 0.065 worst 0.878 | rule 1.317
+mend | first | exhaust.primD 0.70 of range | mean 0.643 sd 0.042 worst 0.694 | rule 1.040
+mend | first | exhaust.primD 1.00 of range | mean 0.564 sd 0.098 worst 0.688 | rule 1.154
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.125 sd 0.170 worst 1.568 | rule 2.352
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.369 sd 0.364 worst 1.995 | rule 3.553
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.422 sd 0.491 worst 2.275 | rule 4.369
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.014 sd 0.170 worst 1.478 | rule 2.218
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.829 sd 0.164 worst 1.228 | rule 1.841
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.691 sd 0.183 worst 0.935 | rule 1.787
+mend | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.040 sd 0.134 worst 1.236 | rule 1.854
+mend | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.487 sd 0.355 worst 1.930 | rule 3.618
+mend | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.745 sd 0.460 worst 2.287 | rule 4.507
+mend | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.931 sd 0.138 worst 1.126 | rule 1.758
+mend | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.759 sd 0.093 worst 0.878 | rule 1.317
+mend | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.733 sd 0.101 worst 0.844 | rule 1.337
+
+MISS of the prediction: the tip does not rise with the value; at the case's moment the tip and the mend are
+near on most rows. Two rows tell them apart by the mend's own rule: primD 0.4 of range on first (rule 1.317, the
+tip's worst 1.778) and tailD 0.4 on the economy four (rule 1.854, the tip's worst 2.077). Next: the two breaks there.
+```
