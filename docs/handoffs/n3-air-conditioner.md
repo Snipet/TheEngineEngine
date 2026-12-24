@@ -1,0 +1,169 @@
+# N3: the air conditioner's stall at idle, and the idle law's second hand so far
+
+24 Dec, to 12:40 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
+Figures are MEASURED unless marked READ.
+
+**The tree:** sim 108c8099 (source hash 3252d30a5361488f), content 58040c4a, SimHost at 96 kHz, bench, warm, 288 K,
+without `s1-guard-bounds` or any idle patch. **The trials** are the same tree with two lines of `friction.fm` changed in
+scratch copies.
+
+**The sequence:** key on, crank 2 s, 10 s of idle, the switch on for 8 s, off for 6 s. Each trial is repeated with the
+switch 0, 0.3, 0.6 and 0.9 s later ("today") or 0 and 0.3 s later (the rest). `k/n` is stalls out of runs. No engine
+that stalled came back when the switch went off (the key was not turned again).
+
+**The control:** the same sequence with the alternator's 300 W edited to 300.5 in place of the switch, one run each: 44
+of 46 idle on. Rotary-3 and rotary-4 stop with no load at all (section 5). So the edit itself is not the cause.
+
+## 1. The answer
+**The lead's reading is right on all three counts, and the third is the smallest.**
+1. **The load grows as the engine slows** (READ, `friction.fm`: 2500 W over the speed, held only under 50 rad/s). Real
+   compressors take a nearly constant torque (section 4).
+2. **It has no size.** 18 to 20 N·m on a 0.4 to 1.3 litre motorcycle at 1200 to 1300 rpm; 34 on a 5.8 litre at 700.
+3. **Nothing in the ECU knows of it** (READ).
+
+**18 builds stalled at least once today**, 13 of the 46 every time: eleven bikes of VER-F's, `bike-v4-screamer` and
+`v16-45`; then w16 and w12 3 of 4, rotary-4 2 of 4, `v10-90` and `ref-16-rotary-2` 1 of 4. Of the 45 that could be read.
+
+**Against VER-F's 15:** all agree but one I cannot read (rotary-3, already stopped). I add four: `w12`, `v10-90` and
+`ref-16-rotary-2` stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer` is a
+disagreement:** VER-F has it live, mine stalls 4 of 4. VER-F cranks 1 s to my 2 and reads another tree (1bd45250); the
+same sequence on both trees would split it.
+
+| of VER-F's 15 (14 readable) | still stall |
+|---|---|
+| (a) the load is over the idle valve's whole reserve | 1: `bike-single` (18.3 against 14); at it: `bike-i4-600` (18.3 against 18) |
+| the load is over the open throttle's reserve | 0 (`bike-single` 18.3 against 20) |
+| (b) a constant 11.9 N·m | 2: `bike-twin-180`, `bike-twin-270`, 2 of 2 each |
+| the load each has today, but constant as it slows | 8 (`bike-twin-360` and `w16` 1 of 2) |
+| (c) today's load, the valve stepped with the switch | 5: `bike-single`, `v16-45`, `w16`; `bike-twin-360` and `bike-vtwin-90` 1 of 2 |
+| the same, the valve stepped 0.2 s before the load | 4: `bike-single`, `v16-45`, `w16`; rotary-4 1 of 2 |
+| a constant 18 N·m, the valve stepped with it | 0 (`ref-16-rotary-2`, not of the 15, 1 of 2) |
+| **a constant 18 N·m, the valve stepped 0.2 s before it** | **0, of all 18; the worst dip on a piston engine 13 %** |
+
+**So neither cure does it alone.** Size by itself (a) explains one or two. Most fall because the load climbs while the
+manifold is still filling, on engines with little inertia. The V16 and W16 have ten times the reserve they need and still stall.
+
+The step used is the valve opening that the load needs, from each engine's own curve of torque against valve: 0.035 to
+0.07 on the 5.8 litre builds, 0.24 to 0.98 on the bikes. The rotaries have no usable curve and were given 0.05.
+
+## 2. The table
+Load: 2500 W at the idle speed. Reserve: brake torque on the dyno at the idle speed, over the running idle: the idle valve
+wide open with the pedal up (the best of 0.6, 0.8 and 1), and the pedal down with the valve as it falls. One reading each.
+"Same load, constant" is the load column held at every speed. – not run or not readable.
+
+| build | cc | inertia, kg m² | idle, rpm | load, N·m | valve's reserve | pedal's reserve | today | same load, constant | 18 N·m | 11.9 N·m | today + step | + step 0.2 s early | 18 + step | 18 + step early |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| bike-boxer-twin | 1254 | 0.061 | 1204 | 19.8 | 41 | 64 | **4/4** | **2/2** | **1/2** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-i4-600 | 599 | 0.037 | 1304 | 18.3 | 18 | 27 | **4/4** | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-i4-crossplane | 998 | 0.050 | 1305 | 18.3 | 33 | 47 | **4/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-i4-screamer | 998 | 0.050 | 1299 | 18.4 | 33 | 50 | **4/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-single | 373 | 0.041 | 1305 | 18.3 | 14 | 20 | **4/4** | **2/2** | **2/2** | 0/2 | **2/2** | **2/2** | 0/2 | 0/2 |
+| bike-triple | 765 | 0.051 | 1302 | 18.3 | 23 | 35 | **4/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-twin-180 | 742 | 0.045 | 1238 | 19.3 | 28 | 41 | **4/4** | **2/2** | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-twin-270 | 690 | 0.043 | 1205 | 19.8 | 24 | 35 | **4/4** | **2/2** | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-twin-360 | 644 | 0.041 | 1204 | 19.8 | 22 | 32 | **4/4** | **1/2** | 0/2 | 0/2 | **1/2** | 0/2 | 0/2 | 0/2 |
+| bike-v4-bigbang | 1103 | 0.053 | 1323 | 18.0 | 36 | 54 | **4/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-v4-screamer | 998 | 0.050 | 1300 | 18.4 | 33 | 53 | **4/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| bike-vtwin-45 | 1863 | 0.133 | 950 | 25.1 | 59 | 94 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| bike-vtwin-90 | 1100 | 0.056 | 1223 | 19.5 | 35 | 55 | **4/4** | **2/2** | **2/2** | 0/2 | **1/2** | 0/2 | 0/2 | 0/2 |
+| inline-8 | 5760 | 0.240 | 700 | 34.1 | 358 | 407 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-00-single | 5000 | 0.196 | 1217 | 19.6 | 201 | 288 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-01-twin-360 | 5760 | 0.152 | 1200 | 19.9 | 216 | 258 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-02-twin-270 | 5760 | 0.152 | 1202 | 19.9 | 259 | 328 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-03-vtwin-45 | 5760 | 0.261 | 951 | 25.1 | 231 | 278 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-04-inline-3 | 5760 | 0.229 | 900 | 26.5 | 279 | 335 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-05-inline-4 | 5760 | 0.226 | 850 | 28.1 | 372 | 434 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-06-flat-4 | 5760 | 0.215 | 801 | 29.8 | 365 | 424 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-07-xplane-i4 | 5760 | 0.143 | 1300 | 18.4 | 337 | 423 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-08-inline-5 | 5760 | 0.231 | 801 | 29.8 | 383 | 463 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-09-v6-60 | 5760 | 0.216 | 749 | 31.9 | 364 | 433 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-10-inline-6 | 5760 | 0.237 | 700 | 34.1 | 366 | 425 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-11-flat-6 | 5760 | 0.186 | 850 | 28.1 | 362 | 441 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-12-v8-cross | 5760 | 0.240 | 700 | 34.1 | 361 | 414 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-13-v8-flat | 5760 | 0.212 | 1000 | 23.9 | 349 | 443 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-14-v10-72 | 5760 | 0.207 | 951 | 25.1 | 351 | 444 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-15-v12-60 | 5760 | 0.215 | 900 | 26.5 | 347 | 434 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| ref-16-rotary-2 | 5760 | 0.292 | hunts | 21.7 | §5 | §5 | **1/4** | **2/2** | 0/2 | **1/2** | 0/2 | 0/2 | **1/2** | 0/2 |
+| rotary-3 | 5760 | 0.551 | hunts | 21.7 | §5 | §5 | – | – | – | – | – | – | – | – |
+| rotary-4 | 5760 | 0.551 | hunts | 21.7 | §5 | §5 | **2/4** | 0/2 | 0/2 | 0/2 | 0/2 | **1/2** | 0/2 | 0/2 |
+| triple-tplane | 5760 | 0.432 | 700 | 34.1 | 289 | 326 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| twin-180 | 5760 | 0.551 | 699 | 34.1 | 319 | 362 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| v10-90 | 5760 | 0.210 | 699 | 34.2 | 362 | 422 | **1/4** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| v16-45 | 5760 | 0.158 | 702 | 34.0 | 338 | 386 | **4/4** | **2/2** | 0/2 | 0/2 | **2/2** | **2/2** | 0/2 | 0/2 |
+| v4-65 | 5760 | 0.364 | 700 | 34.1 | 334 | 378 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| v4-90 | 5760 | 0.364 | 700 | 34.1 | 310 | 353 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| v6-90-common | 5760 | 0.285 | 700 | 34.1 | 344 | 398 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| v6-90-split | 5760 | 0.285 | 700 | 34.1 | 367 | 429 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| vr6 | 5760 | 0.285 | 700 | 34.1 | 367 | 429 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| vtwin-60 | 5760 | 0.551 | 701 | 34.1 | 247 | 282 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| vtwin-90 | 5760 | 0.551 | 701 | 34.1 | 252 | 307 | 0/4 | 0/2 | 0/2 | 0/1 | 0/2 | – | – | – |
+| w12 | 5760 | 0.188 | 702 | 34.0 | 349 | 402 | **3/4** | 0/2 | 0/2 | 0/2 | **2/2** | 0/2 | 0/2 | 0/2 |
+| w16 | 5760 | 0.158 | 703 | 34.0 | 338 | 385 | **3/4** | **1/2** | 0/2 | 0/2 | **2/2** | **2/2** | 0/2 | 0/2 |
+
+Most of the last three columns are blank because only builds that stalled today were taken on; 11.9 N·m on the others is one run.
+
+## 3. A proposal
+**The load's law:** a torque that does not change with speed, not a power: 2500 W is right near 1500 to 2000 rpm of the
+crank and too much under it. **The feed-forward:** the idle valve stepped by the load's own torque, some 0.2 s before
+the clutch closes, and stepped back as it opens; the integral keeps only the error. With both, every readable build here
+holds its idle at 18 N·m. **The size is the owner's choice:** scale the torque by displacement; or keep one compressor
+and let the panel refuse it on an engine whose valve cannot carry it. A motorcycle has none in life. At a constant 18 N·m the
+`bike-single` is still over its valve's 14 and lives only on the spark's trim. (The 0.2 s was my one
+trial figure, not a fitted one; I did not try other leads, or a size scaled by displacement.)
+
+## 4. What a real compressor takes
+| | swept volume | power, W, at the compressor's 1000 / 2000 / 3000 rpm | torque, N·m |
+|---|---|---|---|
+| Sanden SD7H15 (fact sheet) | 155 cc | 1500 / 3100 / 4650 | 14 to 15 |
+| Sanden PXE16 (Sanden guide, p. 14) | 167 cc | 1550 / 3300 / 4900 | 15 to 16 |
+| Sanden TRSA12 (Sanden guide, p. 13) | 120 cc (the family's largest) | 1400 / 2800 / 4250 | 13 to 14 |
+| Sanden PXE14 (Sanden guide, p. 14) | 137 cc | 1200 / – / –; 6200 at 5000 | 11.5 to 12 |
+
+READ by eye from the makers' charts (1.67 MPa over 196 kPa, gauge): good to some 5 %. **The torque holds within about 10 %
+from 1000 rpm up.** At the crank it is multiplied by the pulley ratio.
+- **At the crank, measured by others:** 16 N·m added at idle, 525 rpm in drive (READ, Bemporad et al., *IEEE Trans.
+  Control Systems Technology* 20(1), 2012, their test vehicle).
+- **The pulley ratio is poorly sourced:** two owners' posts give 1.27 and 1.9. No maker's figure found.
+- **Cycling: not sourced.** Patents describe it; none I could read gives an on and an off time.
+- **Feed-forward is ordinary practice:** US 4,724,810 (READ) calls it a "common expedient" to anticipate the
+  compressor's load and delay it until the engine's power has changed.
+
+A constant 18 N·m at the crank is my working figure from these, near Bemporad's 16. It is 1320 W at 700 rpm and 3770 W at 2000.
+
+## 5. Seen on the way: the rotaries among the own geometries
+**The lead to name the owner.** Both are on the unmodified tree.
+1. **They do not idle steadily.** `ref-16-rotary-2` swings between about 600 and 1700 rpm; rotary-3 and rotary-4 can stop
+   by themselves within 11 to 20 s.
+2. **Lifting the pedal raises the torque.** On the dyno at 1100 rpm, 5 s of full pedal and then the pedal up:
+
+| | pedal up, before | full pedal | pedal up again, 12 s | manifold then |
+|---|---|---|---|---|
+| `ref-16-rotary-2` | −118 N·m | 460 | **+1000 to 1070, steady** | 185 to 189 kPa |
+| rotary-4 | −215 | 920 | **+1200 to 4800, swinging** | 190 to 340 kPa |
+| `ref-12-v8-cross` (control) | −84 | 242 | −84 | 15 kPa |
+
+   Two runs each on the rotaries, both the same. There is no blower on them, so a manifold over the ambient 101 kPa with
+   the throttle shut is wrong; I have not traced why. Off the dyno it does not show: after 1 s at 0.6 pedal the two-rotor falls from 8600 rpm
+   back to its hunting idle (one run).
+
+## 6. The idle law's second hand, so far
+**On H2's first file (9d4a4305), since withdrawn;** the same will be run on the new one. "Today" is the tip with
+`s1-guard-bounds`.
+
+| | today | the withdrawn file |
+|---|---|---|
+| restarts, off 1, 5, 60 s and a key-on stall | 25 of the 31 archetypes latch 520 to 700 rpm high at each | 24 builds read: none, within some 2 rpm by 120 s |
+| displacement up by half, a race cam, 253 K, another idle asked (6 builds) | many latch | all come back |
+| **held 30 rpm under the idle for 60 s, then let go** | 9 of 9 petrol builds latch | **economy four, turbo four and V10 stay at 1416 to 1596** |
+| held over the idle, then let go | dips (V6 pickup to 352) and returns | dips (economy four to 496) and returns |
+| down a hill, up a hill, in D on the brake | | back within 5 s |
+
+**The dip after a blip** (0.6 pedal, 0.5 s), rpm, today then the withdrawn file: big-block 240, 75; economy four 147, 53;
+flat-plane 4.5 234, 74; inline five 243, 46; kei 164, 74; rotary 179, 56; straight-six 3.2 129, 30; supercharged V8 115,
+62; turbo four 144, 46; roadster 155, 49; V10 147, 32; V12 217, 82; VR6 153, 37.
+
+**A foot resting on the pedal stops two engines, today** (all 31 archetypes, held 6 s, then lifted; one run each). At 0.05
+the pedal gives all the air the idle needs, so the law empties the valve; the lift then finds it shut.
+- **Stops, driving:** the big-block 7.4 at 0.05 and the supercharged V8 6.2 at 0.08. On the bench both fall nearly to a stand and catch.
+- **Deep dips at 0.05:** V12 606 to 620 rpm under its idle, V10 416 to 432, most other large engines 310 to 430.
+- At 0.02 and 0.03 the dip is 37 to 142.
