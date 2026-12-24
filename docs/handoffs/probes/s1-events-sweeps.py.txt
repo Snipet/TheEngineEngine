@@ -1,0 +1,32 @@
+import re,statistics as st
+D='/tmp/claude-0/s/663397370531/scratchpad/r/sw2/'
+B="boxer-four-turbo-unequal economy-four-15 flat-plane-v8-39-twin-turbo flat-plane-v8-45 four-cam-v8-50 straight-six-32-high-rev straight-six-twin-turbo-30 three-cylinder-10-turbo turbo-four-20-gdi twin-turbo-hot-vee-v8-40 v10-52 v12-65 v6-35-na v6-35-twin-turbo-pickup".split()
+def table(f):
+    L=open(f).read().split('\n');i=[k for k,l in enumerate(L) if l.startswith('degrees from best')][0];ax=[float(x) for x in L[i+1].split()[1:]];t={}
+    for l in L[i+2:]:
+        p=l.split()
+        if len(p)!=len(ax)+1: break
+        t[int(p[0])]=[float(x.strip('*!')) for x in p[1:]]
+    return [t[r][k] for r in sorted(t) for k in range(len(ax))]
+def pts(f):
+    o={}
+    for l in open(f):
+        m=re.match(r'\s+(\d+)  (.*)',l)
+        if m:
+            for q in re.finditer(r'([\d.]+(?:/\d+)?): ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)',m.group(2)): o[(int(m.group(1)),q.group(1))]=tuple(map(float,q.groups()[1:]))
+    return o
+n3={}
+cur=open('/tmp/claude-0/s/663397370531/scratchpad/n3.md').read()
+for m in re.finditer(r'^\| ([a-z0-9-]+) \| (\d{3,4}: .*?)\|$',cur,re.M):
+    for q in re.finditer(r'(\d{3,4}): (\d+), (\d+) of ([\d,]+)',m.group(2)): n3[(m.group(1),int(q.group(1)))]=(int(q.group(2)),int(q.group(4).replace(',','')))
+for tag in ('vm','np','nm'):
+    loss=[];rest=[]
+    for b in B:
+        a,c=pts(D+b+'-spark-v'),pts(D+b+'-spark-'+tag)
+        d=[y-x for x,y in zip(table(D+b+'-spark-v'),table(D+b+'-spark-'+tag))]
+        print(f"{tag} {b:30s} cells moved {sum(abs(x)>.049 for x in d):2d}/64, >1 deg {sum(abs(x)>1 for x in d):2d}, mean {st.mean(d):+.2f}, largest {max(d,key=abs):+.1f}")
+        for k in set(a)&set(c):
+            z=n3.get((b,k[0]));r=(c[k][1]-a[k][1],c[k][3]/a[k][3]-1,c[k][0]-a[k][0])
+            (loss if k[1].startswith('1.00') and z and z[0]/z[1]>.005 else rest).append(r)
+    for n,x in(('lossy',loss),('other',rest)):
+        print(f"== {tag} {n}: n {len(x)}; retard mean {st.mean(q[0] for q in x):+.3f} sd {st.pstdev([q[0] for q in x]):.2f} range {min(q[0] for q in x):+.1f}..{max(q[0] for q in x):+.1f} down {sum(q[0]<-.04 for q in x)} up {sum(q[0]>.04 for q in x)}; torque mean {100*st.mean(q[1] for q in x):+.2f}% range {100*min(q[1] for q in x):+.1f}..{100*max(q[1] for q in x):+.1f}; load {st.mean(q[2] for q in x):+.3f}")

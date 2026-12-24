@@ -1,3 +1,5 @@
+s1-cam-events.patch: S1, 24 Dec, for the steady bake's window: each valve event comes once a cycle, however its cam's phase moves (`sim/core/event.fm` new, `core/cylinder.fm`, `core/twostroke/cylinder2.fm`; five cases, one bit named in `GeometryInPlaceTest.cpp`), one commit on d076499. 41 of the 306 builds move, all with a moving cam; the 14 phased builds need the bake. For VER's reading. Page: docs/handoffs/s1-cam-events.md. Not applied.
+
 s1-guard-carriers.patch: S1's second, on s1-listen-notanumber.patch: the guard reads the stores that carry the engine, not a number or absurd, once a call; told once, silent, and `recover()` puts the parts back as first made (`sim/engine.fm`, `core/crank.fm`, `core/inertia.fm`, `listen.fm`, `GuardTest.cpp`). For VER-S's and the integrator's reading. Page: docs/handoffs/s1-seat-duration.md, section 12. Not applied.
 
 s1-reset-paths.patch: S1's third, on the two above: no tick at a model switch, a layout or a size (`listen.fm`, one word in `sim/engine.fm`, the rig, two cases). Page, section 9. Not applied.

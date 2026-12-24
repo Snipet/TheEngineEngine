@@ -1,0 +1,20 @@
+#include "tee/EnginePlayer.h"
+#include "tee/Schema.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+using P=tee::EnginePlayer;
+// is an event's armed bit the crank's place alone? every sample of 6 s idle
+TEST_CASE("c"){std::string e,w,root=std::getenv("TK_ROOT"),bl=std::getenv("CB");
+ P::Options o;o.directory=root+"/sim";o.sampleRate=96000;auto p=P::create(o,e);if(!p){printf("Z %s\n",e.c_str());return;}tee::EngineBuild b;if(!tee::loadBuild(*p,root+"/content/builds/"+bl+".json",b,e,w)){printf("Z %s\n",e.c_str());return;}tee::applyBuild(*p,b);
+ std::vector<float>l(9600),r(9600);p->controls().ignition=P::kIgnitionStart;for(int i=0;i<15;i++){if(i==10)p->controls().ignition=P::kIgnitionOn;p->process(l.data(),r.data(),9600);}
+ double cyc=0,nn=0;p->read("lay.cyc",cyc,e);p->read("lay.n",nn,e);int n=int(nn);auto&I=p->instance();
+ auto H=[&](std::string s){tee::Schema::Handle h;if(!p->schema().find(s,h,e))printf("Z %s\n",e.c_str());return h;};
+ std::vector<tee::Schema::Handle>h;for(int c=0;c<n;c++)for(auto s:{"ang","evo","edur","ivo","idur","evoAt.armed","evcAt.armed","ivcAt.armed"})h.push_back(H("cyl["+std::to_string(c)+"]."+s));
+ long bad=0,N=0;double a0=1e9,same=0,pairs=0;std::vector<std::vector<char>> hist(n*3);
+ for(long i=0;i<6*96000;i++){p->process(l.data(),r.data(),1);for(int c=0;c<n;c++){auto R=[&](int k){return I.read(h[c*8+k]);};double a=R(0),ev[3]={R(1),R(1)+R(2),R(3)+R(4)};for(int k=0;k<3;k++){double d=std::fmod(a-ev[k]+4*cyc,cyc);int want=d>=cyc/2;int got=int(R(5+k));N++;if(want!=got){bad++;if(bad<4)printf("Q cyl %d ev %d d %.4f armed %d\n",c,k,d,got);}hist[c*3+k].push_back(char(got));}}}
+ for(auto&v:hist)for(size_t i=0;i+48000<v.size();i++){pairs++;same+=v[i]==v[i+48000];}
+ printf("Q %s: %ld readings, %ld not the crank's place; the same half a second on: %.0f %%\n",bl.c_str(),N,bad,100*same/pairs);}

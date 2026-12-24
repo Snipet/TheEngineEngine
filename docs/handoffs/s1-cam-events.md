@@ -1,0 +1,122 @@
+# Charges lost and given twice while a cam's phase moves (S1, 24 Dec)
+
+*[`patches/s1-cam-events.patch`](patches/s1-cam-events.patch), for the steady bake's window, not applied. N3 found the lost charges. All figures are mine unless a name stands by them, on the unmodified simulator of the tip (sim of b458b75), dev build, Linux.*
+
+**The answer.** On 13 of the 17 shipped four-strokes whose cams move or switch, `first.json` among them, about one cycle in a hundred at some speeds had no charge, or had it twice. The simulator found a valve's closing by asking whether the crank passed its angle between two samples, and the cam's phaser moves that angle. The patch makes each event come once a cycle. **No shipped build I counted loses or doubles one with it.**
+
+## What a person will hear
+
+At a steady speed under full throttle, some engines had a stumble once or twice a second: a cycle that did not fire, and the engine catching itself after it. **It goes away.** Nothing else in their sound is meant to change.
+
+| Full throttle, held 20 s | Cycles more than 1 dB off the rest: today, with the patch | Torque (N m): today, with the patch |
+|---|---|---|
+| V6 twin-turbo pickup, 3014 rpm | **35 of 502**, 0 | 596.5, **604.4** |
+| Straight six twin turbo, 1814 rpm | **29 of 302**, 0 | 398.4, 396.2 |
+| Hot-vee V8, 3740 rpm | 15 of 623, 0 | 685.1, 688.7 |
+| V12, 6675 rpm | 4 of 1112, 0 | 660.1, 662.6 |
+| Flat-plane V8, 3200 rpm | 1 of 533, 0 | 377.2, 380.4 |
+| Turbo four, 3356 rpm | 0 of 559, 0 | 334.5, 334.5 |
+
+- **In the car (N3, the V6 pickup, one run each):** a full-pedal pull loses none; it leaves the map's slope in under a second. At 0.3 and 0.5 pedal over 45 s, 26 and 29 charges are lost: a single random miss about every 1.5 s in the 3000 to 3700 rpm the box holds.
+- **What to listen for:** the V6 pickup (`v6-35-twin-turbo-pickup`) on the engine dyno at 3000 rpm, or the straight six (`straight-six-twin-turbo-30`) at 1800, full throttle, before and after. The flutter in the note is the fault.
+- **The turbo four and `first.json`** had the other face, a charge given twice. In what I measured that is neither heard nor felt: the second charge replaces the first before it burns. It counted its heat and its valve's click twice.
+- **The torque's steadiness:** its spread halves on the V6 (13.7 to 7.1 N m), the straight six (14.3 to 7.0) and the V8 (5.1 to 2.3).
+- **The straight six's mean does not rise**, though it lost the most charges. I do not know why; it was still so after 6 s of settling.
+- **Nobody has listened.** These are levels of the left channel, a cycle at a time.
+
+**Which of the events a person meets: the lost charge alone.** One event dropped by hand in cylinder 1, against the same run without:
+
+| | V6, 3014 rpm, full pedal | V6, 0.3 pedal | Turbo four, 3356 rpm, 0.3 |
+|---|---|---|---|
+| A charge lost: that cycle's gas torque (N m) | **-119 of 710** | **-61 of 411** | **-75 of 306** |
+| The exhaust's opening unseen | within the scatter | within the scatter | within the scatter |
+| The exhaust's closing unseen | 0.00 | 0.00 | 0.00 |
+
+A cylinder whose exhaust opening goes unseen still blows down: the valve opens by its area table. Only the pipe's fire and its fuel account miss it (read). The cycles after differ by up to 10 N m, as they do when nothing but the random numbers is changed.
+
+## The cause
+
+Each cylinder's events are looked for a sample at a time: did the crank pass the angle since the last sample? (`Cylinder::passed`.) Every 16 samples the phaser writes a new angle (`Valvetrain::place`).
+
+- **The angle steps back past the crank** (the cam advancing): the crank is short of it at one sample and past it at the next, but past the *new* angle at both. The event is not seen. At the intake's closing no charge is made, and that cycle burns nothing.
+- **It steps on past the crank just after the event** (the cam retarding): the crank passes it a second time.
+
+**Measured, 10 s holds, full throttle, 288.15 K, every sample looked at:**
+
+| | Closings lost | Twice | The phase at the closings |
+|---|---|---|---|
+| V6 pickup, 3014 rpm | 18 of 1507 | 0 | always advancing |
+| V6 pickup, 3686 rpm | 20 of 1843 | 0 | advancing at 93 % |
+| Straight six, 1814 rpm | 17 of 907 | 0 | always advancing |
+| Flat-plane V8, 3200 rpm | 16 of 2133 | 9 | advancing at 68 % |
+| Turbo four, 3356 rpm | 0 | 9 of 1119 | always retarding |
+| Turbo four, 4144 rpm | 0 | 10 of 1381 | always retarding |
+| **All six, the phaser frozen** | **0** | **0** | |
+
+So the turbo four did not escape: a net count hides a charge given twice. I had predicted lost and doubled in equal numbers. That was wrong: the phase moves in step with the firings, so at every closing of an engine it is going the same way.
+
+## Everything of the same kind
+
+| Event | Its angle moves? | Seen |
+|---|---|---|
+| Intake closes (the charge, the trapped gas's books, a click) | the intake phaser, continuous lift | lost and twice, at holds and in pulls |
+| Exhaust opens (what lights in the pipe), closes (the residual gas) | the exhaust phaser | up to 3 lost and 1 twice in 6 s of tipping in and out |
+| A two-stroke's exhaust port, closing and opening | its power valve | 2 closings lost in 1172 turns |
+| The change of stage | each lobe only while its valve is shut on both | none in two runs, 3933 cycles |
+| The spark; a diesel's injection | no: set once a charge, well before it | none |
+| A rotary's port edges, written while running | N1 moves them only while shut | not run |
+
+## The mend
+
+`core/event.fm`: an event is armed while the crank is a quarter of a cycle or more short of its angle, and comes at the first sample at or past it, wherever it then is. Once come, it is not armed again until the crank nears it on the next cycle. At an angle that holds still it comes at the same sample as before, to the bit.
+
+**Five cases** (`tests/sim/core/EventsTest.cpp`): holds on the V6 and the turbo four; the V12 at a third of the pedal, where both cams move; a pull and a tip-in; both phases thrown 6 degrees back and forth every 7 samples; a two-stroke through its power valve's range. All five fail on today's simulator. **The thrown phases found a fault in my first version:** half a cycle away from the event the angle turns over, and a small move there set it off half a cycle late.
+
+**Broken once each, and a case fails for every one:** each of the five events put back to the old test, the arming at any distance short, and no limit past the angle.
+
+**Every shipped build** (parts apart; 161 four-strokes, full throttle at 35, 55 and 75 % of the redline, 2 s each): 13 lost or doubled today, 0 with the patch.
+
+**N3's own table, on the mend** (its section 2c: 14 builds at every speed of their cam maps, full pedal; four speeds at 0.3; every sample read; and a pull with its lift, on the dyno): **0 lost and 0 twice in every one of the 185 cells** (114 at full pedal, 57 at 0.3, 14 pulls; 693,253 closings).
+
+**The census of the shipped builds** (their sound and speed hashed: 1 s of idle, 1 s at full throttle, 1 s shut): 41 of the 306 move, 16 of the 167 and 25 of the 139 parts. Every one has a cam that moves. The other 265 are the same to the bit.
+
+**The tests** (1036, dev, Linux, on the base before the last landings): two failed, both explained.
+
+- `host.sim.bakes`, five of its 19 cases: the table shipped with `first.json` was baked on the simulator as it was. It fails so for every simulator change until the window's bake, as it did for my earlier patches.
+- **"Geometry in place: a listed engine's displacement"** compares a changed engine with a fresh one, field by field, and named the new armed bit. The bit is the crank's place and nothing more: 13.8 million readings on two builds, none otherwise. The two runs' cranks stand elsewhere. The patch names the bit in that test; I did not loosen anything else in it, and its six cases of this kind pass.
+
+Of the nightlies I ran the 20 of the valves, core, ECU and boost: all pass. **On the tip of today** (my three listener patches and N1's landed since) I ran only the five cases here and three of the geometry's: they pass. The whole set runs there next, with the second patch on.
+
+### What it does to the baked tables, and which way the shipped ones were wrong
+
+**Bake after it.** The whole bake (`cams.py`) gives back all 28 shipped tables on today's simulator. On the mended one it moves the tables of the 14 builds with a phaser and none of the other 14. Much of that is the bake's own unsteadiness (P's `p-bake-steady.md`: a millionth on the rod does as much), so I ran each sweep alone, from the shipped tables, on both simulators, and the spark sweep twice more on today's with the rod a millionth longer and shorter.
+
+**At the points where charges were lost** (full pedal, over 0.5 % lost by N3's count: 33 points, 8 builds):
+
+| Against the shipped simulator | Torque, mean | The knock limit's retard, mean (one point's range) |
+|---|---|---|
+| **The mend** | **+1.2 %** (0.0 to +4.0) | -0.06 deg (-0.5 to +0.6) |
+| A millionth longer rod | +0.2 % (-1.7 to +5.4) | +0.05 deg (-0.4 to +0.6) |
+| A millionth shorter rod | -0.3 % (-5.2 to +2.6) | +0.01 deg (-0.3 to +0.4) |
+
+- **At full pedal the knock limit was measured right.** The mend moves it no more than a nudge does. The torque there was measured about 1 % low.
+- **On the straight six at part load it was wrong, and too careful.** The shipped table holds back spark the engine does not need. Two nudged copies of each simulator agree with it:
+
+| Straight six twin turbo, degrees held back | Load 0.20 to 0.71 | 0.96 | 1.22 | 1.47 |
+|---|---|---|---|---|
+| 1814 rpm, shipped (and two nudged) | 5.2 (5.2, 5.2) | 7.2 (9.5, 8.7) | 4.6 (4.5, 4.6) | 7.5 (7.3, 7.3) |
+| 1814 rpm, mended (and two nudged) | **0.0** (0.0, 0.0) | **0.0** (0.0, 0.0) | 2.6 (2.5, 2.5) | 6.9 (6.8, 6.9) |
+| 2629 rpm, shipped | 0.0 | 3.3 (4.1, 3.7) | 4.1 (3.9, 4.7) | 6.8 (6.8, 7.0) |
+| 2629 rpm, mended | 0.0 | **0.0** (0.0, 0.0) | 1.6 (1.7, 1.7) | 5.6 (5.7, 5.6) |
+
+  So with a new bake that engine gets more spark, and more pull, at part load below 3500 rpm. How a lost charge makes its neighbours knock I have not traced.
+- **The other 13 builds:** their knock tables move about as much as the nudged ones do (largest: 2.9 deg on the V12, against 1.8 nudged; 2.6 on the turbo four and on the V6 without turbos, against 2.6 and 3.0).
+- **The cam sweep alone** holds each phase still, so it loses little: no torque in it moves by more than 2.5 N m. The phase chosen moves at 6 speeds of 5 builds, by 1 to 11 degrees, where the torque is flat. No nudge was run on that sweep.
+
+## A second patch follows
+
+The phaser never rests at a held speed, because the cams' maps are read at each moment's speed and load. That is its own patch, on this one; its last measures are running. It is for being right, not for the sound: with the events mended I could measure nothing it costs.
+
+## Not done
+
+A car on the road; part throttle but for the tip-ins; a diesel; the 0.8 atm and hot-day points. Nobody has listened. The probes: `probes/s1-events-count.cpp.txt` (the counts), `s1-events-armed.cpp.txt` (the armed bit), `s1-events-sweeps.py.txt` (the sweeps compared).
