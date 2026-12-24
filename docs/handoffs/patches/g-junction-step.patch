@@ -1,7 +1,7 @@
 From 8a824fbf11d7c1d12f420c1c05a929c1dd44a109 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:33:47 +0000
-Subject: [PATCH 1/3] exhaust: a size gliding moves what a junction and the
+Subject: [PATCH 1/4] exhaust: a size gliding moves what a junction and the
  open end see a sample at a time
 
 While a builder pipe's area moves (a size typed glides to its new value), its impedance as the junctions see it
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
  3 files changed, 105 insertions(+), 13 deletions(-)
 
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
-index af471c5..e5b9a8b 100644
+index af471c53..e5b9a8b0 100644
 --- a/sim/exhaust/duct.fm
 +++ b/sim/exhaust/duct.fm
 @@ -129,6 +129,11 @@ module Duct
@@ -77,7 +77,7 @@ index af471c5..e5b9a8b 100644
          float f = 0.0f;
          const int kb = w - bdi + cap;
 diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
-index f2e0135..43e8b36 100644
+index f2e01352..43e8b361 100644
 --- a/sim/exhaust/ends.fm
 +++ b/sim/exhaust/ends.fm
 @@ -54,6 +54,12 @@ module XEnd
@@ -165,7 +165,7 @@ index f2e0135..43e8b36 100644
  
      // The jet's band about fPeak (the reference's jetBand)
 diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
-index 4148fd0..1f46a14 100644
+index 4148fd04..1f46a142 100644
 --- a/sim/exhaust/network.fm
 +++ b/sim/exhaust/network.fm
 @@ -497,7 +497,7 @@ module XNet
@@ -278,7 +278,7 @@ index 4148fd0..1f46a14 100644
 From fb246d75f32ef2fed22dd9c396b30c8b06b0fe01 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:04:38 +0000
-Subject: [PATCH 2/3] tests: exhaust: a tail bore typed while idling is not
+Subject: [PATCH 2/4] tests: exhaust: a tail bore typed while idling is not
  heard as a tick
 
 The tail's bore typed to 4/3 at idle, the sharpest corner over the next five seconds against the same start left
@@ -295,7 +295,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 
 diff --git a/tests/sim/exhaust/TailJunctionTest.cpp b/tests/sim/exhaust/TailJunctionTest.cpp
 new file mode 100644
-index 0000000..221ef15
+index 00000000..221ef15e
 --- /dev/null
 +++ b/tests/sim/exhaust/TailJunctionTest.cpp
 @@ -0,0 +1,125 @@
@@ -431,7 +431,7 @@ index 0000000..221ef15
 From 136fb483c44cb78807276860bb158a63522bc0a6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 12:29:54 +0000
-Subject: [PATCH 3/3] exhaust: a size's move landed leaves nothing of the move
+Subject: [PATCH 3/4] exhaust: a size's move landed leaves nothing of the move
  behind
 
 Once a junction's impedance or the open end's design has reached where it was going, the move's targets and steps
@@ -447,7 +447,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
  2 files changed, 22 insertions(+), 2 deletions(-)
 
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
-index e5b9a8b..8320268 100644
+index e5b9a8b0..83202682 100644
 --- a/sim/exhaust/duct.fm
 +++ b/sim/exhaust/duct.fm
 @@ -464,13 +464,27 @@ module Duct
@@ -489,7 +489,7 @@ index e5b9a8b..8320268 100644
          float f = 0.0f;
          const int kb = w - bdi + cap;
 diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
-index 43e8b36..bc56e3c 100644
+index 43e8b361..bc56e3cc 100644
 --- a/sim/exhaust/ends.fm
 +++ b/sim/exhaust/ends.fm
 @@ -151,6 +151,11 @@ module XEnd
@@ -504,6 +504,131 @@ index 43e8b36..bc56e3c 100644
          }
      }
  
+-- 
+2.43.0
+
+
+From 4e4aa537f83f970974370b9af59ebfb53d10ab35 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 16:32:06 +0000
+Subject: [PATCH 4/4] tests: exhaust: a size typed on a three-pass muffler is
+ not heard as a tick
+
+The case the first filings lacked (VER-G, 24 Dec): the main pipe's bore typed 4/3 on first with a three-pass muffler,
+at idle and held at 3000 rpm at half throttle, against the same start left alone; ten starts nightly, one in the
+default tier. Bounds drawn from this patch's own ten (1.81, 2.63); with the area losses' ramp back (the first filings)
+it reads 3.93 and 7.64: red.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/TailJunctionTest.cpp | 89 ++++++++++++++++++++++++++
+ 1 file changed, 89 insertions(+)
+
+diff --git a/tests/sim/exhaust/TailJunctionTest.cpp b/tests/sim/exhaust/TailJunctionTest.cpp
+index 221ef15e..8d45892a 100644
+--- a/tests/sim/exhaust/TailJunctionTest.cpp
++++ b/tests/sim/exhaust/TailJunctionTest.cpp
+@@ -60,6 +60,70 @@ namespace
+         return most;
+     }
+ 
++    // A three-pass muffler (exhaust.mufKind 3) on first, the main pipe's bore stated 0.055 and typed 4/3 at 4 s, at idle
++    // on the bench or held at 3000 rpm at half throttle on the engine dyno: the sharpest corner from 4 s to 9 s (VER-G's
++    // drive, 24 Dec), the starter held `pre` samples longer
++    double cornerThreePass(EnginePlayer& p, bool held, int pre, bool typed)
++    {
++        EngineBuild b = test::engineBuild(p, "first");
++        b.values["exhaust.mufKind"] = std::vector<double>(2, 3.0);
++        b.values["exhaust.mainD"] = std::vector<double>(2, 0.055);
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = held ? 2 : EnginePlayer::kModeBench;
++        c.dynoSpeed = held ? static_cast<float>(3000.0 * 0.10471976) : 0.0f;
++        c.throttle = held ? 0.5f : 0.0f;
++        std::vector<float> l(512), r(512);
++        c.ignition = EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < pre; i += 80)
++            p.process(l.data(), r.data(), 80);
++        double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
++        long k0 = 0;
++        const int k4 = static_cast<int>(4.0 * 48000.0 / 512.0);
++        for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
++        {
++            const double t = k * 512.0 / 48000.0;
++            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (typed && k == k4)
++            {
++                std::string error;
++                REQUIRE(p.setSpec("exhaust.mainD", 0.055 * 4.0 / 3.0, error));
++            }
++            p.process(l.data(), r.data(), 512);
++            for (int i = 0; i < 512; ++i, ++k0)
++                for (int s = 0; s < 2; ++s)
++                {
++                    const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
++                    if (k0 >= 2 && t >= 4.0)
++                        most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
++                    last[s][1] = last[s][0];
++                    last[s][0] = x;
++                }
++        }
++        return most;
++    }
++
++    void threePassOver(bool held, const std::vector<int>& starts, double bound)
++    {
++        EnginePlayer* p = test::enginePlayer(48000.0).release();
++#if !defined(__linux__)
++        bound = 3.0;   // (not drawn on this platform: see the case's head)
++#endif
++        double worst = 0.0;
++        for (const int pre : starts)
++        {
++            const double x = cornerThreePass(*p, held, pre, true) / std::max(cornerThreePass(*p, held, pre, false), 1.0e-12);
++            std::printf("a three-pass muffler, the main bore typed 4/3 %s, %d samples into the beat: %.4f times left alone\n",
++                        held ? "held at 3000 rpm" : "at idle", pre, x);
++            worst = std::max(worst, x);
++            INFO((held ? "held at 3000 rpm, " : "at idle, ") << pre << " samples into the beat");
++            CHECK(x < bound);
++        }
++        std::printf("a three-pass muffler %s: the worst %.4f against %.2f\n", held ? "held at 3000 rpm" : "at idle", worst, bound);
++    }
++
+     struct Engine
+     {
+         const char* file;
+@@ -123,3 +187,28 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick, five moments",
+ {
+     typedOver({{"first", 0.045, 2.51}}, {0, 1200, 2400, 3600, 4800});
+ }
++
++// A size typed on a three-pass muffler (VER-G, 24 Dec 13:38Z: the case the first filings lacked). In the three-pass branch
++// shape() adds each turn's loss to the junction's after XBuild::areaLoss; with the area losses ramped while a size moved
++// (the first filings, taken out since) nothing reset it, and the loss piled up and was dropped at the landing: a click.
++// Measured 24 Dec over ten starts 80 samples apart, the main pipe's bore 0.055 m typed 4/3 at 4 s, against the same
++// start left alone: at idle the tip 1.13 (highest 1.19), this patch 1.16 (1.20), with the ramp back 3.81 (3.93); held
++// at 3000 rpm at half throttle the tip 0.97 (1.75), this patch 0.98 (1.75), with the ramp back 7.12 (7.64). The bounds
++// are drawn from this patch's own ten by the week's rule, the larger of mean + 6 sd and 1.5 times the highest: 1.81 at
++// idle, 2.63 held (Linux alone; elsewhere 3, not drawn). (On the rally five's straight-through muffler, one of the
++// builds whose losses act, the ramp made no difference: 1.53 with it, 1.57 without, the tip 1.54: no row there.)
++TEST_CASE("a size typed on a three-pass muffler is not heard as a tick: idle and held at 3000 rpm",
++          "[exhaust][engine][junction][nightly]")
++{
++    std::vector<int> ten;
++    for (int pre = 0; pre < 10 * 80; pre += 80)
++        ten.push_back(pre);
++    threePassOver(false, ten, 1.81);
++    threePassOver(true, ten, 2.63);
++}
++
++// The same at idle from one start (the default tier's share of the case above), at its drawn bound
++TEST_CASE("a size typed on a three-pass muffler at idle is not heard as a tick", "[exhaust][engine][junction][part-2]")
++{
++    threePassOver(false, {0}, 1.81);
++}
 -- 
 2.43.0
 

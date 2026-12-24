@@ -3,7 +3,26 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v4, 24 Dec 15:30Z: FOR READING (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
+## v5, 24 Dec 16:32Z: v4 plus the three-pass muffler's case (tests only; `sim/` as v4, 4f47eaf5)
+
+**The patch:** `docs/handoffs/patches/g-junction-step.patch`, four commits, sha256
+`2b9d074d3cf39f1b4ac0ba78986380718905e8789a104c0d39fc72489922b7d6`, on `9c15a372`, tree `0d0f59ca`, sim `4f47eaf5`
+(v4's, so VER-G's GO on `sim/` carries). The fourth commit is the case the first filings lacked (the lead 13:39Z,
+VER-G's drive): `first` with a three-pass muffler (`exhaust.mufKind` 3), the main pipe's bore stated 0.055 and typed
+4/3 at 4 s, at idle and held at 3000 rpm at half throttle, against the same start left alone; ten starts nightly, one
+in the default tier. Bounds drawn from v4's own ten by the week's rule (each predicted before its run,
+`g-predictions-24dec.md`):
+
+| row | the tip | v4 | the area losses' ramp back (v2) | bound |
+|---|---|---|---|---|
+| idle | 1.13 (highest 1.19) | 1.16 (1.20) | 3.81 (3.93): red | 1.81 |
+| held at 3000 rpm | 0.97 (1.75) | 0.98 (1.75) | 7.12 (7.64): red | 2.63 |
+
+On the rally five's straight-through muffler (one of the builds whose losses act) the ramp made no difference (1.53
+with it, 1.57 without, the tip 1.54), so it has no row: the ramp's fault was the three-pass branch's own. v5's whole
+tier and its nightly run with the patch that follows it (the four fields a rebuild in a glide leaves).
+
+## v4, 24 Dec 15:30Z: (v5 above adds a case to it) (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
 
 **The patch:** `docs/handoffs/patches/g-junction-step.patch`, three commits, sha256
 `ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`, on `9c15a372` (`git am` on a fresh tree: tree
