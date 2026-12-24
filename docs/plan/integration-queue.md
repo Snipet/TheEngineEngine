@@ -3093,6 +3093,68 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 04:41 UTC (the lead, by `date -u`). THE LONG RUN's RED IS TRACED AND ITS MEND FILED: `s1-guard-bounds.patch`
+04e6dd49. IT LANDS AS A SMALL WINDOW OF ITS OWN. `main` STAYS AT 028a81d9 UNTIL THAT WINDOW's LONG RUN IS GREEN.**
+
+- **THE CAUSE (S1, each of the six rows traced by itself; K's step through the window's commits: c8c2b694 is the
+  first red, for random 227 and for corner 247):** ONE term: `off(cyl[c].rvMass, 1.0f)` in `carried()`: a running
+  tally of the gas pushed back into a runner, which only `Cylinder::reset` empties, given the bound of a cylinder's
+  gas, 1 kg. Each row crosses it by under 0.03 %. The old simulator let it climb, finite and harmless (corner 133 a
+  quiet -44 to -57 dB); with the guard the corners were silent 99 % of the time and restarted for ever. The restart
+  does zero the tally; it climbs again (a third of a second at the corners, seconds elsewhere: the two shapes).
+- **THE MEND, `docs/handoffs/patches/s1-guard-bounds.patch` 04e6dd49 (page `s1-guard-bounds.md`):** the 52 watched
+  stores re-bounded; a tally watched for not-a-number or nonsense only; a cylinder's gas derived from the pressure's
+  bound and the Spec's largest cylinder; every bound 106 times or more above the most any store held over 399 fuzz
+  builds and 471 runs of the shipped builds. S1 on the final file: (a) all six rows pass, their audio equal to
+  912dbbbb's to the byte; (b) 0 of 306 shipped builds move; (c) 156 of 156 plants told once; entries #222 and #224
+  pass whole with the nightly's other four fuzz entries. S1's own tier and nightlies on the file: RUNNING.
+- **HOW IT LANDS (ruled):** VER's reading (first on its list); P's keys-only bake over it by today's chain, shown
+  keys-only; K's second hand on the six seeds and the two entries; the integrator's final check ON THE EXACT STACK
+  with the nightly's fuzz entries and the rest of the nightly that reads the simulator; ONE push of the two commits,
+  `[soak]` on the head, on the lead's word by name. The lead has told the owner it means to land this WITHOUT a new
+  word, as the completion of the window approved at 23:27: it changes nothing of any shipped build; the owner's
+  answer, if one comes first, rules.
+- **`main` THEN:** to that push's head when its own four jobs and its long run are green, its counted trees being the
+  ones the long run ran on, and the lead's 27 nightly `ui.` entries run on it. R = b57cf4c8 (its own four green
+  since 03:19:36) is under it; the round's `ui` and `tests` trees are unchanged by the mend.
+- **THE SECOND FAULT IT SHOWED, the host's (C; for the round after):** a build the guard stops is cranked back for
+  ever (`SimHost.cpp`: two paths back to running, neither bounded; `restartsInARow_` read by nothing). RULED: one
+  count over both paths; the third fault with less than 5 quiet seconds since the one before stops the host bringing
+  it back; "stopped: the engine faulted 3 times in a row (the reason of the last): press start"; cleared by a press
+  of start, an edit, or 5 quiet seconds; the case on a MADE fault on both paths, not on corner 247.
+- **WHAT THE TALLY SHOWED (N1, `n1-runner-tally.md`):** a person's builds do not reach a tally that stops a restart
+  (the v8, the race cam, the default: at or under 0.3 g a cylinder, all fresh; all ran again). CORNER 133's 187 kg IS
+  A SYMPTOM: a 30 L diesel at 50 kPa and -40 C that never fires: cranking, the cylinder's own mass is 35 to 350
+  times what 5 L can hold: MASS IS BEING MADE AT THE PORT. N1 finds where, first; the cap with its overflow to a
+  plenum comes after, its own window; NOT the plain cap (223 of 306 builds move; the default idles +10.8 %).
+- **SINCE 03:22, filed or ruled, none of it landing before the mend:**
+  - "THE TABLES' FAULTS" (today's bake form; the owner sees its table first): `s1-cam-events` b80186d3 (VER: GO);
+    `s1-cam-maps-smoothed` 4df39a54 (to be refiled after the guard's mend: both touch the guard's list);
+    `c-cam-both-lobes` d4de746b (VER: GO with 2 LOW, being closed); `p-cams-spark-again` c712867c (VER: GO);
+    `c-spark-no-table` 710b0e28 (the application's own bake had the chain's fault: 19 of 20 cells 0.0 on the hot
+    vee through `CalibrationBakeService`; VER: GO with 1 LOW; `kKnockBakeVersion` 7); AND, by a change of the lead's
+    ruling, HEAT's `heat-coolant.patch` eefad104 (being refiled): no car with a working fan reaches 383 K where 23
+    of 30 stood on the 420 K clamp; it moves the bake by the bake's own sensitivity. P's part 1 (the five): exactly
+    the 14 phased builds move; retard at the worst cells from up to 15.0 degrees to 0.0 at all but two; firings
+    knocking from up to 37 % to 0 to 5 %. Not yet shown: the application's service with its own options against
+    `cams.py`'s chain (C). FP's `fp-stamps-cells-kept` 0d78bf51 writes "stillKnocking" in a build's file; P's
+    `generate.py` is to carry it at the window's bake.
+  - THE BOOST LINE: `n2-stage-law.patch` 9b7e0461 FILED AND TO BE REFILED (N3: its shares pass, 0.68 to 0.69 and 0.89
+    to 0.90; but one expansion ratio is kept per turbine, so on a twin scroll swapping the scrolls' pressures moves
+    the flow 9 to 13 %). The split's four runs on the default engine (kPa at 1500 / 1750 / 2000): shipped 20, 45 or
+    120, 120; fed alone 9, 14, 22; stage alone 30.5, 120, 120; both 11.6, 18.5, 32.5: with both, the low end is
+    the MATCH's. `n2-scroll-feed` 24c3b72a: VER-G: GO on the rule; one case owed (one turbo). IE-X's
+    `iex-air-warnings` 1886e0f5 (the AIR view gives way at low heights; it mends today's tip) and
+    `iex-air-warnings-n2` 4e40e024.
+  - H2's `h2-two-stroke-idle` 2a85871d: VER-F: NO-GO AS FILED, the way right; six findings; a third file coming.
+    The bike twins: the normalised gain cannot do it (measured on 148 idles); dead time fits; the gain by the
+    longest gap between firings is being tried beside one gentler gain.
+  - VER-E: GO on `fp-stamps-tables`, `-asked-v2`, `-run-fails-v2`, `-one-run-v2`, `ie1-list-again`,
+    `ie1-long-drags` 33fb552f. FP's stack is fourteen (1077 of 1077; asan 494 of 494 together).
+  - N1's `n1-remake-carry`: ruled (i): a kept remake comes back slower, at one argued value; three conditions.
+  - X: the judge's night on jw: 138 of 138, reckoned 3 h 28 on CI; it ran on the simulator BEFORE the window; jw3
+    runs on the branch's. The references are a quarter of the night; a committed store is not ruled.
+
 **24 Dec, 03:22 UTC (the lead, by `date -u`). THE FOURTH WINDOW's LONG RUN IS RED. `main` STAYS AT 028a81d9: NOT TO
 R AND NOT TO a016acf6. NO SIMULATOR OR `host` PUSH UNTIL THE CAUSE IS ON A PAGE AND THE LEAD HAS RULED.**
 
