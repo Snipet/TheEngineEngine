@@ -3,14 +3,39 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v4 IN PLACE 14:38Z, ITS CHECKS RUNNING: NOT YET FOR READING
+## v4, 24 Dec 15:30Z: FOR READING (the losses' ramp out; VER-G's break (d) out; every check on v4 itself)
 
-The patch file is now v4: three commits, sha256 `ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`,
-on `9c15a372`, tree `89e9370`, sim `4f47eaf`: v3 with VER-G's break (d) taken out by the lead's rule (to the bit:
-`XNet::open`'s two lines setting a new end's `dLast` and `rN`), and a line at the node's send saying why (a) stays.
-The breaks' table is below (v3's section, to be moved up with v4's figures).
+**The patch:** `docs/handoffs/patches/g-junction-step.patch`, three commits, sha256
+`ba49a867b2adf3c30dfc0166c7d3d05b286e0661d7eeabac7202aff905f1f0ca`, on `9c15a372` (`git am` on a fresh tree: tree
+`89e9370`, sim `4f47eaf`). It applies on the tip and with `g-leave-layout.patch` in either order. Against the first
+filing (66b878eb): the junctions' area-loss ramp OUT (the lead's ruling: no measure sees it); the landing's clearing IN
+(commit 3: the default tier's red, N1's find); `XNet::open`'s two lines for a new end's `dLast` and `rN` OUT (VER-G's
+break (d): to the bit); a line at the node's send saying why it sends with `zJ` (break (a)).
 
-## v3, 24 Dec 13:39Z: the losses' ramp out; v3's own checks all read (the breaks' table to come)
+- **The whole default tier: 1052 of 1053 on `136fb48`** (v4). The red: `host.sim.bakes`, the program-keyed V12 table
+  (any simulator change; S1's has it).
+- **The census:** 302 of 306, the same four (`parts/exhausts/` h-pipe-dual, long-tube-x-pipe, stock-quiet,
+  truck-stack: their dials ease at the start). **`ref.*`:** 43 of 43 (41 in the tier, the 2 nightly after).
+- **The cases:** all 230 rows (default 5, nightly 225) equal to v3's: default `first` worst 1.5911 (bound 2.51);
+  nightly `first` 1.6759, the roadster 1.4164, the hot vee 1.4407 (2.51, 2.12, 2.06).
+- **Over `04e6dd49`:** the six nightly fuzz entries 6 of 6, `[guard]` green (core 11 cases, host 4).
+- Each prediction before its run: `g-predictions-24dec.md`.
+
+**VER-G's eight breaks, by the lead's rule** (to the bit: the code goes out; small and not zero: it stays if it is the
+consistent form, with its figure here and a line in the code). The largest difference from v3 over the 230 rows:
+
+| break | the largest difference | what became of it |
+|---|---|---|
+| the losses stepped (the ramp out) | 0 on all 230 (v2 against v3) | OUT (the ramp) |
+| `nKRamp` not set back | (the losses' ramp's) | out with it |
+| (a) a node solving with `zJ` and sending with `z` | 0 on all 230; the census: 1 of 306 moves to the bit | stays: the consistent form; a line in the code |
+| (b) the end's `kOut`/`kIn` out of the move | 0.378 (the hot vee) | stays |
+| (c) `zJInc` halved | 0.560 (the hot vee) | stays (the ramp itself) |
+| (d) `dLast` kept at a new end | 0 on all 230, and to the bit on two rebuilds (`crossD`, and `tailD` given its own) on three builds | OUT: the new system starts at rest and the end's 16-sample ramp is over before a wave reaches it |
+| the pair sending with one side's `z` | caught: the cases fail (VER-G) | stays |
+| the hot vee's worst over the first filing's (1.44 against 1.37) | the same with the losses' ramp in (v2): not the losses' | why it differs from the first filing's: not traced |
+
+## v3 (SUPERSEDED by v4 above), 24 Dec 13:39Z: the losses' ramp out; v3's own checks all read (the breaks' table to come)
 
 The lead's ruling (11:22Z, reached me at 12:29Z): the losses' ramp OUT (code no measure sees is not landed). The patch
 file is v3: three commits, sha256 `306d784a0fe3c9c4215bbc87add355214f430cbb14b2ace02cf67ec9588bdc79`, on `9c15a372`
