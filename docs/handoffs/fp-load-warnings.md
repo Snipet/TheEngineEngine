@@ -1,4 +1,4 @@
-# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v5.patch`; NOT LANDED
+# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v6.patch`; NOT LANDED
 
 **The finding** (H2's): the build's loader makes warnings, for a value cut to its field's range and for what it kept unread, and the ways of loading drop or hide them. **The rule, the lead's:** a load that changed a value says so
 where the person is looking: the status line gives the count and the first in words ("1 value was out of its range and was cut: Idle trim 1500 to 800"); the full list stands somewhere a person can open without a
@@ -38,7 +38,7 @@ Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case f
 All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
 Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
 
-## The patch (24 Dec, 06:30 UTC): `fp-load-warnings-v5.patch`, sha256 `65b2244d8f56bd2ec2819659131effbc1ec253a88023eaf32f0b745e5626c4e9`
+## The patch (24 Dec, 06:33 UTC): `fp-load-warnings-v6.patch`, sha256 `08e938c1f0d7c61e59f39d703ed922447c9ec0e38f9903ad302feb4b3ec216ea`
 
 Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It lands after them.
 
@@ -65,6 +65,11 @@ MEASURED at 1100, each of 224 number fields at over three times its range's top,
 **C's two, mended in v3** (`host/src/Build.cpp` and its cases; nothing else moved). (1) MEDIUM: a part loaded into a build with no lines yet, then undone, left the load's lines standing over the person's own value: an empty list was not journaled. It is now, and a load that changes nothing still makes no step.
 (2) LOW: one element of a list moved and put back within a gesture had its line spent by the redo. *Cases:* C's own three, in two, red before the cure at `BuildTest.cpp:1622`, `1638` and `1662`.
 
+**v6** is v5 with the rule in `docs/formats.md` (a table is taken whole or not at all; the lead's word) and a copy spared in the loader (C's nit); nothing else.
+
+**The same mistake elsewhere** (the lead asked): the first form that fits is chosen at each frame, so that is right; what was fixed at the arrival was the room. GARAGE lays its list and message out as they are drawn. One other line had it, older than this patch: the bake's reason ("restarted: compression changed"), joining a bake already on the line, got no room and was dropped.
+**Filed apart: `fp-bake-reason.patch`, sha256 `7d52b2e436e11c41761c08968b23fa52e16bf16bb16d33fe0035f6e455d594a5`, over `fp-cells-bound`** (`ui`, `tests`; VER-E to read). *Case:* `frame.bake.stale`, red before. NOT MENDED, said: once the 20 seconds are over, the window's own status keeps the sentence as the last thing that happened, as it keeps "file: opened ...", also after the load is undone.
+
 **VER-E's MEDIUM, mended in v5** (`AppFrame.cpp`, its case). A sentence in the place of one that still stood kept that one's layout, so at some widths (1260, 1310) its second line was not on the screen for all 20 seconds: "... and 2 more: see". The line is laid out anew whenever the sentence is another.
 *Case:* the smallest window's, at three more widths: one, then three, then an edit that takes a line, then its undo; red at 1260 and 1310 before. My first two writings of it were green on the fault: "GARAGE", the lost line, was found on the rail, and the step before had left two lines there. It now asks for the second line right under the first.
 
@@ -76,5 +81,5 @@ MEASURED at 1100, each of 224 number fields at over three times its range's top,
 *Cases:* three in `BuildTest.cpp`, one in `BuildFilesTest.cpp`. Eight breaks, each red.
 
 **Cases:** `BuildTest.cpp` (nine), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, 2 of the smallest window on v2), C's three red before their cure, and 8 on v4. Lint clean.
-**Running now:** the whole default tier and `asan`, on v5 with `fp-cells-bound` over it. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
-**Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC); v4's `host` diff to read. VER-E for `ui/` and VER-S for the rest: to read.
+**Running now:** the whole default tier and `asan`, on v6 with `fp-cells-bound` and `fp-bake-reason` over it. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
+**Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC) and v4 (06:29 UTC). VER-E for `ui/` and VER-S for the rest: to read.

@@ -1,4 +1,4 @@
-From 7596df7b94c2e7428bcc87b2c3ffbfc98fb25e29 Mon Sep 17 00:00:00 2001
+From c298e5f0f1f99be66cf4b76535897968cf332d32 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:49:10 +0000
 Subject: [PATCH] What a load changed of its file is said, whichever way it was
@@ -32,12 +32,12 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  app/WindowCommands.h                |   5 +
  assistant/src/ToolTable.cpp         |   7 +-
  assistant/src/Tools.cpp             |  44 ++++
- docs/formats.md                     |   3 +-
+ docs/formats.md                     |   5 +-
  docs/manual/build-files.md          |  12 +-
  docs/manual/claude.md               |   3 +-
  docs/manual/workspaces/garage.md    |   9 +
  host/include/tee/Build.h            |  48 ++++
- host/src/Build.cpp                  | 247 ++++++++++++++---
+ host/src/Build.cpp                  | 248 ++++++++++++++---
  shell/files/BuildFiles.cpp          |  47 +++-
  shell/files/BuildFiles.h            |   9 +
  tests/assistant/ToolsTest.cpp       |  36 +++
@@ -60,7 +60,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  ui/views/garage/GarageWorkspace.h   |  10 +
  ui/views/garage/Library.h           |   6 +
  ui/views/garage/LoadQuestion.h      |  53 ++++
- 37 files changed, 2058 insertions(+), 86 deletions(-)
+ 37 files changed, 2061 insertions(+), 86 deletions(-)
  create mode 100644 tests/shell/frame/LoadWordsTest.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.cpp
  create mode 100644 ui/kit/bind/host/LoadWords.h
@@ -429,14 +429,16 @@ index d202513..8d990ce 100644
          };
          // real time, as the tickets wait: what the first job takes, waiting for the hand or for a frame, the second does not
 diff --git a/docs/formats.md b/docs/formats.md
-index 8fb399f..f62b05b 100644
+index 8fb399f..8ed222b 100644
 --- a/docs/formats.md
 +++ b/docs/formats.md
-@@ -136,7 +136,8 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+@@ -136,7 +136,10 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
    `false`, an array of numbers as an array, an array of modules as an array of objects.
  - A table: a `Curve16` as `{"x": [...], "y": [...]}`, its points in use only (`n` is their count); a `Map16` as
    `{"x": [...], "y": [...], "z": [[...], ...]}`, `z[i]` the row at `x[i]`, one value for each `y`.
 -- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all. A
++  A table is taken whole or not at all: with a point or a cell missing or not a number it is not read, its default stands,
++  and the load says so.
 +- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all
 +  (`Build::loadNotes` has each as data, with both numbers). A
    field the program lacks is kept and written back where it was (a newer build opened by an older application loses
@@ -604,7 +606,7 @@ index 9e7efba..2ccab6c 100644
          std::vector<Change> gesture_;
          int gestureDepth_ = 0;
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index 176156c..bc6b8f1 100644
+index 176156c..7f36b15 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
 @@ -434,11 +434,12 @@ namespace tee
@@ -861,7 +863,7 @@ index 176156c..bc6b8f1 100644
          for (std::size_t i = 0; i < values_.size(); ++i)
          {
              const FieldInfo& f = fields_->all()[i];
-@@ -1323,18 +1453,46 @@ namespace tee
+@@ -1323,18 +1453,47 @@ namespace tee
                  bool ok = true;
                  if (f.kind == FieldKind::Curve || f.kind == FieldKind::Map)
                  {
@@ -897,11 +899,12 @@ index 176156c..bc6b8f1 100644
 +                        const std::size_t nx = (*at)["x"].size(), ny = (*at)["y"].size();
 +                        ok = at->contains("z") && (*at)["z"].is_array() && (*at)["z"].size() >= nx;
 +                        std::size_t cells = 0;
-+                        for (const ordered_json& row : ok ? (*at)["z"] : ordered_json::array())
-+                        {
-+                            ok = ok && numbers(row) && row.size() >= ny;
-+                            cells = std::max(cells, row.size());
-+                        }
++                        if (ok)
++                            for (const ordered_json& row : (*at)["z"])
++                            {
++                                ok = ok && numbers(row) && row.size() >= ny;
++                                cells = std::max(cells, row.size());
++                            }
 +                        if (ok && had <= kMost && (*at)["z"].size() > nx)   // rows, or cells, no point stands for
 +                            had = (*at)["z"].size(), read = nx;
 +                        else if (ok && had <= kMost && cells > ny)
@@ -913,7 +916,7 @@ index 176156c..bc6b8f1 100644
                      {
                          for (std::size_t k = 0; k < x.size(); ++k)
                          {
-@@ -1343,7 +1501,7 @@ namespace tee
+@@ -1343,7 +1502,7 @@ namespace tee
                          }
                          v[leafIndex(f, "n")] = static_cast<double>(x.size());
                      }
@@ -922,7 +925,7 @@ index 176156c..bc6b8f1 100644
                      {
                          for (std::size_t k = 0; k < x.size(); ++k)
                              v[leafIndex(f, "x") + k] = x[k];
-@@ -1351,20 +1509,19 @@ namespace tee
+@@ -1351,20 +1510,19 @@ namespace tee
                              v[leafIndex(f, "y") + k] = y[k];
                          const ordered_json& z = (*at)["z"];
                          for (std::size_t a = 0; a < x.size() && a < z.size(); ++a)
@@ -947,7 +950,7 @@ index 176156c..bc6b8f1 100644
                  }
                  else
                      ok = number(*at, v[0]);
-@@ -1372,18 +1529,15 @@ namespace tee
+@@ -1372,18 +1530,15 @@ namespace tee
                  {
                      warnings.push_back(f.path + ": not a value of its kind (" + kindName(f.kind) + "): its default");
                      v = defaultsOf(f);
@@ -971,7 +974,7 @@ index 176156c..bc6b8f1 100644
                              char line[200];
                              std::snprintf(line, sizeof line,
                                            ": %.4g m is under the least stated bore, %.3g m: refused, derived (0)", x,
-@@ -1392,9 +1546,22 @@ namespace tee
+@@ -1392,9 +1547,22 @@ namespace tee
                              v = defaultsOf(f);
                              break;
                          }
@@ -994,7 +997,7 @@ index 176156c..bc6b8f1 100644
          }
          // the sources as the file states them (after the values, whose changes removed their fields' entries: these
          // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
-@@ -1412,7 +1579,22 @@ namespace tee
+@@ -1412,7 +1580,22 @@ namespace tee
              for (auto& [path, text] : fileSources)
                  changeSource(path, std::move(text));
          }
@@ -1017,7 +1020,7 @@ index 176156c..bc6b8f1 100644
          if (!outOfRange.empty())
          {
              std::string list;
-@@ -1465,6 +1647,11 @@ namespace tee
+@@ -1465,6 +1648,11 @@ namespace tee
                  continue;
              unknown_[leaf] = at->dump();
              kept.push_back(path);

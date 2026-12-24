@@ -1,4 +1,4 @@
-From a87ccc28e374180e979462d72492fdf52cb44341 Mon Sep 17 00:00:00 2001
+From 5bdf13214311865c22fe3d08e0510bd920a3d9ff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:13:46 +0000
 Subject: [PATCH] The still-knocking cells of the last thirty-two tables are
@@ -34,7 +34,7 @@ index 2ccab6c..6ca6a6e 100644
          int gestureDepth_ = 0;
          std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index bc6b8f1..52e71fd 100644
+index 7f36b15..4449c5f 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
 @@ -1209,6 +1209,8 @@ namespace tee
