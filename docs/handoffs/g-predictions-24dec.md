@@ -1070,3 +1070,17 @@ The given hot vee (crossKind 0) idling, walls nudged ±0.3 K at 4 s, against its
 engine.speed, the idle valve (ecu.one.idle.bypass), the gates' lift and the rotors'
 speed, every 0.1 s for 1 s. Read which moves first and whether two runs part in
 opposite directions.
+
+Read (20:31Z), the fork look (the hot vee, crossKind 2, given, walls ±0.3 K at 4 s,
+every 0.1 s for 0.9 s):
+- The wastegates: shut in all three (lift 0).
+- engine.speed (94.3–95.0 rad/s): the nudged runs part from the given by 0.001 rad/s at
+  0.1 s, 0.05 at 0.3 s, up to 0.2–0.3 at 0.5–0.6 s, then stay that size (0.3 %).
+- The idle valve (0.145): ±0.0014 at most. The idle's spark trim: ±0.006.
+- The rotors (~480 rad/s): ±3 (0.6 %). The +0.3 K and −0.3 K runs drift the SAME way.
+No signal takes one of two states, and the two nudges don't part in opposite directions.
+So it is not a fork: a small difference grows some e-fold each 0.05 s and saturates at
+the idle's own cycle-to-cycle scatter. The settled 0.5 s rms is then a statistic of that
+scatter. The 400-sample start shift (0.3 %) understated it because a time shift of the
+same trajectory is not a perturbation of it. For P and X: the hot vee's idle is
+sensitive (chaotic-looking) at the 0.3 % level in speed, not two-state.
