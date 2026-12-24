@@ -43,6 +43,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-junction-step.patch` `66b878eb` | **GO** (section 27) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
+| `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
+| `g-leave-layout.patch` `49127577` | **GO**: the bang of section 27 is gone (section 28) |
+| `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -683,7 +686,48 @@ The probe: `probes/verg-stage.cpp.txt`.
 
 **HIGH, on `main`, found on the way: the first number given to a derived exhaust size on a running engine bangs.** `first.json` idling: the main pipe's bore 14 times the idle's loudest sample, the tail's length 5; the roadster 18, the economy four 20. The same whatever is typed: `XBuild::glide` starts from the stored 0, and the pipe still playing runs down to the 10 mm floor before the fade is down. Every listening case states its sizes before the key, so none could see it. G has the mend (`g-leave-layout`). The probe: `probes/verg-typed.cpp.txt`.
 
-## 28. Not shown
+## 28. The bang mended, and the second event refiled
+
+**`g-leave-layout` `49127577`, on `dc132538`: GO.** MEASURED, Linux. The loudest sample after the write over the loudest before it or settled, the worst of three moments, before -> after the patch:
+
+| given its first number | `first`, idle | `first`, 3000 rpm held | roadster, idle | roadster, held |
+|---|---|---|---|---|
+| main pipe's bore | 14.5 -> 0.74 | 6.9 -> 1.69 | 17.7 -> 1.60 | 4.3 -> 1.92 |
+| tail's length | 5.6 -> 0.64 | 4.1 -> 1.45 | 10.0 -> 1.16 | 4.4 -> 1.94 |
+| muffler's length | 3.7 -> 0.79 | 2.1 -> 1.71 | 7.9 -> 1.64 | 4.2 -> 2.02 |
+
+- What is left is the rebuild's own: a size that builds nothing (the crossover's bore here) gives 0.74, 1.69, 1.60 and 1.92.
+- **Elsewhere:** 167 other fields that stand at 0, each given 0.4 of its range on an idling engine (`first`, the economy four): none over 1.4 but the bank angle on the economy four (2.1), a rebuild of the layout.
+- **Breaks:** the tail's length on the old glide, a wrong threshold, nothing gliding: red in the default tier. Taken at once and not held: red in the nightly only. **LOW:** the tail's bore, or the primaries' bore, back on the old glide alone fails nothing (1.79 and 1.44, under the bound).
+- Not run by me: the fuzz entry its author saw red once under load.
+
+**`iec-second-event` `62429f7e`: GO.** MEASURED, Linux.
+
+- The cost a tick, the event off -> on, best of seven runs of 2000: today's stage 0.0014 -> 0.0014 ms, the pilot's 0.476 -> 0.479 (0.477 -> 0.490 with the telemetry moving).
+- 72 of 72 VALVES cases pass. The edge at 60 degrees is held: at 50 a case fails.
+- **LOW:** of seven breaks two fail nothing: the units, or the redline, left out of what the lines are made again on. Only a screen reader's words could go stale.
+
+## 29. The loudness stage's high-pass, by its sound
+
+**`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.
+Ten builds at the default camera, with no filter and with 25, 40 and 60 Hz (staging 1.522, 1.512 and 1.494): idle, the dyno from 700 to 3100 rpm in 24 s at 0.2 of throttle, full pedal, idle. Four of them at cameras 0, 2, 3 and 4, with no filter and with 40.
+
+dB(A) against no filter, default camera:
+
+| | 25 Hz | 40 Hz | 60 Hz |
+|---|---|---|---|
+| `first`, idle / 1100 / 1500 / 1900 rpm | +0.7 / +0.5 / -0.1 / -0.2 | +1.5 / +0.9 / +0.4 / -0.2 | +2.6 / +1.7 / +1.4 / +0.4 |
+| six twin turbo, the same | +0.9 / +0.6 / +0.6 / -0.1 | +2.2 / +1.0 / +1.2 / +0.5 | +3.0 / +1.7 / +1.8 / +1.4 |
+| four-cam V8, the same | +0.9 / +0.1 / +0.1 / +0.2 | +2.1 / +0.3 / +0.2 / +0.3 | +3.2 / +0.8 / +0.6 / +0.7 |
+
+- **At 40** what the idle gains fades out by 1500 to 2200 rpm on most builds (the V8 keeps 0.3 to 0.4 to 2900). No new dip: the deepest fall in level on the way up is at most 0.4 dB more than today's. Full pedal is within 0.2 dB.
+- **At 25** about half of the petrol idles' fault is left. **At 60** the driven range is lifted too.
+- **The limiter:** the largest peak of any run is 0.40, its line 0.7.
+- **Other cameras:** idles within 0.13 dB of today's; low revs up to +1.3 dB, the pickup +2.7 below 1000 rpm at camera 3.
+- **What the owner should know:** the step from idle to full pedal shrinks by what the idle gains (`first.json`, 28.5 -> 26.9 dB).
+- Not run by me: its own cases (VER did), other sample rates.
+
+## 30. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
