@@ -448,3 +448,13 @@ nightly leavezero cases green (the three builds both ways, and the two rows of t
 v4 (136fb48): the whole default tier 1052 of 1053, the red host.sim.bakes (held). The census, the cases, the fuzz
 and [guard] running. The area loss: areaLoss came in with the builder itself, 0a630f03 (24 Nov).
 ```
+
+## Written 15:30:55Z: the area loss inert? (the lead 11:22Z (3)), predicted
+
+```
+The census ([.simhash], the parts, 306 files) with every builder area loss at 0 (areaLoss kf and kr times 0, on the
+tip's sim) against the tip's: I cannot predict a count. first is identical to the bit; the 192 older-exhaust files
+are identical by construction (model 0 does not call areaLoss). Predicted: most builder files identical; a few move
+(those whose branch has a smoothed drive and a flow through an area change at idle). If none of 114 moves: inert
+everywhere in the census's 3 s drive.
+```
