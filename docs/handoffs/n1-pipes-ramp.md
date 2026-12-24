@@ -260,3 +260,30 @@ becomes (started at the new bore, the same moment). Raw lines are in `data/n1-ra
 **Owed, beside the ruling:** the source of the large-step tick (the tip's own), which cannot be cured by any ramp
 length up to 2 s; VER-F's arrival case; G's case's dependence on the length (section 4's correction: it reads 2.12,
 3.15 and 3.31 at 0.25, 1 and 2 s).
+
+## 8. The law, written: `n1-pipes-ramp-law.patch`, NOT FILED (24 Dec 18:0x; the lead's ruling of 18:00)
+
+sha256 `7973a32f273ec196c57caf4ff9b7da7c958cde2f9c30617994d41304743c46f9`. Two commits over the tip a391343e and G's
+a68ef04b: 6bd1591 (the refile with G's line) and 9fb8c02 (the law). Sim `aa6265f0`, builds `bc7f18e0`.
+- `pipesGlide`: each new target's length is clamp(|change| / x / rate, least, 2 s), taken once and held along its
+  cubic. The newer exhaust: `kPipesLeast` 0.25 s, `kPipesRate` 0.43 a second. The older: `kPipesLeastOlder` 1 s,
+  `kPipesRateOlder` 0.107. Both cap at `kPipesLongest`, 2 s. The two-ramp form is set aside.
+- In a person's words, the price: on the newer exhaust, a drag or the wheel over a large change reads up to 1.6 to 1.7
+  times the engine's own where today it reads 1.0. That buys following the hand in a quarter of a second where today
+  takes two. A small typed change (+12 %) reads no worse than the tip.
+- `IntakeZeroTest` now also holds VER-F's two low breaks: the idle valve follows a stated throttle area (red under its
+  break), and the plenum's pressure across a volume write stays within 3 % of an untouched step (measured 1.00009 and
+  1.00409 untouched; red at 0.686 under the gas-kept break).
+
+**For VER-F now:** the law in `sim/`, to measure with its own moments and window.
+
+**Not in it yet (the refile):**
+- The radiate cases restated warm at +12 % and +30 %, typed, dragged and by the wheel, over the louder basis. The
+  bound for each model is 1.5 times the worst of the tip's own constant-2 s readings over those drives, stated at
+  18:00Z before the tip's +12 % row on that basis ran. Each case should be red at the law twice as fast (rate × 2,
+  least ÷ 2).
+- VER-F's arrival case.
+- G's case's drive mended to what is measured about its dependence on the length.
+- The checks.
+
+**The large step's tick** (bore to 250 mm, on the tip at 2 s): S1's, by the lead's ruling. My rows go with it.
