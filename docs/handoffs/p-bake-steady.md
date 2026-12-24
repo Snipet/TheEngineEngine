@@ -721,7 +721,7 @@ stage's output, the second spark stage's input). Then the second spark stage on 
 - One thing still moves by copy on this content: the 1.05 atm held step's torque reads 134 to 149 N·m, with no knock,
   so it does not touch a cell. It's the held point's own reading (C's).
 
-### 3p. The idle-speed cell (the lead's 00:34, N3's finding; 02:34 to 02:38, `date -u`)
+### 3p. The idle-speed cell (the lead's 00:34, N3's finding; 02:33 to 02:34, `date -u`)
 
 **Where the bakes' lowest speeds sit:** both bakes start their speed axis at 1000 rpm (KnockBakeOptions::speeds over
 the predictor's from and to: "0: 1000 rpm, the redline less 300"). The default engine idles at 750 rpm, the V12 at 900.
