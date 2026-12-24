@@ -43,7 +43,7 @@
 | `insp1-four-pages-case.patch`, `insp1-sections-case.patch`, `insp1-engine-case.patch`, tests alone | `9ab0fc3b…`, `d7078703…`, `2795c853…` | **GO**, with steps 3, 4 and 5 (section 20) |
 | `insp1-rows-cases.patch` (6a), `insp1-no-text.patch` (6), `insp1-five-rows.patch` (7), `insp1-one-closer.patch` (8a), in this order | `184988ca…`, `759472ea…`, `e74e9d0c…`, `9f3a6821…` | **GO** (section 21) |
 | `ie1-settings-lines.patch` | `531650ca…` | **GO** (section 22); void: `4f8c1d1d…`, its GO withdrawn: the patch's own fault, which I had called LOW |
-| `m3-picture-folder.patch` | `4ee73427…` | **GO** (section 22) |
+| `m3-picture-folder.patch` | `8cc9076f…` | **GO** (section 22); void: `4ee73427…` |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -788,3 +788,12 @@ Not run: macOS, Windows, a real window; the nightly cases outside `ui.` and `she
 - **MEDIUM, older, not this patch's (MEASURED, the same on `9f329c6a`): the chat and a page turn do what the settings did.** A scroll of the list; the chat opened, or another page shown, for ten seconds; back; to Bore's value; a notch at once: the list scrolls by 437 px and Bore is not written. With no scroll before, or with nothing in between, Bore takes it.
   Nothing is written wrongly. No test holds it. In scratch, `s.swipeRest = 1.0f` beside `s.under = -1` in `AppFrame::listWaits()` cures both, and 490 of 490 `ui.` entries stay green (without `build.reverse` and the pilot). Another workspace in between: not measured, the probe did not find the row again.
 - **Void:** the first run of these breaks (its filter named no such test) and two runs of the probe (it had not built, and the program before it ran).
+
+### `m3-picture-folder` refiled (verdict 00:00 UTC, 24 Dec)
+
+**GO for `8cc9076f219359781f9f3954c220995762c714eac94790a457e9e58807a8528c`.** Against `4ee73427`: the case `picture.folder` in `tests/ui/Tests.cpp` alone. It asks, by `TEE_PICTURE`, for a picture whose folder's place a file holds, once from a host and once from an image; its own count must go up by one each time, and is put back.
+
+- **My LOW is closed.** Four breaks, all caught by this case: a picture not there is not said; not said for a host; not said for an image; said twice.
+- **Run on `f216c8a3`** (all six, with both refiled forms): the `ui.` entries under `asan` 493 of 493, no report, no warning; lint ok (728). The whole chain was not run again.
+- The entry is green with two FAIL lines in its log, which are meant; the line before them says so.
+- **Void:** the first run of these breaks, on a program that does not hold the case. From here a break counts only when the unbroken run has shown the case's own line from the same program.
