@@ -62,7 +62,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR, small, second | **On the branch: `c3f8ef7`.** In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | **On the branch: `0025594`.** In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
 | AIR, vanes | **On the branch: `db05c43`, 23 Dec.** VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red is the same case and frame, without `iex-overprint-foot` in that tree |
-| AIR, warnings | Nothing in the frame. In a window of AIR's own at its lowest heights, "and N more" in place of the warnings with no room: an intended correction, no golden moved | on `fa5d852`: **1054 of 1054** | `ui.build.overprint.near.pictures`, `shell.workspace.air`: **2 of 2**; the rest not run |
+| AIR, warnings | Nothing in the frame. In a window of AIR's own at its lowest heights, "and N more" in place of the warnings with no room: an intended correction, no golden moved | on `fa5d852`: **1054 of 1054**, and **short by one**: `ui.air.mismatch.keys` was not in that run's list (why, not found; the same commit configured again lists 1055 with it). The case passed by itself, and in the second patch's run, **1055 of 1055** | `ui.build.overprint.near.pictures`, `shell.workspace.air`: **2 of 2**; the rest not run |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -346,7 +346,7 @@ Each warning takes a line under AIR's row, and past a point each line came off t
 | the value always the first turn's | `mismatch.keys`, 2 |
 | it takes keys while hidden | `mismatch.keys`, 1 |
 
-**The second patch** (`iex-air-warnings-2.patch`), for what VER-E found no case to hold. The hidden warnings are joined by ". ", not "; ", which one of them has in its own words. `mismatch.keys` also asks that a held key is one press, the menu's button none, and that the focus ring shows. Broken once each: 4, 5, 4 and 1 failures. Whole default tier **1054 of 1054**; no golden moved; nightly not run.
+**The second patch** (`iex-air-warnings-2.patch`), for what VER-E found no case to hold. The hidden warnings are joined by ". ", not "; ", which one of them has in its own words. `mismatch.keys` also asks that a held key is one press, the menu's button none, and that the focus ring shows. Broken once each: 4, 5, 4 and 1 failures. Whole default tier **1055 of 1055**, `mismatch.keys` among them; no golden moved; nightly not run.
 
 **Not in either, both older than them:** a screen reader has no item for the warnings that are on the screen, only the hidden ones; and SURGING stands up to 2.5 px off its card at 640 px wide, 558 to 560 and 593 to 595 high (VER-E's measure; `overprint.heights` sets no `boost.flags`).
 
