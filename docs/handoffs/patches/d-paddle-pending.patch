@@ -1,0 +1,251 @@
+From 7a35f07b458e8fe1f762457cb56283de020db5f4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 17:58:48 +0000
+Subject: [PATCH] vehicle: a paddle press made during a shift is kept for its
+ end; a press the box cannot carry out is refused with its sign
+
+A paddle box (the manual's paddles, the sequential) read its presses only between shifts, so a press made inside
+another shift (the manual's 210 ms, the sequential's 60 to 100) was used up and lost in silence: a double tap gave
+one shift (VER, 24 Dec). Now at most one request is kept during a shift, net (an up and a down cancel), and taken as
+the shift ends through asked()'s usual refusals. A press past the one kept, or a request the box cannot carry out
+(past 97 % of the redline, reverse at speed, past the top or the bottom), is refused with its sign: car.shift 3, held
+0.3 s (a sign one call long, under a millisecond, no panel frame and no telemetry block is sure to catch). No source
+for what a particular make does: it stands on what a person tapping twice expects, two shifts, and on the box never
+losing a press without a sign (the lead's ruling, 24 Dec). The automatic and the dual clutch read their presses the
+same way and are left as they are: not ruled.
+
+The cases (tests/sim/vehicle/PaddleTest.cpp), the supercharged V8 (manual paddles) and the rally five (sequential):
+up then down inside the up ends in first; up, up from first ends in third; three ups end in third with the sign; a
+down kept from inside an up out of first at its top (642 of 649, 722 of 733 rad/s) is refused at the shift's end with
+its sign and the box stays in second. Before: every double tap ended in second and no sign was seen (10 of 26 red).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/vehicle/gearbox.fm           |  53 ++++++++++++++--
+ tests/sim/vehicle/PaddleTest.cpp | 105 +++++++++++++++++++++++++++++++
+ 2 files changed, 153 insertions(+), 5 deletions(-)
+ create mode 100644 tests/sim/vehicle/PaddleTest.cpp
+
+diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
+index 27a1223..6a6df89 100644
+--- a/sim/vehicle/gearbox.fm
++++ b/sim/vehicle/gearbox.fm
+@@ -48,6 +48,11 @@ module VehGearbox
+     int gear;           // the gear in: -1 R, 0 N, 1 to n
+     int pend;           // the lever's gear waiting for the clutch or the synchromesh (manual)
+     bool refused;
++    int held;           // a paddle's request made during a shift, kept for its end: -1, 0 or +1, net (an up and a down
++                        // cancel); a press past it is refused (card D, the lead's ruling, 24 Dec)
++    float refusedFor;   // a paddle's refusal shown this many seconds more: a sign one call long (16 samples) is under a
++                        // millisecond, which no panel's frame and no telemetry block is sure to catch; 0.3 s is some 18
++                        // frames of a 60 Hz panel
+     int lastLever;
+     int lastUp;
+     int lastDown;
+@@ -78,6 +83,8 @@ module VehGearbox
+         gear = 0;
+         pend = 0;
+         refused = false;
++        held = 0;
++        refusedFor = 0.0f;
+         lastLever = 0;
+         paddles = true;
+         shifting = false;
+@@ -133,6 +140,33 @@ module VehGearbox
+         robotHeld = robot;
+     }
+ 
++    // A paddle box's request this call (the manual's paddles, the sequential): +1 up, -1 down, 0 none. During a shift a
++    // press is kept, at most one, net, and taken when the shift ends; a press past the one kept is refused, with its
++    // sign (refused). Before, a press made during another shift's timeline was used up and lost in silence: a double
++    // tap gave one shift (VER, 24 Dec). No source for what a particular make does: it stands on what a person tapping
++    // twice expects, two shifts, and on the box never losing a press without a sign (the lead's ruling, 24 Dec)
++    void refuse()
++    {
++        refused = true;
++        refusedFor = 0.3f;
++    }
++
++    int paddleRequest(int ups, int downs)
++    {
++        const int now = ups - downs > 0 ? 1 : (ups - downs < 0 ? -1 : 0);
++        const int want = held + now;
++        if (want > 1 || want < -1)
++            refuse();
++        const int one = want > 0 ? 1 : (want < 0 ? -1 : 0);
++        if (shifting)
++        {
++            held = one;
++            return 0;
++        }
++        held = 0;
++        return one;
++    }
++
+     // The gear the counters ask for from `g`, within lo to hi; into reverse only at a crawl, never down into a gear
+     // that would take the engine past its redline
+     int asked(int g, int ups, int downs, float wOut, float redW, float kmh)
+@@ -162,7 +196,8 @@ module VehGearbox
+         lastUp = upCount;
+         lastDown = downCount;
+         sinceShift += d16;
+-        refused = false;
++        refusedFor = fmaxf(refusedFor - d16, 0.0f);
++        refused = refusedFor > 0.0f;
+         // the automatic clutch for pulling away: it closes with the revs from just over idle (as the reference's paddles)
+         const float x = fminf(fmaxf((w - idleW - 15.7f) / 94.2f, 0.0f), 1.0f);
+         float launch = x * x * (3.0f - 2.0f * x);
+@@ -195,6 +230,7 @@ module VehGearbox
+             if (h != lastLever)
+             {
+                 lastLever = h;
++                held = 0;
+                 pend = h;
+                 paddles = h == 0;
+                 shifting = false;
+@@ -215,9 +251,12 @@ module VehGearbox
+             robot = 1.0f;
+             if (paddles)
+             {
+-                if (!shifting)
++                const int r = paddleRequest(ups, downs);
++                if (!shifting && r != 0)
+                 {
+-                    const int k = asked(gear, ups, downs, wOut, redW, kmh);
++                    const int k = asked(gear, r > 0 ? 1 : 0, r < 0 ? 1 : 0, wOut, redW, kmh);
++                    if (k == gear)
++                        refuse();           // (a request the box cannot carry out: past the redline, reverse at speed)
+                     // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
+                     // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
+                     // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
+@@ -255,9 +294,13 @@ module VehGearbox
+ 
+         if (kind == VEH_SEQUENTIAL)
+         {
+-            if (!shifting)
++            // (the same counters as the manual's paddles, so the same rule: a press during a shift kept for its end)
++            const int r = paddleRequest(ups, downs);
++            if (!shifting && r != 0)
+             {
+-                const int k = asked(gear, ups, downs, wOut, redW, kmh);
++                const int k = asked(gear, r > 0 ? 1 : 0, r < 0 ? 1 : 0, wOut, redW, kmh);
++                if (k == gear)
++                    refuse();
+                 if (k != gear)
+                 {
+                     if (gear == 0 || k == 0 || gear == -1)
+diff --git a/tests/sim/vehicle/PaddleTest.cpp b/tests/sim/vehicle/PaddleTest.cpp
+new file mode 100644
+index 0000000..1b04f7b
+--- /dev/null
++++ b/tests/sim/vehicle/PaddleTest.cpp
+@@ -0,0 +1,105 @@
++// PaddleTest.cpp: a paddle press made during another shift is kept for the shift's end, not lost. A paddle box (the
++// manual's paddles, the sequential) read its presses only between shifts, so a press made inside another shift's
++// timeline (the manual's 210 ms, the sequential's 60 to 100) was used up and lost in silence: a double tap gave one
++// shift (VER, 24 Dec). Now at most one request is kept, net (an up and a down cancel), taken as the shift ends through
++// the box's usual refusals; a press past the one kept, or a request the box cannot carry out, is refused with its sign
++// (car.shift 3). No source for what a particular make does: it stands on what a person tapping twice expects (the
++// lead's ruling, 24 Dec). Card D, the vehicle's owner.
++#include "tee/test/Scenario.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace
++{
++    // Started, first on the paddle at 6 s, away at `throttle` from 6.5 s; then the presses (time, +1 up / -1 down)
++    tee::test::Run tapped(const std::string& build, double throttle, const std::vector<std::pair<double, int>>& presses, double end)
++    {
++        tee::test::Scenario s("archetypes/" + build);
++        s.block(16);
++        s.at(0.0).mode(1).lever(0).clutch(0.0).brake(0.0).throttle(0.0).ignition(tee::On);
++        s.at(0.25).ignition(tee::Start).until(2.0).ignition(tee::On);
++        s.at(6.0).shiftUp();
++        s.at(6.5).throttle(throttle).ramp(0.3);
++        for (const auto& p : presses)
++        {
++            if (p.second > 0)
++                s.at(p.first).shiftUp();
++            else
++                s.at(p.first).shiftDown();
++        }
++        return s.run(end);
++    }
++
++    struct Box
++    {
++        const char* build;
++        double gap;     // between two taps: inside the box's shift (the manual's 210 ms; the sequential's up, 60 ms)
++        double top;     // when first, at full pedal from 6.5 s, is at its top (traced: the rally's turbo is slow, 381
++                        // rad/s at 9 s and 546 at 9.75 against 733)
++    };
++    const std::vector<Box> kBoxes = {{"supercharged-v8-62", 0.08, 9.0}, {"inline-five-turbo-rally", 0.03, 10.8}};
++}
++
++TEST_CASE("paddles: a tap made during a shift is kept for its end", "[vehicle][paddles]")
++{
++    for (const auto& b : kBoxes)
++    {
++        DYNAMIC_SECTION(b.build)
++        {
++            {
++                // up, then down inside the up: second, then back to first
++                const auto r = tapped(b.build, 0.3, {{9.0, 1}, {9.0 + b.gap, -1}}, 10.0);
++                INFO(b.build << " up then down: " << r.error());
++                REQUIRE(r.ok());
++                INFO("the gear at 8.9 s " << r.tel("car.gear").at(8.9) << ", at 10 s " << r.tel("car.gear").last());
++                CHECK(r.tel("car.gear").at(8.9) == 1.0);
++                CHECK(r.tel("car.gear").during(9.0, 9.6).max() == 2.0);
++                CHECK(r.tel("car.gear").last() == 1.0);
++            }
++            {
++                // up, up from first: third
++                const auto r = tapped(b.build, 0.3, {{9.0, 1}, {9.0 + b.gap, 1}}, 10.0);
++                INFO(b.build << " up, up: " << r.error());
++                REQUIRE(r.ok());
++                INFO("the gear at 10 s " << r.tel("car.gear").last());
++                CHECK(r.tel("car.gear").last() == 3.0);
++            }
++            {
++                // three ups inside one shift: one kept, the third refused with its sign; third gear at the end
++                const auto r = tapped(b.build, 0.3, {{9.0, 1}, {9.0 + b.gap / 2.0, 1}, {9.0 + b.gap, 1}}, 10.0);
++                INFO(b.build << " up, up, up: " << r.error());
++                REQUIRE(r.ok());
++                INFO("the gear at 10 s " << r.tel("car.gear").last() << "; car.shift's most in the taps " << r.tel("car.shift").during(9.0, 9.0 + b.gap + 0.01).max());
++                CHECK(r.tel("car.gear").last() == 3.0);
++                CHECK(r.tel("car.shift").during(9.0, 9.0 + b.gap + 0.01).max() == 3.0);
++            }
++        }
++    }
++}
++
++TEST_CASE("paddles: a kept down that would take the engine past its redline is refused with its sign", "[vehicle][paddles]")
++{
++    // first at full pedal into its limiter, up at 9 s, a down inside the up: back into first would be past 97 % of the
++    // redline, so at the shift's end it is refused, with car.shift 3, and the box stays in second
++    for (const auto& b : kBoxes)
++    {
++        DYNAMIC_SECTION(b.build)
++        {
++            const double t0 = b.top;
++            const auto r = tapped(b.build, 1.0, {{t0, 1}, {t0 + b.gap, -1}}, t0 + 1.0);
++            INFO(b.build << ": " << r.error());
++            REQUIRE(r.ok());
++            const double atPress = r.tel("engine.speed").at(t0 - 0.05), red = r.tel("engine.redline").last();
++            INFO("the engine at the press " << atPress << " rad/s against the redline " << red << "; the gear at the end "
++                 << r.tel("car.gear").last() << "; car.shift's most after the tap " << r.tel("car.shift").during(t0 + b.gap, t0 + 0.6).max());
++            REQUIRE(atPress > 0.97 * red);     // (the setting: first at its top)
++            CHECK(r.tel("car.gear").last() == 2.0);
++            CHECK(r.tel("car.shift").during(t0 + b.gap, t0 + 0.6).max() == 3.0);
++        }
++    }
++}
++
+-- 
+2.43.0
+
