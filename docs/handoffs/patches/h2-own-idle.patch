@@ -1,0 +1,236 @@
+From b084797c95cc0f0afd80ffcea48c24496d10aade Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:18:52 +0000
+Subject: [PATCH] idle: an engine on its own geometry has its own idle loop: no
+ hunt, no hang, a shallower dip
+
+54 shipped petrol four-strokes run on their own geometry (spec.engine.custom). On the reference's idle loop the bike twins,
+the singles, the boxer, W16, V16 and V10 hunt by 40 to 85 rpm (sd), 2.6 times a second, and a blip leaves the big-bang V4
+hanging 300 to 650 rpm high for 8 s on half its blips.
+
+- The idle valve's gain is a quarter of the reference's (0.125). Two causes: few cylinders wait long between firings, many
+  fill a large plenum; the loop answers after the speed has gone.
+- Its integral takes no air from a speed already falling fast: coming down it gave away two thirds of what the idle needs.
+- With the pedal shut and no key held the spark's trim has no step back to full at idle + 450, as when driven: between it
+  and the overrun cut nothing held the engine.
+
+Of the 54 every one but the rotaries now idles within 8 rpm (sd) and is back from a blip within 4 s; the deepest dip is 28
+rpm more than before on one (V-twin 90), and less than before on most. The rotary 3 no longer dies at its idle; the rotary 4
+still does after a blip.
+
+The reference's own layouts keep its loop: they are held to it to the bit. Diesels are untouched. The case that compares a
+custom engine with its table gives both the table's loop after they configure, and compares what it did before.
+
+Moves the simulator's source, so it lands with a bake.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 |  23 +++++++-
+ sim/engine.fm                  |   2 +
+ tests/sim/core/EngineTest.cpp  |   6 ++
+ tests/sim/core/OwnIdleTest.cpp | 100 +++++++++++++++++++++++++++++++++
+ 4 files changed, 128 insertions(+), 3 deletions(-)
+ create mode 100644 tests/sim/core/OwnIdleTest.cpp
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 14c12c6f..743faa9f 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -23,6 +23,11 @@
+ #include "combustion/fuels.fm"
+ #include "combustion/watch.fm"
+ 
++// The idle valve's loop on an engine of its own geometry (control0): its gain (a share of the valve per 1000 rpm), and the
++// speed's rate (rpm/s) under which its integral takes no air away
++const float OWN_IDLE_GAIN = 0.125f;
++const float OWN_FALLING = -300.0f;
++
+ module Ecu
+ {
+     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+@@ -92,6 +97,7 @@ module Ecu
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
+     int carburetted;    // 1: a two-stroke on slide carburettors (Engine sets it): no idle valve, no overrun fuel cut
++    int ownGeometry;    // 1: an engine on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
+     float vSpeed;
+@@ -225,16 +231,27 @@ module Ecu
+         // the idle valve holds the idle speed
+         const float ie = (idleRpm - rpmAvg) * 0.001f;
+         const float iep = (idleRpm - rpmAvg - 0.2f * rpmRate) * 0.001f;
+-        if (rpmAvg < idleRpm + 500.0f)
++        // An engine on its own geometry (ownGeometry; petrol): a quarter of the reference's gain. With the reference's its
++        // loop answers after the speed has gone, for two causes: few cylinders wait long between firings, many fill a large
++        // plenum. The idle's scatter (sd, rpm) of 54 shipped builds, 0.5 and 0.125: twin 180 84, 5; twin 270 69, 5; boxer
++        // 63, 6; V-twin 90 59, 6; W16 51, 4; V16 50, 4; V10 38, 3 (card H2, 24 Dec, docs/handoffs/h2.md item 13). The
++        // reference's own layouts keep 0.5: they are held to it to the bit (tests/sim/NullTest.cpp).
++        // And there the integral takes no air from a speed already falling fast: coming down from a blip it gave away two
++        // thirds of what the idle needs, and the big twins dipped 280 rpm under an idle of 700 (now 97)
++        const bool own = ownGeometry != 0 && fuelUse == 0;
++        if (rpmAvg < idleRpm + 500.0f && (!own || ie > 0.0f || rpmRate > OWN_FALLING))
+             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
+-        bypass = fminf(fmaxf(idleInt + 0.5f * iep, 0.0f), 1.0f);
++        bypass = fminf(fmaxf(idleInt + (own ? OWN_IDLE_GAIN : 0.5f) * iep, 0.0f), 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+         trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+         // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
+         // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
+         // helps below the idle, against a stall
+-        if (drive != 0)
++        // On an engine of its own geometry so too on the bench, the pedal shut and no key held: between idle + 450 and the
++        // overrun cut's + 700 nothing held the big-bang V4, its valve shut: it hung at 1750 to 1950 rpm for 1300 after half
++        // its blips
++        if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
+         {
+             const float tr = 1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f;
+             trim = pedal < 0.02f ? fminf(fmaxf(tr, 0.3f), 1.35f) : fminf(fmaxf(tr, 1.0f), 1.35f);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 24c729ab..922e328c 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -428,6 +428,7 @@ module Engine
+         two.setup(rate);
+         cycleUse = 0;
+         ecu.carburetted = 0;
++        ecu.ownGeometry = 0;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+         quiet = 1.0e9f;
+@@ -749,6 +750,7 @@ module Engine
+         pipes();
+         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
+         ecu.carburetted = cycleUse;
++        ecu.ownGeometry = customUse;
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+         mechanicsSetup();
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 4093dc83..9d651355 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -735,6 +735,12 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+                 }
+             }
+             const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
++            // (the idle loop's gain is an own geometry's by design (card H2, 24 Dec): what the engine does at its idle, and
++            // all that follows from it, is then another run's. So one block configures, and the table's loop is given to
++            // both: what is compared is the configuration, as before)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++            CHECK(b.field("ecu.ownGeometry") == double(custom));
++            REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownGeometry", 0.0, e));
+             b.start();
+             if (custom == 0)
+             {
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+new file mode 100644
+index 00000000..1bb350df
+--- /dev/null
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -0,0 +1,100 @@
++// tests/sim/core/OwnIdleTest.cpp: the idle of an engine on its own geometry (card H2, 24 Dec; docs/handoffs/h2.md item 13):
++// it holds, it comes back from a blip without a deep dip, and it does not hang above its idle.
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++struct Idle
++{
++    double asked = 0.0, mean = 0.0, sd = 0.0;                       // a free idle, by 0.2 s means
++    double least = 1.0e9, settled = 0.0;                            // after a blip: the lowest, and the last time over 100 rpm off
++};
++
++// Warm, as the application starts it: `settle` s to its idle, `seconds` listened to, then a blip (0.6 of the pedal for
++// `blip` s) and 8 s after it; in air of 15 C: at the default 27 the big-bang V4 did not hang
++Idle look(const std::string& build, double settle, double seconds, double blip)
++{
++    Bench b(build);
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.start(settle);
++    Idle r;
++    r.asked = b.field("ecu.idleRpm");
++    std::vector<double> means;
++    double sum = 0.0;
++    int n = 0;
++    b.play(seconds, [&] {
++        sum += b.field("crank.omega") * 9.5492966;
++        if (++n == 19)                                              // (19 blocks of 512 at 48 kHz: 0.2 s)
++        {
++            means.push_back(sum / n);
++            sum = 0.0;
++            n = 0;
++        }
++    });
++    for (const double m : means)
++        r.mean += m / double(means.size());
++    for (const double m : means)
++        r.sd += (m - r.mean) * (m - r.mean) / double(means.size());
++    r.sd = std::sqrt(r.sd);
++    b.ctl().throttle = 0.6f;
++    b.play(blip);
++    b.ctl().throttle = 0.0f;
++    double t = 0.0;
++    b.play(8.0, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        const double rpm = b.field("ecu.rpmAvg");
++        r.least = std::min(r.least, rpm);
++        if (std::fabs(rpm - r.asked) > 100.0)
++            r.settled = t;
++    });
++    std::printf("%-26s asked %4.0f: %4.0f, sd %4.1f | after a blip of %.1f s: least %4.0f, back in %.1f s\n", build.c_str(), r.asked, r.mean,
++                r.sd, blip, r.least, r.settled);
++    CHECK(b.tel("engine.state") == 2.0);
++    return r;
++}
++
++// (the bounds: every shipped one but the rotaries, a minute in: sd at most 8, the least 0.80 to 0.99 of what is asked, back in at
++// most 4 s. With the reference's loop: sd to 84, and the bike twins never within 100 rpm for 8 s)
++void holds(const std::string& build, double settle, double seconds, double blip, double least)
++{
++    INFO(build << ", a blip of " << blip << " s");
++    const Idle r = look(build, settle, seconds, blip);
++    CHECK(r.sd < 20.0);                                     // (within 10 s of the start: 11)
++    CHECK(std::fabs(r.mean - r.asked) < 30.0);
++    CHECK(r.least > least * r.asked);
++    CHECK(r.settled < 5.0);
++}
++}
++
++// The bike's: few firings, far apart. The big one: the deepest dip, 700 rpm
++TEST_CASE("an engine on its own geometry holds its idle and comes back from a blip: two twins", "[core][engine][custom]")
++{
++    holds("engines/bike-twin-180", 10.0, 6.0, 0.5, 0.75);
++    holds("engines/twin-180", 10.0, 4.0, 0.5, 0.80);
++}
++
++TEST_CASE("every kind of engine on its own geometry holds its idle and comes back from a blip", "[core][engine][custom][nightly]")
++{
++    for (const char* build : {"engines/bike-twin-270", "engines/bike-twin-360", "engines/bike-boxer-twin", "engines/bike-vtwin-90",
++                              "engines/bike-single", "engines/vtwin-60", "engines/triple-tplane", "engines/ref-02-twin-270",
++                              "engines/ref-07-xplane-i4", "engines/v10-90", "engines/v16-45", "engines/w16"})
++        holds(build, 10.0, 20.0, 0.5, 0.75);
++}
++
++// The big-bang V4 hung 450 to 650 rpm high after half its blips, by where in its turn they came
++TEST_CASE("the big-bang V4 comes back from a blip wherever it comes", "[core][engine][custom][nightly]")
++{
++    for (const double settle : {11.0, 12.0, 13.0, 14.0})
++        for (const double blip : {0.5, 0.6, 0.7})
++            holds("engines/bike-v4-bigbang", settle, 2.0, blip, 0.90);
++}
+-- 
+2.43.0
+

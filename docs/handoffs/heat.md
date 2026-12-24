@@ -375,3 +375,46 @@ By VER's own runs on the application's path (`tee-render`, 288.15 K, a cold star
 - Its V6 pickup run was void (its own key presses left the automatic in neutral), so the pickup stands on my case alone.
 
 It goes last in "the tables' faults" window, after P's rehearsal on all 31 builds. The second card is its own page, [diesel-noise.md](diesel-noise.md).
+
+## 10. The air-cooled six's knock table in P's rehearsal, traced (24 Dec 07:57 UTC)
+
+P's part 2 moved `air-cooled-flat-six-36`'s table by up to +2.6 degrees at 2543 and 3314 rpm, beyond its seven copies. The lead's question: the patch's honest effect, or a slip?
+
+**Neither. It is a coin of the bake's, and the patch is no slip. No refile, and no need to run part 2 again for that build.** Trees: tf5 (sim 96e080ce) and tf6 (029e50b0), rebuilt from P's sums; both of P's tables come out again.
+
+**1. The patch's only road into a held point is the coolant, and it is 0.1 K.** The bake writes the coolant back to 368 K each cycle and the heat steps in between:
+
+| mean over 30 s, held as the bake holds it | tf5 | tf6 |
+|---|---|---|
+| coolant, 2543 rpm, full pedal | 368.10 K | 367.99 K |
+| coolant, 3314 rpm, 0.25 pedal | 368.06 | 367.99 |
+| oil; chamber's walls | 378.00; 455.00 | 378.00; 455.00 |
+| intake air | 310.79, 310.88 | 310.77, 310.87 |
+
+With the coolant's step taken out of both (it stands at 368 K exactly) **the two trees' bakes are the same in every figure printed** (retard to four decimals, torque to two). So there is no other state, no fins, no share of heat.
+
+**2. And that frozen table is the "moved" one.** tf5, WITHOUT the patch, its coolant truly held, writes 2.6 at 2543 rpm / 0.99 atm and 1.3 / 2.3 / 2.8 at 3314. The patched engine's coolant simply stays nearer the 368 K the bake asks for.
+
+**3. Why 0.1 K makes 2.6 degrees: the bake's rule has a step in it.** A cell whose mean retard is under 0.5 degrees is written as 0; at 0.5 it is written as the retard plus 2, and only then is the next pedal down measured at all. These cells sit on it:
+
+| mean retard, degrees | tf5 | tf6 | written |
+|---|---|---|---|
+| 2543 rpm, full pedal | 0.479 | 0.638 | 0 against 2.6 |
+| 3314 rpm, 0.25 pedal | 0.137 | 0.889 | 0 against 2.9, and the cells between |
+
+**4. It is the same coin on both trees once it is tossed.** The coolant's hold moved by -0.5 to +0.5 K, 11 bakes a tree:
+
+| written above 0 | tf5 | tf6 | Fisher p |
+|---|---|---|---|
+| 2543 rpm, 0.99 atm | 8 of 11 | 11 of 11 | 0.21 |
+| 3314 rpm, 0.77 atm | 2 of 11 | 6 of 11 | 0.18 |
+
+**Why P's copies did not show it:** a rod nudged by 1e-5 is too small to toss this one. Over 21 rod nudges to +-2e-5, tf5 writes 0 twenty times (and the whole "moved" table once, at -2e-5, a nudge P did not have); tf6 writes 2.6 all 21 times. 0.05 K of coolant does toss it.
+
+**5. What is left, said plainly.** Over windows of 10 s for the bake's 1 s (ten holds a tree) the patched engine knocks a hair more: +0.044 degrees at 2543 rpm full pedal (0.434 to 0.478, p 0.001), +0.058 at 3314 and 0.75 (p 0.01), +0.015 at 3314 full (p 0.46). It comes through the coolant (1), but
+not by its mean: moving the hold by half a kelvin either way shows no trend. I do not know why. Over those windows both trees write **0** at 3314 rpm / 0.77 atm every time, and at 2543 / 0.99 tf5 0 of 10 and tf6 3 of 10.
+
+**6. Does this engine truly run cooler?** Yes, with nobody holding it (dyno, 3314 rpm, after 200 s): 366.9 K for 372.1 at 0.25 pedal, 368.0 for 375.8 at full. The bake never sees that: it holds 368 K on both. In this model the "coolant" of an air-cooled engine is its head and case: there is no separate path for fins.
+
+**For the owner's table:** that row is the bake's own coin, 0 or 2.6 degrees on a cell with half a degree of knock; the torque at stake is that of 2.6 degrees of spark there, not measured. **For the bake's owner (C):** the step at 0.5 degrees, met by a one-second mean, can flip any cell that sits on it, on any change under `sim/`. A limit that
+starts from 0 at the threshold, or a longer mean near it, would end that; not tried.

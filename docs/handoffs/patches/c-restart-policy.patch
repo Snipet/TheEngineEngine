@@ -1,4 +1,4 @@
-From 3bb5fd2c31d5949f4582dc08e6b7a3f4dc77cd64 Mon Sep 17 00:00:00 2001
+From 1a6259f7a89377e710e545bd02871e3bdf10311d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:45:15 +0000
 Subject: [PATCH] host: the restart policy: three faults in a row stop the
@@ -9,8 +9,9 @@ faulted on (a corrupt file's NaN), or a program that put its engine at rest each
 cranked four times a second for good, the status line saying "restarted" each time. Now one count over both paths,
 the guard's trips (a sample not finite or beyond absurdLimit, a bounds check, the loop budget) and FLAG_FAULT; a fault
 with quietSeconds (5) of running since the one before counts from 1 again. The faultsToStop-th (3) in a row stops the
-engine: no fresh instance made or cranked, the program not run, silence (a short fade from the last sample) and the
-telemetry's last frame, said once by stopReason:
+engine: no fresh instance made or cranked, the program not run, silence (a short fade from the last sample), and a
+frame that says so (tel.engine.state 0; speed, torque and power 0; FLAG_FAULT and the rest as the last block left them),
+said once by stopReason:
 
   stopped: the engine faulted 3 times in a row (<the last one's reason>): press start
 
@@ -25,32 +26,43 @@ count, three in a row stop it with FLAG_FAULT's words; faultsToStop 0 never stop
 no quiet reset; no edit clear; no start; a restart while stopped; the crank kept; sound while stopped.
 EngineTest's held-crank case now says three faults and the stop's words.
 
-The whole default tier, alone, on 9620e7eb: 100% tests passed, 0 tests failed out of 1049 (1000 s).
+Refiled for VER's two LOWs and the frame (24 Dec): the guard path notes the fault before it asks for a restart (a
+service() between the two saw a restart wanted and no stop: one silent extra restart); the restart's limit (4 a second)
+counts the audio's samples, as the quiet seconds do, not wall time (offline, faster than real time, each guard trip fell
+more than 5 s of samples after the last and never stopped: a case with no sleeps now stops in under 100 blocks); and a
+stopped engine's frame says it is off and at rest (FP's reading: the last running frame made START a stop, the revs
+stand still and the assistant say "already running"). Breaks, each red: a restart limit of 25 s (SimHostTest.cpp:775,
+:850); the frame as the last block (:787 to :789). The race is by reading; no case holds it.
+
+The whole default tier, alone, on 9620e7eb: 100% tests passed, 0 tests failed out of 1050 (1020 s).
+tsan (the tsan preset, tee-host-tests): [policy] and the held-crank case, 4 cases, 805 assertions, no report.
+asan (the asan preset, with its own ASAN_OPTIONS): the same 4 cases, 805 assertions, no report.
 Interface page: docs/handoffs/c-restart-policy.md.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/SimHost.h   |  25 +++++
+ host/include/tee/SimHost.h   |  28 ++++-
  host/include/tee/Telemetry.h |   7 +-
- host/src/SimHost.cpp         | 115 +++++++++++++++++++-
+ host/src/SimHost.cpp         | 148 ++++++++++++++++++++--
  tests/host/EngineTest.cpp    |   7 +-
- tests/host/SimHostTest.cpp   | 201 +++++++++++++++++++++++++++++++++++
- 5 files changed, 350 insertions(+), 5 deletions(-)
+ tests/host/SimHostTest.cpp   | 230 +++++++++++++++++++++++++++++++++++
+ 5 files changed, 409 insertions(+), 11 deletions(-)
 
 diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
-index 310a45ae..d50506c2 100644
+index 310a45ae..50273514 100644
 --- a/host/include/tee/SimHost.h
 +++ b/host/include/tee/SimHost.h
-@@ -120,6 +120,15 @@ namespace tee
+@@ -120,6 +120,16 @@ namespace tee
          // host) until it runs (tel.engine.state 2) or for at most crankSeconds: the engine comes back as the person
          // left it, not silently off. 0: it does not (the instance waits, stopped, for the driver's start).
          double restartCrankSeconds = 3.0;
 +        // The restart policy (the lead's ruling, 24 Dec, #69): faults are counted over both paths, a guard trip (a
 +        // sample not finite or beyond absurdLimit, a bounds check, the loop budget) and the program's FLAG_FAULT; one
 +        // with quietSeconds or more of running since the one before counts from 1 again. The faultsToStop-th in a row
-+        // stops the engine: no fresh instance cranked, the program not run, silence played and the telemetry's last
-+        // frame kept, and said once (stopReason: "stopped: the engine faulted 3 times in a row (...): press start").
++        // stops the engine: no fresh instance cranked, the program not run, silence played, its telemetry an engine
++        // stopped (tel.engine.state 0; speed, torque and power 0; the rest, flags among them, as its last block left
++        // them; HostStats::faultStopped 1), and said once (stopReason: "stopped: the engine faulted 3 times in a row (...): press start").
 +        // The driver's press of start (ctl.ignition going to 2) makes a fresh instance and cranks it; an edit (set,
 +        // setBytes) clears the count but starts nothing. 0: never stops (every fault restarts, as before).
 +        int faultsToStop = 3;
@@ -58,7 +70,7 @@ index 310a45ae..d50506c2 100644
          bool worker = true;                     // a thread of the host's own calls service()
          bool log = false;                       // keep the session log (takeLog)
          double crossfadeSeconds = 0.02;         // a reload's crossfade
-@@ -181,6 +190,9 @@ namespace tee
+@@ -181,6 +191,9 @@ namespace tee
  
          // The words of the last stop (a check, with FMinus's message) or guard trip; empty when there was none.
          std::string stopReason() const;
@@ -68,10 +80,13 @@ index 310a45ae..d50506c2 100644
  
          // A reload (development): `next`'s instance made and init'd here, the playing instance's state carried over
          // by field name and type (Reload.h), the Spec bytes the host sent written over it, each section's rev bumped;
-@@ -318,6 +330,19 @@ namespace tee
+@@ -316,7 +329,20 @@ namespace tee
+         std::atomic<int> tripKind_{0};        // 1 guard, 2 loop budget, 3 bounds
+         std::atomic<std::uint32_t> refused_{0};
          int restartsInARow_ = 0;
-         double lastRestart_ = -1e9;
- 
+-        double lastRestart_ = -1e9;
++        std::int64_t lastRestart_ = 0;   // service()'s: the samples at the last restart
++
 +        // the restart policy (LoadOptions::faultsToStop): the audio thread's count, and what it hands to service()
 +        void noteFault(int kind, std::int64_t sample) noexcept;   // kind: 1 guard, 2 loop budget, 3 bounds, 4 FLAG_FAULT
 +        int faultRun_ = 0;
@@ -84,10 +99,9 @@ index 310a45ae..d50506c2 100644
 +        std::atomic<int> stopKindNow_{0};             // the last fault's kind, for the words
 +        std::atomic<std::uint32_t> stopsNow_{0};      // stops made (the audio thread's)
 +        std::uint32_t stopsTold_ = 0;                 // service()'s: the stops it has said
-+
+ 
          std::thread worker_;
          std::atomic<bool> workerStop_{false};
-         std::mutex serviceMutex_;
 diff --git a/host/include/tee/Telemetry.h b/host/include/tee/Telemetry.h
 index b2971eda..02d97058 100644
 --- a/host/include/tee/Telemetry.h
@@ -107,10 +121,47 @@ index b2971eda..02d97058 100644
          float largestSample = 0.0f;       // the largest sample the simulator wrote since load, before the clamp
          // Calls in which the simulator found its engine diverged (a crank not finite or past five times its redline,
 diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
-index b2480829..759c1a6d 100644
+index b2480829..99042be5 100644
 --- a/host/src/SimHost.cpp
 +++ b/host/src/SimHost.cpp
-@@ -427,6 +427,7 @@ namespace tee
+@@ -26,10 +26,6 @@ namespace tee
+             return std::chrono::duration<double>(b - a).count();
+         }
+ 
+-        double wallSeconds()
+-        {
+-            return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
+-        }
+     } // namespace
+ 
+     // ---- the controls by name -------------------------------------------------------------------------------------
+@@ -94,6 +90,14 @@ namespace tee
+         Scalar stateScalar = Scalar::None;
+         std::size_t flagsOffset = 0;   // tel.engine.flags: FLAG_FAULT (4), the engine put at rest after it diverged
+         Scalar flagsScalar = Scalar::None;
++        // tel.engine.speed, torque and power, where the program has them: 0 in a frame of an engine the restart
++        // policy stopped (with the state 0), so that every reader of the telemetry reads it at rest
++        struct Zeroed
++        {
++            std::size_t offset = 0;
++            Scalar scalar = Scalar::None;
++        };
++        Zeroed atRest[3];
+         struct Held
+         {
+             Schema::Handle handle;
+@@ -127,6 +131,10 @@ namespace tee
+                 live.flagsOffset = flags->offset;
+                 live.flagsScalar = flags->scalar;
+             }
++            const char* const atRest[3] = {"tel.engine.speed", "tel.engine.torque", "tel.engine.power"};
++            for (int i = 0; i < 3; ++i)
++                if (const FieldInfo* f = fields.find(atRest[i]); f != nullptr && f->count == 1)
++                    live.atRest[i] = {f->offset, f->scalar};
+         }
+ 
+         // LoadOptions::hold's paths, found in the program (a path it lacks is skipped)
+@@ -427,6 +435,7 @@ namespace tee
              return false;
          }
          std::memcpy(shadow_.data() + offset, bytes, step);
@@ -118,7 +169,7 @@ index b2480829..759c1a6d 100644
          return true;
      }
  
-@@ -446,6 +447,7 @@ namespace tee
+@@ -446,6 +455,7 @@ namespace tee
              return false;
          }
          std::memcpy(shadow_.data() + ref.offset, data, n);
@@ -126,7 +177,7 @@ index b2480829..759c1a6d 100644
          return true;
      }
  
-@@ -573,17 +575,45 @@ namespace tee
+@@ -573,17 +583,48 @@ namespace tee
                            + " since load): the simulator put it at rest afresh (FLAG_FAULT)";
          }
  
@@ -153,9 +204,13 @@ index b2480829..759c1a6d 100644
 +            restartWanted_.store(false, std::memory_order_release);   // stopped by the policy: none until start
          if (restartWanted_.load(std::memory_order_acquire) && sim_)
          {
-             const double now = wallSeconds();
+-            const double now = wallSeconds();
 -            if (now - lastRestart_ >= 0.25 || restartsInARow_ == 0)
-+            if (now - lastRestart_ >= 0.25 || restartsInARow_ == 0 || forStart)
++            // (at most 4 a second of the audio's own clock, as the policy's quiet seconds are: an offline run faster
++            // than real time restarts as the application does; VER, 24 Dec: on wall time an offline run's guard trips
++            // were each more than quietSeconds apart and never stopped)
++            const std::int64_t now = samplesNow_.load(std::memory_order_relaxed);
++            if (static_cast<double>(now - lastRestart_) >= 0.25 * rate_ || restartsInARow_ == 0 || forStart)
              {
                  lastRestart_ = now;
                  ++restartsInARow_;
@@ -174,7 +229,7 @@ index b2480829..759c1a6d 100644
                  {
                      const auto failed = fm.boundsViolation();
                      words = sim_->options().module + "::process failed a bounds check"
-@@ -616,6 +646,19 @@ namespace tee
+@@ -616,6 +657,19 @@ namespace tee
              }
          }
  
@@ -194,11 +249,12 @@ index b2480829..759c1a6d 100644
          if (logRing_)
          {
              const std::lock_guard<std::mutex> lock(logMutex_);
-@@ -828,6 +871,34 @@ namespace tee
+@@ -828,6 +882,35 @@ namespace tee
          }
          fadeLeft_ = fadeInLeft_ = 0;
          restartWanted_.store(false);
 +        // (the restart policy from nothing: a new engine)
++        lastRestart_ = 0;
 +        faultRun_ = 0;
 +        stoppedByFaults_ = false;
 +        startHeld_ = false;
@@ -229,7 +285,7 @@ index b2480829..759c1a6d 100644
      }
  
      void SimHost::logEvent(LogEvent::Kind kind, std::uint32_t offset, std::int16_t section, const void* bytes,
-@@ -1046,6 +1117,29 @@ namespace tee
+@@ -1046,6 +1129,29 @@ namespace tee
          writeControls(*live);
          if (fading_ != nullptr)
              writeControls(*fading_);
@@ -259,7 +315,7 @@ index b2480829..759c1a6d 100644
          const Clock::time_point t1 = Clock::now();
  
          float peak = 0.0f;
-@@ -1054,6 +1148,20 @@ namespace tee
+@@ -1054,6 +1160,20 @@ namespace tee
              const int n = std::min(maxBlock_, frames - at);
              float* l = left + at;
              float* r = right + at;
@@ -280,16 +336,17 @@ index b2480829..759c1a6d 100644
              bool ok = !live->dead && runChunk(*live, l, r, n);
              if (!ok)
              {
-@@ -1065,6 +1173,8 @@ namespace tee
+@@ -1064,6 +1184,9 @@ namespace tee
+                     if (live->stoppedByCheck)
                          ++stats_.stops;
                      stats_.faulted = 1;
-                     restartWanted_.store(true, std::memory_order_release);
++                    // the policy first: a service() between the two then sees the stop with the restart (VER, 24 Dec)
 +                    const int kind = tripKind_.load(std::memory_order_relaxed);
 +                    noteFault(kind == 0 ? 1 : kind, stats_.samples + at);
+                     restartWanted_.store(true, std::memory_order_release);
                      if (fading_ != nullptr)
                      {
-                         retire(fading_);
-@@ -1094,6 +1204,7 @@ namespace tee
+@@ -1094,6 +1217,7 @@ namespace tee
                          ++stats_.engineFaults;
                          engineFaultsNow_.store(stats_.engineFaults, std::memory_order_relaxed);
                          crankLeft_ = static_cast<std::int64_t>(options_.restartCrankSeconds * rate_);
@@ -297,6 +354,23 @@ index b2480829..759c1a6d 100644
                      }
                  }
              }
+@@ -1152,6 +1276,16 @@ namespace tee
+             std::memcpy(snapshot_.data(), live->instance->data(), std::min(snapshot_.size(), live->moduleSize));
+             snapshotState_.store(2, std::memory_order_release);
+         }
++        if (stoppedByFaults_)
++        {
++            // a stopped engine's frame says it is stopped: off and at rest, the rest as its last block left it
++            unsigned char* data = static_cast<unsigned char*>(live->instance->data());
++            if (live->stateScalar != Scalar::None)
++                writeScalar(data + live->stateOffset, live->stateScalar, 0.0);
++            for (const Live::Zeroed& z : live->atRest)
++                if (z.scalar != Scalar::None)
++                    writeScalar(data + z.offset, z.scalar, 0.0);
++        }
+         publish(*live);
+         const Clock::time_point t3 = Clock::now();
+ 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
 index f7e840a6..741215f1 100644
 --- a/tests/host/EngineTest.cpp
@@ -316,10 +390,10 @@ index f7e840a6..741215f1 100644
          CHECK(std::isfinite(v));
  }
 diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
-index 56a3dda9..ad2ecae7 100644
+index 56a3dda9..5ea3df26 100644
 --- a/tests/host/SimHostTest.cpp
 +++ b/tests/host/SimHostTest.cpp
-@@ -701,3 +701,204 @@ TEST_CASE("after a fault's fresh instance, an ignition left on cranks it back to
+@@ -701,3 +701,233 @@ TEST_CASE("after a fault's fresh instance, an ignition left on cranks it back to
      if (AllocationCounter::available())
          CHECK(allocations == 0);
  }
@@ -405,6 +479,10 @@ index 56a3dda9..ad2ecae7 100644
 +          == "stopped: the engine faulted 3 times in a row (a sample not finite, or beyond 16 times full scale): press start");
 +    const std::uint32_t restarts = t.host.restarts;
 +    CHECK(restarts == 2);
++    // and its frame says so: off and at rest, not the last block's running engine (the Driver, the gauges, the assistant)
++    CHECK(tel(host, t, "tel.engine.state") == 0);
++    CHECK(tel(host, t, "tel.engine.speed") == 0);
++    CHECK(tel(host, t, "tel.engine.torque") == 0);
 +
 +    // stopped: no fresh instance, no crank, silence, the words said once
 +    for (int i = 0; i < 200; ++i)
@@ -446,6 +524,31 @@ index 56a3dda9..ad2ecae7 100644
 +    w.play(20, 1500);
 +    CHECK(w.told == 2);
 +    CHECK(b.peak() == 0.0);
++}
++
++TEST_CASE("offline, faster than real time, three guard trips stop it too: the restart's limit is the audio's clock",
++          "[simhost][guard][policy]")
++{
++    // (VER, 24 Dec: the limit on wall time let an offline run's trips fall more than quietSeconds of samples apart)
++    SimHost host;
++    std::string errors;
++    REQUIRE(host.attach(standinSim(), offline(), errors));
++    host.setControls(running());
++    Blocks b(512);
++    b.play(host, 100);
++    const float nan = std::numeric_limits<float>::quiet_NaN();
++    const FieldRef level = ref(host, "spec.sound.level");
++    REQUIRE(host.setBytes(level, &nan, sizeof nan));
++    int blocks = 0;
++    for (; blocks < 2000 && !host.faultStopped(); ++blocks)
++        b.play(host);   // no sleep: as fast as the machine runs
++    CAPTURE(blocks);
++    REQUIRE(host.faultStopped());
++    CHECK(blocks < 100);   // two restarts a quarter second of audio apart: some 50 blocks of 512
++    TelemetryFrame t;
++    REQUIRE(host.telemetry(t));
++    CHECK(t.host.guardTrips == 3);
++    CHECK(t.host.restarts == 2);
 +}
 +
 +TEST_CASE("FLAG_FAULT counts too: two then 5 s of quiet running is no stop, an edit clears the count, three in a row stop it",

@@ -50,6 +50,7 @@
 | `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
 | `iex-air-warnings-2.patch`; `g-solve-open-older-held.patch` | `ec4404bc…`; `a68ef04b…` | **GO** each (section 25) |
 | `iex-air-warnings-3.patch` | `68580f6a…` | **GO** (section 26) |
+| `fp-stamps-seen-case.patch`, `fp-stamps-cells-kept.patch`, `fp-load-warnings-v6.patch` (its `ui/`), `fp-bake-reason.patch` | `483a8168…`, `0d78bf51…`, `08e938c1…`, `7d52b2e4…` | **GO** each (section 27); void: `fp-load-warnings` before v5, a MEDIUM |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -920,3 +921,22 @@ Caught: the first line kept past a shorter list's end; the outline for the shown
 - **Broken by me, 6, all caught:** the ids of the items under it; not read-only; the word at the card's very foot; the word 6 px higher, into the line above; the hidden ones as texts too; "Check: " gone.
 
 **What only a real reader can settle: IE-X's four, and three more (READ).** (1) A text's id is its place in the block, not its warning: after a turn the same id has other words. Does a reader that stands on it say them, or keep the old ones? (2) Can a text that takes no focus be come to at all in the window, by the reader's own keys, on each system? Tab goes to the button alone. (3) How the signs are said: "-" for a value not known, "kg/s", "cm2", "A/R".
+
+## 27. FP's four: a case, the cells in the file, what a load changed, the bake's reason (verdicts 07:47 UTC, 24 Dec)
+
+**GO for `fp-stamps-seen-case` `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326`, `fp-stamps-cells-kept` `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a`** (its `ui/`, and its `host` as TUNE leans on it),
+**`fp-load-warnings-v6` `08e938c1f0d7c61e59f39d703ed922447c9ec0e38f9903ad302feb4b3ec216ea`** (its `ui/`: the words, the status line, both GARAGE views, the question before a save), **`fp-bake-reason` `7d52b2e436e11c41761c08968b23fa52e16bf16bb16d33fe0035f6e455d594a5`**.
+The rest of the load's patch is VER-S's and C's; `fp-cells-bound` `c089c4d5…` I READ, no fault, and it is C's.
+
+- **Run, the whole next round but N2's line:** `8aa317a8` = `532970b0` with FP's fifteen, these with `fp-cells-bound`, IE-1's two, IE-X's three and G's case, in this order. No warning in either tree, lint ok (742); the default tier 1,076 of 1,076, each once; window and probe cases 18 of 18; nightly 19 of 19 (those of section 26); the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+
+### What a load changed, on the status line
+
+- **MEDIUM on v3, closed by v5 (MEASURED):** a sentence that came while another stood kept the other's layout. The first in one line, the next needing two: its second line was never placed, for all its 20 seconds: "Injection timing 61.0 to". Through the application's panel, loads, edits, undos, redos and sizes at random: **269** of 3,214 looks not whole; one load alone at 81 widths, watched for 18 seconds, always whole. **On v5: 0** of 3,214, and 0 of 81 with another load a second before. FP's case is red with the old line back.
+- **Of FP's own finding from it:** the bake's reason, joining a bake already on the line, was dropped for want of room. Mended, with a case; three breaks of mine, all caught.
+- **GARAGE's list** by picture, both views, at 1100 and 1280, with thirteen lines and long notes: whole, legible, over nothing; the wheel reaches its end. **LOW, MEASURED:** another build loaded finds the list scrolled where the last was left, so the values it cut may stand out of sight above.
+
+### Broken by me
+
+- **`seen-case` and `cells-kept`: 7, all caught.** My two LOWs of section 23 are closed.
+- **The load's words and views: 16, 8 caught.** Not caught, LOW all: the sentence for 2 seconds and not 20; the "does not fit" advice over the sentence; the list not scrolled by the wheel; the notes giving way to nothing; SAVE's question not let go of as GARAGE is left, and its answer not taken then (LOAD's twin has the case); a part's sentence counting older loads' lines; the pilot's list with no card chosen.

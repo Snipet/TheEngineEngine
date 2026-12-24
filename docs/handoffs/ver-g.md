@@ -41,6 +41,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
 | `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
+| `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -655,7 +656,16 @@ The probe: `probes/verg-stage.cpp.txt`.
 - *Nine breaks.* Fail: one ratio for both scrolls; an orifice again; the solve on scroll 0 alone; the solve an orifice and the split a stage; the share 3 % off. No other boost case sees any of them: the law's own two cases are what holds it. Pass, LOW: each scroll given the OTHER's share (the total is the same, so the swap cannot tell: one scroll's own flow would); the residual in halves; the compound's first turbine left an orifice; the ratios not reset.
 - The vanes are said, not mended, in the code and in the model's page.
 
-## 26. Not shown
+## 26. The second exhaust event, in amber
+
+**`iec-second-event` `fc9a9847`, on `61216998`: GO WITH two things.** MEASURED, Linux; the picture is the test's, no window opened.
+
+- **The place holds.** Every letter's ink, both stages, metric and inches, five states of the cams, twelve sizes from a window of its own at 640 x 440 to 2560 x 1440, the three lines: 720 frames, no word over a word, none outside the stage, none left as a bare count. VALVES' cases 71 of 71.
+- **MEDIUM, its cost: 0.5 ms a frame, always.** `step()` works out the cams (`train()`) and the lines anew at every frame, with the event off too. In the application's own build a tick of today's stage goes from 0.50 to 1.03 ms, the pilot's from 1.03 to 1.54. The same function works out the same `Train` a few lines below for the lift's axis: one for both would do.
+- **MEDIUM, the rule: it is silent on an engine that does not start.** Thirty-one archetypes, eleven events each: the first row's three events stopped every piston engine (29 of 29), and the seven silent ones ran, but on `v12-65`. There an event that opens 40 to 50 degrees after the firing top and is short: 6 of 84 events tried from 40 on, at three lifts (40 for 20 at 2 and 10 mm, 40 for 60 at 2 mm, 45 for 20 at 2 mm, 50 for 20 at 10 mm: never started; 45 for 20 at 10 mm: died). From 60 on none. So the edge at 40 wants to be some 55, or V's word on it.
+- **Ten breaks.** Fail: said last; over the axis's label; in another colour; opening at nought not the top; a reader told at every frame, with the short words, or never; the count one short. Pass, LOW: the two-stroke not asked (the case over the shipped engines counts two-strokes, and passes without the question: they are quiet for another reason); the reader's ids begun at nought.
+
+## 27. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

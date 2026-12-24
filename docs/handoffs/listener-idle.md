@@ -1,4 +1,4 @@
-# The listener at a diesel's idle (HEAT, 24 Dec 2026; a page, no patch)
+# The listener at a diesel's idle (HEAT, 24 Dec 2026; the patch is part C)
 
 The lead's card of 06:16 UTC. Sim: the branch's tip as shipped, warm held, 288.15 K. Every change was tried on a scratch copy.
 
@@ -6,15 +6,24 @@ The lead's card of 06:16 UTC. Sim: the branch's tip as shipped, warm held, 288.1
 
 - **(A) The loudness stage should not hear what nobody hears. A high-pass at 40 Hz on its measure, and on nothing else, is the cure I would propose.** The fault is not the diesels' alone: at the default camera sub-bass turns down **15 of the 45 builds' idles by 1 to
   2.6 dB**, all of them petrol. The high-pass leaves mid load and full pedal within half a decibel, but for three readings at mid load (0.6, 1.1 and 1.3), and moves the owner's named point by 0.1 dB.
-- **(B) The clatter keeps its distance properly. The exhaust is what is quiet at a diesel's idle:** some 30 dB(A) under measured trucks at the same half metre, while the clatter is near what is measured. **The cause is the turbine with its vanes shut**, which N2
+- **(B) The clatter keeps its distance properly. The exhaust is what is quiet beside it:** some 30 dB(A) under trucks of 1981 at the same half metre, a comparison of unlike engines (the caveat below). **The cause is the turbine with its vanes shut**, which N2
   has already found (`docs/research/diesel-idle.md` section 7). It is not the listener's, and not the muffler's alone.
 - **I had this comparison wrong this morning** (`diesel-noise.md` section 8, corrected there). The lead's card was built on it.
+
+**A CAVEAT OVER THE TRUCKS, 24 Dec, from N2's answer (the lead, 07:49 UTC). Read it before leaning on any figure set against them:**
+
+- **They are not our engines' kind.** Trucks of 1981: no variable vanes, no particulate filter, no catalyst. "Our exhaust is so many dB under theirs" and "our engine stands so many over our exhaust" compare unlike things. They are **not a finding against our exhaust pipes**, and a modern diesel's idle may well be
+  mostly knock at its tailpipe.
+- **Shut vanes at a warm idle are right in kind:** N2's sources have them mostly or fully shut. What is out is the degree: our idles hold 14 to 44 kPa of back pressure over the sourced band. N2's mend, a vane floor for each engine, gives back a fifth to a half of what "vanes open" does here (N2's measure, unweighted: pickup +4 to +9 dB, 2.0 +2 to +3, tractor 0 to +4).
+- **NO LIKE SOURCE WAS FOUND:** a modern common-rail diesel with variable vanes and aftertreatment, its outlet against its engine at idle. Several searches in English and German, the papers opened where they would open; the nearest, SAE work by Elnady, Abom and Yang (2014) on a passenger car's exhaust at idle, could not be read (its record answered 503), so neither its fuel
+  nor its levels are known here. **The owner's ears are the only reading.**
+- **What stands:** the clatter's place and distance law; that the turbine with its vanes shut is what takes the exhaust's sound here; that our back pressure at idle is too high, by N2's sources.
 
 ## A. What the loudness stage listens to
 
 `finish1`: the mean square of what is heard, unweighted, 30 ms up and 400 ms down; 0.4 dB back for each dB over -30.
 
-**The census:** the 31 archetypes, `first.json`, the six combo engines (these seven set to Places for this, they ship on the old listener) and the seven other files that play Places: 45. Idle; mid load (dyno, 45 % of redline, 0.3 pedal); a pull (dyno, full pedal, 35 to 95 % of redline in 4 s, not X's or L's car pull). Default camera
+**The census:** the 31 archetypes, `first.json`, the seven other files that play Places, and the six combo engines (set to Places for this; they ship on the old listener): 45. Idle; mid load (dyno, 45 % of redline, 0.3 pedal); a pull (dyno, full pedal, 35 to 95 % of redline in 4 s, not X's or L's car pull). Default camera
 and engine bay. All four measures were run side by side on the same sound. Every build: `docs/measurements/sound/2026-12-24-loudness-stage-census.md`.
 
 What is heard, dB(A), against today, once restaged to keep the named point; least / median / most, and how many of 45 move over 1 dB:
@@ -41,13 +50,13 @@ listener has the same stage with the same fault and stays as it is. L's table ha
 **The old listener is untouched:** `finish0` is its own function. With `finish1` altered, model 0 renders of `first.json` and the pickup are byte for byte the tip's. The null test itself is to be run with a patch.
 
 **What X will need to read again:**
-- "true levels at the defaults: first.json at the default camera 11 dB under its reference (choice B), its range kept" (`tests/sim/listen/EngineTest.cpp`): its idle moves some 2 dB. The one I expect to fail;
+- "true levels at the defaults: first.json at the default camera 11 dB under its reference (choice B), its range kept" (`tests/sim/listen/EngineTest.cpp`): its idle moves some 2 dB. The one I expected to fail; it passes (part C);
 - the voices through Places and the engine's tilt through Places, same file; the reference's five views (`ListenerTest.cpp`), which should not move;
 - the 31 archetypes' "the idle is audible" and "a free rev is loud enough": idles only rise;
 - combo rows holding `sound.model` (40 lines of `Known.h` name it): judged on steps against the level around them, and this gain moves over 30 ms at the quickest. Expected not to move, not run.
 - And every bake key goes stale, as with any change under `sim/`.
 
-**Not done:** the rider's, driver's, trackside and chase cameras; the Auto setting; other corners than 40 Hz.
+**Not done here:** other corners than 40 Hz. The other cameras, Auto and the car's pull are in part C; a rider's head is not read.
 
 ## B. Where the clatter stands
 
@@ -100,15 +109,103 @@ The balance is 20 to 37 dB off at 15 m. **Why it read "rises by 2 to 3":** at 15
 | 2.0 | 33.5 (61.4) | 47.3 (75.5) | 53.5 (80.5) |
 | petrol turbo four | 46.1 (78.6) | | 51.0 (82.5) |
 
-- **With no turbo the tractor lands within 4 to 12 dB(A) of the trucks,** and inside their flat range. So the engine's pulses and its pipes are sound; the turbine takes 20 to 28 dB(A), of which the shut vanes take 14 to 17.
+- **With no turbo the tractor lands within 4 to 12 dB(A) of the trucks,** and inside their flat range. So the turbine takes 20 to 28 dB(A), of which the shut vanes take 14 to 17.
 - N2 had this unweighted (19 to 30 dB) and a measured turbine beside it: 11 to 13 dB with the vanes shut (Tiikoja 2014; no data under 100 Hz).
 - **Why they are shut at idle** (read in `machine.fm`): the boost loop asks the full target at any speed, falls short, and drives the vanes to their stop. The tractor then idles with 21 kPa of boost in its charge pipe, the pickup 9.
 - **One cause, more than one complaint:** with the vanes open the pickup's shaft turns at 778 rad/s for 2324 and its compressor flows steadily (at this one air). The 2.0 still oscillates with them open.
 
+## C. The patch: `patches/heat-loudness-highpass.patch` (24 Dec, on the lead's word to write it; not applied)
+
+sha256 `dae7bd826f86a3b4546172d0b964d4cc1e8a7daaf944c9eff975266041d514be`, **refiled** after VER's reading and the Auto trace, in place of 161e662d ("The refile", below). Made on 68be609c with `s1-guard-bounds.patch` and its keys-only bake over it. **It lands only on the owner's word.**
+
+**What it does.** `finish1`'s compressor takes its level through a two-pole high-pass at 40 Hz, a filter a channel; the sound goes on unfiltered. The staging is 1.512 for 1.531. The filters are emptied with the look-ahead limiter, so a switch of listener starts from rest.
+
+**What it moves,** the real patch against its base, dB(A), least / median / most of the 45 builds (dyno and bench, warm):
+
+| camera | idle | mid load | pull |
+|---|---|---|---|
+| Tailpipe | -0.4 / +0.2 / **+2.7** (15 over 1 dB) | -0.4 / 0 / +1.2 | -0.2 / -0.1 / +0.1 |
+| Engine bay | -0.2 / -0.1 / +1.3 | -0.2 / -0.1 / +1.1 | -0.2 / -0.1 / +0.6 |
+| Driver | -0.3 / -0.1 / +1.5 (the tractor) | -0.2 / -0.1 / +0.9 | -0.3 / -0.1 / +0.6 |
+| Trackside | -0.1 / -0.1 / +0.2 | -0.2 / -0.1 / +0.5 | -0.2 / -0.1 / +0.3 |
+| Chase | -0.3 / -0.1 / +0.6 | -0.3 / -0.1 / +0.2 | -0.2 / -0.1 / +0.1 |
+
+- **In the car:** all 31 archetypes' own pull scenario, 5 to 12.5 s: -0.3 to +0.6 dB. The largest peak of any stays 0.713.
+- **Auto: nothing, by the refile.** The first filing made a rev out of idle 2.1 to 2.4 dB quieter there.
+- **306 shipped builds hashed** (`[.simhash]`): 39 move, exactly those that play Places. No engine's speed moves.
+
+**The limiter stays a guard.** It works in the same builds as before at idle (0 to 4 of 45 by camera), at mid load, and on the pull at the Tailpipe camera (16), Engine bay (18) and Chase (16). Two builds newly touch it, on the dyno pull only: the hot-vee V8 at Driver, the twin-turbo flat-plane V8
+at Trackside (0.2 dB). The most any reading's **mean** reduction grows is 0.36 dB; the deepest single moment grows most on the tractor's pull in the engine bay (1.7 to 3.0 dB) and the twin-turbo flat-plane's at Driver (1.3 to 2.0). In the car pulls it works in 16 of 31, before and after; the V10's
+deepest goes from 1.7 to 2.4 dB, no other by 0.1.
+
+**The case,** "the loudness stage: what is under hearing turns nothing down, and is still played": a 300 Hz tone, then an 18 Hz line of the pickup's size (-21.9 dB) beside it.
+
+| | tone at -36.6 dB (the pickup's idle) | tone at -25 dB |
+|---|---|---|
+| patched | 0.00 dB (held under 0.2) | -0.43 dB (held under 0.6) |
+| **today's code** | **-2.95: fails** | **-2.52: fails** |
+| *break:* the sound filtered too | the line comes out 14 dB short: fails | the same |
+
+**Said plainly:** the second level is mine, and 0.2 does not hold there: two poles leave some of the 18 Hz. I set 0.6 after seeing 0.43.
+
+**The refile.**
+- **Auto, traced.** On Auto the exposure sets the level from what the stage gives it, and stands where the idle puts it. Filtered, the four-cam V8's idle came to it 2.6 dB louder (2.6 dB taken back for 5.2), so it stood 2.6 dB lower (-5.3 for -2.7). The rev's peaks do not pass the idle's by enough to move it,
+  so the whole rev was heard that much down. The lead's guess was right. **The cure: on Auto the stage's level stays unfiltered.** Auto makes up a level by itself, so the high-pass gave it nothing when held. Eight builds' idle, rev and idle on Auto are byte for byte today's.
+- **The case reads both channels** (VER's LOW: the right one's sound filtered had passed).
+- **A second case:** an 18 Hz line reads 15.4 dB under itself at the stage with true levels and 1.2 on Auto; the 14.2 between is the filter's own 14.1 at 18 Hz.
+- **The 0.6 bound's reason is the corner** (VER): at 25 and 32 Hz the case fails, at 36 and 40 it passes; the comment says so, and that the number was set on the figure.
+- *Breaks, each red:* the left's sound filtered, the right's, Auto filtered, today's code (both cases).
+
+**Checks, on the filed tree** (546e40ac here):
+- the whole default tier: **1054 of 1055**; the red one is `host.sim.bakes`, whose keys any change under `sim/` makes stale;
+- **the null test: all nine `ref.null` entries pass** (they are in the tier); model 0 byte for byte, by the hash above too;
+- the fuzz entries: the nightly's six, 6 of 6, and the tier's two; `[guard]`: 11 of 11 in core, 4 of 4 in host;
+- the listener's level, voices, tilt, loudness, Auto, ceiling and soak cases, the nightly ones with them: 20 of 20. All 306 hashes are the first filing's, so its tables above stand. No compiler warning.
+- Not run: the rest of the nightly.
+
+**X's rows:**
+
+| row | before | after |
+|---|---|---|
+| "true levels at the defaults": `first.json`'s idle over its reference, choice B taken out (bound 2) | -0.1 dB | **+1.5** |
+| the same: the rev's rise over the idle, reference 9.2 (bound 2) | 9.3 | **7.8** |
+| the same: the big V8's idle over `first.json`'s, reference 8.9 (bound 2) | 8.4 | **7.6** |
+| "the idle is audible", 31 builds (guard -46) | none under; nearest -44.8 | none under; nearest -44.9 (moves -0.3 to +2.5) |
+| "a free rev is loud enough", 31 builds (guard -39.2) | none under; nearest -37.9 | none under; nearest -38.0 (moves -0.1 to +1.4) |
+| the five views as presets | 2.97 dB rms | 2.97 |
+
+**I expected "true levels" to fail. It passes, with 0.5 dB left.** No bound was touched. The room is real but small: the next change that lifts `first.json`'s idle will meet it.
+
+## D. The vanes open, with the high-pass in; and the corner (24 Dec 08:02 UTC, the lead's question)
+
+**With the high-pass the stage still hears an exhaust's rumble, about half of it.** Two poles at 40 Hz take 4 dB off a 35 Hz line and 10 off one at 25: a corner, not a wall. Warm idle at the Tailpipe camera, vanes fixed open:
+
+| | firing | taken back: today | with the high-pass | heard, dB(A): today | with it | (vanes shut, with it) |
+|---|---|---|---|---|---|---|
+| tractor | 35 Hz | 4.6 dB | 3.2 | -56.0 | **-54.7** | -53.6 |
+| pickup | 37 Hz | 3.2 | 2.1 | -56.8 | **-55.7** | -55.2 |
+| 2.0 | 26.6 Hz | 1.6 | 0.0 | -59.2 | **-57.7** | -57.9 |
+
+- **So the idle is not louder by the rumble's whole worth.** It comes 1.1 to 1.5 dB(A) up from today's, and the tractor's and the pickup's knock are still turned down some by their own exhaust. In the engine bay the vanes open change little either way.
+- **The limiter does not meet it:** no reduction in any of the twelve; the largest peak at the Tailpipe 0.052 (0.7 is its line), in the bay 0.27.
+
+**The corner, tried at 25, 40 and 60 Hz on the 45 builds** (dB(A) against today, named point kept; least / median / most; over 1 dB):
+
+| | 25 Hz | **40 Hz** | 60 Hz |
+|---|---|---|---|
+| idle, tailpipe | -0.6 / 0 / +1.5; 5 | -0.4 / +0.2 / +2.6; 15 | -0.3 / +0.5 / +3.7; 19 |
+| idle, engine bay | -0.2 / -0.1 / +0.7; 0 | -0.1 / -0.1 / +1.4; 1 | -0.2 / -0.2 / +1.2; 1 |
+| mid load, tailpipe | -0.3 / 0 / +0.9; 0 | -0.4 / -0.1 / +1.3; 1 | -0.6 / -0.1 / +2.4; 1 |
+| the pickup's 18 Hz still takes | **1.1 dB** | 0.0 | 0.0 |
+| staging | 1.522 | 1.512 | 1.494 |
+
+**I would keep 40.** A corner under the lowest firing line of a shipped idle is a corner under **20 Hz** (the 1.0 three at 19.9 Hz, the kei at 21.0, the fours at 25 to 28), and the pickup's oscillation is at 18: no corner spares the one and stops the other. At 25 a third of the pickup's fault is left. At 60 the staging moves twice as
+far and firing lines people do hear start to go uncounted. An idle's firing at 25 to 37 Hz is itself hardly heard, which is why the 15 petrol idles rise: the same fault, not a side effect.
+
 ## What I would do
 
-1. **The vanes at a diesel's idle, N2's,** first: it is what leaves the knock alone at an idle. G only if, with the vanes right, the exhaust still falls short.
-2. **The high-pass on the loudness stage's measure,** 40 Hz, staging 1.512: small and separate. I can write it as a patch on the lead's word. The two do not wait for each other.
+1. **The back pressure at a diesel's idle, N2's,** first, by its vanes' floor. It gives back less than "vanes open" does here, and nothing found says how much exhaust there should be.
+2. **The high-pass on the loudness stage's measure,** 40 Hz, staging 1.512: small and separate. Written: part C. The two do not wait for each other.
 3. **The knock left as it is** until the exhaust is right. The owner's six files still ask a fair question, but "less knock" would then be an answer about the balance, not the knock.
 
 ## How to repeat

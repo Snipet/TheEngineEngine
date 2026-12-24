@@ -35,11 +35,35 @@ reads as if their build changed.
   not measured; it should be the same.
 
 **What the engine plays meanwhile** (the first build, a separate run with START pressed at several delays):
-- It runs on through the switch and through the bake, on the tables it had.
-- At ECONOMY it idles at **about 1,410 to 1,435 rpm**, against **740 to 765 at full**. This holds during the bake and after
-  it (1,350 to 1,360 rpm at 214 to 238 s, the bake done at 124 s).
-- So the high idle is ECONOMY's own, not the tables'. It is measured on this one build only, and its cause is not read. On
-  the V6 at full, with ECONOMY's tables still in the document while it re-baked, the idle was 642 to 651 rpm.
+- It runs on through the switch and through the bake.
+- **CORRECTED (24 Dec, 06:55 UTC). It does NOT play on the tables it had, as this page first said.** At the switch the new
+  program's service has never seen the build's tables current, so it sets both aside: `host/src/Bake.cpp`'s judge, about
+  :1745 to :1765, writes `ecu.maps.knockLimitAuto` and `ecu.maps.camInAuto` to 1 by `setValuesOutside`. Until the bake
+  writes, the engine plays on its knock control and its automatic cam. This shows as the build's hash moving at the switch,
+  before any bake (1184893026099303762 to 12114827914522873050).
+- **CORRECTED AGAIN (24 Dec, 07:10 UTC): the ~1,420 rpm idle is NOT ECONOMY's. It is a RESTART's, at either rate.** This
+  page first said that at ECONOMY the first build idles at about 1,410 to 1,435 rpm, against 740 to 765 at full. Every one
+  of those readings came after a restart, so the comparison was a first start at full against restarts at ECONOMY: my
+  error. N3 could not reproduce it (750 rpm at 48 kHz below the window).
+  - Its control, in the window, with START held 1.5 s to stop the engine and pressed again: at full with no switch, the
+    first start idles at 739 to 756 and every restart at 1,335 to 1,456. With ECONOMY from launch: 741 to 772, then
+    1,410 to 1,431.
+  - Below the window, `tee-headless --engine sim --preset first [--quality economy]` with the same keys: first start 749
+    to 770, restart 1,411 to 1,426 (full), 1,413 to 1,424 (ECONOMY), for 45 s and more.
+  - The input sends the same `ctl.ignition` for a first start and a restart (2 while held, then 1). The switch-off sends 2
+    for the hold on the running engine, then 0. The cause is N3's to read.
+
+**Does the QUALITY bake leave the build unsaved? No** (the lead's (3), measured 24 Dec, 06:50 UTC).
+- Measured on `first.json` as shipped, and on a person's own copy of it opened from outside `content/`. Each had a fresh
+  cache. The sequence: ECONOMY, then full, the engine off.
+- A print (not committed) read `BuildFile::dirty()`, the window's title, the build's hash and the bake's state at every
+  change.
+- **The build reads clean throughout, on both files:** no star, `dirty()` never true. That covers the set-aside at each
+  switch and both bakes' writes (b-bake-clean's absorbBake takes each write, as on a clean build it should). The person's
+  file on disk is unchanged: the same sha256 after as before.
+- **Full's bake from scratch gives back the file's own tables exactly.** After the round trip the build's hash is the
+  original again (1184893026099303762, on both files). So caching at launch the tables a file arrives with, as the lead's
+  (2)(a) asks, would take nothing a bake would not have made.
 
 **A slip of mine.** In the first runs START was pressed again 3 s after each switch, and held for 1.5 s. That switches a
 running engine off. Those runs' "engine off in ECONOMY" is my own press, not the switch; the separate START run above
@@ -47,3 +71,69 @@ settles it.
 
 **Not measured:** whether the build reads unsaved after these bakes, the bakes' tables against each other (C's measure),
 and a real machine's times.
+
+## (2)(b) filed: the words name QUALITY (24 Dec, 07:29 UTC)
+
+**`docs/handoffs/patches/b-quality-reason.patch`: 14367 bytes, sha256
+`5add3224b1d74659b3fce05564fea8ac0c4411e2f9b7c92a5728d9ba1c9b6970`.** One commit (90b5b389) on 8bb36acf. It is not
+pushed as code: it lands over FP's stack, on the lead's word.
+
+- **What it does.** `LateBake` (`app/FrameSources.*`) marks a service it made because the player's quality differs from
+  the last service's; a compile of `sim/` at the same quality is not marked. While that bake works, `status()` carries
+  `restartedBy = "QUALITY"`, by today's route, so `bakeLine` says "restarted: QUALITY changed". The mark clears when the
+  bake ends (baked, checked or failed). It adds no `ui/` change; FP's second-line part carries the reason at narrow
+  widths.
+- **A test hook.** `app::Shown::bakeWords` (`app/Offline.*`) gives a test the status line's words, `ui::bakeLine` of the
+  same status.
+- **The case.** `tests/shell/app/QualityBakeTest.cpp`, tagged `[app][bake][quality]`, runs in `shell.app.cases`. It opens
+  the mild six, whose spark-only bake takes seconds. Its launch bake names no QUALITY. At ECONOMY the words name QUALITY
+  while the bake works. An edit's bake after that never names QUALITY. It takes 27 s.
+- **Breaks:** the mark never set fails `QualityBakeTest.cpp:136`; the mark never cleared fails `:150`.
+- **Runs:** lint ok (731 sources); the app tree built with no warning of ours; every day-time `shell.app.` entry, 24 of 24.
+- **NOT in it: what the assistant is given.** `AppFrame::waitingOn()` (`ui/`) says "the bake (…)" through `bakeState`,
+  which reads no `restartedBy` for any reason. That needs one line, by the lead's choice: opened to me, or FP's.
+- **Seen on the way.** While the bake rests the line reads "Bakes once your edits rest   restarted: QUALITY changed",
+  though nobody edited anything. That doing-word is U1's and FP's, the same one the lead named for "restarted"/"baking
+  again".
+
+## (2)(b) v2, over FP's stack (24 Dec, 07:47 UTC): this one is to land; v1 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v2.patch`: 17688 bytes, sha256
+`a632aa4485d9a48f38aef61abf8aa7cadb7e6c3f04681d5b45c920b01947b7cb`.** One commit (c2afe502). It goes over the tip FP
+named: the working branch with FP's twenty applied in `fp-stamps.md`'s order, through `fp-reason-line` (each sum as filed;
+FP's top commit here 7114e776). The code is v1's. The case is longer:
+
+- ECONOMY at 1100 wide: "Restarted: QUALITY changed" on the line under the bake, never beside the count.
+- FULL again at 1400: on the bake's own line, after the count.
+- At both widths, `AppFrame::waitingOn()` carries it while the bake bakes or checks.
+- The case reads the window's visible text, as FP's own case does.
+- During a QUALITY bake the tables are set aside, so "old tables in use" never claims the second line, and FP's six
+  seconds do not come into it.
+- It takes 44 s. The mark never set fails `:187`, `:188` and `:190` at both widths; the mark never cleared fails `:208`.
+- Lint is ok (743 sources). The app tree builds with no warning of ours. Every day-time `shell.app.` entry passes, 27 of 27.
+
+**For FP, measured here: two phases tell the assistant no reason, for any cause.** `waitingOn()` says "an edit resting
+before its bake" while the bake rests, and "the bake's tables being taken in" while its tables are taken in. For a
+QUALITY bake the first is also untrue: no edit was made. The case checks only the baking and checking phases, and prints
+the other two.
+
+## (2)(b) v3, over `fp-rest-words` (24 Dec, 08:40 UTC): this one is to land; v2 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v3.patch`: 17973 bytes, sha256
+`404154db6abf5f327409abfb1aa9343a4119e1fd39f7b99df85c412232ba1617`.** One commit (12dd303d). It goes over FP's twenty,
+then `fp-rest-words` (001002b7, FP's 032476cc here).
+
+- The code is v2's, unchanged. Only the case grows.
+- `waitingOn()` must carry "restarted: QUALITY changed" in EVERY phase of the bake: resting, baking or checking, and
+  taking in its tables. The case checks that each phase was seen.
+- No phase, on the line or in `waitingOn()`, may speak of an edit.
+- It passes in 33 s, with 39 assertions.
+- The mark never set fails `:189`, `:190`, `:191` and `:194` at both widths; the mark never cleared fails `:212`.
+
+**The tier on v2's commit (c2afe502), green, from empty trees, 07:49 to 08:35 UTC:**
+- Lint is ok (743 sources).
+- The `dev` tree builds with no warning of ours, and its whole `ctest -LE nightly` passes: 1068 of 1068.
+- The app tree, on CI's lines, builds with no warning of ours. Its window step passes 20 of 20, and its other `shell.`
+  entries 35 of 35.
+
+The same tier is running on v3's commit now.

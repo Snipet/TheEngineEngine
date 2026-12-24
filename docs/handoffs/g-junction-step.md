@@ -1,7 +1,84 @@
 # G: the junction family: a size gliding steps what a junction and an end see once a control step
 
-Card G, 24 Dec 05:54Z. Predictions, before any code (the lead's ruling of 04:58: one section for the family). Nothing
-is coded; what was measured is in scratch (G's `duct/predictions.md`, `duct/tail-summary2.txt`).
+Card G. Predictions 24 Dec 05:54Z (below, kept as written); **filed 08:16Z** (the next section). A SIMULATOR patch, a
+document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
+
+## Filed: `patches/g-junction-step.patch`, parts (1) and (2) only
+
+- **The patch:** `docs/handoffs/patches/g-junction-step.patch`, two commits, sha256
+  `66b878eb6d48a56cc30184c4bf89564d8ee1ba92bc5b099ff18dab6ce9c2b138`. It goes on `9c15a372` (`git am`, checked on a
+  fresh tree: tree `6483152f`, sim `ac77ec9b`); `git apply --check` clean on the tip `03dd97ad`, whose `sim/`,
+  `content/` and `tests/sim/exhaust/` are those of `9c15a372`. `scripts/lint.sh` ok on the tree.
+- **Commit 1** (`sim/exhaust/` only): while a builder pipe's area moves, the impedance its junctions see
+  (`Duct::zJ`, in `network.fm`'s node, pair, house and extp solves; the open end and the port keep `z`), the junctions'
+  area losses (`bKf`/`bKr`, `slots.fm` `areaLoss`, moved in `XNet::read`) and the open end's reflection and exit losses
+  (`XEnd::design`, moved in `solveOpen` by `XEnd::moveOn`) reach each control step's value over that step, a sample at
+  a time. At rest, each is set as before.
+- **Commit 2** (`tests/sim/exhaust/TailJunctionTest.cpp`): the tail's bore typed to 4/3 at idle, the sharpest corner
+  from 4 s to 9 s against the same start left alone. Default tier: `first`, five starts (0, 1200, 2400, 3600, 4800
+  samples), bound 2.51. Nightly: 75 starts, `first` 2.51, the roadster 2.12, the hot vee 2.06 (the week's rule,
+  max(mean + 6 sd, 1.5 x highest), drawn on the mend before the breaks were run).
+
+### What was measured on it
+
+| typed tail bore, 75 starts, median (highest) | `first` | roadster | hot vee |
+|---|---|---|---|
+| the tip | 3.18 (70 of 75 at 3 or over) | 1.34 | 2.32 |
+| the mend, (1) and (2) | **1.45** (1.68) | 1.33 (1.42) | **1.12** (1.37) |
+| (1) alone: the end's part out | 2.62 (2.94): 60 of 75 over 2.51 | | 1.47 |
+| (2) alone: the junction's part out | 2.69: 75 of 75 over 2.51 | | 2.33: 70 of 75 over 2.06 |
+
+- **The default case, five starts:** the mend's worst 1.59, green. The tip's worst 3.32 (5 of 5 over 2.51); the end's
+  part out 2.75 (4 of 5); the junction's part out 2.82 (5 of 5). Each break fails it.
+- **The census** (`[.simhash]`, the parts, against the tip's sim; number written before the run): 302 of 306
+  identical; four move because their dials ease at the start: `parts/exhausts/h-pipe-dual`, `long-tube-x-pipe`,
+  `stock-quiet`, `truck-stack`. The pipe-shaping dials glide with an 80 ms time constant (`engine.fm` 1607 to 1611,
+  `kDial` at 439), so their pipes' areas move for the first 0.6 to 0.8 s (truck-stack's muffler's first chamber,
+  188.7 to 202.4 mm by 0.6 s), and the mend acts there as it does on a typed size. My first prediction (0 move) missed:
+  said at the time. A lower bound only: the hash's 3 s.
+- **The null:** `ref.*` 43 of 43 on the final tree (41 in the default run, and the two nightly entries, block size and
+  the three rates, after). `sim/ref` is untouched, and so is the older exhaust (`exhaust.fm`, model 0), our copy of
+  the reference.
+- **The guard:** over `s1-guard-bounds.patch` (`04e6dd49`), `git am` on this patch: the six nightly fuzz entries 6 of
+  6 (#220 to #225, 705 s on four cores) and `[guard]` green (`tee-tests-core` 11 cases, `tee-host-tests` 4). The new
+  stores are none of `carried()`'s.
+- **Cost, instructions per sample of sound** (valgrind, cachegrind, the core bench; the JIT's compile taken out by
+  differencing a 1 s and a 2 s run; the moving figure from 0.25 s after the bore typed; two runs of each start agree
+  to under 600 instructions in 4 x 10^10):
+
+  | | tip | mend | difference |
+  |---|---|---|---|
+  | `first`, at rest | 37 499 | 37 611 | +112 (+0.30 %) |
+  | `first`, the bore moving | 36 828 | 36 988 | +160 (+0.43 %) |
+  | hot vee, at rest | 63 283 | 63 521 | +238 (+0.38 %) |
+  | hot vee, the bore moving | 62 066 | 62 399 | +333 (+0.54 %) |
+
+  Predicted under 1 % at rest and under 5 % moving: held. Not "none at rest" as I first wrote below: the ramps' counters
+  are tested every sample.
+- **The hot vee was read on one scroll each** (`twin-scroll-feed`: on all four twin-scroll builds the second scroll has
+  no pipe, one direct collector a bank; a content matter, told to N2). The figure is a ratio to the engine's own
+  corner and would move with a fed scroll.
+
+### The older exhaust is left as it is (part (3) dropped, the lead's ruling, 07:06Z)
+
+The older exhaust model is the faithful copy of the original simulator; a fast change of its tail's size clicks there
+as it does in the original; the newer model does not.
+
+- **Who runs it:** 192 of the 306 shipped builds run the older exhaust after a real start (104 outside `parts/`;
+  `parts/` holds 29 under cams, 28 under cars, 31 under tunes). Among the 104: `default`, `v8`, `v10`, `large-diesel`,
+  `truck-15l-six`, `truck-15l-six-bobtail`, `diesel-v8-truck`, `diesel-marine-v12`, the bikes, the `engines/ref-*`
+  set, `cams/*`, `cars/*`, `combo/pack/*` and `listeners/*`. The full list is in G's scratch, `duct/older-builds.txt`.
+- **The one-step landing on the older model is a figure, not a case:** 1424 times the engine's own corner at the tip,
+  and 1424 with this patch (it does not reach the older exhaust). IE-1's older case at 6 stays green without (3): its
+  typed and dragged drives read about 1 on the tip, on this patch and on (3). The half's 8-times case reads 3.31.
+- **Why (3) could not be a sample-at-a-time move there:** the older exhaust reads its pipes through `readRaw()`,
+  where `Duct::read`'s advance does not run. And moving its areas a sample at a time breaks `ref.null` (the quad turbo
+  4.0 to 4.7 dB against 100), because the reference steps them once a control step.
+
+## What it needs now
+
+VER-G's read of the patch; IE-X's ear on the typed bore (the tip against the mend on `first`). N1: the older column of
+its ramp table gets no mend.
 
 ## What was measured (23 Dec, 21:21Z to 22:35Z; 24 Dec, 04:55Z to 05:01Z)
 
@@ -26,7 +103,7 @@ The typed tail bore (the residual `g-solve-open` entered the fourth window with)
 - The hot vee's figures were read with its turbines on one scroll each (`twin-scroll-feed`): the junction's step is
   downstream of the turbine, but the figure is a ratio to the engine's own corner and would move with a fed scroll.
 
-## The mend, three parts (none coded)
+## The mend, three parts, as predicted (before any code; (3) later dropped: above)
 
 1. **The builder's junctions:** a pipe's impedance and its junctions' area losses move every sample across a control
    step while its area is moving (from the last control step's value to this one's), instead of in one step; at rest,
@@ -37,7 +114,7 @@ The typed tail bore (the residual `g-solve-open` entered the fourth window with)
    at rest, none taken. `ends.fm` and `slots.fm:1561`.
 3. **The older exhaust's junction before the tail** (`exhaust.fm`): the same as (1), for its pipe-to-tail pair.
 
-## Predictions and bounds, stated now
+## Predictions and bounds, stated then (results: above)
 
 - **The typed tail bore, builder, 75 starts on `first`, the roadster and the hot vee:** with (1) and (2), every start
   under 3 on all three (the aim recorded); predicted medians near arm D's (`first` 1.3 to 1.8, the hot vee 1.1 to 1.8,
@@ -52,7 +129,7 @@ The typed tail bore (the residual `g-solve-open` entered the fourth window with)
   and no shipped file moves a size in that drive): a lower bound only.
 - **Cost:** work only while a size moves; at rest none. Predicted: no change at rest in the cost case.
 
-## What it needs
+## What it needed (05:54Z)
 
 - A scratch tree on the branch's tip (the fourth window is on it), the three parts as above, the cases: the typed tail
   bore over 75 starts on the three engines as a [nightly] case and a few of its starts as a default case; the older

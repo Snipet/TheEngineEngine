@@ -1,0 +1,109 @@
+From 1efab77e698f46ceb104614694fe100b1995d5f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 06:36:28 +0000
+Subject: [PATCH 2/4] boost tests: each scroll of a twin-scroll turbine takes
+ its own share of the stage
+
+VER-G's LOW on the stage law: a break giving each scroll the other's share passes
+the swap. The two scrolls' split, held against their own flows' ratio, does not
+(10.6 % under at 1.0 and 0.5 bar over; 0.671 of it at 1.0 and 0.1).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
+---
+ tests/sim/boost/TurboTest.cpp | 53 +++++++++++++++++++++++++++++++++++
+ tests/sim/boost/rig.fm        |  3 ++
+ 2 files changed, 56 insertions(+)
+
+diff --git a/tests/sim/boost/TurboTest.cpp b/tests/sim/boost/TurboTest.cpp
+index 102056e5..5283654c 100644
+--- a/tests/sim/boost/TurboTest.cpp
++++ b/tests/sim/boost/TurboTest.cpp
+@@ -350,3 +350,56 @@ TEST_CASE("boost: a twin-scroll turbine's flow does not depend on which scroll h
+         CHECK(b == Catch::Approx(a).epsilon(0.002));
+     }
+ }
++
++TEST_CASE("boost: each scroll of a twin-scroll turbine takes its own share of the stage", "[boost][turbo][stage]")
++{
++    // VER-G's LOW (24 Dec): a break that gives each scroll the OTHER's share passes the swap (the total is the same).
++    // The two scrolls' split does not. Each scroll alone (its fellow alike) gives its own nozzle's flow; held apart,
++    // the split of the two follows the ratio of those, less what the one solve at the scrolls' mean state spreads by
++    // area (machine.fm's twin scroll, older than the stage). Measured (24 Dec): at 1.0 and 0.5 bar over, the split is
++    // within 0.9 % of the own flows' ratio (the other's share: 10.6 % under; one orifice for both: 3.1 % under); at
++    // 1.0 and 0.1, 0.885 of it (the other's share: 0.671). The residual split in halves moves these under 1 %, which
++    // this rig does not separate from the solve's own spread: kept instead by equal areas giving 0.5 exactly.
++    using tee::test::boost::Module;
++    Module rig("SwallowRig");
++    rig.defaults("spec");
++    {
++        const tee::ScopedFlushDenormals flush;
++        rig.method<void(void*)>("init")(rig.data());
++    }
++    auto* start = rig.method<void(void*)>("start");
++    auto* run = rig.method<void(void*, int)>("run");
++    rig.set("spec.kind", 1);
++    rig.set("spec.model", 1);
++    rig.set("spec.scrolls", 2);
++    rig.set("spec.turbWheel", 0.05);
++    rig.set("spec.turbAR", 0.45);
++    rig.set("t0", 873.0);
++    rig.set("zd", 100.0);
++    rig.set("settle", 2000);
++    const double pOut = rig.get("boost.pOut");
++    auto own = [&](double over0, double over1) {
++        rig.set("p0", pOut + over0 * 1.0e5);
++        rig.set("p1", pOut + over1 * 1.0e5);
++        {
++            const tee::ScopedFlushDenormals flush;
++            start(rig.data());
++            run(rig.data(), 8000);
++        }
++        return rig.get("m0Sum") / rig.get("n");
++    };
++    auto split = [&](double fellow, double& alone) {
++        alone = own(1.0, 1.0) / own(fellow, fellow);
++        const double m0 = own(1.0, fellow);
++        const double total = rig.get("mSum") / rig.get("n");
++        const double s = m0 / (total - m0);
++        std::printf("scroll 0 at 1.00 and scroll 1 at %.2f bar over: split %.4f; their own flows' ratio %.4f (%.3f of it)\n",
++                    fellow, s, alone, s / alone);
++        return s;
++    };
++    double alone = 0.0;
++    const double near = split(0.5, alone);
++    CHECK(near == Catch::Approx(alone).epsilon(0.02));
++    const double far = split(0.1, alone);
++    CHECK(far > 0.80 * alone);
++}
+diff --git a/tests/sim/boost/rig.fm b/tests/sim/boost/rig.fm
+index 9aa8358c..381c5e68 100644
+--- a/tests/sim/boost/rig.fm
++++ b/tests/sim/boost/rig.fm
+@@ -358,6 +358,7 @@ module SwallowRig
+     int settle;
+     double mSum;
+     double gSum;
++    double m0Sum;       // scroll 0's own flow out of its housing
+     int n;
+ 
+     void init()
+@@ -372,6 +373,7 @@ module SwallowRig
+         boost.shaft[0].locked = 1;
+         mSum = 0.0;
+         gSum = 0.0;
++        m0Sum = 0.0;
+         n = 0;
+     }
+ 
+@@ -389,6 +391,7 @@ module SwallowRig
+             {
+                 mSum += (double)boost.turb[0].mNoz;
+                 gSum += (double)boost.turb[0].mGate;
++                m0Sum += (double)boost.house[0].mOutPipe;
+                 n += 1;
+             }
+         }
+-- 
+2.43.0
+

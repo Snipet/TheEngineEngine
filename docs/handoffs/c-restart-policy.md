@@ -11,7 +11,11 @@ once filed (its sum on the integration queue); this page says nothing it does no
   it put a diverged engine at rest).
 - A fault with **`quietSeconds` (5) or more of running** since the one before counts from 1 again.
 - The **`faultsToStop`-th (3) in a row stops the engine**: no fresh instance made or cranked, the program not run,
-  silence (a fade of 64 samples from the last one played), the telemetry's last frame kept.
+  silence (a fade of 64 samples from the last one played), and **a frame that says it is stopped**: every block still
+  publishes one, with `tel.engine.state` 0 (off) and `tel.engine.speed`, `torque` and `power` 0 (where the program has
+  them); `tel.engine.flags` (FLAG_FAULT among them) and every other field as the last block left them. (Refile of 24 Dec,
+  agreed with FP: the last running frame made the Driver take START for a stop, left the revs standing and had the
+  assistant say "already running".)
 - **Cleared by:**
   - **the driver's press of start**: `SimControls::ignition` rising to 2 (from 0 or 1) in `setControls`. It makes a fresh
     instance, cranked at its handover as after any restart, and ends the stop;
@@ -19,6 +23,8 @@ once filed (its sum on the integration queue); this page says nothing it does no
     engine (the words say "press start");
   - **quietSeconds of running**: the count goes to 0 by itself (not while stopped: nothing runs).
 - `faultsToStop = 0`: never stops, every fault restarts as before the policy.
+- **One clock:** the quiet seconds and a guard trip's restart limit (4 a second) are both counted in the audio's own
+  samples, so an offline run (tee-render, tee-fuzz, tee-validate), faster than real time, stops as the application does.
 
 ## What the host reports
 
@@ -36,7 +42,7 @@ The two new `HostStats` bytes take two of its pad bytes: the struct is the same 
 places.
 
 **The state, in one place:** running (`faultStopped` 0, `restarting` 0, `faulted` 0); restarting (`restarting` 1, or
-`faulted` 1 while the fresh instance is made); stopped by faults (`faultStopped` 1).
+`faulted` 1 while the fresh instance is made); stopped by faults (`faultStopped` 1, and the frame's `tel.engine.state` 0).
 
 ## The words
 
@@ -59,15 +65,17 @@ words begin "stopped:" and are shown by it.
 ## The cases (`tests/host/SimHostTest.cpp`, tag `[policy]`) and what the application's side must not break
 
 1. A NaN in the Spec (`setBytes` of `spec.sound.level`; every fresh instance trips on it) trips three times and
-   stops: `faultStopped`, `faultsInARow == 3`, `guardTrips == 3`, `restarts == 2`, the words exactly as above.
+   stops: `faultStopped`, `faultsInARow == 3`, `guardTrips == 3`, `restarts == 2`, the words exactly as above, and the
+   frame's state, speed and torque 0.
 2. Stopped: 200 blocks silent, no restart, no crank, the words said once.
 3. An edit while stopped clears the count and starts nothing (still stopped, still silent).
 4. The driver's press of start: a fresh instance, `restarts + 1`, running (`tel.engine.state == 2`), sound, the words
    gone; the NaN again stops it again, said a second time.
-5. The stand-in made to say `FLAG_FAULT` on a pedal past 0.95 (the fixture below): two faults, then 5 s of running, count
+5. Offline with no sleeps: three guard trips stop it, in under 100 blocks.
+6. The stand-in made to say `FLAG_FAULT` on a pedal past 0.95 (the fixture below): two faults, then 5 s of running, count
    0; an edit clears the count; three in a row stop it, with `FLAG_FAULT`'s words; `faultsToStop = 0` never stops.
 
-All five are the host's alone (a SimHost and its own `process`/`service`); the application's part breaks none of them
+All six are the host's alone (a SimHost and its own `process`/`service`); the application's part breaks none of them
 unless it changes `SimHost`, `HostStats` or the words. What it must keep: the start is a *rise* of the driver's ignition
 to 2 (a key held at start through the stop does not clear it: the person lets go and presses again), and an edit is any
 `set`/`setBytes` (the application's own writes of a build count: a bake's applied fields clear the count too).

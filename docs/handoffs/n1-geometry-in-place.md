@@ -1329,6 +1329,77 @@ The V10's start at 1.9 and `first`'s 0.967 traced; then the cam proposal measure
 from these ten starts with room; `first`'s peak not bounded, said so), the census, the nightly entries and the window's
 listening check, and `n1-dyno-absorber` over it.
 
+## (25) `n1-remake-carry.patch`: FILED (24 Dec): a remake while the engine runs carries what the engine holds
+
+sha256 `2056b02eb7e326cb7bfb3d37100d8b568350e2a672ae894d6f5d7adcbabf9fea`. One commit over 8dceadbc (`git am` checked on the tip 904ad939, the same sim tree): `sim/engine.fm`, `sim/intake/intake.fm` and
+`tests/sim/core/GeometryInPlaceTest.cpp`. Its trees: sim `3d0715ee`, tests `93604be0`, builds `bc7f18e0` (the tip's).
+Every figure below was played on that tree's own binary, so the sim and the builds are the ones quoted.
+For D (`engine.fm`, `cylinder.fm`, `intake.fm`) to read, for VER-S to measure by its corner, and for the simulator window
+after "the tables' faults" (the lead's ruling, 04:42). No bake is needed: the census moves nothing.
+
+### What it carries (a remake while running, of the same engine: same count, cycle, kind, fuel, firing angles)
+
+1. **The cylinders.** Their gas, their burn under way, and their spark and burn, kept across `valvesMade()`. Their
+   shape is made again, and where that moved a volume at its angle, the charge's books are scaled by it. The valve
+   solve's memo and warm start are dropped. The noise bias is kept but still drawn.
+2. **The runners**, filled at the plenum's pressure (`Intake::filled`), not the outside's.
+3. **The exhaust**, kept when the same ducts exist (same ports, topology, model and builder signature).
+4. **The walls' state**, by `wall.size` instead of `wall.setup`, **only under the same walls' decision**
+   (`woschniWalls()` noted before `applyModels`). This condition is new since (24); see below.
+5. **The fade's return**: a remake that kept every cylinder comes back over `kKeptReturn` = 0.16 s, not 80 ms. This is
+   also new since (24).
+
+Another engine's cylinders are made new and cold, as before. `recover()` carries nothing (`ecu.state` 0). The notes
+of the engine remade are forgotten at configure's end (`remakeForgotten`), so an engine made over another holds what one
+made afresh holds.
+
+### The nightly's two reds on the first form, and their mends (the lead's ruling (i), 03:48)
+
+On the first form (2ceb270b), the V8's flips of `boost.model` and `exhaust.model` passed on the head and failed under
+the carry. They failed only at the first flip, 5.023 s, in 2 of 5 copies (2.72 to 3.05, against 2.33).
+- **The cause:** the fade. A remake goes down over 6 ms, configures, and comes back over 80 ms, which is sized for an
+  engine filling its pipes from nothing. Under the carry, the engine fires at full strength through that ramp, and the
+  judge sees a step 17 ms in. A faster return is worse (12 ms: 3.6 to 8.1; 30 ms: 2.6 to 6.1). No fade at all clicks at
+  every flip (3.1 to 6.9): a model's switch is a change of sound.
+- **The value, swept** (five copies each, every window, switches 4 and 5):
+  - 0.10 s is still over at the first flip (2.35 and 2.53).
+  - From 0.12 s nothing is over.
+  - `kKeptReturn` = 0.16 s is 0.12 s plus a third. At 0.16 s the worst windows are 2.13 and 2.42.
+- **Switch 1's "rest", 6.229 s, at 3.10 against 3.00**, was the same at every return, so the return was not its cause.
+  The fifth store was: the wall-heat flip switches the walls' own model, and the carry kept a state the new walls never
+  made. Under the head, its five copies read 1.85 to 2.40. With the walls kept only under the same decision, all 25 of
+  switch 1's windows are under: the rest at 1.80 to 2.50, and the flip at 6.502 falls to 1.60, under X-053's border.
+
+### Measured on the final form (tree above, one binary)
+
+- **Flips, five copies, every window:**
+  - switch 1 (wallHeat): 0 over in 50; flip worst 2.26, rest worst 2.50;
+  - switch 4 (boost.model): 0 over in 50; flip worst 2.13;
+  - switch 5 (exhaust.model): 0 over in 50; flip worst 2.42.
+- **IE-1's long drags** (`build.listen.held` with `ie1-long-drags` 33fb552f applied; 45 px at three moments, 25 and
+  10 px): identical to the bit on the tip and on the carry, in every tick, thump, peak and rpm. A bore drag goes through
+  geometry in place, not a remake, so the return does not reach it.
+- **Geometry in place:** 27 of 27 cases.
+- **Census against the tip's sim (108c8099):** 0 of 306 move.
+- **Default tier:** 1048 of 1049. The one red is `host.sim.bakes`, the base's own.
+- **Nightly:** 249 of 251. The two reds are the fuzz entries 100-149 and 200-249, whose rows are S1's guard's six seeds (corners 133, 202, 247 and 248, random 227 and 248, each FLAG_FAULT). They are not this patch's: they fail the same way on the head, and S1's `s1-guard-bounds` 04e6dd49 lands first. X-051 passes. Switches 11 to 14 are skipped, by design.
+
+### The carry's figures (from (24), re-measured there on the tip's builds; the cases hold them)
+
+Pure remake (`car.model` switched), ten starts, carry against control:
+- the roadster's lost block 0.976 to 1.036 (control 0.986 to 1.028);
+- `first`'s 0.991 to 1.130 (control 0.986 to 1.113);
+- under the head, they were 0.755 to 0.933 and 0.543 to 0.983;
+- the idle's loud firing: the roadster 0.984 to 1.039, the big block 0.995 to 1.019.
+The cases are "a remake on the dyno keeps the engine's torque" and "a remake at idle does not fire loud". They pass on
+the carry and fail on the head.
+
+**Open, named in the cases' head:**
+- the V10 is over 1.05 in 7 of 30 starts (control none);
+- `first`'s idle peak is unbounded (its control reads 0.746 to 1.410);
+- two edit faults: a valve model's switch (a closing moved back past the crank is never crossed: S1's
+  `s1-cam-events`) and a moved firing angle.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
