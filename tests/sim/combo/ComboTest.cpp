@@ -68,14 +68,27 @@ namespace
 
     void play(std::uint32_t mask, const std::string& build, Kind kind)
     {
-        Times tm;
-        const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
-        const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-        // (the reference itself, every switch off, judged against its own run: its own step and excess)
-        Verdict v = mask == 0 ? judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to))
-                              : judge(r, tm, archetype(build), true, referenceBound(build, kind));
         if (mask == 0)
+        {
+            Times tm;
+            const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
+            const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
+            // (the reference itself, every switch off, judged against its own run: its own step and excess)
+            Verdict v = judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to));
             v.referenceScript = kReferenceItself;   // the reference's own row says it is (report() checks the script)
+            report(v, comboName(mask), build, kindName(kind));
+            return;
+        }
+        // a switched row: judged over copies in the nightly tier where one draw could be the coin (judgeCopies)
+        const Verdict v = judgeCopies(
+            [&](double dT, Times& tm) {
+                tee::test::Scenario sc = scenario(kind, build, mask, tm);
+                if (dT != 0.0)
+                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15)).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
+                return sc;
+            },
+            archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)),
+            bimodalEventsFor(comboName(mask), build, kindName(kind)));
         report(v, comboName(mask), build, kindName(kind));
     }
 
@@ -218,9 +231,42 @@ TRIPLES_SHARD(14)
 TRIPLES_SHARD(15)
 TRIPLES_SHARD(16)
 
+// The warm seam (the lead's ruling, 24 Dec): the warm idle's row and its reference are both held warm (Scenario::warm:
+// the host writes Warm.h's warmEngine() before each block), and the tour, from 20 C, is not.
+TEST_CASE("the warm idle is held warm, its reference too; the tour is not", "[fast][fast-1][combo]")
+{
+    for (bool reference : {false, true})
+    {
+        Times tm;
+        const tee::test::Run r =
+            (reference ? referenceScenario(Kind::Warm, "v8", tm) : scenario(Kind::Warm, "v8", 0u, tm)).run(tm.end);
+        INFO((reference ? "the reference" : "the row") << ": " << r.error());
+        REQUIRE(r.ok());
+        CHECK(r.tel("engine.coolant").during(tm.idleFrom, tm.idleTo).min() > 367.0);
+    }
+    Times tm;
+    const tee::test::Run r = scenario(Kind::Tour, "v8", 0u, tm).run(tm.end);
+    REQUIRE(r.ok());
+    CHECK(r.tel("engine.coolant").during(tm.idleFrom, tm.idleTo).max() < 320.0);
+}
+
+// Every archetype's warm idle with nothing on and with each switch alone, judged over copies against its warm all-off
+// reference: the rows a cold start hides (the warm state's idle, heat-coolant and H2's idle law).
+TEST_CASE("nightly: the warm idle on every archetype, with nothing on and with each switch alone", "[nightly][archetype]")
+{
+    REQUIRE(!switches().empty());
+    for (const Archetype& a : archetypes())
+    {
+        INFO(a.name << " / warm");
+        play(0u, a.name, Kind::Warm);
+        for (std::size_t i = 0; i < switches().size(); ++i)
+            play(1u << i, a.name, Kind::Warm);
+    }
+}
+
 TEST_CASE("the scenario files of content/scenarios/combo are the ones the tests play", "[fast][fast-1][combo]")
 {
-    for (Kind k : allKinds())
+    for (Kind k : savedKinds())
     {
         const auto path = scenarioDirectory() / (std::string(kindName(k)) + ".json");
         std::FILE* f = std::fopen(path.string().c_str(), "rb");
@@ -276,7 +322,7 @@ namespace
                                   for (const Switch& w : switches())
                                       off.spec(w.path, 0);
                                   if (dT != 0.0)
-                                      off.spec("env.temperature", 293.15 + dT);
+                                      off.spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
                                   return off;
                               },
                               "corpus " + f.stem().string(), kindName(kind));
@@ -292,9 +338,16 @@ namespace
         // tree's hash
         const std::string file = f.string();
         const ReferenceBound& ref = corpusReference(f, kind);
-        Times tm;
-        const tee::test::Run r = scenario(kind, file, 0u, tm).run(tm.end);
-        const Verdict v = judge(r, tm, &generic, true, ref);
+        // judged over copies in the nightly tier where one draw could be the coin (judgeCopies)
+        const Verdict v = judgeCopies(
+            [&](double dT, Times& tm) {
+                tee::test::Scenario sc = scenario(kind, file, 0u, tm);
+                if (dT != 0.0)
+                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15)).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
+                return sc;
+            },
+            &generic, true, ref, anyFiled("as built", f.stem().string(), kindName(kind)),
+            bimodalEventsFor("as built", f.stem().string(), kindName(kind)));
         report(v, "as built", f.stem().string(), kindName(kind));
     }
 
@@ -446,7 +499,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
                                      while (names >> name)
                                          off.spec(name, 0);
                                      if (dT != 0.0)
-                                         off.spec("env.temperature", 293.15 + dT);
+                                         off.spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
                                      return off;
                                  },
                                  "corpus " + kindArg + " (" + offList + " off)", kindName(kind));
@@ -461,7 +514,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
         {
             Times tm;
             tee::test::Scenario sc = scenario(kind, file, 0u, tm);
-            sc.at(0.0).spec("env.temperature", 293.15 + dT);
+            sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             const tee::test::Run r = sc.run(tm.end);
             const Verdict v = judge(r, tm, &generic, true, ref);
             printWindows(v, dT);
@@ -504,7 +557,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
     {
         auto playRef = [&](double dT, Times& tm) {
             tee::test::Scenario off = referenceScenario(kind, build, tm);
-            off.at(0.0).spec("env.temperature", 293.15 + dT);
+            off.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             for (const auto& [path, value] : sets)
                 off.spec(path, value);
             tee::test::Run r0 = off.run(tm.end);
@@ -519,7 +572,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
                      : referenceBound("boundproof, with " + setList + ": " + build, kind, archetype(build),
                                       [kind, build, sets](double dT, Times& tm) {
                                           tee::test::Scenario off = referenceScenario(kind, build, tm);
-                                          off.at(0.0).spec("env.temperature", 293.15 + dT);
+                                          off.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
                                           for (const auto& [path, value] : sets)
                                               off.spec(path, value);
                                           return off;
@@ -534,7 +587,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
         {
             Times tm;
             tee::test::Scenario sc = scenario(kind, build, mask, tm);
-            sc.at(0.0).spec("env.temperature", 293.15 + dT);
+            sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             for (const auto& [path, value] : sets)
                 sc.spec(path, value);
             const tee::test::Run r = sc.run(tm.end);
@@ -600,7 +653,7 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
         while (list >> dT)
         {
             tee::test::Scenario c = sc;
-            c.at(0.0).spec("env.temperature", 293.15 + dT);
+            c.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             const tee::test::Run rc = c.run(tm.end);
             std::printf("copy | %+.2f | %.0f | %.2f | %.0f\n", dT, rc.tel("engine.state").during(tm.driveFrom, tm.driveTo).min(),
                         rc.tel("car.speed").during(tm.driveFrom, tm.driveTo).max(), rc.tel("car.gear").at(tm.driveTo));
@@ -618,4 +671,56 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
             std::printf("gear | %.3f | %.0f | %.0f\n", t[i], x[i - 1], x[i]);
     for (double s = 1.0; s <= tm.end; s += 1.0)
         std::printf("state | %.1f | %.0f | %.0f | %.1f\n", s, gear.at(s), rpm.at(s), kmh.at(s));
+}
+// The count check's null case (the lead's ruling, 24 Dec 05:32: twice in a night a count compared two different things):
+// a switch that changes no engine, sound.model, on the V8's tour, reads its reference's count of windows at every event
+// exactly, the row's and the reference's windows taken alike (a window that owns no sample is not one, in either)
+TEST_CASE("the count check's null case: sound.model on the V8's tour has its reference's count of windows at every event",
+          "[fast][fast-2][combo]")
+{
+    std::uint32_t mask = 0;
+    const auto& sw = switches();
+    for (std::size_t i = 0; i < sw.size(); ++i)
+        if (sw[i].path == "sound.model")
+            mask |= 1u << i;
+    REQUIRE(mask != 0);
+    Times tm;
+    const tee::test::Run r = scenario(Kind::Tour, "v8", mask, tm).run(tm.end);
+    const Verdict v = judge(r, tm, archetype("v8"), true, referenceBound("v8", Kind::Tour));
+    REQUIRE_FALSE(v.windowCount.empty());
+    for (const auto& [event, nn] : v.windowCount)
+    {
+        INFO(event << ": the row's " << nn.first << " windows, its reference's " << nn.second);
+        CHECK(nn.first == nn.second);
+    }
+}
+// Its twin (the lead's ruling, 24 Dec 10:35): a physics-free switch on a CAR row leaves the count equal to its twin's at
+// every event: boost.model+car.model and boost.model+car.model+sound.model on the twin-turbo V8's pull (14 limiter windows
+// each on 24 Dec, against the reference's 2)
+TEST_CASE("the count check's null case on a car row: sound.model leaves the dual's pull counts as its twin's",
+          "[fast][fast-2][combo]")
+{
+    std::uint32_t twin = 0, sound = 0;
+    const auto& sw = switches();
+    for (std::size_t i = 0; i < sw.size(); ++i)
+    {
+        if (sw[i].path == "boost.model" || sw[i].path == "car.model")
+            twin |= 1u << i;
+        if (sw[i].path == "sound.model")
+            sound = 1u << i;
+    }
+    REQUIRE(sound != 0);
+    const auto counts = [](std::uint32_t mask) {
+        Times tm;
+        const tee::test::Run r = scenario(Kind::Pull, "turbo-v8-dual", mask, tm).run(tm.end);
+        return judge(r, tm, archetype("turbo-v8-dual"), true, referenceBound("turbo-v8-dual", Kind::Pull)).windowCount;
+    };
+    const auto a = counts(twin), b = counts(twin | sound);
+    REQUIRE_FALSE(a.empty());
+    REQUIRE(a.size() == b.size());
+    for (const auto& [event, nn] : a)
+    {
+        INFO(event << ": the twin's " << nn.first << " windows, with sound.model " << b.at(event).first);
+        CHECK(nn.first == b.at(event).first);
+    }
 }

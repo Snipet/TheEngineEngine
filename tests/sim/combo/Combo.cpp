@@ -5,6 +5,9 @@
 #include "tee/Sim.h"
 
 #include <algorithm>
+#include <set>
+#include <chrono>
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -151,6 +154,7 @@ namespace combo
         case Kind::Pull: return "pull";
         case Kind::Launch: return "launch";
         case Kind::Cold: return "cold";
+        case Kind::Warm: return "warm";
         }
         return "?";
     }
@@ -158,6 +162,13 @@ namespace combo
     std::vector<Kind> allKinds()
     {
         return {Kind::Tour, Kind::Pull, Kind::Launch, Kind::Cold};
+    }
+
+    std::vector<Kind> savedKinds()
+    {
+        std::vector<Kind> k = allKinds();
+        k.push_back(Kind::Warm);
+        return k;
     }
 
     namespace
@@ -274,6 +285,16 @@ namespace combo
                 tm.off = 10.0;
                 tm.end = 13.0;
                 break;
+            case Kind::Warm:
+                // the engine at its working temperatures from the first block and kept there (the host holds Warm.h's
+                // warmEngine() before each block): the warm idle every warm row and its reference read (the lead's
+                // ruling of the warm seam, 24 Dec)
+                tm.idleFrom = 3.0;
+                tm.idleTo = 8.0;
+                ctl(9.0, "ignition", 0);
+                tm.off = 9.0;
+                tm.end = 12.0;
+                break;
             }
             std::stable_sort(s.begin(), s.end(), [](const Step& a, const Step& b) { return a.t < b.t; });
             return s;
@@ -319,6 +340,8 @@ namespace combo
         times = Times{};
         const std::string file = build.find('/') != std::string::npos ? build : buildPath(build);
         tee::test::Scenario sc(file);
+        if (kind == Kind::Warm)
+            sc.warm();   // the row and its reference alike (both come here)
         for (const Step& st : steps(kind, mask, times, reference ? Driver::Presses : driverFor(file)))
         {
             // shiftPhase moves the upshifts after the pull-away (3 s) by a few ms: where a shift cut ends among the
@@ -395,7 +418,7 @@ namespace combo
         o << "{\n  \"format\": \"tee-scenario\",\n  \"version\": 1,\n  \"name\": \"" << kindName(kind)
           << "\",\n  \"description\": \"Package X's " << kindName(kind)
           << " (tests/sim/combo/Combo.cpp writes it: edit there, not here).\",\n  \"seconds\": " << tm.end
-          << ",\n  \"events\": [\n";
+          << (kind == Kind::Warm ? ",\n  \"warm\": true" : "") << ",\n  \"events\": [\n";
         for (std::size_t i = 0; i < s.size(); ++i)
         {
             const Step& st = s[i];
@@ -862,7 +885,7 @@ namespace combo
         h = refcache::mixString(h, build);
         h = refcache::mixString(h, kindName(kind));
         h = refcache::mixString(h, scenarioJson(kind, 0u));   // a reference never moves the lever (referenceScenario)
-        for (double d : kBoundNudges)
+        for (double d : referenceNudges(copies))
             h = refcache::mix(h, &d, sizeof d);
         const int c = copies ? 1 : 0;
         h = refcache::mix(h, &c, sizeof c);
@@ -881,7 +904,7 @@ namespace combo
         std::ifstream in(refcache::directory() / (key + ".ref"));
         std::string tag;
         std::size_t n = 0;
-        if (!(in >> tag >> n) || tag != "tee-combo-reference-2" || n == 0 || n > 16)
+        if (!(in >> tag >> n) || tag != "tee-combo-reference-2" || n == 0 || n > 4096)   // (16 before the 80 copies)
             return false;
         std::string word;
         if (!(in >> word))
@@ -960,6 +983,15 @@ namespace combo
 
         // the reference's worst step over [a, b] in each copy, its excess, the lowest over the copies (-1: no copy runs
         // there): the same measure as a case window's (judge: the worst sample of the step profile, then excessAt)
+        double medianOf(std::vector<double> xs)
+        {
+            if (xs.empty())
+                return -1.0;
+            std::sort(xs.begin(), xs.end());
+            const std::size_t n = xs.size();
+            return n % 2 != 0 ? xs[n / 2] : 0.5 * (xs[n / 2 - 1] + xs[n / 2]);
+        }
+
         double pickByTime(const std::vector<TimedCopy>& copies, double a, double b, bool largest)
         {
             double lowest = -1.0;
@@ -993,6 +1025,20 @@ namespace combo
             return lowest;
         }
 
+        // the median over the copies of the same (-1: no copy runs there)
+        double medianByTime(const std::vector<TimedCopy>& copies, double a, double b)
+        {
+            std::vector<double> xs;
+            for (const TimedCopy& c : copies)
+            {
+                const std::vector<TimedCopy> one{c};
+                const double x = pickByTime(one, a, b, false);
+                if (x >= 0.0)
+                    xs.push_back(x);
+            }
+            return medianOf(xs);
+        }
+
         double lowestByTime(const std::vector<TimedCopy>& copies, double a, double b)
         {
             return pickByTime(copies, a, b, false);
@@ -1013,9 +1059,16 @@ namespace combo
         {
             std::map<std::string, double> worst;
             const Verdict v0 = judge(r, tm, a, true, step, -1.0);
+            std::map<std::string, int> seen;
             for (const auto& w : v0.windows)
+            {
                 if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
                     worst[w.event] = w.excess;
+                // and every window, kept beside the worst as "#w <event>|<i>" (the expected worst of N; X, 23 Dec)
+                // every window counted, as the row counts them (one with no firing period kept at -1, out of the pool)
+                const int i = seen[w.event]++;
+                worst["#w " + w.event + "|" + std::to_string(i)] = w.excess;
+            }
             return worst;
         }
     } // namespace
@@ -1034,7 +1087,59 @@ namespace combo
         std::vector<double> excess;
         std::vector<std::map<std::string, double>> events;
         const std::string kept = referenceKey(name, kind, copies);
-        const bool fromFile = readKeptReference(kept, ref.step, excess, events);
+        bool fromFile = readKeptReference(kept, ref.step, excess, events);
+        // One process draws a reference and the others wait for it to be kept (X, 23 Dec: at 80 copies, three processes
+        // at once drew the same reference before any kept it). The lock is a file made exclusively beside the kept one,
+        // taken away when this scope ends however it ends; one older than an hour is a dead process's, and is cleared.
+        struct LockGuard
+        {
+            std::filesystem::path path;
+            ~LockGuard()
+            {
+                if (!path.empty())
+                {
+                    std::error_code e;
+                    std::filesystem::remove(path, e);
+                }
+            }
+        } lockGuard;
+        if (!fromFile && !kept.empty())
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(refcache::directory(), ec);
+            const auto lock = refcache::directory() / (kept + ".lock");
+            for (;;)
+            {
+                if (FILE* f = std::fopen(lock.string().c_str(), "wx"))
+                {
+                    std::fclose(f);
+                    lockGuard.path = lock;
+                    // kept between this process's first read and its lock: read it, draw nothing
+                    excess.clear();
+                    events.clear();
+                    fromFile = readKeptReference(kept, ref.step, excess, events);
+                    if (!fromFile)
+                    {
+                        excess.clear();
+                        events.clear();
+                    }
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::seconds(2));
+                excess.clear();
+                events.clear();
+                if (readKeptReference(kept, ref.step, excess, events))
+                {
+                    fromFile = true;
+                    break;
+                }
+                excess.clear();
+                events.clear();
+                const auto at = std::filesystem::last_write_time(lock, ec);
+                if (!ec && std::filesystem::file_time_type::clock::now() - at > std::chrono::hours(1))
+                    std::filesystem::remove(lock, ec);
+            }
+        }
         const std::vector<double> nudges = referenceNudges(copies);
         for (double dT : nudges)
         {
@@ -1051,6 +1156,27 @@ namespace combo
         }
         if (!fromFile)
             keepReference(kept, ref.step, excess, events);
+        // each copy's every window at an event, out of the per-event figures: pooled, and counted a copy, for the
+        // expected worst of N (X, 23 Dec: the dual's limiter with car.model is 135 windows against its reference's 2)
+        for (auto& ev : events)
+        {
+            std::map<std::string, int> count;
+            for (auto it = ev.begin(); it != ev.end();)
+                if (it->first.rfind("#w ", 0) == 0)
+                {
+                    const std::string event = it->first.substr(3, it->first.rfind('|') - 3);
+                    if (it->second >= 0.0)
+                        ref.perWindow[event].push_back(it->second);
+                    ++count[event];
+                    it = ev.erase(it);
+                }
+                else
+                    ++it;
+            for (const auto& [e, k] : count)
+                ref.windowCounts[e].push_back(k);
+        }
+        for (auto& [e, xs] : ref.perWindow)
+            std::sort(xs.begin(), xs.end());
         ref.script = script;
         ref.whole = lowestExcess(excess);
         for (double x : excess)
@@ -1063,34 +1189,61 @@ namespace combo
                 if (!ref.byNameHigh.count(e) || x > ref.byNameHigh[e])
                     ref.byNameHigh[e] = x;
             }
-        // by time: the copies played again on the first ask, and kept for the process
+        // the nightly's bound (X, 23 Dec; docs/handoffs/x-combo-copies.md): kMedianFactor x the median over the copies,
+        // stated through the same two figures (lowest = highest = half of it, so copyBound() gives it and nothing reads
+        // "(raised)"): a re-draw of 80 copies moves it 1.6 % at the median, 5.0 % at the 95th (12 references, 79 cells)
+        std::vector<double> wholeAll;
+        std::map<std::string, std::vector<double>> byEventAll;
+        if (copies)
+        {
+            for (double x : excess)
+                if (x >= 0.0)
+                    wholeAll.push_back(x);
+            for (const auto& ev : events)
+                for (const auto& [e, x] : ev)
+                    if (x >= 0.0)
+                        byEventAll[e].push_back(x);
+            const double w = medianOf(wholeAll);
+            ref.whole = ref.wholeHigh = w >= 0.0 ? 0.5 * kMedianFactor * w : -1.0;
+            for (const auto& [e, xs] : byEventAll)
+                ref.byName[e] = ref.byNameHigh[e] = 0.5 * kMedianFactor * medianOf(xs);
+        }
+        // by time: the copies played again on the first ask, and kept for the process (the nightly: its first
+        // kByTimeCopies only, each a whole run held in memory; the median of those)
         auto timed = std::make_shared<std::vector<TimedCopy>>();
         auto played = std::make_shared<bool>(false);
-        ref.byTime = [timed, played, copy, nudges, what](double a, double b) {
+        ref.byTime = [timed, played, copy, nudges, what, copies](double a, double b) {
             if (!*played)
             {
                 *played = true;
-                for (double dT : nudges)
+                for (std::size_t i = 0; i < nudges.size() && (!copies || i < kByTimeCopies); ++i)
                 {
+                    const double dT = nudges[i];
                     Times tm;
                     tee::test::Run r = copy(dT, tm).run(tm.end);
                     requireReferenceRuns(r, tm, what + " (by time)");
                     timed->push_back(timedCopy(std::move(r), tm));
                 }
             }
+            if (copies)
+            {
+                const double m = medianByTime(*timed, a, b);
+                return m >= 0.0 ? 0.5 * kMedianFactor * m : -1.0;
+            }
             return lowestByTime(*timed, a, b);
         };
-        ref.byTimeHigh = [byT = ref.byTime, timed](double a, double b) {
-            (void)byT(a, b);   // the copies played (once)
-            return pickByTime(*timed, a, b, true);
+        ref.byTimeHigh = [byT = ref.byTime, timed, copies](double a, double b) {
+            const double x = byT(a, b);   // the copies played (once)
+            return copies ? x : pickByTime(*timed, a, b, true);
         };
         if (copies)
         {
             // the bounds as copyBound() gives them, max(2 x lowest, highest copy); "(raised)" where the highest set it
-            std::printf("reference | %-13s | %-6s | excess over its copies (dT 0, -0.07, -0.03, +0.03, +0.07 K)%s:", what.c_str(),
-                        script.empty() ? kindName(kind) : script.c_str(), fromFile ? " (kept)" : "");
-            for (double e : excess)
-                std::printf(" %.2f", e);
+            std::vector<double> sorted = wholeAll;
+            std::sort(sorted.begin(), sorted.end());
+            std::printf("reference | %-13s | %-6s | excess over its %zu copies (seeds k = -%d to %d)%s: lowest %.2f, median %.2f, highest %.2f",
+                        what.c_str(), script.empty() ? kindName(kind) : script.c_str(), excess.size(), static_cast<int>(nudges.size() / 2), static_cast<int>(nudges.size() / 2),
+                        fromFile ? " (kept)" : "", sorted.empty() ? -1.0 : sorted.front(), medianOf(sorted), sorted.empty() ? -1.0 : sorted.back());
             // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
             // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
             const auto fromFewer = [&](std::size_t n) {
@@ -1103,9 +1256,8 @@ namespace combo
             std::size_t measured = 0;
             for (double e : excess)
                 measured += e >= 0.0 ? 1 : 0;
-            std::printf("; the whole-run bound max(2 x lowest, highest copy), %.2f%s%s; per event, the same of each copy's worst:",
-                        copyBound(ref.whole, ref.wholeHigh), ref.wholeHigh > 2.0 * ref.whole ? " (raised)" : "",
-                        fromFewer(measured));
+            std::printf("; the whole-run bound %.2f x the median, %.2f%s; per event, the same of each copy's worst:", kMedianFactor,
+                        copyBound(ref.whole, ref.wholeHigh), fromFewer(measured));
             for (const auto& [e, x] : ref.byName)
             {
                 const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
@@ -1119,11 +1271,138 @@ namespace combo
         return (*cache)[key] = ref;
     }
 
+    namespace
+    {
+        // how many copies the reference being drawn takes in a [nightly] case: kReferenceCopies for the 12 combination
+        // references (an archetype through the tour or the pull), kOtherReferenceCopies for every other (the lead's
+        // ruling, 23 Dec 22:57: the fallback, for the night's length)
+        int gReferenceCopiesNow = kOtherReferenceCopies;
+        struct ReferenceCopiesScope
+        {
+            int was;
+            explicit ReferenceCopiesScope(int n) : was(gReferenceCopiesNow) { gReferenceCopiesNow = n; }
+            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
+        };
+    } // namespace
+
+    std::pair<double, double> copyInterval(const std::vector<double>& sorted)
+    {
+        if (sorted.size() >= 40)
+            return {sorted[13], sorted[26]};   // the 14th and 27th of 40, about 95 %
+        if (sorted.size() >= 15)
+            return {sorted[3], sorted[11]};    // the 4th and 12th of 15, about 96 %
+        return {-1.0, -1.0};
+    }
+
+    namespace
+    {
+        std::function<void(std::size_t, Verdict&)>& copyHook()
+        {
+            static std::function<void(std::size_t, Verdict&)> hook;
+            return hook;
+        }
+    } // namespace
+
+    void setCopyHook(std::function<void(std::size_t, Verdict&)> hook)
+    {
+        copyHook() = std::move(hook);
+    }
+
+    void clipFault(Verdict& v)
+    {
+        if (v.clippedBlocks == 0)
+            return;
+        for (const Failure& f : v.failures)
+            if (f.check == "clip")
+                return;
+        char b[128];
+        std::snprintf(b, sizeof b, "%u blocks with a sample beyond full scale, clamped by the host's guard", v.clippedBlocks);
+        v.failures.push_back({"clip", b});
+    }
+
+    std::pair<int, int> bimodalShare(const std::vector<Verdict>& copies, const std::string& event)
+    {
+        // of the first 15 copies, whatever another event took the row to (VER-S, 30 Dec 23:56)
+        int over = 0, of = 0;
+        for (std::size_t i = 0; i < copies.size() && i < 15; ++i)
+        {
+            double best = -1.0;
+            for (const Verdict::Window& w : copies[i].windows)
+                if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
+                    best = std::max(best, w.excess / w.bound);
+            if (best < 0.0)
+                continue;
+            ++of;
+            over += best > 1.0 ? 1 : 0;
+        }
+        return {over, of};
+    }
+
+    Stage stageOf(const std::vector<double>& sorted, double width)
+    {
+        const auto [lo, hi] = copyInterval(sorted);
+        if (lo < 0.0)
+            return Stage::Undecided;
+        if (lo > 1.0 + width)
+            return Stage::Red;
+        if (hi < 1.0)
+            return Stage::Under;
+        return Stage::Undecided;
+    }
+
+    bool copiesAreDraws(const std::vector<Verdict>& copies)
+    {
+        if (copies.size() < 2 || copies.front().windows.empty())
+            return true;
+        for (std::size_t i = 1; i < copies.size(); ++i)
+        {
+            const auto& w0 = copies.front().windows;
+            const auto& wi = copies[i].windows;
+            if (w0.size() != wi.size())
+                return true;
+            for (std::size_t j = 0; j < w0.size(); ++j)
+                if (w0[j].excess != wi[j].excess)
+                    return true;
+        }
+        return false;
+    }
+
+    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies, bool peaks)
+    {
+        std::vector<Failure> out;
+        for (std::size_t i = 1; i < copies.size(); ++i)
+            for (const Failure& f : copies[i].failures)
+                if (f.check == "finite" || (peaks && (f.check == "peak" || f.check == "clip")) || f.check == "guard" ||
+                    f.check == "tel-finite")
+                {
+                    char b[48];
+                    std::snprintf(b, sizeof b, " [in copy %zu of %zu]", i + 1, copies.size());
+                    out.push_back({f.check, f.detail + b, f.event});
+                }
+        return out;
+    }
+
+    unsigned copySeed(double dT)
+    {
+        const long k = std::lround(dT / kNudgeStep);
+        return k == 0 ? 0u : static_cast<unsigned>(1 + 1000003L * (k + 1000));
+    }
+
     std::vector<double> referenceNudges(bool nightly)
     {
         if (!nightly)
             return {0.0};
-        return std::vector<double>(std::begin(kBoundNudges), std::end(kBoundNudges));
+        // kReferenceCopies copies: 0, then +-kNudgeStep, +-2 kNudgeStep, ... (their span +-0.2 K: over +-0.4 K the large
+        // diesel's pull cut fell 1.31 to 1.11 at the warm end; copies 0.005 K apart are independent, lag-1 r 0.007)
+        // (the 20 of the others: 0, then +-0.005 ... +-0.05 K, inside the 80's span)
+        std::vector<double> out{0.0};
+        for (int k = 1; static_cast<int>(out.size()) < gReferenceCopiesNow; ++k)
+        {
+            out.push_back(-kNudgeStep * k);
+            if (static_cast<int>(out.size()) < gReferenceCopiesNow)
+                out.push_back(kNudgeStep * k);
+        }
+        return out;
     }
 
     ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
@@ -1133,18 +1412,20 @@ namespace combo
             tee::test::Scenario s = off();
             if (pops)
                 s.at(0.0).spec("ecu.pops", 0.3);
-            s.at(0.0).spec("env.temperature", 293.15 + dT);
+            s.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             return s;
         };
     }
 
     const ReferenceBound& referenceBound(const std::string& build, Kind kind)
     {
+        const bool combination = archetype(build) != nullptr && (kind == Kind::Tour || kind == Kind::Pull);
+        const ReferenceCopiesScope scope(combination ? kReferenceCopies : kOtherReferenceCopies);
         return referenceBound(build, kind, archetype(build),
                               [build, kind](double dT, Times& tm) {
                                   tee::test::Scenario sc = referenceScenario(kind, build, tm);
                                   if (dT != 0.0)
-                                      sc.at(0.0).spec("env.temperature", 293.15 + dT);
+                                      sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
                                   return sc;
                               },
                               build, kindName(kind));
@@ -1225,7 +1506,7 @@ namespace combo
         // test off); the scenarios on a timeline of their own, each with a reference of that timeline; "none" where no
         // per-event reference judges the row (the step alone, or no click check)
         static const std::map<std::string, std::string> table = {
-            {"tour", "tour"}, {"pull", "pull"}, {"launch", "launch"}, {"cold", "cold"},
+            {"tour", "tour"}, {"pull", "pull"}, {"launch", "launch"}, {"cold", "cold"}, {"warm", "warm"},
             {"X-003", "cold"},
             {"flip", "flip"}, {"dyno", "dyno"}, {"short-key", "short-key"}, {"step", "step"},
             {"boost-extras", "boost-extras"}, {"X-001", "X-001"}, {"X-007", "X-007"},
@@ -1257,7 +1538,7 @@ namespace combo
         {
             Times tm;
             tee::test::Scenario sc = referenceScenario(kind, build, tm);
-            sc.at(0.0).spec("ecu.pops", 0.3).spec("env.temperature", 293.15 + dT);
+            sc.at(0.0).spec("ecu.pops", 0.3).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             const tee::test::Run r = sc.run(tm.end);
             requireReferenceRuns(r, tm, build + " " + kindName(kind) + " (pops)");
             const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
@@ -1314,6 +1595,287 @@ namespace combo
         return v;
     }
 
+    Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
+                        bool force, const std::vector<std::string>& bimodal)
+    {
+        Times tm;
+        const tee::test::Run r0 = make(0.0, tm).run(tm.end);
+        Verdict v0 = judge(r0, tm, a, expectRunning, reference);
+        if (copyHook())
+            copyHook()(0, v0);
+        clipFault(v0);
+        const auto isClick = [](const Failure& f) { return f.check == "click" || f.check == "click-shift-cut"; };
+        bool near = v0.dcMax > 0.0035;
+        for (const Failure& f : v0.failures)
+            near = near || isClick(f) || f.check == "dc";
+        for (const Verdict::Window& w : v0.windows)
+            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
+        near = near || force || !bimodal.empty();
+        if (!nightlyCase() || !near)
+            return v0;
+        std::vector<Verdict> copies{v0};
+        for (const double dT : kBoundNudges)
+        {
+            if (dT == 0.0)
+                continue;
+            Times t;
+            const tee::test::Run r = make(dT, t).run(t.end);
+            copies.push_back(judge(r, t, a, expectRunning, reference));
+            if (copyHook())
+                copyHook()(copies.size() - 1, copies.back());
+            clipFault(copies.back());
+        }
+        const int n = static_cast<int>(copies.size());
+        // copies that are all copy 0 are no copies (VER-S, 30 Dec 23:56: a seed lost reads "1.20 to 1.20" for a true 0.50)
+        if (!copiesAreDraws(copies))
+        {
+            Verdict bad = v0;
+            bad.failures.push_back({"copies", "every copy reads as copy 0 to the bit: the copies are not draws (a seed lost?)"});
+            return bad;
+        }
+        const auto isBimodal = [&](const std::string& event) {
+            return std::find(bimodal.begin(), bimodal.end(), event) != bimodal.end();
+        };
+        const auto clicksAt = [&](const std::string& event) {
+            int k = 0;
+            for (const Verdict& c : copies)
+            {
+                bool at = false;
+                for (const Failure& f : c.failures)
+                    at = at || (isClick(f) && f.event == event);
+                k += at ? 1 : 0;
+            }
+            return k;
+        };
+        int dcs = 0;
+        for (const Verdict& c : copies)
+        {
+            bool dc = false;
+            for (const Failure& f : c.failures)
+                dc = dc || f.check == "dc";
+            dcs += dc ? 1 : 0;
+        }
+        // every event a click was failed at, in any copy, once each, the dT 0 copy's failure first
+        std::vector<Failure> clicks;
+        for (const Verdict& c : copies)
+            for (const Failure& f : c.failures)
+            {
+                bool seen = false;
+                for (const Failure& g : clicks)
+                    seen = seen || g.event == f.event;
+                if (isClick(f) && !seen)
+                    clicks.push_back(f);
+            }
+        Verdict v = v0;
+        v.failures.clear();
+        char note[256];
+        for (const Failure& f : v0.failures)
+            if (!isClick(f) && f.check != "dc")
+                v.failures.push_back(f);
+        // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
+        // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
+        // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
+        const auto ratiosAt = [&](const std::string& event) {
+            std::vector<double> r;
+            for (const Verdict& c : copies)
+            {
+                double best = 0.0;
+                for (const Verdict::Window& w : c.windows)
+                    if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
+                        best = std::max(best, w.excess / w.bound);
+                r.push_back(best);
+            }
+            std::sort(r.begin(), r.end());
+            return r;
+        };
+        const auto playTo = [&](std::size_t want) {
+            for (std::size_t j = copies.size() - 5; copies.size() < want; ++j)
+            {
+                // +-0.005, +-0.015, ... K: none on kBoundNudges, all within +-0.2 K
+                const double dT = (j % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(j / 2));
+                Times t;
+                const tee::test::Run r = make(dT, t).run(t.end);
+                copies.push_back(judge(r, t, a, expectRunning, reference));
+                if (copyHook())
+                    copyHook()(copies.size() - 1, copies.back());
+                clipFault(copies.back());
+            if (copyHook())
+                copyHook()(copies.size() - 1, copies.back());
+            clipFault(copies.back());
+            }
+        };
+        // the gap test on the first five copies, every event the run has (a warning only: the lead's ruling, 13:36)
+        std::vector<std::string> gapWarn;
+        {
+            std::set<std::string> seen;
+            for (const Verdict::Window& w0 : v0.windows)
+            {
+                if (!seen.insert(w0.event).second || isBimodal(w0.event))
+                    continue;
+                const std::vector<double> r = ratiosAt(w0.event);
+                const double m = r[r.size() / 2];
+                int low = 0, high = 0;
+                for (double x : r)
+                {
+                    low += x < 0.6 * m ? 1 : 0;
+                    high += x > m ? 1 : 0;
+                }
+                if (low >= 2 && high >= 2 && r.back() > 0.80)
+                {
+                    std::string line = w0.event + ": the five copies";
+                    char b[24];
+                    for (double x : r)
+                    {
+                        std::snprintf(b, sizeof b, " %.2f", x);
+                        line += b;
+                    }
+                    gapWarn.push_back(line + " of its bound");
+                }
+            }
+        }
+        // a recorded bimodal event: 15 copies, whatever the nominal, and the share over the bound
+        if (!bimodal.empty())
+            playTo(15);
+        std::vector<Verdict> offCopies;   // the second line's engines off the line, played once per row when wanted
+        const auto offLineAt = [&](const std::string& event) {
+            if (kCopyKind != 2)
+                return;
+            if (offCopies.empty())
+                for (int e = 1; e <= kOffLineEngines; ++e)
+                {
+                    Times t;
+                    tee::test::Scenario s = make(0.0, t);
+                    s.seed(copySeed(e * kNudgeStep));   // another engine: its biases drawn from this seed
+                    const tee::test::Run r = s.run(t.end);
+                    offCopies.push_back(judge(r, t, a, expectRunning, reference));
+                }
+            std::vector<double> off;
+            for (const Verdict& c : offCopies)
+            {
+                double best = 0.0;
+                for (const Verdict::Window& w : c.windows)
+                    if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
+                        best = std::max(best, w.excess / w.bound);
+                off.push_back(best);
+            }
+            v.offLine[event] = off;
+        };
+        for (Failure f : clicks)
+        {
+            if (isBimodal(f.event))
+                continue;
+            std::vector<double> r = ratiosAt(f.event);
+            const double m5 = r[r.size() / 2];
+            const int k = clicksAt(f.event);
+            // (no red on the median of five alone: on a row as wide as the mild six's cut, a median of five over 1.15 of
+            // the bound comes 10.6 % of the time at 0.95 of it; every red is the interval's, at 15 copies or 40)
+            if (m5 <= kNearLow)
+            {
+                // (a print only: no verdict reads this count; k is of every copy the row has, as is its n)
+                std::printf("copies: %s at %s: over its bound in %d of %d copies, not a failure (their median %.2f of it)\n",
+                            f.check.c_str(), f.event.c_str(), k, static_cast<int>(copies.size()), m5);
+                continue;
+            }
+            // the bound's own width at the row's N (the lead's ruling, 24 Dec 00:13): a re-draw of the reference moves it
+            // about 2 % where N is the reference's own count, 5 % at 20, 6.5 % at 95 and over (measured by resampling and
+            // by 500 copies, docs/handoffs/x-combo-copies.md); red only when the interval clears the bound by that width
+            double width = 0.02;
+            if (const auto wc = v0.windowCount.find(f.event); wc != v0.windowCount.end() && wc->second.second > 0 &&
+                wc->second.first > wc->second.second)
+            {
+                const double t = std::log(static_cast<double>(wc->second.first) / static_cast<double>(wc->second.second)) /
+                                 std::log(95.0 / 2.0);
+                width = 0.02 + 0.045 * std::min(1.0, std::max(0.0, t));
+            }
+            playTo(15);
+            r = ratiosAt(f.event);
+            // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
+            // are its 9 to 29 % quantiles, not an interval: VER-S's finding, 30 Dec 23:56)
+            if (r.size() < 40 && stageOf(r, width) == Stage::Undecided)
+            {
+                playTo(40);
+                r = ratiosAt(f.event);
+            }
+            const auto [lo, hi] = copyInterval(r);
+            const double med = 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]);
+            offLineAt(f.event);
+            const Stage stage = stageOf(r, width);
+            if (stage == Stage::Red)
+            {
+                std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval %.2f to %.2f]",
+                              r.size(), med, lo, hi);
+                f.detail += note;
+                v.failures.push_back(f);
+            }
+            else if (stage == Stage::Under)
+                std::printf("copies: %s at %s: under its bound over %zu copies, not a failure (their median %.2f of it, its "
+                            "interval %.2f to %.2f)\n", f.check.c_str(), f.event.c_str(), r.size(), med, lo, hi);
+            else
+                v.nearRows.push_back({f.event, med, lo, hi, static_cast<int>(r.size())});
+        }
+        double dcs5[16];
+        for (int i = 0; i < n; ++i)
+            dcs5[i] = copies[static_cast<std::size_t>(i)].dcMax;
+        std::sort(dcs5, dcs5 + n);
+        if (dcs > 0)
+        {
+            std::snprintf(note, sizeof note, " [over in %d of %d copies; their median %.4f]", dcs, n, dcs5[n / 2]);
+            if (2 * dcs > n)
+            {
+                for (const Failure& f : v0.failures)
+                    if (f.check == "dc")
+                        v.failures.push_back({f.check, f.detail + note, f.event});
+                if (v0.dcMax <= 0.005)   // the dT 0 copy under, the median over: the median's failure
+                {
+                    char b[160];
+                    std::snprintf(b, sizeof b, "the running stretch's mean's median over the copies is %.4f of full scale "
+                                  "(bound 0.005)%s", dcs5[n / 2], note);
+                    v.failures.push_back({"dc", b});
+                }
+            }
+            else
+                std::printf("copies: dc:%s, not a failure (the median is under 0.005)\n", note);
+        }
+        v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
+        for (const Failure& f : faultsInCopies(copies))   // a fault in any copy is red, named with its copy (VER-S, 30 Dec)
+            v.failures.push_back(f);
+        // and in any engine off the line, not finite or the guard (the simulator's faults on any engine); a PEAK there is
+        // that other engine's loudness, a figure: said, never red (the lead's rulings, 31 Dec 00:53 and 01:01)
+        {
+            std::vector<Verdict> off{v0};
+            off.insert(off.end(), offCopies.begin(), offCopies.end());
+            for (Failure f : faultsInCopies(off, false))
+            {
+                f.detail += " (an engine off the line)";
+                v.failures.push_back(f);
+            }
+        }
+        v.bimodalWarn = gapWarn;
+        for (const std::string& e : bimodal)
+        {
+            v.shareOver[e] = bimodalShare(copies, e);
+        }
+        // each event's figure in a copy is its worst window of that name (a run cuts or meets its limiter more than once)
+        std::map<std::string, std::vector<double>> byEvent;
+        for (const Verdict& c : copies)
+        {
+            std::map<std::string, double> worst;
+            for (const Verdict::Window& w : c.windows)
+                if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
+                    worst[w.event] = w.excess;
+            for (const auto& [e, x] : worst)
+                byEvent[e].push_back(x);
+        }
+        v.copiesExcess = byEvent;
+        for (auto& [e, xs] : byEvent)
+        {
+            std::sort(xs.begin(), xs.end());
+            const std::size_t m = xs.size();
+            v.medianExcess[e] = m % 2 != 0 ? xs[m / 2] : 0.5 * (xs[m / 2 - 1] + xs[m / 2]);
+        }
+        return v;
+    }
+
     namespace
     {
     Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
@@ -1327,6 +1889,8 @@ namespace combo
             return v;
         }
         const tee::HostStats& h = run.host();
+        v.clippedBlocks = h.clippedBlocks;
+        clipFault(v);
         if (h.guardTrips != 0 || h.stops != 0 || h.restarts != 0 || !run.stopReason().empty())
         {
             std::snprintf(b, sizeof b, "guard trips %u, stops %u, restarts %u: %s", h.guardTrips, h.stops, h.restarts,
@@ -1433,6 +1997,20 @@ namespace combo
                 worstLeft[static_cast<std::size_t>(e)] = left;
             }
         }
+        // the run's count of windows a name, as the judge has them: a window that owns no sample (a cut inside the
+        // limiter's episode: the limiter's) is not one, in the row as in its reference (the expected worst of N)
+        std::map<std::string, int> windowsOf;
+        for (std::size_t e = 0; e < evs.size(); ++e)
+            if (worstR[e] >= 0.0f)
+                ++windowsOf[evs[e].name];
+        if (rb != nullptr)   // (in every tier: the count check's null case is in the fast one)
+            for (const auto& [name, counts] : rb->windowCounts)
+            {
+                std::vector<int> cs = counts;
+                std::sort(cs.begin(), cs.end());
+                const auto it = windowsOf.find(name);
+                v.windowCount[name] = {it != windowsOf.end() ? it->second : 0, cs[cs.size() / 2]};
+            }
         for (std::size_t e = 0; e < evs.size(); ++e)
         {
             if (worstR[e] < 0.0f)
@@ -1492,6 +2070,55 @@ namespace combo
                 bound = wb.bound;
                 basis = wb.basis;
                 raised = wb.raised;
+                // the expected worst of N (X, 23 Dec; the lead's question of 23:17): a row's event read as the worst of its
+                // N windows grows with N, each window unchanged; where the row has more windows at the event than its
+                // reference's copies had (their median count), the bound is kMedianFactor x the reference's pooled
+                // per-window figure at the quantile 0.5^(1/N), the median of the worst of N, if that is higher
+                const auto pw = rb->perWindow.find(evs[e].name);
+                const auto wc = rb->windowCounts.find(evs[e].name);
+                if (nightlyCase() && wb.basis == "event" && pw != rb->perWindow.end() && wc != rb->windowCounts.end() &&
+                    !pw->second.empty() && !wc->second.empty())
+                {
+                    std::vector<int> counts = wc->second;
+                    std::sort(counts.begin(), counts.end());
+                    const int nRef = counts[counts.size() / 2], n = windowsOf[evs[e].name];
+                    if (n > nRef)
+                    {
+                        const std::vector<double>& xs = pw->second;
+                        const double p = std::pow(0.5, 1.0 / static_cast<double>(n));
+                        double atQ = 0.0;
+                        if (static_cast<double>(n) * 4.0 <= static_cast<double>(xs.size()))
+                        {
+                            const double q = p * static_cast<double>(xs.size() - 1);
+                            const std::size_t i0 = static_cast<std::size_t>(q);
+                            atQ = xs[i0] + (xs[std::min(i0 + 1, xs.size() - 1)] - xs[i0]) * (q - static_cast<double>(i0));
+                        }
+                        else
+                        {
+                            // N past a quarter of the pool: the pool's top fifth fitted with an exponential tail (its
+                            // excess over the 80th percentile u falls off as exp(-y / mean)), the quantile read from it:
+                            // u + mean x ln(0.2 / (1 - p)); the pool's own extreme windows alone would decide otherwise
+                            const std::size_t k = static_cast<std::size_t>(0.8 * static_cast<double>(xs.size() - 1));
+                            const double u = xs[k];
+                            double sum = 0.0;
+                            std::size_t m = 0;
+                            for (std::size_t j = k + 1; j < xs.size(); ++j)
+                            {
+                                sum += xs[j] - u;
+                                ++m;
+                            }
+                            const double mean = m > 0 ? sum / static_cast<double>(m) : 0.0;
+                            atQ = u + mean * std::log(0.2 / (1.0 - p));
+                        }
+                        const double bN = kMedianFactor * atQ;
+                        char nb[96];
+                        std::snprintf(nb, sizeof nb, "; %d windows against its reference's %d%s", n, nRef,
+                                      bN > bound ? ", so the expected worst of them" : "");
+                        if (bN > bound)
+                            bound = bN;
+                        basis += nb;
+                    }
+                }
             }
             v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
             const bool byExcess = bound >= 0.0 && excess >= 0.0;
@@ -1619,6 +2246,7 @@ namespace combo
     namespace
     {
 #include "Known.h"
+#include "Filed.h"
 
         bool matches(const char* pattern, const std::string& s)
         {
@@ -1649,6 +2277,60 @@ namespace combo
             return true;
         }
     } // namespace
+
+    namespace
+    {
+        // a record's combination: comboMatches()'s ("+a+b": every combination with a and b on), and "-c" after it: and c off
+        bool filedCombo(const char* pattern, const std::string& c)
+        {
+            const std::string p = pattern;
+            const auto minus = p.find('-');
+            if (minus == std::string::npos)
+                return comboMatches(pattern, c);
+            if (!comboMatches(p.substr(0, minus).c_str(), c))
+                return false;
+            const std::string have = "+" + c + "+";
+            for (std::size_t at = minus; at != std::string::npos && at < p.size();)
+            {
+                const auto next = p.find('-', at + 1);
+                const std::string off = p.substr(at + 1, next == std::string::npos ? std::string::npos : next - at - 1);
+                if (c == "all" || have.find("+" + off + "+") != std::string::npos)
+                    return false;
+                at = next;
+            }
+            return true;
+        }
+    } // namespace
+
+    const Filed* filedFor(const std::string& c, const std::string& build, const std::string& scenario, const std::string& event,
+                          const char* check)
+    {
+        for (const Filed& f : kFiled)
+            if (f.id != nullptr && std::string(f.check) == check && filedCombo(f.combo, c) && build == f.build &&
+                scenario == f.scenario && event == f.event)
+                return &f;
+        return nullptr;
+    }
+
+    std::vector<std::string> bimodalEventsFor(const std::string& c, const std::string& build, const std::string& scenario)
+    {
+        std::vector<std::string> out;
+        for (const Filed& f : kFiled)
+            if (f.id != nullptr && std::string(f.check) == "bimodal" && filedCombo(f.combo, c) && build == f.build &&
+                scenario == f.scenario)
+                out.push_back(f.event);
+        return out;
+    }
+
+    bool anyFiled(const std::string& c, const std::string& build, const std::string& scenario)
+    {
+        for (const Filed& f : kFiled)
+            if (f.id != nullptr && std::string(f.check) == "click" && filedCombo(f.combo, c) && build == f.build &&
+                scenario == f.scenario)
+                return true;
+        return false;
+    }
+
 
     std::vector<const Known*> knownRecords(const std::string& c, const std::string& build, const std::string& scenario)
     {
