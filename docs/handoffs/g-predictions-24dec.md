@@ -865,3 +865,19 @@ Read (19:14Z), form 3 rebased on g-rebuild-pack (wtF3), the [rebuild] cases: all
 green. The pack case 0 of 252; (a)+(c) to the bit (-1, -1); (b) 12120; (d) 2 and 0;
 nightly first: crossD 1.02, 0.98, 0.90 (hole 1.000, 0.999, 0.985); mufKind 22.46,
 22.32, 22.34 times alone's = 1.08, 1.07, 1.07 times the larger (bound 1.62).
+
+## g-rebuild-pack widened (the lead, 19:15Z): every switch a rebuild makes, rebuilt against built from the start
+
+The case: first.json (the hot vee for the crossover's kind), the part set from the start
+to A, typed to B at 4 s, against the build with B from the start; read at 5 s.
+- Flags, exactly: dUse, packOn, backOn, wallOn of every pipe used by either.
+- Sound, 4.5–5 s (settled): rms within 10 % of the given's, the sharpest second difference
+  within 30 % (stated now; the heat's history alone moves the gas's speed some 0.2 %, so
+  not to the bit).
+The switches: mufKind, all 12 ordered pairs of 0–3; resonator 0→1, 0→2, 0→3 and back;
+converter 0→1, 1→2, 2→0 and back; bypass 0→1, 1→0; primStepAt 0→0.5, 0.5→0; crossKind
+(hot vee) 0→1, 1→2, 2→0 and back.
+Predictions, on the pack mend: mufKind's 12 flags all equal. By reading, the chambered
+→ straight-through leaves +2 packed only if +2 stays in use; I expect it is not in use,
+so it reads equal. The rest: I don't know; that is what the case is for. Sound within
+its bounds wherever the flags are equal.
