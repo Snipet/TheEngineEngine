@@ -45,3 +45,9 @@ And `waitingOn()`, which the assistant's `get_status` gives, now carries it: "th
 *Cases:* `frame.bake.stale` and `frame.settled`. Five breaks, each red. Lint clean. VER-E to read.
 
 **The whole default tier: 1094 of 1094 (1254 s). `asan`: 494 of 494.** MEASURED, Linux, ended 07:50 UTC, on the fifteen, `fp-load-warnings-v6`, `fp-cells-bound`, `fp-bake-reason`, `fp-status` and `fp-reason-line` (my local 44822d6). Not run: nightly, tsan, macOS, Windows.
+
+## 4. FILED: the resting words: `patches/fp-rest-words.patch`, sha256 `9bc453891ab9691fe9cb53787aa05dbfebd57ee8627e9a38f5891aa072a72f19`, over `fp-reason-line`
+
+B's find, the lead's word of 07:30 UTC. "Bakes once your edits rest" was said of a bake begun by a change of QUALITY, with no edit made. It was as false of a build opened with stale tables, and the status cannot tell which began the bake (READ, `Bake.cpp`). So one form that is true of each: **"Bakes in a moment"** (the wait is 1.5 s, at the most 15 s; each change starts it again).
+`waitingOn()` says "the rest before the bake begins", and "kept, unchanged by the edit" is "kept, still current".
+*Case:* `frame.bake.stale` with B's reason, resting, no edit: neither line nor `waitingOn()` says "edit". Red with the old words. `ui`, `tests`; VER-E to read.

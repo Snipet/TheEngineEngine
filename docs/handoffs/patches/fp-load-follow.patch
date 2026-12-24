@@ -1,0 +1,280 @@
+From 883f317fb9c1d51aa2cfe4befa2ad5aad3d13af8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:04:23 +0000
+Subject: [PATCH] Another load's list begins at its top; and cases for what a
+ load changed
+
+GARAGE's list of what was found at a load stayed scrolled where the last load's was left, so the values the new one cut
+could stand out of sight above, in both views. It begins at its top at each load. (VER-E, 24 Dec)
+
+Cases for what VER-E broke and nothing caught: the list scrolled by the wheel; it stands with no card chosen; SAVE's
+question let go of, and its answer taken, as GARAGE is left; the sentence for twenty seconds and over the load's advice; a
+part's sentence of its own load alone.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/app/GarageLoadTest.cpp  | 108 ++++++++++++++++++++++++++++
+ tests/shell/frame/LoadWordsTest.cpp |  10 +++
+ tests/ui/views/FrameTests.cpp       |  23 ++++++
+ ui/views/garage/GarageView.cpp      |   5 ++
+ ui/views/garage/GarageView.h        |   1 +
+ ui/views/garage/GarageWorkspace.cpp |   6 ++
+ ui/views/garage/GarageWorkspace.h   |   4 ++
+ 7 files changed, 157 insertions(+)
+
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index 48d28c3..e466452 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -945,3 +945,111 @@ TEST_CASE("the status line at the smallest window: three values cut, the sentenc
+     std::printf("load words at 1100: of %d numbers, the first of three with its numbers %d, alone with its numbers %d\n", fields,
+                 numbers, alone);
+ }
++
++// VER-E's, 24 Dec: what was found is scrolled by the wheel, and another load's list begins at its top; it stands with no
++// card chosen; and SAVE's question goes as LOAD's does when GARAGE is left.
++namespace
++{
++    void foundFromItsTop(bool pilot)
++    {
++        Rig rig(pilot);
++        Build& b = rig.shown.document->build();
++        const auto load = [&](double trim) {   // more than there is room for
++            std::string spec = R"({"engine": {"idleTrim": )" + std::to_string(trim) + "}";
++            for (int i = 0; i < 40; ++i)
++                spec += ", \"nosuch" + std::to_string(i) + "\": {\"thing\": 1}";
++            std::vector<std::string> warnings;
++            std::string error;
++            REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "spec": )" + spec + "}}", BuildPart::Whole, warnings, error));
++            rig.tick(3);
++        };
++        load(1500.0);
++        rig.choose("");                              // (a build with no file has no card, and none is chosen)
++        rig.tick(2);
++        CHECK(reads(rig, "WHEN THE OPEN BUILD WAS LOADED"));
++        CHECK(reads(rig, kLine));
++        const auto at = [&] {
++            return pilot ? rig.view->scrollOffset(ui::garage_ids::kLoadNotes).y : rig.garage->foundScroll();
++        };
++        funkgui::Rect list;
++        if (pilot)
++        {
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.title == kLine)
++                    list = it.bounds;
++        }
++        else
++        {
++            rig.host->draw();                        // (its place is known once drawn)
++            list = rig.garage->foundRect();
++        }
++        REQUIRE_FALSE(list.isEmpty());
++        CHECK(at() == 0.0f);
++        rig.host->wheel(list.centreX(), list.centreY(), -4.0f);
++        rig.tick(3);
++        CHECK(at() > 20.0f);
++        load(1600.0);
++        CHECK(at() == 0.0f);
++    }
++
++    void saveAnsweredAndLeft(bool pilot)
++    {
++        Rig rig(pilot);
++        files::BuildFile& doc = *rig.shown.document;
++        const std::vector<std::string> ids = rig.shown.workspaces();
++        const auto show = [&](const char* id) {
++            rig.shown.showWorkspace(static_cast<int>(std::find(ids.begin(), ids.end(), id) - ids.begin()));
++        };
++        const std::filesystem::path file = writeOver(doc.build().fields());
++        const auto ask = [&] {
++            std::vector<std::string> warnings;
++            std::string error;
++            REQUIRE(doc.open(writeOver(doc.build().fields()), BuildPart::Whole, warnings, error));
++            rig.tick(2);
++            chooseFile(rig, file);
++            REQUIRE(clickOn(*rig.host, "SAVE"));
++            rig.tick(2);
++            REQUIRE(rig.frame()->askOpen());
++        };
++        // answered, and another workspace shown before GARAGE's next frame: saved there and then
++        ask();
++        rig.frame()->askDialog()->answer(true);
++        REQUIRE(has1500(file));
++        show("dyno");
++        CHECK_FALSE(has1500(file));
++        // left with the question open: whatever is answered then writes nothing, not even once GARAGE is back
++        show("garage");
++        rig.tick(3);
++        ask();
++        show("dyno");
++        rig.tick(1);
++        rig.frame()->askDialog()->answer(true);
++        rig.tick(2);
++        show("garage");
++        rig.tick(3);
++        CHECK(has1500(file));
++        std::error_code ec;
++        std::filesystem::remove(file, ec);
++    }
++}
++
++TEST_CASE("GARAGE: what was found at a load is scrolled, and another's begins at its top", "[app][garage][load-notes]")
++{
++    foundFromItsTop(false);
++}
++
++TEST_CASE("GARAGE, the pilot: what was found at a load is scrolled, and another's begins at its top",
++          "[app][garage][pilot][load-notes]")
++{
++    foundFromItsTop(true);
++}
++
++TEST_CASE("GARAGE: SAVE answered as GARAGE is left is done then, never later", "[app][garage][load-notes]")
++{
++    saveAnsweredAndLeft(false);
++}
++
++TEST_CASE("GARAGE, the pilot: SAVE answered as GARAGE is left is done then, never later", "[app][garage][pilot][load-notes]")
++{
++    saveAnsweredAndLeft(true);
++}
+diff --git a/tests/shell/frame/LoadWordsTest.cpp b/tests/shell/frame/LoadWordsTest.cpp
+index 3d58ddf..5e474b1 100644
+--- a/tests/shell/frame/LoadWordsTest.cpp
++++ b/tests/shell/frame/LoadWordsTest.cpp
+@@ -62,6 +62,16 @@ TEST_CASE("load words: one value cut, several, and none", "[shell][load-words][s
+     CHECK(rig.lines()[0] == "Idle trim: 1500 in the file, out of its range; cut to 800 rpm");
+     CHECK(rig.asks() == "The file has Idle trim 1500; this build has 800.");
+ 
++    // a part loaded into that build: the sentence is of that load alone, the list of both
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(rig.sim->build().load(R"({"format": "tee-build", "version": 1, "part": "car", "spec": {"car": {"mass": 1}}})",
++                                      BuildPart::Car, warnings, error));
++        CHECK(rig.sentence().rfind("1 value was out of its range and was cut: Mass ", 0) == 0);
++        CHECK(rig.lines().size() == 2);
++    }
++
+     rig.load(R"({"engine": {"idleTrim": 1500, "compression": 40}, "car": {"mass": 1}})");
+     const std::string s = rig.sentence();
+     INFO(s);
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 416b1f5..555e2e7 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -38,6 +38,8 @@ namespace
+         int tryFirstDone = 0;
+         bool cold = false;      // FrameServices::coldStart (the settings' ENGINE START)
+         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
++        std::uint64_t loads = 0;    // FrameServices::loads and loadSaid
++        std::vector<std::string> loadSaid;
+         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
+         bool bakeServed = false;
+         bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
+@@ -99,6 +101,8 @@ namespace
+             s.tryFirst = [this] { return notes; };
+             s.coldStart = [this] { return cold; };
+             s.sparkMap = [this] { return spark; };
++            s.loads = [this] { return loads; };
++            s.loadSaid = [this] { return loadSaid; };
+             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
+             s.windowTicking = [this] { return windowTicking; };
+             s.setColdStart = [this](bool c) { cold = c; };
+@@ -457,6 +461,25 @@ namespace
+                 CHECK_MSG(k.advice == (advice == "This build is heavy for this machine at Full: Economy halves it"), advice);
+                 golden(std::string("frame.load.") + k.name + sfx, *rig.host);
+             }
++            // What a load changed of its file has that place over the advice, for twenty seconds (VER-E, 24 Dec), then the
++            // advice again.
++            {
++                const std::string changed = "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE";
++                const auto said = [&] {
++                    for (const funkgui::A11yItem& it : rig.host->accessibility())
++                        if (it.visible && it.bounds.y < 48.0f && !it.value.empty() && changed.rfind(it.value, 0) == 0)
++                            return true;
++                    return false;
++                };
++                rig.loads = 1;
++                rig.loadSaid = { changed };
++                rig.host->tick(5);
++                CHECK(said() && textOf(rig, "Load warning") == "(none)");
++                rig.host->tick(19 * 60);
++                CHECK_MSG(said() && textOf(rig, "Load warning") == "(none)", "nineteen seconds on");
++                rig.host->tick(2 * 60);
++                CHECK_MSG(!said() && textOf(rig, "Load warning") != "(none)", "twenty-one seconds on");
++            }
+             // Dropouts, when the host counts any.
+             rig.dropouts = 3;
+             rig.host->tick(2);
+diff --git a/ui/views/garage/GarageView.cpp b/ui/views/garage/GarageView.cpp
+index c9423dc..8c1a6e1 100644
+--- a/ui/views/garage/GarageView.cpp
++++ b/ui/views/garage/GarageView.cpp
+@@ -376,6 +376,11 @@ namespace tee::ui
+     {
+         takeLoadAnswer();
+         takeSaveAnswer();
++        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
++        {
++            foundLoads_ = ctx_.services->loads();
++            scrollTo(garage_ids::kLoadNotes, 0.0f, 0.0f);
++        }
+         // The application's library once the frame has been given it: it takes the place of our own.
+         if (ctx_.library != nullptr && lib_ != ctx_.library)
+         {
+diff --git a/ui/views/garage/GarageView.h b/ui/views/garage/GarageView.h
+index 84a6f86..49ef5ce 100644
+--- a/ui/views/garage/GarageView.h
++++ b/ui/views/garage/GarageView.h
+@@ -165,6 +165,7 @@ namespace tee::ui
+         bool saveNow(const std::string& name);   // "": over its own file
+         void takeSaveAnswer();
+         garage::SaveQuestion saveAsked_;
++        std::uint64_t foundLoads_ = 0;   // the load whose list is shown (FrameServices::loads): another begins at its top
+ 
+         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
+         bool messageBad_ = false;
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 1dac99a..0db677b 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -453,6 +453,12 @@ namespace tee::ui
+         }
+         takeLoadAnswer();
+         takeSaveAnswer();
++        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
++        {
++            foundLoads_ = ctx_.services->loads();
++            foundScroll_ = 0.0f;
++            ++revision_;
++        }
+         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
+         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
+         if (ctx_.library != nullptr && lib_ != ctx_.library)
+diff --git a/ui/views/garage/GarageWorkspace.h b/ui/views/garage/GarageWorkspace.h
+index d35496d..b8483d3 100644
+--- a/ui/views/garage/GarageWorkspace.h
++++ b/ui/views/garage/GarageWorkspace.h
+@@ -59,6 +59,9 @@ namespace tee::ui
+         // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
+         bool loadAsking() const noexcept { return loadAsked_.open(); }
+         bool saveAsking() const noexcept { return saveAsked_.open(); }
++        // How far what was found at the load is scrolled, and where it stands (a test's reading)
++        float foundScroll() const noexcept { return foundScroll_; }
++        const funkgui::Rect& foundRect() const noexcept { return foundRect_; }
+         void choose(const std::string& id);
+         void setSearch(const std::string& text);
+         void setSort(Sort s);
+@@ -140,6 +143,7 @@ namespace tee::ui
+         mutable funkgui::Rect foundRect_{};
+         mutable float foundHeight_ = 0.0f;
+         float foundScroll_ = 0.0f;
++        std::uint64_t foundLoads_ = 0;   // the load it was of (FrameServices::loads): another begins at its top
+         float scroll_ = 0.0f, scrollShown_ = 0.0f, diffScroll_ = 0.0f;
+         std::uint64_t libSeen_ = 0, revision_ = 1;
+     };
+-- 
+2.43.0
+

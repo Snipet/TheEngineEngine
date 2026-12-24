@@ -83,3 +83,12 @@ MEASURED at 1100, each of 224 number fields at over three times its range's top,
 **Cases:** `BuildTest.cpp` (nine), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, 2 of the smallest window on v2), C's three red before their cure, and 8 on v4. Lint clean.
 **The whole default tier: 1091 of 1091 (2044 s). `asan`: 494 of 494.** MEASURED, Linux, ended 07:16 UTC, on the fifteen, v6, `fp-cells-bound` and `fp-bake-reason` (my local ae365dd). Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
 **Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC) and v4 (06:29 UTC). VER-E for `ui/`: **GO** on v6, and on `fp-bake-reason` (24 Dec, 07:47 UTC). VER-S for the rest: to read.
+
+## A follow-up (24 Dec): `patches/fp-load-follow.patch`, sha256 `3b8a85bb9ded6c279a8c3206041df6f9c1589a709f36d07af839c5b2623b8d01`, over `fp-rest-words`
+
+VER-E's, `ver-e.md` section 27; `ui` and `tests`, nothing already read is refiled.
+- **Mended:** another load's list begins at its top, in both views; it stayed where the last was left, the new cuts perhaps out of sight above.
+- **Of the eight breaks nothing caught, seven have a case now:** SAVE's question let go of, and its answer taken, as GARAGE is left; the sentence for twenty seconds, not two; the sentence over the "does not fit" advice; the list scrolled by the wheel; a part's sentence of its own load alone; the pilot's list with no card chosen.
+- **One has not:** the notes giving way to the list. It is a matter of how it looks, which VER-E and I have both seen in pictures; a case would fix the numbers and not what they are for.
+
+Eleven breaks, each red. Lint clean.
