@@ -477,8 +477,17 @@ n2-scroll-feed-ui.patch over it)
 - **The simulator's part:** n2-scroll-feed.patch, a `git format-patch` commit (903f29a4), sha256
   24c3b72a7ab60470297f7144f4cdf220c8adf3debbbceb80906d71e1f00e2a7b, base 69d3ff74. Its patch-id is the same as the bare diff 6d555dff's. It holds sim/ and its two cases,
   green by itself on today's content. Reader: VER-G.
-- **The warning's words:** n2-scroll-feed-ui.patch (c70c52fc, a bare diff: to be refiled as a commit with VER-E's
-  three, held on the lead's ruling of the seventh warning line at 640 px), applied over it (ui/views/air/AirWorkspace.cpp
+- **The warning's words:** n2-scroll-feed-ui.patch, a format-patch commit (53cd65ab) over the simulator's (903f29a4),
+  sha256 9f8433c614a26d28eceab77e01d1d2e41308da5b1113b11ba6a3633a08347184. It carries VER-E's three:
+  - the words in the view's style, "TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll";
+  - air.mismatch.turbo's bit 256;
+  - the header's list of bits;
+  - 415 in air.cards.
+  - **build.overprint.small stays at 159 and goes to 415 when IE-X's layout patch for AIR's lowest heights is in**
+    (the lead's ruling, 03:05: the view gives way; the seventh line does not fit at 640 x 440 to 490, whatever it
+    says). It is named in the case's comment too.
+  - AIR's and the overprint cases: 21 of 21 on the patched tree.
+  - Applied over it (ui/views/air/AirWorkspace.cpp
   alone, the lent branch beside bit 128). Reader: VER-E.
 - **"No shipped build warns"** (red on today's content by design) is NOT in either. It goes with the content's patch,
   the four re-matches, so that the feed's patch is green by itself and the landing is still one. Kept, written, in my

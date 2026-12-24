@@ -1,15 +1,102 @@
+From 53cd65ab40d98f42bc456e58fb4882a5316ef606 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:07:11 +0000
+Subject: [PATCH] AIR: card N2's mismatch bit 256 in words: a twin-scroll
+ housing on one collector
+
+"TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll", beside bit 128 (the branch lent
+to N2 by the lead, 24 Dec). air.mismatch.turbo: 256 shows its line and is gone with 0.
+air.cards draws every warning (415). build.overprint.small stays at 159 until IE-X's
+layout for AIR's lowest heights is in (the seventh line does not fit at 640 x 440-490).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
+---
+ tests/ui/build/OverprintTests.cpp |  2 +-
+ tests/ui/views/AirTests.cpp       | 12 +++++++++---
+ ui/views/air/AirWorkspace.cpp     |  3 +++
+ ui/views/air/AirWorkspace.h       |  4 +++-
+ 4 files changed, 16 insertions(+), 5 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index f76d69c2..666d1168 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -453,7 +453,7 @@ namespace
+                 if (with == "surging")
+                     stage.engine.set("boost.flags", 1.0);
+                 if (with == "warnings")
+-                    stage.engine.set("boost.mismatch", 159.0);
++                    stage.engine.set("boost.mismatch", 159.0);   // (to 415, card N2's bit 256 with the others, when IE-X's layout patch for AIR's lowest heights is in: the lead's ruling, 24 Dec)
+                 std::string first;
+                 int bad = 0;
+                 for (int w = 640; w <= 1300; w += 130)
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index d21e0214..0e05581a 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -413,7 +413,7 @@ namespace
+         for (const int w : { 640, 696, 1000, 1240 })
+         {
+             AirRig rig("turbo4", w, 412, 1.0f);
+-            for (const double bits : { 0.0, 3.0, 15.0, 159.0 })
++            for (const double bits : { 0.0, 3.0, 15.0, 415.0 })
+             {
+                 rig.demo.engine.set("boost.mismatch", bits);
+                 rig.demo.engine.set("boost.flags", bits == 3.0 ? 0.0 : 32.0);   // (the nitrous armed, the longer word; else on)
+@@ -449,8 +449,8 @@ namespace
+     }
+ 
+     // (U1 for U3, 26 Nov) The two mismatch bits that had no words: 16, the turbines' nozzle far from the build's design
+-    // point's, and 128, card N2's turbo with no exhaust feeding it. Each on the demo's telemetry: its bit set, its line
+-    // shown (with its values for 16); cleared, gone.
++    // point's, and 128, card N2's turbo with no exhaust feeding it; and (N2, 24 Dec) 256, a twin-scroll housing one
++    // collector feeds. Each on the demo's telemetry: its bit set, its line shown (with its values for 16); cleared, gone.
+     VIEW_TEST(testAirMismatchTurbo, "air.mismatch.turbo")
+     {
+         AirRig rig("turbo4", 696, 574, 2.0f);
+@@ -476,6 +476,12 @@ namespace
+         CHECK_MSG(!rest.empty(), "bit 128: no line");
+         CHECK(has("TURBINE nozzle").empty());
+         std::printf("  128: %s\n", rest.c_str());
++        rig.demo.engine.set("boost.mismatch", 256.0);
++        rig.host->tick(2);
++        const std::string scroll = has("TWIN SCROLL ON ONE COLLECTOR");
++        CHECK_MSG(!scroll.empty(), "bit 256: no line");
++        CHECK(has("TURBO WITHOUT GAS").empty());
++        std::printf("  256: %s\n", scroll.c_str());
+         rig.demo.engine.set("boost.mismatch", 144.0);
+         rig.host->tick(2);
+         CHECK(tee::ui::air::airWarnings(*rig.ws).size() == 2);
 diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
-index 39529441..3c3c0fad 100644
+index 39529441..cc3455a1 100644
 --- a/ui/views/air/AirWorkspace.cpp
 +++ b/ui/views/air/AirWorkspace.cpp
-@@ -788,6 +788,10 @@ namespace tee::ui
+@@ -788,6 +788,9 @@ namespace tee::ui
              // N2's short form: whether the build's exhaust lets the owner split its headers is not known here
              if ((m & 128) != 0)
                  out.push_back({ Kind::turbo, "TURBO WITHOUT GAS: fewer collectors than turbos; choose fewer turbos" });
 +            // (the lead's ruling, 24 Dec: card N2's bit 256, a twin-scroll housing that one collector feeds, run as one)
 +            if ((m & 256) != 0)
-+                out.push_back({ Kind::turbo, "Twin-scroll housing fed by one collector: running as a single scroll (divide the "
-+                                             "manifold to use both)" });
++                out.push_back({ Kind::turbo, "TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll" });
              return out;
          }
          // An amber outline on each part concerned, and the words a line each under the row, from the row's left (the
+diff --git a/ui/views/air/AirWorkspace.h b/ui/views/air/AirWorkspace.h
+index e270fffc..90c58fcc 100644
+--- a/ui/views/air/AirWorkspace.h
++++ b/ui/views/air/AirWorkspace.h
+@@ -77,7 +77,9 @@ namespace tee::ui
+             // card N2's: a charge system far from the engine it is on (sim/boost/boost.fm's judgement, not physics).
+             // mismatch's bits: 1 the cooler's rated flow, 2 the gate's spring, 4 the charge pipes' volume, 8 the
+             // compressors' choke flow (standard air) against a matched one's; each as has and wants (kg/s, Pa, m^3,
+-            // kg/s), changing only at configure (the spring's wants follows the ECU's target)
++            // kg/s), changing only at configure (the spring's wants follows the ECU's target); 16 the turbines' nozzle
++            // against the design point's; 128 a twin's or a quad's turbo the exhaust feeds no gas; 256 a twin-scroll
++            // housing that one collector feeds, run as a single scroll
+             static constexpr const char* mismatch = "boost.mismatch";
+             static constexpr const char* coolerHas = "boost.coolerHas";
+             static constexpr const char* coolerWants = "boost.coolerWants";
+-- 
+2.43.0
+
