@@ -702,8 +702,14 @@ namespace tee
         const std::uint64_t key = build.hash() ^ (plan.hash() * 31u);
         const std::lock_guard<std::mutex> lock(mutex_);
         // a curve finished for an earlier request and not yet taken is no answer to this one (X-062: take() gave the
-        // dyno of the build before the owner's last edit)
+        // dyno of the build before the owner's last edit); nor is an earlier request's error
         ready_ = false;
+        error_.clear();
+        // the one running, or waiting, is older: dropped, whether this one is at hand or has to be run (VER-S, 24 Dec: with
+        // this one from the cache, an older run went on and could still say its own error)
+        key_ = key;
+        waiting_ = false;
+        cancel_ = true;
         if (auto it = cache_.find(key); it != cache_.end())
         {
             cached = it->second;
@@ -711,9 +717,7 @@ namespace tee
         }
         buildJson_ = build.save();
         plan_ = plan;
-        key_ = key;
         waiting_ = true;
-        cancel_ = true;   // the one running is older: dropped
         wake_.notify_all();
         return false;
     }
@@ -764,7 +768,8 @@ namespace tee
             const std::lock_guard<std::mutex> lock(mutex_);
             if (!ok)
             {
-                error_ = error;
+                if (!waiting_ && key == key_)   // (a newer request came while it ran: not that one's error, as below)
+                    error_ = error;
                 continue;
             }
             if (curve.cancelled)
