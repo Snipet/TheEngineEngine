@@ -1039,3 +1039,22 @@ the ECU's loops, the idle speed. Both gone by 2.5 s.
 - Window 1, 0.5–1 s after the write, its bounds as the log put them (19:16Z) with the
   floor above: every switch within, but two named as transients and printed, not held:
   first mufKind 0→2 and first bypass 0→1. Predicted: the other 32 within.
+
+Read (19:49Z), g-rebuild-pack's case as filed: on the mend (4d60614d's sim), of 34 flags
+0, settled 0, half a second on 0 (first mufKind 0→2 printed as a named transient; the
+bypass 0→1 within its floor this time). On glide v4: flags 5 (the pack's two, the
+resonator's three), settled 3 (the two three-pass, and the hot vee crossKind 0→2 at
+1.236 against a floor of 1.031). Held as predicted. Filed head 4d60614d (two commits on
+fda90b36), sha256 56bd6664…fcab194.
+
+Form 3's tier (9b564d98): 1049 of 1053. Red besides host.sim.bakes:
+- host.sim.cases: EngineTest.cpp:193, SimControls lacks the new ctl field (C's half).
+- the core's engine cases: AirTest.cpp:107, form 3's kept system b2 did not hear the air
+  (airToParts reached exh.b only). Mended: b2's three lines beside mine (lent, engine.fm).
+- exhaust.engine-2: EngineTest.cpp:700, my glide case read a kind change as a fade;
+  form 3 makes it two systems by design. Now read under a host's load of 0.7 (the fade),
+  put back to 0 after. Both green (19:52Z).
+
+Prediction, before the run, g-rebuild-pack at 4d60614d: the whole default tier all but
+host.sim.bakes; the census 306 of 306 against glide v4's (configure already puts both
+flags to 0); ref.* 2/2; fuzz, [guard] green.

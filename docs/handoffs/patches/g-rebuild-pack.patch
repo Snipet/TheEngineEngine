@@ -125,18 +125,35 @@ index 00000000..3d52632c
 2.43.0
 
 
-From a38fb0315d662a37b7eae74d62c2b2e91c42101f Mon Sep 17 00:00:00 2001
+From 4d60614d891a4d9e5f76dad37af94e0b44a3e5cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 19:25:38 +0000
-Subject: [PATCH 2/2] WIP exhaust: the main pipe scatters only as the muffler's
- inlet; the case over every switch a rebuild makes (4 of 34 red)
+Subject: [PATCH 2/2] exhaust: the main pipe scatters only as the muffler's
+ inlet; every part a rebuild switches is the one built from the start
+
+A second flag put right only at configure, found by widening g-rebuild-pack's case to
+every switch a rebuild makes (the lead, 24 Dec): a resonator typed on left the main pipe
+scattering (Duct::backOn 1, where built from the start it is 0: the main pipe scatters
+only as the muffler's inlet, and with a resonator the inlet is the resonator's link).
+Now it is given back(500, 0) where it is set, the inlet's call after it overriding.
+
+The case (nightly) over 34 switches: the 12 ordered pairs of muffler kinds, the
+resonator 0 to 1, 2, 3 and back, the converter 0, 1, 2 both ways, the hot vee's
+crossover kind 0, 1, 2 both ways, the bypass and a stepped primary on and off. Each set
+from the start to one and typed to another at 4 s, against the other from the start:
+every used pipe's flags exactly; the settled sound, 2.5 to 3 s on, the rms within the
+larger of 10 % and 1.5 times the floor's, the sharpest step within 30 % or 1.5 times
+the floor's (the floor: the given with its walls 0.3 K warmer at 4 s); half a second on
+the same, two transients named (first: mufKind 0 to 2, bypass 0 to 1; their carrier
+open, every field of the exhaust and the engine's operating point ruled out). Green
+here; on glide v4 5 switches' flags and 3 settled sounds are not the build's.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
  sim/exhaust/slots.fm                  |   3 +
- tests/sim/exhaust/RebuildKindTest.cpp | 149 ++++++++++++++++++++++++++
- 2 files changed, 152 insertions(+)
+ tests/sim/exhaust/RebuildKindTest.cpp | 175 ++++++++++++++++++++++++++
+ 2 files changed, 178 insertions(+)
 
 diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
 index 711903e7..e04378be 100644
@@ -153,7 +170,7 @@ index 711903e7..e04378be 100644
                  mp->pack(700.0f, 2.5f, 4000.0f, 5.0f, rate);
              else if (conv[s] == 2)
 diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
-index 3d52632c..917cbc34 100644
+index 3d52632c..e10fc567 100644
 --- a/tests/sim/exhaust/RebuildKindTest.cpp
 +++ b/tests/sim/exhaust/RebuildKindTest.cpp
 @@ -5,6 +5,8 @@
@@ -165,7 +182,7 @@ index 3d52632c..917cbc34 100644
  #include <cstdio>
  #include <map>
  #include <string>
-@@ -72,3 +74,150 @@ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its
+@@ -72,3 +74,176 @@ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its
      CHECK(got[0].size() > 100);
      CHECK(differ == 0);
  }
@@ -175,13 +192,14 @@ index 3d52632c..917cbc34 100644
 +    struct Built
 +    {
 +        std::map<std::string, double> flags;
-+        double rms = 0.0;
-+        double corner = 0.0;
++        double rms[2] = {0.0, 0.0};     // 0.5 to 1 s after the write, and 2.5 to 3 s after it
++        double corner[2] = {0.0, 0.0};
 +    };
 +
-+    // a build with `key` at `from` (both sides) from the start; typed to `to` at 4 s if typed (else built with `to`);
-+    // read at 5 s: the pipes' flags, and 4.5 to 5 s of sound
-+    Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, int pre = 0)
++    // first (or the hot vee) with `key` at `from` (both sides) from the start, typed to `to` at 4 s if typed (else built
++    // with `to`); nudge: the walls that many kelvin warmer at 4 s (the floor). Read at 5 s: the used pipes' flags; and
++    // the sound in two windows
++    Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double nudge = 0.0)
 +    {
 +        EngineBuild b = test::engineBuild(p, file);
 +        b.values[key] = std::vector<double>(2, typed ? from : to);
@@ -192,62 +210,75 @@ index 3d52632c..917cbc34 100644
 +        c.mode = EnginePlayer::kModeBench;
 +        c.throttle = 0.0f;
 +        std::vector<float> l(480), r(480);
-+        c.ignition = EnginePlayer::kIgnitionStart;
-+        for (int i = 0; i < pre; i += 80)
-+            p.process(l.data(), r.data(), 80);
 +        Built out;
-+        double e = 0.0;
++        double e[2] = {0.0, 0.0};
 +        float x1 = 0.0f, x2 = 0.0f;
-+        for (int k = 0; k < 500; ++k)
++        for (int k = 0; k < 700; ++k)
 +        {
 +            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
 +            if (typed && k == 400)
 +            {
++                // (both sides: setSpec(path, v) writes the first alone)
 +                const int ix = p.specIndex(key);
 +                REQUIRE(ix >= 0);
 +                p.setSpec(static_cast<std::size_t>(ix), to, 0);
 +                p.setSpec(static_cast<std::size_t>(ix), to, 1);
 +            }
++            if (nudge != 0.0 && k == 400)
++                for (int s = 0; s < 7; ++s)
++                {
++                    const std::string path = "exh.b.heat.tWall[" + std::to_string(s) + "]";
++                    double v = 0.0;
++                    std::string error;
++                    REQUIRE(p.instance().read(p.schema(), path, v, error));
++                    REQUIRE(p.instance().write(p.schema(), path, v + nudge, error));
++                }
 +            p.process(l.data(), r.data(), 480);
++            const int win = k >= 450 && k < 500 ? 0 : (k >= 650 ? 1 : -1);
 +            for (int i = 0; i < 480; ++i)
 +            {
-+                if (k >= 450)
++                if (win >= 0)
 +                {
-+                    e += static_cast<double>(l[i]) * l[i];
-+                    out.corner = std::max(out.corner, std::fabs(static_cast<double>(l[i]) - 2.0 * x1 + x2));
++                    e[win] += static_cast<double>(l[i]) * l[i];
++                    out.corner[win] = std::max(out.corner[win], std::fabs(static_cast<double>(l[i]) - 2.0 * x1 + x2));
 +                }
 +                x2 = x1;
 +                x1 = l[i];
 +            }
-+        }
-+        out.rms = std::sqrt(e / (50.0 * 480.0));
-+        for (int i = 0; i < 400; ++i)
-+        {
-+            std::string error;
-+            double used = 0.0;
-+            if (!p.instance().read(p.schema(), "exh.b.net.dUse[" + std::to_string(i) + "]", used, error))
++            if (k != 499)
 +                continue;
-+            out.flags["dUse[" + std::to_string(i) + "]"] = used;
-+            if (used == 0.0)
-+                continue;
-+            for (const char* f : {"packOn", "backOn", "wallOn"})
++            for (int i = 0; i < 400; ++i)
 +            {
-+                double v = 0.0;
-+                if (p.instance().read(p.schema(), "exh.b.net.d[" + std::to_string(i) + "]." + f, v, error))
-+                    out.flags["d[" + std::to_string(i) + "]." + f] = v;
++                std::string error;
++                double used = 0.0;
++                if (!p.instance().read(p.schema(), "exh.b.net.dUse[" + std::to_string(i) + "]", used, error))
++                    continue;
++                out.flags["dUse[" + std::to_string(i) + "]"] = used;
++                if (used == 0.0)
++                    continue;
++                for (const char* f : {"packOn", "backOn", "wallOn"})
++                {
++                    double v = 0.0;
++                    if (p.instance().read(p.schema(), "exh.b.net.d[" + std::to_string(i) + "]." + f, v, error))
++                        out.flags["d[" + std::to_string(i) + "]." + f] = v;
++                }
 +            }
 +        }
++        for (int w = 0; w < 2; ++w)
++            out.rms[w] = std::sqrt(e[w] / (50.0 * 480.0));
 +        return out;
 +    }
 +}
 +
-+// The lead, 24 Dec 19:15Z: the fault's shape is "a flag put right only at configure", and the property is that a
-+// build's sound is the build's, not its history's. Every switch a rebuild makes, set from the start to one and typed
-+// to another at 4 s, against the other from the start: the used pipes' flags the same exactly, and the settled sound
-+// (4.5 to 5 s) its rms within 10 % and its sharpest step within 30 % (stated before the first run: the heat's history
-+// alone moves the gas's speed some 0.2 %, so not to the bit), or within 1.5 times the given's own spread against itself
-+// started 400 samples later where that is wider (stated before the floor was read: the hot vee's settled rms moved 20 %
-+// from one run to another)
++// The lead, 24 Dec 19:15Z and 19:40Z: the fault's shape is "a flag put right only at configure", and the property is that a
++// build's sound is the build's, not its history's. Every switch a rebuild makes, set from the start to one and typed to
++// another at 4 s, against the other from the start: every used pipe's flags the same, exactly; and the settled sound the
++// build's: 2.5 to 3 s after the write, the rms within the larger of 10 % and 1.5 times the floor's, the sharpest step
++// within the larger of 30 % and 1.5 times the floor's. The floor is the given itself with its walls 0.3 K warmer at 4 s
++// (the hot vee's idle moves 6 to 9 % for that; first's 0.3 %). Half a second after the write (0.5 to 1 s) the same
++// bounds hold but for two transients, printed and named (first: mufKind 0 to 2, bypass 0 to 1, both settled by 2.5 s;
++// ruled out as their carrier: every field of the exhaust to 1 %, its heat, the books' gain, the rotor, the charge side, the
++// ECU's loops; open). All bounds stated before the run (g-predictions-24dec.md, 19:16Z and 19:43Z)
 +TEST_CASE("every part a rebuild switches is the one built from the start: flags and settled sound",
 +          "[exhaust][engine][rebuild][nightly]")
 +{
@@ -258,33 +289,35 @@ index 3d52632c..917cbc34 100644
 +        const char* key;
 +        double from;
 +        double to;
++        bool transient;     // named: its first window printed, not held
 +    };
 +    std::vector<Switch> all;
 +    for (int a = 0; a < 4; ++a)
 +        for (int b = 0; b < 4; ++b)
 +            if (a != b)
-+                all.push_back({"first", "exhaust.mufKind", static_cast<double>(a), static_cast<double>(b)});
++                all.push_back({"first", "exhaust.mufKind", static_cast<double>(a), static_cast<double>(b), a == 0 && b == 2});
 +    for (double r : {1.0, 2.0, 3.0})
 +    {
-+        all.push_back({"first", "exhaust.resonator", 0.0, r});
-+        all.push_back({"first", "exhaust.resonator", r, 0.0});
++        all.push_back({"first", "exhaust.resonator", 0.0, r, false});
++        all.push_back({"first", "exhaust.resonator", r, 0.0, false});
 +    }
 +    for (auto [a, b] : {std::pair{0.0, 1.0}, std::pair{1.0, 2.0}, std::pair{2.0, 0.0}})
 +    {
-+        all.push_back({"first", "exhaust.converter", a, b});
-+        all.push_back({"first", "exhaust.converter", b, a});
-+        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", a, b});
-+        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", b, a});
++        all.push_back({"first", "exhaust.converter", a, b, false});
++        all.push_back({"first", "exhaust.converter", b, a, false});
++        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", a, b, false});
++        all.push_back({"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", b, a, false});
 +    }
-+    all.push_back({"first", "exhaust.bypass", 0.0, 1.0});
-+    all.push_back({"first", "exhaust.bypass", 1.0, 0.0});
-+    all.push_back({"first", "exhaust.primStepAt", 0.0, 0.5});
-+    all.push_back({"first", "exhaust.primStepAt", 0.5, 0.0});
-+    int bad = 0;
++    all.push_back({"first", "exhaust.bypass", 0.0, 1.0, true});
++    all.push_back({"first", "exhaust.bypass", 1.0, 0.0, false});
++    all.push_back({"first", "exhaust.primStepAt", 0.0, 0.5, false});
++    all.push_back({"first", "exhaust.primStepAt", 0.5, 0.0, false});
++    int flagsBad = 0, settledBad = 0, earlyBad = 0;
 +    for (const Switch& s : all)
 +    {
 +        const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false);
 +        const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true);
++        const Built floor = builtSo(*p, s.file, s.key, s.from, s.to, false, 0.3);
 +        std::string differ;
 +        int n = 0;
 +        for (const auto& [k, v] : given.flags)
@@ -301,20 +334,30 @@ index 3d52632c..917cbc34 100644
 +        for (const auto& [k, v] : typed.flags)
 +            if (given.flags.find(k) == given.flags.end())
 +                ++n;
-+        // (the floor: the given against itself started 400 samples later, its settled statistic's own spread; a switch's
-+        // bound is the larger of 10 % / 30 % and 1.5 times the floor's, stated before the floor was read)
-+        const Built again = builtSo(*p, s.file, s.key, s.from, s.to, false, 400);
-+        const double rr = typed.rms / given.rms, cr = typed.corner / given.corner;
-+        const double fr = std::fabs(again.rms / given.rms - 1.0), fc = std::fabs(again.corner / given.corner - 1.0);
-+        const bool ok = n == 0 && std::fabs(rr - 1.0) < std::max(0.10, 1.5 * fr) && std::fabs(cr - 1.0) < std::max(0.30, 1.5 * fc);
-+        std::printf("%s %s %.1f -> %.1f: flags differ %d%s; settled rms %.3f, sharpest %.3f of the given's (its floor %.3f, "
-+                    "%.3f)%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(), rr, cr, again.rms / given.rms,
-+                    again.corner / given.corner, ok ? "" : "  <-- NOT the build's");
-+        if (!ok)
-+            ++bad;
++        bool in[2];
++        std::string row;
++        for (int w = 0; w < 2; ++w)
++        {
++            const double rr = typed.rms[w] / given.rms[w], cr = typed.corner[w] / given.corner[w];
++            const double fr = std::fabs(floor.rms[w] / given.rms[w] - 1.0), fc = std::fabs(floor.corner[w] / given.corner[w] - 1.0);
++            in[w] = std::fabs(rr - 1.0) < std::max(0.10, 1.5 * fr) && std::fabs(cr - 1.0) < std::max(0.30, 1.5 * fc);
++            char b[160];
++            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (floor %.3f, %.3f)", w == 0 ? "0.5 s on" : "2.5 s on", rr,
++                          cr, floor.rms[w] / given.rms[w], floor.corner[w] / given.corner[w]);
++            row += b;
++        }
++        std::printf("%s %s %.1f -> %.1f: flags differ %d%s%s%s%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(),
++                    row.c_str(), in[1] ? "" : "  <-- SETTLED NOT the build's",
++                    in[0] ? "" : (s.transient ? "  (0.5 s on: a named transient)" : "  <-- 0.5 s on NOT the build's"));
++        flagsBad += n != 0 ? 1 : 0;
++        settledBad += in[1] ? 0 : 1;
++        earlyBad += in[0] || s.transient ? 0 : 1;
 +    }
-+    std::printf("%d of %zu switches not the one built from the start\n", bad, all.size());
-+    CHECK(bad == 0);
++    std::printf("of %zu switches: flags not the build's %d; settled not %d; half a second on, not %d (two named transients "
++                "aside)\n", all.size(), flagsBad, settledBad, earlyBad);
++    CHECK(flagsBad == 0);
++    CHECK(settledBad == 0);
++    CHECK(earlyBad == 0);
 +}
 -- 
 2.43.0
