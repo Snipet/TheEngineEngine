@@ -29,8 +29,17 @@ MEASURED on `v8`: of CAR's fields only `mass`, `kind` and `model` move the drive
 | the fastest it went | 275 km/h, stuck there (D's fault in hand; D measures 319.6 with it mended) | 292 km/h, still gaining 0.5 a minute |
 
 It drives, and to 100 km/h it is the same car. Past that it is slower than the reference's will be when mended, for one reason I can name: the file's air is at -40 C, and the vehicle model meets it
-(drag 0.530 N per (m/s)^2) where the reference's car always meets 1.2 kg/m3 (0.420). JUDGEMENT: no worse a car, and a truer one; its settings are a road car's defaults on a mass of four tonnes. One
-build only: the other 158 are not measured.
+(drag 0.530 N per (m/s)^2) where the reference's car always meets 1.2 kg/m3 (0.420). JUDGEMENT: no worse a car, and a truer one; its settings are a road car's defaults on a mass of four tonnes.
+**THE BUTTON ON ALL 159 (`fp-car-rows-159.md`), AND `v8` IS NO GUIDE TO THEM: AS FILED IT LANDS IN A SLOWER CAR.** MEASURED, a launch from rest to 100 km/h, flat out:
+
+- 155 start, 146 reach 100 on both cars; nothing stalls and no gear is refused, on either. The 4 that do not start and the 9 that never reach 100 do so on neither car (`cams/compression-brake`, three of `combo/findings`; the two-stroke kart, utility and mx125, `pickup-diesel-67`'s cams, five of `combo/findings`).
+- The median build takes **1.68 times** as long after the press; 101 of 146 more than half as long again, 20 more than twice, the worst 3.1 times (`combo/turbo-v8-dual`, 2.86 to 8.91 s). `default`: 4.09 to 7.92 s. `v8` weighs four tonnes and has not the pull to show it.
+- **The cause: the driven wheels.** The reference's tyres push with the car's whole weight, as if all four were driven. The vehicle model's car is rear-driven unless its file says otherwise, on street tyres, and spins them. Easing the pedal does not help (8 to 9 s).
+- **With all wheels driven it is the same car:** the median 1.04 times, 127 of 146 within a tenth, the worst 1.41 (`diesel-marine-v12`, 36.6 to 51.7 s: six gears for the reference truck's eighteen).
+
+**PROPOSED: the one press sets Vehicle model to Vehicle and, where the file does not name its driven wheels, Driven wheels to All;** still one step of undo, and the button's hover says so. 15 of the 159 name theirs (10 rear, 4 all, 1 front), and keep it.
+NOT WRITTEN: it sets a second field, the lead's and the owner's to rule.
+
 Pressed while the car is under way, it is put at rest in neutral (READ, `car.fm`, drive16).
 
 ## The cases

@@ -1,7 +1,8 @@
 # G: a build is the one its file says: the exhaust's stale flags (`patches/g-rebuild-pack.patch`)
 
-**Status: FILED, CHECKS RUNNING (24 Dec 22:08Z). IT LANDS ONLY WHEN THE OWNER HAS CHOSEN FOR `stock-quiet` (below), as
-the lead ruled at 22:05Z.**
+**Status: FOR READING (24 Dec 23:28Z). IT LANDS ONLY WHEN THE OWNER HAS CHOSEN FOR `stock-quiet` (below), as the lead
+ruled at 22:05Z.** The whole default tier: 1052 of 1053 on `4b3a7240` (the one red is `host.sim.bakes`, the
+program-keyed table).
 - Two commits on glide v4 (`fda90b36`), head `4b3a7240`, sha256 `1aeb3c68…ef0d87446`.
 - Files: `sim/exhaust/slots.fm` and `tests/sim/exhaust/RebuildKindTest.cpp` (new).
 - Every figure is measured on Linux. Bounds and predictions were written first in `g-predictions-24dec.md` (24 Dec,
@@ -132,5 +133,8 @@ census's order and on its drive.
 
 ## Its checks on `4b3a7240`
 
-Running since 22:07Z: the whole default tier, the census, ref.*, the cases, fuzz and [guard]. The line comes when they
-end.
+Measured on Linux (23:28Z), as predicted:
+- **The whole default tier:** 1052 of 1053 on `4b3a7240`; the one red is `host.sim.bakes`, the program-keyed table.
+- **The census against glide v4:** 28 of 306 move, the 28 above exactly.
+- **The rest:** ref.* nightly 2/2; [rebuild] default 4 of 4; the three nightly cases 3 of 3 (and the 34-switch case
+  alone); junction nightly 2/2; fuzz on s1-guard-bounds 6/6; [guard] core 11/11, host 4/4.
