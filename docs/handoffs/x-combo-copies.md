@@ -1,0 +1,604 @@
+# X: the nightly's combinations judged over copies — the bound, the records, the cost
+
+Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead's rulings at 17:31:08 UTC). Every figure
+below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
+given where it missed.
+
+## The design as ruled (the lead, 16:12 and 17:00)
+
+**The lead's ruling of 14:08 was reversed at 16:12 on the plant and on N2's trace.** At 14:08 the mild six's tour cut
+with boost.model was ruled "a bound fault, not a finding", because a reference with boost.model on reads the same at the
+cut. N2 has since traced that cut to a real fault: the wastegate's `kFace` at 0.03, under the whole sourced bracket of
+0.07 to 0.4, so the gate is held shut and the housing reaches 4 bar. The all-off reference had found a fault.
+
+- **Every row is judged against the all-off reference.** A reference with a switch on holds that switch's own faults
+  (the plant below), so no row is judged like for like.
+- **Over copies.** A row's nominal draw (dT 0) is played first. It takes four more copies (−0.07, −0.03, +0.03, +0.07 K)
+  when it is **near**:
+  - its nominal draw failed a click or dc check;
+  - any event window's excess is over **0.80** of its bound;
+  - dc is over 0.0035;
+  - or it has a filed record.
+- **The vote.** A click at an event, or a dc failure, stands only when more than half the copies fail it ("[over its
+  bound in k of 5 copies]"). One voted down prints "copies: … not a failure". Every other check is the nominal draw's.
+- **The bound.** It is **1.76 × the median over 80 copies of the all-off reference**, nudged within ±0.2 K by 0.005 K.
+  - Its level is today's. This changes the bound's steadiness, not its strictness.
+  - A row's median over five copies is judged against a bound made from a median.
+  - The default tier keeps its single draw.
+- **The record of two kinds** (Filed.h): a switch's measured excess at one row's event, filed with figures from copies.
+- **Every night, all of it.** Not three copies (one unlucky draw fails a row whose median passes) and not the triples
+  over two nights (a day's delay on the rows that found most this week).
+
+**What it costs the project.** Every batch's long run goes from about 2 h 16 to about 3 h 10 to 3 h 50 (measured in the
+records count below), so `main` moves about an hour later with each batch. The lead tells the owner, with what it buys.
+
+## Status (24 Dec, 12:3x UTC): NOT FILED
+
+The patch is `docs/handoffs/patches/x-judge-copies-NOT-FILED.patch`: one signed commit on c4103419, tests/sim/combo
+only. It is pushed so that it survives a container's replacement, and **not filed**, for these reasons:
+- **Proof (i)** (the next run's tree) is green by the judge, on judge-D. The patch adds, since: the count check and its
+  records; the two null cases; and the warnings' final texts.
+- **Proof (ii)** (ba279ff6, sim 67b78c96, the pair's tree; judge-F; 24 Dec 09:33 to 13:00, 3 h 27 at -j3). 6 rows red:
+  - five as predicted: the dual's pull dc with exhaust.model and car.model, 0.0055 to 0.0065 against 0.005, over in 5 of
+    5 copies;
+  - one not predicted: as built / pickup-diesel-67-inline-six / tour / cut, 4.53 against 3.33 at 10.955 s, median 1.54
+    of its bound over 15 copies (interval 1.36 to 1.64). It is red by the interval on that tree and green on the tip:
+    the pair's late cut, or N2's quiet-idle case, not a coin.
+  - The coin rows of ba279ff6's long run (switch 5 alone, its pairs, the flat-plane V8's tour) passed.
+- **Proof (iii)** (G's refiled wall switch) follows.
+- The planted click is red on the final form: a median of 1.47 × its bound over 15 copies, interval 1.41 to 1.57.
+
+**The rebuild's corner (G's question, 24 Dec 11:05).** first.json through the tour, with `exhaust.crossD` written to 0.05
+at 4.0 s and the window after it judged as a flip window:
+- at the default camera (the tailpipe): **red**, 8.32 against 1.95 at 4.019 s, a median of 4.40 × the bound over 15
+  copies;
+- in the engine bay: nothing, 0.58 ×.
+
+**The four falls**, read by D (d-x072-car.md, "X's four falling counts") as the model's own kind each, and filed as
+X-095, a count record that holds a fall. The tractor's flags (ecu.flags 3 on a diesel) are a finding for H2. The rows:
+- supercharged-v8-62 as built / tour / limiter: 1 against 84;
+- ecu.model+car.model / v8 / launch-control / limiter: 14 against 62;
+- tractor-15-inline-six as built / pull / limiter: 1 against 4;
+- boxer-four-turbo-unequal as built / pull / cut: 1 against 4.
+
+## The form as built (judge-F, 24 Dec 09:33) and proof (i)
+
+**The patch** (tests/sim/combo only) against 5e579709, which is c4103419's tests/sim/combo:
+- **Every row against the all-off reference.**
+  - The bound is 1.76 × the median of 80 copies for the 12 combination references, and of 20 for the rest.
+  - Where a row has more windows at an event than its reference, the bound is the expected worst of N, with an
+    exponential tail past a quarter of the pool.
+  - A window counts only if it owns a sample, in the row as in its reference.
+- **The copies.** The nominal draw first. Copies to 5 when near: over 0.80 of a bound, a click or dc failure, dc over
+  0.0035, or a filed click record. Then to 15 and to 40 while the median of five is over 0.85 of the bound.
+- **The verdict.**
+  - Red only when the median's interval clears the bound by its own width at the row's N.
+  - Undecided at 40 copies: NEAR, printed, and a `::warning::` (with the job summary's line) when no record holds it.
+  - dc stands by the vote of five.
+- **The count check.** A count over 4 × its reference's and 8 more is red unless a count record holds it. From 2.5 ×,
+  and for a fall to a quarter or less, it is a warning.
+- **Records (Filed.h).**
+  - X-092: the mild six's harder second cut, a click record, a fault, N2.
+  - X-094: the limiter held by a spinning wheel with car.model, a count record, the model's own kind (K's measure, D's
+    agreement), owner I.
+- **Other parts:**
+  - the flip cases over copies;
+  - the kept references locked across processes, and readable at 80 copies;
+  - the count check's null case in the fast tier: sound.model on the V8's tour has its reference's count at every
+    event. It fails with the faulty count: cut 81 against 2.
+
+**What the old form cannot see, and what the new one costs to see it** (the head, for whoever reads it):
+- **The old form** judged a switched row on one draw against max(2 × the lowest, the highest) of five reference copies.
+  It had no chance red in 18 runs, but it cannot see a switch's own fault where the reference's long tail raised the
+  bound (the mild six's cut, N2's kFace), and a re-draw moved its bound 7 % at the median and 22 % at the 95th.
+- **The new form** sees an excess of about 1.09 × its bound 19 times in 20 on a row of the references' spread; about
+  1.45 × on a row as wide as the mild six's cut; the planted click at 1.06 × and up. Its bound moves about 2 % to 6.5 %
+  with N.
+- **Its cost:** the copies, the third stage and the 80 / 20 references. Proof (i) below: 3 h 44 at -j3 here, about 3 h 16
+  reckoned on CI at 4 wide, against about 2 h 16 for the old form.
+
+**Proof (i), on the next run's tree** (jw3: c4103419, sim 108c8099; judge-D, which is judge-F without the count check and
+its records; 24 Dec 05:41 to 09:24): **green by the judge.**
+- 138 entries; 2 red, #222 and #224. Those are the guard's six fuzz rows (corners 133, 202, 247, 248; random 227, 248:
+  FLAG_FAULT on S1's new bound of `cyl[c].rvMass`), S1's to mend, not the judge's.
+- No row red by the interval.
+- 30 NEAR rows: X-092 holds 3, and 27 are census warnings (listed in the run's log).
+- 13425 s of wall (3 h 44 at -j3); lane time 37848 s (the triples 22800).
+- The predictions (written 05:41) all held.
+
+**The count list** (proof (i)'s night, 12318 row-events, each count on the nominal copy against its reference's):
+- 10416 at 1 ×. The ratios run up to 3.0 ×; none lies between 3.0 and 5.0 ×; then 5.0 × to 57 ×.
+- Over 4 × and 8 more: 45 row-events, every one a limiter with car.model on, now held by X-094.
+- Falls (warnings):
+  - supercharged-v8-62 as built / tour / limiter: 1 against 84;
+  - ecu.model+car.model / v8 / launch-control / limiter: 14 against 62;
+  - tractor-15-inline-six as built / pull / limiter: 1 against 4;
+  - boxer-four-turbo-unequal as built / pull / cut: 1 against 4.
+
+## The bound's own steadiness (a)
+
+**The measure:** 160 fresh copies of each of the 12 all-off references (6 archetypes × tour and pull, 79 event cells) on
+5e579709, nudged ±0.4 K by 0.005 K. For each way of making a bound and each number of copies N, I compared two disjoint
+draws of N resampled from them.
+
+| how the bound is made | N | move, median | move, 95th | worst cell, 95th |
+|---|---|---|---|---|
+| max(2 × lowest, highest) (today's) | 5 | 7.1 % | 22.2 % | 33.1 % |
+| max(2 × lowest, highest) | 80 | 3.6 % | 13.8 % | 27.2 % |
+| 2 × median | 5 | 6.2 % | 19.2 % | 31.0 % |
+| 2 × median | 20 | 3.1 % | 9.9 % | 16.2 % |
+| 2 × median | 40 | 2.2 % | 7.2 % | 11.6 % |
+| **2 × median** | **80** | **1.6 %** | **5.0 %** | **8.3 %** |
+| 1.3 × upper quartile | 80 | 1.8 % | 5.6 % | 8.3 % |
+
+On the first 40 copies: mean + 3 sd at N = 20 moved 5.5 % and 17.0 %, and the highest alone moved 21.3 % at the 95th.
+The tails are heavy. The turbo six's pull, "the rest", read 1.28 to 3.41 over 40 copies, six of them over 2.5. Neither
+the highest nor the sd settles.
+
+- **Predictions:**
+  - max(2 × lowest, highest) never settles: held. Twice the lowest falls as N grows, and the highest rises.
+  - mean + 3 sd settles at N of 15 to 25: missed.
+  - 2 × median at N = 40, 2.1 % and 6.7 %, and at N = 80, 1.5 % and 4.8 %: close.
+- **Copies 0.005 K apart are independent.** The lag-1 autocorrelation has a median of 0.007, between −0.11 and 0.17.
+- **A trend with the nudge (a miss: I predicted none).** Over ±0.4 K the large diesel's pull cut falls from 1.31 to 1.11
+  towards the warm end, 19.5 % per kelvin. The median cell moves 3.6 % per kelvin. So the copies keep a narrow span, ±0.2
+  K. A meter that moves 19.5 % a kelvin in one cell is itself saying something about that cut: **the large diesel's pull
+  cut is named among the records' candidates.**
+- **The factor 1.76.** 2 × median reads 1.14 of today's bound (1.06 to 1.27), so 1.76 × median sets the level equal.
+  The reference's own median of five was never over 1.76 × the median of 80 others, in 0 of 15800 resamples.
+- **By time:** where a row's event lacks a reference event of its name, its bound is 1.76 × the median over the first 9
+  copies, since each is a whole run held in memory. This is the looser kind: 2 × median at N = 10 moves 13.4 % at the
+  95th.
+
+**(b) The lean of the highest of several bounds is moot.** Under (A) no row takes a maximum of references.
+
+## The records of two kinds (Filed.h)
+
+A switch's measured excess at one row's event is filed as a record. It is in the form of IE-C's filed rows in Listen.h.
+- **Its fields:** id, date, owner, kind, judged, the exact row (combination, build, scenario, event), its median over
+  `copies` copies at filing, its ceiling and its floor. The ceiling is the 99.5th percentile, and the floor the 0.5th
+  percentile, of a median of five over those copies. Each is passed by chance on 0.5 % of nights.
+- **Its kind:**
+  - "fault", with its page as `judged`;
+  - "sound": the model's own sharp event, with who judged it so and on what measure. "The reference says so" is not a
+    measure; that was the error of 14:08.
+- **How a row with a record is judged:**
+  - It always takes its copies.
+  - It is **held** while its median over five copies is at or under the ceiling. Held rows are printed every run.
+  - It is **red** when the median rises over the ceiling.
+  - It is **red as stale** when the row no longer fails the event and its median falls under its floor and under the
+    all-off bound. Over the floor it is held and said. So a record closes when its mend lands and cannot outlive it.
+  - **Not "under 0.90 of the bound"**, my first rule. The mild six's cut over 40 copies has a median of 2.43 (1.39 to
+    4.50) against a bound near 2.72, so its median of five is under 0.90 of the bound on about half the nights. Its band
+    is floor 1.62, ceiling 3.47.
+- **A vote of five is still a coin near the bound.** That same row's median of five is over 2.72 on 27 % of draws (the
+  other mild-six cut row: 31 %). Any row without a record whose median sits within about a tenth of its bound is a coin
+  at roughly that rate. So each row red in the records count is measured at 40 copies before it is filed or passed over.
+  It is filed when its median of five is over the bound on more than 1 % of draws; otherwise it is said as near.
+- **The default tier,** which takes no copies, holds a filed row and judges neither a rise nor a staleness.
+- **No record is filed without copies:** 40 copies of the row, so that its median and ceiling are measured.
+
+**Candidates already known:**
+- the mild six's tour cut with boost.model: a fault, N2, `n2-boost-cut.md`;
+- the twin-turbo V8's pull shift 2-3 with car.model (2.58 → 4.22 with car.model alone): to its owner once measured;
+- the large diesel's pull cut (its trend with the air).
+
+The full count is below, from the records count run.
+
+## The plants (c)
+
+- **(c1) The planted click:** one 0.3 sample at the 2-3 upshift with exhaust.model on, in a scratch sim. On this patch
+  it is **red**: "switch 5 alone", exhaust.model / turbo-six / pull, shift 2-3, 3.37 against 2.51, in 5 of 5 copies.
+  The all-off bound there is 1.76 × the median of 80 copies.
+  - Through "switch 5 with each switch after it", 3 of its 5 turbo-six pull rows are red at shift 2-3: with fuel.model
+    (4.07 of 2.51), sound.model (3.91) and voices.model (3.50). The rows with ecu.model (2.29 of 2.94) and car.model
+    (1.59 of 2.51, judged against any event) do not show the plant. I predicted at least 4 red of "6"; there are 5 such
+    rows and 3 are red, a miss. The plant keys on the gear going from 2 to 3 within one block; with ecu.model or
+    car.model the shift's window does not hold that block.
+- **(c2) The valve solve put back** (exhaust.valveSolve 1, item 17's pair) through the rows that met it: proof (ii).
+- **The mild six's cut:** red without its record, held with it. To be run once the record is measured.
+- **(c3) What the combination gate does not reach.**
+  - Of the four known faults the lead named, three were never found by a combination row:
+    - the wall switch's off (the three-cylinder's bore edited in a running engine);
+    - the open end (the tail's bore typed);
+    - the filters' order (the packed resonator's length).
+  - IE-X's listening and click harness found them, along with VER-G's ear. Only the valve solve's chatter met the
+    combinations, and X-051's exhaust nightly case found it.
+  - The combination gate plays scripted drives and edits nothing in a running engine. So under any bound it does not
+    reach a fault that shows only through a value edited in a running engine, or only on the listening cases' meters.
+  - What reaches those: IE-X's harness, the `ui.build.*nightly` listening cases through `Listen.h`, and VER's reads.
+    Faults 1 to 3 are live on the tree of proof (i), and the combination nightly passes on it.
+- **The gap, named and not mended now:** the listening cases edit an engine as shipped, and the combinations switch
+  models without editing. An edit under a switch that is not the shipped one is played by neither. That is worth knowing
+  when the next click turns out to need both.
+
+## The engine's stopping is not judged (VER's rotary peak, via the lead, 20:52)
+
+VER found, on the rotary through `combo/pull.json`, an audio peak at 17.16 s, the file's end: coasting at 1000 rpm, the
+ignition off since 14 s. It reads 0.289 on the shipped tree and 0.419 with the gate's two patches.
+
+**The combination judge does not play that moment.** Its running stretch is from the start plus 0.5 s to the ignition's
+off (`to = tm.off > 0 ? tm.off : tm.end`, Combo.cpp, in the judge, the reference and the by-time copies). So a click at
+the engine's stopping, or at a file's last samples, is outside every window on every build. That is a third thing the
+gate does not reach, beside an edit in a running engine and the listening meters.
+
+Still to do, once the count is in: whether the peak is the engine's (the rotary at 1000 rpm with no ignition) or the
+scenario's end (the render's last block). One run with the scenario a second longer tells, read over copies.
+
+## N2's two meter notes (23 Dec 16:18)
+
+The excess divides a step by the build's own level in the neighbouring periods, so a small real step over a very quiet
+stretch reads as a click. **The excess, and the near band with it, reads a quiet build as clicking.** Neither of these
+is to be counted as a click:
+- the pickup-diesel-67's tour key-off cut: 5.54 and 5.67 from a step of 0.003 of full scale over an idle at rms 0.016,
+  the diesel clatter's last clicks;
+- the hot-vee V8's and the V6 pickup's pull start at 3.040 to 3.043 s: 3.0 to 4.2 from a step of 0.0008 over rms 0.019,
+  the tyres' onset.
+
+Both stand over boosted idles that are too quiet, which N2 is tracing. The flat-plane twin-turbo V8's limiter (3.07 to
+3.18) stays N2's, as a record of a kind not yet judged.
+
+## The records count (23 Dec, 18:27 to past 23:00, jw 5e579709 + judge-A80d)
+
+All 138 nightly combination entries, -j3 here. The predictions were written at 17:08 and 18:00. 10 entries were red, 11 rows
+(predicted 4 to 12 entries, 8 to 30 rows):
+
+| rows | row | event | figure | copies over |
+|---|---|---|---|---|
+| 8 | turbo-v8-dual / pull, every one with car.model | limiter | 3.04 to 3.23 of 3.03 | 3 or 4 of 5 |
+| 1 | boost.model+exhaust.model+voices.model / turbo-six-mild / tour | cut | 3.50 of 2.76 | 3 of 5 |
+| 1 | engine.custom+boost.model+car.model / turbo-six-mild / tour | lift | 2.60 of 2.55 | 4 of 5 |
+| 1 | flip boost.model / turbo-six | flip | 2.65 of 2.54 | single draw |
+| 1 | flip car.model / turbo-six | limiter | 2.46 of 2.31 | single draw |
+
+(The flip cases take no copies.)
+
+- **By switch:** car.model 8; voices.model 5; fuel.model 3; exhaust.model, engine.wallHeat, intake.model, engine.custom and
+  boost.model 2 each; valve.model 1.
+- **The dual's limiter with car.model is a family on its bound.** Over the night its medians sit at 0.94 to 0.99 of it.
+- **The mild six's boost cut is the traced fault** (N2, kFace). Its other row (boost.model+sound.model+voices.model) was
+  green tonight: the coin.
+
+**The gate's own error (a model):** each row's median given its own copies; a copy's spread pooled from the references'
+160 copies; a prior flat in log m.
+- 334 rows took copies (2123 row-events). Of those row-events, 6.6 % have a median of five within 0.85 to 1.15 of their
+  bound.
+- Expected false reds a night: **15.0** from the rows with copies. The night shows 9 red rows with copies, and the model's
+  sum over the dual's family alone is about 7.6.
+- The 1929 nominal-only rows add 10.1 by the model. I do not stand on that term (the flat prior).
+- **The gate is not fit:** its error is far over 0.02.
+
+**A third stage, simulated on those rows.** A row whose median of five lands in the band takes copies to 15, then to 40.
+It is red or passed when the median's ~95 % interval clears the bound, and NEAR (said, not red) when it is still
+undecided at 40.
+
+| band | false reds a night | real excesses (> 1.05 of the bound) passed | NEAR rows | more copies | wall at 4 wide |
+|---|---|---|---|---|---|
+| 0.85 to 1.15 | 0.45 | 1.2 | 37 | about 2700 | about 35 min |
+| 0.80 to 1.25 | 0.17 | 1.4 | 39 | about 3200 | about 40 min |
+
+More copies do not reach 0.02. About 37 rows a night sit within the bound's own width, the 5 % a re-draw moves it. What
+reaches 0.02 is a decision: such rows are NEAR and are never red unless their interval at 40 copies clears the bound.
+That rule passes about 1.3 real 5 % excesses a night, and that is its price. Ruling asked at 22:57.
+
+**The cost, measured:**
+- Lane time: triples 17324 s against CI's base of 13077 (1.32×); the other combination entries 26041 s against 8595 (3.0×).
+- The second excess is the references. Every kind and every corpus build is drawn at 80 copies, and the archetype corpus
+  entry draws its builds one by one in one process: over 37 minutes, against 794 s before.
+- **It does not fit at 80 copies everywhere.** I reckon CI at 4 wide at about 3 h 50 of Test, plus 10 min.
+- **The fallback** is 80 copies for the 12 combination references and 20 for the corpus, targets, launch and cold ones.
+  The 20-copy bounds are the looser kind: 9.9 % at the 95th.
+
+## The measure night on the ruled form (jw, judge-B2: 23 Dec 23:24 to 24 Dec 03:23)
+
+**The form:** every row against all-off over copies; the third stage; NEAR printed with the census failing (N = 1); 80 / 20
+reference copies; the flip cases over copies; X-092 and X-093 filed. All 138 entries ran on 5e579709 at -j3.
+
+**Time:**
+- 14329 s of wall, 3 h 59. My plants, the 500 pools and jw2's builds shared the spare core.
+- Lane time 40754 s: the triples 25793 (CI's base 13077: 1.97×), the other combination entries 14961 (8595: 1.74×).
+- Reckoned for CI at 4 wide: about 3 h 28 with the build and the outside entries.
+- Predicted 3 h 30 to 4 h 30 here and 3 h 00 to 3 h 40 on CI: inside both.
+
+**Red:** 18 entries, 39 rows.
+
+| kind | rows |
+|---|---|
+| the census (NEAR with no record): the count that N = 1 would make red, the measure of why it is a warning now | 28 |
+| X-093 stale: its family is not uniform; rows with boost.model and car.model read 1.55 to 1.89 at the dual's limiter, under its floor of 2.77 | 10 |
+| by the interval: flip car.model / turbo-six / flip / limiter, median about 1.1 of its bound over 15 copies | 1 |
+
+Predicted 3 to 10 entries: missed. "X-093 holds its family": missed. The census at 10 to 40 rows held, and so did "no
+record over its ceiling".
+
+**NEAR: 45 rows.** X-093 held 14 and X-092 held 3; 28 had no record.
+
+| cluster | rows |
+|---|---|
+| the mild six's pull lift and shift 3-2 with boost.model | 12 |
+| the small four's and the V8's pull shift 3-2 with fuel.model+ecu.model | 6 |
+| the mild six's pull shift 2-3 with boost.model | 4 |
+| singles: flip all at once / turbo-six / limiter (1.000); flat-plane-v8-39-twin-turbo as built / pull / limiter (1.050); flip car.model / flip (0.932); turbo-six / tour / start with intake+exhaust+car (1.046) | 4 |
+
+**The references' share:** 12 references at 80 copies, 82 at 20 (corpus, targets, launch, cold, flip), and the by-time
+copies. That is about 10,100 lane-s of 40,754, **about a quarter of the night**, about 45 min of wall at 4 wide. It is
+reckoned at 3.0 lane-s a copy (measured for the combination kinds) and 3.5 (assumed for the rest). A committed store,
+keyed by sim and content without the binary, would draw the same once a window, about 45 min at 4 wide. The night would
+keep one fresh reference against it as the check. That is K's and the lead's to rule.
+
+## The worst of many windows (the lead's question of 23:17, after K's measure)
+
+K measured the twin-turbo V8's pull limiter with car.model.
+- All off: 2 limiter windows, 1.58 to 1.63.
+- car.model: 135 windows, every one on a spinning wheel, 0.95 / 1.83 / 2.71.
+- With a tyre that grips: 1 window, 1.71.
+So the row's figure is the worst of 135 against the worst of 2: a statistic that is the worst of its windows grows with
+their count, each window unchanged.
+
+**The expected worst of N** (built in jw2, not in the night's form). The references keep every window's figure. Where a row
+has more windows at an event than its reference's copies had (their median count), the bound is 1.76 × the reference's
+pooled per-window figure at the quantile 0.5^(1/N), the median of the worst of N.
+
+| row | its windows / the reference's | the bound, before → after | the row |
+|---|---|---|---|
+| car.model / turbo-v8-dual / pull, limiter | about 135 / 2 | 3.03 → 3.95 | 2.71 to 3.00, about 0.72: clear |
+| boost.model+exhaust.model+voices.model / turbo-six-mild / tour, cut (X-092): VOID, the faulty count (below) | 94 to 96 / 2 | 2.76 → 3.86 | (void) |
+| engine.custom+boost.model+car.model / turbo-six-mild / tour, lift | not more than the reference's | unchanged | NEAR: 0.974 over 40 copies (0.912 to 1.032) |
+| the plant at the 2-3 upshift | 1 / 1 | unchanged | red |
+
+**CORRECTED (24 Dec 05:32): the mild six's fault is a harder cut, not more cuts.** My first count compared two different
+things. The judge keeps a window only where it owns a sample: a sample in two windows goes to the first, so a cut inside
+a limiter episode is the limiter's. The reference's count was of the windows the judge kept, while the row's counted every
+event window. On that count nearly every switched tour row read 33 to 100 cut windows against 2, sound.model alone on the
+V8 included, and sound.model changes no engine.
+
+Mended (the row counts only windows that own a sample) and re-probed, with the predictions written first; all three held:
+- sound.model / V8 / tour / cut: 2 against 2;
+- X-092's row: 2 against 2, its bound back at 2.76, the row NEAR and held by X-092;
+- car.model / turbo-v8-dual / pull / limiter: 135 against 2, its bound 3.98, the row at 2.71 to 3.00.
+
+So X-092 stays a click record (a fault, N2's kFace). The dual's limiter is the count check's one known case (the model's
+own kind, K's measure). The table's second row above is void. The night on jw3 begun at 03:41 used the faulty count; it
+was stopped at 05:32 and restarted at 05:41 on the mended form.
+
+**The plant at four sizes** on judge-B2, through "switch 5 alone" (exhaust.model / turbo-six / pull, shift 2-3, bound 2.51):
+
+| plant | median over the copies | interval | verdict |
+|---|---|---|---|
+| 0.15 | 1.06 × (15 copies) | 1.04 to 1.17 | red |
+| 0.2 | 1.24 × | | red |
+| 0.25 | 1.37 × | | red |
+| 0.3 | 1.34 × (5 copies, the earlier form) | | red, 5 of 5 |
+
+I predicted 0.75, 0.95 and 1.15 × with red at 0.25 only, a miss: the plant's excess is not linear in its size. The model's
+19-in-20 figure for a row of the references' spread (about 1.09 ×) is borne out: 1.06 × was caught.
+
+**The smallest excess caught 19 times in 20**, by the model, for the case's head:
+- a row with the references' spread: about 1.09 × its bound (P(red) 0.035 at 1.00, 0.59 at 1.05, 0.93 at 1.08, 0.99 at
+  1.10);
+- a row as wide as the mild six's cut: about 1.45 × (0.022 at 1.00, 0.15 at 1.10, 0.54 at 1.30, 1.00 at 1.50).
+
+## The expected worst of N for large N: the tail fit, judged by 500 copies (ruled 24 Dec 01:25)
+
+**Where N passes a quarter of the reference's pool,** the bound's quantile 0.5^(1/N) is read from an exponential tail
+fitted to the pool's top fifth: u + mean × ln(0.2 / (1 − p)), where u is the 80th percentile and mean is the excesses'
+mean over it.
+
+**The proof:** 500 copies of two references (every window, nudged ±0.25 K by 0.001 K). Each was drawn once in my tree
+with the `[.xpool]` probe: XP_BUILD, XP_KIND, XP_EVENT and XP_N=500. It is not committed; the probe is in the handoff's
+scratch.
+- the dual's pull limiter: 1072 windows; the largest 2.53, 2.63 and 2.82;
+- the mild six's tour cut: 1016 windows; the largest 2.41, 2.41 and 2.59.
+
+| reference | N | the 500's bound (re-draw 5th to 95th) | the fit from the 80 | the fit from the 500 |
+|---|---|---|---|---|
+| limiter | 20 | 3.68 (3.62 to 3.75) | 3.56, −3.3 %, outside | 3.68 |
+| limiter | 95 | 4.11 (3.89 to 4.22) | 3.91, −4.8 % | 4.15 |
+| limiter | 135 | 4.20 (3.93 to 4.39) | 3.98, −5.2 % | 4.26 |
+| cut | 20 | 3.56 (3.45 to 3.64) | 3.51, −1.3 % | 3.52 |
+| cut | 95 | 3.91 (3.77 to 4.07) | 3.99, +2.0 % | 3.99 |
+| cut | 135 | 4.01 (3.81 to 4.21) | 4.10, +2.1 % | 4.09 |
+
+- The form holds: the fit from the 500 is within 1.5 % of the 500's own bound at every N, on both kinds.
+- What remains is the 80 copies' sampling of the tail. The one miss outside the re-draw width is 3.3 % low, the strict
+  side.
+- Both of my predictions missed. I said the limiter's fit would be within the width at N = 20; it was not. I said the
+  cut's fit would be 3 to 8 % high; it was 2 % high.
+- **The NEAR band's inner edge** is the 80's sampling width measured against 500, not a guess. It is these six numbers,
+  rounded: about 2 % where N is the reference's own count, 5 % at 20, and 6.5 % at 95 and over. If a later reference
+  kind shows a miss on the blind side of over 3 %, the band is widened for that kind by the miss, in a recorded line.
+
+## The pull and the limiter (N2 on a pull of VER's, via the lead, 19:17)
+
+N2 read `combo/pull.json` on the turbo four (1-2 at 6.5 s, 2-3 at 8.5 s, full throttle). Second gear runs into the rev
+limiter from about 7.2 s until the shift at 8.5 s: 6670 to 6800 rpm, ten cut episodes, the boost swinging with the cuts at
+about 2.2 Hz. A limiter is a legitimate event, and the judge names a limiter window "limiter" where it finds one.
+
+What the reference table shows of the pull's named windows, every switch off:
+- **turbo-v8-dual** has a "limiter" window on its pull;
+- small-four, v8, turbo-six, turbo-six-mild and large-diesel have none.
+
+With a switch on, a "limiter" window appears on:
+- turbo-v8-dual with car.model, engine.wallHeat, exhaust.model, intake.model, sound.model, valve.model or voices.model;
+- turbo-six with fuel.model or intake.model;
+- v8 with car.model.
+
+**Not yet measured:** whether limiter cuts fall inside windows the judge names otherwise ("shift 1-2", "the rest"). The
+pull's shift times are one script for every build, so a build that revs faster meets its limiter in second gear. Until
+that is read from the ECU's cut flags per window, a record that names an event on a pull row says only the window's name,
+not that the window holds no limiter cut. N2's `n2-the-gate.md` §2d part 2 has the turbo four's rows.
+
+# The measures that led here
+
+## Proof (i) as far as it ran (the 0.70 patch, stopped at 14:57)
+
+The tree is 5e579709 (d99c5181 + g-valvesolve-default-0 + n1-shape-returned) with the patch. The run was stopped on the
+lead's word at 14:57. 54 of 138 nightly combo entries ended: 52 passed, 2 red. At the time I read both reds as bound faults (the all-off reference not like for like). That reading was withdrawn at
+16:12; see the design above.
+
+- **Shard 1:** boost.model+sound.model+voices.model / turbo-six-mild / tour, the cut.
+  - The copies read 2.66, 2.84, 3.08 and 2.75, a median of 2.75 against the all-off bound of 2.72.
+  - With boost.model on alone, the reference's cut bound is 3.52, so the row is inside it.
+- **Shard 15:** engine.wallHeat+ecu.model+car.model / turbo-v8-dual / pull, shift 2-3: 2.61 against 2.58, in 3 of 5 copies.
+  - With car.model alone the bound there is 4.22; with wallHeat alone it is 3.93.
+- **The A/B below** found the same cell a third time: boost.model+exhaust.model+sound.model / turbo-six-mild / tour, the
+  cut, in 3 of 5 copies against 2.72.
+
+**The boost reference's 3.52 cut bound** is what the boost model does today, not what is wanted. N2 traced it to the
+wastegate's `kFace`, so it is a fault and goes as a record. The judged shard 3's red on the same boost row, against 2.72,
+is the same fault a third time.
+
+## The reference table: which switches change which events
+
+- **The cells:** each of the 11 switches alone, and every switch off, on the 6 archetypes, through tour and pull. That
+  is 144 references of five copies each, with 809 event lines, on 5e579709.
+- **The rule as designed:** a switch changes an event when its bound there is over the all-off bound by more than the
+  all-off spread (the highest copy less the lowest), or when the event exists only with the switch on.
+- **The result:** it flags **63 of 132 cells**. I predicted 15 to 45, so that was a miss.
+
+| switch | cells |
+|---|---|
+| boost.model | 10 |
+| engine.wallHeat | 9 |
+| engine.custom | 7 |
+| car.model | 6 |
+| ecu.model | 6 |
+| exhaust.model | 6 |
+| fuel.model | 6 |
+| valve.model | 5 |
+| intake.model | 4 |
+| sound.model | 4 |
+| voices.model | 0 |
+
+Largest moves:
+- car.model on turbo-v8-dual / pull: the limiter 3.25 → 5.42, shift 2-3 2.58 → 4.22.
+- boost.model on turbo-six-mild / pull: shift 1-2 2.74 → 3.92.
+- boost.model on v8 / pull: the rest 3.91 → 4.71.
+
+**Null control** (predicted 1 to 4 of 12): I drew the all-off reference again with every copy moved +0.11 K and judged
+it against the first draw by the same rule. It flags **3 of 12** cells with nothing switched:
+- large-diesel / pull, shift 3-2: 2.59 → 3.13;
+- turbo-six / tour, the limiter: 4.09 → 4.30;
+- turbo-v8-dual / tour, the limiter: 4.81 → 5.56.
+
+So the rule fires on about a quarter of the cells by draw alone, and perhaps half of the 63 are draw. Five copies' spread
+understates the draw.
+
+**Withdrawn (16:05, by the planted click): every cell gets its reference.** It is kept here for its measures. A switched row is judged, event by event, against the
+highest bound among the all-off reference and the single-switch references of each of its switches. There is no table to
+keep in step and no rule to misfire.
+- **What it costs:** the 132 new references sum to 48 lane-minutes here (21.8 s each). That is about 12 min of wall at 4
+  wide, kept across the job's processes as the all-off references are.
+- **What it loses:** a row's bound is the highest of up to four references. A reference drawn high loosens that event
+  for every row holding that switch.
+
+**Why it was withdrawn.** A switch's reference holds that switch's own faults.
+- **The plant:** one 0.3 sample at the 2-3 upshift with exhaust.model on.
+  - The exhaust.model-alone reference read turbo-six / pull shift 2-3 at 6.75, against 2.38 with every switch off.
+  - Every row with exhaust.model was judged against 6.75, and "a handful of pairs" passed with the plant in.
+- **Mended and tried:** like for like only for rows of two switches or more. A row of one switch stays against every
+  switch off. Predicted before the run, and it held:
+  - "switch 5 alone" fails (exhaust.model / turbo-six / pull, shift 2-3, 3.37 of 2.38);
+  - "switch 5 with each switch after it" passes all 12 rows, for example exhaust.model+sound.model at 3.91 of 6.75.
+- **The one-switch rows cover only two cells:** the V8 through the tour and the turbo six through the pull. Elsewhere a
+  switch's own fault is seen only by its triples, and like for like absorbs it.
+  - The mild six's tour cut with boost.model (2.72 all-off, 3.52 with boost alone), the click the owner flagged, would
+    fail no row again.
+  - The "every switch on" rows would be judged against the highest of all eleven references.
+
+**What I recommend instead (for the lead's ruling, 16:12):** every row against the all-off reference, judged over copies
+with near at 0.80. A switch's measured excess is a Known.h finding with its owner, as X-048 and X-071 already are for
+boost.model. The mild six's tour cut with boost.model is then a new finding to N2. This loses no sensitivity. It costs
+records, which close as the mends land.
+
+The alternative is like for like at two switches or more, plus one-switch rows on every archetype through the tour and
+the pull against all-off. That adds 132 rows, about 55 lane-minutes plus their copies, and still needs the same records
+for the one-switch rows.
+
+## The cost, measured
+
+The figures are for CI's nightly of 22 Dec (run 51034450396, job linux-x64-soak, ctest --parallel 4). Test took
+7139 s of wall, and its entries sum to 28390 lane-s:
+
+| entries | count | lane-s |
+|---|---|---|
+| triples | 16 | 13077 |
+| other combo | 122 | 8595 |
+| outside combo | 107 | 6718 |
+
+A triple shard there averages 817 s. Here the base shard took 790 s and 825 s, four at once, so this machine runs at the
+CI runner's speed.
+
+**A/B on this machine** (predicted 2.6× to 3.4×): triple shards 3 and 11, the base tree against the judged tree, four
+processes at once.
+
+| | shard 3 | shard 11 |
+|---|---|---|
+| base | 825 s | 790 s |
+| judged | 2088 s | 1863 s |
+| factor | 2.53× | 2.36× |
+
+The prediction missed low. The judged pair ran its last 18 minutes with the machine to itself, so the factor is if
+anything understated. 54 % of rows took copies. The judged shard 3 failed on the bound fault above. Shard 11 passed.
+
+**Reckoning from that one measured point.** Copies cost about 0.67 of a nominal play each, against the measured 2.45
+mean. The factor is 1 + (k − 1) · f · 0.67, where k is the number of copies and f is the share of rows taken as near.
+The minutes below apply that factor to every combo entry, which is an upper bound since some take no copies. They add
+the new references, and leave the outside entries as they are. Today Test is 118 min of wall.
+
+| near at | share of rows | 5 copies | 3 copies | 5 copies, triples over 2 nights |
+|---|---|---|---|---|
+| 0.70 | 54 % | 261 min | 196 min | 194 min |
+| 0.75 | 37 % | 220 min | 175 min | 166 min |
+| **0.80** | **25 %** | **191 min** | 161 min | 145 min |
+| 0.85 | 16 % | 169 min | 150 min | 130 min |
+| 0.90 | 11 % | 157 min | 144 min | 122 min |
+
+The job adds about 10 minutes beyond Test: the build and the shell's nightly entries.
+
+**At 0.70 with 5 copies it does not fit with room.** 261 + 10 min is about 4 h 31 of the 5 h limit.
+
+## Near at 0.80, five copies, every night, every row against every switch off (ruled)
+
+The table's minutes include the new references, about 12 minutes; without them, Test is about 179 min.
+
+**About 3 h 09 of the 5 h** without the new references (179 + 10 min; 3 h 21 with them), with room for about 50 min of growth under the 4 h target.
+
+What each alternative loses:
+
+- **The threshold.** A row whose nominal draw is under the threshold takes no copies. If its median is over its bound,
+  that is a false pass. At 0.80 that needs a draw 20 % under the row's median. The widest copies measured on one row
+  (the mild six's cut: 2.66 to 3.08 about 2.75) run 3 % under to 12 % over it, so I reckon this is rare. Failures are
+  always copied, so no false failure is added.
+  - Nominal draws under 0.80 are not followed up, so a slow drift goes unseen until it crosses 0.80.
+  - The near band still prints the rows within a tenth.
+- **Three copies.** The vote is 2 of 3. One unlucky draw on top of the nominal fails a row whose median passes. The
+  evidence rule (no single draw is evidence) is met only barely.
+- **The triples over two nights.** Each triple is seen every other night, so a regression there is found up to a day
+  later. The tree a night proves no longer holds the whole program.
+
+## The two routes for a hidden field (from X-060)
+
+- **The predictor route:** predictCurve writes every spec field from the build's values (host/src/Predict.cpp:145-154),
+  so a hidden field stated in a build reaches its engine.
+- **The dyno route:** save and load keep no hidden field (host/src/Build.cpp:195-200), so a hidden field does not
+  survive a saved build.
+
+The X-060 cases count the engines that held their valves (`exhaust.valveHeld`): 0 of 153 as it ships, and 153 of 153 on
+item 17's pair. That shows which route each case took.
+
+**X-060 holds a measured rate and nothing more.** As it ships it reads at most 36 of 153 nudges. The bound is the mean
+plus 3 sd of 15 copies. On item 17's pair it reads at most 33 of 153.
+
+## Still to run on the patch as ruled (bis/judge-A80.diff with its records)
+
+0. The records count: all 138 entries on jw, started 17:08:36. Then each red row measured at 40 copies and filed.
+1. Proof (i), the next run's tree: all green expected.
+2. Proof (ii), the pair's tree ba279ff6: the coin rows pass and the dual's DC still fails.
+3. Proof (iii), G's refiled wall-switch (e8a9d9a4): green expected.
+4. The planted-click break.
+   - On the patch without the new references, both judgements caught it: the old one at 3.37 of 2.38, the new one in 5
+     of 5 copies.
+   - With every cell's reference, it passed (above).
+
+Each proof's hours will be stated when it ends.
