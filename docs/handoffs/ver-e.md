@@ -56,6 +56,7 @@
 | `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
 | `fp-cam-refused-v2.patch` (its `ui/`) | `4c8c4095…` | **GO** on what it does; a v3 follows C's refile, to be diffed (section 30); void: `b3c6b7c2…`, a MEDIUM |
 | `fp-own-keys.patch`, `fp-preparing.patch` | `827aa858…`, `701e2e26…` | **GO**, both (section 31) |
+| `fp-text-past-v2.patch` | `26a90c00…` | **GO** (section 32); void: `581b0806…`, a MEDIUM |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1006,3 +1007,18 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **`fp-preparing`, real sequences at Economy:** left alone: in a moment, preparing (7.6 s), baking the spark map; the edit undone while it prepares: nothing said; another build opened: nothing said; another edit: "in a moment, restarted: compression changed" for as long as the first compile still runs (some 6 s, longer than the wait itself), then baking. All true enough; nothing to mend.
 - **Random looks at the line with the phase in it:** 30,000, 0 wrong; all 476 field names whole at 1100.
 - **Broken by me: 4, 3 caught** (the phase not counted as working; other words; the host's flag not read). The fourth, preparing put over waiting, changes nothing: `Bake.cpp` never has both, each set under one lock. No finding.
+
+## 32. No word lies across a card's edge (verdict 20:19 UTC, 24 Dec)
+
+**GO for `fp-text-past-v2` `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692`**, over `fp-preparing`. Void: v1 `581b0806…`, a MEDIUM. Applied as filed, no hunk moved.
+
+- **Run** (`1de13ea3`: section 31's stack and this): no warning in either tree, lint ok (745); the default tier 1,082 of 1,082, each once; window and probe cases 21 of 21; nightly 20 of 20 by section 31's list; the six `frame.text.over` parts 6 of 6, run by themselves at 20:23 (this line first said they were in the 20: my filter had missed them); the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **MEDIUM on v1, MEASURED, closed: the check passed a word that climbs out of the top of its card.** It measured sideways only, and there was such a fault, older than the patch: CAR's list of gear speeds. Eighteen gears at 1100: two lines out. Six gears, before a start: 152 of 241 looks at 1100, 123 at 1280, 26 at 1440. v2 takes the rule I measured with (any word any card's edge cuts), and brings the list down.
+- **Old against new, every word of every page, every shipped build, five widths, before a start (10,945 frames each):** v1 moved only the words FP names, nothing at 1920; from v1 to v2 only CAR's column, its count of gears and EXHAUST's note moved. By my own rule v2 leaves three words across a card, LISTEN's, all meant.
+- **Pictures:** CAR with eighteen gears before a start and running at 1100 ("EVERY 2ND OF 18"), running at 1440 (all eighteen); six before a start at 1280; EXHAUST's note; v1's VALVES and TUNE. Whole, over nothing. In neutral only: the live gear of a shortened list I have READ, not seen.
+- **The 26 names, each meant:** 12,404 cuts of the nightly by the box that cuts: LISTEN's by the car's outline (11,673) or the drawn 6 by 7 m garage's wall (731), never by a real card; ENGINE's SPARK by a low box, about 130 by 18.
+- **LISTEN's " POP", added after the names are fitted:** 2,341 looks, never past the plan (16 px to spare at 1100).
+- **Broken by me:** v1 6, 2 caught; one more void (it changed nothing), and VALVES' mend taken back whole instead: red in three nightly parts, green by day. v2 9, 3 caught. One cannot show. **LOW: no case asks what the shortened list says:** which gears, the one it is in, the "2ND", the count under GEARBOX.
+- **LOW, READ: the search for how many gears to skip has no end** in a card with room for two lines (under about 115 px high) and three gears or more. No window comes to it: a CAR window of its own at its smallest has nine. `step < n` closes it.
+- **Older, MEASURED:** LOW, CAR in a window of its own 640 wide: "WHEELBASE 2430 mm" 6.8 px past its card; no text check looks at such windows.
+  **MEDIUM: CAR's gearing chart is wrong for far more than the eighteen-speed FP found.** 208 of the 304 files that show two gears or more give every gear one road speed (the Roots V8: six gears, 225 km/h each). READ: `car.autoGearing` is on by default and the simulator then makes the ratios itself; the chart draws the file's, all 1. Its top speed is reckoned from the same.

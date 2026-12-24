@@ -65,6 +65,10 @@ on the tip as on the pair's tree. The tip's pass and the pair's red were both dr
     reads 27 over; played as the nightly plays it, the nominal draw was 2.11 and 9 of 15 copies were over: held.
   - Its band was predicted at 8 to 13 of 15: held.
 
+**The default tier on the patched tree (owed at filing): GREEN, 1053 of 1053** (2194 s at 2 lanes, 24 Dec 19:20 to 19:57), on
+004b4012: c4103419 with `x-judge-copies-NOT-FILED.patch` (judge-I) applied by `git am`, in a plain worktree. The night on
+that same tree began at 19:57; proof (iii)'s at 19:04.
+
 **Lost and remade (24 Dec).** My container was replaced some time after 14:28. Proof (iii) on judge-I (begun 13:56), the tip's
 second night and the patched tree's tier were lost with it; the pushed page and patch file were not. All three were begun again
 at 19:01 from the pushed patch file, applied with `git am`:

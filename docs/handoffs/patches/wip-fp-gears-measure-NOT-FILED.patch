@@ -1,17 +1,3 @@
-From 0e3e681887b64799c945845dfd0729e6dcac52b8 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 19:36:08 +0000
-Subject: [PATCH] SCRATCH, not filed: CAR's gearing chart against the gears the
- simulator plays, measured over every whole build
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
----
- tests/ui/build/ScratchGears.cpp | 136 ++++++++++++++++++++++++++++++++
- ui/views/car/CarWorkspace.cpp   |  22 +++++-
- 2 files changed, 155 insertions(+), 3 deletions(-)
- create mode 100644 tests/ui/build/ScratchGears.cpp
-
 diff --git a/tests/ui/build/ScratchGears.cpp b/tests/ui/build/ScratchGears.cpp
 new file mode 100644
 index 0000000..45476ae
@@ -155,7 +141,7 @@ index 0000000..45476ae
 +    }
 +}
 diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
-index 435184f..a61e8c9 100644
+index 435184f..064c8bd 100644
 --- a/ui/views/car/CarWorkspace.cpp
 +++ b/ui/views/car/CarWorkspace.cpp
 @@ -30,6 +30,7 @@
@@ -213,7 +199,7 @@ index 435184f..a61e8c9 100644
 +    std::vector<double> scratchChart(Workspace& w)
 +    {
 +        auto* c = dynamic_cast<CarWorkspace*>(&w);
-+        std::vector<double> out{ c->limiter(), c->field(CarWorkspace::fTyreRadius) };
++        std::vector<double> out{ c->limiter(), c->field(fTyreRadius) };
 +        for (int g = 0; g < c->gears(); ++g)
 +            out.push_back(c->overall(g));
 +        return out;
@@ -222,6 +208,3 @@ index 435184f..a61e8c9 100644
      std::unique_ptr<Workspace> makeCarWorkspace(WorkspaceContext& c) { return std::make_unique<CarWorkspace>(c); }
  }
  
--- 
-2.43.0
-
