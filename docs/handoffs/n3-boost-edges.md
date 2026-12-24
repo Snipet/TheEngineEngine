@@ -440,3 +440,8 @@ pressures should change nothing. The turbo four's turbine, inlet pressures over 
 - A twin scroll fed as it should be has unequal scrolls at every pulse, so this bears on N2's runs with the feed and the
   law together. How much it moves them is not measured. Single-scroll builds cannot show it.
 - Owner: N2.
+
+**3. The refiled patch mends it** (N2's 05:29; sha256 010529dc, blobs f7f02e80 and 9615eebf, the same probe, 05:29 UTC;
+MEASURED, one run each). All three pairs now give the same total flow when swapped, to every printed digit: 0.080030,
+0.076731 and 0.108997 kg/s. With the scrolls alike, the map is the first filing's byte for byte, so the shares above
+stand. The engine was not run on it here.
