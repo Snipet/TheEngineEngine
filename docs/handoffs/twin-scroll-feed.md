@@ -555,6 +555,31 @@ simulator reporting turb[0].bsr and eta each sample, telemetry only; the applica
 - Why the 0.80 helped (part 3d) is then the energy too: more work from the same gas, the efficiency's own share
   being small.
 
+**The sources, read** (02:47 UTC; a reader's search, the lines verbatim on the pages):
+- **The IS20's size: the content's wheels are the source's.**
+  - mygolfmk7.com/mk7-gti-turbochargers: "| IS20 / IHI | ... | 42.5/54.0 | 50.5/46.8 | 6+6 blade comp / 8 blade
+    turbine |" (the IS38: 45.2/58.0, 54.7/47.4). An aftermarket wheel (mambatek.com) gives 50.4 / 41.8 mm.
+  - rwcmotorsport.com/turbo-guide/ea888-gen3.php: "both single-scroll, internally wastegated IHI turbochargers".
+  - The content's 42.5 / 54.0 mm compressor and 50 mm turbine match.
+  - **Not found:** the turbine housing's A/R or flow, the compressor's map, the shaft's limit.
+  - So the size question narrows to the nozzle's area, which no source gives.
+- **A small radial turbine's peak efficiency:** Baines and Dubitsky, Concepts NREC 2016, p. 5: "a conventional radial
+  turbine for this application ... has a tip radius of about 23 mm ... The efficiency of the radial turbine at full
+  load is predicted to be 75% and at part load, 57%". Peak at "U/C0 ≅ 0.7" (p. 2).
+  - **So the model's 0.72 stands near the source (0.75); the 0.80 of part 3d is above it and is withdrawn** as a
+    content figure. The best honest match is restated at 0.72 to 0.75.
+- **The pulse:** Baines 2010 ("Turbocharger turbine pulse flow performance and modelling – 25 years on", p. 348):
+  "under pulse flow, the turbine does not operate in a quasi-steady manner", while "the rotor component of the
+  turbine is operating in a quasi-steady manner during pulse flow". And p. 358: "the time-average power output varies
+  by almost 20%, but the isentropic efficiency ... varies by only two percentage points".
+  - The model's turbine is quasi-steady each sample, its housing a volume. Whether that misses the low-speed pulse's
+    energy (the volute's filling and emptying) is the next finding, a model one.
+- **So the low end's limit, by the sources so far:**
+  - not the wheels' size (they are the source's);
+  - not the efficiency's level (0.72 to 0.75);
+  - left: the nozzle's area, unpublished, and the model's pulse.
+  - The source's 350 N m at 1500 rpm stays out of reach on this model; said plainly in the owner's table.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
