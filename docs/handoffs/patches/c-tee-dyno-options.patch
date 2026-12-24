@@ -1,4 +1,4 @@
-From 578575209e54b8e1acf548da2959d1dfcce6ada7 Mon Sep 17 00:00:00 2001
+From b15dc180f22b87397fbfb2df658d63fc8d70f444 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:18:32 +0000
 Subject: [PATCH] tools: tee-dyno's bakes run on each bake's own options,
@@ -30,15 +30,15 @@ The whole default tier, alone, on 6d3c5d3b: 100% tests passed, 0 tests failed ou
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- tests/host/EngineTest.cpp | 108 ++++++++++++++++
+ tests/host/EngineTest.cpp | 107 ++++++++++++++++
  tools/tee-dyno/main.cpp   | 263 +++++++++++++++++++++++++++++++++-----
- 2 files changed, 338 insertions(+), 33 deletions(-)
+ 2 files changed, 337 insertions(+), 33 deletions(-)
 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index f7e840a6..e8b42470 100644
+index f7e840a..cf02aaf 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -2977,3 +2977,111 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
+@@ -2977,3 +2977,110 @@ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grad
      REQUIRE(build.set("fuel.octane", 95.0));
      CHECK_FALSE(knockLimitCurrent(build, *sim));
  }
@@ -149,9 +149,8 @@ index f7e840a6..e8b42470 100644
 +    std::snprintf(first, sizeof first, "(%.1f N m)", r.bestTorque.front());
 +    CHECK(text.str().find(first) != std::string::npos);
 +}
-+
 diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
-index c594cfff..ba64d504 100644
+index c594cff..ba64d50 100644
 --- a/tools/tee-dyno/main.cpp
 +++ b/tools/tee-dyno/main.cpp
 @@ -12,6 +12,11 @@
