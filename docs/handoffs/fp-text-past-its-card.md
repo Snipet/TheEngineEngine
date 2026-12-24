@@ -37,7 +37,7 @@ It replaces `fp-text-past` 581b0806, by VER-E's four points and the lead's rulin
 **The gearing's list, the rule:** each gear's words by its line's end, a line of text apart, climbing from the first gear's as before; the whole column then comes down as far as it must to stay in the card. With more gears than lines, every second (or third) down from the top gear, with the one it is in, and at its top "EVERY 2ND OF 18". The lines of the chart are all drawn. By picture at 1100 with 18 gears running and with 6 before a start; by the check at 1100, 1280 and 1440, before a start for every build, and running for every build in the nightly.
 
 *Breaks, each red:* every card 20 px narrower (10,468 finds) and 20 px shorter (3,792); the column never brought down (167); each of the other mends taken back, LISTEN's but for one: its find was red in both parts that have such a build before it was mended. **Not held by a case:** showing every gear of the eighteen: they still end inside the card, over the place of SHIFT POINT.
-MEASURED, Linux: the `ui.` entries 494 of 494; the six nightly parts green; lint clean. The whole tier and `asan`: RUNNING, the line follows here.
+MEASURED, Linux: the `ui.` entries 494 of 494; the six nightly parts green; lint clean. The whole tier 1103 of 1103 and `asan` 494 of 494 on the round after (`fp-round2` ab525c5: the 28, B's v4, the six, C's keys df780aca, `fp-preparing`, this), 19:57 UTC, one run each. C refiles the keys once more: the run that counts comes after.
 
 **NOT SEEN, and said in the test's head:** a word whose top or bottom a clip cuts (a list half scrolled); a word left out for want of room; a word altogether outside its card; a card that is no rounded rectangle.
 
