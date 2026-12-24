@@ -199,3 +199,47 @@ our path, not the reference's. The by-file list for P comes with the switch.
 - N3's row as a default-tier row: an unblown rotary's manifold never over the ambient by more than a wave's swing, at
   the lift and at idle;
 - `ref.*` whole.
+
+## 8. The switch, and which shipped rotaries are on which path (24 Dec, from the source; tip sim `108c8099`, builds `bc7f18e0`)
+
+**Where the half-shift runs.** `Engine::sampleTick`, `engine.fm`:2041 to 2074. It runs under `np < lay.n`, where
+`np = lay.ports`. That holds only for:
+- table layout 16 (`core/layouts.fm`:116 to 124: six faces on two ports);
+- a custom rotary (`engine.fm`:1295: `lay.ports = geo.rotary`).
+
+**The switch, named before it is written.** The joint solve is taken where the engine is off the reference's path:
+
+    joint = customUse != 0 || any modelUse[0..10] != 0
+
+`modelUse` is the 11 model switches as `applyModels()` (`engine.fm`:2514) applies them: `valve.model`,
+`intake.model`, `boost.model`, `exhaust.model`, `fuel.model`, `ecu.model`, `car.model`, `voices.model`,
+`engine.wallHeat`, `sound.model` and `engine.cycle`. With `joint` 0 the half-shift stays, word for word as
+`sim/ref/engine.fm` has it.
+- It is one flag, set in `applyModels()` beside `physicalCylinder()` and read by the solve. It is not a Spec field, and
+  nothing is added for a test.
+- Under `joint` 0 only table layout 16 shares a port: custom off, every model at the reference's. That is the path
+  `null: every layout, a wild cam, free revs` holds to the bit, so the null cannot move.
+- A model switched on while a table rotary runs changes the solve from that sample on, as the model's own fade
+  already changes the engine.
+
+**Which shipped files are on which path** (every `content/builds` file that is or carries a rotary):
+
+| file | custom | models on | path |
+|---|---|---|---|
+| `archetypes/rotary-twin-13` | yes, 2 rotors | all 11 | joint |
+| `archetypes/rotary-twin-na-side-port` | yes, 2 rotors | all 11 | joint |
+| `engines/ref-16-rotary-2` | yes (its layout says 16; its geometry is custom) | none | joint |
+| `engines/rotary-3` | yes, 3 rotors | none | joint |
+| `engines/rotary-4` | yes, 4 rotors | none | joint |
+| `combo/findings/x025-two-stroke-rotary-silent` | yes, 1 rotor | car, cycle | joint |
+| `combo/findings/x029-rotary-tiny-primary` | yes, 1 rotor | exhaust | joint |
+| `parts/engines/rotary-twin-13`, `parts/engines/rotary-twin-na-side-port` | yes, 2 rotors | 7 | joint |
+| `parts/cars/light-coupe-rotary`, `parts/tunes/rotary-twin-*`, `parts/turbos/rotary-twin-13` | no engine of their own | | as the engine they join |
+
+So **every shipped rotary moves**; none stays on the reference's path. On the reference's path are only the table
+rotary the null builds (layout 16 over `default`) and fuzz corners reduced to layout 16 with every model 0. The
+four-field corner (layout 16, `valve.model` 1, ...) is on the joint path through `valve.model`.
+
+**For P:** `archetypes/data/bake-maps.json` holds tables for `rotary-twin-13` and `rotary-twin-na-side-port`. Both are
+on the joint path, so their values re-bake, not only their keys. No piston build changes path: a piston engine has
+one port per cylinder, so `np < lay.n` is false and the solve does not run.
