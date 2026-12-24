@@ -1,0 +1,244 @@
+From 78ebb69e43326b37252e61d56ca1f0517d2b820d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 11:28:57 +0000
+Subject: [PATCH] engine: the pipes follow the hand in a quarter of a second;
+ an intake size set back to 0 is the derived one again
+
+The sizes in place's ramp of the pipes' and the tail's diameters (kPipesSettle)
+goes from 2 s to 0.25 s, the owner's "follow the hand faster". It moves
+diameters only, so it bends no pitch: it guards the tick. On the newer exhaust
+nothing measured depends on it down to 0.08 s. On the older, a bore typed in one
+write at twenty moments of an idle cycle reads 1.59 to 1.76 times the engine's
+own corner at 0.25 s (3.91 to 4.99 at 0.08 s, 0.97 to 1.10 at 2 s), and a new
+case holds it under 2.5.
+
+The throttle's area and the plenum's volume, set back to 0 on a running engine,
+kept the last value stated until a configure. They now take the engine's own
+again, as a fresh start has them; a case holds it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                     | 20 ++++++++++----
+ sim/intake/intake.fm              | 13 ++++++---
+ tests/sim/core/IntakeZeroTest.cpp | 46 +++++++++++++++++++++++++++++++
+ tests/sim/exhaust/RadiateTest.cpp | 36 ++++++++++++++++++++----
+ 4 files changed, 100 insertions(+), 15 deletions(-)
+ create mode 100644 tests/sim/core/IntakeZeroTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..d8f40b95 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -46,13 +46,17 @@
+ #include "vehicle/truckair.fm"
+ #include "core/twostroke/twostroke.fm"
+ 
+-// The sizes in place's ramp (Engine::pipesGlide): the pipes' diameters, over 2 s (the
+-// lead's ruling of 23 Dec 05:15: the sound follows the hand). At the last write of first's 5 s drag the pipes stand 77 %
+-// of the way (over 4 s 55 %, 3 s 66 %; the bound 70 %); IE-3's tick over the engine left alone at most 1.8 at any moment
+-// of the beat (4 s: 1.41; the landed cases' bound 3; the glide alone 15 to 38). The boost machine follows the engine's own
++// The sizes in place's ramp (Engine::pipesGlide): the pipes' and the tail's diameters, over 0.25 s (the lead's ruling
++// of 24 Dec 11:03, the owner's "follow the hand faster"; 2 s since 23 Dec 05:15). It moves diameters only, no length,
++// so it bends no pitch: it guards the tick of each step re-sizing every duct, its junctions and the open end. Measured
++// against its length (N1, 24 Dec, docs/handoffs/n1-pipes-ramp.md): on the newer exhaust nothing depends on it down to
++// 0.08 s (first's typed tail, IE-1's bore drags); on the older exhaust a bore dragged over 1 s reads 2.20 times the
++// engine's own corner at 0.08 s and 1.22 at 0.25 (the bound 6), and one typed at twenty moments of an idle cycle 3.91 to
++// 4.99 at 0.08 s, 1.59 to 1.76 at 0.25, 0.97 to 1.10 at 2 s: 0.25 is the shortest the older exhaust's typed write keeps
++// apart from a short ramp, and the radiate case's bound of 2.5 holds it there. The boost machine follows the engine's own
+ // gliding volume, with no ramp: on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, the hot-vee's
+ // boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
+-const float kPipesSettle = 2.0f;
++const float kPipesSettle = 0.25f;
+ 
+ // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
+ // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
+@@ -671,6 +675,8 @@ module Engine
+         intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
+         intk.aBypass = 0.045f * intk.aThrottle;
+         intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
++        intk.aThrottleOwn = intk.aThrottle;
++        intk.vPlenumOwn = intk.vPlenum;
+         // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
+         // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+@@ -941,7 +947,7 @@ module Engine
+         return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
+     }
+ 
+-    // The pipes' and tail's diameters ramped to what the sizes in place ask for: a smoothstep over 2 s from where they
++    // The pipes' and tail's diameters ramped to what the sizes in place ask for: a smoothstep over kPipesSettle from where they
+     // stood, made once each control step, landing exactly; once they
+     // and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle since
+     // (Exhaust::builderPipes), built again as a fresh start builds it. (Glided at the dials' 80 ms they ticked: the
+@@ -1012,6 +1018,8 @@ module Engine
+         intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
+         intk.aBypass = 0.045f * intk.aThrottle;
+         intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
++        intk.aThrottleOwn = intk.aThrottle;
++        intk.vPlenumOwn = intk.vPlenum;
+         intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 59f0ed94..232b0f96 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -53,6 +53,8 @@ module Intake
+     Duct run[MAX_PORTS];       // the intake runners
+     Biquad endRun[MAX_PORTS];  // each intake runner's end in the plenum: the same, in the air of the plenum
+     float aThrottle;    // the throttle's area wide open, m^2
++    float aThrottleOwn; // the engine's own throttle area and plenum volume, as configure and the sizes in place derive
++    float vPlenumOwn;   // them: what a field's 0 takes back to (a stated 0 is the derived value, running or not)
+     float aBypass;      // the idle valve's
+     float vPlenum;
+     float pPlenum;      // Pa absolute
+@@ -161,13 +163,16 @@ module Intake
+         }
+         if (model == 0)
+             return;
+-        if (spec->throttleArea > 0.0f)
+-            aThrottle = spec->throttleArea;
++        // (a field set back to 0 on a running engine takes the derived value again: it kept the last stated one until a
++        // configure, a state a fresh start does not have (N1, 24 Dec); with no engine's own given, as a bench sets
++        // the sizes itself, the sizes it set stand)
++        aThrottle = spec->throttleArea > 0.0f ? spec->throttleArea : (aThrottleOwn > 0.0f ? aThrottleOwn : aThrottle);
+         aBypass = 0.045f * aThrottle;
+-        if (spec->plenumVolume > 0.0f && spec->plenumVolume != vPlenum)
++        const float vWant = spec->plenumVolume > 0.0f ? spec->plenumVolume : (vPlenumOwn > 0.0f ? vPlenumOwn : vPlenum);
++        if (vWant != vPlenum)
+         {
+             // the same pressure in the new volume (its mass follows)
+-            vPlenum = spec->plenumVolume;
++            vPlenum = vWant;
+             mPlenum = pPlenum * vPlenum / (287.0f * tAir);
+         }
+         len.control(d16, omega);
+diff --git a/tests/sim/core/IntakeZeroTest.cpp b/tests/sim/core/IntakeZeroTest.cpp
+new file mode 100644
+index 00000000..70a20f52
+--- /dev/null
++++ b/tests/sim/core/IntakeZeroTest.cpp
+@@ -0,0 +1,46 @@
++// tests/sim/core/IntakeZeroTest.cpp: an intake field whose 0 means "derived", stated on a running engine and set back
++// to 0, takes the derived value again (N1, 24 Dec: the throttle's area and the plenum's volume kept the last stated
++// value until a configure, a state a fresh start does not have; the lead's ruling of 08:59). None of the derived
++// fields bangs on leaving 0 or taking it again: the loudest sample 0.84 to 1.05 of the idle's on first, the economy
++// four, the big block and the straight six (docs/handoffs/n1-pipes-ramp.md)
++#include "Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <string>
++
++using tee::test::core::Bench;
++
++TEST_CASE("an intake size set back to 0 on a running engine is the derived one again, as a fresh start has it",
++          "[core][engine][intake]")
++{
++    for (const char* build : {"first", "archetypes/economy-four-15"})
++    {
++        double throttle0 = 0.0, plenum0 = 0.0, bypass0 = 0.0;
++        {
++            Bench fresh(build, {}, true);
++            fresh.start(1.5);
++            throttle0 = fresh.field("intk.aThrottle");
++            plenum0 = fresh.field("intk.vPlenum");
++            bypass0 = fresh.field("intk.aBypass");
++        }
++        Bench b(build, {}, true);
++        b.start(1.5);
++        REQUIRE(b.field("intk.aThrottle") == throttle0);
++        REQUIRE(b.field("intk.vPlenum") == plenum0);
++        std::string error;
++        REQUIRE(b.player().setSpec("intake.throttleArea", 1.5 * throttle0, error));
++        REQUIRE(b.player().setSpec("intake.plenumVolume", 1.5 * plenum0, error));
++        b.play(0.5);
++        // (taken: the stated sizes are in use)
++        REQUIRE(b.field("intk.aThrottle") == float(1.5 * throttle0));
++        REQUIRE(b.field("intk.vPlenum") == float(1.5 * plenum0));
++        REQUIRE(b.player().setSpec("intake.throttleArea", 0.0, error));
++        REQUIRE(b.player().setSpec("intake.plenumVolume", 0.0, error));
++        b.play(0.5);
++        INFO(build);
++        CHECK(b.field("intk.aThrottle") == throttle0);
++        CHECK(b.field("intk.vPlenum") == plenum0);
++        CHECK(b.field("intk.aBypass") == bypass0);
++    }
++}
+diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
+index fb759e85..6c2e49cf 100644
+--- a/tests/sim/exhaust/RadiateTest.cpp
++++ b/tests/sim/exhaust/RadiateTest.cpp
+@@ -59,7 +59,7 @@ namespace
+     }
+ 
+     // The same corner on a build that runs the older exhaust (exhaust.model 0 and boost.model 0 stated: Exhaust::wanted()
+-    // 0), its engine's bore moved by `by` at 4 s in `writes` writes, one a block of 512 (0: left alone). The layout's
++    // 0), its engine's bore moved by `by` at `at` s (4 unless said) in `writes` writes, one a block of 512 (0: left alone). The layout's
+     // pipe and tail bores follow the engine's bore in place (engine.fm, pipeDWant and tailDWant), so the older exhaust's
+     // tail glides
+     struct Older
+@@ -71,7 +71,7 @@ namespace
+         double tail0 = 0.0;    // the older tail's bore (tel.exhaust.tailD) just before 4 s, and after the drive
+         double tail = 0.0;
+     };
+-    Older boreCornerOlder(EnginePlayer& p, double by, int writes)
++    Older boreCornerOlder(EnginePlayer& p, double by, int writes, double at = 4.0)
+     {
+         EngineBuild b = test::engineBuild(p, "first");
+         b.values["exhaust.model"] = {0.0};
+@@ -100,7 +100,7 @@ namespace
+         double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
+         long n = 0;
+         double energy = 0.0;
+-        const int k4 = static_cast<int>(4.0 * 48000.0 / 512.0);
++        const int k4 = static_cast<int>(at * 48000.0 / 512.0);
+         for (int k = 0; k < static_cast<int>(9.0 * 48000.0 / 512.0); ++k)
+         {
+             const double t = k * 512.0 / 48000.0;
+@@ -115,9 +115,9 @@ namespace
+                 for (int s = 0; s < 2; ++s)
+                 {
+                     const double x = s == 0 ? l[static_cast<std::size_t>(i)] : r[static_cast<std::size_t>(i)];
+-                    if (n >= 2 && t >= 4.0)
++                    if (n >= 2 && t >= at)
+                         most = std::fmax(most, std::fabs(x - 2.0 * last[s][0] + last[s][1]));
+-                    if (t >= 4.0)
++                    if (t >= at)
+                         energy += x * x;
+                     last[s][1] = last[s][0];
+                     last[s][0] = x;
+@@ -190,3 +190,29 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
+     CHECK(alone.corner > 0.0);
+     CHECK(dragged.corner < 6.0 * alone.corner);
+ }
++
++// The pipes' ramp held at its length (kPipesSettle, engine.fm; the lead's ruling of 24 Dec 11:03, docs/handoffs/
++// n1-pipes-ramp.md): on the older exhaust a bore typed in one write is the drive a short ramp is heard on (the newer
++// exhaust and a dragged bore are clean down to 0.08 s). Measured at twenty write times across an idle cycle, each over
++// the engine left alone at the same moment: 3.91 to 4.99 times the engine's own corner at a 0.08 s ramp, 1.59 to 1.76
++// at 0.25 s, 0.97 to 1.10 at 2 s. The bound, stated before the run, lies between the first two: a ramp cut below some
++// 0.12 s is red here
++TEST_CASE("an engine bore typed on the older exhaust at any moment of its cycle stays under 2.5 times the engine's own corner",
++          "[exhaust][engine][radiate][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    double most = 0.0;
++    for (int i = 0; i < 20; ++i)
++    {
++        const double at = 4.0 + 0.0053 * i;
++        const Older alone = boreCornerOlder(*p, 0.0, 0, at);
++        const Older typed = boreCornerOlder(*p, 0.12, 1, at);
++        REQUIRE(std::fabs(typed.bore - 1.12 * typed.bore0) <= 1.0e-6 * typed.bore0);
++        REQUIRE(alone.corner > 0.0);
++        INFO("written at " << at << " s: " << typed.corner / alone.corner << " times");
++        CHECK(typed.corner < 2.5 * alone.corner);
++        most = std::fmax(most, typed.corner / alone.corner);
++    }
++    std::printf("first.json on the older exhaust, the engine's bore +12 %% typed at twenty moments of an idle cycle: at most %.2f "
++                "times the engine's own corner\n", most);
++}
+-- 
+2.43.0
+

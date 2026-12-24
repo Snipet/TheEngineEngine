@@ -454,3 +454,22 @@ asan.
 held by a case closing the same gap. FP: GO (12:02; fp-followup and fp-true-stop apply plain over it). VER-S: verdict
 to come. Owed only if VER-S asks: a case for the 10 s "could not be read" answer (a held clock on `setHostRead`'s seam).
 For the round after the application's.
+
+### 24 Dec, 13:1x: a case for "the engine's state could not be read" (a-fault-stop-unread.patch)
+
+VER-S's GO on v2 (12:52: 30 random sequences, one read in three failing, 274 calls, 32 refusals, 0 wrong) asked for it,
+as the lead allowed. A test only: one commit OVER `a-fault-stop-cases-v2`, over FP's `fp-case-folders` 1382431c;
+sha256 2247ea980f86aee96b4f23f783145a5d75d34afa339fc312ba096ec77a798b24. Every read fails (`setHostRead` false): a start and a stop each end at the 10 s limit with "the engine's
+state could not be read; nothing was pressed", `stoppedByFaults` said, the engine still stopped, no restart. Real time
+(the rig's Session has no held clock): 27 s. *Break:* the limit's answer taken out (the call then waits for the job's
+own time-out): FaultStopTest.cpp:486-:488 red, for both. Run on c12119ae: lint ok (744); `ui.frames.checked` green;
+`tee-shell-app-tests` whole: 87 cases, 3633 assertions, green. Not run: the whole default tier (a test file only),
+macOS, Windows, asan.
+**v2, 13:4x: `patches/a-fault-stop-unread-v2.patch`, sha256 26fb035a102a205c1315a2618f3bea371b6c5d84550ac030e266d94e041ecb81 (replaces 2247ea98)**, by the lead's two of 13:15.
+(1) The CLOCK: the case asserts nothing of it, neither above nor below: only the answer's words, nothing pressed, the
+engine still stopped, no restart, however long a loaded machine takes over the 10 s. NIGHTLY now (`[nightly]`:
+`shell.app.cases.nightly`): it waits 20 s of real time, and the default tier's "waits for a true read" (30 failed
+reads, then a true one) holds the wait itself, so nothing it holds is lost from a push. (2) Run on e82636d1: lint ok
+(744); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 13:17
+UTC, ctest 1183 s (`shell.app.entries` among them: every case in exactly one entry); the case alone, 18 assertions,
+green. Not run: macOS, Windows, asan.

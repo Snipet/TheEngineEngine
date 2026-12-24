@@ -1,4 +1,4 @@
-From 067ca21dea178bb1f8db74d22002741e2227fd31 Mon Sep 17 00:00:00 2001
+From 435b50d26877baf5c478f5ec3dd12937ff96549a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:05:06 +0000
 Subject: [PATCH] tests: sound: rate: an unboosted engine's torque on Economy
@@ -11,15 +11,38 @@ points (the idle end, the middle, the peak of power), within 1.5 %. Measured 24 
 out until the boost machine's rate dependence is mended (a turbo below its target: three-cylinder-10-turbo +7.6 % at
 1000 rpm; N2's), then to join with their own bound. The 48 kHz curve is made on the 48 kHz program, as Economy has it:
 PredictOptions::innerRate keeps a boost.model Machine build (every archetype) at 96 kHz. Tagged [nightly]: 2.5 min on
-4 cores. Tests only.
+4 cores. And one hunk lent by the lead in the host's tests/host/PredictTest.cpp, words only: its rate case's title
+said "on each shipped build" and holds four (default, v8, v10, large-diesel, on the reference's boost); it now says
+so, and a comment points here for the archetypes (no check changed). Tests only.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
 ---
+ tests/host/PredictTest.cpp            |  9 ++-
  tests/sim/sound/EconomyTorqueTest.cpp | 92 +++++++++++++++++++++++++++
- 1 file changed, 92 insertions(+)
+ 2 files changed, 98 insertions(+), 3 deletions(-)
  create mode 100644 tests/sim/sound/EconomyTorqueTest.cpp
 
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 0d023dfd..4bc8e9c8 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -480,9 +480,12 @@ namespace
+     }
+ } // namespace
+ 
+-// (the 48 kHz curve against the 96 kHz one: [nightly] alone, on every shipped build, the V8 among them; the default
+-// run's host budget had no room for its second compile)
+-TEST_CASE("the curve at 48 kHz inside is the 96 kHz curve within 3 % of the peak torque (a diesel 5 % on its plateau), on each shipped build",
++// (the 48 kHz curve against the 96 kHz one: [nightly] alone; the default run's host budget had no room for its second
++// compile.) It holds the four builds named below, on the reference's boost (no boost.model): PredictOptions::innerRate
++// keeps a boost.model Machine build at 96 kHz, and every archetype is one, so for them the check above accepts 96 and
++// compares nothing. The archetypes on Economy are tests/sim/sound/EconomyTorqueTest.cpp's (on the 48 kHz program
++// itself; M, 24 Dec).
++TEST_CASE("the curve at 48 kHz inside is the 96 kHz curve within 3 % of the peak torque (a diesel 5 % on its plateau), on the four reference-boost builds",
+           "[predict][engine][sim][nightly]")
+ {
+     ratesAgree({"default", "v8", "v10", "large-diesel"});
 diff --git a/tests/sim/sound/EconomyTorqueTest.cpp b/tests/sim/sound/EconomyTorqueTest.cpp
 new file mode 100644
 index 00000000..42cd20cf
