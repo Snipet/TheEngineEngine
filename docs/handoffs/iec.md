@@ -26,7 +26,7 @@ The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), secti
 - **Measured:** 496 of 496 interface cases, no warning, lint ok (731). Of 114 shipped engines none is spoken of as shipped; with the event on at its defaults the 72 it concerns are. In the application `v10-52` with the event on stands at 0 rpm with the line whole at 1920 x 1080 and in fewer words at 1100 x 700.
 - **Seven breaks**, each fails a case: the edge at 660 moved, the third row out, the model not asked, the rotary not asked, only on the pilot's stage, no fewer words, a reader not told.
 - **For another page that has to say why an engine does not start** (H2's stall status, the lead's word of 07:51): `views/valves/ValvesModel.h`, namespace `tee::ui::valves`: `auxFault(doc)` gives `cannotStart`, `mayNotStart`, `breathesExhaust` or `none` from the build alone, and `auxFaultWords(fault)` the words, `.whole` and `.brief`. Nothing of VALVES need be drawn.
-- **The manual's VALVES page** (opened to me for this) says what the line says, and that a diesel's Engine brake (TUNE, the J key) is the same event with a switch; it said there was none.
+- **The manual's VALVES page** (opened to me for this) says what the line says and when. That the Engine brake is the brake with a switch is V's sentence, in `v-compression-brake-out`, which lands first; I took mine out, so the two do not meet, in either order.
 - **Not there:** the line is on VALVES alone; a person who loads such a file and stays on another page is not told (the general case is asked of H2).
 
 ## State (23 Dec, 16:11 UTC)

@@ -1,4 +1,4 @@
-From d29e5008a6fe91d36704397b2fb0b3dd92242883 Mon Sep 17 00:00:00 2001
+From 8f37adf0c7c0ad80ec126b2dea2ad2e9cd7196c2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 07:51:03 +0000
 Subject: [PATCH] VALVES: a second exhaust event the engine does not start with
@@ -27,26 +27,26 @@ and build.valves.second over the 114 shipped engines.
 The rule and the words are the model's (auxFault, auxFaultWords), for another
 page that has to say why an engine does not start.
 
-The manual's page of VALVES says what the line says, and that a diesel's
-Engine brake (TUNE, the J key) is the same event with a switch; it said there
-was none.
+The manual's page of VALVES says what the line says and when. That a diesel's
+Engine brake is the same event with a switch is said there by V's
+v-compression-brake-out, which lands before this.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- docs/manual/workspaces/valves.md          |  10 +-
+ docs/manual/workspaces/valves.md          |   5 +-
  tests/ui/build/ValvesSecondEventTests.cpp |  56 +++++++
  tests/ui/views/ValvesSecondEventTests.cpp | 181 ++++++++++++++++++++++
  tests/ui/views/golden/valves.lab.txt      |   6 +-
  ui/views/valves/ValvesModel.cpp           |  32 ++++
  ui/views/valves/ValvesModel.h             |  14 ++
  ui/views/valves/ValvesWorkspace.cpp       |  87 +++++++++--
- 7 files changed, 371 insertions(+), 15 deletions(-)
+ 7 files changed, 368 insertions(+), 13 deletions(-)
  create mode 100644 tests/ui/build/ValvesSecondEventTests.cpp
  create mode 100644 tests/ui/views/ValvesSecondEventTests.cpp
 
 diff --git a/docs/manual/workspaces/valves.md b/docs/manual/workspaces/valves.md
-index 286c532..35e7631 100644
+index 286c532..44a3c9a 100644
 --- a/docs/manual/workspaces/valves.md
 +++ b/docs/manual/workspaces/valves.md
 @@ -40,7 +40,10 @@ centreline (`valve.inCentre`), Intake lobe fatness, and the same for the exhaust
@@ -61,18 +61,6 @@ index 286c532..35e7631 100644
  
  With the Valvetrain model (`valve.model`) on **Reference**, the engine runs the original simulator's single cam dial:
  the editor draws that dial's curves (224 degrees on 112 when mild to 300 on 106 when wild) and has no handles.
-@@ -65,8 +68,9 @@ Reference is kept so the two models can be compared.
- 
- ## What is not there yet
- 
--- The compression brake has no switch. Turning on the Second exhaust event makes it act on every cycle, and an engine
--  with it on does not start.
-+- The Second exhaust event acts on every cycle, starting included: for a compression brake leave it off. A diesel's
-+  **Engine brake** (TUNE) is the same event with a switch, the J key: it takes this lobe's opening, duration and lift,
-+  and acts only with the pedal up and the clutch in.
- - Cylinder deactivation and continuous lift are each shown by one shipped build only: `cams/cylinder-deactivation.json`
-   and `cams/continuous-lift.json`, both on the default V8. No archetype uses them.
- - A rotary engine keeps the original simulator's ports; the cam editor is for piston engines.
 diff --git a/tests/ui/build/ValvesSecondEventTests.cpp b/tests/ui/build/ValvesSecondEventTests.cpp
 new file mode 100644
 index 0000000..fdd2fe2
