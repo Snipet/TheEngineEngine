@@ -45,6 +45,8 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 
 **Shown by one change in a scratch copy** (`robot = launch * open`, whatever the shift goes to): 34 of 35 runs survive, standing and braked. The one left is the V12, a dual clutch: row 5. The kei car, which stalls after both 0.3 stops, was left out of these runs by oversight. Not proposed as the mend: its effect on a shift to neutral at speed was not looked at.
 
+**It is not the restart's latch** (the lead's question, from D's reading that a latched idle half closes the automatic clutch): only 5 of the script's 15 are among the 16 that latch (boxer four, hot hatch, turbo rotary, twin cam, two-stage); the stop comes before the restart, with the idle where it belongs; and the stack, which has no latch, stalls the same 15.
+
 ## 4. Knock at a cruise
 
 **Straight-six twin turbo, 1675 rpm, warm, held** (the coolant's patch changes nothing: 9.8 against 9.6 in the car):
@@ -66,6 +68,10 @@ So from 60 to 210 ms the clutch closes, and into first. **It is X-056's fault on
 ## 5. The V12
 
 Braked at 0.5 from 50 km/h, its idle falls through 560 rpm as the car stands, hunts once and dies, in gear or out of it. At 0.3 brake it lives. The only one of 30 that dies in gear at 0.5 brake. Lives on one tree and dies on the other, each way round: an edge.
+
+## 6. The truck's purge
+
+**It is the dryer:** `air.purges` goes from 0 to 1 at that second, the tanks at 830 kPa; the same run with `car.truckAir` off has no burst (-52.5 dB(A), for -27.2). Peak 0.73 of full scale. The output then sits some 6 dB under the idle for about a second and comes back over two. Once in 15 minutes, since nothing uses the air.
 
 ## 7. Warming
 
