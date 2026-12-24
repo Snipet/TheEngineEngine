@@ -1,0 +1,82 @@
+# The pipes' ramp (`kPipesSettle`): how fast a pipe can follow the hand (a table for the lead, then a proposal)
+
+N1, 24 Dec. These are the lead's questions of 04:52, 04:58, 05:35, 07:06 and 08:21. **Measures first. No patch.**
+
+Two trees, each measured on its own binary with `kPipesSettle` set in its sim and nothing else changed:
+- **the tip:** sim `108c8099`, builds `bc7f18e0`;
+- **the tip with G's `g-junction-step` 66b878eb:** the same builds. G's tests `g-solve-open-older-held` a68ef04b and
+  IE-1's `ie1-long-drags` 33fb552f were applied on both, so their cases could be read.
+
+## 1. What the ramp moves, and what it does not
+
+`kPipesSettle` is read in one place: `Engine::pipesGlide`. It is the smoothstep by which the pipes' and the tail's
+**diameters** (`fPipeD`, `fTailD`) reach what the sizes in place ask for. A size in place is the bore, the stroke, or
+a listed engine's displacement. So the ramp is **a bore's ramp, not a length's**. No length is on it.
+
+| a person drags | what carries it | the ramp? |
+|---|---|---|
+| the bore, the stroke, a listed engine's displacement | sizes in place; the pipes' diameters follow over `kPipesSettle` | **yes** |
+| a runner's length | the intake's own length filter (`Intake::len`) | no |
+| the plenum's volume | taken at once, with the plenum's pressure kept (`Intake::control`) | no |
+| a tail's or a header's length, a collector, a muffler | the builder's own glide (`XBuild::glide`, G's) | no |
+| the exhaust's shaping dials (headers, pipe, X-pipe, muffler) | the 80 ms dial smoothing (`kDial`) | no |
+| a two-stroke's chamber | H2's in-place rebuild (`h2-chamber-waves`) | no |
+
+So the lead's (1) answers itself. A dragged length bends the pitch (a zip or a chirp), but no length is on this ramp.
+A bore's change moves a pipe's impedance, not its delay, so it has no pitch to bend. What the ramp guards against is
+the **tick**: each step re-sizes every duct, its junctions and the open end.
+
+## 2. The table: each measure against the ramp's length
+
+The lead's (2): for each exhaust model and path, which build, and the figure at each ramp.
+
+| measure (bound) | exhaust, path | 0.08 s | 0.25 s | 0.5 s | 1.0 s | 2.0 s (today) |
+|---|---|---|---|---|---|---|
+| `first`'s tail bore typed 45 to 60 mm, the sharpest corner over the engine's own (6) | newer, the exhaust's own glide, not this ramp: tip | 3.22 | 3.22 | 3.22 | 3.22 | 3.22 |
+| the same | newer, with G's junction mend | 1.43 | 1.43 | 1.43 | 1.43 | 1.43 |
+| IE-1's roadster bore drags 10, 25, 45 px, the worst tick (3) / thump (1.7) over the idle's own | newer, in place: tip | 1.55 / 1.19 | 1.11 / 1.20 | 1.24 / 1.16 | 1.02 / 1.12 | 1.15 / 1.16 |
+| the same | newer, with G's mend | 1.03 / 1.15 | 1.11 / 1.16 | 1.21 / 1.18 | 1.11 / 1.16 | 1.10 / 1.03 |
+| `first` on the older exhaust, its bore dragged +12 % over 1 s (6) | older, in place | 2.20 | 1.22 | 0.98 | 1.04 | 0.98 |
+| the same, typed in one write (printed, not judged) | older, in place | 4.29 | 1.73 | 1.33 | 1.08 | 1.00 |
+| G's case: the older tail moved 8 times faster than the ramp (6) | older, in place, a stress drive | **67.78** | **12.82** | **11.60** | **6.01** | 3.31 |
+| geometry in place, 25 cases (each its own bound) | both, in place | 25 of 25 | | | | 25 of 25 |
+
+Notes:
+- The older column is the same on both trees, because G's mend touches only the builder.
+- On G's tree the geometry cases read 105 red at 2.0 s as well, all in G's new `zJInc` / `zJTo` fields after a landing.
+  That is G's, and is sent.
+- "Newer" is the builder, which `first`, the roadster and the hot vee run (their `boost.model` 1 implies it). "Older"
+  is the reference's exhaust, `exhaust.model` 0 with no machine: G counts 192 of the 306 shipped files on it.
+
+**Reading.**
+- **The newer exhaust:** nothing measured depends on the ramp, down to 0.08 s.
+- **The older exhaust:** a natural drag is clean from 0.25 s (1.22 of 6). A typed bore reads 1.73 there, against
+  4.29 at 0.08 s. The one figure that needs a second or more is G's stress drive. There the tail moves 8 times faster
+  than the pipes beside it, which no person's drag does, since one `kPipesSettle` moves both. It holds G's half
+  (3.31 with it, 26.22 without), and it is tied to 2 s as a number: with a shorter ramp its 8 times is a faster
+  drive, not the same one.
+
+## 3. The proposal (judgement, for the lead's ruling and the owner's)
+
+**The proposal:** one ramp for both models, **0.25 s**, where today it is 2 s. In the owner's terms, the sound arrives
+a quarter of a second after the hand, not two seconds after.
+- **The newer exhaust's 114 files** have no measured cost at any ramp.
+- **The older exhaust's 192 files** read at most 1.22 on a drag and 1.73 on a typed bore, against 6.
+
+**Why not two ramps:** nothing measured tells the models apart on a natural drag. A second number would be held by no
+case.
+
+**What it needs first, and stays owed:**
+1. **G's stress case restated** to its drive, not to the ramp: "the tail moved in 0.25 s while the pipes take 2 s", a
+   time stated in the case. That's G's to write, with this page. VER-E's LOW said the 2 s stands in it as a number.
+2. **A case that holds the number:** the older exhaust's typed bore at the chosen ramp, bounded from a distribution
+   over starts, so it is red when the ramp is shortened below. At 0.25 s it reads 1.73 at the case's one start, and
+   4.29 at 0.08 s. Its bound needs the spread first: VER-F read 2.44 to 5.73 over 24 starts on an older tree at 2 s. I
+   measure the spread at 0.25 and 0.08 s (twenty starts each) before stating a bound. If the two spreads overlap, no
+   bound separates them, and 0.25 s cannot be held by it; I say so then.
+3. **The geometry cases at 0.25 s on the final tree, the nightly and a census**, in the simulator window it would go
+   in. The census will move: every file whose sizes glide at a load would land 8 times sooner.
+
+**Also found, by reading, and the lead's (08:59):** `intake.throttleArea` and `intake.plenumVolume`, set back to 0 on
+a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
+and it is mine (the intake). It goes with this patch, with a case: set, set back, compared with a fresh start to the bit.
