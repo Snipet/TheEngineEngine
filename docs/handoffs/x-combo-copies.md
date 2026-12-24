@@ -76,10 +76,16 @@ at 19:01 from the pushed patch file, applied with `git am`:
   - The bore goes 0.0825 to 0.10725 (+30 %) from 4.0 s, either dragged over 1 s or by the wheel (8 notches, 10 a second).
   - The window from the first write to 0.5 s after the last is judged as flip windows, against the same idle with no
     write, over copies, at the default camera.
-  - The three simulators by TEE_SIM_DIR: the tip's 2 s; N1's `n1-pipes-ramp-law.patch` (7973a32f) at 0.43 per s; and the
-    same at 0.30.
+  - The three simulators by TEE_SIM_DIR: the tip's 2 s; N1's law at 0.43 per s; and the same at 0.30 (the files as
+    corrected below).
 - Every way and drive reads 1.09 to 1.14 against bounds of 1.96 and 1.98: the median of five copies at 0.57 or 0.58 of the
   bound. None is NEAR and none red.
+- **Corrected (19:06):** those first runs used N1's earlier law file (7973a32f) and a drag of 100 writes 10 ms apart. Run
+  again on N1's exact form, they read the same:
+  - the tip with `g-solve-open-older-held-v2.patch` (005a3ebd);
+  - + `n1-pipes-ramp-law.patch` (fb978da2) at 0.43, and at 0.3;
+  - the drag as 94 writes one a block.
+  Drag 0.56, 0.57 and 0.58; wheel 0.58, 0.58 and 0.57 of the bound. No click. The prediction (no click) held.
 - A check: the write does reach the engine (rms over 6 to 7 s 0.0167 to 0.0226).
 - Predicted: the law's wheel NEAR or red; it missed (nothing).
 - N1's 1.62 and 1.84 are a corner over the louder engine's own sound. This judge's excess is a step over the neighbouring
