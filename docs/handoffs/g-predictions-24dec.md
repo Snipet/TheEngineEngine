@@ -805,3 +805,15 @@ Read (19:00Z), the first run of the cases:
   Mended (b2.eng's running fields filled too while xf ≠ 0). Then (19:01Z): equal to the
   bit, sound through the 2400 samples and boost through the 150 blocks.
   Every row read before 19:01Z was on that leak; they are read again.
+
+## form 3 (wtF3 9b564d98): its whole checks, predicted before the run
+
+- The whole default tier: all but host.sim.bakes (the program-keyed table), as on v3
+  and glide v4. The four [rebuild] cases green.
+- The census, at rest (nothing typed): 306 of 306 the same bits as glide v4's sim
+  (fd0da2f7's tree 0cbdbb3b). Form 3 acts only on a write that rebuilds a running
+  exhaust, and ctl.hostLoad and tel.exhaust.rebuildForm move no sound.
+- ref.* nightly 2/2; the junction nightly green; fuzz and [guard] green on
+  s1-guard-bounds.
+(Run alongside glide v4's own fuzz; a timing case red under that load is run alone again
+and said so.)
