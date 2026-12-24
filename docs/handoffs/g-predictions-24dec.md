@@ -441,3 +441,10 @@ equal to v3's on all 230; over 04e6dd49 the six fuzz entries 6 of 6, [guard] gre
 g-leave-layout v2 (9c32404, tree ebe27bf, its sim as filed): the whole tier every entry but host.sim.bakes; the
 nightly leavezero cases green (the three builds both ways, and the two rows of their own bounds).
 ```
+
+## Written 14:59:37Z: v4 read so far
+
+```
+v4 (136fb48): the whole default tier 1052 of 1053, the red host.sim.bakes (held). The census, the cases, the fuzz
+and [guard] running. The area loss: areaLoss came in with the builder itself, 0a630f03 (24 Nov).
+```
