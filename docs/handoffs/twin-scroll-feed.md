@@ -21,6 +21,41 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
 - An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
   takes some ten minutes.
 
+**STANDING STATE, 24 Dec 08:35 UTC (one line each; read this first)**
+- **The series to read, on d843aef9, in order:**
+  1. n2-stage-law 3401599e, sha 010529dc (VER-G GO);
+  2. n2-scroll-feed da0df28f, a5d419af;
+  3. n2-stage-split-case 1efab77e, 6b9be387;
+  4. n2-scroll-feed-ui d6494d3b, 701b7a6d (patch-id cda6f536e480, the same as 9f8433c6; VER-E's GO carries);
+  5. n2-scroll-feed-apply fac7ef8f, b3d36e13.
+  Worktree: scratchpad feed2wt; its sim is the scratchpad's sp/simB5M plus patch 5. Tier 1044/1047; the reds are
+  warn :239 (content), bakes, cases :891 and :636/:637 (C's coin).
+- **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
+  §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
+- **Standing figures:**
+  - §3j's split (§3m: stage-alone within 1.8 kPa);
+  - §3l's default table: M75 209/230/269/389, A40E 245/373/372/344, at 1500/1750/2000/3000. The tops may be about
+    0.2 % off before patch 5;
+  - §3n P's column;
+  - §3p the other three and the kei;
+  - §3q A40E's sound, +1.2 / +1.1 dB, the pull ×2.1 brighter. The WAVs were sent to the owner in N2's session.
+- **Open LOWs:**
+  - the residual in halves (a line, no case);
+  - the compound's first turbine (no build, no case);
+  - the vanes' k (said, not mended: it goes with the diesels' floor);
+  - the volume left at half (a line).
+- **The order (the lead's 08:31):**
+  - (a) the diesels' idle floor: vaneMin to the sourced back pressure (the pickup 0.45-0.60, the 2.0 0.45, the tractor
+    0.60-0.75), with the vanes' k; rows into the owner's table, with what it moves (fuelling, the bake's idle rows,
+    the 18 Hz: 5 of 20 starts, 7 of 8 revs);
+  - (b) the zc mend (machine.fm:781, the housing's give that doubles at 48 kHz) as its own patch, with N3's case (the
+    map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates;
+  - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
+    table is final only after (c);
+  - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
+- **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
+  The lead recommends (ii).
+
 **CAUTION, so that no row is lifted out of §3j (the lead's 03:42):** the stage-alone row is NOT a candidate to ship.
 It is the starved scroll with a better law, and it shows only what the law is worth. With the scroll fed, the default
 engine's low end is set by its match.
