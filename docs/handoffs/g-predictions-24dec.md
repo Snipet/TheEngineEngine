@@ -1232,3 +1232,28 @@ samples each, Hann, third octaves 50 Hz–20 kHz.
   with the chambered's packing gone: a much brighter, sharper exhaust.
 - exhausts/dual-x-resonated-valved: IDLE −0.12 dB, sharpest ×1.118, 198 Hz +1.3, 794 Hz
   +1.5; PULL +0.02 dB, sharpest ×1.129, no band over 1.25 dB.
+
+Read (22:03Z), for the owner's choice (the lead, 22:01Z). No prediction written: a search.
+- Facts: of the 306, parts/exhausts/stock-quiet is the ONLY build with a three-pass
+  (mufKind [3, 3]). No whole build copies it (archetypes/generate.py writes the part
+  itself).
+- The nearest the model comes to its OLD sound (glide v4: the packed three-pass), on the
+  mend, the part with other figures. Third octaves 50 Hz–20 kHz; rms of the band
+  differences, the worst band:
+
+| the part as | idle: level, sharpest, bands rms, worst | pull: level, sharpest, bands rms, worst |
+|---|---|---|
+| its file (three-pass) | −0.22, ×10.3, 11.5, +24.0 @20 k | −1.53, ×4.8, 9.0, +18.9 @20 k |
+| chambered, muffler 0.85 | −5.51, ×0.11, 14.7, −19.9 @20 k | −1.20, ×0.56, 3.1, +8.7 @315 |
+| chambered 0.3 | −0.72, ×2.58, 5.0, +12.4 @315 | −0.67, ×1.59, 3.8, +9.6 @315 |
+| **chambered 0.4** | **−1.32, ×1.29, 2.8, +9.0 @315** | **−0.55, ×1.23, 2.8, +9.1 @315** |
+| chambered 0.5 | −2.14, ×0.83, 4.6, −9.1 @125 | −0.44, ×0.88, 2.4, +9.3 @315 |
+| chambered 0.6 | −3.07, ×0.40, 7.4, −13.2 @125 | −0.45, ×1.02, 2.4, +8.9 @315 |
+| chambered 1.0 | −7.09, ×0.07, 17.9, −24.7 @16 k | −2.32, ×0.37, 3.8, −8.7 @125 |
+| chambered 0.4, chamber 0.3 m | −1.29, ×2.85, 5.1, +10.4 @20 k | −0.98, ×1.38, 4.4, +9.7 @20 k |
+| straight-through 0.85 | −0.40, ×4.22, 13.5, +26.2 @198 | −1.10, ×1.40, 5.5, +12.9 @315 |
+
+Nearest: a chambered at muffler 0.4. Bands within 2.8 dB rms at idle and on the pull,
+but every chambered setting keeps one band at 315 Hz some 9 dB over the old. That 315 Hz
+difference is the three-pass's own, and no chambered figure tried removes it. So it's
+"within about 3 dB rms, one band 9 dB off".
