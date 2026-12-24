@@ -721,6 +721,41 @@ stage's output, the second spark stage's input). Then the second spark stage on 
 - One thing still moves by copy on this content: the 1.05 atm held step's torque reads 134 to 149 N·m, with no knock,
   so it does not touch a cell. It's the held point's own reading (C's).
 
+### 3p. The idle-speed cell (the lead's 00:34, N3's finding; 02:34 to 02:38, `date -u`)
+
+**Where the bakes' lowest speeds sit:** both bakes start their speed axis at 1000 rpm (KnockBakeOptions::speeds over
+the predictor's from and to: "0: 1000 rpm, the redline less 300"). The default engine idles at 750 rpm, the V12 at 900.
+So a pull-away from idle reads the 1000 rpm row carried flat below the axis: an extrapolation to a speed no bake
+measured.
+
+**Which cells it reads:** at light pedal near idle the manifold is still near the outside pressure, so the cam map's
+load axis (0 / 0.75 / 0.95 / 3.0) gives its full-load columns. On first.json the 1000 rpm row is 0 / 0 / 60 / 60 deg,
+so the cam asks 60 deg at 750 rpm and 0.15 pedal.
+
+**One held point, by my hand** (first.json on today's simulator, the stepped dyno at 750 rpm):
+
+| pedal | shipped map | the cam at 0 |
+|---|---|---|
+| 0.15 | phase 60 deg, 73.1 N·m, knock retard 15.0 deg (at its stop), manifold 0.98 atm | 103.5 N·m, no knock, 0.97 atm |
+| 0.25 | phase 60 deg, 113.4 N·m, knock retard 12.5 deg | 108.1 N·m, no knock |
+
+- At 0.15 pedal the shipped map makes 29 % less torque and knocks at the stop. That matches N3.
+- At 0.25 the cam's 60 deg gives a little more torque (+5 %), but with 12.5 deg of knock retard.
+- The knock table there gives 5.8 deg at about 1 atm (the 1000 rpm row), far short of what the 60 deg cam needs at
+  750 rpm. Knock control does the rest, at its stop.
+
+**What the map should hold there, and the proposed form:**
+- An engine at 750 rpm with its plenum at atmosphere is lugging. A real map parks the cam there, and the measure
+  agrees: 0 deg beats 60 at 0.15 pedal, without knock.
+- **The bakes' speed axes should start at the build's idle speed, not 1000 rpm.** The cam bake then measures the
+  lowest row where a pull-away happens, and chooses on the light pedals that reach atmosphere there, not on full
+  pedal alone (at idle speed, full pedal and 0.15 pedal reach the same manifold pressure).
+- The knock bake would measure the same row, so the knock limit there is not carried flat from 1000 rpm.
+- Cost: one more row of 8 to 10 in each bake, about +10 to 12 % of the bake's time.
+- With S1's gap (measure the lower pedals after a clean one), this is the same shape: knock coming back as the pedal
+  falls. One rule serves both.
+- Not built; for C (the speed axis) and me (the cam's choice at light pedal).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
