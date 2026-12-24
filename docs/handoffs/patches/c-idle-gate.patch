@@ -1,4 +1,4 @@
-From bec0f1e432ff67d7c54a928c8eb69408207d54a6 Mon Sep 17 00:00:00 2001
+From 5285007ebed853f0ed54d5bb538528344ff07794 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 09:44:28 +0000
 Subject: [PATCH] bake: the idle gate is the chain's and the service's alike; a
@@ -29,6 +29,9 @@ camInAuto true and its key.
 On c-tee-dyno-options and c-cam-both-lobes (this stack's two below). The whole default tier, alone: 99% tests passed,
 1 tests failed out of 1047 (1005 s): host.sim.bakes at EngineTest.cpp:1505, the shipped V12's cam stale under
 kCamBakeVersion 6, by design until the window's bake. Not run: nightly but the case.
+The control on this stack (c-spark-no-table and c-bake-control applied over it): path (4) on the hot vee equal to the
+bit, 1687 assertions in 477 s. tsan (its preset, tee-host-tests): the gate's case, no report; asan (its preset, with its
+own ASAN_OPTIONS): the same, no report.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
