@@ -93,7 +93,7 @@ case.
 a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
 and it is mine (the intake). It goes with this patch, with a case: set, set back, compared with a fresh start to the bit.
 
-## 4. `n1-pipes-ramp.patch`: NOT FILED (G reading the restated case; checks rerunning), pushed as it stands (24 Dec 14:03Z)
+## 4. `n1-pipes-ramp.patch`: FILED (the lead, 16:08Z, sha256 e69dbddb; VER-G reads the RadiateTest hunk in G's place, VER-F the ramp)
 
 sha256 `e69dbddb975917d57dccab554a7a031a9d4a13136bfe753af33813d88605da28`. One commit (13512cca) over G's `g-solve-open-older-held` a68ef04b (9e9aaa75), over the tip:
 `sim/engine.fm`, `sim/intake/intake.fm`, `tests/sim/exhaust/RadiateTest.cpp` and a new
@@ -129,4 +129,41 @@ reds are fuzz shards (seeds 100 to 149 and 200 to 249). Their output shows S1's 
 over it is green, as above. The other 147 ran in two halves, 79 of 79 and 68 of 68. The whole nightly is 249 of
 251, and the only reds are those two shards.
 
-**Owed before filing:** G's word on the hunk.
+**G's word (16:10Z, after the filing):** GO on the RadiateTest hunk. One nit: `rampLength()` leaves `c.throttle` as an
+earlier case left it in the shared player, so its pre-run could depend on case order; `c.throttle = 0.0f;` closes it.
+The line is a test-only change. It goes in on the lead's word, either as a refile or in a later patch.
+
+## 5. The ramp by model, warm and cold: the rule, stated before the table (24 Dec 16:36Z, the lead's ruling of 16:34)
+
+**Why.** VER-F's early figure (not a verdict) is on first, warm, the older exhaust, the bore +12 % in one write. At
+0.25 s it reads a median of 2.39 and a worst of 4.56, with 4 to 16 kHz up 5.7 to 6.1 dB; at 2 s, 1.01 and 1.22. My case
+runs cold and reads 1.59 to 1.76. The application starts warm as shipped, so warm is what a person has. My line to the
+owner, "1.6 to 1.8 times", was a cold engine's. My "nothing depends on the ramp down to 0.08 s" on the newer exhaust was
+measured cold too, so it is retaken here.
+
+**The scene.** One scratch probe, not committed: first.json, its own bore and stroke stated, on the bench at idle.
+- Warm: `warmEngine()` held each block of 512 from the start. Cold: as the case has it.
+- Both exhaust models: the older (exhaust.model 0, boost.model 0) and the newer (first's own).
+- The bore +12 % at twenty moments, 4.0 s + 0.0053 s × i, about one idle cycle. Typed in one write, and dragged over
+  94 blocks (about 1 s).
+- The ramp `kPipesSettle` at 0.08, 0.25, 0.5, 1 and 2 s, each its own sim copy and its own process; nothing else
+  differs.
+- Read: the sharpest corner after the write (|second difference|, to 9 s), over the same engine left alone at the same
+  moment; and the 4 to 16 kHz energy over the 1.5 s after the write (two RBJ high-passes at 4 kHz, two low-passes at
+  16 kHz, both channels), in dB over the engine left alone.
+- My denominator is the engine left alone. VER-F's is the louder of alone and the engine it becomes, so mine reads the
+  same or higher.
+
+**The rule.** For each model separately:
+- The bound B is 1.5 times the worst of the 20 moments for a warm, typed change at 2 s, the tip's own ramp. The 1.5 is
+  the room, fixed now, before any figure is read, and not moved after.
+- The model's ramp is the shortest of the five at which the warm, typed change's worst over the 20 moments is under B.
+  The dragged change is reported beside it and must also stay under B.
+- If the two models give two different ramps, that is the answer: two ramps by model.
+- The median and the band are reported. They are not the rule.
+
+**Predictions.**
+- Older, warm, typed, worst: 0.08 s 6 to 10; 0.25 s 3 to 5; 0.5 s 2 to 3; 1 s 1.3 to 2; 2 s 1.0 to 1.3.
+- Newer, warm: under 1.5 at every ramp, because the builder's open end smooths its own impedance. I'm least sure of this
+  one, since my earlier "nothing depends" was cold.
+- Cold, older: as before, about 1.6 to 1.8 at 0.25 s.

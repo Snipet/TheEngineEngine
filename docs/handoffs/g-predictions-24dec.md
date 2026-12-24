@@ -493,3 +493,62 @@ redesigned at another bore) and by crossD 0.05, on first, the roadster and the e
 the bit everywhere: the new system starts at rest, and a first wave still has the whole system from the ports to
 cross before it reaches the end, however short the tail. Form 3 (not built) is said on the page by reading only.
 ```
+
+## Written 16:11:14Z: (d) where its reason is weakest, as read
+
+```
+48 runs (48 and 96 kHz; tails 0.02 and 0.05 m; the rebuild by tailD 0.05 and by crossD 0.05; first, the roadster, the
+economy four; v3 and v4): in all 24 pairs v3's and v4's output hashes are identical (held). So (d) out stands. With
+VER-G's 54 rebuilds against it (another muffler, exits, sides, a bypass, two rebuilds 5 ms apart, rebuilds 20 and 60 ms
+into a glide: 138 of 138 the same bits). Form 3 is not built: by reading, a new system there runs ahead silently for
+30 to 60 ms before it is heard, so a stale end design would have ramped out long before; its own check comes with it.
+```
+
+## Written 16:11:51Z: the three-pass muffler case (the lead 13:39Z and 15:53Z; VER-G's drive), predicted
+
+```
+Rows: (1) first with exhaust.mufKind 3, mainD stated 0.055, typed to 4/3 (0.0733) at 4 s, idle on the bench; (2) the
+same held at 3000 rpm (engine dyno), half throttle; (3) archetypes/inline-five-turbo-rally (one of the seven where the
+losses act), its main pipe's bore stated 0.055 and typed 4/3 at 4 s, idle. The sharpest corner 4 to 9 s over the same
+start left alone, ten starts 80 samples apart, on v4 (the bound drawn per row from these ten by the week's rule), on v2
+(the losses' ramp back) and on the tip. Predicted: v4 near the tip (VER-G: 1.15 and 0.90 against 1.26 and 0.89); v2
+red on rows 1 and 2 by more than twice the drawn bound (VER-G: 4.70, 5.48); row 3 I cannot say: v2 red there too if
+the rally five's muffler is one whose turn adds its loss after areaLoss.
+```
+
+## Written 16:13:49Z: the four fields a rebuild in a glide leaves (VER-G's LOW, the lead's 13:39Z (4)), predicted
+
+```
+VER-G's drive on first: exhaust.tailD 0.05 at 4 s, 0.065 at 5 s, exhaust.mufLen 0.5 at 5.02 s (a rebuild while the
+tail glides); then at 6 s every builder duct's zJTo and zJInc and every end's rTo and rInc read from the instance.
+On v4: some not 0 (VER-G). The mend: Duct::clear also clears zJTo and zJInc (zJ = z already lands it); XEnd::clear
+first lands a ramp under way (its last step, then the clearing v4 already does on landing). Predicted with it: all 0;
+the output of that drive identical to the bit to v4's (VER-G: "the sound the same to the bit"); the census 306 of 306
+identical to v4's.
+```
+
+## Written 16:14:52Z: the four fields, as read
+
+```
+VER-G's drive on first (tailD 0.05 at 4 s, 0.065 at 5 s, mufLen 0.5 at 5.02 s), 588 fields read at 6 s: v4 leaves 2
+not 0 (exh.b.net.d[59].zJTo 184869, .zJInc -5.24; no end's rTo or rInc in this drive); with the mend, 0 (held); the
+output's hash the same on both, 861c81e6c2a94c94 (held: the sound unchanged by the mend). The census is next.
+```
+
+## Written 16:33:56Z: v5's and g-rebuild-glide's checks, predicted
+
+```
+v5 (4e4aa537, sim v4's): the whole tier every entry but host.sim.bakes (one entry more: the three-pass default case);
+the junction nightly green (the tail rows as v4's to the bit; the three-pass rows as the probe's, 1.20 and 1.75).
+g-rebuild-glide (d84625a5): the whole tier every entry but host.sim.bakes (one more: its own case); the census 306 of
+306 identical to v4's sim (the mend acts only at a rebuild in a glide; the census's drive has none) and so 302 of 306
+against the tip, the same four; ref.* 43 of 43; the junction cases as v5's to the bit; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
+
+## Written 16:55:29Z: v5's tier, as read
+
+```
+v5 (4e4aa537): the whole default tier 1052 of 1053, the red host.sim.bakes (held). MISS of "one entry more": the new
+default case runs inside exhaust.engine-2, no entry of its own. Its nightly running.
+```

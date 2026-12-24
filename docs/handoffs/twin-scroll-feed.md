@@ -105,6 +105,12 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
     (sd 1.57), shaft 2486 rad/s;
   - steady in 4 of 10: least +39.8 g/s, 9.05 kPa (sd 0.19), shaft 2347 rad/s;
   - both states come at 48 kHz too, and at the tailpipe they sound the same to 0.01 dB(A).
+- **G's exhaust rebuild (the lead's 16:35), answered 16:40:**
+  - A read-only `housingPeek(h, drive, admit, tGas)` over a const `BoostHousing.answer(...)` is the clean seam. It
+    is solve()'s closed form with nothing written; the answer depends on the caller's admittance through the
+    denominator.
+  - houseSeen must be reset at the CROSSOVER, not at the edit.
+  - (b) changes the numbers, not the form. Keep the zc mend on the heard caller's side.
 - **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
   The lead recommends (ii).
 
