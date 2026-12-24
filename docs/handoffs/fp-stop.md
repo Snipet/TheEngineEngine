@@ -58,3 +58,32 @@ B's find, the lead's word of 07:30 UTC. "Bakes once your edits rest" was said of
 `Controls::status()` has **no room at 1100**: with no bake running the status line is not laid out there at all (its width is what the name leaves of 420 px, which is none), and a bake's words go before it. The second line of section 3 is the bake's alone. So "the engine is not starting: ..." should not go that way.
 `fp-fault-stop` has the place for it: `FrameServices::engineSaid`, the sentence in the forms it can take, the longest first, each ending with what to do or where to look. The first that fits **whole** has the status line's place, over the load's words, the bake's and the Quality advice; at 1100 that is two lines of some 40 characters.
 "the engine is not starting: second exhaust event at the firing top" (66) fits it in two lines by that count; a shorter form under it is still owed for a longer reason, and "the engine is not starting" last. Supplied in `app/Offline.cpp`, after the faults' stop, which goes first.
+
+## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
+
+**Verdict: GO on (1), (2) and the no-op half of (4); NOT GO on (3) as written: the bound is said once and not held.**
+
+1. **get_status while stopped by faults: holds.** `engine` reads "stopped" (the key's own word), `stoppedByFaults` gives the
+   stop and its last reason (a reason naming a path loses its parenthesis), `gaugesNote` says the gauges are the last
+   moment's. `engine` stop answers "already stopped, by its own faults: nothing was pressed"; a start is never answered
+   "already running" (state is "stopped"). Low, not blocking: the reason is the simulator's own text; pass it through
+   `fileText()` as every other string the tools return (one call, at `faultStop`'s return).
+2. **A start after such a stop: holds on the success path only.** `wasStoppedByFaults` and "tell the owner why it had
+   stopped" come with a start that runs. The other two ends of the same call, the owner taking the key and "did not
+   start within 10 s", carry nothing of it. Low: put `wasStoppedByFaults` on those two replies too (`p->stoppedBefore`).
+3. **Stopped again: the bound is advisory, and no case holds it.** The words "do not start it again until the build is
+   changed or the owner asks" are in that one error only. They are not in the tool's description, nor in the chat's
+   prompt or Claude Desktop's instructions, so they do not survive the next conversation or a summary. And nothing
+   refuses a second start: the next `engine start` presses the key again, three more faults through the owner's
+   speakers, and again. The owner's leave of 29 Nov is "start and stop the engine" when asked, not a loop. **Proposed
+   mend (assistant/, mine to write if you like):** when Claude's start ends "stopped again", Tools keeps the build's
+   `hash()` at that moment; a start of Claude's is then REFUSED, in words, while the engine is stopped by its faults
+   and the build's hash is still that one ("the engine's faults stopped it after Claude's last start, and the build has
+   not changed since: change the build, or the owner starts it"). The owner's own START, which runs it, ends the stop and
+   so the refusal. The description says the rule. Case: start → stopped again; a second start refused, nothing pressed;
+   a real change → a start presses again.
+4. **A write that only looks like an edit: the no-op holds, the round trip does not.** A `set_fields` whose values are
+   already so never reaches the host (`Build::change` returns on an equal value), so it clears nothing. But a set and a
+   set back are two real edits by C's rule: the count clears and the build is as it was. With (3) as written the model
+   could do that between starts; with the mend in (3) it cannot gain a start by it, since the hash compares what the
+   build IS, not whether it was written.
