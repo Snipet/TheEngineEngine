@@ -1,55 +1,136 @@
-# G: a muffler typed to a three-pass is the one built from the start (`patches/g-rebuild-pack.patch`)
+# G: a build is the one its file says: the exhaust's stale flags (`patches/g-rebuild-pack.patch`)
 
-**Status: FILED, CHECKS RUNNING (24 Dec 19:53Z).** Two commits on glide v4 (`fda90b36`), head `4d60614d`, sha256
-`56bd6664…fcab194`. The tier line comes when its run ends.
+**Status: FILED, CHECKS RUNNING (24 Dec 22:08Z). IT LANDS ONLY WHEN THE OWNER HAS CHOSEN FOR `stock-quiet` (below), as
+the lead ruled at 22:05Z.**
+- Two commits on glide v4 (`fda90b36`), head `4b3a7240`, sha256 `1aeb3c68…ef0d87446`.
+- Files: `sim/exhaust/slots.fm` and `tests/sim/exhaust/RebuildKindTest.cpp` (new).
+- Every figure is measured on Linux. Bounds and predictions were written first in `g-predictions-24dec.md` (24 Dec,
+  19:09Z–22:06Z), misses included.
 
-**The second commit (the lead's widening, 19:15Z):**
-- **A second flag of the same shape.** A resonator typed on left the main pipe scattering (backOn 1, where built from the
-  start it is 0). The main pipe scatters only as the muffler's inlet. Mended: `back(500, 0)` where it is set.
-- **The case over 34 switches** (nightly, `RebuildKindTest.cpp`): the 12 muffler pairs, the resonator, the converter,
-  the hot vee's crossover kind, the bypass, a stepped primary. Each is set from the start, typed at 4 s, and compared
-  with the target built from the start:
-  - every used pipe's flags, exactly;
-  - the settled sound 2.5–3 s on, the property, within 10 % rms / 30 % sharpest or 1.5 times the floor's;
-  - the same half a second on, with two named transients.
-  - The floor is the given with its walls 0.3 K warmer at 4 s. The hot vee's idle moves 6–9 % for that; first's 0.3 %.
-  - Read: green on the mend; on glide v4, 5 switches' flags and 3 settled sounds are not the build's.
-- **The two transients** (first, mufKind 0→2 rms 0.894 and bypass 0→1 sharpest 0.467, half a second on; both
-  equal by 2.5 s): carrier OPEN. Ruled out, each put equal at the write:
-  - the heat, tLet, the turbo's rotor, the charge side's gas, the ECU's idle loops;
-  - also every field of the exhaust (to 1 %) and the idle speed.
-  - The full history is in `g-predictions-24dec.md`, 19:16Z–19:49Z.
-- **The hot vee's crossover rows: what a rebuild rightly carries** (the walls' heat). The heat put equal at the write
-  brings them in, and the control above shows the sensitivity.
-- **For P and X:** the hot vee idle's settled rms swings 9 % for 0.3 K of wall. Looked at (20:31Z): NOT a fork. No signal takes two states (the gates stay shut), and +0.3 K and −0.3 K part the same way. A small difference grows about an e-fold every 0.05 s up to the idle's cycle-to-cycle scatter (speed 0.3 %, rotors 0.6 %), and a 0.5 s rms is a statistic of that scatter.
+## What was wrong
 
-First filing (19:11Z), kept below:
-(`fda90b36`), sha256 `5cd594b6…00eb6c`. It touches `sim/exhaust/slots.fm` (+7) and
-`tests/sim/exhaust/RebuildKindTest.cpp` (new).
+**Flags put right only at configure.** A pipe's packing (`Duct::packOn`) and scattering (`backOn`, `bComp`) were set by
+the builder only for the pipes whose role asks for them, and put to none only at configure. So a role that ended left
+them on:
+- a three-pass muffler (unpacked by design) kept the packing of the chambered (slots +0, +2) or the straight-through (+0)
+  before it;
+- a side's main pipe that is no muffler's inlet kept the scattering it had as one.
 
-## The fault (measured, first.json, idle, mufKind 3 typed on both sides at 4 s)
+**"Before" came three ways:**
+- a rebuild on a running engine (a kind typed, a resonator added);
+- an earlier pass of the build's own configure;
+- the build loaded before it. The census and the application load a build onto a player reset to the default, so the
+  default is configured first, and its chambered packing and main pipes' scattering stood on the next build's slots.
 
-- A rebuild reuses the muffler's slots. A pipe's packing (`Duct::packOn`) was put to 0 only at configure.
-- The three-pass is unpacked and never calls `pack()`. So a chambered muffler (which packs slots +0 and +2) or a
-  straight-through (+0) typed to a three-pass kept its packing.
-- Field by field at 5 s, over 1346 fields of the pipes, the built-by-write system and the one built from the start
-  have the same graph, delays, lengths and bores. One flag differs: packOn 1 on pipes 53 and 55 against 0.
-- The sound: the written run settled at 2.5 to 3.2 times the chambered's sharpest step, the one built from the start at
-  17 to 25. The tree under (the fade) reads the same, so it is not form 3's.
-- Found while measuring form 3, whose rows had measured against the wrong floor. `g-predictions-24dec.md`, 18:45Z to
-  19:09Z, has the history, the misses included.
+**So on `main` today a build's settled sound can depend on the build loaded before it, and on whether it was reached by
+an edit.**
 
 ## The mend
 
-The three-pass's four pipes are given `pack(700, 0, 4000, 0)` on every build: packOn 0, with one key, so pack's cache
-holds.
+- The three-pass's four pipes get `pack(700, 0, 4000, 0)` on every build: none, with one key, so the cache holds.
+- On every pass, before the side loop, a main pipe that is no side's inlet (`prevMuf` of a side on, without a bypass)
+  has its flag put to none. Only the flag is reset, not through `back()`, whose `setDelay` snaps the delay. An inlet is
+  left untouched.
 
-## Measured (bounds and predictions written before; `g-predictions-24dec.md` 19:09Z)
+## The shipped builds whose sound it changes: 28 of 306 (the census against glide v4), each right by the rule after
 
-- **Its case** (`[part-2]`, "a muffler typed to a three-pass is the one built from the start: its packing"): the
-  packing, scattering and wall flags of all 252 pipes, built by the write against built from the start. 0 differ with
-  the mend; red on `fda90b36` (2 differ: 53 and 55).
-- **The sound, settled** (by eighths of a second, over the chambered's sharpest step): 16.7 to 24, against the given's
-  16.8 to 24.8 (2.5 to 3.2 before).
-- **To come:** the whole default tier, the census (predicted 306 of 306 the same bits: configure already puts packOn to
-  0), ref.*, fuzz, [guard].
+| build | why it was not its own |
+|---|---|
+| `archetypes/flat-plane-v8-39-twin-turbo` | within its own configure: a main pipe that is no side's inlet scattering |
+| `archetypes/straight-six-twin-turbo-30` | within its own configure: a main pipe that is no side's inlet scattering |
+| `archetypes/twin-turbo-hot-vee-v8-40` | within its own configure: a main pipe that is no side's inlet scattering |
+| `archetypes/v6-35-twin-turbo-pickup` | within its own configure: a main pipe that is no side's inlet scattering |
+| `boost/twin-turbo-v8` | within its own configure: a main pipe that is no side's inlet scattering |
+| `combo/findings/x024-tiny-engine-huge-inducer` | within its own configure: a main pipe that is no side's inlet scattering |
+| `combo/pack/turbo-v8-dual-all` | within its own configure: a main pipe that is no side's inlet scattering |
+| `exhausts/dual-x-resonated-valved` | carried from the default's configure: both main pipes (48, 63) scattering, no side's inlet |
+| `exhausts/glasspack-straight-through` | carried from the default's configure: both main pipes (48, 63) scattering, no side's inlet |
+| `parts/engines/flat-plane-v8-39-twin-turbo` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/engines/straight-six-twin-turbo-30` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/engines/twin-turbo-hot-vee-v8-40` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/engines/v6-35-twin-turbo-pickup` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/exhausts/h-pipe-dual` | carried from the default's configure: both main pipes (48, 63) scattering, no side's inlet |
+| `parts/exhausts/stock-quiet` | carried from the default's configure: the chambered's packing on its three-pass (+0, +2), and both main pipes scattering |
+| `parts/turbos/boxer-four-turbo-unequal` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/diesel-20-common-rail` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/flat-plane-v8-39-twin-turbo` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/inline-five-turbo-rally` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/kei-660-triple-turbo` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/pickup-diesel-67-inline-six` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/rotary-twin-13` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/straight-six-twin-turbo-30` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/three-cylinder-10-turbo` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/tractor-15-inline-six` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/turbo-four-20-gdi` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/twin-turbo-hot-vee-v8-40` | within its own configure: a main pipe that is no side's inlet scattering |
+| `parts/turbos/v6-35-twin-turbo-pickup` | within its own configure: a main pipe that is no side's inlet scattering |
+
+All of them break the rule on glide v4, and none does on the mend (the second case below). The ones "within its own
+configure" show in a build loaded alone; the four "carried from the default's" show only in the census's load order.
+Commit 1 alone moves only `stock-quiet`.
+
+## What a person hears: three of them, before (glide v4) and after (the mend)
+
+- Each is loaded and driven the way the census does it.
+- **Idle** is the second 1 s of idle; **pull** is 1 s at full pedal.
+- Third octaves from 50 Hz to 20 kHz, over 32768 samples with a Hann window.
+
+| build | idle | pull |
+|---|---|---|
+| `archetypes/twin-turbo-hot-vee-v8-40` | level −0.64 dB, sharpest ×0.98, 250–794 Hz down 1.7–3.1 dB, 198 Hz +1.5 | +0.02 dB, ×1.09, 1.26 kHz +1.1 |
+| `exhausts/dual-x-resonated-valved` | −0.12 dB, ×1.12, 198 and 794 Hz +1.3 and +1.5 | +0.02 dB, ×1.13, no band over 1.25 dB |
+| `parts/exhausts/stock-quiet` | −0.22 dB, **×10.3**; every band above 1 kHz up: +7.6 dB at 1 kHz, +13.6 at 4, +18.8 at 8, +24 at 20 | −1.53 dB, **×4.8**; 50–630 Hz down 1–6 dB; above 2 kHz up 5–19 |
+
+The hot vee's idle moves 6–9 % in settled rms for 0.3 K of wall on its own. It is a sensitive idle, not a fork (looked at
+20:31Z), so part of its idle figure may be that.
+
+## `stock-quiet`: the owner's choice, before this lands
+
+- It is the only build of the 306 with a three-pass, and no whole build copies it.
+- It has been heard as a three-pass with packing the model doesn't give a three-pass: the default's chambered packing,
+  left on its chambers. Measured: the same seven coefficients on the same four slots as the default's own `pack()`, to
+  the last digit a float holds.
+- There was never one old sound. Loaded after another build, it carried that build's packing or none. The census's sound
+  (after the default) is the one most often heard.
+
+The three options, each against the census's old sound (third-octave rms over the bands, and the worst band):
+
+| option | idle | pull | notes |
+|---|---|---|---|
+| (a) the part as its file says: an unpacked three-pass, what the mend gives | 11.5 dB rms, worst +24 at 20 kHz | 9.0 dB rms | much brighter |
+| (b) the nearest the model has: a chambered at dial 0.4 (the file has 0.85) | level −1.32 dB, 2.8 dB rms | −0.55 dB, 2.8 dB rms | 315 Hz stays about 9 dB louder in every chambered figure tried |
+| (c) a three-pass that can be packed, set to the default's chambered figures | the census's old sound, to the bit | the same | needs a Spec field the model lacks (`exhaust.mufPack`, default none, so no other build moves); nothing of it is written until the owner chooses |
+
+For (c), "to the bit" rests on the code and on the measured coefficients.
+
+Whether real quiet stock mufflers pack a reverse-flow can is answered only from memory here (Munjal, *Acoustics of Ducts
+and Mufflers*). The source hasn't been opened, so it is no citation.
+
+## The cases (all nightly, `RebuildKindTest.cpp`)
+
+**1. Every part a rebuild switches is the one built from the start.**
+- 34 switches: the 12 muffler pairs, the resonator, the converter, the hot vee's crossover kind, the bypass, a stepped
+  primary.
+- What it holds: every used pipe's flags exactly; the settled sound 2.5–3 s after the switch; and the same half a second
+  after it.
+- Floor: the given build with its walls 0.3 K warmer.
+- Two named transients in the early window: `first`'s mufKind 0→2 and bypass 0→1, gone by 2.5 s. Their carrier is open;
+  ruled out are every field of the exhaust, its heat, the books' gain, the rotor, the charge side and the ECU's loops.
+- Green on the mend. On glide v4, 5 switches' flags and 3 settled sounds are not the build's.
+
+**2. Every shipped build holds the rule** (no main pipe scatters unless it is an inlet; no three-pass is packed), in the
+census's order and on its drive.
+- 0 of 306 break it on the mend; 28 on glide v4, exactly the census's 28.
+
+**3. A build loaded after another has the flags it has loaded alone.**
+- The 306 after the default, and a dozen pairs chosen to differ: a three-pass after a chambered and the reverse; a
+  straight-through after a chambered; a plain after each resonator; a single side after a dual X and the reverse; a
+  stepped primary after a plain; a bypass after none; model 0 after model 1 and the reverse.
+- 0 on the mend. On glide v4, 6: the four after the default, a three-pass after a chambered, a dual X after a single.
+- The sound's bits differ across a load by the random numbers that run on (S1, by design), so this case holds flags,
+  not bits.
+
+## Its checks on `4b3a7240`
+
+Running since 22:07Z: the whole default tier, the census, ref.*, the cases, fuzz and [guard]. The line comes when they
+end.
