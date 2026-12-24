@@ -834,9 +834,9 @@ Read (19:06Z): with the three views crossed by g, the hot vee reads the same bit
 all three). Taken out again; the patch keeps only what a measure moved. The hot vee's
 two spikes stay OPEN, a row of the page.
 
-## 19:10Z the rebuilt three-pass found: the chambered's packing left on
+## 19:09Z the rebuilt three-pass found: the chambered's packing left on
 
-Read (19:08Z–19:10Z), first at 5 s, the written build (mufKind 3 both, typed at 4 s)
+Read (19:07Z–19:09Z), first at 5 s, the written build (mufKind 3 both, typed at 4 s)
 against the given (3 from the start), 1346 fields of the pipes: the same graph, delays,
 lengths and bores. The temperatures differ a little, and one flag differs: packOn on
 pipes 53 and 55 (the muffler's slots +0 and +2) is 0 given and 1 written. The three-pass
