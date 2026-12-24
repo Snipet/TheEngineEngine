@@ -35,11 +35,29 @@ reads as if their build changed.
   not measured; it should be the same.
 
 **What the engine plays meanwhile** (the first build, a separate run with START pressed at several delays):
-- It runs on through the switch and through the bake, on the tables it had.
-- At ECONOMY it idles at **about 1,410 to 1,435 rpm**, against **740 to 765 at full**. This holds during the bake and after
-  it (1,350 to 1,360 rpm at 214 to 238 s, the bake done at 124 s).
-- So the high idle is ECONOMY's own, not the tables'. It is measured on this one build only, and its cause is not read. On
-  the V6 at full, with ECONOMY's tables still in the document while it re-baked, the idle was 642 to 651 rpm.
+- It runs on through the switch and through the bake.
+- **CORRECTED (24 Dec, 07:30 UTC). It does NOT play on the tables it had, as this page first said.** At the switch the new
+  program's service has never seen the build's tables current, so it sets both aside: `host/src/Bake.cpp`'s judge, about
+  :1745 to :1765, writes `ecu.maps.knockLimitAuto` and `ecu.maps.camInAuto` to 1 by `setValuesOutside`. Until the bake
+  writes, the engine plays on its knock control and its automatic cam. This shows as the build's hash moving at the switch,
+  before any bake (1184893026099303762 to 12114827914522873050).
+- At ECONOMY it idles at **about 1,410 to 1,435 rpm**, against **740 to 765 at full**. That is during the bake, with the
+  tables set aside, and also after it, on ECONOMY's own tables (1,350 to 1,360 rpm at 214 to 238 s, the bake done at
+  124 s).
+- So the high idle is not the set-aside alone. It is measured on this one build only, and its cause is not read (N3's now).
+  On the V6 at full, re-baking with its tables set aside, the idle was 642 to 651 rpm.
+
+**Does the QUALITY bake leave the build unsaved? No** (the lead's (3), measured 24 Dec, 07:25 UTC).
+- Measured on `first.json` as shipped, and on a person's own copy of it opened from outside `content/`. Each had a fresh
+  cache. The sequence: ECONOMY, then full, the engine off.
+- A print (not committed) read `BuildFile::dirty()`, the window's title, the build's hash and the bake's state at every
+  change.
+- **The build reads clean throughout, on both files:** no star, `dirty()` never true. That covers the set-aside at each
+  switch and both bakes' writes (b-bake-clean's absorbBake takes each write, as on a clean build it should). The person's
+  file on disk is unchanged: the same sha256 after as before.
+- **Full's bake from scratch gives back the file's own tables exactly.** After the round trip the build's hash is the
+  original again (1184893026099303762, on both files). So caching at launch the tables a file arrives with, as the lead's
+  (2)(a) asks, would take nothing a bake would not have made.
 
 **A slip of mine.** In the first runs START was pressed again 3 s after each switch, and held for 1.5 s. That switches a
 running engine off. Those runs' "engine off in ECONOMY" is my own press, not the switch; the separate START run above
