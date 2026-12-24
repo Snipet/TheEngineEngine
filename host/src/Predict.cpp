@@ -1,5 +1,6 @@
 // host/src/Predict.cpp: the predicted curve (Predict.h).
 #include "tee/Predict.h"
+#include "tee/ThreadPriority.h"
 
 #include "tee/Denormals.h"
 #include "tee/Instance.h"
@@ -1108,8 +1109,13 @@ namespace tee
             };
 
             std::vector<std::thread> pool;
+            const bool low = thisThreadLowered();   // a bake's: its workers as low as it (Windows does not pass it on)
             for (int k = 1; k < threads; ++k)
-                pool.emplace_back(work, k);
+                pool.emplace_back([&work, low, k] {
+                    if (low)
+                        lowerThisThread();
+                    work(k);
+                });
             work(0);
             for (std::thread& t : pool)
                 t.join();

@@ -24,6 +24,9 @@
 
 namespace tee
 {
+    // The prefix of the define that sets the engine's rate inside (sim/engine.fm: TEE_ENGINE_RATE_48000)
+    inline constexpr const char* kEngineRateDefine = "TEE_ENGINE_RATE_";
+
     class Sim
     {
     public:
@@ -63,6 +66,15 @@ namespace tee
         // files given), the entry, the module and the defines (not the optimisation or the checks: the same program).
         // What a calibration baked on it (Bake.h) is keyed by, so a bake made on another program is known as stale.
         std::uint64_t sourceHash() const noexcept { return sourceHash_; }
+        // The same hash with the engine's rate left out (a define named TEE_ENGINE_RATE_<rate>, the quality's: SimHost,
+        // Predict.h compileAtRate), and nothing else: the program a calibration is keyed by (Bake.h). A table is a
+        // function of the build, not of the quality it is played at (the lead's ruling, 24 Dec, on N3's measures: the
+        // shipped tables serve 48 kHz within the bake's own spread). With no rate define it is sourceHash(), so the
+        // full-rate program's keys are what they were.
+        std::uint64_t bakeHash() const noexcept { return bakeHash_; }
+        // Whether the program was compiled with a rate define (its engine not at its own full rate): a bake measures on
+        // the program compiled without it (CalibrationBakeService, fullRate)
+        bool rateDefined() const noexcept;
 
         InitFn* init() const noexcept { return init_; }
         ProcessFn* process() const noexcept { return process_; }
@@ -90,6 +102,7 @@ namespace tee
         ProcessFn* process_ = nullptr;
         EndFn* end_ = nullptr;
         std::uint64_t sourceHash_ = 0;
+        std::uint64_t bakeHash_ = 0;
         mutable std::atomic<bool> claimed_{false};
     };
 } // namespace tee

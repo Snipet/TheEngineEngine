@@ -116,7 +116,7 @@ namespace
     }
 }
 
-TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a later edit's bake names its own field",
+TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names its own field",
           "[app][bake][quality]")
 {
     Rig rig;
@@ -135,67 +135,36 @@ TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a la
     }));
     CHECK_FALSE(sawQuality);
 
-    // (2) a change of QUALITY: a new program; while its bake works its words name QUALITY as the reason, and the window
-    // and the assistant say it. (The new service is made on the first frame after the switch: the words wait for it,
-    // then for the bake to end.) ECONOMY at 1100 wide, the smallest: on a line of its own; FULL again at 1400: on the
-    // bake's own line.
-    const auto switchTo = [&](int quality, int width, int wantWhere) {
+    // (2) a change of QUALITY starts no bake and sets nothing aside: the tables' keys do not hold the engine's rate
+    // (C's c-economy-keys, the lead's ruling of 24 Dec; B's patch over it makes this case its own three). For ten
+    // seconds of frames after each switch, no bake words and no reason shown; and nothing set aside, words or none
+    // (B's: the build's knock Auto and its hash as they were before the request; on the keys holding the rate both moved)
+    const auto switchTo = [&](int quality, int width) {
         INFO("quality " << quality << " at " << width << " wide");
+        const Build& shownBuild = rig.shown.document->build();
+        const double autoBefore = shownBuild.get("ecu.maps.knockLimitAuto");
+        const auto hashBefore = shownBuild.hash();
         rig.host->resize(width, 760);
         rig.host->tick(2);
         rig.engine.sim->requestQuality(quality);
         REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
         REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
-        std::string first;
-        bool working = false, said = false, baked = false, rested = false, assistantTold = true, shownThere = false,
-             shownElsewhere = false, speaksOfEdits = false;
-        std::string notTold, editWords;
-        const auto watch = [&](const std::string& w) {
-            if (w.empty())
-                return;
-            working = true;
-            if (first.empty())
-                first = w;
-            said = said || has(w, kQuality);
-            if (has(w, kQuality))
-            {
-                // the assistant is told it in every phase (FP's waitingOn, fp-rest-words: "the rest before the bake
-                // begins (restarted: QUALITY changed)", "the bake (baking ..., restarted: QUALITY changed)", "the bake's
-                // tables being taken in (restarted: QUALITY changed)"); and no phase speaks of edits nobody made
-                const std::string told = rig.frame()->waitingOn();
-                const bool doing = w.rfind("Baking", 0) == 0 || w.rfind("Checking", 0) == 0;
-                (doing ? baked : rested) = true;
-                if (!has(told, kQuality))
-                {
-                    assistantTold = false;
-                    notTold = told;
-                }
-                if (has(w, "edit") || has(told, "edit"))
-                {
-                    speaksOfEdits = true;
-                    editWords = w + " | " + told;
-                }
-                const int where = reasonShown(*rig.host);
-                shownThere = shownThere || where == wantWhere;
-                shownElsewhere = shownElsewhere || (where != 0 && where != wantWhere);
-            }
-        };
-        REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
-        REQUIRE(rig.settled(600.0, watch));
-        INFO("the first words of the bake: " << first);
-        INFO("waitingOn without it: " << notTold);
-        INFO("words of edits: " << editWords);
-        CHECK(working);
-        CHECK(said);
-        CHECK(baked);
-        CHECK(rested);
-        CHECK(assistantTold);
-        CHECK_FALSE(speaksOfEdits);
-        CHECK(shownThere);
-        CHECK_FALSE(shownElsewhere);
+        std::string seen;
+        int shown = 0;
+        rig.until([] { return false; }, 10.0, [&](const std::string& w) {
+            if (!w.empty() && seen.empty())
+                seen = w;
+            shown = std::max(shown, reasonShown(*rig.host));
+        });
+        INFO("words after the switch: " << seen);
+        CHECK(seen.empty());
+        CHECK_FALSE(has(seen, kQuality));
+        CHECK(shown == 0);
+        CHECK(rig.shown.document->build().get("ecu.maps.knockLimitAuto") == autoBefore);
+        CHECK(rig.shown.document->build().hash() == hashBefore);
     };
-    switchTo(1, 1100, 2);
-    switchTo(0, 1400, 1);
+    switchTo(1, 1100);
+    switchTo(0, 1400);
 
     // (3) after it, an edit's bake never names QUALITY
     Build& b = rig.shown.document->build();

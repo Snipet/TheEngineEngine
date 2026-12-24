@@ -1,5 +1,7 @@
 // host/src/Bake.cpp: the intake cam baked by a sweep of the fast dyno (Bake.h).
 #include "tee/Bake.h"
+#include "tee/FullRateProgram.h"
+#include "tee/ThreadPriority.h"
 #include "tee/PathText.h"
 
 #include <nlohmann/json.hpp>
@@ -12,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <cstring>
 #include <limits>
 
@@ -139,7 +142,7 @@ namespace tee
                 h *= 1099511628211ull;
             }
         };
-        const std::uint64_t program = sim != nullptr ? sim->sourceHash() : 0x6669656c64730000ull;   // ("fields")
+        const std::uint64_t program = sim != nullptr ? sim->bakeHash() : 0x6669656c64730000ull;   // ("fields")
         mixIn(&program, sizeof program);
         const int version = kCamBakeVersion;   // (the bake's own rules: a map baked by older rules reads stale)
         mixIn(&version, sizeof version);
@@ -931,7 +934,7 @@ namespace tee
                     h *= 1099511628211ull;
                 }
             };
-            const std::uint64_t program = sim != nullptr ? sim->sourceHash() : 0x6669656c64730000ull;   // ("fields")
+            const std::uint64_t program = sim != nullptr ? sim->bakeHash() : 0x6669656c64730000ull;   // ("fields")
             mixIn(&program, sizeof program);
             const int version = kKnockBakeVersion;
             mixIn(&version, sizeof version);
@@ -1717,6 +1720,7 @@ namespace tee
             if (asked_ || state_ == KnockBakeState::Waiting || state_ == KnockBakeState::Baking
                 || state_ == KnockBakeState::Checking)
                 cancel_ = true;   // what runs is for another build: not wanted
+            preparing_ = false;   // (a compile for that bake is not this build's: never said past its bake, FP's)
             asked_ = false;
             ready_ = false;
             sparkStale_ = camStale_ = false;
@@ -1843,6 +1847,7 @@ namespace tee
         due_ = std::chrono::steady_clock::now()
                + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(wait));
         cancel_ = true;   // a bake running is of an older build
+        preparing_ = false;
         setState(KnockBakeState::Waiting);
         wake_.notify_all();
         return state_;
@@ -1869,6 +1874,7 @@ namespace tee
         s.sparkStale = sparkStale_;
         s.camStale = camStale_;
         s.sparkSetAsideBy = sparkSetAsideBy_;
+        s.preparing = preparing_;
         s.camSetAsideBy = camSetAsideBy_;
         s.waiting = state_ == KnockBakeState::Waiting && asked_;
         s.waitSeconds = waitSeconds_;
@@ -2023,11 +2029,20 @@ namespace tee
 
     void CalibrationBakeService::coordinator()
     {
+        lowerThisThread();   // the bake below the audio, and the predictor's workers it starts (ThreadPriority.h)
         std::unique_lock<std::mutex> lock(mutex_);
         while (!stop_)
         {
             if (!asked_)
             {
+                if (fullRate_)   // idle: the full-rate program a bake measured on is let go (its compile is
+                {                // seconds; freed here unless another holds it), a compile still running with it
+                    std::shared_ptr<FullRateProgram> freed = std::move(fullRate_);
+                    lock.unlock();
+                    freed.reset();
+                    lock.lock();
+                    continue;
+                }
                 wake_.wait(lock);
                 continue;
             }
@@ -2051,6 +2066,68 @@ namespace tee
             // under the lock (cancel_ raised, the state its own: Current, or Waiting for the next) and the worker comes to
             // it later: a word said after that stood for a bake that was no more, and Checking stood for good, with
             // nothing running to end it (FP, 23 Dec: docs/handoffs/fp-stamps.md, row 3).
+
+            // The program the bake measures on: the engine's own at its full rate, whatever quality the engine plays
+            // at (the lead's ruling, 24 Dec: a table is a function of the build, not of a preference; Economy's own
+            // bakes are the worse, N3's measures). At Economy that is a program of its own, compiled here when a bake
+            // first wants it (seconds; BakeStatus::preparing meanwhile) and freed when the service is idle; the keys are
+            // the same either way (Sim::bakeHash). The bake then runs on one worker, the player keeping the rest.
+            std::shared_ptr<Sim> m = sim_;
+            const bool economy = sim_->rateDefined();
+            std::string prepareError;
+            if (economy)
+            {
+                if (!fullRate_)   // the full-rate program: this program's, shared (one compile in flight for it)
+                    fullRate_ = FullRateProgram::of(sim_);
+                if (!fullRate_->ready())
+                {
+                    {
+                        // (said only while the bake is wanted, as every word below: FP's, 24 Dec)
+                        const std::lock_guard<std::mutex> guard(mutex_);
+                        if (!cancel_.load())
+                        {
+                            preparing_ = true;
+                            setState(KnockBakeState::Baking);
+                            ++revision_;
+                        }
+                    }
+                    // waited for in steps, left at once on cancel_ (an edit, or the service's end): the compile goes
+                    // on alone, and the next asker (this service's next job, or another service) takes it
+                    while (!fullRate_->waitFor(std::chrono::milliseconds(20)) && !cancel_.load())
+                    {
+                    }
+                    {
+                        const std::lock_guard<std::mutex> guard(mutex_);
+                        if (preparing_)
+                        {
+                            preparing_ = false;
+                            ++revision_;
+                        }
+                    }
+                    if (!fullRate_->ready())
+                    {
+                        lock.lock();   // given up: its giver has said so (consider(), or the end)
+                        continue;
+                    }
+                }
+                m = fullRate_->program();
+                if (m == nullptr)   // failed: asked afresh by the next job
+                {
+                    prepareError = fullRate_->error();
+                    fullRate_.reset();
+                }
+            }
+            if (m == nullptr)   // the full-rate program would not compile: no bake at another rate in its place
+            {
+                lock.lock();
+                if (stop_ || asked_ || sparkKey != sparkKey_ || camKey != camKey_ || cancel_)
+                    continue;
+                error_ = "the bake's full-rate program: " + prepareError;
+                setState(KnockBakeState::Failed);
+                ++revision_;
+                continue;
+            }
+
             // a stage taken without a measure (from the cache, or current already), for the status
             const auto keep = [&](const std::string& stage) {
                 const std::lock_guard<std::mutex> guard(mutex_);
@@ -2103,6 +2180,8 @@ namespace tee
             CamBakeOptions cam = options_.cam;
             cam.predict.onPoint = onPoint;
             cam.onPlan = onPlan;
+            if (economy)   // (the workers decide only how many shares run at once: the same points, the same tables)
+                spark.predict.threads = cam.predict.threads = 1;
             const auto sparkPoints = [&](const Build& b) {
                 const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
                 return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
@@ -2113,7 +2192,7 @@ namespace tee
             };
             CalibrationBakeResult result;
             std::string error;
-            Build build(sim_->fields());
+            Build build(m->fields());
             std::vector<std::string> warnings;
             bool ok = build.load(json, BuildPart::Whole, warnings, error);
             // a stage: taken from the cache by its key, else baked, applied to the copy, and kept
@@ -2136,7 +2215,7 @@ namespace tee
                     return false;   // a cam is not reused with its idle unchecked
                 doing(KnockBakeState::Checking);
                 at(name, static_cast<int>(candidate.check.speeds.size()));
-                Build trial(sim_->fields());
+                Build trial(m->fields());
                 std::vector<std::string> w;
                 std::string e;
                 if (!trial.load(build.save(), BuildPart::Whole, w, e) || !applyFields(trial, candidate, e)
@@ -2144,14 +2223,14 @@ namespace tee
                     return false;
                 BakeCheck now;
                 std::string why;
-                bool agrees = measureCheck(sim_, trial, candidate.check.speeds, spark.predict, now, e, &cancel_)
+                bool agrees = measureCheck(m, trial, candidate.check.speeds, spark.predict, now, e, &cancel_)
                               && !cancel_.load()
                               && checkAgrees(candidate.check, now, options_.checkTorque,
                                              idle ? -1.0 : options_.checkRetard, why);
                 if (agrees && idle)
                 {
                     IdleCheck ic;
-                    agrees = checkIdle(sim_, trial, options_.idleScenarios, ic, e)
+                    agrees = checkIdle(m, trial, options_.idleScenarios, ic, e)
                              && std::fabs(ic.warmMean - ic.asked) <= 100.0 && ic.warmSd < 25.0;
                 }
                 if (!agrees)
@@ -2171,7 +2250,7 @@ namespace tee
                 return true;
             };
             const auto sparkStage = [&](const char* name) {
-                const std::int64_t key = knockLimitKey(build, *sim_);
+                const std::int64_t key = knockLimitKey(build, *m);
                 if (cacheRead(cache, "spark", key, result.spark))
                 {
                     keep(name);
@@ -2188,7 +2267,7 @@ namespace tee
                     return false;
                 doing(KnockBakeState::Baking);
                 at(name, sparkPoints(build));
-                if (!bakeKnockLimit(sim_, build, spark, result.sparkMeasured, error, &cancel_)
+                if (!bakeKnockLimit(m, build, spark, result.sparkMeasured, error, &cancel_)
                     || !applyKnockLimit(build, result.sparkMeasured, error))
                     return false;
                 result.spark = capture(build, kSparkFields, result.sparkMeasured.key);
@@ -2198,7 +2277,7 @@ namespace tee
                 if (!cache.empty() && options_.verifiedReuse)
                 {
                     planCheck(result.sparkMeasured.speeds);
-                    if (!measureCheck(sim_, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
+                    if (!measureCheck(m, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
                                       &cancel_))
                         return false;
                 }
@@ -2207,7 +2286,7 @@ namespace tee
                 return true;
             };
             const auto camStage = [&] {
-                const std::int64_t key = intakeCamKey(build, *sim_);
+                const std::int64_t key = intakeCamKey(build, *m);
                 if (cacheRead(cache, "cam", key, result.cam))
                 {
                     keep("cam");
@@ -2224,7 +2303,7 @@ namespace tee
                     return false;
                 doing(KnockBakeState::Baking);
                 at("cam", camPoints(build));
-                if (!bakeIntakeCam(sim_, build, cam, result.camMeasured, error, &cancel_)
+                if (!bakeIntakeCam(m, build, cam, result.camMeasured, error, &cancel_)
                     || !applyIntakeCam(build, result.camMeasured, error))
                     return false;
                 result.cam = capture(build, kCamFields, result.camMeasured.key);
@@ -2232,7 +2311,7 @@ namespace tee
                 if (!cache.empty() && options_.verifiedReuse)
                 {
                     planCheck(result.camMeasured.speeds);
-                    if (!measureCheck(sim_, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
+                    if (!measureCheck(m, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
                                       &cancel_))
                         return false;
                 }
@@ -2241,7 +2320,7 @@ namespace tee
                 return true;
             };
             // the spark, if wanted and stale, applied to the copy
-            if (ok && sparkWanted(build) && !knockLimitCurrent(build, *sim_))
+            if (ok && sparkWanted(build) && !knockLimitCurrent(build, *m))
             {
                 ok = sparkStage("spark map");
                 result.hasSpark = ok;
@@ -2249,11 +2328,11 @@ namespace tee
             else if (ok && sparkWanted(build))
                 keep("spark map");   // current already: the edit moved the cam alone
             // the cam on that spark, if wanted and stale, applied to the copy; the spark again if that made it stale
-            if (ok && camWanted(build) && !intakeCamCurrent(build, *sim_))
+            if (ok && camWanted(build) && !intakeCamCurrent(build, *m))
             {
                 ok = camStage();
                 result.hasCam = ok;
-                if (ok && sparkWanted(build) && !knockLimitCurrent(build, *sim_))
+                if (ok && sparkWanted(build) && !knockLimitCurrent(build, *m))
                 {
                     ok = sparkStage("spark map again");
                     result.hasSpark = ok;

@@ -23,14 +23,18 @@ namespace tee
             return h;
         }
 
-        std::uint64_t hashOf(const Program::Files& files, const Sim::Options& options) noexcept
+        bool rateDefine(const std::string& name) noexcept { return name.rfind(kEngineRateDefine, 0) == 0; }
+
+        // sourceHash, or with `withoutRate` bakeHash: the rate's define left out, and only it
+        std::uint64_t hashOf(const Program::Files& files, const Sim::Options& options, bool withoutRate) noexcept
         {
             std::uint64_t h = 1469598103934665603ull;
             for (const auto& [name, text] : files)   // (a map: in the name's order)
                 h = fnv(fnv(fnv(h, name), "\n"), text);
             h = fnv(fnv(h, options.entry), options.module);
             for (const auto& [k, v] : options.defines)
-                h = fnv(fnv(fnv(h, k), "="), v);
+                if (!withoutRate || !rateDefine(k))
+                    h = fnv(fnv(fnv(h, k), "="), v);
             return h;
         }
 
@@ -52,6 +56,14 @@ namespace tee
 
     Sim::~Sim() = default;
 
+    bool Sim::rateDefined() const noexcept
+    {
+        for (const auto& [k, v] : options_.defines)
+            if (rateDefine(k))
+                return true;
+        return false;
+    }
+
     std::shared_ptr<Sim> Sim::compile(const std::filesystem::path& directory, const Options& options, std::string& errors)
     {
         Program::Options compile;
@@ -64,13 +76,16 @@ namespace tee
         sim->program_ = Program::fromDirectory(directory, options.entry, compile, errors);
         if (!sim->program_ || !sim->bind(errors))
             return nullptr;
-        sim->sourceHash_ = hashOf(sourcesOf(directory), options);
+        const Program::Files sources = sourcesOf(directory);
+        sim->sourceHash_ = hashOf(sources, options, false);
+        sim->bakeHash_ = hashOf(sources, options, true);
         return sim;
     }
 
     std::shared_ptr<Sim> Sim::compileFiles(Program::Files files, const Options& options, std::string& errors)
     {
-        const std::uint64_t sourceHash = hashOf(files, options);
+        const std::uint64_t sourceHash = hashOf(files, options, false);
+        const std::uint64_t bakeHash = hashOf(files, options, true);
         Program::Options compile;
         compile.optimisation = options.optimisation;
         compile.checks = options.checks;
@@ -81,6 +96,7 @@ namespace tee
         if (!sim->program_ || !sim->bind(errors))
             return nullptr;
         sim->sourceHash_ = sourceHash;
+        sim->bakeHash_ = bakeHash;
         return sim;
     }
 

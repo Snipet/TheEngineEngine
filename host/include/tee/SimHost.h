@@ -202,8 +202,10 @@ namespace tee
         bool reload(std::shared_ptr<Sim> next, std::string& errors);
 
         // The engine's quality (the lead's decision, Q's measures): Full, the simulator at 96 kHz inside (the
-        // default); Economy, at 48 kHz (sim/engine.fm with TEE_ENGINE_RATE_48000: 0.49 of the work, torque within
-        // some 1.2 %, the top octave lost: bands from about 10 kHz 13 to 24 dB down). A change compiles the program
+        // default); Economy, at 48 kHz (sim/engine.fm with TEE_ENGINE_RATE_48000: 0.49 of the work; torque about a per
+        // cent either way unboosted, more on a turbo below its target, up to +7.6 % (M's table); the top octave lost:
+        // bands from about 10 kHz 13 to 24 dB down). The bakes measure at Full whatever plays (Bake.h, Sim::bakeHash).
+        // A change compiles the program
         // again (seconds: call it off the UI thread too) and swaps it in under the reload's crossfade: the Spec is
         // carried, the engine's state is not (its rates differ), and an ignition left on cranks it back. Never
         // switched by the host itself. False, with `errors`, when the program does not compile, was compiled from
