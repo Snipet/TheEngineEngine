@@ -1,0 +1,69 @@
+--- a/content/builds/archetypes/cams.py
++++ b/content/builds/archetypes/cams.py
+@@ -42,6 +42,7 @@
+         maps.pop(k, None)
+     maps["camInAuto"] = True
+     maps["knockLimitAuto"] = True
++    b.pop("stillKnocking", None)
+     src = os.path.join(tmp, slug + ".in.json")
+     json.dump(b, open(src, "w"))
+     log = []
+@@ -74,14 +75,21 @@
+                 for k in ("knockLimit", "knockLimitKey"):
+                     cm.pop(k, None)
+                 cm["knockLimitAuto"] = True
++                cb.pop("stillKnocking", None)
+                 c0 = os.path.join(tmp, slug + ".cam-nospark.json")
+                 json.dump(cb, open(c0, "w"))
+                 dyno(bin_dir, sim, ["--bake-spark", "--build", c0, "--save", s2])
+                 log.append("spark again: " + ("baked" if os.path.exists(s2) else "FAILED (the first kept)"))
+                 if os.path.exists(s2):
+                     last = s2
+-    saved = json.load(open(last))["spec"]["ecu"].get("maps", {})
++    whole = json.load(open(last))
++    saved = whole["spec"]["ecu"].get("maps", {})
+     kept = {k: saved[k] for k in OWNED if k in saved and saved[k] not in (None, 0)}
++    # the knock table's cells that still knocked at the bake's most retard (FP's root field "stillKnocking",
++    # docs/formats.md), kept only with the very table it names (its key the kept table's)
++    sk = whole.get("stillKnocking")
++    if isinstance(sk, dict) and "knockLimitKey" in kept and sk.get("key") == kept["knockLimitKey"]:
++        kept["stillKnocking"] = sk
+     # a cam map only with its key (an unphased build's saved file carries the empty default); no spark table on a
+     # diesel (C's be3ce9c4: the app reads a compression-ignition build as current for it, nothing to bake)
+     if "camInKey" not in kept:
+@@ -89,6 +97,7 @@
+     if b["spec"]["fuel"].get("kind") == "Diesel":
+         kept.pop("knockLimit", None)
+         kept.pop("knockLimitKey", None)
++        kept.pop("stillKnocking", None)
+     return kept, log
+ 
+ 
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index 71197f37..f48b2c8b 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -980,7 +980,12 @@ def build(a):
+     elif rule_runner and "runnerLength" in i and "JUDGEMENT" not in notes:
+         notes += (" Its intake runner, %.2f m from the valve to the plenum, is %s: JUDGEMENT, not the real engine's (no "
+                   "source found)." % (i["runnerLength"], "a hand-set length" if "runner" in a else "the class default"))
+-    return {"format": "tee-build", "version": 1, "name": a["name"], "notes": notes, "spec": spec}
++    doc = {"format": "tee-build", "version": 1, "name": a["name"], "notes": notes, "spec": spec}
++    # the baked table's still-knocking cells (FP's root field, docs/formats.md; read back by the app only while its key
++    # is the table's, in a whole build or a tune part)
++    if "stillKnocking" in baked and baked["stillKnocking"].get("key") == baked.get("knockLimitKey"):
++        doc["stillKnocking"] = baked["stillKnocking"]
++    return doc
+ 
+ 
+ # (no per-build sound.level: L's auto level on model 1 sets a free rev near 0.4 to 0.55 and the idle near 0.1,
+@@ -1178,7 +1183,8 @@ def main():
+                "spec": eng})
+         write(os.path.join(PARTS, "tunes", a["slug"] + ".json"),
+               {"format": "tee-build", "version": 1, "part": "tune", "name": a["name"] + " (tune)",
+-               "notes": "The tune of the archetype \"" + a["name"] + "\" alone.", "spec": {"ecu": doc["spec"]["ecu"]}})
++               "notes": "The tune of the archetype \"" + a["name"] + "\" alone.", "spec": {"ecu": doc["spec"]["ecu"]},
++               **({"stillKnocking": doc["stillKnocking"]} if "stillKnocking" in doc else {})})
+     for name in CARS:
+         write(os.path.join(PARTS, "cars", name + ".json"),
+               {"format": "tee-build", "version": 1, "part": "car", "name": "Car: " + name.replace("-", " "),
