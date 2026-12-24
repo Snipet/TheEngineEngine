@@ -376,6 +376,11 @@ namespace tee::ui
     {
         takeLoadAnswer();
         takeSaveAnswer();
+        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
+        {
+            foundLoads_ = ctx_.services->loads();
+            scrollTo(garage_ids::kLoadNotes, 0.0f, 0.0f);
+        }
         // The application's library once the frame has been given it: it takes the place of our own.
         if (ctx_.library != nullptr && lib_ != ctx_.library)
         {

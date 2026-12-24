@@ -165,6 +165,7 @@ namespace tee::ui
         bool saveNow(const std::string& name);   // "": over its own file
         void takeSaveAnswer();
         garage::SaveQuestion saveAsked_;
+        std::uint64_t foundLoads_ = 0;   // the load whose list is shown (FrameServices::loads): another begins at its top
 
         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
         bool messageBad_ = false;

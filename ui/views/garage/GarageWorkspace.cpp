@@ -453,6 +453,12 @@ namespace tee::ui
         }
         takeLoadAnswer();
         takeSaveAnswer();
+        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
+        {
+            foundLoads_ = ctx_.services->loads();
+            foundScroll_ = 0.0f;
+            ++revision_;
+        }
         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
         if (ctx_.library != nullptr && lib_ != ctx_.library)

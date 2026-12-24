@@ -945,3 +945,111 @@ TEST_CASE("the status line at the smallest window: three values cut, the sentenc
     std::printf("load words at 1100: of %d numbers, the first of three with its numbers %d, alone with its numbers %d\n", fields,
                 numbers, alone);
 }
+
+// VER-E's, 24 Dec: what was found is scrolled by the wheel, and another load's list begins at its top; it stands with no
+// card chosen; and SAVE's question goes as LOAD's does when GARAGE is left.
+namespace
+{
+    void foundFromItsTop(bool pilot)
+    {
+        Rig rig(pilot);
+        Build& b = rig.shown.document->build();
+        const auto load = [&](double trim) {   // more than there is room for
+            std::string spec = R"({"engine": {"idleTrim": )" + std::to_string(trim) + "}";
+            for (int i = 0; i < 40; ++i)
+                spec += ", \"nosuch" + std::to_string(i) + "\": {\"thing\": 1}";
+            std::vector<std::string> warnings;
+            std::string error;
+            REQUIRE(b.load(R"({"format": "tee-build", "version": 1, "spec": )" + spec + "}}", BuildPart::Whole, warnings, error));
+            rig.tick(3);
+        };
+        load(1500.0);
+        rig.choose("");                              // (a build with no file has no card, and none is chosen)
+        rig.tick(2);
+        CHECK(reads(rig, "WHEN THE OPEN BUILD WAS LOADED"));
+        CHECK(reads(rig, kLine));
+        const auto at = [&] {
+            return pilot ? rig.view->scrollOffset(ui::garage_ids::kLoadNotes).y : rig.garage->foundScroll();
+        };
+        funkgui::Rect list;
+        if (pilot)
+        {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == kLine)
+                    list = it.bounds;
+        }
+        else
+        {
+            rig.host->draw();                        // (its place is known once drawn)
+            list = rig.garage->foundRect();
+        }
+        REQUIRE_FALSE(list.isEmpty());
+        CHECK(at() == 0.0f);
+        rig.host->wheel(list.centreX(), list.centreY(), -4.0f);
+        rig.tick(3);
+        CHECK(at() > 20.0f);
+        load(1600.0);
+        CHECK(at() == 0.0f);
+    }
+
+    void saveAnsweredAndLeft(bool pilot)
+    {
+        Rig rig(pilot);
+        files::BuildFile& doc = *rig.shown.document;
+        const std::vector<std::string> ids = rig.shown.workspaces();
+        const auto show = [&](const char* id) {
+            rig.shown.showWorkspace(static_cast<int>(std::find(ids.begin(), ids.end(), id) - ids.begin()));
+        };
+        const std::filesystem::path file = writeOver(doc.build().fields());
+        const auto ask = [&] {
+            std::vector<std::string> warnings;
+            std::string error;
+            REQUIRE(doc.open(writeOver(doc.build().fields()), BuildPart::Whole, warnings, error));
+            rig.tick(2);
+            chooseFile(rig, file);
+            REQUIRE(clickOn(*rig.host, "SAVE"));
+            rig.tick(2);
+            REQUIRE(rig.frame()->askOpen());
+        };
+        // answered, and another workspace shown before GARAGE's next frame: saved there and then
+        ask();
+        rig.frame()->askDialog()->answer(true);
+        REQUIRE(has1500(file));
+        show("dyno");
+        CHECK_FALSE(has1500(file));
+        // left with the question open: whatever is answered then writes nothing, not even once GARAGE is back
+        show("garage");
+        rig.tick(3);
+        ask();
+        show("dyno");
+        rig.tick(1);
+        rig.frame()->askDialog()->answer(true);
+        rig.tick(2);
+        show("garage");
+        rig.tick(3);
+        CHECK(has1500(file));
+        std::error_code ec;
+        std::filesystem::remove(file, ec);
+    }
+}
+
+TEST_CASE("GARAGE: what was found at a load is scrolled, and another's begins at its top", "[app][garage][load-notes]")
+{
+    foundFromItsTop(false);
+}
+
+TEST_CASE("GARAGE, the pilot: what was found at a load is scrolled, and another's begins at its top",
+          "[app][garage][pilot][load-notes]")
+{
+    foundFromItsTop(true);
+}
+
+TEST_CASE("GARAGE: SAVE answered as GARAGE is left is done then, never later", "[app][garage][load-notes]")
+{
+    saveAnsweredAndLeft(false);
+}
+
+TEST_CASE("GARAGE, the pilot: SAVE answered as GARAGE is left is done then, never later", "[app][garage][pilot][load-notes]")
+{
+    saveAnsweredAndLeft(true);
+}

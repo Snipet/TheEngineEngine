@@ -38,6 +38,8 @@ namespace
         int tryFirstDone = 0;
         bool cold = false;      // FrameServices::coldStart (the settings' ENGINE START)
         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
+        std::uint64_t loads = 0;    // FrameServices::loads and loadSaid
+        std::vector<std::string> loadSaid;
         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
         bool bakeServed = false;
         bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
@@ -99,6 +101,8 @@ namespace
             s.tryFirst = [this] { return notes; };
             s.coldStart = [this] { return cold; };
             s.sparkMap = [this] { return spark; };
+            s.loads = [this] { return loads; };
+            s.loadSaid = [this] { return loadSaid; };
             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
             s.windowTicking = [this] { return windowTicking; };
             s.setColdStart = [this](bool c) { cold = c; };
@@ -456,6 +460,25 @@ namespace
                 const std::string advice = textOf(rig, "Load warning");
                 CHECK_MSG(k.advice == (advice == "This build is heavy for this machine at Full: Economy halves it"), advice);
                 golden(std::string("frame.load.") + k.name + sfx, *rig.host);
+            }
+            // What a load changed of its file has that place over the advice, for twenty seconds (VER-E, 24 Dec), then the
+            // advice again.
+            {
+                const std::string changed = "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE";
+                const auto said = [&] {
+                    for (const funkgui::A11yItem& it : rig.host->accessibility())
+                        if (it.visible && it.bounds.y < 48.0f && !it.value.empty() && changed.rfind(it.value, 0) == 0)
+                            return true;
+                    return false;
+                };
+                rig.loads = 1;
+                rig.loadSaid = { changed };
+                rig.host->tick(5);
+                CHECK(said() && textOf(rig, "Load warning") == "(none)");
+                rig.host->tick(19 * 60);
+                CHECK_MSG(said() && textOf(rig, "Load warning") == "(none)", "nineteen seconds on");
+                rig.host->tick(2 * 60);
+                CHECK_MSG(!said() && textOf(rig, "Load warning") != "(none)", "twenty-one seconds on");
             }
             // Dropouts, when the host counts any.
             rig.dropouts = 3;

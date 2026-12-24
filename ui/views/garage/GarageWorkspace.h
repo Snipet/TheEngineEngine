@@ -59,6 +59,9 @@ namespace tee::ui
         // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
         bool loadAsking() const noexcept { return loadAsked_.open(); }
         bool saveAsking() const noexcept { return saveAsked_.open(); }
+        // How far what was found at the load is scrolled, and where it stands (a test's reading)
+        float foundScroll() const noexcept { return foundScroll_; }
+        const funkgui::Rect& foundRect() const noexcept { return foundRect_; }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         void setSort(Sort s);
@@ -140,6 +143,7 @@ namespace tee::ui
         mutable funkgui::Rect foundRect_{};
         mutable float foundHeight_ = 0.0f;
         float foundScroll_ = 0.0f;
+        std::uint64_t foundLoads_ = 0;   // the load it was of (FrameServices::loads): another begins at its top
         float scroll_ = 0.0f, scrollShown_ = 0.0f, diffScroll_ = 0.0f;
         std::uint64_t libSeen_ = 0, revision_ = 1;
     };

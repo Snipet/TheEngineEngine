@@ -62,6 +62,16 @@ TEST_CASE("load words: one value cut, several, and none", "[shell][load-words][s
     CHECK(rig.lines()[0] == "Idle trim: 1500 in the file, out of its range; cut to 800 rpm");
     CHECK(rig.asks() == "The file has Idle trim 1500; this build has 800.");
 
+    // a part loaded into that build: the sentence is of that load alone, the list of both
+    {
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(rig.sim->build().load(R"({"format": "tee-build", "version": 1, "part": "car", "spec": {"car": {"mass": 1}}})",
+                                      BuildPart::Car, warnings, error));
+        CHECK(rig.sentence().rfind("1 value was out of its range and was cut: Mass ", 0) == 0);
+        CHECK(rig.lines().size() == 2);
+    }
+
     rig.load(R"({"engine": {"idleTrim": 1500, "compression": 40}, "car": {"mass": 1}})");
     const std::string s = rig.sentence();
     INFO(s);
