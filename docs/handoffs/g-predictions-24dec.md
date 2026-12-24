@@ -664,3 +664,12 @@ reads 107 at 927 samples. The 18:42Z "1.97 against the larger" is withdrawn.
 Sim copy with xfCross 0.024 s (1152 samples) in place of 0.012. If the step is made at
 the crossover's end, it moves from about 3040 to about 3616 samples (±60) and stays
 over 10 times alone. If it stays near 3040, it is the new system's own, not the end's.
+
+Read (18:5xZ): the step stays at 3040 (3035–3041) and halves: 20.81, 5.41, 20.65 (were
+41.00, 10.79, 40.13). So it is not the crossover's end. Doubled, the crossover runs
+2416–3568 and g at 3040 is 0.54, and 0.54 × 41 ≈ 22. So it is the new system's own
+step at a fixed time after the write, heard by the share g gives it.
+
+Prediction, before the run: with xfAhead 0.10 s (4800) in place of 0.05, the new
+system's step at 3040 falls in the run-ahead, unheard: the first eighth's corner falls
+under 4 times alone (the settled 2.5–3.2), unless it has a twin later.
