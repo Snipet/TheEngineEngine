@@ -738,3 +738,15 @@ sim" is UNFOUNDED: withdrawn until measured with the same edit.
 Prediction, before the run: written with both elements, the written run settles where
 the given does (eighths within 25 % of the given's, late difference under 5 % of the
 given's rms), on first and on the hot vee.
+
+Read (18:55Z), both elements written: first's bits unchanged (3.40, 2.60, 2.56: its
+element 1 is not used), so on first the write IS the given's edit, and the written run
+still settles at 2.5–3.2 against the given's 17–25. The 18:45Z finding stands for
+first, measured with the same edit. The hot vee, both written: settles at 2.0–2.95
+against the given's 19–30. The prediction MISSED on both: a rebuilt three-pass is not
+the one built from the start. That is today's sim (the tree under reads the same on
+first) and mine to find, apart from form 3. The hot vee's two spikes stand: 8.80 at
+3298, 6.37 at 2904 (pre 400, 800).
+
+Prediction, before the run: with ecu.pops 0 in all three runs, the hot vee's two spikes
+go (under 4), if they are bangs heard through the new muffler.
