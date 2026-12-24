@@ -130,9 +130,8 @@ namespace tee::ui
         // The same as fields, for the words (app/BakeStatus.h; card C's tee::BakeStatus mapped: the stale tables in play,
         // the rest, a restart's field by its label, the stages kept). FrameServices::bakeStatus serves it.
         BakeStatus status() const;
-        // The build's knock-limit table, while it is the one last applied here: its cells still knocking after the
-        // corrections, [speed][load] on its grid (empty: none, or a table this service did not make, whose cells it does
-        // not know); and how many.
+        // The build's knock-limit table's cells still knocking after its bake's corrections, [speed][load] on its grid, as
+        // the build keeps them with the table (tee::Build::stillKnocking); and how many.
         std::vector<std::vector<bool>> stillKnocking() const;
         int stillKnockingCells() const;
         std::string error() const;

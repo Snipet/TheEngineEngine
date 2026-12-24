@@ -255,6 +255,14 @@ namespace tee
         // when the new Fields have the same fields in the same order (a quality change), else dropped.
         void rebind(const Fields& fields);
 
+        // The cells of the knock-limit table (ecu.maps.knockLimit) that still knocked when it was baked, after the bake's
+        // corrections: [speed][load] on its grid. Kept with the table, not a value of the build (not in hash(), no undo
+        // step): told by whoever applies a bake (`cells` are of the table the build has now), written in the file beside
+        // it ("stillKnocking", docs/formats.md) and read back, and said only while the build has that very table in use,
+        // whichever way it came back to it. Empty: none knocked, or nobody has said (a table baked before files did).
+        void rememberKnocking(const std::vector<std::vector<bool>>& cells);
+        std::vector<std::vector<bool>> stillKnocking() const;
+
         // The bytes of a field as the simulator lays it out (the field's size).
         std::vector<unsigned char> bytes(int field) const;
 
@@ -276,6 +284,14 @@ namespace tee
             bool sourceByEdit = false;                       // an edit of the field removed it, nobody wrote it since
             std::vector<Paper> paper;                        // one, in a whole load's step (a vector: small when empty)
         };
+
+        // A knock-limit table as it is used (its axes and cells, its key), and those of its cells that still knock
+        struct Knocking
+        {
+            std::vector<double> table;
+            std::vector<std::vector<bool>> cells;
+        };
+        std::vector<double> knockTable() const;   // empty: no such table, or it is set aside
 
         void defaults();
         std::vector<double> defaultsOf(const FieldInfo& f) const;
@@ -324,6 +340,7 @@ namespace tee
         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
         std::uint64_t nextStep_ = 1;
         std::uint64_t document_ = 1, nextDocument_ = 2;
+        std::vector<Knocking> knocking_;   // one a table
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;
         std::vector<std::uint64_t> gestureLevels_;   // each open level's number, the outermost first: 0 a bare one

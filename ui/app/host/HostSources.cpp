@@ -380,17 +380,7 @@ namespace tee::ui
         return b;
     }
 
-    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const
-    {
-        tee::BakedFields last;
-        if (!bakes_.lastSpark(last))
-            return {};
-        // the build has that table now (its values, its key, not set aside), not another build's or one of its own
-        for (const auto& [path, values] : last.fields)
-            if (const int f = build_.fieldOf(path); f < 0 || build_.values(f) != values)
-                return {};
-        return last.stillKnocking;
-    }
+    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const { return build_.stillKnocking(); }
 
     int ServiceBake::stillKnockingCells() const
     {

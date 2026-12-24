@@ -98,6 +98,17 @@ namespace
         bake.tick();
         host.tick(3);
         CHECK(bake.stillKnockingCells() == 6 && says() == "6 still knock");
+        // saved, and the application started again on the file: a service that has baked nothing, and the same cells
+        const fs::path file = fs::path(TEE_UI_OUT_DIR) / "bake-tables" / "saved.json";
+        CHECK_MSG(rig.build->saveFile(file, tee::BuildPart::Whole, error), error);
+        {
+            tee::Build again(rig.sim->fields());
+            CHECK_MSG(again.loadFile(file, tee::BuildPart::Whole, warnings, error), error);
+            tee::ui::ServiceBake started(rig.sim, again, options);
+            started.tick();
+            CHECK(started.state() == "baked");
+            CHECK_MSG(started.stillKnockingCells() == 6, "after a restart: " + std::to_string(started.stillKnockingCells()));
+        }
         // its table set by hand: not the table the bake measured
         std::vector<double> table = rig.build->values(rig.build->fieldOf("ecu.maps.knockLimit"));
         table.back() += 1.0;

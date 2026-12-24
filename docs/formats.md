@@ -165,6 +165,17 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
   - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
     object, a path that is no field of the program, or a file that is no JSON fails it.
 
+- **`"stillKnocking"`** (optional): the cells of the build's knock-limit table (`spec.ecu.maps.knockLimit`) that still knocked
+  after its bake's corrections, by speed and load on the table's own grid, counted from 0, under the table's key:
+
+  ```json
+  "stillKnocking": {"key": 1208261038, "cells": [[0, 2], [1, 3]]}
+  ```
+
+  Written with the table by whatever applied a bake, when there are any, and read back only if `key` is the file's
+  `knockLimitKey`. TUNE marks and counts them. A file without it says nothing of them: none knock, or its table was baked
+  before files carried this (the shipped builds, until they are baked again).
+
 ## A scenario: `tee-scenario`, version 1
 
 A build, a rate and a block size, a timeline of the driver's controls and Spec changes, and assertions. `content/

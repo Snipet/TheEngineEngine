@@ -1071,6 +1071,49 @@ namespace tee
 
     // ---- files ------------------------------------------------------------------------------------------------------
 
+    std::vector<double> Build::knockTable() const
+    {
+        const int f = fieldOf("ecu.maps.knockLimit"), aside = fieldOf("ecu.maps.knockLimitAuto"), key = fieldOf("ecu.maps.knockLimitKey");
+        if (f < 0 || aside < 0 || key < 0 || values_[static_cast<std::size_t>(aside)][0] != 0.0)
+            return {};
+        const FieldInfo& info = fields_->all()[static_cast<std::size_t>(f)];
+        const std::vector<double>& v = values_[static_cast<std::size_t>(f)];
+        const auto extent = [&](const char* leaf) {
+            return static_cast<std::size_t>(std::clamp(v[leafIndex(info, leaf)], 0.0, 16.0));
+        };
+        const std::size_t nx = extent("nx"), ny = extent("ny"), x = leafIndex(info, "x"), y = leafIndex(info, "y"), z = leafIndex(info, "z");
+        // (what a file keeps of it, so that the table read back is the table written)
+        std::vector<double> out{values_[static_cast<std::size_t>(key)][0], static_cast<double>(nx), static_cast<double>(ny)};
+        for (std::size_t i = 0; i < nx; ++i)
+            out.push_back(v[x + i]);
+        for (std::size_t j = 0; j < ny; ++j)
+            out.push_back(v[y + j]);
+        for (std::size_t i = 0; i < nx; ++i)
+            for (std::size_t j = 0; j < ny; ++j)
+                out.push_back(v[z + i * 16 + j]);
+        return out;
+    }
+
+    void Build::rememberKnocking(const std::vector<std::vector<bool>>& cells)
+    {
+        std::vector<double> table = knockTable();
+        if (table.empty())
+            return;
+        std::erase_if(knocking_, [&](const Knocking& k) { return k.table == table; });
+        knocking_.push_back({std::move(table), cells});
+    }
+
+    std::vector<std::vector<bool>> Build::stillKnocking() const
+    {
+        if (knocking_.empty())
+            return {};
+        const std::vector<double> table = knockTable();
+        for (const Knocking& k : knocking_)
+            if (k.table == table)
+                return k.cells;
+        return {};
+    }
+
     std::string Build::save(BuildPart part) const
     {
         ordered_json root;
@@ -1169,6 +1212,18 @@ namespace tee
                 case FieldKind::Number:
                 case FieldKind::Rev: at = v[0]; break;
             }
+        }
+        // the knock-limit table's cells that still knock, by [speed, load] on its grid, under the table's key
+        if (inPart("ecu", part))
+        {
+            const std::vector<std::vector<bool>> still = stillKnocking();
+            ordered_json cells = ordered_json::array();
+            for (std::size_t i = 0; i < still.size(); ++i)
+                for (std::size_t j = 0; j < still[i].size(); ++j)
+                    if (still[i][j])
+                        cells.push_back(ordered_json::array({i, j}));
+            if (!cells.empty())
+                root["stillKnocking"] = {{"key", std::llround(get("ecu.maps.knockLimitKey"))}, {"cells", cells}};
         }
         // what this program does not know, where the file had it
         for (const auto& [path, text] : unknown_)
@@ -1364,6 +1419,26 @@ namespace tee
             for (const std::string& p : outOfRange)
                 list += (list.empty() ? "" : ", ") + p;
             warnings.push_back("outside their ranges, clamped: " + list);
+        }
+
+        // the cells of its knock-limit table that still knock: of the table with that key, which is the one just read
+        if (const auto at = root.find("stillKnocking"); at != root.end() && inPart("ecu", part) && at->is_object()
+                                                        && at->contains("key") && (*at)["key"].is_number()
+                                                        && at->contains("cells") && (*at)["cells"].is_array()
+                                                        && (*at)["key"].get<double>() == get("ecu.maps.knockLimitKey"))
+        {
+            std::vector<std::vector<bool>> still;
+            for (const ordered_json& c : (*at)["cells"])
+                if (c.is_array() && c.size() == 2 && c[0].is_number_unsigned() && c[1].is_number_unsigned())
+                {
+                    const auto i = c[0].get<std::size_t>(), j = c[1].get<std::size_t>();
+                    if (i >= 16 || j >= 16)
+                        continue;
+                    if (still.size() <= i)
+                        still.resize(i + 1, std::vector<bool>(16, false));
+                    still[i][j] = true;
+                }
+            rememberKnocking(still);
         }
 
         // what the program does not know: kept, and written back

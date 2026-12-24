@@ -1309,6 +1309,8 @@ namespace tee
         build.endGesture();
         if (!ok)
             error = "the baked knock limit does not fit ecu.maps.knockLimit";
+        else
+            build.rememberKnocking(result.stillKnocking);
         return ok;
     }
 
@@ -1359,6 +1361,8 @@ namespace tee
             }
             if (!ok)
                 error = "a baked table does not fit this program's fields";
+            else if (!baked.stillKnocking.empty())   // (a spark's: the cam's has none to say)
+                build.rememberKnocking(baked.stillKnocking);
             return ok;
         }
 

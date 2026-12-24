@@ -1,6 +1,7 @@
 // tests/host/BuildTest.cpp: the document (card C, section 3): JSON round trips, unknown fields kept, a part loaded
 // alone, undo and redo by gesture, the diff, the hash, and what reaches the simulator.
 #include "Support.h"
+#include "tee/Bake.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -267,6 +268,93 @@ TEST_CASE("undo across a load brings back the document: its name, its notes, its
     REQUIRE(load(same.c_str()));
     CHECK(b.undoStep() == step);
     CHECK(b.document() != one);
+}
+
+// The cells of a baked knock-limit table that still knock go where the table goes: into its file and back, across undo, and
+// not to another table (VER-E, 24 Dec: the application started again on a build so saved said none).
+TEST_CASE("the cells still knocking are kept with their table: a file, a part, undo, another table", "[build][sim][bake]")
+{
+    std::string error;
+    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
+    REQUIRE(sim != nullptr);
+    std::vector<std::string> warnings;
+    Build b(sim->fields());
+    const auto bake = [&](Build& to, double key, std::vector<std::vector<bool>> cells) {
+        KnockBakeResult r;
+        r.speeds = {100.0, 200.0, 300.0};
+        r.loads = {0.4, 0.8};
+        r.limit = {{0.0, 1.5}, {0.25, 2.0 / 3.0}, {0.0, 0.1}};
+        r.stillKnocking = std::move(cells);
+        r.key = static_cast<std::int64_t>(key);
+        REQUIRE(applyKnockLimit(to, r, error));
+    };
+    const std::vector<std::vector<bool>> cells = {{false, true}, {false, false}, {true, false}};
+    const auto marked = [](const Build& of) {
+        std::vector<std::pair<int, int>> out;
+        const auto still = of.stillKnocking();
+        for (std::size_t i = 0; i < still.size(); ++i)
+            for (std::size_t j = 0; j < still[i].size(); ++j)
+                if (still[i][j])
+                    out.emplace_back(static_cast<int>(i), static_cast<int>(j));
+        return out;
+    };
+    const std::vector<std::pair<int, int>> two = {{0, 1}, {2, 0}};
+    CHECK(marked(b).empty());
+    CHECK(b.save().find("stillKnocking") == std::string::npos);
+    const std::uint64_t before = b.hash();
+    bake(b, 1234.0, cells);
+    CHECK(marked(b) == two);
+    CHECK(b.hash() != before);
+
+    // a file, whole and the tune alone; not the engine's part
+    const std::string text = b.save();
+    Build read(sim->fields());
+    REQUIRE(read.load(text, BuildPart::Whole, warnings, error));
+    CHECK(marked(read) == two);
+    CHECK(read.save() == text);
+    CHECK(read.hash() == b.hash());
+    CHECK(b.save(BuildPart::Engine).find("stillKnocking") == std::string::npos);
+    Build tuned(sim->fields());
+    REQUIRE(tuned.load(b.save(BuildPart::Tune), BuildPart::Tune, warnings, error));
+    CHECK(marked(tuned) == two);
+    CHECK(warnings.empty());
+
+    // set aside, or a cell of it set by hand: not that table; back again by undo: it is
+    REQUIRE(b.set("ecu.maps.knockLimitAuto", 1.0));
+    CHECK(marked(b).empty());
+    REQUIRE(b.undo());
+    CHECK(marked(b) == two);
+    REQUIRE(b.setMap("ecu.maps.knockLimit", {100.0, 200.0, 300.0}, {0.4, 0.8}, {{0.0, 1.5}, {0.25, 0.7}, {0.0, 0.1}}));
+    CHECK(marked(b).empty());
+    REQUIRE(b.undo());
+    CHECK(marked(b) == two);
+    // another bake of the same table that leaves none; and one never told of
+    bake(b, 1234.0, {{false, false}, {false, false}, {false, false}});
+    CHECK(marked(b).empty());
+    CHECK(b.save().find("stillKnocking") == std::string::npos);
+
+    // a record under another key is another table's; one that is malformed is none, and nothing is lost by it
+    std::string other = text;
+    const auto at = other.find("\"key\": 1234");
+    REQUIRE(at != std::string::npos);
+    other.replace(at, 11, "\"key\": 1235");
+    Build stranger(sim->fields());
+    REQUIRE(stranger.load(other, BuildPart::Whole, warnings, error));
+    CHECK(stranger.hash() == read.hash());
+    CHECK(marked(stranger).empty());
+    for (const char* odd : {"7", "{}", "{\"key\": \"x\", \"cells\": [[0,1]]}", "{\"key\": 1234, \"cells\": [[0], [\"a\", 1], [-1, 2], [99, 99], 3]}"})
+    {
+        std::string bad = tuned.save();
+        const auto from = bad.find("\"stillKnocking\": "), to = bad.find("\"spec\"");
+        REQUIRE((from != std::string::npos && to != std::string::npos));
+        const std::string rest = from < to ? bad.substr(to) : bad.substr(bad.rfind('}'));
+        bad = bad.substr(0, from) + "\"stillKnocking\": " + odd + (from < to ? ", " : "") + rest;
+        Build fresh(sim->fields());
+        INFO(odd);
+        REQUIRE(fresh.load(bad, BuildPart::Tune, warnings, error));
+        CHECK(marked(fresh).empty());
+        CHECK(fresh.hash() == tuned.hash());
+    }
 }
 
 // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
