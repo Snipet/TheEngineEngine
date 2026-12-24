@@ -59,7 +59,7 @@ its target):
 - The pedal can clear it, or not: a hard blip (0.3 for 1.5 s) came back to 1328; a small one after it (0.05 for 2 s) to 751.
   One run.
 
-## 2. Is the simulator at 48 kHz the same engine? (06:40 to 09:20 UTC)
+## 2. Is the simulator at 48 kHz the same engine? (06:40 to 09:12 UTC)
 **Yes, but for one thing: turbos under their boost target make 2 to 6 kPa more at 48 kHz.** Its cause is measured, and
 FULL carries a smaller share of it.
 
