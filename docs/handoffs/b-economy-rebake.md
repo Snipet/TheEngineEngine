@@ -41,7 +41,7 @@ reads as if their build changed.
   :1745 to :1765, writes `ecu.maps.knockLimitAuto` and `ecu.maps.camInAuto` to 1 by `setValuesOutside`. Until the bake
   writes, the engine plays on its knock control and its automatic cam. This shows as the build's hash moving at the switch,
   before any bake (1184893026099303762 to 12114827914522873050).
-- **CORRECTED AGAIN (24 Dec, 07:15 UTC): the ~1,420 rpm idle is NOT ECONOMY's. It is a RESTART's, at either rate.** This
+- **CORRECTED AGAIN (24 Dec, 07:10 UTC): the ~1,420 rpm idle is NOT ECONOMY's. It is a RESTART's, at either rate.** This
   page first said that at ECONOMY the first build idles at about 1,410 to 1,435 rpm, against 740 to 765 at full. Every one
   of those readings came after a restart, so the comparison was a first start at full against restarts at ECONOMY: my
   error. N3 could not reproduce it (750 rpm at 48 kHz below the window).
