@@ -7,24 +7,26 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The state now (24 Dec, 01:35 UTC): twelve patches, in this order
+## The state now (24 Dec): fourteen patches, in this order
 
 The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
 
 | Order | Patch | Trees | sha256 | |
 |---|---|---|---|---|
 | 1 | `fp-settled-v2` | `ui`, `app`, `tests` | `5933b166...` | VER-S: GO |
-| 2 | `fp-stamps-tables` | `ui`, `tests` | `d9aef05c...` | |
-| 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding |
+| 2 | `fp-stamps-tables` | `ui`, `tests` | `d9aef05c...` | **VER-E: GO** |
+| 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding **VER-E: GO** |
 | 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | |
-| 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding |
+| 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding **VER-E: GO** |
 | 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` |
 | 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | |
 | 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | |
 | 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case |
 | 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | |
-| 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 |
+| 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 **VER-E: GO** |
 | 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S |
+| 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code |
+| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW; C for `host` |
 
 **`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
 The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,
@@ -34,6 +36,14 @@ New and the drop each asked before the burst rests, a bake's write between. By s
 run's plan as an argument, for the case.
 
 **`errors-v3`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 15 tries more; red on v1, 4 runs of 4. (v2 had 40, and took 13.5 s of an entry that has none to spare.) **What the case's 30 tries still catch, where v2 had 100:** both of its breaks, an older run's error given to the newer request and an older run left going behind a cached one, each red 4 runs of 4.
+
+**`seen-case`.** VER-E: the bake's write could carry a question over an edit made since, and no test failed. *Cases:* `BuildFilesTest.cpp`, and the assistant's load over an edit and then its bake: refused, the edit kept. Red with the
+comparison taken out, 240, 244 and `AskChainTest.cpp`.
+
+**`cells-kept`.** VER-E: the application started again on a build with cells that still knock said none. **They were not in the file:** only the bake's service knew them, until it closed. The build keeps them now beside its table (`tee::Build::stillKnocking`), says
+them only of that very table in use, and writes them in its file (`"stillKnocking"`, `docs/formats.md`) when there are any. *By real bakes (MEASURED):* `first` 1, `straight-six-twin-turbo-30` 2, `v12-65` 2, each saved, opened by a service that had baked nothing: 1, 2, 2. *Cases:*
+`BuildTest.cpp`, `build.bake.cells`. *Breaks:* seven, red. **What it does not reach:** a shipped build's file has none, so the five of `fp-stamps-tables` that keep cells say nothing until they are baked and written again. `tee-dyno --bake-spark --save` writes them now;
+`generate.py`, which writes the shipped files from `bake-maps.json`, does not carry them: P's, at the next bake.
 
 ### A document and its file: `fp-document-file.patch`
 
