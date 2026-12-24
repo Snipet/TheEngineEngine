@@ -1,0 +1,80 @@
+From 290e7c82a1187e8cdb58d7a9b1409e45fd24a1a0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 12:05:06 +0000
+Subject: [PATCH] WIP: a bake preparing at Economy (waits for C's keys over the
+ round)
+
+---
+ tests/ui/views/FrameTests.cpp | 12 ++++++++++++
+ ui/app/BakeStatus.cpp         |  2 ++
+ ui/app/BakeStatus.h           |  4 +++-
+ 3 files changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index c96d5e4..df3d83f 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -814,6 +814,18 @@ namespace
+                           || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
+             CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
+                       lines() + "; " + rig.frame->waitingOn());
++            // at QUALITY Economy, while the full-rate engine is compiled: a bake begun, no count yet, and its reason (C, 24 Dec)
++            B preparing = made(B::Phase::preparing, "", 0, 0, false, false);
++            rig.bake = preparing;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Preparing to bake", lines());
++            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake)", rig.frame->waitingOn());
++            preparing.restartedBy = "compression";
++            rig.bake = preparing;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Preparing to bake / Restarted: compression changed"
++                          || lines() == "Preparing to bake   restarted: compression changed", lines());
++            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake, restarted: compression changed)", rig.frame->waitingOn());
+             why.restartedBy = "Friction: rings and skirts by piston speed";
+             rig.bake = why;
+             rig.host->tick(3);
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index 22b7d47..a8a36bc 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -68,6 +68,8 @@ namespace tee::ui
+         {
+             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
+                 return "bakes in a moment";
++            case BakeStatus::Phase::preparing:
++                return "preparing to bake";
+             case BakeStatus::Phase::checking:
+                 return "checking the calibration" + countOf(b);
+             case BakeStatus::Phase::baking:
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 390f6be..34c546a 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -17,6 +17,7 @@ namespace tee::ui
+         {
+             none,       // nothing to say: no table, or not served
+             resting,    // waiting for the edits to rest before it bakes
++            preparing,  // at QUALITY Economy: the full-rate engine a bake measures on is being compiled (some seconds)
+             baking,
+             checking,   // a cached bake checked on this program (seconds, not minutes)
+             applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
+@@ -37,7 +38,7 @@ namespace tee::ui
+         bool stale() const noexcept { return staleSpark || staleCam; }
+         bool working() const noexcept
+         {
+-            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
++            return phase == Phase::resting || phase == Phase::preparing || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
+         }
+     };
+ 
+@@ -49,6 +50,7 @@ namespace tee::ui
+     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
+     // end when short of room): what the bake does, then why it is where it is. "" when there is nothing to say.
+     //   "Bakes in a moment" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
++    //   "Preparing to bake" (at QUALITY Economy, before the first stage)
+     //   "Baking the spark map 12 of 80"
+     //   "Baking the spark map 0 of 80   restarted: compression changed"
+     //   "Baking the cam 3 of 56   spark map kept, still current"
+-- 
+2.43.0
+
