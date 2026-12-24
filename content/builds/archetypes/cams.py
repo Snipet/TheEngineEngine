@@ -65,7 +65,18 @@ def bake(bin_dir, sim, path, tmp):
                 s2 = os.path.join(tmp, slug + ".spark2.json")
                 if os.path.exists(s2):
                     os.remove(s2)
-                dyno(bin_dir, sim, ["--bake-spark", "--build", c, "--save", s2])
+                # the spark again from no table: the cam's output carries the first stage's table (knockLimitAuto off),
+                # and the knock bake measures on the build as given, so on it the second stage read only what the first
+                # table left (0 where it already covered) and wrote that as the table (p-bake-steady.md 3q: 160 cells
+                # of the 14 phased builds dropped by more than 2 deg, the hot vee's 19.6 to 0 at 2571 rpm full boost)
+                cb = json.load(open(c))
+                cm = cb["spec"]["ecu"].setdefault("maps", {})
+                for k in ("knockLimit", "knockLimitKey"):
+                    cm.pop(k, None)
+                cm["knockLimitAuto"] = True
+                c0 = os.path.join(tmp, slug + ".cam-nospark.json")
+                json.dump(cb, open(c0, "w"))
+                dyno(bin_dir, sim, ["--bake-spark", "--build", c0, "--save", s2])
                 log.append("spark again: " + ("baked" if os.path.exists(s2) else "FAILED (the first kept)"))
                 if os.path.exists(s2):
                     last = s2
