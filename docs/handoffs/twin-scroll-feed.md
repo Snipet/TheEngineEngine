@@ -753,6 +753,103 @@ the turbine than the shipped engine's one scroll does. The shipped low end is th
 nozzle. So the feed patch cannot land alone on this engine without the low end falling to 22 kPa at 2000; the
 order stage law → feed stands, and the stage law alone and both are the remaining two runs (predictions with the law).
 
+## 3j. THE STAGE LAW, fitted, and the split's four runs on one base (03:41 UTC; the lead's 03:06 and 03:18)
+
+**What was read, and where** (the agent's report, 24 Dec; the lines verbatim in the scratchpad's notes):
+- The two-nozzle model's FORM is read in a published program, OpenWAM (github.com/CMT-UPV/OpenWAM, commit 25f46f2), in
+  Source/ODModels/TIsoSpeedLine.cpp (`EffectiveSection`): the stage's expansion is split between a stator nozzle (from
+  the inlet's total pressure to the gap's) and a rotor nozzle (from the gap to the outlet) by a degree of reaction;
+  each is an isentropic nozzle; no centrifugal term is in it. No line of its code is copied or translated: the law
+  below is written from the two nozzle equations.
+- Its origin, as the program and Galindo, Serrano et al. (Frontiers in Mech. Eng. 6:601368, 2021, p.3) cite it:
+  Serrano et al. 2008 (ECM 49:3729-3745) and Payri et al. 2012 (ECM 55:149-163): **not read; the form is taken from the
+  program that implements them** (both closed access).
+- Read, Frontiers 2021 p.18: "the turbine can be modelled as an equivalent nozzle with an effective area which changes
+  with respect to the flow conditions in the turbine". The law is written that way: one nozzle, its area times a share.
+- Baines and Dubitsky (read earlier): "A radial-inflow turbine with radial section blades has a reaction of about 0.5".
+- No speed-line map of a small wheel was found (one open map, TU Berlin's 1-litre turbo, with no two lines at one
+  ratio). N3's condition 2 stands: **no centrifugal term.**
+
+**The law:**
+- Two isentropic nozzles in series, γ 1.333, the gas's speed lost in the gap. Rotor area = k × stator area.
+- The stage's area is the build's nozzle as today, so its choke flow is unchanged: the share is the pair's flow over a
+  single nozzle's at the same ratio, each over its own choke flow.
+- It is 1 below a ratio (downstream over upstream) of 0.36, falling to 0.853 at rest. A quartic in
+  u = (r − 0.36)/0.64 fits it within 0.22 %.
+- It is applied to the nozzle's area at the turbine's last ratio, one sample late, wherever the model takes the
+  nozzle's flow: the downpipe's solve, the scrolls' split, and the compound's first turbine. The gate stays an orifice
+  beside it.
+- Built to the choke flow, the match rule (a choked nozzle at 2.4 bar) is unchanged: its ratio 0.42 gives a share of
+  0.999.
+
+**THE ONE NUMBER NOT ON A HOUSING's DATA: k, fitted once at 1.5, the same for every build.**
+- OpenWAM's clamp of the reaction at 0.5 or more is an implementation's guard, not a source for a value. Baines' "about
+  0.5" is a description, not a fit.
+- The fit: the pair's share at 1.5, for every k from 0.6 to 3.0. It is LOWEST at k = 1.5 (a reaction of 0.37 at 1.5):
+  0.880. No k brings the pair lower at 1.5, so the fit takes k = 1.5.
+
+| share of the plateau | 1.2 | 1.5 | 2.0 | 2.5 |
+|---|---|---|---|---|
+| today's single nozzle | 0.774 | 0.962 | 1.000 | 1.000 |
+| the pair, k = 1.2 (reaction 0.50 at 1.5) | 0.684 | 0.888 | 0.984 | 1.000 |
+| **the pair, k = 1.5 (the fit)** | **0.680** | **0.880** | **0.974** | **0.997** |
+| GT2052, 47 mm, 0.50 (2023) | 0.628 | 0.841 | 0.973 | 1.000 |
+| GT2052 (2005) | none | 0.830 | 0.955 | 0.991 |
+| GT2252, 50 mm, 0.67 (2023) | 0.613 | 0.856 | 0.984 | 1.00 |
+| GT2252 (2005) | 0.598 | 0.832 | 0.972 | 1.000 |
+| GT2554R, 53 mm, 0.64 | 0.652 | 0.867 | 0.996 | 1.000 |
+| G25-550, 54 mm, 0.49 | none | 0.748 | 0.894 | 0.968 |
+| GT2860R, 54 mm, 0.57 | 0.548 | 0.760 | 0.911 | 0.979 |
+| GT2860R, 54 mm, 0.64 | 0.598 | 0.799 | 0.927 | 0.994 |
+
+(The published shares are worked out from N3's readings, n3-boost-edges.md §9, each over its own plateau.)
+
+**What is left over, said plainly:**
+- At 1.5, the firm ratio, the pair closes most of the gap for the 47 to 53 mm wheels (today 0.96; the fit 0.88;
+  published 0.83 to 0.87). It is still 1 to 5 points high for them.
+- At 1.2 (the weaker reading) it is 3 to 8 points high (0.68 against 0.60 to 0.65).
+- For the 54 mm wheels (0.75 to 0.80 at 1.5) it is 8 to 13 points high. Their curves still rise past 2.5, where the pair
+  is flat.
+- **What one k cannot give** (N3's note): the smaller housing of one wheel rises later (GT2860R: 0.76 at 0.57 against
+  0.80 at 0.64). The pair's shape is the same at every area, so it cannot show this. That wants the rotor's own size,
+  not a ratio of areas, and the centrifugal term, which has no source here.
+- So this is a part of the cure, measured, not all of it.
+
+**The split, four runs on one base** (sim from 69d3ff74 in every run, the stage law's two forms beside it). Held 290 to
+300 s, warm start, no presses, 288.15 K. Drift between the window halves at most 0.18 kPa on every held row. Predictions
+were written first (scratchpad sp/pred.txt, 03:20 and 03:26):
+
+| rpm | shipped | fed alone | stage alone (k 1.2 / **1.5**) | both (k 1.2 / **1.5**) |
+|---|---|---|---|---|
+| 1500, below / above | 20.0 / 20.4 kPa | 9.0 / 9.2 | 30.2 / 31.2, **30.5 / 31.7** | 11.5 / 11.8, **11.6 / 11.9** |
+| 1500, N m (below) | 225.8 | 199.3 | 243.6, **244.3** | 204.8, **204.8** |
+| 1750, below / above | 44.8 / 120.0 (two states) | 13.6 / 13.9 | 120 / 120, **120 / 120** (one) | 18.2 / 18.6, **18.5 / 18.8** |
+| 2000, below / above | 120 / 120 | 21.9 / 21.9 | 120 / 120 | 32.0 / 32.0, **32.5 / 32.5** |
+| 2000, N m (below) | 380.9 | 236.3 | 376.7, **376.5** | 255.8, **256.9** |
+| 2500, N m (below; 120 kPa in all) | 374.7 | 378.7 | 369.5, **368.0** | 377.9, **377.1** |
+| time to 90 % of target, 2000 | 15.9 s | none in 60 s | 6.9, **6.8** s | none in 60 s (26.6 kPa at 60 s) |
+| time to 90 % of target, 2500 | 4.0 s | none in 60 s | 3.8, **3.8** s | 27.6, **23.3** s |
+
+- Shipped on this base equals the first half's shipped (§3i, an older base in the core, exhaust and listen files) to
+  every printed digit. The first half stands.
+- **Against the predictions:** all met. Stage alone: 1500 ~30 kPa, 1750 one state on boost, t90 at 2000 ~9 s (6 to 13).
+  Both: 2000 ~35 kPa (28 to 50), 1750 ~20, 1500 ~13, t90 at 2500 ~25 s, none at 2000. k 1.5 against 1.2: within 2 % on
+  every kPa reading. The time at 2500 (both) is 23.3 against 27.6 s, a time and not a pressure.
+- The top's two readings fall a little with the stage alone (2000: −1.1 %; 2500: −1.4 to −1.8 %), the back pressure's
+  pumping. With both they are within 1 % of shipped.
+
+**What it splits:**
+1. The stage law alone moves the low end the way a real turbine's flow does: earlier, one state at 1750, boost in
+   6.8 s at 2000. That is on half a turbine still (the starved scroll), so its numbers are not the engine's.
+2. The feed alone takes the half-area gift away: late, 22 kPa at 2000.
+3. **Both, the honest model of this build's shipped content: 32 kPa at 2000 and 257 N m, boost at 2500 in 23 s.**
+   Measured: the stage law gives back about a tenth of what the feed takes at 2000 (21.9 → 32.5 kPa, against shipped's
+   120), and at 2500 it brings the time to boost from none in 60 s to 23 s (shipped's 4.0 s).
+4. So on the mended model the default engine's low end is set by its MATCH (the content: a 50 mm wheel at A/R 0.566 on a
+   2.0 four, with today's twin-scroll housing becoming one scroll), not the law. The next step is the match re-read on
+   the mended model (§3b's single scroll at A/R 0.45, and the source's own housing), before the owner's table.
+- Not measured here: the top from a step at 4500, any other build, sound.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
