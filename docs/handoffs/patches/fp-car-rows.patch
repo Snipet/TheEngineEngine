@@ -1,0 +1,1131 @@
+From ff747ca14e8958e873a4b862d0f72c7dbcedbbdc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:00:23 +0000
+Subject: [PATCH] ui: CAR has no row the car does not read, and draws the
+ reference's car as it is
+
+On the reference's car (car.model 0: 159 of the 216 shipped builds, the default
+v8 among them) only the mass and the kind did anything, and CAR offered every
+setting of a car it does not have. Those rows are left out, as VALVES' and
+TUNE's are, and the search answers for each why. The page's head says what that
+car is and has the way out: USE THE VEHICLE MODEL, one press, one step of undo.
+On the vehicle model the same by its box and "Gear it for the engine", and DRIVE's
+road rows on the reference's car.
+
+The side view, the grip curve and the driveline are of the car played: the
+reference's own tyres and drag, no wheelbase, no axles.
+
+No value is lost by not being shown (build.car.rows saves from the shorter page
+and reads it back). Every row left out was moved on the simulator, 512 over ten
+builds and settings: the drive is the same, bit for bit (build.car.unread, and
+nightly build.carnightly.unread).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ docs/manual/workspaces/car.md     |   6 +-
+ docs/ui/car.md                    |   5 +
+ tests/ui/CMakeLists.txt           |   4 +-
+ tests/ui/build/CarRowsTests.cpp   | 264 +++++++++++++++++++++++++++
+ tests/ui/build/OwnPageTests.cpp   |   1 +
+ tests/ui/build/PartPagesTests.cpp |  15 +-
+ ui/app/AppFrame.cpp               |   2 +
+ ui/app/PlayedCar.h                |   4 +
+ ui/app/Workspace.h                |   4 +
+ ui/app/host/PlayedCar.cpp         |   1 +
+ ui/views/car/CarRows.cpp          | 107 +++++++++++
+ ui/views/car/CarRows.h            |  29 +++
+ ui/views/car/CarWorkspace.cpp     | 287 +++++++++++++++++++++---------
+ ui/views/drive/DriveWorkspace.cpp |   5 +
+ 14 files changed, 642 insertions(+), 92 deletions(-)
+ create mode 100644 tests/ui/build/CarRowsTests.cpp
+ create mode 100644 ui/views/car/CarRows.cpp
+ create mode 100644 ui/views/car/CarRows.h
+
+diff --git a/docs/manual/workspaces/car.md b/docs/manual/workspaces/car.md
+index a847bc4..3471f3b 100644
+--- a/docs/manual/workspaces/car.md
++++ b/docs/manual/workspaces/car.md
+@@ -44,7 +44,11 @@ term a viscous unit; Locked a spool. "Gear it for the engine" (on by default) ch
+ the engine's power.
+ 
+ The vehicle has a switch, Vehicle model (`car.model`): **Vehicle** is the model described here; **Reference** is the
+-original simulator's simpler car, kept so the two can be compared. The road (surface, grade, air) is set on
++original simulator's simpler car, kept so the two can be compared. The Reference car has its own gears, tyres, brakes and
++drag: only its mass and kind are yours to set, so its page has only those, and the drawings show the car it plays. "Use
++the vehicle model" at the head of the page brings the rest. Every value the build holds is kept, shown or not. On the
++Vehicle model too, a setting the car does not read is left out (the ratios while "Gear it for the engine" chooses them, the
++converter's without a converter); search for it and the page says why. The road (surface, grade, air) is set on
+ [DRIVE](drive.md).
+ 
+ ## Things to try
+diff --git a/docs/ui/car.md b/docs/ui/car.md
+index 2076766..0967852 100644
+--- a/docs/ui/car.md
++++ b/docs/ui/car.md
+@@ -41,6 +41,11 @@ the driveline (differentials; its gearbox and clutch: gearbox), the gearing char
+ is a group path (`car.body`, `car.tyres`, `car.diffs`, `car.gearbox`, `car.aero`, `car.brakes`); `inspectorPage()`
+ lists that group's fields the build has, as a generated page.
+ 
++What the simulator does not read now has no row (`views/car/CarRows.h`: by the model, the kind, the gearbox and "Gear it for
++the engine"; an absent line each, with its reason). On `car.model` 0 every page of CAR's begins with what that car is and a
++button, "USE THE VEHICLE MODEL" (`sectionHead`, `inspectorAction`), and the side view, the grip curve and the driveline are of
++that car: its tyres and drag, no wheelbase, no axles.
++
+ ## What is derived
+ 
+ Static axle loads (mass, weight on the front), drag and downforce (`0.5 rho v^2 CdA`, `ClA`, rho 1.2), the shift points
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 239ad47..ed0f715 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -178,7 +178,9 @@ if(TARGET tee_ui_build)
+     "build.valvesnightly"
+     "build.exhaustnightly"
+     "build.gears"
+-    "build.gearsnightly")
++    "build.gearsnightly"
++    "build.car"
++    "build.carnightly")
+   # one case long enough to have an entry of its own, by its whole name; its group leaves it out
+   set(TEE_BUILD_ALONE "build.tune.rows")
+ 
+diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
+new file mode 100644
+index 0000000..afc65a5
+--- /dev/null
++++ b/tests/ui/build/CarRowsTests.cpp
+@@ -0,0 +1,264 @@
++// tests/ui/build/CarRowsTests.cpp: CAR's pages have no row a person could touch to no effect (docs/handoffs/fp-car-rows.md; the
++// lead's rulings of 26 Nov and 24 Dec). On the reference's car, 159 of the 216 shipped builds, only the kind, the mass and the
++// model did anything, and the page offered every setting of a car it does not have.
++//
++//   build.car.rows    what each kind of car's page leaves out and why, the way to the vehicle model, and that no value is lost
++//   build.car.unread  every row left out on the default v8 and on a truck, moved on the simulator: the drive the same, bit for
++//                     bit; nightly (build.carnightly.unread) on eight more, each kind of box
++#include "build/EngineRig.h"
++
++#include "kit/inspect/Outline.h"
++#include "views/car/CarRows.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++
++namespace
++{
++    using namespace tee::test::build;
++    using tee::ui::OutlineEntry;
++    namespace car = tee::ui::car;
++
++    std::filesystem::path shipped(const std::string& name) { return std::filesystem::path(TEE_UI_BUILDS_DIR) / (name + ".json"); }
++
++    bool load(Rig& rig, const char* name)
++    {
++        std::vector<std::string> notes;
++        std::string error;
++        const bool ok = rig.build->loadFile(shipped(name), tee::BuildPart::Whole, notes, error);
++        CHECK_MSG(ok, std::string(name) + ": " + error);
++        return ok;
++    }
++    void set(Rig& rig, const char* path, double v)
++    {
++        const int f = rig.doc->find(path);
++        CHECK_MSG(f >= 0, path);
++        rig.doc->beginGesture();
++        rig.doc->set(f, v);
++        rig.doc->endGesture();
++    }
++
++    // The outline of CAR's page of `group`, as the frame's rows show it
++    tee::ui::Outline pageOf(Rig& rig, const char* group)
++    {
++        rig.frame->selection().select(group);
++        tee::ui::Outline out = rig.frame->workspace(rig.frame->find("car")).inspectorOutline();
++        rig.frame->selection().select({});
++        return out;
++    }
++    std::string rowsOf(Rig& rig, const char* group)
++    {
++        std::string out;
++        for (const OutlineEntry& e : pageOf(rig, group))
++            if (e.kind == OutlineEntry::Kind::field)
++                out += (out.empty() ? "" : " ") + rig.doc->info(e.field).path;
++        return out;
++    }
++
++    // Fails under: a row of the reference's car left in, or its mass left out; the head missing, or on the vehicle model's page;
++    // the button setting nothing, or in more than one step of undo; the page kept when the model moves; a reason not given to the search; a value lost.
++    BUILD_TEST(carRows, "build.car.rows")
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        f.show(f.find("car"));
++        CHECK(load(rig, "truck-15l-six"));
++        const std::string whole = rig.build->save();
++        rig.host->tick(3);
++        CHECK_MSG(f.inspectorGui(0).find("USE THE VEHICLE MODEL") == std::string::npos, "the head stands on the vehicle model's page");
++        // The vehicle model's truck: its pages have their rows and no head.
++        CHECK_MSG(rowsOf(rig, "car.body").find("car.wheelbase") != std::string::npos, rowsOf(rig, "car.body"));
++        for (const OutlineEntry& e : pageOf(rig, "car.body"))
++            CHECK_MSG(e.kind != OutlineEntry::Kind::action, e.text);
++        // The same truck on the reference's: its mass, kind and model, and a head with the way back.
++        const std::uint64_t before = rig.build->undoStep();
++        set(rig, "car.model", 0.0);
++        rig.host->tick(3);
++        CHECK_MSG(f.inspectorGui(0).find("USE THE VEHICLE MODEL") != std::string::npos, "the page shown did not follow the model");
++        CHECK_MSG(rowsOf(rig, "car.body") == "car.model car.kind car.mass", rowsOf(rig, "car.body"));
++        for (const char* const group : { "car.tyres", "car.diffs", "car.gearbox", "car.aero", "car.brakes" })
++        {
++            CHECK_MSG(rowsOf(rig, group).empty(), std::string(group) + ": " + rowsOf(rig, group));
++            const tee::ui::Outline page = pageOf(rig, group);
++            CHECK_MSG(std::count_if(page.begin(), page.end(), [](const OutlineEntry& e) { return e.kind == OutlineEntry::Kind::action; }) == 1, group);
++        }
++        const std::string gui = f.inspectorGui(0);
++        CHECK_MSG(gui.find("The reference's car") != std::string::npos && gui.find("USE THE VEHICLE MODEL") != std::string::npos, gui.substr(0, 600));
++        CHECK_MSG(gui.find("absent \"car.finalDrive\" \"Not read by the reference's car. Set Vehicle model to Vehicle.\"") != std::string::npos, "the final drive's line");
++        const std::vector<int> shown = f.fieldsShown(), notRead = f.fieldsNotRead();
++        const auto has = [&](const std::vector<int>& in, const char* path) { return std::find(in.begin(), in.end(), rig.doc->find(path)) != in.end(); };
++        for (const char* const path : { "car.drive", "car.cdA", "car.tyre", "car.gearbox", "car.ratio[0]", "car.finalDrive", "env.grade" })
++            CHECK_MSG(!has(shown, path) && has(notRead, path), path);
++        for (const char* const path : { "car.mass", "car.kind", "car.model", "car.truckAir", "env.temperature" })
++            CHECK_MSG(has(shown, path) && !has(notRead, path), path);
++        // The button: the vehicle model, in one step, which undo takes back.
++        f.show(f.find("car"));
++        const std::uint64_t step = rig.build->undoStep();
++        CHECK(step != before);
++        CHECK(f.inspectorAction("vehicleModel"));
++        rig.host->tick(3);
++        CHECK(rig.build->get("car.model") == 1.0);
++        CHECK_MSG(rowsOf(rig, "car.gearbox").find("car.finalDrive") != std::string::npos, rowsOf(rig, "car.gearbox"));
++        CHECK(rig.build->undo());
++        CHECK(rig.build->get("car.model") == 0.0 && rig.build->undoStep() == step);
++        // Nothing the file holds is lost by not being shown: saved from the shorter page, only the model is another.
++        CHECK(f.inspectorAction("vehicleModel"));
++        CHECK_MSG(rig.build->save() == whole, "a build saved after the shorter page is not the one loaded");
++        CHECK(rig.build->undo());
++        tee::Build again(rig.sim->fields());
++        std::vector<std::string> notes;
++        std::string error;
++        const std::filesystem::path file = outDir() / "car-rows.json";
++        std::filesystem::create_directories(file.parent_path());
++        CHECK_MSG(rig.build->saveFile(file, tee::BuildPart::Whole, error), error);
++        CHECK_MSG(again.loadFile(file, tee::BuildPart::Whole, notes, error), error);
++        again.set("car.model", 1.0);
++        CHECK_MSG(again.save() == whole, "the file saved from the shorter page has lost a value");
++        // The vehicle model's, by box and by "Gear it for the engine".
++        const auto why = [&](const char* path) { return car::whyUnread(*rig.doc, path); };
++        CHECK(load(rig, "truck-15l-six"));
++        CHECK(!why("car.gears").empty() && !why("car.ratio[3]").empty() && !why("car.converterK").empty() && !why("car.cvtLow").empty() && why("car.finalDrive").empty());
++        set(rig, "car.autoGearing", 1.0);
++        CHECK(!why("car.finalDrive").empty());
++        CHECK(load(rig, "archetypes/economy-four-15"));
++        CHECK(why("car.cvtLow").empty() && why("car.converterK").empty() && !why("car.gears").empty() && why("car.finalDrive").empty());
++        CHECK(load(rig, "archetypes/big-block-74-pushrod-v8"));
++        CHECK(why("car.converterK").empty() && !why("car.cvtLow").empty() && why("car.ratio[0]").empty() && !why("car.tuck").empty());
++        CHECK(load(rig, "bike-naked-twin"));
++        CHECK(why("car.tuck").empty() && !why("car.drive").empty() && !why("car.converterK").empty() && why("car.ratio[0]").empty());
++        return 0;
++    }
++
++    // The sound, the car's speed and the engine's torque of a drive: reverse, first, a shift, the brakes, on a road of its own
++    std::uint64_t driven(Rig& rig, const tee::Build& b, const char* name)
++    {
++        PlayedEngine e(rig);
++        CHECK_MSG(e.player != nullptr && e.follow(b, name), e.error);
++        if (e.player == nullptr)
++            return 0;
++        auto& c = e.player->controls();
++        const bool vehicle = b.get("car.model") > 0.5, bike = b.get("car.kind") == 2.0;
++        const long box = std::lround(b.get("car.gearbox"));
++        const bool lever = vehicle && !bike && box >= 3;
++        std::uint64_t h = 1469598103934665603ull;
++        const auto mix = [&](float v) {
++            std::uint32_t u = 0;
++            std::memcpy(&u, &v, 4);
++            h = (h ^ u) * 1099511628211ull;
++        };
++        std::vector<int> tel;
++        for (const char* const t : { "car.speed", "car.gear", "engine.torque", "engine.speed", "car.distance" })
++            tel.push_back(e.player->telemetryIndex(t));
++        float l[256], r[256];
++        const auto play = [&](int blocks) {
++            for (int i = 0; i < blocks; ++i)
++            {
++                e.player->process(l, r, 256);
++                for (int k = 0; k < 256; ++k)
++                    mix(l[k]), mix(r[k]);
++                for (const int t : tel)
++                    if (t >= 0)
++                        mix(static_cast<float>(e.player->telemetry(static_cast<std::size_t>(t))));
++            }
++        };
++        c.mode = tee::EnginePlayer::kModeDrive;
++        c.ignition = tee::EnginePlayer::kIgnitionOn;
++        play(40);
++        c.ignition = tee::EnginePlayer::kIgnitionStart;
++        play(260);
++        c.ignition = tee::EnginePlayer::kIgnitionOn;
++        play(60);
++        const auto gear = [&](int lv, bool up) {
++            c.throttle = 0.0f;
++            c.clutch = 1.0f;
++            play(20);
++            if (lever)
++                c.lever = lv;
++            else
++                ++(up ? c.shiftUp : c.shiftDown);
++            play(60);
++            c.throttle = 0.7f;
++            c.clutch = 0.0f;
++        };
++        gear(-1, false);                        // reverse, and a stop
++        play(150);
++        c.throttle = 0.0f;
++        c.brake = 1.0f;
++        play(250);
++        c.brake = 0.0f;
++        gear(0, true);
++        gear(box == 5 ? 5 : 1, true);           // first (the eighteen-speed's in L)
++        play(400);
++        if (!lever)
++            gear(1, true);
++        play(300);
++        c.throttle = 0.0f;
++        c.brake = 0.7f;
++        play(100);
++        return h;
++    }
++
++    // Fails under: a row left out that the simulator reads.
++    struct Of
++    {
++        const char* build;
++        double box, geared, sound;   // -1: as the file has it
++    };
++    void moveUnread(Rig& rig, std::initializer_list<Of> builds)
++    {
++        int rows = 0;
++        for (const Of& of : builds)
++        {
++            CHECK(load(rig, of.build));
++            for (const auto& [path, v] : { std::pair{ "car.gearbox", of.box }, std::pair{ "car.autoGearing", of.geared }, std::pair{ "sound.model", of.sound } })
++                if (v >= 0.0)
++                    set(rig, path, v);
++            const auto move = [&](const std::string& path) {
++                const int f = rig.doc->find(path);
++                const tee::ui::FieldInfo& info = rig.doc->info(f);
++                const double was = rig.doc->get(f), by = 0.35 * (info.max - info.min);
++                rig.doc->set(f, info.kind == tee::ui::FieldKind::toggle ? 1.0 - was : info.kind == tee::ui::FieldKind::choice ? (was < info.max ? was + 1.0 : was - 1.0)
++                                                                                   : was + by <= info.max ? was + by : was - by);
++                CHECK_MSG(rig.doc->get(f) != was, path + " did not move");
++                return was;
++            };
++            std::vector<std::string> away = car::unread(*rig.doc, "car");
++            for (const std::string& path : car::unread(*rig.doc, "env"))
++                away.push_back(path);
++            CHECK_MSG(!away.empty(), of.build);
++            const std::string said = std::string(of.build) + ", box " + std::to_string(std::lround(rig.build->get("car.gearbox"))) + ", geared " + std::to_string(std::lround(rig.build->get("car.autoGearing")));
++            const std::uint64_t as = driven(rig, *rig.build, of.build);
++            CHECK_MSG(as == driven(rig, *rig.build, of.build), said + ": two drives of one build differ");
++            // All of them at once; only when that is another drive, one by one, to name it.
++            std::vector<double> was;
++            for (const std::string& path : away)
++                was.push_back(move(path));
++            const bool same = driven(rig, *rig.build, of.build) == as;
++            for (std::size_t i = 0; i < away.size(); ++i)
++                rig.doc->set(rig.doc->find(away[i]), was[i]);
++            rows += static_cast<int>(away.size());
++            if (same)
++                continue;
++            CHECK_MSG(false, said + ": the rows left out are read:");
++            for (const std::string& path : away)
++            {
++                const double v = move(path);
++                CHECK_MSG(driven(rig, *rig.build, of.build) == as, said + ": " + path + " is read");
++                rig.doc->set(rig.doc->find(path), v);
++            }
++        }
++        std::printf("  %d rows left out, moved\n", rows);
++    }
++    BUILD_TEST(carUnread, "build.car.unread")
++    {
++        moveUnread(rig, { Of{ "v8", -1, -1, 1 }, Of{ "truck-15l-six", -1, 1, 0 } });
++        return 0;
++    }
++    BUILD_TEST(carUnreadAll, "build.carnightly.unread")
++    {
++        moveUnread(rig, { Of{ "diesel-marine-v12", -1, -1, 0 }, Of{ "archetypes/flat-plane-v8-45", -1, -1, 1 }, Of{ "archetypes/flat-plane-v8-45", 0, 1, 0 },
++                          Of{ "archetypes/big-block-74-pushrod-v8", -1, 1, 0 }, Of{ "archetypes/economy-four-15", -1, -1, 1 },
++                          Of{ "archetypes/economy-four-15", -1, 1, 0 }, Of{ "truck-15l-six", -1, -1, 1 }, Of{ "bike-naked-twin", -1, 1, 1 } });
++        return 0;
++    }
++}
+diff --git a/tests/ui/build/OwnPageTests.cpp b/tests/ui/build/OwnPageTests.cpp
+index 574b78b..308e2a4 100644
+--- a/tests/ui/build/OwnPageTests.cpp
++++ b/tests/ui/build/OwnPageTests.cpp
+@@ -91,6 +91,7 @@ namespace
+         set("valve.model", 1.0);
+         holds("valves", "valve.head", { "HEAD", "valve.valves", "valve.dIn", "valve.dEx", "valve.portIn", "valve.portEx" });
+         holds("exhaust", "exhaust.muffler[1]", { "CHAIN", "exhaust.mufKind[1]", "exhaust.mufSize[1]", "exhaust.mufLen[1]", "exhaust.bypass[1]", "MUFFLER (RIGHT)", "exhaust.muffler" });
++        set("car.model", 1.0);
+         holds("car", "car.aero", { "BODY", "car.cdA", "car.clA", "car.aeroBalance" });
+         holds("air", "boost.nitrous", { "EXTRAS", "boost.nitrousShot", "boost.nitrousBottle" });
+         holds("air", "env.outside", { "OUTSIDE AIR", "env.pressure", "env.temperature" });   // (no group: the page's own title)
+diff --git a/tests/ui/build/PartPagesTests.cpp b/tests/ui/build/PartPagesTests.cpp
+index 4d57bfe..7804176 100644
+--- a/tests/ui/build/PartPagesTests.cpp
++++ b/tests/ui/build/PartPagesTests.cpp
+@@ -94,15 +94,26 @@ namespace
+         CHECK(kind >= 0 && rig.doc->info(kind).choices.size() == 3 && rig.doc->info(kind).choices.back() == "Motorcycle");
+         if (kind < 0)
+             return 0;
++        const auto carSet = [&](const char* path, double v) { rig.doc->set(rig.doc->find(path), v); };
+         rig.doc->set(kind, 0.0);
++        // (the vehicle model's, its ratios its own: what other cars' pages leave out is build.car.rows')
++        carSet("car.model", 1.0);
++        carSet("car.autoGearing", 0.0);
+         const std::string ratios = "ratio[0] ratio[1] ratio[2] ratio[3] ratio[4] ratio[5]";
+         car("", {});
+         car("car.body", { "VEHICLE: model", "MASS AND GEOMETRY: kind mass", "BODY: wheelbase cgHeight frontWeight track" });
+         car("car.tyres", { "TYRES: tyre tyreRadius wheelInertia", "TYRES: env.surface env.surfaceLeft" });
+         car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: centreSplit centrePreload centreKSpeed centreKTorque centreLocked frontPreload frontKSpeed"
+                                              " frontKTorque frontLocked rearPreload rearKSpeed rearKTorque rearLocked liveAxle" });
+-        car("car.gearbox", { "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] ratio[7] reverseRatio finalDrive clutchTorque gearEfficiency shiftTime",
+-                             "CONVERTER: converterK converterRatio couplingPoint lockUp", "CVT: cvtLow cvtHigh cvtEfficiency" });
++        const std::string gearbox = "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] ratio[7] reverseRatio finalDrive clutchTorque gearEfficiency shiftTime";
++        const std::string belt = " cvtLow cvtHigh cvtEfficiency";
++        car("car.gearbox", { gearbox, "absent: converterK converterRatio couplingPoint lockUp" + belt });
++        carSet("car.gearbox", 3.0);   // Automatic, then the CVT
++        car("car.gearbox", { gearbox, "CONVERTER: converterK converterRatio couplingPoint lockUp", "absent:" + belt });
++        carSet("car.gearbox", 4.0);
++        car("car.gearbox", { "GEARBOX: gearbox autoGearing reverseRatio finalDrive clutchTorque shiftTime", "CONVERTER: converterK converterRatio couplingPoint lockUp",
++                             "CVT: cvtLow cvtHigh cvtEfficiency", "absent: gears " + ratios + " ratio[6] ratio[7] gearEfficiency" });
++        carSet("car.gearbox", 0.0);
+         car("car.aero", { "BODY: cdA clA aeroBalance" });
+         car("car.brakes", { "BRAKES: brakeDecel brakeBias abs" });
+         rig.doc->set(kind, 2.0);
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 65303e9..fb7b78e 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -890,6 +890,8 @@ namespace tee::ui
+                     Outline entries;
+                     if (k == 0)
+                     {
++                        const Outline head = ws.sectionHead(sec);
++                        entries.insert(entries.end(), head.begin(), head.end());
+                         for (const std::string& note : notes)
+                             for (const std::string& line : outline::lines(note))
+                                 entries.push_back(outline::note(line));
+diff --git a/ui/app/PlayedCar.h b/ui/app/PlayedCar.h
+index 07a1fc8..05e9e96 100644
+--- a/ui/app/PlayedCar.h
++++ b/ui/app/PlayedCar.h
+@@ -29,6 +29,10 @@ namespace tee::ui
+         double rollGrowth = 0.0;   // its growth with the speed: roll (1 + rollGrowth v^2)
+         double efficiency = 1.0;   // the crank's power that reaches the wheels
+ 
++        // The reference's tyres (car.model 0) are no compound's: the most they push over the car's weight, and how fast they come to
++        // it, share u / sqrt(1 + u^2) at u = slip speed / (0.12 + 0.025 v) (car.fm, step). 0: the compound's curve.
++        double grip = 0.0;
++
+         bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }
+         // Road speed (m/s) at a crank speed (rad/s) in gear g, from 0.
+         double speedAt(double crank, int g) const { return crank / overall[static_cast<std::size_t>(g)] * radius; }
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index c05cfb2..f869680 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -531,6 +531,10 @@ namespace tee::ui
+         // under its fields: what a field does or does not do in this build (U1, 26 Nov: the cam dial a Lab build does not
+         // read). None (the default): none.
+         virtual std::vector<std::string> sectionNotes(const std::string& /*section*/) const { return {}; }
++        // What stands at the head of the frame's generated page of a section, over its fields: notes, and the workspace's own
++        // buttons (outline::action, answered by inspectorAction). None (the default): none. (CAR: what the reference's car is, and
++        // the way to the vehicle model.)
++        virtual Outline sectionHead(const std::string& /*section*/) const { return {}; }
+         // Fields of a section the frame's generated page leaves out in this build: read by nothing, so no row a person
+         // could touch to no effect (the lead, 26 Nov: the cam dial a Lab piston build does not read). Paths; none: none.
+         // The page says so itself: an `absent` line for each (J2's element: the search answers it), which is what
+diff --git a/ui/app/host/PlayedCar.cpp b/ui/app/host/PlayedCar.cpp
+index 2d73a0c..c3f6db5 100644
+--- a/ui/app/host/PlayedCar.cpp
++++ b/ui/app/host/PlayedCar.cpp
+@@ -112,6 +112,7 @@ namespace tee::ui
+                 car.radius = p.get("car.radius");
+                 car.drag = 0.6 * p.get("car.cdA");     // (car.fm, road: half of an air of 1.2 kg/m^3, whatever env says)
+                 car.roll = p.get("car.roll");
++                car.grip = p.get("car.grip") / (9.81 * p.get("car.mass"));
+             }
+             else if (p.get("car.bikeOn") > 0.5)
+             {
+diff --git a/ui/views/car/CarRows.cpp b/ui/views/car/CarRows.cpp
+new file mode 100644
+index 0000000..1b57450
+--- /dev/null
++++ b/ui/views/car/CarRows.cpp
+@@ -0,0 +1,107 @@
++#include "views/car/CarRows.h"
++
++#include <algorithm>
++#include <cmath>
++#include <iterator>
++#include <string_view>
++
++namespace tee::ui::car
++{
++    namespace
++    {
++        // sim/vehicle/vspec.fm: car.gearbox
++        enum Box { kAutomatic = 3, kBelt = 4, kEighteen = 5 };
++
++        int whole(const FieldDoc& doc, const char* path)
++        {
++            const int f = doc.find(path);
++            return f < 0 ? 0 : static_cast<int>(std::lround(doc.get(f)));
++        }
++        template <std::size_t N>
++        bool among(const std::string_view (&list)[N], std::string_view name)
++        {
++            return std::find(std::begin(list), std::end(list), name) != std::end(list);
++        }
++
++        // What the engine reads of spec.car with the reference's car: its kind, model and mass (Car::drive16's arguments), and a
++        // truck's air system, whatever the model (engine.fm).
++        constexpr std::string_view kReference[] = { "model", "kind", "mass", "truckAir" };
++        // BikeSpec's: read by the motorcycle alone (bike.fm).
++        constexpr std::string_view kBikeOnly[] = { "riderMass", "riderHeight", "riderForward", "tuck", "cdATuck", "pitchInertia", "bikeTyre",
++                                                   "primaryRatio", "frontSprocket", "rearSprocket", "chainEfficiency", "chainLash", "slipper",
++                                                   "slipperTorque", "quickshifter", "quickshiftCut", "autoBlip", "wheelieControl", "wheelieAngle",
++                                                   "clutchDry" };
++        // VehSpec's that a motorcycle's copy of it is not given (Car::takeSpec).
++        constexpr std::string_view kCarOnly[] = { "drive", "track", "clA", "aeroBalance", "tyre", "gearbox", "reverseRatio", "finalDrive",
++                                                  "shiftTime", "converterK", "converterRatio", "couplingPoint", "lockUp", "cvtLow", "cvtHigh",
++                                                  "cvtEfficiency", "centreSplit", "centrePreload", "centreKSpeed", "centreKTorque", "centreLocked",
++                                                  "frontPreload", "frontKSpeed", "frontKTorque", "frontLocked", "rearPreload", "rearKSpeed",
++                                                  "rearKTorque", "rearLocked", "liveAxle" };
++        // The road's: read by the vehicle model alone.
++        constexpr std::string_view kRoad[] = { "surface", "surfaceLeft", "grade" };
++
++        constexpr const char* kSetModel = "Not read by the reference's car. Set Vehicle model to Vehicle.";
++    }
++
++    Kind kindOf(const FieldDoc& doc)
++    {
++        if (doc.find("car.model") < 0)
++            return Kind::unknown;
++        if (whole(doc, "car.model") != 1)
++            return Kind::reference;
++        return whole(doc, "car.kind") == 2 ? Kind::bike : Kind::car;
++    }
++
++    std::string whyUnread(const FieldDoc& doc, const std::string& path)
++    {
++        const Kind kind = kindOf(doc);
++        if (kind == Kind::unknown)
++            return {};
++        const std::size_t dot = path.find('.');
++        const std::string_view section = std::string_view(path).substr(0, dot);
++        const std::string_view name = std::string_view(path).substr(dot + 1, path.find('[') == std::string::npos ? std::string::npos : path.find('[') - dot - 1);
++        if (section == "env")
++            return kind == Kind::reference && among(kRoad, name) ? kSetModel : "";
++        if (section != "car")
++            return {};
++        if (kind == Kind::reference)
++            return among(kReference, name) ? "" : kSetModel;
++        const bool geared = whole(doc, "car.autoGearing") != 0;
++        constexpr const char* kGeared = "Chosen for the engine. Switch off Gear it for the engine to set it.";
++        if (kind == Kind::bike)
++        {
++            if (among(kCarOnly, name))
++                return "A car's: a motorcycle does not read it.";
++            return geared && name == "ratio" ? kGeared : "";
++        }
++        if (among(kBikeOnly, name))
++            return "A motorcycle's. Set Vehicle to Motorcycle.";
++        const int box = whole(doc, "car.gearbox");
++        if (box == kEighteen && (name == "gears" || name == "ratio" || name == "reverseRatio"))
++            return "The eighteen-speed has ratios of its own.";
++        if (box == kBelt && (name == "gears" || name == "ratio" || name == "gearEfficiency"))
++            return "A CVT has no gears: its belt's ratios are its lowest and highest.";
++        if (box != kBelt && (name == "cvtLow" || name == "cvtHigh" || name == "cvtEfficiency"))
++            return "Read with the CVT.";
++        if (box != kBelt && box != kAutomatic && (name == "converterK" || name == "converterRatio" || name == "couplingPoint" || name == "lockUp"))
++            return "Read with a torque converter: the Automatic or the CVT.";
++        if (geared && (name == "ratio" || name == "reverseRatio" || name == "finalDrive"))
++            return kGeared;
++        return {};
++    }
++
++    std::vector<std::string> unread(const FieldDoc& doc, const std::string& section)
++    {
++        std::vector<std::string> out;
++        for (int f = 0; f < doc.count(); ++f)
++            if (const std::string& path = doc.info(f).path; path.rfind(section + ".", 0) == 0 && !whyUnread(doc, path).empty())
++                out.push_back(path);
++        return out;
++    }
++
++    std::uint64_t rowsKey(const FieldDoc& doc)
++    {
++        return 1 + static_cast<std::uint64_t>(kindOf(doc)) + 8 * static_cast<std::uint64_t>(whole(doc, "car.gearbox")) +
++               64 * static_cast<std::uint64_t>(whole(doc, "car.autoGearing") != 0);
++    }
++}
+diff --git a/ui/views/car/CarRows.h b/ui/views/car/CarRows.h
+new file mode 100644
+index 0000000..9990e31
+--- /dev/null
++++ b/ui/views/car/CarRows.h
+@@ -0,0 +1,29 @@
++// ui/views/car/CarRows.h: CAR's rows the simulator does not read in the build's present state (the lead's rule of 26 Nov, no
++// row a person could touch to no effect; ruled for CAR on 24 Dec: docs/handoffs/fp-car-rows.md). By four facts: the vehicle's model,
++// its kind, its gearbox, and whether it is geared for its engine; each row to its reader in sim/vehicle (car.fm, takeSpec). CAR's
++// pages leave them out (sectionOmits, its own pages' absent lines), and the search answers with the reason. build.car.rows and its
++// nightly proof hold each on the simulator, bit for bit.
++#pragma once
++
++#include "kit/bind/Fields.h"
++
++#include <string>
++#include <vector>
++
++namespace tee::ui::car
++{
++    enum class Kind
++    {
++        unknown,     // no car.model in the document (a rig's demo): nothing is left out
++        reference,   // car.model 0: the reference's car, truck or bike: its own gears, tyres, drag and brakes
++        car,         // the vehicle model's car or truck
++        bike,        // and its motorcycle
++    };
++    Kind kindOf(const FieldDoc& doc);
++    // Why the simulator does not read `path` now, in a sentence a person can act on; "" where it reads it.
++    std::string whyUnread(const FieldDoc& doc, const std::string& path);
++    // Each path of `section` ("car", "env") it does not read now, in the document's order.
++    std::vector<std::string> unread(const FieldDoc& doc, const std::string& section);
++    // Moves when any of those answers would.
++    std::uint64_t rowsKey(const FieldDoc& doc);
++}
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index 6817d5e..16f93e3 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -16,6 +16,7 @@
+ // fallback: a value that is not in the build yet is drawn from the Spec's default and marked with a star.
+ #include "app/Look.h"
+ #include "app/Workspace.h"
++#include "views/car/CarRows.h"
+ #include "views/engine/EngineModel.h"
+ #include "kit/bind/Binding.h"
+ #include "views/car/Car.h"
+@@ -128,6 +129,7 @@ namespace tee::ui
+         constexpr Tel kTel{};
+         const char* const kWheelName[] = { "FL", "FR", "RL", "RR" };
+         constexpr double kG = 9.81, kRho = 1.2;
++        constexpr double kOwnTyreAt = 30.0;   // m/s: where the reference's tyre is drawn (its slip is in m/s, not a share)
+ 
+         enum class Drive
+         {
+@@ -189,19 +191,57 @@ namespace tee::ui
+         explicit CarWorkspace(WorkspaceContext& c) : Workspace(c) {}
+ 
+         const char* id() const override { return "car"; }
++        static constexpr const char* kVehicleModel = "vehicleModel";   // the action's id
+         const char* title() const override { return "CAR"; }
+         std::vector<std::string> sections() const override { return { "car", "env" }; }
+         bool moving() const override { return wantsFullRate(); }
+ 
+         std::string inspectorPage() const override
+         {
+-            const Group* g = selectedGroup();
+-            return g == nullptr ? std::string() : pageGui(ctx_.doc, groupFields(*g), g->title);
++            const Outline page = inspectorOutline();
++            return page.empty() ? std::string() : outline::text(ctx_.doc, page);
+         }
+         Outline inspectorOutline() const override
+         {
+             const Group* g = selectedGroup();
+-            return g == nullptr ? Outline{} : outline::page(outline::ofFields(ctx_.doc, groupFields(*g), g->title));
++            if (g == nullptr)
++                return {};
++            // The rows the simulator reads; the others an absent line each, with the reason (CarRows.h).
++            std::vector<int> read;
++            Outline page = sectionHead("car"), away;
++            for (const int f : groupFields(*g))
++                if (const std::string why = car::whyUnread(ctx_.doc, ctx_.doc.info(f).path); why.empty())
++                    read.push_back(f);
++                else
++                    away.push_back(outline::absent(ctx_.doc, ctx_.doc.info(f).path, why));
++            if (!read.empty())
++                for (OutlineEntry& e : outline::ofFields(ctx_.doc, read, g->title))
++                    page.push_back(std::move(e));
++            page.insert(page.end(), away.begin(), away.end());
++            return outline::page(std::move(page));
++        }
++        // The reference's car: what it is, and the way out of it, on every page of CAR's.
++        Outline sectionHead(const std::string& section) const override
++        {
++            Outline head;
++            if (section != "car" || car::kindOf(ctx_.doc) != car::Kind::reference)
++                return head;
++            for (const char* const line : { "The reference's car: it has its own gears,", "tyres, brakes and drag. Only its mass is set." })
++                head.push_back(outline::result("", line));   // (words, not a warning: nothing is wrong with the build)
++            head.push_back(outline::action(kVehicleModel, "USE THE VEHICLE MODEL", false,
++                                           "Sets Vehicle model to Vehicle: the settings of the car are then yours. A car under way is put at rest. Undo brings this one back."));
++            return head;
++        }
++        std::vector<std::string> sectionOmits(const std::string& section) const override { return car::unread(ctx_.doc, section); }
++        std::string omitReason(const std::string&, const std::string& omitted) const override { return car::whyUnread(ctx_.doc, omitted); }
++        std::uint64_t inspectorKey() const override { return car::rowsKey(ctx_.doc); }
++        bool inspectorAction(const std::string& id) override
++        {
++            const int f = ctx_.doc.find("car.model");
++            if (id != kVehicleModel || f < 0)
++                return false;
++            ctx_.doc.set(f, 1.0);
++            return true;
+         }
+ 
+         std::uint64_t drawKey() const override
+@@ -362,11 +402,13 @@ namespace tee::ui
+                     fields.push_back(f);
+             return fields;
+         }
++        bool reference() const { return car::kindOf(ctx_.doc) == car::Kind::reference; }
+         // A motorcycle: car.kind says so (spec.car.kind "Motorcycle").
+         bool bike() const
+         {
+             std::string t;
+-            return choiceOf("car.kind", t) >= 0 && lower(t).find("motor") != std::string::npos;
++            // (the reference's model takes a motorcycle as a car: car.fm)
++            return !reference() && choiceOf("car.kind", t) >= 0 && lower(t).find("motor") != std::string::npos;
+         }
+         // The tyre drawn: its compound's curve, its peak grip on a dry road, its name.
+         struct Tyre
+@@ -465,10 +507,17 @@ namespace tee::ui
+             std::array<float, look::kCarPoints> xs{}, ys{};           // look::carProfile's outline
+             Rect body, wheel[2], brake[2], drag;
+         };
++        double ownRadius() const
++        {
++            const PlayedCar car = played();
++            return car.known() ? car.radius : kFields[fTyreRadius].fallback;
++        }
+         // The load moved to the rear (N): the simulator's own (car.pitch) where it gives it, else from the wheels' loads
+         // against their loads at rest; NaN with neither.
+         double movedLoad() const
+         {
++            if (reference())
++                return std::nan("");   // (that car has no axles' loads)
+             const double pitch = ctx_.live.get("car.pitch");
+             if (std::isfinite(pitch))
+                 return pitch;
+@@ -482,7 +531,9 @@ namespace tee::ui
+         {
+             Side s;
+             const Rect a = sideBox_;
+-            const double wb = field(fWheelbase), r = field(fTyreRadius);
++            // (the reference's car has no wheelbase: a car's usual one, drawn and not said; and its own tyres)
++            const bool own = reference();
++            const double wb = own ? kFields[fWheelbase].fallback : field(fWheelbase), r = own ? ownRadius() : field(fTyreRadius);
+             // look::carProfile's car: 1.62 wheelbases long (0.28 of one ahead of the front axle), 3.9 wheel radii tall; a
+             // bike: its wheels and the rider's head, 1.75 m.
+             const bool b = bike();
+@@ -558,70 +609,13 @@ namespace tee::ui
+             return y;
+         }
+ 
+-        // ---- drawing: the car from the side ------------------------------------------------------------------------
+-        void drawSide(Canvas& c, const look::Palette& p) const
++        // What the vehicle model's car has and the reference's has not: the wheelbase, the centre of mass, the axles' loads.
++        void drawMeasures(Canvas& c, const look::Palette& p, const Side& s) const
+         {
+-            const bool b = bike();
+-            look::region(c, p, sideBox_, b ? "THE BIKE FROM THE SIDE, TO SCALE" : "THE CAR FROM THE SIDE, TO SCALE",
+-                         ctx_.selection.is("car.body") || ctx_.selection.is("car.aero"));
+-            const Side s = side();
+             const Units& u = ctx_.units;
+-            bool fromWb = true, fromCg = true, fromFw = true, fromMass = true;
+-            const double wb = field(fWheelbase, &fromWb), cg = field(fCg, &fromCg), fw = field(fFront, &fromFw);
+-            field(fMass, &fromMass);
+-            const double mass = totalMass();
+-            bool any = !(fromWb && fromCg && fromFw && fromMass);
++            bool fromWb = true;
++            const double wb = field(fWheelbase, &fromWb), cg = field(fCg), fw = field(fFront), mass = totalMass();
+             const auto star = [](bool from) { return from ? "" : "*"; };
+-            // The ground.
+-            c.segment(sideBox_.x + look::kPad, s.ground, sideBox_.right() - look::kPad, s.ground, 1.0f, p.edge);
+-            // The body as its profile (look::carProfile, DRIVE's car), the side window's line; selected: in the accent, ringed.
+-            if (b)
+-            {
+-                const bool sel = ctx_.selection.is("car.body");
+-                const auto lines = bikeLines(s);
+-                for (std::size_t i = 0; i + 1 < lines.size(); ++i)
+-                {
+-                    std::vector<float> xs, ys;
+-                    for (const funkgui::Point& q : lines[i])
+-                    {
+-                        xs.push_back(q.x);
+-                        ys.push_back(q.y);
+-                    }
+-                    c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), i >= 5 ? 1.75f : 2.0f,
+-                               i >= 5 ? p.label : sel ? p.selected : p.value);
+-                }
+-                const funkgui::Point head = lines.back()[1];
+-                c.disc(head.x, head.y, 0.12f * s.k, p.panel, 1.75f, p.label);
+-                if (sel)
+-                    look::selectRing(c, p, s.body, 6.0f);
+-            }
+-            else
+-            {
+-                const bool sel = ctx_.selection.is("car.body");
+-                c.polyline(s.xs.data(), s.ys.data(), look::kCarPoints, 2.0f, sel ? p.selected : p.value);
+-                float wx0 = 0.0f, wy0 = 0.0f, wx1 = 0.0f, wy1 = 0.0f;
+-                look::carWindow(s.front, s.rear, s.ground - s.r, s.r, s.squat, wx0, wy0, wx1, wy1);
+-                c.segment(wx0, wy0, wx1, wy1, 1.25f, p.label);
+-                if (sel)
+-                    look::selectRing(c, p, s.body, 6.0f);
+-            }
+-            // The wheels: tyre, rim, the brake's caliper.
+-            for (int i = 0; i < 2; ++i)
+-            {
+-                Rect w = s.wheel[i];
+-                if (b && i == 0)   // a bike's front wheel goes up with the lift
+-                {
+-                    const funkgui::Point fc = bikeLines(s).back()[0];
+-                    w = { fc.x - s.r, fc.y - s.r, 2.0f * s.r, 2.0f * s.r };
+-                }
+-                c.disc(w.centreX(), w.centreY(), s.r, p.ground, 2.0f, p.value);
+-                c.disc(w.centreX(), w.centreY(), s.r * (b ? 0.8f : 0.62f), p.panel, 1.25f, p.label);
+-                const Rect& cal = s.brake[i];
+-                if (!b || i == 1)
+-                    c.rrect(cal.x, cal.y, cal.w, cal.h, 2.0f, ctx_.selection.is("car.brakes") ? p.selected : p.label);
+-                if (ctx_.selection.is("car.tyres"))
+-                    c.disc(w.centreX(), w.centreY(), s.r + 4.0f, kClear, 2.0f, p.selected);
+-            }
+             // The wheelbase, over the roof.
+             const float dy = s.body.y - 14.0f;
+             c.segment(s.front, dy, s.rear, dy, 1.0f, p.label);
+@@ -639,9 +633,6 @@ namespace tee::ui
+             c.segment(cx, cy - 7.0f, cx, cy + 7.0f, 1.5f, p.value);
+             c.segment(cx, cy + 9.0f, cx, s.ground, 1.0f, p.dim);
+             c.text("CM", cx - 8.0f, cy - 22.0f, look::kCaps, p.value);
+-            const std::string cgWords = u.format(Quantity::mass, mass, 0) + star(fromMass) + (b ? " WITH RIDER" : "") + ", " + look::num(fw * 100.0) +
+-                                    star(fromFw) + " % ON THE FRONT; CM " + u.format(Quantity::length, cg, 0) + star(fromCg) +
+-                                     " HIGH";
+             // The load on each axle, live: a bar under it, a tick at the load at rest, the number and its share.
+             const double weight = mass * kG;
+             const double rest[2] = { weight * fw, weight * (1.0 - fw) };
+@@ -688,14 +679,89 @@ namespace tee::ui
+                        close ? s.ground + 24.0f : s.ground + 56.0f, look::kCaps,
+                        std::fabs(moved) < 50.0 ? p.label : p.value, funkgui::Align::centre);
+             }
++        }
++
++        // ---- drawing: the car from the side ------------------------------------------------------------------------
++        void drawSide(Canvas& c, const look::Palette& p) const
++        {
++            const bool b = bike();
++            const bool own = reference();
++            look::region(c, p, sideBox_, own ? "THE REFERENCE'S CAR" : b ? "THE BIKE FROM THE SIDE, TO SCALE" : "THE CAR FROM THE SIDE, TO SCALE",
++                         ctx_.selection.is("car.body") || ctx_.selection.is("car.aero"));
++            const Side s = side();
++            const Units& u = ctx_.units;
++            bool fromWb = true, fromCg = true, fromFw = true, fromMass = true;
++            const double cg = field(fCg, &fromCg), fw = field(fFront, &fromFw);
++            field(fWheelbase, &fromWb);
++            field(fMass, &fromMass);
++            const double mass = totalMass();
++            bool any = !(fromWb && fromCg && fromFw && fromMass);
++            const auto star = [](bool from) { return from ? "" : "*"; };
++            // The ground.
++            c.segment(sideBox_.x + look::kPad, s.ground, sideBox_.right() - look::kPad, s.ground, 1.0f, p.edge);
++            // The body as its profile (look::carProfile, DRIVE's car), the side window's line; selected: in the accent, ringed.
++            if (b)
++            {
++                const bool sel = ctx_.selection.is("car.body");
++                const auto lines = bikeLines(s);
++                for (std::size_t i = 0; i + 1 < lines.size(); ++i)
++                {
++                    std::vector<float> xs, ys;
++                    for (const funkgui::Point& q : lines[i])
++                    {
++                        xs.push_back(q.x);
++                        ys.push_back(q.y);
++                    }
++                    c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), i >= 5 ? 1.75f : 2.0f,
++                               i >= 5 ? p.label : sel ? p.selected : p.value);
++                }
++                const funkgui::Point head = lines.back()[1];
++                c.disc(head.x, head.y, 0.12f * s.k, p.panel, 1.75f, p.label);
++                if (sel)
++                    look::selectRing(c, p, s.body, 6.0f);
++            }
++            else
++            {
++                const bool sel = ctx_.selection.is("car.body");
++                c.polyline(s.xs.data(), s.ys.data(), look::kCarPoints, 2.0f, sel ? p.selected : p.value);
++                float wx0 = 0.0f, wy0 = 0.0f, wx1 = 0.0f, wy1 = 0.0f;
++                look::carWindow(s.front, s.rear, s.ground - s.r, s.r, s.squat, wx0, wy0, wx1, wy1);
++                c.segment(wx0, wy0, wx1, wy1, 1.25f, p.label);
++                if (sel)
++                    look::selectRing(c, p, s.body, 6.0f);
++            }
++            // The wheels: tyre, rim, the brake's caliper.
++            for (int i = 0; i < 2; ++i)
++            {
++                Rect w = s.wheel[i];
++                if (b && i == 0)   // a bike's front wheel goes up with the lift
++                {
++                    const funkgui::Point fc = bikeLines(s).back()[0];
++                    w = { fc.x - s.r, fc.y - s.r, 2.0f * s.r, 2.0f * s.r };
++                }
++                c.disc(w.centreX(), w.centreY(), s.r, p.ground, 2.0f, p.value);
++                c.disc(w.centreX(), w.centreY(), s.r * (b ? 0.8f : 0.62f), p.panel, 1.25f, p.label);
++                const Rect& cal = s.brake[i];
++                if (!b || i == 1)
++                    c.rrect(cal.x, cal.y, cal.w, cal.h, 2.0f, ctx_.selection.is("car.brakes") ? p.selected : p.label);
++                if (ctx_.selection.is("car.tyres"))
++                    c.disc(w.centreX(), w.centreY(), s.r + 4.0f, kClear, 2.0f, p.selected);
++            }
++            if (!own)
++                drawMeasures(c, p, s);
+ 
+             // Aero at the speed it is doing: drag as an arrow back from the tail, downforce as arrows down on the axles.
+             const double v = ctx_.live.get(kTel.speed);
+             bool fromCd = true, fromCl = true, fromBal = true;
+-            const double cdA = field(fCdA, &fromCd), clA = field(fClA, &fromCl), bal = field(fAeroBalance, &fromBal);
++            double cdA = field(fCdA, &fromCd), clA = field(fClA, &fromCl);
++            const double bal = field(fAeroBalance, &fromBal);
++            if (own)
++                cdA = played().drag / (0.5 * kRho), clA = 0.0;
+             any = any || !fromCd || !fromCl || !fromBal;
+             const double q = std::isfinite(v) ? 0.5 * kRho * v * v : std::nan("");
+-            const double drag = q * cdA, down = q * clA;
++            // (the drag the car meets: in its own air, thicker in the cold, and a rider's tuck in it)
++            const PlayedCar car = played();
++            const double drag = car.known() && std::isfinite(v) ? car.drag * v * v : q * cdA, down = q * clA;
+             const float ay = s.body.centreY();
+             const float len = std::isfinite(drag) ? static_cast<float>(std::min(110.0, 18.0 + drag / 40.0)) : 0.0f;
+             const bool aeroSel = ctx_.selection.is("car.aero");
+@@ -725,14 +791,18 @@ namespace tee::ui
+                     c.text((look::num(f / 1000.0, "%.2f") + " kN").c_str(), a == 0 ? x - 8.0f : x + 8.0f, y0 - 6.0f, look::kUnit,
+                            p.text, a == 0 ? funkgui::Align::right : funkgui::Align::left);
+                 }
++            const std::string cgWords = u.format(Quantity::mass, mass, 0) + star(fromMass) + (b ? " WITH RIDER" : "") + ", " + look::num(fw * 100.0) +
++                                    star(fromFw) + " % ON THE FRONT; CM " + u.format(Quantity::length, cg, 0) + star(fromCg) +
++                                     " HIGH";
++            const std::string ownWords = u.format(Quantity::mass, mass, 0) + ", ON TYRES OF " + u.format(Quantity::length, ownRadius(), 0) + " RADIUS";
+             // The words: two lines (what the aero is drawn from; the mass and the centre of mass), and the note on
+             // starred values at the title's right.
+             const float ix = sideBox_.x + look::kPad, iw = sideBox_.w - 2.0f * look::kPad;
+             const std::string l1 = "AERO AT " + (std::isfinite(v) ? u.format(Quantity::speed, v, 0) : std::string("-")) + ": CD A " +
+                                    look::num(cdA, "%.2f") + star(fromCd) +
+-                                   (b ? std::string(" M2") : ", CL A " + look::num(clA, "%.2f") + star(fromCl) + " M2");
++                                   (b || own ? std::string(" M2") : ", CL A " + look::num(clA, "%.2f") + star(fromCl) + " M2");
+             chart::wrap(c, l1, ix, sideBox_.y + 30.0f, iw, look::kUnit, p.label, 13.0f, 1);
+-            chart::wrap(c, cgWords, ix, sideBox_.y + 44.0f, iw, look::kUnit, p.label, 13.0f, 1);
++            chart::wrap(c, own ? ownWords : cgWords, ix, sideBox_.y + 44.0f, iw, look::kUnit, p.label, 13.0f, 1);
+             if (any)
+             {
+                 const char* note = c.textWidth("THE CAR FROM THE SIDE, TO SCALE", look::kCaps) + 200.0f < iw
+@@ -749,11 +819,26 @@ namespace tee::ui
+             const bool fromC = ty.fromBuild;
+             std::string sname;
+             const int s = surface(sname);
+-            const std::string title = "GRIP: " + upper(ty.name) + (fromC ? "" : "*") + " TYRES ON " + upper(sname);
++            const PlayedCar car = reference() ? played() : PlayedCar{};
++            const bool own = reference();
++            if (own && !car.known())
++            {
++                look::region(c, p, tyreBox_, "GRIP: THE REFERENCE'S TYRES", ctx_.selection.is("car.tyres"));
++                c.text("NOT READY YET", tyreBox_.centreX(), tyreBox_.centreY() - 6.0f, look::kCaps, p.dim, funkgui::Align::centre);
++                return;
++            }
++            const std::string ownAt = " AT " + ctx_.units.format(Quantity::speed, kOwnTyreAt, 0);
++            const bool ownFits = c.textWidth(("GRIP: THE REFERENCE'S TYRES" + ownAt).c_str(), look::kCaps) <= tyreBox_.w - 2.0f * look::kPad;
++            const std::string title = own ? "GRIP: " + std::string(ownFits ? "THE REFERENCE'S TYRES" : "ITS OWN TYRES") + ownAt : "GRIP: " + upper(ty.name) + (fromC ? "" : "*") + " TYRES ON " + upper(sname);
+             look::region(c, p, tyreBox_, title, ctx_.selection.is("car.tyres"));
+             const Rect a{ tyreBox_.x + 46.0f, tyreBox_.y + 40.0f, tyreBox_.w - 46.0f - look::kPad - 4.0f, tyreBox_.h - 40.0f - 40.0f };
+-            const double mu = ty.muDry * k.surface[s < 0 ? 0 : s];
+-            const double yHi = std::ceil(std::max(mu, ty.muDry) * 1.15 * 5.0) / 5.0;
++            const double mu = own ? car.grip : ty.muDry * k.surface[s < 0 ? 0 : s];
++            // The push over the load at a slip: the compound's, or the reference's own law, which knows no road but one.
++            const auto pull = [&](double most, double kappa) {
++                const double w = kappa * kOwnTyreAt / (0.12 + 0.025 * kOwnTyreAt);
++                return own ? most * w / std::sqrt(1.0 + w * w) : most * shape(k, kappa);
++            };
++            const double yHi = std::ceil(std::max(mu, own ? mu : ty.muDry) * 1.15 * 5.0) / 5.0;
+             const chart::Scale xs{ 0.0, 0.5, a.x, a.right() }, ys{ 0.0, yHi, a.bottom(), a.y };
+             for (double y = 0.0; y <= yHi + 1e-9; y += 0.2)
+             {
+@@ -773,7 +858,7 @@ namespace tee::ui
+             for (int i = 0; i <= 100; ++i)
+             {
+                 const double kappa = 0.005 * i;
+-                const double f = mu * shape(k, kappa);
++                const double f = pull(mu, kappa);
+                 px.push_back(xs.px(kappa));
+                 py.push_back(ys.px(f));
+                 pd.push_back(ys.px(ty.muDry * shape(k, kappa)));
+@@ -783,9 +868,17 @@ namespace tee::ui
+                     peakK = kappa;
+                 }
+             }
+-            if (s != 0)   // the same tyre on a dry road, for comparison
++            if (s != 0 && !own)   // the same tyre on a dry road, for comparison
+                 chart::stroke(c, px, pd, 1.25f, p.dim, { 4.0f, 4.0f });
+             chart::stroke(c, px, py, 2.25f, p.text);
++            if (own)   // (it climbs and never falls: no peak; and no wheel of that car says its slip)
++            {
++                std::string most = "UP TO " + look::num(mu, "%.2f") + " OF ITS WEIGHT, ON ANY ROAD";
++                if (c.textWidth(most.c_str(), look::kCaps) > a.w - 8.0f)
++                    most = "UP TO " + look::num(mu, "%.2f") + ", ANY ROAD";
++                c.text(most.c_str(), a.right() - 4.0f, ys.px(peak) - 18.0f, look::kCaps, p.text, funkgui::Align::right);
++                return;
++            }
+             c.disc(xs.px(peakK), ys.px(peak), 4.0f, p.text);
+             const std::string pk = "PEAK " + look::num(peak, "%.2f") + " AT " + look::num(peakK * 100.0) + " % SLIP";
+             c.text(pk.c_str(), xs.px(peakK) + 8.0f, ys.px(peak) - 16.0f, look::kCaps, p.text);
+@@ -831,6 +924,7 @@ namespace tee::ui
+             std::vector<Rect> diffs;   // front, rear, centre, as used
+             Rect front, rear, centre;  // empty when not used (the centre one also when it is drawn in the gearbox)
+             bool compact = false;      // a narrow box: the clutch drawn in the gearbox, all-wheel drive's centre too
++            bool own = false;          // the reference's car: a final drive and its tyres, one box and one wheel
+             bool bike = false;         // a motorcycle: a chain to the rear wheel, one wheel an axle
+         };
+         Line line() const
+@@ -847,8 +941,9 @@ namespace tee::ui
+             const float bh = std::min(52.0f, a.h * 0.26f), bw = std::max(66.0f, std::min(124.0f, a.w * 0.19f));
+             const float gap = std::max(8.0f, std::min(18.0f, a.w * 0.025f));
+             const float dw = std::max(56.0f, std::min(104.0f, a.w * 0.17f)), dh = bh * 0.8f;
+-            const Drive d = drive();
+-            const bool b = bike();
++            const bool own = reference();       // (no axles: its tyres push as one)
++            const Drive d = own ? Drive::rear : drive();
++            const bool b = bike() || own;
+             float x = b ? fx + ww * 0.5f + gap : fx + (d == Drive::rear ? -bw * 0.4f : dw * 0.5f + gap);
+             l.engine = { x, cy - bh * 0.5f, bw, bh };
+             x += bw + gap;
+@@ -873,7 +968,9 @@ namespace tee::ui
+                 l.wheels[1] = l.wheels[3] = Rect{};
+                 l.front = l.centre = Rect{};
+                 // Engine, clutch, gearbox and chain, evenly between the wheels.
+-                const float x0 = l.wheels[0].right() + gap, x1 = l.wheels[2].x - gap;
++                if (own)
++                    l.wheels[0] = Rect{};
++                const float x0 = own ? a.x + gap : l.wheels[0].right() + gap, x1 = l.wheels[2].x - gap;
+                 const float n = l.compact ? 3.0f : 4.0f, w = std::min(bw, (x1 - x0 - gap * (n - 1.0f)) / n);
+                 float bx = x0;
+                 l.engine = { bx, cy - bh * 0.5f, w, bh };
+@@ -886,7 +983,8 @@ namespace tee::ui
+                 l.gearbox = { bx, cy - bh * 0.5f, w, bh };
+                 bx += w + gap;
+                 l.rear = { bx, cy - dh * 0.5f, w, dh };
+-                l.bike = true;
++                l.bike = !own;
++                l.own = own;
+             }
+             for (const Rect* r : { &l.front, &l.rear, &l.centre })
+                 if (!r->isEmpty())
+@@ -916,9 +1014,10 @@ namespace tee::ui
+         void drawLine(Canvas& c, const look::Palette& p) const
+         {
+             bool fromD = true;
+-            const Drive d = bike() ? Drive::rear : drive(&fromD);
+-            fromD = fromD || bike();
+-            const char* layout = bike() ? "CHAIN TO THE REAR WHEEL"
++            const bool own = reference();
++            const Drive d = bike() || own ? Drive::rear : drive(&fromD);
++            fromD = fromD || bike() || own;
++            const char* layout = own ? "THE REFERENCE'S CAR" : bike() ? "CHAIN TO THE REAR WHEEL"
+                                : d == Drive::front ? "FRONT-WHEEL DRIVE" : d == Drive::rear ? "REAR-WHEEL DRIVE" : "ALL-WHEEL DRIVE";
+             look::region(c, p, lineBox_, std::string("DRIVELINE  ") + layout + (fromD ? "" : "*"), ctx_.selection.is("car.diffs"));
+             const Line l = line();
+@@ -950,6 +1049,11 @@ namespace tee::ui
+                 c.segment(l.gearbox.right(), cy + 6.0f, l.rear.x, cy + 6.0f, 2.0f, shaft);
+                 c.segment(l.rear.right(), cy, l.wheels[2].x, cy, 4.0f, shaft);
+             }
++            else if (l.own)
++            {
++                c.segment(l.gearbox.right(), cy, l.rear.x, cy, 4.0f, shaft);
++                c.segment(l.rear.right(), cy, l.wheels[2].x, cy, 4.0f, shaft);
++            }
+             else if (d == Drive::rear)
+             {
+                 c.segment(l.gearbox.right(), cy, l.rear.x, cy, 4.0f, shaft);
+@@ -993,7 +1097,7 @@ namespace tee::ui
+             const int slipperField = ctx_.doc.find("car.slipper");
+             const bool slipper = l.bike && slipperField >= 0 && ctx_.doc.get(slipperField) >= 0.5;
+             if (!l.compact)
+-                box(l.clutch, slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
++                box(l.clutch, l.own ? "CLUTCH" : slipper ? "SLIPPER" : conv ? "CONV." : cvt ? "BELT" : "CLUTCH", "", ctx_.selection.is("car.gearbox"));
+             const double g = ctx_.live.get(kTel.gear);
+             const std::string inGear = std::isfinite(g) ? (g < 0 ? "IN R" : g < 0.5 ? "IN N" : "IN " + look::num(g)) : "-";
+             const PlayedCar car = played();
+@@ -1011,7 +1115,7 @@ namespace tee::ui
+                     gsub = split + (fromS ? "" : "*") + "% FRONT";
+             }
+             // (EIGHTEEN-SPEED where it has no room: GEARBOX, over the gears' count until one is in)
+-            std::string gname = l.bike || gbx < 0 ? std::string("GEARBOX") : upper(gb);
++            std::string gname = l.bike || l.own || gbx < 0 ? std::string("GEARBOX") : upper(gb);
+             if (c.textWidth(gname.c_str(), look::kUnit) > l.gearbox.w - 2.0f)
+             {
+                 gname = "GEARBOX";
+@@ -1054,8 +1158,13 @@ namespace tee::ui
+                     };
+                     box(l.rear, "CHAIN", teeth("car.frontSprocket", 16.0) + " / " + teeth("car.rearSprocket", 42.0), dsel);
+                 }
++                else if (l.own)
++                    box(l.rear, "FINAL", "DRIVE", dsel);
+                 else
+                     box(l.rear, "REAR", diffKind("rear"), dsel);
++            }
++            if (!l.rear.isEmpty() && !l.own)
++            {
+                 const double t = axleTorque(2);
+                 c.text(rearWord.c_str(), l.rear.x - 6.0f, l.rear.y - 30.0f, look::kCaps, p.label, funkgui::Align::right);
+                 c.text(std::isfinite(t) ? u.format(Quantity::torque, t, 0).c_str() : "- N m", l.rear.x - 6.0f, l.rear.y - 16.0f,
+@@ -1079,11 +1188,13 @@ namespace tee::ui
+                 c.rrect(r.x, r.y, r.w, r.h, 4.0f, driven ? p.text : p.panel, slipping ? 2.5f : 1.25f, slipping ? p.warning : p.label);
+                 const bool top = w % 2 == 0;
+                 const float ty = top ? r.y - 14.0f : r.bottom() + 4.0f;
+-                std::string lab = l.bike ? (w < 2 ? "FRONT" : "REAR") : kWheelName[w];
++                std::string lab = l.own ? "TYRES" : l.bike ? (w < 2 ? "FRONT" : "REAR") : kWheelName[w];
+                 if (slipping)
+                     lab += "  SLIP " + look::num(std::fabs(sl) * 100.0) + " %";
+                 c.text(lab.c_str(), r.centreX(), ty, look::kCaps, slipping ? p.warning : p.label, funkgui::Align::centre);
+             }
++            if (l.own)
++                return;
+             c.text("FRONT", lineBox_.x + look::kPad, lineBox_.bottom() - 22.0f, look::kCaps, p.dim);
+             c.text("REAR", lineBox_.right() - look::kPad, lineBox_.bottom() - 22.0f, look::kCaps, p.dim, funkgui::Align::right);
+         }
+diff --git a/ui/views/drive/DriveWorkspace.cpp b/ui/views/drive/DriveWorkspace.cpp
+index adb5197..dc606da 100644
+--- a/ui/views/drive/DriveWorkspace.cpp
++++ b/ui/views/drive/DriveWorkspace.cpp
+@@ -25,6 +25,7 @@
+ #include "app/Workspace.h"
+ #include "kit/widgets/Basic.h"
+ #include "kit/widgets/Gauge.h"
++#include "views/car/CarRows.h"
+ #include "views/drive/Dash.h"
+ #include "views/fx/Fx.h"
+ 
+@@ -149,6 +150,10 @@ namespace tee::ui
+         bool moving() const override { return smoke_[0] > 0.0f || smoke_[1] > 0.0f || Workspace::moving(); }
+         const char* title() const override { return "DRIVE"; }
+         std::vector<std::string> sections() const override { return { "env" }; }
++        // The road the reference's car does not know: its surface and its grade (CAR's rule, views/car/CarRows.h).
++        std::vector<std::string> sectionOmits(const std::string& section) const override { return car::unread(ctx_.doc, section); }
++        std::string omitReason(const std::string&, const std::string& omitted) const override { return car::whyUnread(ctx_.doc, omitted); }
++        std::uint64_t inspectorKey() const override { return car::rowsKey(ctx_.doc); }
+         bool ribbon() const override { return false; }
+ 
+         std::uint64_t drawKey() const override
+-- 
+2.43.0
+

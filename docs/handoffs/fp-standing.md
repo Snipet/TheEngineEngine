@@ -10,3 +10,4 @@
 - The cam words' v3 (`patches/wip-fp-cam-refused-v3-NOT-FILED.patch`): over C's gate's third form, which comes over `c-economy-keys`. **Owed:** its sum when C files; the tier and `asan`.
 - **Owed on the round after:** the one run that counts, when C's keys are refiled and B's shared program is filed.
 - **Filed 24 Dec, about 21:05:** `fp-gears-chart.patch`, after `fp-text-past-v2` (`fp-gears-chart.md`); owed: its tier's line, and the unread rows of CAR's page (section 3) on the lead's word.
+- **The round after, over C's refiled keys 40fb587d (all plain, 21:55 UTC, local branch `fp-round3`):** c-economy-keys, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road; then B's two when filed. Tier and `asan` running from 21:58. `fp-car-rows` over it is FILED AND HELD for the owner's eyes (`fp-car-rows.md`).

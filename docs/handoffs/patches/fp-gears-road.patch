@@ -1,0 +1,53 @@
+From 0488c61d04d9acf2ffd03786df13f98bf0db5df7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 21:55:03 +0000
+Subject: [PATCH] tests: ui: the road case waits for a warm engine
+
+build.gearsnightly.road stopped as soon as the speed held, with the engine's
+pipes still warming: the chart's curve is of a warm engine. Once the speed first
+holds, the engine's heat is settled (heatSettle, as the predictor does) and the
+car driven on until it holds again. The bike's margin to the bound goes from
+0.9 to 1.5 of its 5 %.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/GearsTests.cpp | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
+index f443095..e65978b 100644
+--- a/tests/ui/build/GearsTests.cpp
++++ b/tests/ui/build/GearsTests.cpp
+@@ -298,7 +298,8 @@ namespace
+             c.throttle = 1.0f;
+             double before = 0.0, now = 0.0;
+             int t = 0, since = 0;
+-            for (; t < 4 * 400; ++t, ++since)
++            bool settled = false;   // the engine's heat, once the speed first holds: its pipes warm for minutes, and the curve is of a warm engine
++            for (; t < 4 * 600; ++t, ++since)
+             {
+                 engine.run(second / 4);
+                 const double gear = tel("car.gear"), rpm = tel("engine.speed") / tee::ui::chart::kRpm;
+@@ -313,7 +314,17 @@ namespace
+                     if (std::getenv("TEE_ROAD") != nullptr)
+                         std::printf("    %3d s: %.1f km/h in %.0f at %.0f rpm\n", (t + 1) / 4, now * 3.6, gear, rpm);
+                     if (now > 5.0 && std::fabs(now - before) < 0.0005 * now)
+-                        break;
++                    {
++                        if (settled)
++                            break;
++                        settled = true;
++                        for (const char* const heat : { "exhaust.heatSettle", "intake.heatSettle", "boost.heatSettle" })
++                        {
++                            double was = 0.0;
++                            std::string error;
++                            CHECK_MSG(engine.player->read(std::string("spec.") + heat, was, error) && engine.player->setSpec(heat, was + 1.0, error), error);
++                        }
++                    }
+                     before = now;
+                 }
+             }
+-- 
+2.43.0
+

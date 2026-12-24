@@ -87,7 +87,13 @@ and the automatic hold their limiter, so none of those three moves them.
 VER-E's lows on `fp-text-past`: (5) `build.gears.list`, whole, every second and every third, in seven gears; (6) the search ends at n; (7) `car.window.past`, CAR alone at 640 to
 1000 wide. The text cases now draw CAR with the played gears, as the application does.
 
-**Run (Linux):** the cases above and `ui.car.*` green, lint clean. (The `ui.` entries once before the last change: 494 of 495, the red one `ui.car.stage`: my loop had met the demo's curve at other points; the loop was put back to the curve's own, the golden untouched, and it is green.) The whole tier and `asan`: RUNNING, the line follows here.
+**Run (Linux):** the cases above and `ui.car.*` green, lint clean. (The `ui.` entries once before the last change: 494 of 495, the red one `ui.car.stage`: my loop had met the demo's curve at other points; the loop was put back to the curve's own, the golden untouched, and it is green.) On ab525c5 with this over it, 21:33 UTC: the default tier passed 1104, failed 0, skipped 0 of 1104; `asan` passed 495, failed 0, skipped 0 of 495. Not nightly whole, tsan, macOS, Windows.
+
+**The bike's 4.1 %, understood** (the lead's condition for a gate). `fp-gears-road.patch`, sha256 654f2ea658db85d76e06b449ab044c86150bd46c112193421a9ffd63547b2ea6, tests only, right after this one. My case stopped as soon as the speed held, with the engine's pipes
+still warming; the chart's curve is of a warm engine. The heat is now settled once the speed first holds and the car driven on. Driven then: truck 157.1 (-2.9 %), CVT 197.1 (+3.3), flat-plane 329.7 (+2.8), automatic 191.7 (+1.9), bike 176.4 (+3.5).
+What is left, MEASURED at the end of longer drives without that settling: the engine in the car makes 5 to 6 % less than the predicted curve says there (the bike 42.2 kW for 44.9 after 8 minutes, the CVT 85.1 for 89.6 and the flat-plane 333 for 355 after 5),
+which is 2 % of speed; the rest is the tyres' slip and the CVT's converter. Why the engine makes less in the car than on the curve I have not looked into.
+**The spread:** six runs of the case as first filed, three side by side under load: the same speeds to 0.1 km/h each time. The nearest to the bound is now the bike, 1.5 of the 5 %. Not measured on another machine or compiler.
 
 ## 3. What the page still shows and the car does not play
 
