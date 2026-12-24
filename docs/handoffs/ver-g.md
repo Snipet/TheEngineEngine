@@ -43,6 +43,12 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-junction-step.patch` `66b878eb` | **GO** (section 27) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
+| `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
+| `g-leave-layout.patch` `49127577` | **GO**: the bang of section 27 is gone (section 28) |
+| `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
+| `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
+| `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
+| `m-rate-noise.patch` `f1a7dfe2` | **GO**: the noises at 48 kHz are 96's, by thirds of an octave and in the whole car (section 31) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -683,7 +689,104 @@ The probe: `probes/verg-stage.cpp.txt`.
 
 **HIGH, on `main`, found on the way: the first number given to a derived exhaust size on a running engine bangs.** `first.json` idling: the main pipe's bore 14 times the idle's loudest sample, the tail's length 5; the roadster 18, the economy four 20. The same whatever is typed: `XBuild::glide` starts from the stored 0, and the pipe still playing runs down to the 10 mm floor before the fade is down. Every listening case states its sizes before the key, so none could see it. G has the mend (`g-leave-layout`). The probe: `probes/verg-typed.cpp.txt`.
 
-## 28. Not shown
+## 28. The bang mended, and the second event refiled
+
+**`g-leave-layout` `49127577`, on `dc132538`: GO.** MEASURED, Linux. The loudest sample after the write over the loudest before it or settled, the worst of three moments, before -> after the patch:
+
+| given its first number | `first`, idle | `first`, 3000 rpm held | roadster, idle | roadster, held |
+|---|---|---|---|---|
+| main pipe's bore | 14.5 -> 0.74 | 6.9 -> 1.69 | 17.7 -> 1.60 | 4.3 -> 1.92 |
+| tail's length | 5.6 -> 0.64 | 4.1 -> 1.45 | 10.0 -> 1.16 | 4.4 -> 1.94 |
+| muffler's length | 3.7 -> 0.79 | 2.1 -> 1.71 | 7.9 -> 1.64 | 4.2 -> 2.02 |
+
+- What is left is the rebuild's own: a size that builds nothing (the crossover's bore here) gives 0.74, 1.69, 1.60 and 1.92.
+- **Elsewhere:** 167 other fields that stand at 0, each given 0.4 of its range on an idling engine (`first`, the economy four): none over 1.4 but the bank angle on the economy four (2.1), a rebuild of the layout.
+- **Breaks:** the tail's length on the old glide, a wrong threshold, nothing gliding: red in the default tier. Taken at once and not held: red in the nightly only. **LOW:** the tail's bore, or the primaries' bore, back on the old glide alone fails nothing (1.79 and 1.44, under the bound).
+- Not run by me: the fuzz entry its author saw red once under load.
+
+**`iec-second-event` `62429f7e`: GO.** MEASURED, Linux.
+
+- The cost a tick, the event off -> on, best of seven runs of 2000: today's stage 0.0014 -> 0.0014 ms, the pilot's 0.476 -> 0.479 (0.477 -> 0.490 with the telemetry moving).
+- 72 of 72 VALVES cases pass. The edge at 60 degrees is held: at 50 a case fails.
+- **LOW:** of seven breaks two fail nothing: the units, or the redline, left out of what the lines are made again on. Only a screen reader's words could go stale.
+
+## 29. The loudness stage's high-pass, by its sound
+
+**`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.
+Ten builds at the default camera, with no filter and with 25, 40 and 60 Hz (staging 1.522, 1.512 and 1.494): idle, the dyno from 700 to 3100 rpm in 24 s at 0.2 of throttle, full pedal, idle. Four of them at cameras 2, 3 and 4 too (0 is the default), with no filter and with 40.
+
+dB(A) against no filter, default camera:
+
+| | 25 Hz | 40 Hz | 60 Hz |
+|---|---|---|---|
+| `first`, idle / 1100 / 1500 / 1900 rpm | +0.7 / +0.5 / -0.1 / -0.2 | +1.5 / +0.9 / +0.4 / -0.2 | +2.6 / +1.7 / +1.4 / +0.4 |
+| six twin turbo, the same | +0.9 / +0.6 / +0.6 / -0.1 | +2.2 / +1.0 / +1.2 / +0.5 | +3.0 / +1.7 / +1.8 / +1.4 |
+| four-cam V8, the same | +0.9 / +0.1 / +0.1 / +0.2 | +2.1 / +0.3 / +0.2 / +0.3 | +3.2 / +0.8 / +0.6 / +0.7 |
+
+- **At 40** what the idle gains fades out by 1500 to 2200 rpm on most builds (the V8 keeps 0.3 to 0.4 to 2900). No new dip: the deepest fall in level on the way up is at most 0.4 dB more than today's. Full pedal is within 0.2 dB.
+- **At 25** about half of the petrol idles' fault is left. **At 60** the driven range is lifted too.
+- **The limiter:** the largest peak of any run is 0.40, its line 0.7.
+- **Other cameras:** idles within 0.13 dB of today's; low revs up to +1.3 dB, the pickup +2.7 below 1000 rpm at camera 3.
+- **What the owner should know:** the step from idle to full pedal shrinks by what the idle gains (`first.json`, 28.5 -> 26.9 dB).
+- Not run by me: its own cases (VER did), other sample rates.
+
+## 30. The mechanical strikes at 48 kHz
+
+**`m-rate-strikes` `2b59e31c`: GO.** MEASURED, Linux, unless marked.
+
+The whole engine in the engine bay (Places, true levels), 48 kHz over 96, dB(A), before -> after:
+
+| | idle | 3000 rpm, 0.3 of throttle |
+|---|---|---|
+| `first` | +5.4 -> -0.3 | +0.6 -> +0.1 |
+| small-block, carburettor | +4.4 -> -0.1 | +0.4 -> -0.1 |
+| 6.7 pickup diesel | +3.6 -> 0.0 | +3.4 -> 0.0 |
+| 2.0 diesel | +5.5 -> +0.4 | +3.7 -> 0.0 |
+| tuned pickup diesel | +4.4 -> 0.0 | +3.0 -> -0.1 |
+
+- **The V12 and the superbike** change little: their strikes are not what is heard there.
+- **The spectrum,** the test rig's nine channels by thirds of an octave: within 0.5 dB up to 6.4 kHz, within 1.8 at 10 kHz, then falling: -1.7 to -2.4 at 12.8 kHz, -3.5 at 16 kHz. READ: the bandpass has a zero at half the rate; no gain a mode can mend that, and ECONOMY loses its top octave anyway.
+- **192 kHz** (the rig only; the program has no such rate): the nine within 0.1 dB overall.
+- **The 2.0 diesel's idle** keeps +6.2 dB in the 250 Hz octave at 48 kHz, before and after alike: not the strikes', not traced.
+- **The neutral rattle** is better than the author's page says. What stays (+1.7 dB at 48 kHz, +1.9 at 192) is one state: the dog box at 13.3 Hz with 4 % ripple. With 2 %, at 20 Hz, or in a manual box, it is within 0.3 dB, where the tip has +5.8 and -6.0.
+- **The anti-lag's bang** is still tied to the rate. READ: its chance is drawn, and its 48 samples counted, a sample at a time.
+- **Noise with the same kind of fault, outside this patch, READ only:** the listener's wind (`sim/listen/scene.fm:879`), the tyres' rumble and squeal and the reference car's wind (`sim/vehicle/sound.fm`, `car.fm`) and the truck's air (`truckair.fm`) take white noise without the scale the mechanical voices have. By arithmetic some 3 dB more at 48 kHz.
+- **Breaks:** of eighteen, a scale taken out or made wrong each time, ten are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
+- Not repeated by me: the author's census at 96 kHz.
+
+## 31. The noises at 48 kHz
+
+**`m-rate-noise` `f1a7dfe2`, over `m-rate-strikes` `a37e75f0` and its cases, on `4ea69de9`: GO.** MEASURED, Linux, unless marked. The strikes' refile changes no line of `sim/` from the one read in section 30.
+
+**The whole car.** `first` with an automatic at 0.35 of pedal, 24 to 30 s, 48.6 and 48.8 m/s; everything sounding; Places, true levels; 48 kHz over 96, dB(A), before -> after:
+
+| camera | dB(A) | octaves 250 Hz to 4 kHz, after |
+|---|---|---|
+| Chase | +2.6 -> -0.3 | within 0.3 |
+| Driver | +1.8 -> -0.1 | within 0.5 |
+| Rear | +1.7 -> -0.1 | within 0.3 |
+
+At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with the patch and without.
+
+**Each noise alone,** in the author's rig, 60 s of it (the air: 60 bursts), 48 kHz over 96, below 20 kHz:
+
+| | all | by thirds, within 15 dB of the loudest |
+|---|---|---|
+| tyres' rumble | 0.0 | within 0.2 to 6.4 kHz, +0.8 at 12.8 |
+| squeal | +0.05 | within 0.1 |
+| wind past the car | +0.15 | within 0.2 to 8 kHz, +0.7 at 12.8 |
+| truck's air | -0.48 | -0.4 to -0.7 throughout |
+| grind, 40 Hz and 300 Hz | +0.07, 0.0 | within 0.2 |
+| listener's wind | -0.22 | within 0.3 to 6.4 kHz, -1.8 at 12.8 |
+
+- **The measure is fair** (my judgement): the output is at 48 kHz whichever rate the engine runs at, so what lies above 24 kHz is never played. The thirds need no such choice, and they agree.
+- **sqrt(rate) is the right law** for white noise drawn a sample at a time: the thirds are flat at 48 and at 192 kHz.
+- **The squeal's +0.28 is chance,** not a fault: one second of a band some 100 Hz wide is read to about half a decibel. Over 60 s it is +0.05.
+- **The air's -0.39 is real, and flat.** A one-pole high-pass of that form passes 2a / (1 + a) at the top: 0.947 with a = 0.9, 0.895 with 0.81, -0.49 dB by arithmetic. One factor would take it out. Nobody would hear it: not asked for.
+- **Breaks:** eleven, ten red, among them each noise unscaled and the two new lines. The green one makes the car's noises 3 dB louder at both rates, which a comparison of rates cannot see. I did not look for another case that does.
+- `null|sound`: 45 of 45. Not repeated by me: the census, the whole tier, the fuzz entries. The truck's air, the squeal and the grind were not heard in a whole vehicle.
+
+## 32. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

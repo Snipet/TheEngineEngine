@@ -56,6 +56,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
 | `h2-two-stroke-idle.patch` | `c71a6964…`, `2a85871d…`: **NO-GO** (section 54). As refiled, `6d52f022…`: **GO WITH** two sentences of H2's page put right, in one push after the next (section 55) |
 | `h2-chamber-waves.patch` (`77b77d36…`) | **GO WITH** its words narrowed: a header's length still clicks, though far less often (section 55) |
+| `h2-idle-law.patch` (`9d4a4305…`) | withdrawn by H2 on my early reads, no verdict; what I measured, and what the next form has to answer (section 56) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -952,7 +953,7 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 ## 55. `h2-chamber-waves.patch` (`77b77d36…`) and `h2-two-stroke-idle.patch` (`6d52f022…`), the third file: GO WITH, for words; no figure of the simulator need change
 
 - **Run on:** `31fa7838`, the two in their order, clean, no hunk moved; both shas the same on the branch at 08:41 UTC. **Whole tier 1058 of 1059**, the one red `host.sim.bakes` (`EngineTest.cpp:1422`, five cases, the tables' keys). No compiler warning; lint ok (732 sources).
-  `[.simhash]` against the tip without them: 301 of 306 the same, the five two-strokes move. The two-strokes' own suite with its nightly cases: 32 of 32. **Not run by me:** a loaded idle and the dyno's light-pedal tables on this file (H2 says they are the second file's); no window.
+  `[.simhash]` against the tip without them, of 167 builds (the parts left out): 162 the same, the five two-strokes move. (I first wrote 301 of 306 here: that is H2's count, with the parts; mine was of 167.) The two-strokes' own suite with its nightly cases: 32 of 32. **Not run by me:** a loaded idle and the dyno's light-pedal tables on this file (H2 says they are the second file's); no window.
 - **I measure; I do not hear.** A new before and after has gone to the owner.
 
 **The six findings of section 54:** 2 (a slower idle) and 3 (thin air) are better and what is left is named; 4 (the page's reason), 5 (the full pedal) and 6 (`AirTest`) are done; **1 (the utility) is not gone.**
@@ -1003,3 +1004,33 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 Thirteen breaks: ten caught, three not (LOW, all three).
 
 **To land:** the two in one push, the pipe's first, with a bake. The words of 1, 2 and 4 are wanted with them; the ones in `chamber.fm` move the tables' key, so they go in before the bake, not after.
+
+## 56. `h2-idle-law.patch` (`9d4a4305…`): withdrawn on the early reads; the figures, for the form that follows
+
+- **Run on:** `1bd45250`, clean. Whole tier 1052 of 1053 (`host.sim.bakes`, the tables' keys), no compiler warning, lint ok. Hashes, 167 builds without the parts: 96 move, no diesel archetype and no two-stroke. **Not run:** my own breaks, the nightly cases, P's idle gates. 288 K, warm, one run a cell unless said. "The tip" is the branch without the patch, on the same test program.
+
+**What held**
+- **Restarts:** all 31 archetypes, driving, after 5 s off, within 100 rpm of their first idle in 4.0 s at most. Six unlike builds (first, twin-180, the big-bang V4, the flat-plane 4.5, the kei triple, W16) after 1, 5 and 60 s, and after a stall in DRIVE.
+- **Blips of 0.5, 0.7 and 1.5 s on the eleven worst:** all settle at their idle; all but the V-twin 60 and 90 sooner than the tip (those two within 0.1 s of it). The dip is less in 27 of 33, at most 28 rpm deeper (the boxer).
+- **The key flicked** (0.15, 0.3, 0.4 s) on the 30 petrol builds, bench and driving, and 0.3 s on 44 own geometries: none dies in this round. One did in another, below.
+- **Pulling away in first:** as many stall as on the tip (at 0.1 of the pedal 38 of 46 for 39; at 0.2, 6 for 7).
+
+**What did not**
+1. **HIGH (MEASURED): an engine on its own geometry gives up under a load the tip carries.** The gain of 0.125 cures the hunt and leaves the valve slow when the speed is really going. Builds that stall for good:
+
+| At idle | Tip | The patch | Of |
+|---|---|---|---|
+| air conditioner switched on | 15 | **19** | 46 |
+| bench load to 1 | 2 | 3 (W16 and V16 new) | 46 |
+| `valve.cam` dragged 0.9 to 0.1 in 1 s | 4 | **16** | 44 |
+| the same in 3 s | 3 | **8** | 44 |
+| the same in one step | 5 | **26** | 46 |
+| `valve.cam` 0.6 to 0.35 in one step | 1 | 3 | 44 |
+
+   A V8, a six and a twelve are among them, not twins alone. READ: the Maps ECU's law raises its gain when the speed stands far under the target (`idle.fm`, `off`); the own geometry's has one gain everywhere. **The next form keeps the 0.125 by what H2 writes, so these rows are to be run on it.**
+   Two builds the tip loses, or leaves off its idle, are right with the patch: the reference's rotary 2, and the rotary 3 with the air conditioner on.
+2. **HIGH: the learnt air learnt a wound valve.** The engine dyno holding 20 to 45 rpm under the idle for 60 s, then BENCH: twin-180 stood at 1301 rpm on 700, `first.json` at 1344 on 750, the bike twin 270 at 1792 on 1200; twin-180 held at 655 stopped. The tip came back from the first two and the last. It latches on others (`first.json` held at 720 for 60 s: 1439).
+3. **LOW, seen once: a key flicked 0.3 s on the bench, `v12-65` stalls for good.** The integral went to 0 with the crank still turning. Not again 2 s earlier in the run, so it is the point in the turn.
+4. **MEDIUM: twin-180 in first, the clutch 0.4 home against 0.3 of the brake,** stalls; the tip holds 670 rpm for 30 s.
+
+**Older than the patch, for whoever owns it (MEASURED on the tip): the air conditioner switched on at idle stalls 15 of the 46 shipped own geometries.** I have not looked for the cause.

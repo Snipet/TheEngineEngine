@@ -1,0 +1,435 @@
+From 64bf495ab202b7b42c0de130964e6072180863f4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 11:03:58 +0000
+Subject: [PATCH] sound: the noise beside the voices the same at any rate: each
+ white noise scaled by sqrt(rate / 96000)
+
+A sample's white noise is as strong at any rate, so a band of it is as wide as the sample is short: at 48 kHz
+(ECONOMY) every such noise was some 3 dB too loud. Measured on first.json at a cruise of 47 m/s, each alone, dB(A),
+48 over 96: the listener's wind +2.6, the tyres' rumble +2.6, the wind past the car +2.5. In the rig: the squeal
++3.3, the truck's air +3.4, the range box's grind +2.9. Each is now scaled by nScale, sqrt(rate / 96000), as the
+voices' noise is: VehSound's rumble, squeal and wind (the car's and the bike's); Scene's wind (the listener's, read
+by HEAT); TruckAir's hiss, its one-pole's 0.9 now that corner at any rate; Roadranger's grind, its envelope's 0.002
+a sample now that time at any rate. After: the cruise -0.1, -0.0, -0.1. 1 exactly at 96 kHz: every render there is
+the same to the bit.
+
+Not touched: car.fm's road (the reference car's own: +3.1 at 48 kHz, measured; it stays as the reference has it); the
+exhaust's flow and jet noise (exhaust.fm, network.fm), already scaled by the rate (-0.6 at 48 kHz, measured).
+
+The case: six lines more in RateTest.cpp, each noise alone at both rates. Every level is now the power below 20 kHz
+(an FFT), what the 48 kHz output keeps: at 96 kHz a broad noise has half its power above 24 kHz. The rig reads
+sim/vehicle and sim/listen and carries VehSound, TruckAir, Roadranger and a Scene (channels 23 to 28). With the
+mend, 21 lines within 0.39 dB. Without it, the noise lines are red (+2.7 to +3.4).
+
+And what a level cannot see, a case of its own: the truck air's colour as the ratio of 200 to 800 Hz over 4 to
+12 kHz (-21.1 and -21.3 dB at 96 and 48 kHz; with the 0.9 a sample back, -16.8 at 48: red), and the grind's
+envelope as its time to half (3.60 and 3.58 ms; with the 0.002 a sample back, 7.21 at 48: red). The rig reads the
+grind's envelope on channel 29.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
+---
+ sim/listen/scene.fm          |  5 +-
+ sim/vehicle/roadranger.fm    |  8 ++-
+ sim/vehicle/sound.fm         |  8 ++-
+ sim/vehicle/truckair.fm      |  8 ++-
+ tests/sim/sound/RateTest.cpp | 98 ++++++++++++++++++++++++++++++++++--
+ tests/sim/sound/Rig.h        |  2 +-
+ tests/sim/sound/rig.fm       | 64 +++++++++++++++++++++++
+ 7 files changed, 182 insertions(+), 11 deletions(-)
+
+diff --git a/sim/listen/scene.fm b/sim/listen/scene.fm
+index e99ed6b9..4410823c 100644
+--- a/sim/listen/scene.fm
++++ b/sim/listen/scene.fm
+@@ -163,6 +163,8 @@ module Scene
+     OnePole windHp;
+     OnePole windLp;
+     float windK;
++    float nScale;       // white noise's strength for the same loudness at any rate, sqrt(rate / 96000): 1 exactly at 96 kHz, as tuned
++                        // (2.6 dB more at 48 kHz unscaled, measured, 24 Dec: M's, read by HEAT)
+     float windStrength; // the wind's level at 40 m/s (Listen sets it)
+     int windOff;        // 1: no wind (a test's)
+     float freeX;        // the free camera, as it has walked
+@@ -190,6 +192,7 @@ module Scene
+         windHp.set(250.0f, rate);
+         windLp.set(2500.0f, rate);
+         noise.rs = 90210;
++        nScale = sqrtf(rate / 96000.0f);
+         fadeStep = 16.0f / (0.25f * rate);
+         ready = 1;
+         reset();
+@@ -876,7 +879,7 @@ module Scene
+     void tick()
+     {
+         // the wind: noise in a band, as loud as the speed makes it
+-        in[LS_WIND] = windK * windLp.lowpass(windHp.highpass(noise.rnd()));
++        in[LS_WIND] = windK * windLp.lowpass(windHp.highpass(nScale * noise.rnd()));
+         w = (w + 1) & LS_MASK;
+         for (int s = 0; s < LS_N; ++s)
+             buf[s * LS_CAP + w] = act[s] != 0 ? in[s] : 0.0f;
+diff --git a/sim/vehicle/roadranger.fm b/sim/vehicle/roadranger.fm
+index e02801d4..f5d4545c 100644
+--- a/sim/vehicle/roadranger.fm
++++ b/sim/vehicle/roadranger.fm
+@@ -48,6 +48,8 @@ module Roadranger
+     float clashHz;      // their passing frequency
+     float phase;
+     float env;
++    float kEnv;         // the grind's envelope's step a sample: 0.002 at 96 kHz as tuned (some 5 ms), the same time at any rate
++    float nScale;       // white noise's strength for the same loudness at any rate, sqrt(rate / 96000): 1 exactly at 96 kHz, as tuned
+     int grinds;         // a count: grinds begun
+     int grindWas;       // 1: it was grinding at the last tick
+     float slip;         // the speed difference at the dogs (rad/s)
+@@ -56,6 +58,8 @@ module Roadranger
+     {
+         rate = rateIn;
+         nz.rs = 4711;
++        kEnv = 0.002f * (96000.0f / rate);
++        nScale = sqrtf(rate / 96000.0f);
+         reset();
+     }
+ 
+@@ -153,13 +157,13 @@ module Roadranger
+     // Each sample: the grind's sound (a train of clashes at the dogs' passing frequency, each a burst of noise)
+     float grind()
+     {
+-        env += (grinding - env) * 0.002f;
++        env += (grinding - env) * kEnv;
+         if (env < 1.0e-4f)
+             return 0.0f;
+         phase += clashHz / rate;
+         if (phase >= 1.0f)
+             phase -= 1.0f;
+         const float hit = phase < 0.15f ? 1.0f - phase / 0.15f : 0.0f;
+-        return env * hit * hit * nz.rnd();
++        return env * hit * hit * nScale * nz.rnd();
+     }
+ };
+diff --git a/sim/vehicle/sound.fm b/sim/vehicle/sound.fm
+index b46ac765..3a0f2abd 100644
+--- a/sim/vehicle/sound.fm
++++ b/sim/vehicle/sound.fm
+@@ -91,6 +91,9 @@ module VehSound
+     VehOnePole windLp;
+     float clunk;        // the next strike
+     float kStrike;
++    float nScale;       // white noise's strength for the same loudness at any rate, sqrt(rate / 96000): 1 exactly at 96 kHz, as tuned
++                        // (a sample's noise is as strong at any rate, so a band of it as wide as the sample is short:
++                        // 2.6 dB more at 48 kHz unscaled, measured, 24 Dec)
+     // the last sample's parts, for whoever wants them apart
+     float rumble;
+     float squeal;
+@@ -108,6 +111,7 @@ module VehSound
+         windHp.set(300.0f, rate);
+         windLp.set(4000.0f, rate);
+         kStrike = rate / 48000.0f;
++        nScale = sqrtf(rate / 96000.0f);
+         clunk = 0.0f;
+     }
+ 
+@@ -132,13 +136,13 @@ module VehSound
+     {
+         const int s = surface < 0 ? 0 : (surface > 4 ? 4 : surface);
+         const float sp = fminf(fabsf(v) / 30.0f, 1.6f);
+-        const float n = rnd();
++        const float n = nScale * rnd();
+         rumble = sp * sp * VEH_SURFACE_RUMBLE[s] * rdLp.lowpass(rdHp.highpass(n));
+         squeal = sq > 0.0f ? 32.0f * VEH_SURFACE_SQUEAL[s] * sq * squealBand.tick(n) : 0.0f;
+         knock = 4.0f * thud.tick(clunk) + ring.tick(clunk);
+         clunk = 0.0f;
+         const float vw = fminf(fabsf(v) / 50.0f, 1.6f);
+-        wind = 0.25f * vw * vw * vw * windHp.highpass(windLp.lowpass(rnd()));
++        wind = 0.25f * vw * vw * vw * windHp.highpass(windLp.lowpass(nScale * rnd()));
+         return rumble + squeal + knock + wind;
+     }
+ };
+diff --git a/sim/vehicle/truckair.fm b/sim/vehicle/truckair.fm
+index 0f9baae7..3a501a6c 100644
+--- a/sim/vehicle/truckair.fm
++++ b/sim/vehicle/truckair.fm
+@@ -37,6 +37,8 @@ module TruckAir
+     float spring;
+     float springK;
+     float hp1;          // a one-pole high-pass's state (the hiss's colour)
++    float hpA;          // its coefficient: 0.9 a sample at 96 kHz as tuned (some 1.5 kHz), the same corner at any rate
++    float nScale;       // white noise's strength for the same loudness at any rate, sqrt(rate / 96000): 1 exactly at 96 kHz, as tuned
+     float hpX;
+     float lastPurge;    // this sample's two parts, for two places (card L): the dryer's purge, the brakes' valves
+     float lastBrakes;
+@@ -59,6 +61,8 @@ module TruckAir
+         springK = expf(-1.0f / (0.15f * rate));
+         hp1 = 0.0f;
+         hpX = 0.0f;
++        hpA = rate == 96000.0f ? 0.9f : expf(logf(0.9f) * (96000.0f / rate));
++        nScale = sqrtf(rate / 96000.0f);
+         purges = 0;
+         releases = 0;
+         lastPurge = 0.0f;
+@@ -115,8 +119,8 @@ module TruckAir
+         purge *= purgeK;
+         relay *= relayK;
+         spring *= springK;
+-        const float x = nz.rnd();
+-        hp1 = 0.9f * (hp1 + x - hpX);
++        const float x = nScale * nz.rnd();
++        hp1 = hpA * (hp1 + x - hpX);
+         hpX = x;
+         lastPurge = purge * hp1;
+         lastBrakes = (relay + spring) * hp1;
+diff --git a/tests/sim/sound/RateTest.cpp b/tests/sim/sound/RateTest.cpp
+index 92c67fb3..07b104c4 100644
+--- a/tests/sim/sound/RateTest.cpp
++++ b/tests/sim/sound/RateTest.cpp
+@@ -8,26 +8,79 @@
+ // 96 kHz: every render there is the same to the bit. (Not here: the gearbox's neutral rattle, whose strikes are found
+ // by a contact solve each sample: its loose gears settle into a different bounce at 96 kHz's step (some 213 strikes a
+ // second against 320 at 48 and 192), so it reads +1.7 dB at 48 kHz and +2.1 at 192 against 96; open,
+-// docs/handoffs/m-rate-strikes.md.)
++// docs/handoffs/m-rate-strikes.md.) And the noise beside them, the same: white noise is as strong a sample at any
++// rate, so a band of it rang 2.5 to 3.4 dB more at 48 kHz until each was scaled by sqrt(rate / 96000) (the tyres, the
++// wind past the car, the truck's air, the range box's grind, the listener's wind; the reference car's own is the
++// reference's and stays). Each level is the power below 20 kHz: what the 48 kHz output keeps.
+ #include "Rig.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <cmath>
++#include <complex>
+ #include <functional>
+ #include <string>
++#include <vector>
+ 
+ using namespace tee::test::sound;
+ 
+ namespace
+ {
+-    // dB of a channel's rms over 1 s after `settle` s, the rig at `rate`, set up by `setup`
++    // the mean square of x below 20 kHz: what the 48 kHz output keeps of it (at 96 kHz, a broad noise has half its
++    // power above 24 kHz, which no listener is played); by an FFT, x zero-padded to a power of two
++    double bandPower(const std::vector<float>& x, double rate, double lo, double hi)
++    {
++        std::size_t n = 1;
++        while (n < x.size())
++            n *= 2;
++        std::vector<std::complex<double>> a(n);
++        for (std::size_t i = 0; i < x.size(); ++i)
++            a[i] = x[i];
++        for (std::size_t i = 1, j = 0; i < n; ++i)
++        {
++            std::size_t bit = n >> 1;
++            for (; (j & bit) != 0; bit >>= 1)
++                j ^= bit;
++            j ^= bit;
++            if (i < j)
++                std::swap(a[i], a[j]);
++        }
++        for (std::size_t len = 2; len <= n; len <<= 1)
++        {
++            const std::complex<double> wl = std::polar(1.0, -2.0 * 3.14159265358979323846 / double(len));
++            for (std::size_t i = 0; i < n; i += len)
++            {
++                std::complex<double> w = 1.0;
++                for (std::size_t k = 0; k < len / 2; ++k, w *= wl)
++                {
++                    const auto u = a[i + k], v = a[i + k + len / 2] * w;
++                    a[i + k] = u + v;
++                    a[i + k + len / 2] = u - v;
++                }
++            }
++        }
++        // Parseval: the mean square is the bins' power over n times the samples; both halves of the spectrum below 20 kHz
++        const std::size_t bottom = std::size_t(lo / rate * double(n));
++        const std::size_t top = std::size_t(hi / rate * double(n));
++        double p = bottom == 0 ? std::norm(a[0]) : 0.0;
++        for (std::size_t k = bottom == 0 ? 1 : bottom; k <= top && k < n / 2; ++k)
++            p += 2.0 * std::norm(a[k]);
++        return p / (double(n) * double(x.size()));
++    }
++
++    double audiblePower(const std::vector<float>& x, double rate)
++    {
++        return bandPower(x, rate, 0.0, 20000.0);
++    }
++
++    // dB of a channel's level over 1 s after `settle` s, the rig at `rate`, set up by `setup`: its power below 20 kHz
+     double level(double rate, int which, const std::function<void(Rig&)>& setup, double settle = 0.2)
+     {
+         Rig rig(rate);
+         setup(rig);
+         rig.run(settle, which);
+-        return 20.0 * std::log10(rms(rig.run(1.0, which)) + 1e-30);
++        const auto x = rig.run(1.0, which);
++        return 10.0 * std::log10(audiblePower(x, rate) + 1e-60);
+     }
+ }
+ 
+@@ -63,6 +116,14 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+          [](Rig& r) { r.inGear(0, 13.33 * 2 * kPi, 0.0); r.set("boxKind", 1); r.set("ripple", 0.02); r.set("engaged", 1.0); }, 0.2},
+         {"the chain's lash closing at 4.5 rad/s (bike chain)", Chain,
+          [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("strike", 4.5); }, 0.0},
++        // the noise beside them: white noise through a filter, as strong a sample at any rate, so a band of it as wide
++        // as the sample is short (2.5 to 2.6 dB more at 48 kHz unscaled, the whole car at a cruise, measured 24 Dec)
++        {"the tyres' rumble at 30 m/s (VehSound)", 23, [](Rig& r) { r.set("carV", 30.0); }, 0.2},
++        {"the tyres' squeal (VehSound)", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 0.2},
++        {"the wind past the car at 50 m/s (VehSound)", 25, [](Rig& r) { r.set("carV", 50.0); }, 0.2},
++        {"the truck's air: the dryer's purge (TruckAir)", 26, [](Rig& r) { r.set("airBurst", 1.0); }, 0.0},
++        {"the range box's grind at 40 Hz (Roadranger)", 27, [](Rig& r) { r.set("grindAmt", 1.0); r.set("grindHz", 40.0); }, 0.2},
++        {"the listener's wind (Scene)", 28, [](Rig& r) { r.set("windK", 1.0); }, 0.2},
+         {"a dry clutch's rattle (bike clutch)", Clutch,
+          [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("dryClutch", 1); r.set("lever", 1.0);
+                       r.set("ripple", 0.05); r.set("crankHz", 18.0); }, 0.2},
+@@ -76,3 +137,34 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+         CHECK(std::fabs(at48 - at96) < 0.5);
+     }
+ }
++
++// What a level cannot see: the truck air's colour (its one-pole high-pass's corner, some 1.5 kHz) as the ratio of a band
++// below it to one above, and the range box's grind's envelope (some 5 ms) as its time to half. Each the same at both
++// rates; each red with its rate's form taken out (the 0.9 a sample, the 0.002 a sample).
++TEST_CASE("rate: the truck air's colour and the grind's envelope are the same at 48 kHz as at 96", "[sound][rate]")
++{
++    auto colour = [](double rate) {
++        Rig rig(rate);
++        rig.set("airBurst", 1.0);
++        const auto x = rig.run(1.0, 26);
++        return 10.0 * std::log10(bandPower(x, rate, 200.0, 800.0) / bandPower(x, rate, 4000.0, 12000.0));
++    };
++    const double c96 = colour(96000.0), c48 = colour(48000.0);
++    INFO("the air's 200-800 Hz over 4-12 kHz: " << c96 << " dB at 96 kHz, " << c48 << " at 48");
++    CHECK(std::fabs(c48 - c96) < 0.5);
++
++    auto half = [](double rate) {
++        Rig rig(rate);
++        rig.set("grindAmt", 1.0);
++        rig.set("grindHz", 40.0);
++        const auto env = rig.run(0.1, 29);
++        for (std::size_t i = 0; i < env.size(); ++i)
++            if (env[i] >= 0.5f)
++                return double(i) / rate;
++        return 1.0;
++    };
++    const double h96 = half(96000.0), h48 = half(48000.0);
++    INFO("the grind's envelope to half: " << h96 * 1000.0 << " ms at 96 kHz, " << h48 * 1000.0 << " at 48");
++    CHECK(h96 > 0.002);
++    CHECK(std::fabs(h48 / h96 - 1.0) < 0.02);
++}
+diff --git a/tests/sim/sound/Rig.h b/tests/sim/sound/Rig.h
+index c9d443d8..de9fb673 100644
+--- a/tests/sim/sound/Rig.h
++++ b/tests/sim/sound/Rig.h
+@@ -39,7 +39,7 @@ namespace tee::test::sound
+         static Program* compiled = [] {
+             Program::Files files;
+             const std::filesystem::path root = TEE_SOURCE_DIR;
+-            for (const char* dir : {"sound", "lib", "spec"})
++            for (const char* dir : {"sound", "lib", "spec", "vehicle", "listen"})
+                 for (const auto& entry : std::filesystem::directory_iterator(root / "sim" / dir))
+                     if (entry.path().extension() == ".fm")
+                         files[std::string(dir) + "/" + entry.path().filename().string()] = readFile(entry.path());
+diff --git a/tests/sim/sound/rig.fm b/tests/sim/sound/rig.fm
+index d5121a2c..f3a0812c 100644
+--- a/tests/sim/sound/rig.fm
++++ b/tests/sim/sound/rig.fm
+@@ -7,6 +7,10 @@
+ // fired. The starter's current: starterOn.
+ #include "sound/voices.fm"
+ #include "sound/extras.fm"
++#include "vehicle/sound.fm"
++#include "vehicle/truckair.fm"
++#include "vehicle/roadranger.fm"
++#include "listen/scene.fm"
+ 
+ module Rig
+ {
+@@ -65,6 +69,21 @@ module Rig
+     int starterTap;     // 1: the starter's current on for one sample of the next run, then starterOn's: its strikes
+                         // without its motor (the motor eases in over some 3 ms)
+     float pPrev;
++    // the noise beside the voices, each alone at its source (the rate case's): the tyres and the wind (VehSound, at
++    // carV m/s on asphalt, the squeal carSq), the truck's air (its purge's burst, airBurst, once), the range box's grind
++    // (grindAmt at grindHz) and the listener's wind (the scene's own, windK)
++    VehSound road;
++    float carV;
++    float carSq;
++    TruckAir air;
++    float airBurst;
++    float airOut;
++    Roadranger rr;
++    float grindAmt;
++    float grindHz;
++    float grindOut;
++    Scene scn;
++    float windK;
+     // what came out
+     float hzNow;        // the crank's speed with its ripple, this sample
+     int bounces;        // valve bounces since init
+@@ -80,6 +99,18 @@ module Rig
+         d16 = 16.0f * dt;
+         vo.setup(rate);
+         bay.setup(rate, 90.0f, &spec);
++        road.setup(rate);
++        carV = 0.0f;
++        carSq = 0.0f;
++        air.setup(rate);
++        airBurst = 0.0f;
++        airOut = 0.0f;
++        rr.setup(rate);
++        grindAmt = 0.0f;
++        grindHz = 0.0f;
++        grindOut = 0.0f;
++        scn.setup(rate);
++        windK = 0.0f;
+         bayOn = 0;
+         bayDiesel = 0;
+         bayClicks = 1;
+@@ -127,6 +158,20 @@ module Rig
+             return vo.chain;
+         if (which == 13)
+             return vo.clutch;
++        if (which == 23)
++            return road.rumble;
++        if (which == 24)
++            return road.squeal;
++        if (which == 25)
++            return road.wind;
++        if (which == 26)
++            return airOut;
++        if (which == 27)
++            return grindOut;
++        if (which == 28)
++            return scn.in[LS_WIND];
++        if (which == 29)
++            return rr.env;
+         if (which == 20)
+             return bay.mech;
+         if (which == 21)
+@@ -224,6 +269,25 @@ module Rig
+                 starterTap = 0;
+             }
+             vo.start.tick(hzNow, on);
++            if (carV != 0.0f || carSq != 0.0f)
++                road.tick(carV, 0, carSq);
++            if (airBurst != 0.0f)
++            {
++                air.purge = airBurst;
++                airBurst = 0.0f;
++            }
++            airOut = air.out();
++            if (grindAmt != 0.0f)
++            {
++                rr.grinding = grindAmt;
++                rr.clashHz = grindHz;
++                grindOut = rr.grind();
++            }
++            if (windK != 0.0f)
++            {
++                scn.windK = windK;
++                scn.tick();
++            }
+             vo.starter = vo.start.out;
+             const float y = channel(which);
+             if (!(y == y) || y > 1.0e6f || y < -1.0e6f)
+-- 
+2.43.0
+

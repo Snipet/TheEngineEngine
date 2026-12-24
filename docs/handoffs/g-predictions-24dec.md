@@ -1,0 +1,303 @@
+# G: the predictions log of 24 Dec, 07:20Z to 12:09Z (rebuilt after a container restart)
+
+Card G. Every prediction below was written to G's scratch log (`duct/predictions.md`) BEFORE its run, and every
+result after it. The container restarted about 12:10Z and the scratch log was lost. This page is rebuilt from the
+session's own record of each command that wrote to it: the text is the text written, and the time on each entry is
+the moment that command was issued (the stamp inside an entry was read from the clock in that same command, so where
+an entry says `${T}` the time in its heading is that stamp). The run logs it names (`duct/...`) were lost with it;
+their figures are those quoted here and on the pages (`g-junction-step.md`, `g-leave-layout.md`,
+`g-rebuild-corner.md`). Entries written before 07:20Z are on those pages already.
+
+## Written 07:20:50Z
+
+```
+### The cases (written into wtK's TailJunctionTest.cpp at the ruled bounds), read 2026-12-24 07:2xZ
+ the default case (first, five moments, 2.51): the mend 1.43 to 1.59, green; the tip 3.32 (5 of 5 over), the end's
+ part out 2.75 (4 of 5), the junction's part out 2.82 (5 of 5): each red.
+```
+
+## Written 07:44:46Z
+
+```
+## The six nightly fuzz entries and [guard] on (1)+(2) under s1-guard-bounds 04e6dd49 (written 2026-12-24 07:44Z, before the runs)
+Tree: 9c15a372 + the mend (52a2622d) + git am 04e6dd49 (78004803), wtGd, dev build. Predicted: ctest -R "nightly fuzz"
+6 of 6 pass; every [guard] case in tee-tests-core, tee-tests-host and the host's SimHost passes. The mend's new
+stores (zJ, the ramps) are not among carried()'s watched stores and stay inside the bounds of the ones they feed.
+```
+
+## Written 08:03:38Z
+
+```
+### Results, read 2026-12-24 08:03Z
+ Fuzz: 6 of 6 pass (705 s, four cores; #220 241 s, #221 171 s, #223 590 s). [guard]: tee-tests-core 11 cases, 1661
+ assertions, pass; tee-host-tests 4 cases, 1181 assertions, pass. Held.
+ Counts (I refs, R1 = R1b to 30 to 540 instructions in 4e10): per sample of sound, tip / mend / difference:
+   first   at rest 37499 / 37611 / +112 (+0.30 %); moving 36828 / 36988 / +160 (+0.43 %)
+   hot vee at rest 63283 / 63521 / +238 (+0.38 %); moving 62066 / 62399 / +333 (+0.54 %)
+ Under 1 % at rest and under 5 % moving: held. Not "none at rest": the checks of the ramps' counters run every sample.
+```
+
+## Written 08:04:05Z
+
+```
+## The final tree's census and ref.* (written 2026-12-24 08:04Z, before the runs)
+Tree: 52a2622d (the mend and TailJunctionTest on 9c15a372; sim/ and content/ the same at the tip 03dd97ad), wtGd.
+Census [.simhash] with the parts against the tip's sim: 302 of 306 identical; the same four move (h-pipe-dual,
+long-tube-x-pipe, stock-quiet, truck-stack); a lower bound only (the hash's 3 s). ref.* (ctest -R '^ref\.' -LE
+nightly): 43 of 43.
+```
+
+## Written 08:15:47Z
+
+```
+### Results (the final tree), read 2026-12-24 08:15Z
+ Census: 306 rows each; 302 identical; the four move: h-pipe-dual, long-tube-x-pipe, stock-quiet, truck-stack. Held.
+ ref.*: my written command (-LE nightly) holds 41 entries, not 43: a slip in the line above, not in the tree. 41 of 41
+ pass; the two nightly ref entries (#35 block size, #38 the three rates) run after: 2 of 2. 43 of 43.
+```
+
+## Written 08:26:28Z
+
+```
+## VER-G's bang: a size leaving 0 (the layout's) while it runs (written 2026-12-24 08:26Z, before any run or code)
+Probe (scratch, wtGd, not for commit): first idling, one start; at 4 s one size, at 0 in the build, written to a value
+of its own (and, the other way, a size stated in the build written back to 0). Read 4-9 s: the loudest sample over the
+loudest of 1-4 s of the same run (VER-G's), and the sharpest corner over the same start left alone. The 15 sizes sig
+reads: primLen primD primStepAt colLen colD colVol mainLen mainD crossD resD mufSize mufLen bypassD tailLen tailD.
+Predicted on the tree as it is: mainD leaving 0 over 10 times the loudest (VER-G 14.4), tailLen 3 to 8 (5.1); the
+loudness the same within 5 % whatever value is written; going back to 0, mainD over 5 too (the bore glides down to
+the floor before the fade). The others I cannot rank: most under 2 on first (sizes without a pipe of theirs, e.g.
+crossD on one side, near 1).
+The mend (XBuild::glide holds a size whose own-or-layout test differs from the owner's until build() snaps it): every
+size both ways under 1.5 times the loudest; mainD's corner within 3 times its own. If a size stays over, said.
+```
+
+## Written 08:31:50Z
+
+```
+### Results, read 2026-12-24 08:31Z (duct/lz-tip.txt, duct/lz-hold.txt; the hold in duct/simLZ/sim)
+ As it is: mainD leaving 0 15.15 times the loudest (both values 15.15: held, >10, the same to the digit); tailLen 4.10
+ (held, 3 to 8); NEW: mufLen 3.03 (2.88 the other value); tailD 0.82 but its corner 180 times; every other size 0.75
+ to 0.99. Back to 0: mainD 1.05: MISS (predicted over 5); every size 0.79 to 1.16 going back.
+ With the hold: every size both ways 0.68 to 1.16 times the loudest: held (under 1.5). mainD's corner 31.40 times its
+ own: MISS of "within 3". It is the rebuild's own: crossD, resD and bypassD, which build no pipe of theirs on first,
+ read 31.84 on both trees, and every size leaving 0 under the hold reads 17 to 32. The corners as they are: mainD
+ 3523, tailLen 1796, mufLen 870, tailD 180, the rest 19 to 39.
+```
+
+## Written 08:33:40Z
+
+```
+## The leaving-0 mend, the lead's (1) to (4) (written 2026-12-24 08:33Z, before the runs; the lead's go 08:25Z)
+THE LIST (spec/exhaust.fm, every field whose 0, -1 or -2 is "the layout's" or "none"): the 15 sizes sig reads by
+own-or-layout (primLen primD primStepAt colLen colD colVol mainLen mainD crossD resD mufSize mufLen bypassD tailLen
+tailD) and the 4 tables (primaryTo -2, collectorTo -1, sides 0, exitAt -1). No other field has such a 0 (the rest are
+dials, kinds or ranges that start above 0). Element 0 written, as setSpec(path) writes it.
+Probe as before, all three builds (first, archetypes/twin-cam-roadster-18, archetypes/economy-four-15), each field
+leaving its layout value at 4 s and, from a build stating it, going back at 4 s.
+Predicted as it is: mainD over 10 on all three (VER-G 14.4, 18.3, 20.3); tailLen 3 to 8 on all three; mufLen 2 to 5;
+every other size and every table under 1.5 (the tables do not glide: a kind's rebuild); back to 0 every field under
+1.5. With the hold: every field both ways under 1.5 on all three.
+The case's bound, stated now: the loudest sample 4 to 9 s under 1.5 times the loudest of 1 to 4 s of the same run.
+(The fade's own: crossD, resD, bypassD on first, a rebuild that builds no pipe, read 0.96.)
+(3) The older exhaust: model 0 reads none of these fields (it takes its sizes from the Layout, lay->tailD etc.;
+checkSpec rebuilds only for m != 0), so on a model-0 build (v8) every write leaves the sound identical to the bit to
+the run left alone. The reference has no such fields: nothing to compare.
+```
+
+## Written 08:41:44Z
+
+```
+### Results (the list on three builds and v8), read 2026-12-24 08:41Z: duct/lz2-*.txt (tip = sim ac77ec9b; hold = simLZ)
+ AS IT IS, leaving the layout (first / roadster / economy four): mainD 15.15 / 21.17 / 17.70 (held, over 10);
+ tailLen 4.10 / 7.93 / 11.21 (MISS on the economy four, over 8); mufLen 3.03 / 6.30 / 6.93 (MISS on two, over 5);
+ primD 0.96 / 1.01 / 3.37 (MISS: the economy four over 1.5); colD 0.88 / 0.99 / 1.32; every other field 0.75 to 1.11.
+ Back to the layout: 0.68 to 1.44, none over 1.5 (held).
+ WITH THE HOLD: every field both ways 0.68 to 1.44, except mufSize's second value (0.4): 1.07 / 1.36 / 1.50, THE SAME
+ ON BOTH TREES. Read: the window 4 to 9 s holds the new steady sound, and a smaller muffler is louder; not a bang.
+ My stated bound (the loudest 4 to 9 s under 1.5 x the loudest 1 to 4 s) cannot tell a bang from a louder system:
+ a flaw of the bound, said. The case's bound restated below, before the case is run.
+ sides: every build states sides 1, so "leaving 0" wrote what was there (exact to the bit): not tested leaving 0 on
+ these three; back to 0: 0.96 / 1.03 / 1.07.
+ THE OLDER EXHAUST (v8, model 0): every field, every write: the sound identical to the bit to the run left alone, on
+ both trees (held). Model 0 reads none of them.
+ The rebuild's own corner differs by build: first 31.8, the economy four 4.6, the roadster 0.99.
+
+## The case's bound, restated (written 08:41Z, before the case runs): the loudest sample in the 0.5 s after the write
+under 1.5 times the larger of the loudest before it (1 s to the write) and the loudest once settled (1 s after the
+write to the end). A bang is in the first; a louder system is in the last. Predicted: the tip red on mainD, tailLen,
+mufLen on all three and primD on the economy four; the hold green on every field both ways on all three.
+```
+
+## Written 08:56:57Z
+
+```
+### The case's first run on the hold (read 08:56Z): first and the economy four green both ways (worst 0.93 / 1.02,
+ 0.93 / 1.05); the roadster RED on 31 of 38 (1.51 to 1.70). Found (duct/LLScratch): on the roadster, with the write
+ at 3 s, ANY rebuild reads 1.51: crossD given its own (one side: no crossover to build; the rebuild alone) 1.511, mainD
+ 1.521; no write 0.980; at 4 s and 5 s crossD 1.03 and 0.94. So the 1.5 is the fade's own rebuild at that moment on
+ that engine, not the fault. My bound was not the lead's "no sample over the fade's own": said.
+## The case's bound, restated a second time (written 08:56Z, before it runs again): for each build, the fade's own is
+the same figure for crossD given its own (the builds are one-sided: the rebuild with nothing new built). Each field,
+both ways: its figure under 1.5 times the larger of 1 and the fade's own. Predicted: the hold green on all three both
+ways (the roadster's primD back 1.59 against 1.5 x 1.511 = 2.27); the tip red on mainD, tailLen, mufLen on all three
+and primD on the economy four (tip figures in this case's windows not yet read: predicted the same fields red).
+```
+
+## Written 09:02:41Z
+
+```
+### Results (the case at the restated bound), read 2026-12-24 09:02Z: duct/LL2-*.txt
+ The hold: green, 114 of 114 rows (the nightly) and 19 of 19 (the default, 38 s). Worst given its own / given back:
+ first 0.93 / 1.02 (the fade's own 0.72), the roadster 1.52 / 1.70 (its fade's own 1.51, the bound 2.27), the
+ economy four 0.93 / 1.05 (0.86). The tip: red on 9 rows: mainD 13.8 / 19.8 / 18.5, tailLen 5.7 / 12.7 / 11.4,
+ mufLen 5.0 / 8.7 / 7.9 (first / roadster / economy four), all given their own; nothing given back. The default case
+ red on the tip (13.8). primD on the economy four 0.83 at this moment (3 s): MISS of "red" (it read 3.37 written at 4
+ s in the probe: the moment matters for it; not in the case's three). The roadster's tailD 1.79 on the tip, under its
+ bound.
+
+## The census for the hold (written 09:02Z, before its run): 306 of 306 identical to the tip in the hash's 3 s. A build
+snaps gv to the owner's; nothing in the drive writes a size from or to the layout's; the dials do not touch gv.
+```
+
+## Written 09:19:31Z
+
+```
+### Results (census, ref), read 2026-12-24 09:19Z: census 306 of 306 identical (held); ref.* 43 of 43 (all, nightly in).
+## The fuzz and [guard] over the hold (written 09:19Z, before the runs): 71cbef90 + git am 04e6dd49 in wtLZ:
+ "nightly fuzz" 6 of 6; [guard] green in tee-tests-core and tee-host-tests. (The fuzz writes no size while running.)
+```
+
+## Written 09:33:09Z
+
+```
+### Result (fuzz over the hold, first run), read 09:33Z: 5 of 6; #223 (seeds 150 to 199) FAILED in 265 s. MISS of 6 of 6.
+ Its output was lost (my ctest -N overwrote LastTest.log). Run alone after: passed (205 s). The seeds are fixed; the
+ one check that reads the clock is the cost (Combo.cpp: share of a core over costOfR, failed over 4 R); the first run
+ shared 4 cores with the exhaust cases and a build (five or six heavy processes). Likely the cost under my load, NOT
+ SHOWN. Rerun: all six, nothing else running, the output kept.
+```
+
+## Written 09:39:32Z
+
+```
+### Result (the rerun), read 09:39Z: 6 of 6 (load before 0.8; #223 244 s); [guard] core 11 cases, host 4: green.
+ Both patches together (wtGd: junction + leave): the leave default case 0.928 (green), the junction default 1.5911
+ (as alone).
+```
+
+## Written 09:42:41Z
+
+```
+## The rebuild's own corner (about 32 on first) and N1's n1-remake-carry (2056b02e) (written 2026-12-24 09:42Z, before)
+Probe: first idling, crossD written 0.05 at 4 s (a rebuild with nothing new built), the sharpest corner 4 to 9 s over
+the same start left alone, and the moment of it after the write; on wtGd's sim (junction + leave) and the same with
+n1-remake-carry applied. Predicted: the same with and without the carry within 5 % (N1's patch is the ENGINE's
+remake, engine.fm and intake.fm; the exhaust's rebuild is its own, Exhaust::fade/apply under its 6 ms + 12 ms fade,
+which N1's patch does not touch). The moment: inside the fade's 18 ms, by my reading at the fade's turn (the quiet,
+where the rebuilt system starts from rest) or the start of the fade up.
+```
+
+## Written 09:43:50Z
+
+```
+### Result (the carry), read 09:43Z: duct/rc-wtGd.txt, rc-N1.txt: identical to the bit (31.97 both, the same moment):
+ held. N1's carry does not reach the exhaust's rebuild.
+
+## #223 under load, ten on the patch and ten on the tip + 04e6dd49 (the lead 09:41Z; written 09:43Z, before the runs)
+Each round: #223's own command (tee-tests-combo "nightly fuzz: seeds 150 to 199 ...", --order decl, from its ctest
+working directory) on wtLZ (the patch + 04e6dd49) and on wtTG (dc132538 + 04e6dd49) at once, with three loaders
+(the leave case's nightly from wtGd, over and over): five heavy processes on four cores, as in the failed run. Output
+kept: duct/f223/{patch,tip}-N.log, the load average each round.
+Predicted: if the cost check (a clock) is the cause, both trees fail now and then, about alike; if a FLAG_FAULT or a
+guard, it fails on the same seed every time on one tree. I cannot say how often: the first run failed 1 of 1 under
+this load, two quiet runs passed.
+```
+
+## Written 09:44:24Z
+
+```
+## Where the rebuild's corner comes from (written 09:44Z, before the run)
+Read from rc-wtGd.txt: the runs part 182 samples after the write; the fade is down by ~10 ms; near silence to 18.8 ms;
+then a step 0.0006 -> 0.0096 in two samples (the fade's gain then ~0.75, by its rates). Reading: the system rebuilt
+at rest radiates nothing until the first wave from the ports reaches the open end; it arrives as a front. Test: the
+same crossD rebuild with the main pipe stated 2 m and 4 m in the build: the corner's moment moves by about 2 m over
+the hot gas's speed (400 to 600 m/s): 3.3 to 5 ms (160 to 240 samples) later for 4 m. If it does not move, the
+reading is wrong.
+```
+
+## Written 09:45:03Z
+
+```
+### Result, read 09:45Z: mainLen 2 m: the corner 33.67 at 879 samples after the write; 4 m: 9.39 at 1140. It moves
+ 261 samples (5.4 ms) for 2 m, 370 m/s: the band (3.3 to 5 ms) MISSED by 0.4 ms, the reading held: the corner is the
+ first wave of a system rebuilt at rest reaching the open end as a front (at 4 m after the fade is fully up: the
+ fade up ends ~1050 samples after the write). The front is softer through the longer pipe (9.4 against 33.7).
+```
+
+## Written 10:42:01Z
+
+```
+### Result (#223 x 20 under load), read 2026-12-24 10:41Z: duct/f223/ (rounds.txt, patch-N.log, tip-N.log)
+ 20 of 20 pass: the patch 10 of 10, the tip + 04e6dd49 10 of 10; load average 4.8 to 5.1 on four cores each round,
+ 302 to 359 s a run (the failed run took 265 s). No row anywhere not "ok" (no FLAG_FAULT, no guard, no cost). The
+ heaviest build of the entry, random 158: 2.03 to 3.09 R on the patch, 2.07 to 3.95 R on the tip, against the cost
+ check's 4 R (quiet: 2.28 R). Not reproduced; cause not shown. The cost of seed 158 under load comes within 1 % of the
+ bound on the tip: the clock check is the one near its edge.
+```
+
+## Written 10:55:06Z
+
+```
+## VER-G's LOW on g-junction-step: the losses' part held by no case (written 2026-12-24 10:55Z, before the run)
+Probe (wtGd LossProbe, scratch): six sizes stated in the build and typed to 4/3 at 4 s at idle, five starts, the
+sharpest corner over the same start left alone; the mend (with the landing's clearing) against the losses set at once
+(duct/simLB: areaLoss's ramp off). first and the hot vee. Predicted: at least one size reads 1.3 times or more higher
+with the break on one engine (a primary's or the collector's bore: the junctions with an area change of their own);
+I cannot rank them. If none does, the losses' part may not be worth its code, and that is said.
+```
+
+## Written 11:01:03Z
+
+```
+### Result (the losses at idle), read 11:01Z: duct/loss-*.txt: the break reads THE SAME AS THE MEND to four places on
+ every size on both engines (first tailD 1.4713 both; the hot vee colD 1.0966 both). MISS. At idle the junctions'
+ area losses (with the flow squared) are too small for their step to show.
+## The losses under load (written 11:01Z, before the run): the same probe with the throttle at 1 on the bench (the
+engine near its top), first and the hot vee. Predicted: the break reads at least 1.1 times the mend on colD or tailD
+on one engine. If not, the losses' part holds nothing this measure sees anywhere, and I put to the lead whether it
+stays (VER-G's "a case, or a line that no case can hold it").
+```
+
+## Written 11:12:09Z
+
+```
+### Results, read 11:12Z: the losses under full throttle: the break the same as the mend on every size (MISS of 1.1).
+ first, mainD typed: the mend's and the break's sound identical to the bit (431616 samples); with EVERY area loss set
+ to 0 (duct/simL0) the sound is ALSO identical to the bit: on first the junctions' area losses do not reach the sound.
+ The geometry-in-place cases with the landing's clearing and moveJ in readRaw: 25 of 25 (11627 assertions); with the
+ clearing only, 4 fields left (exh.prim[].zJN: the older pipes, readRaw); before, 105 assertions red.
+## The WHOLE default tier (my miss: not run before; written 11:12Z, before the runs)
+(a) g-junction-step v2: 9c15a372 + 39724379 + f88523e6 + 7ad282e4 (wtJS), ctest -LE nightly: every entry passes but
+the known reds of the tree as it is (host.sim.bakes, as S1 found on its tree, if still red on the tip). (b)
+g-leave-layout: dc132538 + 86f340e9 + 71cbef90 (wtLZ reset to it): the same. Each tier's known reds read off the tip's
+own (main repo) if any show.
+```
+
+## Written 11:42:37Z
+
+```
+### Result (tier a), read 11:42Z: g-junction-step v2 (wtJS 7ad282e4): 1046 of 1047; the red: host.sim.bakes (the shipped
+ V12's knock table keyed to the program: any simulator change makes it stale until the keys' bake; S1's had it too).
+ Held. v2 patch: duct/jpatch/g-junction-step-v2.patch sha256 99666ab2...d6fc, git am on 9c15a372: tree 26535f2c,
+ sim 49c80400; applies on the tip 32e30114 and over g-leave-layout, and leave over it.
+## v2's census (written 11:42Z, before): 302 of 306 identical to the tip, the same four (the clearing touches no sound).
+```
+
+## Written 12:09:38Z
+
+```
+### Results, read 12:09Z: tier (b) g-leave-layout: 1047 of 1048, host.sim.bakes red, the same 5 REQUIREs
+ (knockLimitCurrent): held. v2's census: 302 of 306, the same four: held. ref.* nightly two on v2: 2 of 2 (43 of 43).
+## v2's fuzz and [guard] over 04e6dd49 (written 12:09Z, before): 6 of 6 and green, on a quiet machine.
+```

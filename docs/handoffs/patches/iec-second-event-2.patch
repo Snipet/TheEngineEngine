@@ -1,0 +1,38 @@
+From e338fbe829804c0b4dbd239bb8938b8aa728f523 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:21:14 +0000
+Subject: [PATCH] tests/ui/views: VALVES' amber lines, as a reader has them,
+ follow the units and the redline
+
+They are made again only when what they are made of moves. The units, or the
+redline alone, left out of that failed no case (the reviewer's two breaks):
+valves.second.spoken moves each by itself now, and fails with either left out.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesSecondEventTests.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tests/ui/views/ValvesSecondEventTests.cpp b/tests/ui/views/ValvesSecondEventTests.cpp
+index a246f5c..922c1a9 100644
+--- a/tests/ui/views/ValvesSecondEventTests.cpp
++++ b/tests/ui/views/ValvesSecondEventTests.cpp
+@@ -225,6 +225,14 @@ namespace
+                 floats(9000.0);
+                 news("floats no more");
+                 CHECK(heard().size() == 1);
++                rig.demo.engine.set("engine.redline", 9500.0 * vv::kPi / 30.0);   // (the redline alone, over it)
++                rig.demo.ctx.live.reset();
++                news("the redline over the float");
++                CHECK(heard().size() == 2);
++                CHECK(rig.demo.units.choose(tee::ui::Quantity::rotation, "rad/s"));   // (and the units alone)
++                news("in other units");
++                items = heard();
++                CHECK_MSG(items.size() == 2 && items[0].title.find("rpm") == std::string::npos, items.empty() ? "nothing" : items[0].title);
+             }
+         }
+         return 0;
+-- 
+2.43.0
+

@@ -1,0 +1,44 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index e4b934f7..78bd195e 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -912,6 +912,39 @@ jobs:
+           [ "$ran" -eq 9 ] || { echo "::error::the window's nightly tests: $ran ran, not 9 (ref, plain, last, edits, stage.cold, twostage, resize.full, detached.beside, detached.minimised)"; exit 1; }
+           exit $rc
+ 
++      # The soak's tests' own warnings, annotated (k-fuzz-cost-bound, the lead's call of 24 Dec 11:15): a test's
++      # ::warning:: line reaches the step's log only when its entry fails, since ctest keeps a passing entry's output
++      # in LastTest.log alone. Read from both trees' logs after the tests, whatever their verdict. About 0.04 s; under 0.3 s with 2000 warnings.
++      - name: The soak's warnings (each warning line the tests printed)
++        if: ${{ matrix.tier == 'soak' && !cancelled() }}
++        run: |
++          # every ::warning:: line the soak's tests printed (k-fuzz-cost-bound's "fuzz cost", and any other test's):
++          # ctest shows a passing entry's output only in LastTest.log, so without this a warning reaches no one
++          shopt -s nullglob
++          logs=()
++          for f in "build-$PRESET"/Testing/Temporary/LastTest*.log build-app/Testing/Temporary/LastTest*.log; do
++            case "$f" in *LastTestsDisabled*) ;; *) logs+=("$f") ;; esac
++          done
++          [ ${#logs[@]} -gt 0 ] || { echo "::warning::no LastTest.log to read the soak's warnings from"; exit 0; }
++          warn=$(grep -ahoE '::warning::.*' "${logs[@]}" | tr -d '\r' | sort | uniq -c | sort -rn || true)
++          n=$(printf '%s' "$warn" | grep -c . || true)
++          {
++            echo "### The tests' own warnings ($n distinct)"
++            echo
++            if [ "$n" -gt 0 ]; then
++              echo '| times | warning |'; echo '|---:|---|'
++              # the first 200 (GitHub keeps 1 MiB of a step's summary; every one is in LastTest.log)
++              printf '%s\n' "$warn" | sed -n -E '1,200{s/\|/\\|/g; s/^ *([0-9]+) ::warning::(.*)$/| \1 | \2 |/p}'
++              [ "$n" -le 200 ] || { echo; echo "and $((n - 200)) more: the soak's tests-linux-x64-soak artifact, LastTest.log"; }
++            else
++              echo "none"
++            fi
++          } >> "$GITHUB_STEP_SUMMARY"
++          # GitHub shows ten warning annotations a step: the first ten here, every one in the summary above
++          # (sed reads all its input: no reader leaves early, so no writer dies of SIGPIPE under pipefail)
++          [ "$n" -eq 0 ] || printf '%s\n' "$warn" | sed -n -E '1,10s/^ *[0-9]+ (::warning::.*)$/\1/p'
++          [ "$n" -le 10 ] || echo "::warning::$((n - 10)) more of the tests' own warnings: the job's summary lists all $n"
++
+       # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/
+       # beside the executables (the application's build copies them there; a build without it gets them here)
+       - name: Pack what was built

@@ -3093,6 +3093,110 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 12:18 UTC (the lead, by `date -u`). NOTHING HAS LANDED; `main` AT 028a81d9; THE OWNER's WORD ON THE GUARD's
+MEND STILL AWAITED (asked 05:51 in the integrator's session). THE PLATFORM IS REPLACING CONTAINERS TODAY (the lead's
+about 10:05, D's about 12:00, G's 12:10): unpushed scratch is lost with them: every session is told to push pages and
+patch files as they are made.**
+
+- **THE APPLICATION's ROUND IS NOW 41 FILES:** the 39 of the 11:08 entry, then K's `k-fuzz-cost-bound` 63eed47d (the
+  fuzz entries' cost bound 4 R to 8 R, a `::warning::` printed from 4, X-016's two dead records out; VER: GO; K's tier
+  1053 of 1053; CI's own logs: random 104 read up to 3.94 R, 1.5 % under the old bound) and, last, `k-soak-warnings`
+  fe988051 (one step in `build.yml` after the soak's tests: every `::warning::` line from `LastTest.log` into the
+  job's summary, the first ten annotated; read by the lead; its first form died of SIGPIPE on 2,000 lines, mended).
+  Both are plain diffs. Over the rehearsed stack in the lead's tree: apply plain, no warning, the four `combo.`
+  default entries 4 of 4. D has made the guard's stack again on its new container (the trees `sim` 45adf5c, `content`
+  b257829, as the lead's) and is building.
+- **FOR THE ROUND AFTER THE APPLICATION's (no `sim/`, no bake):** `fp-followup` 7c615d1c and `fp-true-stop` 17e957cd
+  (VER-E, VER-S: GO; the tier 1099 of 1099 over the round); A's `a-fault-stop-cases-v2` 785ead3e (replaces 23f5890d;
+  FP: GO; VER-S's verdict to come; the lead's ruling for a restarts cure withdrawn: v2 closes it at the source with a
+  case); C's `c-economy-keys` 2f601e74 TO BE REBASED over the round if it parts from the gate (the keys drop the
+  rate's define: a QUALITY change bakes nothing; a bake always at full; `tsan` and `asan` owed); FP's words for
+  `preparing`; B's small patch (the QUALITY mark out); C: the host at rest when it has no instance; B's "the engine is
+  not starting"; `iec-second-event` 62429f7e and `-2` 37940679 after V's patch.
+- **THE IDLE GATE (`c-idle-gate` 8bca1715) IS BEING MADE AGAIN, five findings in two hours:** the refusal a field of
+  its own (`ecu.maps.camInRefused`); the chain would have shipped a refusal as Auto off over an empty table (VER): it
+  lands only with P's chain patch over it; one build's refusal was said of another (VER-E): the words keyed; the
+  idle's speed was not in the cam's key (FP): the verdict gets a key of its own (`camInIdleKey`: the cam's key and
+  every non-hidden field it does not hold, the air excepted), the refused candidate is KEPT in `camIn`, and a stale
+  verdict costs two idles, both ways, silently unless it changes; a file with Auto off and an empty map was playing
+  the ECU's formula as a map and calling itself current (C): it bakes. Table: `docs/handoffs/c-idle-verdict.md`.
+  `c-bake-control` 081e1dab and `c-tee-dyno-options` c0b7cc1d: VER GO. FP's `fp-cam-refused` b3c6b7c2 refiles over it
+  ("did not hold the idle asked").
+- **SIMULATOR PATCHES, LATER WINDOWS:** `g-junction-step`: v2 mended (a landing clears the move's fields), v3 to come
+  WITHOUT the losses' ramp (no measure sees it); the area loss found inert on `first` to the bit: to be traced; six of
+  VER-G's eight breaks pass: a table owed. The exhaust's rebuild IS A CLICK at the default camera by X's judge (4.40
+  times its bound over 15 copies): G: form 3 (the new system run ahead, then a crossfade) ruled GO, four points owed
+  on the page before code. The pipes' ramp: 0.25 s for both models ruled on N1's table (the spreads at 0.08, 0.25 and
+  2 s do not overlap; a case at 2.5 holds it); the patch in its checks; the census moves 0 of 306. `n1-remake-carry`
+  5b120ecb: tier 1050 of 1051 (the stale keys); VER-S: no verdict yet, one hole in its cases. THE ROTARY's SHARED PORT
+  MAKES GAS (N1: `engine.fm` about :2045, the half-shift; the reference has it word for word and keeps it): a joint
+  solve where ours leaves the reference's path: ruled, predictions written; H2 holds the two rotaries' `idleTrim`.
+  `m-rate-strikes` a37e75f0 and `m-rate-noise` f1a7dfe2 (every unscaled noise was 2.5 to 3.4 dB(A) too loud at 48 kHz;
+  VER-G, L, D: GO; a refile of one line's window to come); the exhaust's 0.6 dB is the engine's point (torque -1.2 %
+  at 48 kHz on `first`): M tables the 31. `heat-loudness-highpass` now 35158fcd (words; L, the listener's author: GO;
+  the limiter's row clean on the 31): before the owner.
+- **`h2-idle-law`:** withdrawn; the lead's 0.125 withdrawn as a number: VER-F measured its price (stalls for good, tip
+  then patch: the air conditioner on at idle 15 then 19 of 46; a cam dragged in one second 4 then 16 of 44); the new
+  form is held to no more stalls than the tip on those rows. A latched idle also closes the automatic clutch a third
+  to two thirds at idle in gear (D, by reading). NEW, OLDER THAN ANY PATCH: THE AIR CONDITIONER SWITCHED ON AT IDLE
+  STALLS 15 OF THE 46 SHIPPED GEOMETRIES (VER-F): the lead's reading: `friction.fm:66-69`, a constant 2500 W at every
+  speed (29.8 N·m at 800 rpm, growing as the engine slows), no size to the engine, nothing in `sim/ecu/` reads
+  `airCon`: N3 measures the cause; H2 writes the cure after the idle's file.
+- **X's judge:** four rows where a count falls print as warnings each night until answered: X makes the flags side by
+  side; D reads them first. HEAT's long census, round 1 (the tip, 30 of 31), first sight only: all idle fifteen
+  minutes; 16 latched 500 to 720 rpm high; 15 stall braked hard to a stop in the paddle cars (the driver, or the latch
+  through the clutch: being told apart); 19 on the 420 K stop after a full-pedal minute; round 2 running.
+
+**24 Dec, 11:08 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS READ WHOLE AND REHEARSED AS ONE STACK IN THE
+LEAD's BUILD: GREEN. IT WAITS FOR A GREEN BASE: THE GUARD's MEND, WHICH WAITS FOR THE OWNER (asked 05:51). `main`
+STAYS AT 028a81d9.**
+
+- **THE STACK, by `git am -3` in this order on the tip 8f7aad65, every sum checked as filed (39 patches, 8 authors):**
+  `s1-guard-bounds` 04e6dd49 and `p-guard-bounds-bake` ea99a57e (the base the round lands on; the integrator's to
+  push); then FP's 26: `fp-settled-v2` 5933b166, `fp-stamps-tables` d9aef05c, `-asked-v2` 292b2256, `-given-up`
+  32c8f022, `-run-fails-v2` ad1fe8ba, `fp-document-file` 2f40080e, `-card-curve` 6ee206b7, `-quality` c005aa0b,
+  `-errors-v3` 5d3ff62c, `-recorder-v2` 412626ca, `-one-run-v2` bf1dfc5e, `-assistant` 11ba978e, `-seen-case`
+  483a8168, `-cells-kept` 0d78bf51, `-after-ver-s-v2` a120393e, `fp-load-warnings-v6` 08e938c1, `fp-cells-bound`
+  c089c4d5, `fp-bake-reason` 7d52b2e4, `fp-status` d8ac50c8, `fp-reason-line` b8a87598, `fp-rest-words` 001002b7,
+  `fp-load-follow` 528ba15f, C's `c-restart-policy` bcfc9ebd, `fp-fault-stop` 3daab93a, `fp-stop-words` bf0f2de6,
+  `fp-draw-checked` 987be65a; A's `a-fault-stop-bound` d8bd3abb; B's `b-quality-reason-v4` 9959adb7; H2's `h2-stall`
+  1e6b3434 and `h2-dyno-hold` 9a9b5178; IE-1's `ie1-list-again` bcf2609b and `ie1-long-drags` 95d07e7d; IE-X's
+  `iex-air-warnings` 44529273, `-2` 91f85638, `-3` 5d19d313; C's `c-hunt-census` d1a03170; G's
+  `g-solve-open-older-held` a68ef04b.
+- **WHAT IT GAVE (the lead's tree, the dev preset, the application's own tree off; Linux):** every patch on clean; the
+  trees `sim` 45adf5c and `content` b257829 (equal to the integrator's guard stack: the round touches neither), `host`
+  cc4e4d1, `tools` b953fe4, `app` 5d78354, `shell` acb4df8, `scripts` 08f0ed6, `assistant` 37c018e, `ui` 16b249c,
+  `tests` d100024; the build with no warning; THE WHOLE DEFAULT TIER 1089 OF 1089 (`host.sim.bakes` green on the
+  keys-only bake); THE 27 NIGHTLY-LABELLED `ui.` ENTRIES 27 OF 27. Not in the lead's tree: the window's and the
+  application's cases (FP: the tier 1099 of 1099 and `asan` 494 of 494 on its 27; B: the window step 21 of 21 on its
+  v4; VER-E and VER-S each with a whole tier of their own on the stack).
+- **READ:** FP's 26: VER-E and VER-S GO on every one (`fp-fault-stop` with the count of faults in A's patch; none of
+  `c-restart-policy`, `fp-status`, `fp-fault-stop`, `fp-load-follow` without `fp-stop-words` and `fp-draw-checked`);
+  C's policy: VER GO, the final file; A's: FP GO, VER-S GO by 40 random sequences of the refusal, 0 wrong; B's v4:
+  VER-S GO (the code equal to v3's by patch-id, checked by the lead). STILL TO JOIN IT, tests only: K's
+  `k-fuzz-cost-bound` (the fuzz entries' cost bound 4 R to 8 R, a warning printed from 4, X-016's two dead records
+  out: VER GO on 38cab3ae; a refile to confirm).
+- **HOW IT LANDS:** after the guard's mend is on the branch and its four jobs and long run are green and `main` has
+  moved: each author pushes its own commits when called by name, in the order above, each push read back by patch-id;
+  `[soak]` on the last; then its four jobs, its long run, the lead's 27 on that head, and `main`.
+- **FOR AFTER IT (filed, read or being read):** `fp-followup` 7c615d1c and `fp-true-stop` 17e957cd (FP: the tier 1099
+  of 1099 over the 27); `a-fault-stop-cases` 23f5890d with two cures to come; `iec-second-event` 62429f7e and `-2`
+  37940679 (VER-G GO; after V's `v-compression-brake-out`); B's "the engine is not starting" (ruled, not written).
+- **CHANGED SINCE THE 10:03 ENTRY:** `h2-idle-law` 9d4a4305 is WITHDRAWN (VER-F: a hold just under the idle for a
+  minute taught it a wound valve; N3's second hand finds the same once it holds); a form that learns nothing is in its
+  tier; it joins "the tables' faults" only if read and measured before P's confirming run begins. `g-junction-step`
+  66b878eb is NOT to be called: N1 found 105 "to the bit" assertions red in its new fields; G refiles with the whole
+  tier. `c-idle-gate`: the refusal gets a field of its own (`ecu.maps.camInRefused`; the one declaring line in
+  `sim/spec/ecu.fm` lent to C). `m-rate-strikes` a37e75f0 (M; VER-G GO): the struck mechanical sounds 6 dB too loud at
+  48 kHz, mended with 96 kHz to the bit. `heat-loudness-highpass` dae7bd82: VER GO, VER-G GO for the sound: put to the
+  owner. The pipes' ramp: ruled 0.25 s for both exhausts (N1's table); a patch to come. The rebuild of the newer
+  exhaust is a click by X's judge at the default camera (4.4 times its bound): G's to mend. FROM NOW A FILING CARRIES
+  ITS LINE "the whole default tier: N of N on <commit>" AS IT CARRIES ITS SUM: six patches today were filed without it
+  and two had a red the tier would have shown.
+- **THE LEAD's CONTAINER WAS REPLACED at about 10:05 (the platform's doing):** nothing pushed was lost; the scratch
+  build trees and the dependency cache went with it and were made again by `scripts/bootstrap-cloud.sh` and a build
+  from empty; the rehearsal above ran in the new tree.
+
 **24 Dec, 10:03 UTC (the lead, by `date -u`). NOTHING HAS LANDED: THE OWNER HAS NOT ANSWERED IN THE INTEGRATOR's
 SESSION (asked 05:51). `main` STAYS AT 028a81d9. WHAT IS READY, IN ORDER, AND WHAT WAS FOUND SINCE 06:10.**
 

@@ -52,3 +52,15 @@ in C's scratch (`start-as-shipped-mend.diff`, 86 lines), not filed.
    and cold), and `cams.py` then keeps the formula; the service applies its cam map with no such gate (only its
    acceptance against the auto cam). A build whose baked map fails the gate ships the formula and gets the map from the
    application's re-bake. Not measured; none of the controls above failed the gate.
+
+## With the gate (c-idle-gate.patch)
+
+The second difference is closed by the gate patch: the service and the chain gate a cam map alike
+(`applyIntakeCamGated`), and a refused map is written as the formula under the bake's key (`ecu.maps.camIn` at its
+default, `camInAuto` on, `camInKey` the key), which `intakeCamRefused` reads as the refusal's own mark; a person's own
+switch to the formula over a current baked map keeps the map, so it reads current and no refusal.
+
+**What a person without content sees.** The application finds its idle scenarios under the content folder
+(`content/validation/scenarios`, app/Offline.cpp:237-239). With no content folder found it has none, so the service
+applies its cam map unchecked, as before the gate, and says so: `BakeStatus::camIdleUnchecked` is set ("not checked for
+idle"), `camRefused` is empty. Nothing is refused there and nothing is written as the formula.

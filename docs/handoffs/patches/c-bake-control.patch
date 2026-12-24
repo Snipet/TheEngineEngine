@@ -1,4 +1,4 @@
-From 210f60ea7b43e1b496c0c9e0548d374202085889 Mon Sep 17 00:00:00 2001
+From e77200364a8d7b193751563a146d7efce145fb28 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:53:38 +0000
 Subject: [PATCH] tests: the calibration bake after an edit gives the shipped
@@ -16,8 +16,10 @@ They are equal because the cam stage's choices do not move at the grid's resolut
 and the spark again is measured afresh (with no table, c-spark-no-table) on the final cam; consider() already turns a
 stale table's Auto on in the copy it bakes, so with both stages stale the first spark runs on the cam's formula as the
 chain's does. A finer cam grid, or a cam stage that reads the spark more closely, could make them differ: this case
-then goes red. No coordinator written turns it red (today's passes, and so does the mend
-below); the case's comment names what would.
+then goes red. A break that does turn it red (VER, 24 Dec): the coordinator's spark again
+skipped, its stage taken as done (`ok = true` in place of the bake), red at the tables' comparison with 48 knock cells
+differing; the case's comment names it beside the untried ones, and says what the case does not hold: a fault the
+chain and the service share (both bake with the same bakeKnockLimit and bakeIntakeCam) is alike in both.
 
 Measured on c-spark-no-table's base (the same case, the build swapped): the hot vee 1656 assertions in 7.7 min; the
 turbo four 1100 in 318 s; the V6 pickup 1476 in 425 s: all equal. A mend that made the service always start as the
@@ -29,14 +31,14 @@ Nightly (about 8 minutes). The default tier is not rerun: no default case change
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- tests/host/EngineTest.cpp | 95 +++++++++++++++++++++++++++++++++++++++
- 1 file changed, 95 insertions(+)
+ tests/host/EngineTest.cpp | 97 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 97 insertions(+)
 
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index 26d4d384..56ed16ef 100644
+index 26d4d384..6c1236e5 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -2379,6 +2379,101 @@ TEST_CASE("the calibration's spark map again is measured with no table: on the h
+@@ -2379,6 +2379,103 @@ TEST_CASE("the calibration's spark map again is measured with no table: on the h
      CHECK(zeroed == 0);
  }
  
@@ -48,11 +50,13 @@ index 26d4d384..56ed16ef 100644
 +// stage (a spark baked on the build before the edit) where the chain bakes its first spark afresh. The hot vee baked
 +// by the chain, its intake runner edited, each with its default options.
 +// They are equal because the cam stage's choices do not move at the grid's resolution for a slightly different spark,
-+// and the spark again is measured afresh on the final cam. No coordinator written turns this red (today's passes, and
-+// so does a mend that strips the owned tables first): what WOULD is a cam stage that reads the spark more closely, or a
-+// finer cam grid, so that the spark the service kept and the one the chain baked choose other cells (not tried: the
-+// cam stage's cells read on the spark table's retard alone, without knock control's; a grid of a degree on a build
-+// whose cells nearly tie).
++// and the spark again is measured afresh on the final cam. What turns it red: the coordinator's spark again skipped
++// (its stage taken as done, `ok = true`, in place of the bake: VER, 24 Dec; red at the tables' comparison, 48 knock
++// cells differ); and, not tried, a cam stage that reads the spark more closely, or a finer cam grid, so that the spark
++// the service kept and the one the chain baked choose other cells (the cam stage's cells read on the spark table's
++// retard alone, without knock control's; a grid of a degree on a build whose cells nearly tie). A mend that strips the
++// owned tables first passes too. What it does NOT hold: a fault the chain and the service share, since both bake with
++// the same bakeKnockLimit and bakeIntakeCam; a wrong cell there is wrong alike in both and the two stay equal.
 +TEST_CASE("the calibration bake after an edit starts where the shipped chain starts: the same tables to the bit (the "
 +          "hot vee)",
 +          "[engine][sim][bake][nightly]")

@@ -63,6 +63,21 @@ crossover's bore on these one-sided builds).
   both trees). Then a fixed 1.5 failed the roadster on 31 of 38 rows that were only its fade's own. Each restated bound
   was written before the case ran on it.
 
+## The rebuild's own corner (named, not mended here)
+
+Any builder edit that rebuilds under the fade leaves a sharp corner, on both trees: on `first` about 32 times the
+engine's own (the crossover's bore on a one-sided build, which builds nothing new; the roadster about 1, the economy
+four about 5). It is the exhaust's own rebuild (`Exhaust::apply`, card G's), not the engine's remake: N1's
+`n1-remake-carry` (`2056b02e`) under the same tree leaves it identical to the bit (31.97). At that instant, from the
+write, on `first`: the fade starts down 182 samples after it; at the fade's quiet (about 10 ms) the new system is
+built with every pipe at rest; the fade comes up over 12 ms, but the new system radiates almost nothing until the
+first wave from the ports has crossed its pipes, and that wave reaches the open end as a front at 18.8 ms (0.0006 to
+0.0096 in two samples, the fade's gain about 0.75): that step is the corner. With the main pipe stated 2 m it falls
+879 samples after the write (33.7 times); at 4 m, 1140 samples (9.4 times), after the fade is fully up: 5.4 ms for
+2 m, about 370 m/s. A corner, not a bang (the loudest sample there is under the idle's). Whether it is heard is IE-X's
+ear or X's judge to say. A mend would be mine: carry the waves across a rebuild when the graph is the same, or fill
+the new pipes with the running flow before the fade comes up. Not started.
+
 ## The older exhaust (model 0)
 
 It reads none of these fields. Its sizes come from the layout (`lay->tailD` and the rest), and a write rebuilds only
@@ -80,7 +95,14 @@ of the reference's to keep.
   (`tee-tests-core` 11 cases, `tee-host-tests` 4); the six nightly fuzz entries 6 of 6 on a quiet machine. **The first run was 5 of 6:** #223 (seeds 150 to 199) failed in 265 s, and passed
   alone (205 s) and in the rerun of all six (244 s). Its output was lost (a `ctest -N` of mine overwrote the log). The
   seeds are fixed. The one check that reads the clock is the cost (over 4 R), and that run shared four cores with five
-  or six heavy processes of mine. Likely that, NOT SHOWN.
+  or six heavy processes of mine.
+- **#223 twenty times under load (the lead's ruling, 09:41Z), every output kept** (G's scratch `duct/f223/`): ten on
+  this patch (with `04e6dd49`) and ten on the tip with `04e6dd49` alone, the two at once with three more heavy
+  simulator runs on the same four cores (load average 4.8 to 5.1; 302 to 359 s a run, against the failed run's 265 s).
+  **20 of 20 pass, and no row of any run is other than ok:** no flagged fault, no guard, no cost. The entry's heaviest
+  build, random 158, reads 2.28 R on a quiet machine and under this load 2.03 to 3.09 R on the patch, 2.07 to **3.95 R**
+  on the tip, against the cost check's 4 R. **So the failure stands as: once, not reproduced, cause not shown.** The one
+  check that reads a clock came within 1 % of its bound under load on the tip, without this patch.
 - **Both patches together** (`g-junction-step` then this): this case's default 0.928 (green), the junction's default
   1.5911 (as alone).
 - **Cost:** one more test a size a control step (15 sizes); not measured.
