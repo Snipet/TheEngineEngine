@@ -21,7 +21,7 @@ The readers' findings are in. The sections below tell each patch's story; where 
 | 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` |
 | 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | |
 | 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | |
-| 9 | **`fp-stamps-errors-v2`** | `host`, `tests` | `ed03889a205de24d45fb5e48c6e419f9e689c2844def828afdaf7fbfdcf96b06` | VER-S's finding |
+| 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case |
 | 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 |
 | 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S |
@@ -33,7 +33,7 @@ New and the drop each asked before the burst rests, a bake's write between. By s
 **`run-fails-v2`.** VER-E: `LateDyno::runError`, by which the application hears of a failure, could be taken out and no test failed. *Case:* `DynoFailTest.cpp`, DYNO's page over `LateDyno` itself; red with that line gone. It takes a
 run's plan as an argument, for the case.
 
-**`errors-v2`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 40 tries more; red on v1.
+**`errors-v3`.** VER-S: a request answered from the cache left an older run going, which could still say its error. It is dropped now. *Case:* 15 tries more; red on v1, 4 runs of 4. (v2 had 40, and took 13.5 s of an entry that has none to spare.)
 
 ### A document and its file: `fp-document-file.patch`
 
@@ -69,7 +69,7 @@ So it neither hangs nor discards without a trace. Load, Keep and the window had 
 *Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
 unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
 
-**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The twelve as they are now: running at the time of writing.**
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The twelve together (24 Dec, 02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494.** After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
 
 ## The mends (23 Dec, 23:50 UTC): four patches
 
