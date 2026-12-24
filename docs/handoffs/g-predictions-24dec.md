@@ -897,3 +897,10 @@ differs, or the settled sound outside 10 % rms / 30 % sharpest):
 Found: a second flag put right only at configure (backOn on the pipe before the muffler
 when a resonator is added). Not explained: bypass 0→1's sharpest at half the given's,
 flags equal.
+
+Prediction, before the run (19:22Z): (1) with the main pipe given back(500, 0) where it
+is set, the resonator's three read flags equal; nothing else moves in the flags. (2) A
+floor for the sound: each switch's given against itself started 400 samples later; a
+switch's bound becomes the larger of 10 % / 30 % and 1.5 times its floor (stated now,
+before the floor is read). I expect the hot vee's crossKind 0→2 and first's mufKind 0→2
+within it, and bypass 0→1 (sharpest 0.47) still out: a real one.
