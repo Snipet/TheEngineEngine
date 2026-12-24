@@ -3098,11 +3098,17 @@ R AND NOT TO a016acf6. NO SIMULATOR OR `host` PUSH UNTIL THE CAUSE IS ON A PAGE 
 
 - **a016acf6's `linux-x64-soak`** (job 159059525428, EPYC 7763; K's read at 03:18): the tier 249 of 251;
   `host.sim.nightly` passed (1686.47 s); the window's nightly 9 of 9. TWO ENTRIES FAIL: #222 "combo.nightly fuzz:
-  seeds 100 to 149 random and at the corners for ten seconds each" and #224 "... seeds 200 to 249 ...". Three rows,
-  one kind (`Report.cpp:144`, `FuzzTest.cpp:127`): corner 133 ("the engine diverged and was restarted (143 times
-  since load)"; "the engine's guard put it at rest at 0.32 s (FLAG_FAULT)"); random 227 (restarted once, at rest at
-  4.73 s); random 248 (once, at 1.22 s). The seeds are fixed. THE SAME TWO ENTRIES PASSED on f9bf13ad's long run
-  (566.52 s and 575.38 s): the red is new with the window's simulator.
+  seeds 100 to 149 random and at the corners for ten seconds each" and #224 "... seeds 200 to 249 ...". SIX ROWS
+  (K's correction at 03:20, by `scripts/soak-summary.py`; its first grep had three), one kind (`Report.cpp:144`,
+  `FuzzTest.cpp:127`): corner 133 ("the engine diverged and was restarted (143 times since load)"; "the engine's
+  guard put it at rest at 0.32 s (FLAG_FAULT)"); random 227 (restarted once, at rest at 4.73 s); random 248 (once,
+  1.22 s); corner 202 (19 times, 0.36 s); corner 247 (188 times, 0.31 s); corner 248 (once, 4.44 s). The seeds are
+  fixed. THE SAME TWO ENTRIES PASSED on f9bf13ad's long run (566.52 s and 575.38 s): the red is new with the
+  window's simulator. K REPRODUCED random 227 on its own machine at 03:22: red on the window's simulator (sim
+  108c8099) to the sample, ok on f9bf13ad's (sim 5a71fa80): no machine and no coin in it. K steps through the
+  window's eight simulator commits on seed 227 and corner 247 to name the first red one.
+- **R's macOS (attempt 3): SUCCESS, 1052 of 1052 at 03:19:36. R's OWN FOUR ARE GREEN.** It moves nothing: R has
+  a016acf6's counted trees and no green long run under them.
 - **K's reading, not yet proved:** the window's new guard, c8c2b694 (`s1-guard-carriers` 13b3de83: "the guard sees
   a value that is not a number, or absurd, in what carries the engine"): either it catches a real divergence the old
   simulator let run, or it trips on a value that is large but right at the corners.
