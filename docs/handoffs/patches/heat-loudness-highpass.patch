@@ -1,24 +1,25 @@
-From 223b28d62334fbdaa1e95f5c3d6cbe8d9bfffee3 Mon Sep 17 00:00:00 2001
+From 546e40acffc76e14d3921a252ba74d5cb00058f9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:35:09 +0000
 Subject: [PATCH] listener: the loudness stage hears nothing under 40 Hz
 
 Places' compressor took its level from everything, so an 18 Hz oscillation nobody hears turned a pickup diesel's idle down
 3.1 dB, and the petrol fours' and sixes' own firing their idles by up to 2.7. Its level now goes through a high-pass at
-40 Hz; the sound itself is not filtered. The staging is 1.512 for 1.531, so the owner's named point (first.json at the
+40 Hz; the sound itself is not filtered. On Auto the level stays unfiltered: its
+exposure makes the level up by itself. The staging is 1.512 for 1.531, so the owner's named point (first.json at the
 default camera, steady mid load) stands where it was. Model 0 is untouched. docs/handoffs/listener-idle.md
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
 ---
- docs/models/listen.md             |  6 ++--
- sim/listen/listen.fm              | 17 ++++++++--
- tests/sim/listen/ListenerTest.cpp | 56 ++++++++++++++++++++++++++++++-
- tests/sim/listen/rig.fm           | 15 ++++++++-
- 4 files changed, 87 insertions(+), 7 deletions(-)
+ docs/models/listen.md             |  6 +-
+ sim/listen/listen.fm              | 18 +++++-
+ tests/sim/listen/ListenerTest.cpp | 93 ++++++++++++++++++++++++++++++-
+ tests/sim/listen/rig.fm           | 15 ++++-
+ 4 files changed, 125 insertions(+), 7 deletions(-)
 
 diff --git a/docs/models/listen.md b/docs/models/listen.md
-index 1975052d..13044747 100644
+index 1975052d..33f51755 100644
 --- a/docs/models/listen.md
 +++ b/docs/models/listen.md
 @@ -151,10 +151,12 @@ reduction over the last 0.4 s; `tel.sound.ceilingParts` counts the parts the cei
@@ -31,13 +32,13 @@ index 1975052d..13044747 100644
  level (spec.sound.level, -24 to +12 dB) acting before the compressor as the reference's does. The auto level (below)
 -stays on the Auto setting, as it was.
 +stays on the Auto setting, as it was. The compressor takes its level through a high-pass at 40 Hz (`envHp`, model 1's
-+alone; two poles, Butterworth), so that what is hardly heard turns nothing down; the sound itself is not filtered. Before,
++alone, and not on Auto; two poles, Butterworth), so that what is hardly heard turns nothing down; the sound itself is not filtered. Before,
 +the staging was 1.531 and a turbo's 18 Hz took 3.1 dB off a pickup's whole idle (docs/handoffs/listener-idle.md).
  
  Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things change in model 1's last stage:
  - **The Tailpipe camera stands 11 dB under the rest** (its staging x 0.28183815, gliding over 10 ms when the camera
 diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
-index c90db40a..b4e3c133 100644
+index c90db40a..fd3213ad 100644
 --- a/sim/listen/listen.fm
 +++ b/sim/listen/listen.fm
 @@ -77,6 +77,7 @@ module Listen
@@ -71,21 +72,22 @@ index c90db40a..b4e3c133 100644
          for (int i = 0; i < laD; ++i)
          {
              laL[i] = 0.0f;
-@@ -1232,7 +1238,12 @@ module Listen
+@@ -1232,7 +1238,13 @@ module Listen
              wetS += (wetT - wetS) * kGlide;
              const float L = (sA[i] + wetS * sC[i]) * outS;
              const float R = (sB[i] + wetS * sD[i]) * outS;
 -            const float pw = 0.5f * (L * L + R * R);
 +            // (the compressor's level without what is under 40 Hz, which the ear hardly hears: unfiltered, a turbo's
 +            // 18 Hz turned a pickup's whole idle down 3.1 dB, and a petrol four's own firing its idle by 2: docs/handoffs/
-+            // listener-idle.md. Only the measure: L and R go on as they are)
++            // listener-idle.md. Only the measure: L and R go on as they are. And not on Auto, whose exposure makes the level
++            // up by itself: given an idle turned down less, it stood 2.6 dB lower and the rev after it came as much quieter)
 +            const float hL = envHp[0].tick(L);
 +            const float hR = envHp[1].tick(R);
-+            const float pw = 0.5f * (hL * hL + hR * hR);
++            const float pw = ss->autoLevel == 0 ? 0.5f * (hL * hL + hR * hR) : 0.5f * (L * L + R * R);
              env += (pw - env) * (pw > env ? compA : compR);
              sA[i] = L;
              sB[i] = R;
-@@ -1250,7 +1261,7 @@ module Listen
+@@ -1250,7 +1262,7 @@ module Listen
          // boundary microphone) at its steady mid load (the dyno at 45 % of the redline, throttle 0.3) stands beside its
          // reference's level; without it, 3.5 to 3.7 dB under at idle, mid and pull (docs/plan/places-sound.md). On Auto
          // the exposure sets the level and the staging is 1 (Auto as it was)
@@ -95,7 +97,7 @@ index c90db40a..b4e3c133 100644
          // (10^(-11/20)), so that the limiter there is a guard and not the sound of every build louder than first.json
          // (docs/plan/x065-limiter.md: 12 to 19 dB of reduction on the rev limiter, 11 at a third of throttle, before)
 diff --git a/tests/sim/listen/ListenerTest.cpp b/tests/sim/listen/ListenerTest.cpp
-index 9f0cd3be..98d52380 100644
+index 9f0cd3be..cd3e2f5b 100644
 --- a/tests/sim/listen/ListenerTest.cpp
 +++ b/tests/sim/listen/ListenerTest.cpp
 @@ -232,7 +232,7 @@ TEST_CASE("the reference's five views are presets of the new model, within the s
@@ -107,7 +109,7 @@ index 9f0cd3be..98d52380 100644
      for (int k = 0; k < 9; ++k)
      {
          rig.set("driven", srcs[k] == kRoad ? 1 : 0);
-@@ -628,6 +628,60 @@ TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a lo
+@@ -628,6 +628,97 @@ TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a lo
      CHECK(most <= 0.7001f);
  }
  
@@ -117,14 +119,17 @@ index 9f0cd3be..98d52380 100644
 +    // then the same with an 18 Hz line beside it as large as the pickup diesel's when its turbo's compressor oscillates
 +    // (-21.9 dB into the stage). At the pickup's own idle (-36.6 dB) the tone leaves within 0.2 dB of itself; with a body
 +    // already in the stage (-25 dB) two poles leave some of the line (14 dB under itself) and the level follows peaks:
-+    // 0.43 dB measured, held under 0.6. With the level taken unfiltered the tone falls 2.95 and 2.52 dB: both fail.
-+    // And only the measure is filtered: the line leaves the stage as much over the tone as it went in, within 0.2 dB
++    // 0.43 dB measured. The bound there, 0.6, was set on that figure; what it holds is the corner: at 25 and at 32 Hz it
++    // fails, at 36 and 40 it passes. With the level taken unfiltered the tone falls 2.95 and 2.52 dB: both fail.
++    // And only the measure is filtered: in each channel the line leaves the stage as much over the tone as it went in,
++    // within 0.2 dB
 +    const double line = std::pow(10.0, -21.9 / 20.0) * std::sqrt(2.0);
 +    for (const double bodyDb : {-36.6, -25.0})
 +    {
 +        const double body = std::pow(10.0, bodyDb / 20.0) * std::sqrt(2.0);
-+        double tone[2];
-+        double low = 0.0;
++        double alone[2] = {0.0, 0.0};
++        double low[2] = {0.0, 0.0};       // each channel's
++        double high[2] = {0.0, 0.0};
 +        double unit[2] = {1.0, 1.0};      // what a tone of amplitude 1 at the source comes to at the stage, 300 and 18 Hz
 +        const auto played = [&](double a300, double a18, double* at300, double* at18) {
 +            Rig rig;
@@ -142,27 +147,61 @@ index 9f0cd3be..98d52380 100644
 +            rig.reset();
 +            rig.clear();
 +            rig.play(3.0);
-+            // the last second: whole cycles of both
-+            const std::size_t from = rig.left().size() - std::size_t(kRate);
-+            const std::vector<float> last(rig.left().begin() + std::ptrdiff_t(from), rig.left().end());
-+            if (at300 != nullptr)
-+                *at300 = magnitude(last, 300.0) * 2.0 / kRate;
-+            if (at18 != nullptr)
-+                *at18 = magnitude(last, 18.0) * 2.0 / kRate;
++            // the last second: whole cycles of both, left then right
++            const std::vector<float>* side[2] = {&rig.left(), &rig.right()};
++            for (int k = 0; k < 2; ++k)
++            {
++                const std::vector<float> last(side[k]->end() - std::ptrdiff_t(kRate), side[k]->end());
++                if (at300 != nullptr)
++                    at300[k] = magnitude(last, 300.0) * 2.0 / kRate;
++                if (at18 != nullptr)
++                    at18[k] = magnitude(last, 18.0) * 2.0 / kRate;
++            }
 +            return rig.get("st.mixLevel");
 +        };
 +        // (tel.sound.mixLevel is what enters the stage, before the level: the sources are set by it, each alone, tiny)
 +        unit[0] = std::sqrt(2.0) * std::pow(10.0, played(0.001, 0.0, nullptr, nullptr) / 20.0) / 0.001;
 +        unit[1] = std::sqrt(2.0) * std::pow(10.0, played(0.0, 0.001, nullptr, nullptr) / 20.0) / 0.001;
-+        played(body / unit[0], 0.0, &tone[0], nullptr);
-+        played(body / unit[0], line / unit[1], &tone[1], &low);
-+        const double moved = 20.0 * std::log10(tone[1] / tone[0]);
-+        const double kept = 20.0 * std::log10(low / tone[1]) - (-21.9 - bodyDb);
-+        std::printf("a tone at %.1f dB into the loudness stage: an 18 Hz line at -21.9 beside it moves it %+.2f dB; the line leaves "
-+                    "%+.2f dB off where it stood over the tone\n", bodyDb, moved, kept);
-+        CHECK(std::fabs(moved) < (bodyDb < -30.0 ? 0.2 : 0.6));
-+        CHECK(std::fabs(kept) < 0.2);
++        played(body / unit[0], 0.0, alone, nullptr);
++        played(body / unit[0], line / unit[1], high, low);
++        for (int k = 0; k < 2; ++k)
++        {
++            const double moved = 20.0 * std::log10(high[k] / alone[k]);
++            const double kept = 20.0 * std::log10(low[k] / high[k]) - (-21.9 - bodyDb);
++            std::printf("a tone at %.1f dB into the loudness stage, %s: an 18 Hz line at -21.9 beside it moves it %+.2f dB; the "
++                        "line leaves %+.2f dB off where it stood over the tone\n", bodyDb, k == 0 ? "left" : "right", moved, kept);
++            CHECK(std::fabs(moved) < (bodyDb < -30.0 ? 0.2 : 0.6));
++            CHECK(std::fabs(kept) < 0.2);
++        }
 +    }
++}
++
++TEST_CASE("the loudness stage on Auto: it hears all there is, as before the high-pass", "[listen]")
++{
++    // On Auto the exposure sets the level (docs/handoffs/listener-idle.md, part C): with the stage's level taken through the
++    // high-pass there too, the four-cam V8's idle came to it 2.6 dB louder, it stood as much lower, and the rev after it came
++    // 2.1 to 2.4 dB quieter. So on Auto the level is the whole of what is heard: an 18 Hz line alone reads at the stage
++    // what it reads into it (tel.sound.mixLevel, over a mean square's ripple); with true levels some 14 dB under
++    double under[2];
++    for (int autoOn = 0; autoOn < 2; ++autoOn)
++    {
++        Rig rig;
++        rig.set("ss.model", 1);
++        rig.set("ss.camera", 1);
++        rig.set("ss.autoLevel", autoOn);
++        rig.set("view", 1);
++        rig.set("src", kTails);
++        rig.set("ss.ground", 2);
++        rig.set("sig", 1);
++        rig.set("freq", 18.0);
++        rig.set("amp", 0.001);
++        rig.reset();
++        rig.clear();
++        rig.play(3.0);
++        under[autoOn] = rig.get("st.mixLevel") - 10.0 * std::log10(rig.get("ln.env"));
++    }
++    std::printf("an 18 Hz line stands %.1f dB under itself at the loudness stage with true levels, %.1f on Auto\n", under[0], under[1]);
++    CHECK(std::fabs(under[0] - under[1] - 14.1) < 1.0);
 +}
 +
  TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at its onset", "[listen]")

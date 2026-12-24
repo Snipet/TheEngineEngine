@@ -21,6 +21,41 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
 - An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
   takes some ten minutes.
 
+**STANDING STATE, 24 Dec 08:32 UTC (one line each; read this first)**
+- **The series to read, on d843aef9, in order:**
+  1. n2-stage-law 3401599e, sha 010529dc (VER-G GO);
+  2. n2-scroll-feed da0df28f, a5d419af;
+  3. n2-stage-split-case 1efab77e, 6b9be387;
+  4. n2-scroll-feed-ui d6494d3b, 701b7a6d (patch-id cda6f536e480, the same as 9f8433c6; VER-E's GO carries);
+  5. n2-scroll-feed-apply fac7ef8f, b3d36e13.
+  Worktree: scratchpad feed2wt; its sim is the scratchpad's sp/simB5M plus patch 5. Tier 1044/1047; the reds are
+  warn :239 (content), bakes, cases :891 and :636/:637 (C's coin).
+- **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
+  §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
+- **Standing figures:**
+  - §3j's split (§3m: stage-alone within 1.8 kPa);
+  - §3l's default table: M75 209/230/269/389, A40E 245/373/372/344, at 1500/1750/2000/3000. The tops may be about
+    0.2 % off before patch 5;
+  - §3n P's column;
+  - §3p the other three and the kei;
+  - §3q A40E's sound, +1.2 / +1.1 dB, the pull ×2.1 brighter. The WAVs were sent to the owner in N2's session.
+- **Open LOWs:**
+  - the residual in halves (a line, no case);
+  - the compound's first turbine (no build, no case);
+  - the vanes' k (said, not mended: it goes with the diesels' floor);
+  - the volume left at half (a line).
+- **The order (the lead's 08:31):**
+  - (a) the diesels' idle floor: vaneMin to the sourced back pressure (the pickup 0.45-0.60, the 2.0 0.45, the tractor
+    0.60-0.75), with the vanes' k; rows into the owner's table, with what it moves (fuelling, the bake's idle rows,
+    the 18 Hz: 5 of 20 starts, 7 of 8 revs);
+  - (b) the zc mend (machine.fm:781, the housing's give that doubles at 48 kHz) as its own patch, with N3's case (the
+    map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates;
+  - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
+    table is final only after (c);
+  - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
+- **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
+  The lead recommends (ii).
+
 **CAUTION, so that no row is lifted out of §3j (the lead's 03:42):** the stage-alone row is NOT a candidate to ship.
 It is the starved scroll with a better law, and it shows only what the law is worth. With the scroll fed, the default
 engine's low end is set by its match.
@@ -1328,6 +1363,142 @@ The ten null tests are green, every `boost.*` is green, and the bore case is gre
 - `host.sim.bakes`: needs the bake.
 - `host.sim.cases`: :891, first.json at 1503 rpm, 19.7 N m off; it needs re-measuring with the landing. :636 and :637
   are C's coin.
+
+## 3p. THE OTHER THREE AND THE KEI, in both forms, on the mended model (08:27 UTC; the lead's 05:05 (4))
+
+**Set-up.** The candidates differ from shipped in the turbine only. All are at η 0.75 (sourced, §3f).
+- **(i) nothing chosen:** the model's matched area on the source's turbo arrangement.
+  - The two V8s are on their sources' divided manifolds, both scrolls fed (§2: AMG's 1+4 / 2+3 for the hot vee; for
+    the flat-plane, the pairs §3b used).
+  - The six has two mono-scroll turbos (BMW S55 / S58).
+  - The kei is as shipped (single scroll).
+- **(ii) an A/R swept.**
+- Shipped is beside them, on today's model.
+- Low speeds: held 300 s from below and from above, warm start, no presses (sp/simB5M, the feed with the law).
+- Tops: tee-dyno, 20 s steps, on the fixed stack (feed2wt/sim, series 1 to 5).
+- Time to 90 % of target: from rest at an on-boost speed, 60 s runs.
+- Predictions first (rm3/pred.txt, 05:54 and 08:18).
+
+N m (kPa in brackets at the low speeds; below / above where they differ by over 1 %).
+
+**Flat-plane twin turbo** (its class, as its note says: 760 to 800 N m from 3000 to 5750 rpm; 450 to 530 kW at 7500
+to 8000):
+
+| rpm | shipped | **(i) divided, matched** | A/R 0.40 | 0.50 | 0.60 |
+|---|---|---|---|---|---|
+| 2000 | 357 (15) | **479 (28)** | 563 / 536 (55 / 49) | 482 (30) | 474 (26) |
+| 2500 | 567 (73) | **622 (75)** | 632 (108) | 665 / 613 (94 / 77) | 545 (47) |
+| 3000 | 652 (121) | **760 (130)** | 647 | 756 | 766 |
+| 4000 | 731 | **793** | 714 | 776 | 804 |
+| 5000 | 723 | **751** | 706 | 743 | 771 |
+| 6000 | 683 | **714** | 669 | 705 | 732 |
+| 7600 | 650 (517 kW) | **684 (544 kW)** | 649 | 677 | 697 |
+| t90 at 3000 | 4.4 s | **5.6 s** | 3.8 s | 5.0 s | 12.0 s |
+
+- **(i) lands IN the class with nothing chosen:** 760 at 3000, 793 at 4000, 751 at 5000 (1 % under), and 544 kW at
+  7600 (3 % over the class's top). Shipped is 14 % under at 3000.
+- So for the flat-plane no A/R needs choosing. (ii) changes nothing worth having: 0.40 costs 15 % at 3000, and 0.60
+  is slower to boost.
+
+**Hot vee** (its class: 700 to 850 N m from 2000 to 4500; 350 to 470 kW at 5500 to 6500):
+
+| rpm | shipped | **(i) divided, matched** | A/R 0.35 | 0.40 | 0.45 |
+|---|---|---|---|---|---|
+| 1750 | 413 (19) | **423 (24)** | 400 (28) | 410 (26) | 422 (26) |
+| 2000 | 512 / 523 (43 / 46) | **463 (34)** | 479 / 460 (53 / 48) | 451 / 444 | 454 (35) |
+| 2500 | 651 (109) | **582 (76)** | 595 (108) | 600 (101) | 645 (108) |
+| 3000 | 730 | **726** | 682 | 699 | 707 |
+| 4500 | 715 | **725** | 690 | 704 | 715 |
+| 5500 | 690 (397 kW) | **708 (408 kW)** | 663 | 682 | 696 |
+| 6500 | 640 (436 kW) | **663 (451 kW)** | 620 | 637 | 651 |
+| t90 at 2500 | 7.5 s | **none in 60 s** | 6.8 s | 30.8 s | none |
+
+- (i) is in the class from 3000 to 6500, by torque and by power.
+- **At 2000 no candidate reaches the class's 700** (451 to 479). Shipped's 512 to 523 came from the starved half
+  scroll, as on the four.
+- A smaller A/R brings the boost no earlier at 2000 and costs 5 to 7 % at the top. On this model the hot vee's low end is
+  short whatever the housing, like the four's at 1500.
+- (ii) has no candidate that is nearer the class overall than (i). Choosing one would trade the top for nothing at
+  2000.
+
+**Straight-six** (the source kind: BMW S55, two mono-scroll turbos, 550 N m from 1850 to 5500, 317 kW from 5500 to 7300;
+its note's class 450 to 600):
+
+| rpm | shipped (two twin scrolls, starved) | **(i) two mono-scroll, matched** | A/R 0.40 | 0.45 | 0.50 |
+|---|---|---|---|---|---|
+| 1500 | 377 (25) | **351 / 359 (17 / 18)** | 363 / 372 (21 / 23) | 352 / 359 | 345 / 351 |
+| 1850 | 498 (75) | **406 (35)** | 456 / 464 (56 / 58) | 404 (35) | 380 (26) |
+| 2500 | 535 (100) | **543 (100)** | 536 | 544 | 550 |
+| 3000 | 557 | **578** | 559 | 575 | 576 |
+| 4500 | 496 | **523** | 503 | 522 | 537 |
+| 5500 | 457 (263 kW) | **479 (276 kW)** | 466 | 478 | 488 |
+| 6500 | 445 | **469 (319 kW)** | 458 | 468 | 477 |
+| t90 at 2500 | 4.4 s | **6.3 s** | 4.6 s | 6.3 s | 35.3 s |
+
+- (i) is in the note's class from 2500 up, and within about 5 % of the S55's 550 at 2500 to 4500. It is 13 % under at 5500:
+  the content's 100 kPa target, judgement, is the limit there, not the turbine.
+- (i) reads 26 % under the S55 at 1850. A/R 0.40 gets 456 to 464 there, at a 1 to 3 % cost above 3000.
+- **The six's low speeds carry S1's lost charges** (§3n: it never settles at 1833). Its low-end figures are read
+  again after S1's patch, before either form is chosen for it.
+
+**Kei** (the K6A kind, its note: 47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500):
+
+| rpm | shipped | **(i) matched (as shipped, single scroll)** | A/R 0.30 | 0.35 | 0.40 |
+|---|---|---|---|---|---|
+| 2500 | 64 (16) | **68 (23)** | 73 (32) | 67 (22) | 64 (16) |
+| 3000 | 75 (32) | **90 (58)** | 93 (65) | 84 (48) | 74 (30) |
+| 3500 | 93 (65) | **93 (65)** | 92 | 93 | 94 |
+| 4500 | 89 (55) | **89** | 87 | 89 | 90 |
+| 5500 | 71 | **70** | 69 | 70 | 71 |
+| 6500 | 64 (43.6 kW) | **63 (42.9 kW)** | 63 | 64 | 65 |
+| t90 at 3500 | 34.9 s | **3.8 s** | 2.9 s | 4.5 s | 57.7 s |
+
+- (i) is the same as shipped from 3500 up and much quicker: 3.8 s to boost at 3500, against 34.9. That is the stage law
+  on the kei's small turbine.
+- At 3500, every candidate is 10 to 14 % under the source's 103 to 108, at the content's 65 kPa target (its note:
+  "0.65 bar"). At 6500 it is 9 % under 47 kW. **The limit is the target and the ECU's taper, content, not the turbine.**
+
+**Against the predictions:**
+- The flat-plane: (i) later than shipped, MISSED: it is earlier, because the divided manifold feeds both scrolls. Its
+  top is not within 3 % of shipped: (i) is 4 to 9 % OVER.
+- The hot vee: "(i) nearer shipped than the four's M75": met at the top; at 2000 it is 10 % under shipped.
+- The six: (i) later than shipped below 2500, met; within 3 % above 3000, MISSED: 4 to 5 % over.
+- The kei: (i) within 3 % of shipped everywhere, met from 3500 up; its low end earlier, met (3000: 90 against 75).
+- Tops, a smaller A/R costing 2 to 6 %: met for the six (1 to 3 %); the hot vee 1 to 7 %. The flat-plane's 0.40
+  costs 6 to 15 %.
+
+**The owner's table for these three and the kei, read in one line each** (the choice of principle is the owner's, as
+for the four):
+- **flat-plane:** (i) is the answer: in its class with nothing chosen.
+- **hot vee:** (i): in its class from 3000. The 2000 shortfall is the model's low end, as on the four, and no housing
+  fixes it.
+- **six:** (i), or (ii) at A/R 0.40 for its low end. Either waits on S1.
+- **kei:** (i), as shipped with the law. Its gap to the source is its content's target.
+
+## 3q. A40E's SOUND against shipped (08:29 UTC; the lead's 05:05 (3))
+
+**Set-up:**
+- tee-render, the scenarios idle-warm and combo/pull. Shipped is on today's sim; A40E and M75 are on the fixed stack
+  (feed2wt/sim).
+- The whole file's RMS is taken after its first 0.5 s, with Welch band powers (0.5 s Hann segments) and the band
+  ratios by power: mid 500 to 2000 Hz over low 50 to 500; high 2 to 8 kHz over low.
+- These are not §3d's bands, so §3d's 0.107 and 16.2 are not comparable. Shipped is re-rendered here beside them.
+- Prediction first (scratchpad snd/pred.txt, 08:28).
+
+| | idle rms | idle high/low | pull rms | pull mid/low | pull high/low |
+|---|---|---|---|---|---|
+| shipped | −36.51 dBFS | 0.000043 | −31.35 dBFS | 0.234 | 0.238 |
+| **A40E** (A/R 0.40, η 0.75, the mended model) | **−35.35 (+1.2 dB)** | 0.000069 | **−30.27 (+1.1 dB)** | 0.286 | **0.507 (×2.1)** |
+| M75 (the model's match, η 0.75) | −34.97 (+1.5) | 0.000053 | −29.64 (+1.7) | 0.213 | 0.376 (×1.6) |
+
+- **What the person hears with A40E:** about 1 dB louder at idle and in the pull. The pull is clearly brighter: twice the
+  power from 2 to 8 kHz against the low band. That is a turbine fed by all four pulses through one scroll, as §3d
+  found for the 0.45 match (+1.6 / +2.3 dB, brighter).
+- The idle has almost nothing above 500 Hz in any of the three; its brightness figure is not a difference to hear.
+- **Against the prediction:** idle within 1 dB, missed by 0.2 (+1.2). The pull 1 to 3 dB louder and brighter: met.
+- The files are in the scratchpad (snd/SHIP-*.wav, snd/A40E-*.wav, snd/M75-*.wav; 48 kHz float). They are not in
+  the repository; the owner can be sent them on request.
+- Not measured: X's meter on these files, and the cut's hardness (item 4).
 
 ## 4. What waits on this
 

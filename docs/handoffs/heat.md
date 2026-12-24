@@ -414,6 +414,18 @@ With the coolant's step taken out of both (it stands at 368 K exactly) **the two
 **5. What is left, said plainly.** Over windows of 10 s for the bake's 1 s (ten holds a tree) the patched engine knocks a hair more: +0.044 degrees at 2543 rpm full pedal (0.434 to 0.478, p 0.001), +0.058 at 3314 and 0.75 (p 0.01), +0.015 at 3314 full (p 0.46). It comes through the coolant (1), but
 not by its mean: moving the hold by half a kelvin either way shows no trend. I do not know why. Over those windows both trees write **0** at 3314 rpm / 0.77 atm every time, and at 2543 / 0.99 tf5 0 of 10 and tf6 3 of 10.
 
+**5b. Traced a step further (24 Dec 08:48 UTC): the hair belongs to the old coolant's ripple under the bake's hold, not to the patch.** On tf5 the coolant climbs between each write-back and is pulled down again, a sawtooth of some 0.1 K about its mean; on tf6 it hardly moves. tf5 with that step frozen, so no
+sawtooth, the same ten holds and 10 s windows:
+
+| mean retard, degrees | tf5 | tf5, coolant frozen | tf6 |
+|---|---|---|---|
+| 2543 rpm, full pedal | 0.434 | **0.474** | 0.478 |
+| 3314 rpm, full pedal | 0.562 | 0.568 | 0.577 |
+| 3314 rpm, 0.75 pedal | 0.431 | 0.461 | 0.489 |
+
+Frozen tf5 and tf6 cannot be told apart (p 0.47, 0.62, 0.29). tf5 and frozen tf5 can, at 2543 rpm (+0.040, p 0.002). So the patched engine reads what the old one reads when the bake's 368 K is truly held. At 3314 and 0.75 the frozen tree stands between the two and ten holds do not separate it from either. *Not known:* how so small a sawtooth takes
+0.04 degrees off the knock.
+
 **6. Does this engine truly run cooler?** Yes, with nobody holding it (dyno, 3314 rpm, after 200 s): 366.9 K for 372.1 at 0.25 pedal, 368.0 for 375.8 at full. The bake never sees that: it holds 368 K on both. In this model the "coolant" of an air-cooled engine is its head and case: there is no separate path for fins.
 
 **For the owner's table:** that row is the bake's own coin, 0 or 2.6 degrees on a cell with half a degree of knock; the torque at stake is that of 2.6 degrees of spark there, not measured. **For the bake's owner (C):** the step at 0.5 degrees, met by a one-second mean, can flip any cell that sits on it, on any change under `sim/`. A limit that
