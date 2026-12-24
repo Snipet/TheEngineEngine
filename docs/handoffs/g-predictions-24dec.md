@@ -534,3 +534,14 @@ VER-G's drive on first (tailD 0.05 at 4 s, 0.065 at 5 s, mufLen 0.5 at 5.02 s), 
 not 0 (exh.b.net.d[59].zJTo 184869, .zJInc -5.24; no end's rTo or rInc in this drive); with the mend, 0 (held); the
 output's hash the same on both, 861c81e6c2a94c94 (held: the sound unchanged by the mend). The census is next.
 ```
+
+## Written 16:33:56Z: v5's and g-rebuild-glide's checks, predicted
+
+```
+v5 (4e4aa537, sim v4's): the whole tier every entry but host.sim.bakes (one entry more: the three-pass default case);
+the junction nightly green (the tail rows as v4's to the bit; the three-pass rows as the probe's, 1.20 and 1.75).
+g-rebuild-glide (d84625a5): the whole tier every entry but host.sim.bakes (one more: its own case); the census 306 of
+306 identical to v4's sim (the mend acts only at a rebuild in a glide; the census's drive has none) and so 302 of 306
+against the tip, the same four; ref.* 43 of 43; the junction cases as v5's to the bit; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
