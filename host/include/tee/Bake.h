@@ -222,7 +222,9 @@ namespace tee
     //      0.2 atm, its idle at -2 deg of spark: N1's find); and spec.fuel.octane in the knock and cam keys (when not 0)
     //   6  a point reached as an upward sweep reaches it where a part with hysteresis could latch (the two-stage cam's
     //      band: tel.engine.latched let down, rises ramped; card N1's find)
-    inline constexpr int kKnockBakeVersion = 6;
+    //   7  every point measured with no table, whatever table the build carries: the calibration's spark map again
+    //      had baked on the first stage's table and written 0 wherever it covered (P and VER, 24 Dec)
+    inline constexpr int kKnockBakeVersion = 7;
 
     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and

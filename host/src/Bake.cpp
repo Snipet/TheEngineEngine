@@ -1066,7 +1066,14 @@ namespace tee
                 out.set("ecu.maps.boostAuto", 1.0);
                 out.set("boost.target", steps[k].boost);
             }
-            return table == nullptr || applyKnockLimit(out, *table, error);
+            // a step is measured with no table, whatever table the build carries (combustion.fm takes the table off the
+            // spark only with knockLimitAuto off): measured over one, knock control read 0 wherever that table already
+            // covered, and the bake wrote 0 there. The calibration's "spark map again" baked on the first stage's table
+            // so (P and VER, 24 Dec: the hot vee's full-boost cells 19.6 / 15.0 at 2571 / 3357 rpm written 0.0 / 0.0;
+            // 160 cells of the 14 phased builds short by more than 2 degrees). Only the corrections apply a table
+            if (table == nullptr)
+                return out.fieldOf("ecu.maps.knockLimitAuto") < 0 || out.set("ecu.maps.knockLimitAuto", 1.0);
+            return applyKnockLimit(out, *table, error);
         };
         const auto speedIndex = [&](double w) {
             std::size_t at = 0;
