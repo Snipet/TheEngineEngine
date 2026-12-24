@@ -565,6 +565,10 @@ prediction begins; one asked again while the first still runs never shows an idl
 **Runs.** The thirteen: tier 1067 of 1067, no build warning, lint ok (739 sources). `asan`: the preset 494 of 494; the application's shell entries 118 of 118 (8 of them after building `tee-headless` there); 19 of the host's. `errors-v3` (its test's tries
 alone changed) and `assistant` came after: their cases, the assistant's four entries in dev and under `asan`. Not run: the whole tier with those two (FP: 1077 of 1077), nightly, macOS, Windows, a real window.
 
+**After it (05:09 UTC), GO both:** `fp-stamps-recorder-v2` (412626ca) in place of 5099e147, and `fp-stamps-after-ver-s-v2` (a120393e), last of the stack. Together they are the tree above and four things more: writing into the recorder's ring is
+`Block`'s alone; a case that holds `push()` itself on a page that answers late; X, B, X; two checks on GARAGE's question. That tree without the new case: tier 1067 of 1067, no warning, lint ok; 4000 more sequences of 60 steps, none broken. The new case alone: 20 of 20
+as filed, red with `Block` not raising its flag and with `stop()` not waiting (`RecorderTest.cpp:224` to `226`), clean under the address and the thread sanitizer. Of the breaks below, `push()` and GARAGE's two are held now.
+
 ## A document and its file
 
 Random sequences over `BuildFile` and `Build` with the real simulator's fields: open, edit, undo, redo, save, save as, save as named later, new, gestures ended or abandoned with loads inside, the bake's write, a rename. Two rules after each step: a

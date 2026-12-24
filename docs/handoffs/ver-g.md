@@ -40,7 +40,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
 | `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
-| `n2-stage-law.patch` `9b7e0461`, `3e77f732` | **NO** as either stands: a twin scroll takes the wrong scroll's ratio; the law itself is right (section 25) |
+| `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -644,7 +644,16 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 
 **Not reproduced: the 2.0 at 2014.** Held 60 s from a start, seven copies: one of seven cycles as it is, none as filed, none with the vanes' own k. N2's set-up is another; the start chooses.
 
-The whole tier waits for the refiled patch. The probe: `probes/verg-stage.cpp.txt`.
+The probe: `probes/verg-stage.cpp.txt`.
+
+**Refiled as `010529dc`, each scroll on its own ratio: GO.** MEASURED on the same tree:
+
+- *The sound*, as filed / refiled, against today's: `first.json` at 0.35 of the redline -2.59 / -0.11 dB, the straight six -1.77 / -0.06, the hot vee -1.52 / -0.15, the flat-plane at 0.7 -0.86 / -0.20 (at 0.35 -0.51). The brightness is back too (within 0.6 dB, from +3 to +5).
+- *The torque*: at 0.7 of the redline flat-plane 648.3, now 648.7; hot vee 673.8, 673.3; straight six 445.7, 444.2; turbo four 324.3, 323.3 N m. So N2's "half a turbine's back pressure" was the fault, and N2's page says so.
+- *Hashes*: against `main`'s the same 24; against the first filing the five twin-scroll builds.
+- *The whole tier here*: 1051 of 1053: `host.sim.bakes` (the bake) and `host.sim.cases` (EngineTest.cpp:891, to be measured again, and :636, :637). GateTest.cpp:81 is green (1.66 by N2). All boost cases green.
+- *Nine breaks.* Fail: one ratio for both scrolls; an orifice again; the solve on scroll 0 alone; the solve an orifice and the split a stage; the share 3 % off. No other boost case sees any of them: the law's own two cases are what holds it. Pass, LOW: each scroll given the OTHER's share (the total is the same, so the swap cannot tell: one scroll's own flow would); the residual in halves; the compound's first turbine left an orifice; the ratios not reset.
+- The vanes are said, not mended, in the code and in the model's page.
 
 ## 26. Not shown
 

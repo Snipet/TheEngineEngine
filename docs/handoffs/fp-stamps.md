@@ -16,18 +16,21 @@ The readers' findings are in. The sections below tell each patch's story; where 
 | 1 | `fp-settled-v2` | `ui`, `app`, `tests` | `5933b166...` | VER-S: GO |
 | 2 | `fp-stamps-tables` | `ui`, `tests` | `d9aef05c...` | **VER-E: GO** |
 | 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding **VER-E: GO** **VER-S: GO** |
-| 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | **VER-S: GO** |
+| 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | **VER-S: GO** **C: GO** |
 | 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding **VER-E: GO** **VER-S: GO** |
-| 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` **VER-S: GO** |
+| 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` **VER-S: GO** **C: GO** |
 | 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | **VER-S: GO** |
 | 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | **VER-S: GO** |
-| 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case **VER-S: GO** |
-| 10 | **`fp-stamps-recorder-v2`** | `shell`, `tests` | `412626caa8f6db51abf7ef2a396cc65a3c4332b5d0f8948127ec4323d4270aa2` | VER-S: GO on v1; v2 for its diff |
+| 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case **VER-S: GO** **C: GO** |
+| 10 | **`fp-stamps-recorder-v2`** | `shell`, `tests` | `412626caa8f6db51abf7ef2a396cc65a3c4332b5d0f8948127ec4323d4270aa2` | VER-S: GO (24 Dec, 05:51 UTC) |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 **VER-E: GO** |
 | 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S **VER-S: GO** |
 | 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code |
-| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW; C for `host` |
-| 15 | **`fp-stamps-after-ver-s-v2`** | `shell`, `tests` | `a120393e0fddf51a4040c4478920aea916e38171235d49147e8164819a40d77c` | VER-S's other two LOWs |
+| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW, VER-E to read **C: GO** for `host` |
+| 15 | **`fp-stamps-after-ver-s-v2`** | `shell`, `tests` | `a120393e0fddf51a4040c4478920aea916e38171235d49147e8164819a40d77c` | VER-S: GO (24 Dec, 05:51 UTC) |
+
+**C's read of the `host` parts of 4, 6, 9 and 14 (24 Dec, 06:05 UTC; by the code, no new case run): GO, all four.** OWED, a LOW of C's on 14: the tables whose cells still knock (`Build::knocking_`) are never dropped, one more a bake, and TUNE compares with every one each frame.
+Keeping the last 32 would bound it and keep Undo's reach. A nit on 4: `onPoint` still counts for a bake given up, which nothing shows.
 
 **`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
 The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,

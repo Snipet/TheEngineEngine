@@ -1,4 +1,4 @@
-# What a load warns of, said where the person looks (FP, 24 Dec): MEASURED; A PROPOSAL; NO CODE CHANGED
+# What a load warns of, said where the person looks (FP, 24 Dec): FILED, `patches/fp-load-warnings-v3.patch`; NOT LANDED
 
 **The finding** (H2's): the build's loader makes warnings, for a value cut to its field's range and for what it kept unread, and the ways of loading drop or hide them. **The rule, the lead's:** a load that changed a value says so
 where the person is looking: the status line gives the count and the first in words ("1 value was out of its range and was cut: Idle trim 1500 to 800"); the full list stands somewhere a person can open without a
@@ -37,3 +37,34 @@ Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case f
 
 All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
 Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
+
+## The patch (24 Dec, 06:06 UTC): `fp-load-warnings-v3.patch`, sha256 `c4185a30497da1e08b262bfeedd3e30cd708a6ed6d9f90deea8db742ecb97af3`
+
+Its base is the fifteen of `fp-stamps.md`, applied in their order on 9f2523f. It lands after them.
+
+**What it does**
+- **The list** is `tee::Build::loadNotes`: the field, what the file had, what the build has, why. A whole load's list goes with the document through Undo and Redo; a part's load replaces the lines of its sections, in its own undo step. An edit of a field spends its line and Undo gives it back; the bake's writes do neither.
+- **The words** are made in one place, `ui/kit/bind/host/LoadWords`, in the person's units.
+- **The status line:** the sentence has the status line's place for 20 seconds after any load, over the bake's words, in two lines where one is too short. After that it is the last part of the window's own status, where there is room.
+- **GARAGE, both views:** the list under the notes. A screen reader is given all of it, and the present view's own message.
+- **The assistant:** `changedFromTheFile` in `load_build`'s answer, each value with both numbers, in the fields' stored units as every tool gives them; forty at most, then how many more.
+- **Save asks** in GARAGE's SAVE, the File menu's Save and Ctrl+S. It also asks when SAVE AS or the chooser is given that same file, since that writes over it.
+
+**Where it goes past the ruling (the lead, 05:50 UTC: yes to all four)**
+1. **The list stands whichever card is chosen.** A file dropped from outside the builds' folders, and a build never saved, have no card in GARAGE, so "with the build open there" had no place for them. Then the heading is WHEN THE OPEN BUILD WAS LOADED.
+2. **The question covers every value the load changed,** not only one cut to its range: a refused bore, a value of the wrong kind, a number that had to be whole. Save would destroy those as well.
+3. **Two silent cuts are now said:** a list longer than its field, and a table of more than 16 points. READ: none of the 306 build files has either.
+4. **A yes to a build that changed while it was asked saves nothing,** and says so, as the load's question does.
+
+**At the smallest window (1100 wide): the lead's fault to mend, mended in v2.** The first patch cut the sentence for several values before "see GARAGE". The sentence now has forms, and the line shows the first that fits whole, never a part of one:
+- several: "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE"; then "3 cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE"; then "3 values were cut: see GARAGE". Where one of them was not a cut (a refused bore, a wrong kind), "changed" stands for "were cut".
+- one: "1 value was out of its range and was cut: Idle trim 1500 to 800 rpm"; then "1 value was cut: Idle trim 1500 to 800 rpm"; then "1 value was cut: see GARAGE".
+
+MEASURED at 1100, each of 224 number fields at over three times its range's top, metric units: as the first of three, 216 show their numbers and 8 the count alone; alone, 223 show them. The case measures each line against its room on the screen, and goes red with the fitting left out and with the shorter forms left out (155 checks each).
+
+**C's two, mended in v3** (`host/src/Build.cpp` and its cases; nothing else moved). (1) MEDIUM: a part loaded into a build with no lines yet, then undone, left the load's lines standing over the person's own value: an empty list was not journaled. It is now, and a load that changes nothing still makes no step.
+(2) LOW: one element of a list moved and put back within a gesture had its line spent by the redo. *Cases:* C's own three, in two, red before the cure at `BuildTest.cpp:1622`, `1638` and `1662`.
+
+**Cases:** `BuildTest.cpp` (six), `BuildFilesTest.cpp`, `LoadWordsTest.cpp` (two), `GarageLoadTest.cpp` (every way of loading, and SAVE, each for both views; the smallest window), `WindowStateTest.cpp` (the menu's Save and the chooser), `ToolsTest.cpp`. READ, not run: the launch's opening of the last build is the same `BuildFile::open` as a script's, which is run. **26 breaks, one at a time, all red** (24 on the first patch, 2 of the smallest window on v2), and C's three red before their cure. Lint clean.
+**Running now:** the whole default tier and `asan`. Not run: nightly, tsan, macOS, Windows, a real window; pictures from `tee-headless` were looked at in both views.
+**Readers:** C for `host`: **GO** on v3 (24 Dec, 06:07 UTC). VER-E for `ui/` and VER-S for the rest: to read.

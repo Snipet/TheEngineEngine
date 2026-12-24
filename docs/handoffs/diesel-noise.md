@@ -89,7 +89,7 @@ its case does not play. Whether it can be heard I did not measure. The other fiv
 **The sentence, and the point it was asked at.** The model does what the sentence says wherever its premixed share can move, with the turn at the top a measured engine shows.
 
 **What I would propose, each on the lead's word:**
-1. **The case** asks its question where it has an answer: 1500 rpm, 0.4 pedal, and is a check again (206 Pa against 310, scatter 3). The full-load census stays, with its reason.
+1. **The case** asks its question where it has an answer: 1500 rpm, 0.4 pedal, and is a check again (206 Pa against 310 with the injection 6 degrees later, scatter 3). The full-load census stays, with its reason.
 2. **`docs/models/diesel.md`** and the case's comment, as filed in `heat-coolant.patch`, say "a later timing does NOT lower the noise on this model". That is too wide: true at that
    load in 300 K air. To be put right with 1.
 3. **The meter** to the burn's window: a small change in `heavy.fm`, telemetry only.
@@ -97,5 +97,98 @@ its case does not play. Whether it can be heard I did not measure. The other fiv
 **Open, more than this card, and the diesel has no owner:**
 - **The floor of 0.05** (`combustion.fm` 329, the reference's own): Watson's fit falls under it at full load on every big engine here. I have no source for a full-load premixed share, so I cannot say it is wrong.
 - **The burn's start at full slope.** The paper's noise keeps falling where its premixed share stands still; the model's does not.
-- **The delay,** about half the paper's at a like point, at higher boost: not taken apart.
+- **The delay,** about half the paper's at a like point, at higher boost: not taken apart. **Section 7: not short, by a second engine.**
 - **The valve's chatter on the reference's exhaust:** the exhaust's owner.
+
+## 6. The lead's rulings of 05:32, and the patch: `patches/heat-diesel-noise.patch`
+
+sha256 `6cb1631d3b0355b94965dc5ed257cbe1a71064d856b4ff3902f13b0bc6320c98`, one commit directly over `heat-coolant.patch` 755552d3, which does not move. Tests and documents only; `sim` stays a361d871. **The whole default tier was run on this very tree
+(tests 10d5c6c2): 1055 of 1056, the one red `host.sim.bakes`, by design.**
+
+- **The case is a check again:** 1500 rpm, 0.4 pedal, warm and settled: 312.6 Pa at the timing, 205.3 with it 6 degrees later; it must fall by a fifth at least. At full
+  load the two figures are printed, not judged, with the reason.
+- **Two breaks, each caught:** a premixed share that does not follow the delay (300 and 305 Pa); the timing not read (313 and 313). Both also fail the rise's check.
+- **Put right:** the too-wide sentence, in the case and in `docs/models/diesel.md`.
+- **Its time:** the case 22 s; its entry, `diesel.governor-injection`, 87 s in this tier.
+- **For a later window:** the meter confined to the burn (`heavy.fm`, `sample`: telemetry only, but a simulator change).
+
+**For the exhaust's owner, in one line:** `content/builds/truck-15l-six.json` as shipped, engine dyno 1200 rpm, full pedal, warm, 300 K air: cylinder 1 from 175 to 230 degrees after its firing
+top, 267 Pa rms in the pressure's second difference at 96 kHz, up to 2.5 kPa a step; with `exhaust.model` 1 it is 198, and with `exhaust.valveSolve` 1 as well, 3.
+
+## 7. The third card: the floor, the burn's start and the delay, ordered by what is heard (24 Dec 06:02 UTC)
+
+Asked by the lead, 05:32. Measuring only. Each of the three changed alone in a scratch copy of the simulator (`sim` a361d871), on the three archetype
+diesels, warm, 288.15 K air: at idle, at a quarter of the pedal, at full pedal. One run each unless said.
+
+**In short: none of the three asks for a patch.** The knock is heard where it should be, at idle and light load; there the delay and Watson's fit set it, and both are in a
+measured engine's range as far as I can check. The floor is heard only at full load from the engine bay. The burn's start is not heard at all.
+
+### How the burn reaches the ear
+
+Not by the cylinder's pressure. At each firing `engine.fm` 2145 strikes a "clatter" voice (six panel modes, `extras.fm`) with the premixed share's own rise rate to the
+power 0.55. So the ear hears the **premixed share**; the burn's start at full slope never reaches this voice.
+
+**The clatter alone, against the whole sound, dB(A)** (the same run with and without it; the cylinder identical to the byte, so the difference is the voice):
+
+| build | | tailpipe (the default camera) | beside the car | engine bay |
+|---|---|---|---|---|
+| 2.0 common rail | idle | -0.2 | -0.2 | -0.1 |
+| | 0.25 pedal, 2000 rpm | -0.5 | -0.2 | -0.1 |
+| | full, 2500 rpm | -13.2 | -3.2 | -1.0 |
+| pickup 6.7 | idle | -0.1 | 0.0 | -0.2 |
+| | 0.25 pedal, 1500 | -2.3 | -0.1 | 0.0 |
+| | full, 1700 | -19.2 | -6.1 | -1.2 |
+| tractor 15 L | idle | -0.4 | -0.1 | -0.8 |
+| | 0.25 pedal, 1200 | -2.6 | -0.6 | -0.3 |
+| | full, 1200 | -26.0 | -11.3 | -4.7 |
+
+- **At idle and light load the clatter is nearly all there is to hear,** at the tailpipe too. At full load it stays in the engine bay.
+- **Is it a diesel's?** In kind, yes: loudest against the rest at idle, made by the premixed burn (0.52 to 0.56 of the fuel at idle, 0.37 to 0.42 at a quarter of the pedal, 0.05 to 0.09 at full).
+  **Whether it should cover the exhaust note at the tailpipe at idle I cannot say:** no source looked for yet, and nobody here can hear.
+
+### The three, one at a time
+
+Change in the whole sound, dB(A), and in torque:
+
+| changed | idle | 0.25 pedal | full pedal, tailpipe | full pedal, engine bay | torque at full pedal |
+|---|---|---|---|---|---|
+| **the delay doubled** | +0.4 to +0.7 | +0.5 to +1.1 | +0.1 to +0.6 | +1.0 to +2.2 | -4 to -22 N m (under 1.3 %) |
+| **the floor at 0.20** for 0.05 | 0 to +0.1 | 0 to +0.2 | -0.5 to +0.1 | **+1.2 to +2.0** | -1 to -45 N m (under 1.7 %) |
+| **a soft start** of the slow burn (its exponent 2.6 for 1.9) | -0.1 to +0.2 | 0 to +0.3 | +0.2 to +0.5 | -0.2 to 0 | -2 to -24 N m (under 2.4 %) |
+
+The first three columns are at the tailpipe. The full-pedal rise rate is another matter: the floor at 0.20 takes the tractor from 12 to 24 bar a degree, over what a real engine is let do, with no change
+at the default camera.
+
+**In order of what is heard:**
+1. **The delay.** It works at idle and light load, where the knock is the sound, but doubling it is worth half a decibel to one.
+2. **The floor.** Full load only, and only from near the engine.
+3. **The burn's start.** Not heard; it shows in the meter and the rise rate.
+
+**A reading not to use:** the pickup's idle has two levels 3 dB apart, taken at random under a nudge of 0.05 K of air, unmodified as well as changed (four copies each: -40.0, -40.0, -37.1, -37.1 dB unmodified). Not traced. The range in the
+table for idle at the tailpipe did not meet it.
+
+### Sources, looked for once more
+
+- **The premixed share at full load: none measured was found.** Prasad, IJME 8(1) (2021), gives 20.9 and 25.9 % at full load on a 3.6 L four, but from the author's own simulation with Watson's formula,
+  the family ours is of: not a source. **The floor stays "judgement"**, the reference's own.
+- **The delay, a measured engine:** "Detection of Combustion Properties in a Diesel Engine using Block Mounted Accelerometers", 19th IFAC World Congress (2014), table 2: a 12.8 L six, 16.2:1, one injection. It counts
+  the delay **to 10 % of the heat released**. Ours on that same count (the 14.9 L truck, warm; the paper's load taken as our share of full torque, near):
+
+| rpm, load | injection after the top: paper / ours | to 10 % burnt, degrees: paper / ours | ours to first light |
+|---|---|---|---|
+| 1200, full | 0 / +0.1 | 6 / 7.2 | 1.6 |
+| 1200, half | -5 / -4.3 | 4 / 6.6 | 2.4 |
+| 1200, half | +7 / +6.5 | 6 / 6.2 | 2.5 |
+| 1200, quarter | -10 / -9.6 | 5 / 7.1 | 4.9 |
+| 1200, quarter | +8 / +7.3 | 6 / 6.1 | 3.8 |
+| 1500, full | -8 and -7 / -7.8 | 7 and 9 / 8.0 | 2.3 |
+
+  **So I withdraw "the delay is about half the paper's" as a fault.** Against this engine the burn is no earlier than measured, if anything 1 to 3 degrees late at the early
+  injections. Lighting early and burning slowly at first can hide one another in this count; which of the two is off it cannot tell.
+
+### What I would do
+
+1. **No patch to the burn.** None of the three is worth its bake: 2 dB at most, from one camera, at full load, on a figure with no source.
+2. **The meter to the burn's window,** as already ruled for a later window.
+3. **For ears, not for me:** the three archetype diesels at a warm idle, tailpipe camera and engine bay: does the knock belong that far over the exhaust note?
+4. **The pickup's two idle levels,** if anybody hears one.
