@@ -79,7 +79,7 @@ So it neither hangs nor discards without a trace. Load, Keep and the window had 
 *Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
 unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
 
-**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The twelve together (24 Dec, 02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494.** After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The fourteen together, on 9c9f973 (24 Dec, 04:39 UTC): the whole default tier 1077 of 1077 in 1188 s, `asan` 494 of 494.** The twelve before them (02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494. After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
 
 ## The mends (23 Dec, 23:50 UTC): four patches
 
