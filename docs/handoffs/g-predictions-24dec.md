@@ -1232,3 +1232,54 @@ samples each, Hann, third octaves 50 Hz–20 kHz.
   with the chambered's packing gone: a much brighter, sharper exhaust.
 - exhausts/dual-x-resonated-valved: IDLE −0.12 dB, sharpest ×1.118, 198 Hz +1.3, 794 Hz
   +1.5; PULL +0.02 dB, sharpest ×1.129, no band over 1.25 dB.
+
+Read (22:03Z), for the owner's choice (the lead, 22:01Z). No prediction written: a search.
+- Facts: of the 306, parts/exhausts/stock-quiet is the ONLY build with a three-pass
+  (mufKind [3, 3]). No whole build copies it (archetypes/generate.py writes the part
+  itself).
+- The nearest the model comes to its OLD sound (glide v4: the packed three-pass), on the
+  mend, the part with other figures. Third octaves 50 Hz–20 kHz; rms of the band
+  differences, the worst band:
+
+| the part as | idle: level, sharpest, bands rms, worst | pull: level, sharpest, bands rms, worst |
+|---|---|---|
+| its file (three-pass) | −0.22, ×10.3, 11.5, +24.0 @20 k | −1.53, ×4.8, 9.0, +18.9 @20 k |
+| chambered, muffler 0.85 | −5.51, ×0.11, 14.7, −19.9 @20 k | −1.20, ×0.56, 3.1, +8.7 @315 |
+| chambered 0.3 | −0.72, ×2.58, 5.0, +12.4 @315 | −0.67, ×1.59, 3.8, +9.6 @315 |
+| **chambered 0.4** | **−1.32, ×1.29, 2.8, +9.0 @315** | **−0.55, ×1.23, 2.8, +9.1 @315** |
+| chambered 0.5 | −2.14, ×0.83, 4.6, −9.1 @125 | −0.44, ×0.88, 2.4, +9.3 @315 |
+| chambered 0.6 | −3.07, ×0.40, 7.4, −13.2 @125 | −0.45, ×1.02, 2.4, +8.9 @315 |
+| chambered 1.0 | −7.09, ×0.07, 17.9, −24.7 @16 k | −2.32, ×0.37, 3.8, −8.7 @125 |
+| chambered 0.4, chamber 0.3 m | −1.29, ×2.85, 5.1, +10.4 @20 k | −0.98, ×1.38, 4.4, +9.7 @20 k |
+| straight-through 0.85 | −0.40, ×4.22, 13.5, +26.2 @198 | −1.10, ×1.40, 5.5, +12.9 @315 |
+
+Nearest: a chambered at muffler 0.4. Bands within 2.8 dB rms at idle and on the pull,
+but every chambered setting keeps one band at 315 Hz some 9 dB over the old. That 315 Hz
+difference is the three-pass's own, and no chambered figure tried removes it. So it's
+"within about 3 dB rms, one band 9 dB off".
+
+Read (22:05Z), the short measurement the lead asked (no prediction written beyond the
+by-reading claim of 22:04Z): glide v4, the census's order.
+- The default build's own slots 53, 55, 68, 70 (its chambered's ch1 and ch2 on both
+  sides), block 0: packOn 1; pb0 0.610349059 / 0.336077392, pb1 −0.556094766 /
+  −0.175850481, pa1 −0.945745707 / −0.839773118 (53, 68); and 0.743563116 / 0.51833719,
+  −0.683637738 / −0.316119432, −0.940074623 / −0.797782242 (55, 70).
+- stock-quiet loaded after it: the same 4 slots, the same 7 values each, to the last
+  digit a float holds (%.9g), at block 0 and at block 516.
+So what stood there IS the default's pack() result, to the bit. Claim held. (My probe's
+throttle line works out to 0 throughout, so this run did not pull. The coefficients
+stood unmoved anyway: nothing writes them but pack().)
+
+Read (22:06Z), the two cases (bounds at 21:56Z):
+- The rule over the 306 in the census's order: 0 of 306 break it on the mend; 28 of 306
+  on glide v4, the SAME 28 the census moved (set equal, none extra, none missing). Held.
+- The load's history: on the mend 0 loads unlike loaded alone. On glide v4 6: the four
+  after the default (dual-x, glasspack, h-pipe-dual: d[48] and d[63] backOn; stock-quiet:
+  those and d[53], d[55] packOn), "a three-pass after a chambered" (d[53], d[55] packOn)
+  and "a dual with an X after a single side" (d[48] backOn). Held as predicted.
+
+Filed head g-rebuild-pack 4b3a7240 (two commits on fda90b36). Prediction for its whole
+checks, before the run: the tier all but host.sim.bakes; the census against glide v4
+moves exactly the 28 (the hash of c5's sim, which is this head's); ref.* 2/2; [rebuild]
+default green; the three nightly cases green; junction nightly 2/2; fuzz 6/6; [guard]
+green.

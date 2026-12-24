@@ -125,64 +125,90 @@ index 00000000..3d52632c
 2.43.0
 
 
-From 4d60614d891a4d9e5f76dad37af94e0b44a3e5cf Mon Sep 17 00:00:00 2001
+From 4b3a72406b0b9958dcd75e0266966247d8a14a75 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 19:25:38 +0000
-Subject: [PATCH 2/2] exhaust: the main pipe scatters only as the muffler's
- inlet; every part a rebuild switches is the one built from the start
+Subject: [PATCH 2/2] exhaust: a main pipe scatters only as a muffler's inlet;
+ a build is the one its file says, whatever came before it
 
-A second flag put right only at configure, found by widening g-rebuild-pack's case to
-every switch a rebuild makes (the lead, 24 Dec): a resonator typed on left the main pipe
-scattering (Duct::backOn 1, where built from the start it is 0: the main pipe scatters
-only as the muffler's inlet, and with a resonator the inlet is the resonator's link).
-Now it is given back(500, 0) where it is set, the inlet's call after it overriding.
+The second flag put right only at configure (the lead's widening, 24 Dec): a side's
+main pipe (Duct::backOn, bComp) scattering when it is no side's muffler inlet. A
+rebuild that put a resonator after it left it on; and so, in builds loaded from the
+start, did an earlier configure: the default's, in the order the census and the
+application load a build (reset, then the build applied), or the first pass of the
+build's own. Now each pass, before the side loop, a main pipe that is no side's inlet
+(prevMuf of a side on, without a bypass) has its flag put to none. The flag alone, not
+back(), and an inlet left untouched.
 
-The case (nightly) over 34 switches: the 12 ordered pairs of muffler kinds, the
-resonator 0 to 1, 2, 3 and back, the converter 0, 1, 2 both ways, the hot vee's
-crossover kind 0, 1, 2 both ways, the bypass and a stepped primary on and off. Each set
-from the start to one and typed to another at 4 s, against the other from the start:
-every used pipe's flags exactly; the settled sound, 2.5 to 3 s on, the rms within the
-larger of 10 % and 1.5 times the floor's, the sharpest step within 30 % or 1.5 times
-the floor's (the floor: the given with its walls 0.3 K warmer at 4 s); half a second on
-the same, two transients named (first: mufKind 0 to 2, bypass 0 to 1; their carrier
-open, every field of the exhaust and the engine's operating point ruled out). Green
-here; on glide v4 5 switches' flags and 3 settled sounds are not the build's.
+Shipped builds whose settled sound this moves: 28 of 306 (the census). 27 carried such
+a main pipe; parts/exhausts/stock-quiet the chambered's packing on its three-pass (the
+first commit). Each is right by the rule after, wrong before.
+
+Cases (nightly), bounds stated before their runs (g-predictions-24dec.md):
+- every part a rebuild switches is the one built from the start (34 switches: flags
+  exactly; the settled sound; half a second on, two named transients);
+- every shipped build holds the rule (no main pipe scatters but an inlet, no three-pass
+  packed) in the census's order and drive: 0 of 306 here, 28 on glide v4, the census's
+  28;
+- a build loaded after another has the flags it has loaded alone (306 after the
+  default, and a dozen pairs chosen to differ): 0 here, 6 on glide v4.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
- sim/exhaust/slots.fm                  |   3 +
- tests/sim/exhaust/RebuildKindTest.cpp | 175 ++++++++++++++++++++++++++
- 2 files changed, 178 insertions(+)
+ sim/exhaust/slots.fm                  |  20 ++
+ tests/sim/exhaust/RebuildKindTest.cpp | 436 ++++++++++++++++++++++++++
+ 2 files changed, 456 insertions(+)
 
 diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
-index 711903e7..e04378be 100644
+index 711903e7..91fd6292 100644
 --- a/sim/exhaust/slots.fm
 +++ b/sim/exhaust/slots.fm
-@@ -1197,6 +1197,9 @@ module XBuild
-             mp->set(pl, dPipe, aPipe, cP, rate);
-             const float convKeep = conv[s] == 1 ? 1.0f : (conv[s] == 2 ? 1.122f : 1.259f);
-             mp->extra(0.0f, keepP * convKeep, rate);
-+            // (it scatters only as the muffler's inlet, set below when it is: a rebuild that puts a resonator after it
-+            // left it scattering, a flag put right only at configure; G, 24 Dec)
-+            mp->back(500.0f, 0.0f, rate);
-             if (conv[s] == 1)
-                 mp->pack(700.0f, 2.5f, 4000.0f, 5.0f, rate);
-             else if (conv[s] == 2)
+@@ -1179,6 +1179,26 @@ module XBuild
+             }
+         }
+         // each side's chain
++        // (a main pipe scatters only as some side's muffler inlet, set in the loop below: one that is no side's inlet is put
++        // to none, once a pass. A rebuild that put a resonator after it left it scattering, and so did an earlier pass in a
++        // build made from the start (a twin turbo's side 0 main pipe, its inlet the mid pipe after the crossover): a flag
++        // put right only at configure; G, 24 Dec. The flag alone, not back(), and an inlet left untouched: back() ends in
++        // setDelay, and a reset of every main pipe moved builds at rest whose flags were already right)
++        for (int s = 0; s < nSides; ++s)
++        {
++            const int m = slot(s, XO_MAIN);
++            int inlet = 0;
++            for (int ss = 0; ss < nSides; ++ss)
++            {
++                if (sideOn[ss] != 0 && byp[ss] == 0 && prevMuf[ss] == m)
++                    inlet = 1;
++            }
++            if (inlet == 0)
++            {
++                net.d[m].backOn = 0;
++                net.d[m].bComp = 0.0f;
++            }
++        }
+         for (int s = 0; s < nSides; ++s)
+         {
+             if (sideOn[s] == 0)
 diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
-index 3d52632c..e10fc567 100644
+index 3d52632c..d5bf0635 100644
 --- a/tests/sim/exhaust/RebuildKindTest.cpp
 +++ b/tests/sim/exhaust/RebuildKindTest.cpp
-@@ -5,6 +5,8 @@
+@@ -5,7 +5,12 @@
  
  #include <catch2/catch_test_macros.hpp>
  
 +#include <algorithm>
 +#include <cmath>
  #include <cstdio>
++#include <filesystem>
++#include <fstream>
++#include <sstream>
  #include <map>
  #include <string>
-@@ -72,3 +74,176 @@ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its
+ #include <vector>
+@@ -72,3 +77,434 @@ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its
      CHECK(got[0].size() > 100);
      CHECK(differ == 0);
  }
@@ -358,6 +384,264 @@ index 3d52632c..e10fc567 100644
 +    CHECK(flagsBad == 0);
 +    CHECK(settledBad == 0);
 +    CHECK(earlyBad == 0);
++}
++
++namespace
++{
++    // Every shipped build as the census finds them (content/builds, a tee-build file), sorted
++    std::vector<std::string> shippedBuilds()
++    {
++        std::vector<std::string> names;
++        const std::filesystem::path root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
++        for (const auto& e : std::filesystem::recursive_directory_iterator(root))
++        {
++            if (!e.is_regular_file() || e.path().extension() != ".json")
++                continue;
++            std::ifstream in(e.path());
++            std::stringstream ss;
++            ss << in.rdbuf();
++            if (ss.str().find("\"format\": \"tee-build\"") == std::string::npos)
++                continue;
++            std::string rel = std::filesystem::relative(e.path(), root).generic_string();
++            names.push_back(rel.substr(0, rel.size() - 5));
++        }
++        std::sort(names.begin(), names.end());
++        return names;
++    }
++
++    double at(EnginePlayer& p, const std::string& path)
++    {
++        double v = 0.0;
++        std::string error;
++        p.instance().read(p.schema(), path, v, error);
++        return v;
++    }
++
++    // The rule a build at any moment holds: a side's main pipe (XD_SIDE + 15 s) scatters only as some side's muffler
++    // inlet; a three-pass's four pipes (XO_MUF + 0 to 3) are unpacked. Returns what breaks it, empty if nothing
++    std::string ruleBroken(EnginePlayer& p)
++    {
++        std::string out;
++        const int sides = static_cast<int>(at(p, "exh.b.nSides"));
++        for (int s = 0; s < sides && s < 2; ++s)
++        {
++            const int m = 48 + 15 * s;
++            int inlet = 0;
++            for (int ss = 0; ss < sides && ss < 2; ++ss)
++            {
++                const std::string k = "[" + std::to_string(ss) + "]";
++                if (at(p, "exh.b.sideOn" + k) != 0.0 && at(p, "exh.b.byp" + k) == 0.0 &&
++                    static_cast<int>(at(p, "exh.b.prevMuf" + k)) == m)
++                    inlet = 1;
++            }
++            const std::string d = "exh.b.net.d[" + std::to_string(m) + "]";
++            if (inlet == 0 && at(p, "exh.b.net.dUse[" + std::to_string(m) + "]") != 0.0 && at(p, d + ".backOn") != 0.0)
++                out += " main pipe " + std::to_string(m) + " scatters, no inlet";
++            if (static_cast<int>(at(p, "exh.b.muf[" + std::to_string(s) + "]")) == 3)
++                for (int q = 0; q < 4; ++q)
++                    if (at(p, "exh.b.net.d[" + std::to_string(m + 5 + q) + "].packOn") != 0.0)
++                        out += " three-pass pipe " + std::to_string(m + 5 + q) + " packed";
++        }
++        return out;
++    }
++
++    // Every used pipe's flags
++    std::map<std::string, double> flagsOf(EnginePlayer& p)
++    {
++        std::map<std::string, double> out;
++        for (int i = 0; i < 84; ++i)
++        {
++            const std::string k = std::to_string(i);
++            const double used = at(p, "exh.b.net.dUse[" + k + "]");
++            out["dUse[" + k + "]"] = used;
++            if (used == 0.0)
++                continue;
++            for (const char* f : {"packOn", "backOn", "wallOn"})
++                out["d[" + k + "]." + f] = at(p, "exh.b.net.d[" + k + "]." + f);
++        }
++        return out;
++    }
++
++    // The census's drive: 1 s the key, 1.5 s idle, 1 s idle, 1 s full, 1 s off, in blocks of 512; each 10 blocks, `look`
++    template <typename F>
++    void censusDrive(EnginePlayer& p, F look)
++    {
++        EnginePlayer::Controls& c = p.controls();
++        std::vector<float> l(512), r(512);
++        const int n1 = static_cast<int>(48000.0 / 512.0 + 0.5), n15 = static_cast<int>(1.5 * 48000.0 / 512.0 + 0.5);
++        const std::pair<float, int> plan[] = {{0.0f, n1}, {0.0f, n15}, {0.0f, n1}, {1.0f, n1}, {0.0f, n1}};
++        int k = 0;
++        for (int ph = 0; ph < 5; ++ph)
++            for (int q = 0; q < plan[ph].second; ++q, ++k)
++            {
++                c.ignition = ph == 0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++                c.throttle = plan[ph].first;
++                p.process(l.data(), r.data(), 512);
++                if (k % 10 == 0)
++                    look(k);
++            }
++    }
++
++    // A build loaded: fresh (one configure: reset with its own Spec kept), or after `before` (the player started on
++    // that build, then this one applied: two configures), or after the default (reset at the rate, the build applied:
++    // the census's and the application's order)
++    void loadOn(EnginePlayer& p, const EngineBuild& b, const EngineBuild* before, bool afterDefault)
++    {
++        if (afterDefault)
++        {
++            p.reset(48000.0);
++            applyBuild(p, b);
++            return;
++        }
++        p.reset();
++        applyBuild(p, before != nullptr ? *before : b);
++        p.reset(48000.0, true);
++        if (before != nullptr)
++            applyBuild(p, b);
++    }
++
++    EngineBuild withValues(EnginePlayer& p, const char* file, std::initializer_list<std::pair<const char*, double>> set)
++    {
++        EngineBuild b = test::engineBuild(p, file);
++        for (const auto& [k, v] : set)
++            b.values[k] = std::vector<double>(2, v);
++        return b;
++    }
++}
++
++// The rule itself, over every shipped build loaded as the census and the application load it: no main pipe scatters but
++// as a muffler's inlet, no three-pass pipe is packed, at any moment of the census's drive (each 10 blocks). On glide v4
++// the 28 builds the census moved break it (24 within one configure, 4 carried from the default's before theirs)
++TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and no three-pass is packed",
++          "[exhaust][engine][rebuild][nightly]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    int broken = 0;
++    const auto names = shippedBuilds();
++    for (const std::string& name : names)
++    {
++        const EngineBuild b = test::engineBuild(*p, name);
++        loadOn(*p, b, nullptr, true);
++        std::string first;
++        int when = -1;
++        censusDrive(*p, [&](int k) {
++            if (when < 0)
++            {
++                const std::string why = ruleBroken(*p);
++                if (!why.empty())
++                {
++                    first = why;
++                    when = k;
++                }
++            }
++        });
++        if (when >= 0)
++        {
++            std::printf("%s: block %d:%s\n", name.c_str(), when, first.c_str());
++            ++broken;
++        }
++    }
++    std::printf("%d of %zu shipped builds break the rule\n", broken, names.size());
++    CHECK(names.size() > 300);
++    CHECK(broken == 0);
++}
++
++// The load's history: a build loaded after another holds every used pipe's flags as it does loaded alone (1 s after the
++// key). All shipped builds after the default; and a dozen after a build chosen to differ most. The sound's bits differ
++// by the random numbers that run on across a load (by design, S1, 24 Dec): flags only, exactly
++TEST_CASE("a build loaded after another has the flags it has loaded alone", "[exhaust][engine][rebuild][nightly]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const auto flagsAfterKey = [&](const EngineBuild& b, const EngineBuild* before, bool afterDefault) {
++        loadOn(*p, b, before, afterDefault);
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        for (int k = 0; k < 200; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            p->process(l.data(), r.data(), 480);
++        }
++        return flagsOf(*p);
++    };
++    const auto differ = [](const std::map<std::string, double>& a, const std::map<std::string, double>& b) {
++        std::string out;
++        int n = 0;
++        for (const auto& [k, v] : a)
++        {
++            const auto u = b.find(k);
++            if (u == b.end() || u->second != v)
++            {
++                if (n < 4)
++                    out += " " + k + " " + std::to_string(static_cast<int>(v)) + "/" +
++                           (u == b.end() ? std::string("-") : std::to_string(static_cast<int>(u->second)));
++                ++n;
++            }
++        }
++        for (const auto& [k, v] : b)
++            if (a.find(k) == a.end())
++                ++n;
++        return std::pair<int, std::string>{n, out};
++    };
++    int bad = 0;
++    const auto names = shippedBuilds();
++    for (const std::string& name : names)
++    {
++        const EngineBuild b = test::engineBuild(*p, name);
++        const auto alone = flagsAfterKey(b, nullptr, false);
++        const auto after = flagsAfterKey(b, nullptr, true);
++        const auto [n, why] = differ(alone, after);
++        if (n != 0)
++        {
++            std::printf("%s after the default: %d flags not as loaded alone:%s\n", name.c_str(), n, why.c_str());
++            ++bad;
++        }
++    }
++    struct Pair
++    {
++        const char* what;
++        EngineBuild before;
++        EngineBuild target;
++    };
++    std::vector<Pair> pairs = {
++        {"a three-pass after a chambered", withValues(*p, "first", {{"exhaust.mufKind", 2.0}}),
++         withValues(*p, "first", {{"exhaust.mufKind", 3.0}})},
++        {"a chambered after a three-pass", withValues(*p, "first", {{"exhaust.mufKind", 3.0}}),
++         withValues(*p, "first", {{"exhaust.mufKind", 2.0}})},
++        {"a straight-through after a chambered", withValues(*p, "first", {{"exhaust.mufKind", 2.0}}),
++         withValues(*p, "first", {{"exhaust.mufKind", 1.0}})},
++        {"a plain after a quarter-wave", withValues(*p, "first", {{"exhaust.resonator", 1.0}}),
++         withValues(*p, "first", {{"exhaust.resonator", 0.0}})},
++        {"a plain after a Helmholtz", withValues(*p, "first", {{"exhaust.resonator", 2.0}}),
++         withValues(*p, "first", {{"exhaust.resonator", 0.0}})},
++        {"a plain after a third resonator", withValues(*p, "first", {{"exhaust.resonator", 3.0}}),
++         withValues(*p, "first", {{"exhaust.resonator", 0.0}})},
++        {"a single side after a dual with an X", test::engineBuild(*p, "exhausts/dual-x-resonated-valved"),
++         test::engineBuild(*p, "archetypes/economy-four-15")},
++        {"a dual with an X after a single side", test::engineBuild(*p, "archetypes/economy-four-15"),
++         test::engineBuild(*p, "exhausts/dual-x-resonated-valved")},
++        {"a stepped primary after a plain", withValues(*p, "first", {{"exhaust.primStepAt", 0.0}}),
++         withValues(*p, "first", {{"exhaust.primStepAt", 0.5}})},
++        {"a bypass after none", withValues(*p, "first", {{"exhaust.bypass", 0.0}}),
++         withValues(*p, "first", {{"exhaust.bypass", 1.0}})},
++        {"model 0 after model 1", withValues(*p, "first", {{"exhaust.model", 1.0}}),
++         withValues(*p, "first", {{"exhaust.model", 0.0}})},
++        {"model 1 after model 0", withValues(*p, "first", {{"exhaust.model", 0.0}}),
++         withValues(*p, "first", {{"exhaust.model", 1.0}})},
++    };
++    for (const Pair& q : pairs)
++    {
++        const auto alone = flagsAfterKey(q.target, nullptr, false);
++        const auto after = flagsAfterKey(q.target, &q.before, false);
++        const auto [n, why] = differ(alone, after);
++        std::printf("%s: %d flags not as loaded alone%s\n", q.what, n, why.c_str());
++        if (n != 0)
++            ++bad;
++    }
++    std::printf("%d loads not as loaded alone\n", bad);
++    CHECK(names.size() > 300);
++    CHECK(bad == 0);
 +}
 -- 
 2.43.0
