@@ -117,7 +117,7 @@ The balance is 20 to 37 dB off at 15 m. **Why it read "rises by 2 to 3":** at 15
 
 ## C. The patch: `patches/heat-loudness-highpass.patch` (24 Dec, on the lead's word to write it; not applied)
 
-sha256 `dae7bd826f86a3b4546172d0b964d4cc1e8a7daaf944c9eff975266041d514be`, **refiled** after VER's reading and the Auto trace, in place of 161e662d ("The refile", below). Made on 68be609c with `s1-guard-bounds.patch` and its keys-only bake over it. **It lands only on the owner's word.** **Read: VER, GO; VER-G, GO for the sound, 40 Hz kept** (24 Dec 10:20 UTC): on a slow rise from idle the gain fades out by some 1500 to 2200 rpm with no new dip. No ear has heard it.
+sha256 `35158fcdd3b17fa3545a77cad25a6de0f631432f2569e30ef7f80cde1454be56`, **refiled** after VER's reading and the Auto trace, in place of 161e662d ("The refile", below); and once more for a word in `docs/models/listen.md`, in place of dae7bd82: `sim/` and `tests/` are the same trees, so every check below stands. Made on 68be609c with `s1-guard-bounds.patch` and its keys-only bake over it. **It lands only on the owner's word.** **Read: VER, GO; VER-G, GO for the sound, 40 Hz kept** (24 Dec 10:20 UTC): on a slow rise from idle the gain fades out by some 1500 to 2200 rpm with no new dip. No ear has heard it.
 
 **What it does.** `finish1`'s compressor takes its level through a two-pole high-pass at 40 Hz, a filter a channel; the sound goes on unfiltered. The staging is 1.512 for 1.531. The filters are emptied with the look-ahead limiter, so a switch of listener starts from rest.
 
@@ -138,6 +138,15 @@ sha256 `dae7bd826f86a3b4546172d0b964d4cc1e8a7daaf944c9eff975266041d514be`, **ref
 **The limiter stays a guard.** It works in the same builds as before at idle (0 to 4 of 45 by camera), at mid load, and on the pull at the Tailpipe camera (16), Engine bay (18) and Chase (16). Two builds newly touch it, on the dyno pull only: the hot-vee V8 at Driver, the twin-turbo flat-plane V8
 at Trackside (0.2 dB). The most any reading's **mean** reduction grows is 0.36 dB; the deepest single moment grows most on the tractor's pull in the engine bay (1.7 to 3.0 dB) and the twin-turbo flat-plane's at Driver (1.3 to 2.0). In the car pulls it works in 16 of 31, before and after; the V10's
 deepest goes from 1.7 to 2.4 dB, no other by 0.1.
+
+**L's archetype row, "the limiter a guard on a floored free rev"** (`sound.limiter`, mean of 5 to 9 s, -13.5 to 0 dB), all 31, before and after (24 Dec 12:14 UTC): **none out of range either way.** The nearest is the V12, -12.36 before and -12.37 after; then the flat-plane V8 4.5, -12.28 both. It grows most on the V10, by 0.34 dB (-0.91 to -1.25).
+
+**The listener's author has read it (L, by way of the lead): GO.** In L's words, shortened:
+- The filter is in substance K-weighting's high-pass (BS.1770) without its treble shelf; the census above has the shelf moving loaded readings by up to 1.3 dB, so leaving it out is the smaller change.
+- The detector was unweighted because it was a copy of the reference listener's compressor, so that Places' presets would null against the five views (still 2.97 dB rms). Under true levels it became a leveller of loudness, and for that an unweighted measure is the wrong one.
+- If the owner uses Auto, its stage and its exposure should be filtered together, as one change measured as a pair (part E).
+- The cabin's lowest mode, 42 Hz at a Q of 5, sits on the corner: hence the Driver camera's -0.3 to +1.5 dB at idle.
+- L has not listened.
 
 **The case,** "the loudness stage: what is under hearing turns nothing down, and is still played": a 300 Hz tone, then an 18 Hz line of the pickup's size (-21.9 dB) beside it.
 
