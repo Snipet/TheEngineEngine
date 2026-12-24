@@ -1,0 +1,432 @@
+From 40f6711540ce802950af12c44679ec1345ce5632 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 16:56:59 +0000
+Subject: [PATCH] engine: a remake while the engine runs carries what the
+ engine holds
+
+A remake while the engine runs keeps the same engine's cylinders whole (their
+gas, their burn under way, their spark and burn), fills the runners at the
+plenum's pressure, keeps the exhaust when its ducts are the same (a turbo's
+turbine rides on it), and keeps the walls' state when the walls' own model
+(woschniWalls) is the same. Before, it gave every cylinder cold, unburned gas
+and the default spark, and set the runners at the outside's pressure. At idle
+the cycle after a remake gave 2.4 times the idle's torque (the loud firing); on
+the dyno it gave 22 to 25 % less (the lost block).
+
+A remake that kept every cylinder comes back from its fade over kKeptReturn,
+0.16 s, not the 80 ms a new engine takes to fill its pipes: its engine fires
+at full strength through the return. Over 80 ms the V8's flips of boost.model
+and exhaust.model stepped over their copies' bound at the first flip; swept
+over five copies, 0.10 s is still over, 0.12 s is not, and 0.16 s is that and
+a third. Walls kept across a switch of the walls' model stepped the V8's
+wall-heat flip 1.2 s on.
+
+Another engine's cylinders (another count, cycle, kind, fuel or firing angle)
+are made new and cold, as before. The test is taken before lay.load, and
+recover() carries nothing (ecu.state 0).
+
+Cases on a pure remake (car.model switched), with bounds from ten starts. The
+V10's residue, first, and the edits' own faults (a valve model's switch, a
+moved firing angle) are named as open.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          | 163 ++++++++++++++++++++++++-
+ sim/intake/intake.fm                   |  23 ++++
+ tests/sim/core/GeometryInPlaceTest.cpp | 112 +++++++++++++++++
+ 3 files changed, 292 insertions(+), 6 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..05db2adc 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -53,6 +53,9 @@
+ // gliding volume, with no ramp: on the dyno at 3000 rpm and full throttle with the bore +12 % in a second, the hot-vee's
+ // boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
+ const float kPipesSettle = 2.0f;
++// A remake that kept every cylinder (a model's switch, a pipe's, a size's, running) comes back from its fade over this many
++// seconds, not the 80 ms a new engine takes to fill its pipes: renderAt gives the sweep it was drawn from
++const float kKeptReturn = 0.16f;
+ 
+ // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
+ // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
+@@ -576,8 +579,69 @@ module Engine
+             exh.b.net.d[i].pAmb = pa;
+     }
+ 
++    // ---- card N1: what a remake made while the engine runs carries across (docs/handoffs/n1-geometry-in-place.md (23)) ----
++    // The engine being remade, as it stood: whether a cylinder of the new one is the same cylinder (the same count,
++    // cycle, kind and fuel, and its firing angle). A cylinder of another engine is made new and cold, as before: made at
++    // the old ones' mean temperature and burned share it was no better (measured, (23): the first firing louder on half
++    // the builds, the idle's lowest speed lower on every change of count)
++    int wasN;
++    int wasRotary;
++    int wasFuel;
++    float wasCyc;
++    float wasFire[MAX_CYL];
++    int wasPorts;
++    int wasExModel;
++    int wasTopo;
++    float wasExSig;
++    int wasWalls;       // the walls' decision (woschniWalls) of the engine remade: its walls are kept only under the same one
++    int keptAll;        // 1: every cylinder of this remake was kept (mechanicsSetup's walls, then, keep their state)
++    int keptMade;       // 1: the last remake, running, kept every cylinder (its fade comes back over kKeptReturn)
++
++    void remakeNoted()
++    {
++        wasN = lay.n;
++        wasRotary = lay.rotary;
++        wasFuel = fuelUse;
++        wasCyc = lay.cyc;
++        wasPorts = lay.ports;
++        wasExModel = exh.model;
++        wasTopo = lay.topo;
++        wasExSig = exh.seenSig;
++        wasWalls = woschniWalls() ? 1 : 0;
++        for (int c = 0; c < MAX_CYL; ++c)
++            wasFire[c] = c < lay.n ? lay.fire[c] : -1.0f;
++    }
++
++    // The notes of the engine remade, forgotten once configure has made the new one: they are of the remake alone, so
++    // that an engine made over another holds what one made afresh holds (combo's and EngineTest's keyfields)
++    void remakeForgotten()
++    {
++        wasN = 0;
++        wasRotary = 0;
++        wasFuel = 0;
++        wasCyc = 0.0f;
++        wasPorts = 0;
++        wasExModel = 0;
++        wasTopo = 0;
++        wasExSig = 0.0f;
++        wasWalls = 0;
++        keptAll = 0;
++        for (int c = 0; c < MAX_CYL; ++c)
++            wasFire[c] = -1.0f;
++    }
++
++    // Whether cylinder c of the engine now made is the one that was there, running
++    int sameCylinder(int c)
++    {
++        return ecu.state != 0 && lay.n == wasN && lay.rotary == wasRotary && fuelUse == wasFuel && lay.cyc == wasCyc
++                       && lay.fire[c] == wasFire[c]
++                   ? 1
++                   : 0;
++    }
++
+     void configure()
+     {
++        remakeNoted();
+         airToParts();
+         applyModels();
+         lay.load(set.layout);
+@@ -675,13 +739,46 @@ module Engine
+         // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
++        // (a remake while the engine runs, of the same engine (a model's switch, a pipe's, a size's), keeps each
++        // cylinder's gas and all it holds: given cold, unburned gas, the cycle after gave 2.4 times an idle's torque
++        // (the loud firing) and on the dyno 22 to 25 % less (the lost block): N1, 23 Dec, (23). Its shape is made
++        // again; where that moved its volume at its angle, it keeps its pressure, temperature and burned share)
++        int kept[MAX_CYL];
++        keptAll = lay.n > 0 ? 1 : 0;
+         for (int c = 0; c < lay.n; ++c)
+         {
+             Cylinder* cy = &cyl[c];
++            kept[c] = sameCylinder(c);
++            keptAll = kept[c] != 0 ? keptAll : 0;
+             cy->setup(swept, smCR, rodRatio, lay.rotary, lay.cyc);
+             cy->tw = heat.tSurf;
+             cy->diesel = fuelUse;
+-            cy->bias = 0.025f * noise.rnd();
++            const float bias = 0.025f * noise.rnd();
++            if (kept[c] != 0)
++            {
++                const float v = cy->volumeAt(cy->ang);
++                // (the charge and its burn's books by the new volume; the runner's and the header's stores are the pipes'
++                // gas, not the cylinder's: kept as they are (D, 23 Dec))
++                if (v != cy->v && cy->m > 0.0f)
++                {
++                    const float k = cy->p * v / (287.0f * cy->t) / cy->m;
++                    cy->m *= k;
++                    cy->mRes *= k;
++                    cy->mInert *= k;
++                    cy->qTot *= k;
++                    cy->burnCharged *= k;
++                    cy->burnReleased *= k;
++                    cy->burnOut *= k;
++                }
++                cy->v = v;
++                // (the valves' solve made again: its memo and its warm start are of the valves as they were (D))
++                cy->mOnE = 0;
++                cy->mOnI = 0;
++                cy->vE.wOn = 0;
++                cy->vI.wOn = 0;
++                continue;
++            }
++            cy->bias = bias;
+             const float a0 = wrapCycle(crank.theta + lay.fire[c], lay.cyc);
+             cy->reset(a0);
+             cy->t = heat.tAmb + 30.0f * heat.warm;
+@@ -691,13 +788,35 @@ module Engine
+             exh.portBank[i] = 0;
+         for (int c = 0; c < lay.n; ++c)
+             exh.portBank[lay.port[c]] = lay.bank[c];
+-        valvesMade();
++        {
++            // (the valves made again give each cylinder the default spark and burn; a kept one keeps its own, set for
++            // the cycle it is in, as the in-place path's valves() does: else it fires at 20 degrees and burns over 50
++            // until the ECU sets them a cycle on, and on the dyno the roadster's cycle after a remake gave 148 N m
++            // against 203 with its gas kept)
++            float spark[MAX_CYL];
++            float burn[MAX_CYL];
++            for (int c = 0; c < lay.n; ++c)
++            {
++                spark[c] = cyl[c].sparkAt;
++                burn[c] = cyl[c].burnDur;
++            }
++            valvesMade();
++            for (int c = 0; c < lay.n; ++c)
++                if (kept[c] != 0)
++                {
++                    cyl[c].sparkAt = spark[c];
++                    cyl[c].burnDur = burn[c];
++                }
++        }
+         if (ecu.state != 0)
+         {
+-            // running (a new layout or size under the fade): each cylinder's charge from where it stands (a fresh one at
+-            // the air outside would bang): the air's with its exhaust open (the pipes start at rest), else the plenum's
++            // running (a new layout or size under the fade): each new cylinder's charge from where it stands (a fresh
++            // one at the air outside would bang): the air's with its exhaust open (the pipes start at rest), else the
++            // plenum's; a kept one has its own
+             for (int c = 0; c < lay.n; ++c)
+             {
++                if (kept[c] != 0)
++                    continue;
+                 Cylinder* cy = &cyl[c];
+                 float e = cy->ang - cy->evo;
+                 if (e < 0.0f)
+@@ -706,8 +825,23 @@ module Engine
+                 cy->m = cy->p * cy->v / (287.0f * cy->t);
+             }
+         }
+-        exh.clear();
++        // (running, the same cylinders and ports into the same exhaust (its ducts in the same order: the reference's by the
++        // layout's topology, the builder's by its slots' signature; a length or a bore moves a duct's size, not its
++        // state, D): its gas kept, as the turbine it drives keeps its shaft (Machine::apply remakes a running machine only
++        // when its structure moves), and the builder not built again, so its headers keep their temperature; cleared, a
++        // turbo's boost fell from 1.26 to 1.04 bar in two cycles and the torque swung 7 % over and 15 % under (first on
++        // the dyno, N1, 23 Dec, (24)))
++        const int exKept = ecu.state != 0 && lay.n == wasN && lay.ports == wasPorts && lay.topo == wasTopo
++                                   && exh.wanted() == wasExModel && (wasExModel == 0 || exh.sig() == wasExSig)
++                               ? 1
++                               : 0;
++        if (exKept == 0)
++            exh.clear();
+         intk.clear();
++        // (running, the runners at the plenum's pressure, not the outside's: cleared, they emptied into a plenum at a
++        // third to a half of it, 51 to 85 kPa in a millisecond (S1, section 10, (3)))
++        if (ecu.state != 0)
++            intk.filled();
+         listen.resetPaths(ecu.state);
+         ex.pumpOn = fuelUse != 0 ? 0.6f : (lay.bike < 0.5f && lay.rotary == 0 ? 0.3f : 0.0f);
+         ex.setClatter(fuelUse, cyl[0].vd);
+@@ -792,6 +926,8 @@ module Engine
+                 lay.fire[c] = c == 0 ? 0.0f : 360.0f - two.offset[c];
+             mechanicsSetup();
+         }
++        keptMade = keptAll != 0 && ecu.state != 0 ? 1 : 0;
++        remakeForgotten();
+     }
+ 
+     // ---- card N1: a custom engine's geometry in place (docs/handoffs/n1-geometry-in-place.md) ----
+@@ -1369,7 +1505,14 @@ module Engine
+         shake.setup(&spec.engine, &geo, mm.mRec, mm.sc.r, mm.sc.lam);
+         fric.setup(&spec.engine, cycleUse != 0 ? (float)lay.n * two.vd : vTotal, strokeUse, lay.rotary);
+         work.setup(lay.n, cycleUse != 0 ? two.vd : cyl[0].vd, lay.cyc);
+-        wall.setup(bore, cyl[0].vd);
++        // (the walls' state from each cylinder's intake closing kept with its cylinders, as the in-place path keeps it (D):
++        // made at the outside's, the walls' term is off for a cycle. Only under the same walls: a switch of the walls'
++        // own model (engine.wallHeat, fuel.model) kept a state the new walls never made, and the V8's wall-heat flip
++        // stepped 1.2 s on, 3.10 over its copies' 3.00 in one of five; made afresh, 1.80 to 2.50 (N1, 24 Dec))
++        if (keptAll != 0 && ecu.state != 0 && (woschniWalls() ? 1 : 0) == wasWalls)
++            wall.size(bore, cyl[0].vd, lay.n);
++        else
++            wall.setup(bore, cyl[0].vd);
+         if (lay.rotary != 0)
+             wall.setupRotary(cyl[0].vd);
+         dyno.setup(customUse != 0 ? mm.jMean : jFly);
+@@ -2216,6 +2359,14 @@ module Engine
+                 {
+                     configure();
+                     nMade += 1;
++                    // (a remake that kept every cylinder has nothing to fill: its engine fires at full strength through
++                    // the return, and the return is all that is heard of the fade. Over 80 ms the V8's flips of
++                    // boost.model and exhaust.model pulling in second stepped over their copies' bound at the first
++                    // flip in two of five copies (2.72 to 3.05 for 2.33). Swept on those flips, five copies each: 0.10 s
++                    // still over (2.35, 2.53), from 0.12 s none over; kKeptReturn is 0.12 and a third of it again, so
++                    // that the swell stays under the judge's step with room (worst 2.13 and 2.42): N1, 24 Dec)
++                    if (keptMade != 0)
++                        cutUp = 1.0f / (kKeptReturn * rate);
+                 }
+                 vUse = vw;
+                 cutWant = 0;
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 59f0ed94..8f89a31a 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -146,6 +146,29 @@ module Intake
+         sound = 0.0f;
+     }
+ 
++    // After clear, with the engine running: the runners filled at the plenum's pressure, the waves at half its pressure
++    // over the outside each way (S1's fill, 23 Dec). The runners' end filters and the ITBs are fed the wave less half
++    // that, so their emptied state is the steady one; the ends' smoothed pressure starts at the plenum's
++    void filled()
++    {
++        const float w0 = 0.5f * (pPlenum - outside());
++        for (int i = 0; i < MAX_PORTS; ++i)
++        {
++            Duct* q = &run[i];
++            for (int k = 0; k < 2 * q->cap; ++k)
++            {
++                q->fw[k] = w0;
++                q->bw[k] = w0;
++            }
++            q->near = w0;
++            q->far = w0;
++            q->mF = w0;
++            q->mB = w0;
++            q->mInF = w0;
++        }
++        pEnds = pPlenum;
++    }
++
+     // Model 1, every 16 samples (after Engine's configure has sized the reference's throttle and plenum): the fields
+     // that override them, the runner's length, the box; the manifold's ripple over each cycle (cycle: its seconds)
+     void control(float d16, float omega, float vTotal, float cycle)
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index c0f4726f..f633786b 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -1144,3 +1144,115 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+             CHECK(apart == 0);
+         }
+ }
++
++// ---- a remake while the engine runs carries what the engine holds (card N1, docs/handoffs/n1-geometry-in-place.md (24)) ----
++// A remake gave every cylinder cold, unburned gas and the default spark and burn, set the runners at the outside's
++// pressure and emptied the exhaust: at idle the cycle after gave 2.4 times the idle's torque (the loud firing), on the
++// dyno 22 to 25 % less (the lost block). Measured under a PURE remake: `car.model` switched, which remakes the engine
++// through configure and changes nothing on the bench or the dyno. Bounds stated before the runs, from ten starts (1.5
++// to 2.4 s) of the no-write control and of the carry (thirty for the V10), on these builds; three starts run here.
++// NOT CURED HERE, named: the V10's loud firing over 1.05 at 7 of 30 starts and over 1.10 at 3 (its control at none),
++// not found; `first`'s loud firing not bounded, its idle's own peak over 0.4 s spreading 0.746 to 1.410 with no write (an
++// idle question of its own, not pursued here); and the edits' own faults, outside what the carry cures: a
++// valve model's switch (the cam's events moved in mid-cycle: a closing moved back past a cylinder is never crossed, its
++// cycle unburnt; with the carry the big block's loud firing 1.58 to 2.03, the V10's 1.58 to 2.24, settled 0.76 to 0.86)
++// and a layout write that moves a cylinder's firing angle (that cylinder made new and cold: the V10 2.55 to 2.83)
++namespace
++{
++void pureRemake(Bench& b)
++{
++    std::string error;
++    REQUIRE(b.player().setSpec("car.model", b.field("spec.car.model") != 0.0 ? 0.0 : 1.0, error));
++}
++
++// The cylinders' gas torque over one cycle (720 degrees), stepped in calls of 16
++double cycleTorque(Bench& b)
++{
++    float l[16], r[16];
++    const int n = int(b.field("lay.n"));
++    double th = 0.0, sum = 0.0;
++    int k = 0;
++    while (th < 4.0 * 3.14159265358979)
++    {
++        b.player().process(l, r, 16);
++        th += b.field("crank.omega") * 16.0 / 48000.0;
++        for (int c = 0; c < n; ++c)
++            sum += b.field("cyl[" + std::to_string(c) + "].tq");
++        ++k;
++    }
++    return sum / k;
++}
++}
++
++// The lost block: the cylinders' torque over the cycle after a remake on the dyno, over the cycle before, the dyno held
++// 5 s first. NOT 4: 4 s after the dyno is set, first is still being brought to its speed for some eight cycles (3065 to
++// 3000 rpm; its torque 439, 373, 389 N m, following the speed, not the boost), so its no-write control spread 0.742 to
++// 1.014 and bounded nothing; settled, cycle to cycle 0.970 to 1.023. Ten starts held 5 s: the roadster today 0.755 to
++// 0.933, carried 0.976 to 1.036, the control 0.986 to 1.028 (mean 0.999, sd 0.012); first today 0.543 to 0.983, carried
++// 0.991 to 1.130, the control 0.986 to 1.113 (mean 1.014, sd 0.037). Bounds stated before the run: the roadster 0.94 to
++// 1.06, first 0.90 to 1.20 (3.1 sd under its control's mean, 5 over)
++TEST_CASE("geometry in place: a remake on the dyno keeps the engine's torque", "[core][geometry]")
++{
++    for (const char* build : {kRoadster, "first"})
++        for (double idle : {1.5, 1.8, 2.1})
++        {
++            Bench b(build);
++            b.start(idle);
++            b.ctl().mode = 2;
++            b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
++            b.ctl().dynoRate = 0.0f;
++            b.ctl().throttle = 0.5f;
++            b.play(5.0);
++            const double before = cycleTorque(b);
++            const double made0 = b.field("nMade");
++            pureRemake(b);
++            float l[16], r[16];
++            for (int k = 0; k < 20000 && b.field("nMade") == made0; ++k)
++                b.player().process(l, r, 16);
++            REQUIRE(b.field("nMade") > made0);
++            const double after = cycleTorque(b) / before;
++            std::printf("%s from %.1f s on the dyno at 3000 rpm, a pure remake: the cycle after %.3f of the cycle before\n",
++                        build, idle, after);
++            INFO(build << " from " << idle << " s");
++            const bool roadster = std::string(build) == kRoadster;
++            CHECK(after >= (roadster ? 0.94 : 0.90));
++            CHECK(after <= (roadster ? 1.06 : 1.20));
++        }
++}
++
++// The loud firing: the output's peak over the 0.4 s after a remake at idle over the 0.4 s before. Ten starts: the
++// roadster today some 2.9 to 3.2, carried 0.984 to 1.039, the control 0.975 to 1.015 (sd 0.016); the big block today 2.7
++// to 3.3, carried 0.995 to 1.019, the control 0.984 to 1.014 (sd 0.009); the V10 today 3.1 to 3.8, carried over thirty
++// starts 0.928 to 1.135 (mean 1.004, sd 0.061), the control 0.938 to 1.027. Bounds: at most 1.20, 1.15 and 1.30 (the
++// V10's 4.9 sd over its carried mean); first printed, not bounded
++TEST_CASE("geometry in place: a remake at idle does not fire loud", "[core][geometry]")
++{
++    for (const char* build : {kRoadster, "archetypes/big-block-74-pushrod-v8", "archetypes/v10-52", "first"})
++        for (double idle : {1.5, 1.8, 2.1})
++        {
++            Bench b(build);
++            b.start(idle);
++            b.play(1.0);
++            double before = 0.0, after = 0.0;
++            b.play(0.4, [&] {
++                for (float s : b.left())
++                    before = std::max(before, double(std::fabs(s)));
++            });
++            const double made0 = b.field("nMade");
++            pureRemake(b);
++            for (int k = 0; k < 200 && b.field("nMade") == made0; ++k)
++                b.play(double(Bench::kBlock) / Bench::kRate);
++            REQUIRE(b.field("nMade") > made0);
++            b.play(0.4, [&] {
++                for (float s : b.left())
++                    after = std::max(after, double(std::fabs(s)));
++            });
++            std::printf("%s from %.1f s at idle, a pure remake: the output's peak %.3f of the one before\n", build, idle,
++                        after / before);
++            INFO(build << " from " << idle << " s");
++            const std::string name = build;
++            if (name == "first")
++                continue;
++            CHECK(after / before <= (name == kRoadster ? 1.20 : (name == "archetypes/v10-52" ? 1.30 : 1.15)));
++        }
++}
+-- 
+2.43.0
+
