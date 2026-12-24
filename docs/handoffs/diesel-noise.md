@@ -259,17 +259,9 @@ K. A. Abrahamsen, "Noise from heavy vehicles: results from stationary noise meas
 
 - **Without the barrier the F609's exhaust microphone read 3 dB(A) more at idle, 2 at full speed** (p. 9-10): so at half a metre from that outlet, engine and exhaust are **about equal** at idle.
 
-Ours, warm idle, the clatter against everything else, dB(A) (loudness compressor's slope at 0):
-
-| | tailpipe camera, 0.5 m | 15 m to the side |
-|---|---|---|
-| 2.0 common rail | +13.5 | +10.9 |
-| pickup 6.7 | +16.7 | +13.9 |
-| tractor 15 L | +10.5 | +7.6 |
-
-- **At 15 m the tractor sits inside the trucks' 1 to 11.** The pickup is over it; the 2.0 at its edge. Neither has a like vehicle in the report.
-- **At the tailpipe ours has the knock 10 to 17 dB over the rest where the one truck measured has them about equal.** Either the exhaust is too quiet at idle or the engine reaches the tailpipe too well. This does not say which.
-- **Its limits:** trucks of 1981, with older injection and no particulate filter; their engine microphone hears all of the engine, ours here only the clatter; our tailpipe spot is on the ground in line with the outlet; the barrier test is one truck.
+**CORRECTED, 24 Dec, later the same day. The comparison first printed here was wrong and is withdrawn.** It set our clatter against *everything else* in the mix, and the trucks' engine against *the exhaust alone*. Its two readings, "the tractor sits inside
+the trucks' range at 15 m" and "the knock is 10 to 17 dB too far forward at the tailpipe", do not stand. Against the exhaust alone ours is 14 to 23 dB(A) over at the tailpipe and 31 to 38 at 15 m, and it is **the exhaust that is quiet**:
+`listener-idle.md`, part B. The barrier test on the F609 says nothing about a car's tailpipe either: the report says the engine is often in sight of the outlet on these trucks.
 
 **Section 7's table stands:** it was taken through the loudness compressor, which could have leaned on the difference. Taken again with the slope at 0 at idle and at full load, tailpipe and engine bay, every figure is within 0.3 dB.
 
