@@ -1,7 +1,10 @@
 # M: m-rate-strikes: a strike the same event at any rate (N3's 48 kHz find, 24 Dec)
 
-`docs/handoffs/patches/m-rate-strikes.patch` (one commit, `git format-patch`; sha256 `2b59e31c…`; sim tree
-`6dd0b430`, tests tree `998ec89a`). It is based on the tip a980f475 with `s1-guard-bounds.patch` (04e6dd49) applied
+`docs/handoffs/patches/m-rate-strikes.patch` (one commit, `git format-patch`; sha256 `a37e75f0b4863a4e…`; sim
+tree `6dd0b430`, tests tree `58af7d4f`). **Refiled at 10:50 UTC** in place of 2b59e31c. The only change is a comment
+in `RateTest.cpp`, which carried this page's first, wrong account of the rattle; the trailing blank line went with
+it. The sim tree is the same. The checks below ran on 2b59e31c's commit, 741f9754; on the refile, the rate case was
+run again and passed. It is based on the tip a980f475 with `s1-guard-bounds.patch` (04e6dd49) applied
 by `git am`, and it touches only `sim/sound/**` and `tests/sim/sound/**` (mine). Written 24 Dec, about 10:00 UTC.
 It asks for the lead's read, and VER-G reads it for the sound.
 
@@ -53,13 +56,27 @@ Each kick is the old kick × 1.0f, which is exact.
 
 - **Gear whine, the final drive, belts, the fan, the timing chain's whine:** phase-driven tones, so they do not
   depend on the rate. Their noise is `nScale`'d. Nothing to do.
-- **The gearbox's neutral rattle (gears.fm):** its kick is now scaled (kS). But its strikes are found by a contact
-  solve each sample, about 9,000 a second at 48 kHz and 17,000 at 96, so its level still moves with the step: +1.7
-  dB at 48 kHz and +2.1 at 192 kHz, against 96 (the rig, a dog box at 13.3 Hz with a 4 % ripple; ±0.15 dB from one
-  window to the next). A Python copy of the solve gives the same Σk² a second at all three rates. The strikes come
-  close together (a gear resting on its flank), so they add coherently in the resonators. Mending that is a change
-  to the contact model, which would move 96 kHz, so it is NOT in this patch. The four builds above come within 0.2 dB(A)
-  with the rattle as it is.
+- **The gearbox's neutral rattle (gears.fm): OPEN, a later card of mine (the lead, 10:10).** Its kick is now scaled
+  (kS), but its level still moves with the step. In the rig (a dog box at 13.3 Hz, a 4 % ripple), against 96 kHz,
+  it reads +1.7 dB at 48 kHz and +2.1 at 192, ±0.15 dB from one window to the next. Measured in the real solve (the
+  first read of this page guessed micro-strikes from a Python copy; that was wrong):
+
+  | Rate | Strikes a second | Σk² a second |
+  |---|---|---|
+  | 48 kHz | about 320 | 3.6e3 |
+  | 96 kHz | about 213 | 2.4e3 |
+  | 192 kHz | about 320 | 3.6e3 |
+
+  The crank's drive is the same at every rate. **So 96 kHz is the odd one:** the three loose gears' bounce settles
+  into a different pattern at its step. 48 and 192 agree. A threshold that treats a slow strike as resting changes
+  nothing (no strike is under 0.01 rad/s).
+  - **What the mend would be:** a contact solve that does not depend on the step. Each strike's moment would be found
+    within the sample (where the gear crosses its backlash), not at the sample after, and the restitution applied
+    there.
+  - **What it would move at 96 kHz:** the census, 0 of 306 hashes. I ran it with the rattle silenced outright, and
+    nothing moved: the census window never rattles (that needs neutral, the clutch in, the box driven). Where it does
+    rattle, the level moves by up to about +1.7 dB, towards 48's and 192's, if the step-free solve lands where they do.
+    That is not measured until the solve is written.
 - **The supercharger (drives.fm):** a phase-driven whine and `nScale`'d noise. Nothing to do.
 - **The turbo (N2's boost):** its whistle and noise are rate-normalised. Its anti-lag bang is a one-sample kick
   (`sound.fm:196`, `bangRes.tick(kick)`, from `alKick` in `machine.fm:~1032`). Its chance is drawn each sample
@@ -86,9 +103,14 @@ injectors −0.10, the clatter −0.11).
 - **`[guard]`:** `tee-tests-core` 11 cases and `tee-host-tests` 4: green.
 - **The six fuzz entries** (`combo.nightly fuzz:` #220 to #225), with `combo.fuzz:` #218 and #219: 8 of 8
   passed on the first run (#222 to #225 in 284 to 342 s, three at a time).
-- **Null and sound tier** (`ctest -R "null|sound" -LE nightly`): 44 of 44 passed, the null's other rates and blocks
-  included. That run was on the tip, before the guard patch went under it; the sound and null code is the same in
-  both.
+- **The whole default tier on the filed file** (`ctest -LE nightly -j6`, commit 741f9754 = this patch, as first filed, over
+  a980f475 + `git am` s1-guard-bounds.patch 04e6dd49; dev, Linux; 24 Dec, 10:10 to 10:30 UTC by `date -u`): **1047
+  of 1048 pass.** The red one is `host.sim.bakes` (5 cases, `knockLimitCurrent` false on the shipped V12). The
+  window's keys are stale, as on every patch under `sim/`: the base alone fails the same 5 cases, and the tip
+  passes them. This patch alone on the tip fails them too, because the key hashes every source under `sim/`.
+  **Prediction for the window's bake:** every key moves and no value moves. The bake measures torque and knock, and
+  this patch is sound only.
+  - The null's other rates and blocks are in that tier, and `ctest -R "null|sound" -LE nightly` was 44 of 44.
 - **The census:** 306 of 306 identical, as above.
 - **Lint:** ok (731 sources).
 
