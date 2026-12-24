@@ -53,6 +53,7 @@
 | `fp-stamps-seen-case.patch`, `fp-stamps-cells-kept.patch`, `fp-load-warnings-v6.patch` (its `ui/`), `fp-bake-reason.patch` | `483a8168…`, `0d78bf51…`, `08e938c1…`, `7d52b2e4…` | **GO** each (section 27); void: `fp-load-warnings` before v5, a MEDIUM |
 | `fp-reason-line.patch`, `fp-rest-words.patch` | `b8a87598…`, `001002b7…` | **GO** each (section 28) |
 | `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
+| `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -972,3 +973,12 @@ The stop goes before a load, a load before the bake; each whole, in the longest 
 **Closed (09:41 UTC): GO for both, with `fp-stop-words` `bf0f2de66f565ebd7e8c5217016123c11eb9792ecd8f56eb6340c58a5318e779` and `fp-draw-checked` `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74` over them, in one round.** READ, no fault; neither touches `ui/`.
 On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with the 26 others whose names speak of a stop or the guard, and the nine cases of what a load changed. The whole tier and `asan` on them are FP's: 1,099 of 1,099 and 494 of 494; not run again by me.
 `fp-stop-words` gives each of the host's words its case, which answers one of my four uncaught breaks (the words kept a moment after a start). `SimAdapter`'s rule itself is VER-S's to read.
+
+## 29. FP's follow-up, and the whole tier with the mends in (verdict 10:32 UTC, 24 Dec)
+
+**GO for `fp-followup` `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f`**, over `fp-draw-checked`; for after the round.
+
+- **Run** (`4f185a84`: section 28's top, `fp-stop-words`, `fp-draw-checked`, this): no warning in either tree, lint ok (743); the default tier 1,081 of 1,081, each once; window and probe cases 21 of 21; nightly 19 of 19; the `ui.` entries under `asan` 497 of 497, no report. So the two mends of section 28 have a whole tier of mine too, under this patch. Not run: macOS, Windows, a real window.
+- **Section 28's older LOW is closed (MEASURED):** 30,000 looks as there, the bake's count now asked to have its total: 0 wrong; 14 times in a shorter form, always the longest that fits.
+- **Broken by me, 6, 3 caught:** the shorter forms never asked for; the reason's six seconds at one; a load put before a stop (the last two were section 28's uncaught). Not caught, LOW: always the shortest form; the middle form gone; the shortest without its count, which no room at 1100 comes to.
+- **Open, FP's own and the lead's:** a stop that is not the restart policy's is not said by the frame at 1100 (READ by FP; I have not made one).
