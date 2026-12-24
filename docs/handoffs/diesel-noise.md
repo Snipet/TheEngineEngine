@@ -89,7 +89,7 @@ its case does not play. Whether it can be heard I did not measure. The other fiv
 **The sentence, and the point it was asked at.** The model does what the sentence says wherever its premixed share can move, with the turn at the top a measured engine shows.
 
 **What I would propose, each on the lead's word:**
-1. **The case** asks its question where it has an answer: 1500 rpm, 0.4 pedal, and is a check again (206 Pa against 310, scatter 3). The full-load census stays, with its reason.
+1. **The case** asks its question where it has an answer: 1500 rpm, 0.4 pedal, and is a check again (206 Pa against 310 with the injection 6 degrees later, scatter 3). The full-load census stays, with its reason.
 2. **`docs/models/diesel.md`** and the case's comment, as filed in `heat-coolant.patch`, say "a later timing does NOT lower the noise on this model". That is too wide: true at that
    load in 300 K air. To be put right with 1.
 3. **The meter** to the burn's window: a small change in `heavy.fm`, telemetry only.
@@ -99,3 +99,18 @@ its case does not play. Whether it can be heard I did not measure. The other fiv
 - **The burn's start at full slope.** The paper's noise keeps falling where its premixed share stands still; the model's does not.
 - **The delay,** about half the paper's at a like point, at higher boost: not taken apart.
 - **The valve's chatter on the reference's exhaust:** the exhaust's owner.
+
+## 6. The lead's rulings of 05:32, and the patch: `patches/heat-diesel-noise.patch`
+
+sha256 `6cb1631d3b0355b94965dc5ed257cbe1a71064d856b4ff3902f13b0bc6320c98`, one commit directly over `heat-coolant.patch` 755552d3, which does not move. Tests and documents only; `sim` stays a361d871. **The whole default tier was run on this very tree
+(tests 10d5c6c2): 1055 of 1056, the one red `host.sim.bakes`, by design.**
+
+- **The case is a check again:** 1500 rpm, 0.4 pedal, warm and settled: 312.6 Pa at the timing, 205.3 with it 6 degrees later; it must fall by a fifth at least. At full
+  load the two figures are printed, not judged, with the reason.
+- **Two breaks, each caught:** a premixed share that does not follow the delay (300 and 305 Pa); the timing not read (313 and 313). Both also fail the rise's check.
+- **Put right:** the too-wide sentence, in the case and in `docs/models/diesel.md`.
+- **Its time:** the case 22 s; its entry, `diesel.governor-injection`, 87 s in this tier.
+- **For a later window:** the meter confined to the burn (`heavy.fm`, `sample`: telemetry only, but a simulator change).
+
+**For the exhaust's owner, in one line:** `content/builds/truck-15l-six.json` as shipped, engine dyno 1200 rpm, full pedal, warm, 300 K air: cylinder 1 from 175 to 230 degrees after its firing
+top, 267 Pa rms in the pressure's second difference at 96 kHz, up to 2.5 kPa a step; with `exhaust.model` 1 it is 198, and with `exhaust.valveSolve` 1 as well, 3.
