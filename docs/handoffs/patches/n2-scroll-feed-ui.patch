@@ -1,0 +1,15 @@
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 39529441..3c3c0fad 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -788,6 +788,10 @@ namespace tee::ui
+             // N2's short form: whether the build's exhaust lets the owner split its headers is not known here
+             if ((m & 128) != 0)
+                 out.push_back({ Kind::turbo, "TURBO WITHOUT GAS: fewer collectors than turbos; choose fewer turbos" });
++            // (the lead's ruling, 24 Dec: card N2's bit 256, a twin-scroll housing that one collector feeds, run as one)
++            if ((m & 256) != 0)
++                out.push_back({ Kind::turbo, "Twin-scroll housing fed by one collector: running as a single scroll (divide the "
++                                             "manifold to use both)" });
+             return out;
+         }
+         // An amber outline on each part concerned, and the words a line each under the row, from the row's left (the

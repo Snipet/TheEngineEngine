@@ -471,9 +471,18 @@ down at 40 s; read 160 to 170 s; the halves of each window within 0.25 kPa). Boo
   before landing, with a turbine map of the IS20's class if one is published.
 - **The kei and the other three** follow in this form.
 
-## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch; 02:36 UTC)
+## 3e. The feed's patch, written: fed as one, with a warning (docs/handoffs/patches/n2-scroll-feed.patch, and
+n2-scroll-feed-ui.patch over it)
 
-sha256 f4c24027db7965804816dbaab47167ac29d4fba09fc335c19efe06740c11e5f0 (refiled with the warning's words; the first filing was ec32a645…); base 69d3ff74; NOT for landing alone (below).
+- **The simulator's part:** n2-scroll-feed.patch, sha256 6d555dfffb0dfdce56e82097774c422fb52ba617cabd7532fc6c3a0a963c71d3
+  (base 69d3ff74). It holds sim/ and its two cases, green by itself on today's content. Reader: VER-G.
+- **The warning's words:** n2-scroll-feed-ui.patch, sha256
+  c70c52fc064ccca984179005d187c2de3eb4b7c8eaedd853de0683323f6fc64f, applied over it (ui/views/air/AirWorkspace.cpp
+  alone, the lent branch beside bit 128). Reader: VER-E.
+- **"No shipped build warns"** (red on today's content by design) is NOT in either. It goes with the content's patch,
+  the four re-matches, so that the feed's patch is green by itself and the landing is still one. Kept, written, in my
+  scratch.
+- (The earlier filings ec32a645 and f4c24027 carried all three in one file: superseded.)
 
 **What it does** (sim/boost/machine.fm, boost.fm, spec/telemetry.fm):
 - Each turbo has its scrolls as the exhaust feeds them: scr[t]. feedScrolls() runs before the turbines' solve each
@@ -497,11 +506,14 @@ sha256 f4c24027db7965804816dbaab47167ac29d4fba09fc335c19efe06740c11e5f0 (refiled
     single-scroll self: 643.8 against 642.2 N m at 2500, 594.0 against 592.4 at 4500 (within 1 %). The two cases took
     39 s;
   - the divided turbo four keeps two scrolls with no warning (362.7 N m at 4500);
-  - **no shipped build warns: RED on today's content, by design,** on exactly first.json and the four (106 s, every
-    archetype). It passes only when their re-matched content is in.
+  - "no shipped build warns" (106 s, every archetype; red today on exactly first.json and the four) goes with the
+    content's patch, as above.
 - **The break, measured:** with feedScrolls' rule undone (an early return), the made V6 does not warn (mismatch 0)
-  and runs on half a turbine: 630.1 against 642.2 N m at 2500 (−1.9 %), 573.4 against 592.4 at 4500 (−3.2 %). The
-  case fails 4 of its 15 assertions.
+  and runs on half a turbine: 630.1 against 642.2 N m at 2500 (−1.9 %), 573.4 against 592.4 at 4500 (−3.2 %).
+  - The case is one deterministic run. 4 of its 15 assertions fail, every run, two at each speed: the warning
+    (exact: the bit is set or not), and the torque within 1 %.
+  - The other 11 are the ones the break does not touch (the single-scroll build's own warning off, the REQUIREs).
+  - The warning's assertion alone catches the break without any per cent.
 
 **THE ORDER INSIDE THE WINDOW (the lead's 01:59 (3)): the patch and the four re-matches are ONE landing.**
 - The patch alone on today's content runs the four as one scroll at their shipped match: the default engine 237 N m

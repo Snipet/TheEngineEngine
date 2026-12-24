@@ -210,10 +210,10 @@ index f1ffdc58..cbb6bc48 100644
      float springHas [[ui::label("Gate spring")]] [[ui::quantity("pressure")]];
 diff --git a/tests/sim/calibration/boost/ScrollTest.cpp b/tests/sim/calibration/boost/ScrollTest.cpp
 new file mode 100644
-index 00000000..f9ed99cc
+index 00000000..a1eb1d06
 --- /dev/null
 +++ b/tests/sim/calibration/boost/ScrollTest.cpp
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,77 @@
 +// tests/sim/calibration/boost/ScrollTest.cpp: card N2's: a twin-scroll housing fed by one collector runs as a single
 +// scroll and says so (the lead's ruling, 24 Dec; docs/handoffs/twin-scroll-feed.md). On the engine dyno through Bench.h.
 +#include "Bench.h"
@@ -222,7 +222,6 @@ index 00000000..f9ed99cc
 +
 +#include <cmath>
 +#include <cstdio>
-+#include <filesystem>
 +#include <string>
 +#include <vector>
 +
@@ -292,36 +291,3 @@ index 00000000..f9ed99cc
 +                static_cast<int>(r.at("boost.mismatch")));
 +    CHECK_FALSE(warns(r));
 +}
-+
-+TEST_CASE("calibration boost: no shipped build runs a twin-scroll housing on one collector", "[calibration][boost]")
-+{
-+    // Every shipped build, the archetypes and first.json: when the four twin-scroll builds are matched to their sources
-+    // (the default engine and the six to one scroll, the two V8s to divided manifolds), none warns. Until that content
-+    // lands with the feed's patch, the four fail here by design: the patch and the content are one landing.
-+    const auto s = sim();
-+    std::vector<std::string> builds{"content/builds/first.json"};
-+    for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes"))
-+        if (e.path().extension() == ".json")
-+            builds.push_back("content/builds/archetypes/" + e.path().filename().string());
-+    for (const auto& b : builds)
-+    {
-+        const Row r = held(s, b, 3000.0, {}, 0.5);
-+        CAPTURE(b, r.at("boost.mismatch"));
-+        CHECK_FALSE(warns(r));
-+    }
-+}
-diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
-index 39529441..3c3c0fad 100644
---- a/ui/views/air/AirWorkspace.cpp
-+++ b/ui/views/air/AirWorkspace.cpp
-@@ -788,6 +788,10 @@ namespace tee::ui
-             // N2's short form: whether the build's exhaust lets the owner split its headers is not known here
-             if ((m & 128) != 0)
-                 out.push_back({ Kind::turbo, "TURBO WITHOUT GAS: fewer collectors than turbos; choose fewer turbos" });
-+            // (the lead's ruling, 24 Dec: card N2's bit 256, a twin-scroll housing that one collector feeds, run as one)
-+            if ((m & 256) != 0)
-+                out.push_back({ Kind::turbo, "Twin-scroll housing fed by one collector: running as a single scroll (divide the "
-+                                             "manifold to use both)" });
-             return out;
-         }
-         // An amber outline on each part concerned, and the words a line each under the row, from the row's left (the
