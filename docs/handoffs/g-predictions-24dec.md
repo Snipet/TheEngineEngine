@@ -805,3 +805,31 @@ Read (19:00Z), the first run of the cases:
   Mended (b2.eng's running fields filled too while xf ≠ 0). Then (19:01Z): equal to the
   bit, sound through the 2400 samples and boost through the 150 blocks.
   Every row read before 19:01Z was on that leak; they are read again.
+
+## form 3 (wtF3 9b564d98): its whole checks, predicted before the run
+
+- The whole default tier: all but host.sim.bakes (the program-keyed table), as on v3
+  and glide v4. The four [rebuild] cases green.
+- The census, at rest (nothing typed): 306 of 306 the same bits as glide v4's sim
+  (fd0da2f7's tree 0cbdbb3b). Form 3 acts only on a write that rebuilds a running
+  exhaust, and ctl.hostLoad and tel.exhaust.rebuildForm move no sound.
+- ref.* nightly 2/2; the junction nightly green; fuzz and [guard] green on
+  s1-guard-bounds.
+(Run alongside glide v4's own fuzz; a timing case red under that load is run alone again
+and said so.)
+
+Read (19:04Z–19:05Z), the hot vee after the frozen-view mend: crossD 0.86, 0.90, 0.97
+(hole 0.55, 0.54, 0.63: 5 ms windows over the lesser of alone and given); mufKind 2.51,
+9.67 (3298), 6.48 (2904). Its run-ahead is equal to alone to the bit too (the first
+sample unlike at 2583, inside the crossover). So its spikes are made in the crossover.
+
+Prediction, before the run: three of the engine's views of the system still switch from
+the old to the new at the crossover's start, not by g: tUse[0] (the backflow's gas),
+the backflow's face law (vLaw.faceP) and gasTemperature (where a bank's bangs light).
+Crossed by g like the sound, the hot vee's mufKind spikes fall under 4, and first's rows
+stay (3.40, 2.71, 2.74; crossD 1.02, 0.98, 0.90) within 0.1.
+
+Read (19:06Z): with the three views crossed by g, the hot vee reads the same bits (2.51,
+9.67, 6.48; first unlike at 2583). MISSED: they are not it (mufKind is downstream of
+all three). Taken out again; the patch keeps only what a measure moved. The hot vee's
+two spikes stay OPEN, a row of the page.

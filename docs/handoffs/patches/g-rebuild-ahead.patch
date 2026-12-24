@@ -1,7 +1,7 @@
 From 9766387f18fcb6ec80820c1837d317aefcb5ffe3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:28:55 +0000
-Subject: [PATCH 1/2] exhaust: a rebuild runs the new system ahead and crosses
+Subject: [PATCH 1/3] exhaust: a rebuild runs the new system ahead and crosses
  over to it, not faded (form 3; in progress)
 
 A change of the builder's signature no longer fades the exhaust down and up over a new system built empty. The system
@@ -502,7 +502,7 @@ index e8578ce0..682c2545 100644
 From 8226e94499869373512d15edf5d849163d650d7a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:51:16 +0000
-Subject: [PATCH 2/2] WIP form 3: rebuildBy before the glide, the noise kept
+Subject: [PATCH 2/3] WIP form 3: rebuildBy before the glide, the noise kept
  apart, the shadow's own turbine answers, the turbines handed over by g
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -878,6 +878,398 @@ index 00000000..24b3923a
 +        }
 +        std::printf("  windows:%s (least at %ld)\n", row.c_str(), at);
 +        std::printf("%s %s pre %d: the corner %.2f times alone (at %ld samples), the hole's least %.3f of alone\n", file, key, pre, cw / ca, iw, least);
++    }
++}
+-- 
+2.43.0
+
+
+From 9b564d98d64cad8cb18577455aec624c56fb90f9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:02:36 +0000
+Subject: [PATCH 3/3] WIP form 3: the old system's view of the engine kept
+ running, ctl.hostLoad (lent), tel.exhaust.rebuildForm, the cases
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/engine.fm                          |   1 +
+ sim/exhaust/exhaust.fm                 |  12 ++
+ sim/spec/controls.fm                   |   2 +
+ sim/spec/telemetry.fm                  |   2 +
+ tests/sim/exhaust/Form3Scratch.cpp     |  23 ++-
+ tests/sim/exhaust/RebuildAheadTest.cpp | 250 +++++++++++++++++++++++++
+ 6 files changed, 289 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/exhaust/RebuildAheadTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..43a40537 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2904,6 +2904,7 @@ module Engine
+         if (ecu.state == 0 && sounding == 0 && dialsMoved())
+             configure();
+         readControls();
++        exh.hostLoad = ctl.hostLoad;    // (card G: the exhaust's rebuild form follows the host's load)
+         ignition();
+         float peak = 0.0f;
+         faultNow = 0;
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index a42d9ac5..79009949 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -1572,6 +1572,17 @@ module Exhaust
+         }
+         e->useHousings = 1;
+         e->gates = bo->externalGates();
++        if (xf != 0)
++        {
++            // (form 3: the old system hears the engine as it runs now, not as it ran at the rebuild; its own sizes and
++            // dials stay its description's)
++            b2.eng.tAmb = e->tAmb;
++            b2.eng.vAir = e->vAir;
++            b2.eng.tPort = e->tPort;
++            b2.eng.mdotSlow = e->mdotSlow;
++            b2.eng.rpm = e->rpm;
++            b2.eng.load = e->load;
++        }
+     }
+ 
+     // Has the housings' map moved since the last build (card F's machine rebuilt)?
+@@ -2166,6 +2177,7 @@ module Exhaust
+         const int bangs = model != 0 && b.bangOn != 0 ? 1 : 0;
+         t->bangHeat = bangs != 0 ? b.bangRate : 0.0f;
+         t->bangTime = bangs != 0 ? b.bangTau : 0.0f;
++        t->rebuildForm = rebuildForm;
+         t->bangEnergy = bangs != 0 ? b.bangHeat : 0.0f;
+         const int secOfRef[7] = {0, 1, -1, 2, -1, 3, 4};
+         for (int i = 0; i < 7; ++i)
+diff --git a/sim/spec/controls.fm b/sim/spec/controls.fm
+index b826f4fc..6a6e698c 100644
+--- a/sim/spec/controls.fm
++++ b/sim/spec/controls.fm
+@@ -60,4 +60,6 @@ module Controls
+         [[ui::help("0: the Scope block need not be filled")]];
+     int bakeMaps [[fminus::default(0)]] [[ui::label("Bake maps")]]
+         [[ui::help("Counts requests: the ECU writes its formulas' values at its maps' breakpoints into the Scope")]];
++    float hostLoad [[fminus::range(0, 4)]] [[fminus::default(0)]] [[ui::label("Host load")]] [[ui::quantity("fraction")]]
++        [[ui::help("The host's, each call: its audio callback's largest share of its buffer over the last second (0: no host). A running exhaust is rebuilt by two systems only while this leaves room (card G, asked of the lead)")]];
+ };
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index f1ffdc58..bf5e48f4 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -207,6 +207,8 @@ module ExhaustTel
+     int openEnds [[ui::label("Open ends")]] [[ui::help("Its radiating ends (some 46 ns each); the fixed part some 330 ns")]];
+     float tailD [[ui::label("Tail bore")]] [[ui::quantity("length")]]
+         [[ui::help("The bore of the tail's open end now: the older exhaust's first tail, or the builder's first open end's pipe (a size moved in place glides it)")]];
++    int rebuildForm [[ui::label("Rebuild form")]] [[ui::choices("Faded", "Carried", "Two systems")]]
++        [[ui::help("How the last rebuild of a running exhaust was made: faded (the sound dips and comes back), carried (the waves kept), or two systems (the new one run ahead, then crossed over: only while the host's load leaves room, ctl.hostLoad)")]];
+ };
+ 
+ module EcuTel
+diff --git a/tests/sim/exhaust/Form3Scratch.cpp b/tests/sim/exhaust/Form3Scratch.cpp
+index 24b3923a..ad5837a7 100644
+--- a/tests/sim/exhaust/Form3Scratch.cpp
++++ b/tests/sim/exhaust/Form3Scratch.cpp
+@@ -16,6 +16,12 @@ namespace
+         EngineBuild b = test::engineBuild(p, file);
+         if (given)
+             b.values[key] = std::vector<double>(2, v);
++        if (const char* e = std::getenv("F3_SET"))
++        {
++            const std::string kv(e);
++            const auto eq = kv.find('=');
++            b.values[kv.substr(0, eq)] = std::vector<double>(1, std::atof(kv.c_str() + eq + 1));
++        }
+         p.reset();
+         applyBuild(p, b);
+         p.reset(48000.0, true);
+@@ -28,7 +34,7 @@ namespace
+         for (int k = 0; k < 500; ++k)
+         {
+             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+-            if (write && k == 400) { std::string e; REQUIRE(p.setSpec(key, v, e)); }
++            if (write && k == 400) { const int ix = p.specIndex(key); REQUIRE(ix >= 0); p.setSpec(static_cast<std::size_t>(ix), v, 0); p.setSpec(static_cast<std::size_t>(ix), v, 1); }
+             p.process(l.data(), r.data(), 480);
+             out.insert(out.end(), l.begin(), l.end());
+         }
+@@ -73,6 +79,21 @@ TEST_CASE("scratch: form 3", "[.form3]")
+             std::printf("  by eighths of a second, written/given over alone:%s; late rms written over given %.3f, their difference over given %.3f\n",
+                         qw.c_str(), std::sqrt(ew / eg), std::sqrt(ed / eg));
+         }
++        if (std::getenv("F3_TRACE"))
++        {
++            std::string t;
++            for (long q = 2300; q < 3500; q += 32)
++            {
++                double ma = 0, mw = 0;
++                for (long i = k0 + q; i < k0 + q + 32; ++i)
++                {
++                    ma = std::max(ma, std::fabs(a[i] - 2.0 * a[i - 1] + a[i - 2]));
++                    mw = std::max(mw, std::fabs(w[i] - 2.0 * w[i - 1] + w[i - 2]));
++                }
++                char b[32]; std::snprintf(b, sizeof b, " %ld:%.1f", q, mw / ca); t += b;
++            }
++            std::printf("  trace (written's corner by 32 samples over alone's sharpest):%s\n", t.c_str());
++        }
+         double least = 1e9; long at = 0;
+         std::string row;
+         const long wl = std::getenv("F3_WIN") ? std::atol(std::getenv("F3_WIN")) : 240;
+diff --git a/tests/sim/exhaust/RebuildAheadTest.cpp b/tests/sim/exhaust/RebuildAheadTest.cpp
+new file mode 100644
+index 00000000..ab8b4135
+--- /dev/null
++++ b/tests/sim/exhaust/RebuildAheadTest.cpp
+@@ -0,0 +1,250 @@
++// tests/sim/exhaust/RebuildAheadTest.cpp: a running exhaust rebuilt by two systems (form 3, sim/exhaust/exhaust.fm
++// Exhaust::rebuildBy): the system playing kept, the new one run ahead unheard on the same port flows, then the sound
++// and the ports' coupling crossed over to it. Card G, 24 Dec; bounds stated before the first run
++// (docs/handoffs/g-predictions-24dec.md).
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    double field(EnginePlayer& p, const std::string& path)
++    {
++        double v = 0.0;
++        std::string error;
++        REQUIRE(p.instance().read(p.schema(), path, v, error));
++        return v;
++    }
++
++    void put(EnginePlayer& p, const std::string& path, double v)
++    {
++        std::string error;
++        REQUIRE(p.instance().write(p.schema(), path, v, error));
++    }
++
++    // Both elements of a Spec field (setSpec(path, v) writes the first alone)
++    void typed(EnginePlayer& p, const char* key, double v)
++    {
++        const int ix = p.specIndex(key);
++        REQUIRE(ix >= 0);
++        p.setSpec(static_cast<std::size_t>(ix), v, 0);
++        p.setSpec(static_cast<std::size_t>(ix), v, 1);
++    }
++
++    void start(EnginePlayer& p, const char* file, int pre)
++    {
++        EngineBuild b = test::engineBuild(p, file);
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        c.ignition = EnginePlayer::kIgnitionStart;
++        std::vector<float> l(80), r(80);
++        for (int i = 0; i < pre; i += 80)
++            p.process(l.data(), r.data(), 80);
++    }
++
++    // first at idle from the key, 480-sample blocks, the write at 4 s (block 400): the left channel
++    std::vector<float> idle(EnginePlayer& p, const char* file, const char* key, double v, int pre, bool write)
++    {
++        start(p, file, pre);
++        EnginePlayer::Controls& c = p.controls();
++        std::vector<float> l(480), r(480), out;
++        for (int k = 0; k < 500; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (write && k == 400)
++                typed(p, key, v);
++            p.process(l.data(), r.data(), 480);
++            out.insert(out.end(), l.begin(), l.end());
++        }
++        return out;
++    }
++
++    struct Row
++    {
++        double corner;  // the written run's sharpest second difference in the 0.5 s after the write, over alone's
++        double hole;    // the least rms of a 5 ms window in the 0.1 s after it, over alone's
++    };
++
++    Row row(EnginePlayer& p, const char* key, double v, int pre)
++    {
++        const auto a = idle(p, "first", key, v, pre, false);
++        const auto w = idle(p, "first", key, v, pre, true);
++        const long k0 = 400L * 480;
++        double ca = 0.0, cw = 0.0;
++        for (long i = k0; i < k0 + 24000; ++i)
++        {
++            ca = std::max(ca, std::fabs(static_cast<double>(a[i]) - 2.0 * a[i - 1] + a[i - 2]));
++            cw = std::max(cw, std::fabs(static_cast<double>(w[i]) - 2.0 * w[i - 1] + w[i - 2]));
++        }
++        double least = 1e9;
++        for (long s0 = k0; s0 < k0 + 4800; s0 += 240)
++        {
++            double ea = 0.0, ew = 0.0;
++            for (long i = s0; i < s0 + 240; ++i)
++            {
++                ea += static_cast<double>(a[i]) * a[i];
++                ew += static_cast<double>(w[i]) * w[i];
++            }
++            least = std::min(least, std::sqrt(ew / std::max(ea, 1e-30)));
++        }
++        return {cw / ca, least};
++    }
++}
++
++// (a) and (c): through the run-ahead the engine hears the old system alone, and the new one moves nothing it shares:
++// the same port flows into both, the turbines moved by the heard system's waves only (the new one's answers are
++// Boost::housingPeek, downpipePeek and gatePipePeek), its noise drawn apart. So until the crossover begins the written
++// run is the run without the write, to the bit, sound and boost alike. A turbo build, an edit downstream of it
++TEST_CASE("a rebuild by two systems: until the crossover the engine hears the old system alone to the bit",
++          "[exhaust][engine][rebuild][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const int boost = p->telemetryIndex("boost.pressure");
++    REQUIRE(boost >= 0);
++    std::vector<float> sound[2];
++    std::vector<double> boosts[2];
++    for (int w = 0; w < 2; ++w)
++    {
++        start(*p, "first", 0);
++        EnginePlayer::Controls& c = p->controls();
++        std::vector<float> l(16), r(16);
++        const int k0 = static_cast<int>(4.0 * 48000.0 / 16.0);
++        for (int k = 0; k < k0 + 150; ++k)
++        {
++            c.ignition = k < 6000 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (w == 1 && k == k0)
++                typed(*p, "exhaust.mufKind", 3.0);
++            p->process(l.data(), r.data(), 16);
++            if (k >= k0)
++            {
++                sound[w].insert(sound[w].end(), l.begin(), l.end());
++                boosts[w].push_back(p->telemetry(static_cast<std::size_t>(boost)));
++            }
++            if (w == 1 && k == k0)
++                CHECK(field(*p, "exh.xf") == 1.0);
++        }
++        if (w == 1)
++            CHECK(field(*p, "exh.rebuildForm") == 2.0);
++    }
++    // (the run-ahead is 0.05 s, 2400 samples, from the write's block: 150 blocks of 16)
++    long differ = -1;
++    for (std::size_t i = 0; i < sound[0].size() && i < 2400; ++i)
++        if (sound[0][i] != sound[1][i])
++        {
++            differ = static_cast<long>(i);
++            break;
++        }
++    long boostDiffer = -1;
++    for (std::size_t i = 0; i < boosts[0].size(); ++i)
++        if (boosts[0][i] != boosts[1][i])
++        {
++            boostDiffer = static_cast<long>(i);
++            break;
++        }
++    std::printf("first.json, mufKind 3 typed at 4 s: the first sample unlike the run without it %ld (of 2400 before the "
++                "crossover), the first block whose boost differs %ld (of 150)\n", differ, boostDiffer);
++    CHECK(differ == -1);
++    CHECK(boostDiffer == -1);
++}
++
++// (b): finish, then next. A second edit while the first's crossover runs waits for it (one description pending), then
++// is built the same way: two crossovers, never a third system, the description built at the end the last one typed
++TEST_CASE("a rebuild by two systems: an edit typed during the run-ahead waits and is then built the same way",
++          "[exhaust][engine][rebuild][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    start(*p, "first", 0);
++    EnginePlayer::Controls& c = p->controls();
++    std::vector<float> l(16), r(16);
++    const int k0 = static_cast<int>(4.0 * 48000.0 / 16.0);
++    std::vector<int> phases;
++    int last = 0;
++    for (int k = 0; k < k0 + static_cast<int>(0.3 * 48000.0 / 16.0); ++k)
++    {
++        c.ignition = k < 6000 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        if (k == k0)
++            typed(*p, "exhaust.mufKind", 3.0);
++        if (k == k0 + 60)
++        {
++            std::string error;
++            REQUIRE(p->setSpec("exhaust.mufLen", 0.5, error));
++        }
++        p->process(l.data(), r.data(), 16);
++        const int xf = static_cast<int>(field(*p, "exh.xf"));
++        if (xf != last)
++            phases.push_back(xf);
++        last = xf;
++    }
++    std::string seen;
++    for (int x : phases)
++        seen += std::to_string(x);
++    std::printf("first.json, mufKind 3 at 4 s and the muffler's length 0.5 m 20 ms later: the phases %s; built: mufKind "
++                "%.0f, mufLen %.3f; the form %.0f\n", seen.c_str(), field(*p, "exh.b.gs.mufKind[0]"),
++                field(*p, "exh.b.gs.mufLen"), field(*p, "exh.rebuildForm"));
++    // (1 run ahead, 2 crossing over, 0 one system: the first crossover's end and the waiting edit's rebuild fall in the
++    // same sample, so read a block at a time the phases are 1 2 1 2 0, two crossovers and no third system)
++    CHECK(seen == "12120");
++    CHECK(field(*p, "exh.xfPend") == 0.0);
++    CHECK(field(*p, "exh.b.gs.mufKind[0]") == 3.0);
++    CHECK(std::fabs(field(*p, "exh.b.gs.mufLen") - 0.5) < 1e-6);
++}
++
++// (d): the load rule. Two systems only while the host's load leaves room for a second (ctl.hostLoad x (1 + 0.51) under
++// 0.9, the host's "over"); otherwise the fade, and the telemetry says which was made
++TEST_CASE("a rebuild by two systems is made only while the host's load leaves room", "[exhaust][engine][rebuild][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    for (double load : {0.5, 0.7})
++    {
++        start(*p, "first", 0);
++        EnginePlayer::Controls& c = p->controls();
++        std::vector<float> l(480), r(480);
++        const int form = p->telemetryIndex("exhaust.rebuildForm");
++        REQUIRE(form >= 0);
++        for (int k = 0; k < 450; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            put(*p, "ctl.hostLoad", load);
++            if (k == 400)
++                typed(*p, "exhaust.mufKind", 3.0);
++            p->process(l.data(), r.data(), 480);
++        }
++        std::printf("first.json, the host's load %.2f: the rebuild's form %.0f\n", load,
++                    p->telemetry(static_cast<std::size_t>(form)));
++        CHECK(p->telemetry(static_cast<std::size_t>(form)) == (load * 1.51 < 0.9 ? 2.0 : 0.0));
++    }
++}
++
++// The rows: first at idle, an edit typed at three moments of its cycle. crossD 0.05 (the graph the same): the corner under
++// 1.55 times alone's, no window of 5 ms under 0.9 of alone's (24 Dec 18:58Z: 1.5 times the highest read, 1.03; the least
++// read 0.985). mufKind 3 (the graph another: a three-pass muffler, whose own corner is some 2.5 to 3.2 times the
++// chambered one's): under 5.1 (1.5 times 3.40). The tree under (the fade): crossD 9 to 45 times, the hole 0.03 to 0.08;
++// mufKind 107 on first
++TEST_CASE("a rebuild by two systems is not heard as a tick nor a hole: first at idle, three moments",
++          "[exhaust][engine][rebuild][nightly]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    for (int pre : {0, 400, 800})
++    {
++        const Row cross = row(*p, "exhaust.crossD", 0.05, pre);
++        const Row kind = row(*p, "exhaust.mufKind", 3.0, pre);
++        std::printf("first.json at idle, %d samples on: crossD 0.05 the corner %.2f times alone's, the hole's least %.3f; "
++                    "mufKind 3 the corner %.2f\n", pre, cross.corner, cross.hole, kind.corner);
++        CHECK(cross.corner < 1.55);
++        CHECK(cross.hole > 0.9);
++        CHECK(kind.corner < 5.1);
 +    }
 +}
 -- 
