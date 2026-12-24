@@ -1,0 +1,17 @@
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index e1b896e..b5cba50 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -189,8 +189,11 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+         ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
+     endforeach()
+   endfunction()
++  # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
++  # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
++  # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
+   tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
+-                      "shell;app" 5)
++                      "shell;app" 8)
+   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
+   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
