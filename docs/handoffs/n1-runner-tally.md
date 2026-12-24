@@ -156,3 +156,46 @@ one-shot half-shift. Measure first, in its own window, with a census: every rota
 
 **Not yet measured:** the joint solve itself; the census of the factor (which rotaries move, by how much); and whether
 a piston engine's ports (one cylinder each) see anything of this. They take no share, so they should not.
+
+## 7. The shared-port solve: the line and the predictions, before code (24 Dec, the lead's rulings of 12:07 and 12:27)
+
+**Who runs a shared port:** only rotaries. Every piston layout has one port a cylinder (`layouts.fm`: `ports = n`;
+a custom engine `lay.ports = geo.n`), so `np < lay.n` holds only for layout 16 and a custom rotary.
+
+**The reference runs the same half-shift**, word for word (`sim/ref/engine.fm`, around line 1745). `ref.null` holds
+ours to it to the bit on every layout, so the joint solve is taken only where our simulator leaves the reference's
+path. The exact switch is named here before it is written. **For the owner:** the original's rotary makes this gas
+too, and it is left as it is.
+
+**N3's row** (`n3-air-conditioner.md`): the pedal lifted after full throttle at 1100 rpm on the dyno, the tip
+(sim 108c8099) against the half-shift's factor set to 0 in scratch. Two of N3's builds, means over 0.5 s:
+
+| build | full throttle: torque, plenum | lifted, 1 to 3 s after: torque, plenum |
+|---|---|---|
+| `engines/ref-16-rotary-2`, the tip | 459 N m, 101 kPa | 988 to 1024 N m, 183 to 188 kPa (no blower) |
+| the same, factor 0 | 642 N m, 101 kPa | 68 to 81 N m, 47 kPa |
+| `engines/rotary-4`, the tip | 915 N m, 101 kPa | 3107 to 3295 N m, 277 to 279 kPa |
+| the same, factor 0 | 1165 N m, 100 kPa | 102 to 136 N m, 46 to 47 kPa |
+| `v8` (no shared port) | 764 N m, 101 kPa | 602 N m, 93 kPa, the same to the bit on both |
+
+So N3's rise **is the same fault**: the made gas lifts the manifold over the ambient with no blower. With the factor at
+0 the rise is gone and the manifold falls under the ambient, as an unblown engine's does. The full-throttle torque
+moves too, by 30 % on ref-16 and 27 % on rotary-4. N3 runs `ref-16-rotary-2` on its own geometry, so that build is on
+our path, not the reference's. The by-file list for P comes with the switch.
+
+**Predictions for the joint solve, recorded:**
+- the four-field build: from 25.85 to under 2;
+- the plain reference rotary: 1.47, unchanged to the bit;
+- N3's row: no rise; the manifold at or under the ambient after the lift; the torque near the factor-0 figures and
+  not above them;
+- the shipped rotaries on our path: their idle, torque and level move by amounts not guessed, the barely-idling ones
+  most (H2 holds their `idleTrim`);
+- the cost: +20 to 60 % of instructions a sample on rotary-3 and rotary-4, and 0 % on every piston build, counted by
+  cachegrind;
+- P's tables: every shipped rotary on our path has values to re-bake, not only keys.
+
+**Cases with it:**
+- the balance: over a cycle, in = out + held, standing, cranking and running;
+- N3's row as a default-tier row: an unblown rotary's manifold never over the ambient by more than a wave's swing, at
+  the lift and at idle;
+- `ref.*` whole.
