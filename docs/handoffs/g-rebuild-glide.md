@@ -7,6 +7,14 @@ one geometry-in-place case: its `XEnd::clear` landed an end's design move that t
 half comes out (the end's fields mid-move are in use, not left behind); the patch is being remade with `Duct::clear`'s
 two lines only.
 
+- **REMADE OVER v6, 18:18Z: BOTH HALVES, ONE IN `Duct::clear`, ONE IN `XNet::open`.** On v6's tree its own case was
+  red in `exhaust.engine-2`: first because it counted a move under way as left behind (mended: a move's target and
+  step count as left only once its count has ended it); then, read that way, a real leftover on v6 that v4 and v5 had
+  hidden: `XNet::open` (whose two lines stay) ends a new end's design move (`rN = 0`) without clearing its `rTo` and
+  `rInc`. So the patch clears them there, beside the two lines. Two commits, sha256
+  `5a3935a44c70caf030f9abcad6561ced3aed8b367c08db2b77123caf496cca7f`, on v6 (`a7911196`), tree `0cbdbb3b`, sim
+  `b49884af`. Its case (504 fields read at 6 s): v6 alone leaves 16, `Duct::clear`'s half alone 14, both 0; the
+  geometry-in-place case that the first filing broke is green on it. Its full checks run on THIS tree.
 - **REBASED OVER `g-junction-step` v6 (24 Dec 17:58Z):** v4 and v5 are withdrawn (the two lines for a new end's
   `dLast` and `rN` stay: VER-G, open stacks). The patch is now two commits, sha256
   `bbb6fb80ad0462b35dca0acaabd16b9957c2fd0d8dc912ce0fe2b898fb81516b`, on v6 (`a7911196`), tree `29ac4ac5`, sim

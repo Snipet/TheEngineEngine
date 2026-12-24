@@ -592,3 +592,12 @@ v6's tree, at 6 s, ends[0] is still in a design move (its rTo and rInc in use: 1
 fields in use as left behind. What is "left behind" is a move's target and step once its count says it has ended
 (zJN 0, rN 0). The case is mended to that (tests only); the run stopped; the patch's checks run again on it.
 ```
+
+## Written 18:18:55Z: g-rebuild-glide remade (both halves, fd0da2f7), its checks predicted
+
+```
+On a7911196 with Duct::clear's half and XNet::open's: the whole tier every entry but host.sim.bakes (exhaust.engine-2
+green); the census 306 of 306 identical to v6's sim (v3's: nothing reads a move's target or step once its count is 0),
+302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
