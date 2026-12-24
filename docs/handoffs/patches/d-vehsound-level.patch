@@ -1,32 +1,38 @@
-From 311095c09adc99296b9c199adda0d6f9c491ad29 Mon Sep 17 00:00:00 2001
+From 04b8e86c3ccb70e7d19781b51f1c7aa8ff6d0419 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:09:25 +0000
-Subject: [PATCH] tests: sound: the vehicle's own noises hold their level at 96
- kHz, in dB(A) (the rumble, the squeal, the wind)
+Subject: [PATCH] tests: sound: the vehicle's noises and the stage's hold their
+ level at 96 kHz, in dB(A), and the car's sum its parts
 
 Nothing held VehSound's level: the three noises 3 dB up at both rates moved no test and no census hash (card M's
-probe, 24 Dec). One case, each noise alone from the rig's channels 23 to 25 at 96 kHz, A-weighted power below
-20 kHz (M's measure), at the cruise M and VER-G measured (first.json in D at 0.35 pedal, 47 m/s, asphalt), against
-its figure from the module's own filters (white noise of variance 1/3 through each transfer function, weighted, to
-20 kHz, times its gain), each within a bound drawn from its own scatter:
-  the rumble at 47 m/s: -15.44 dB(A), within 0.25 (measured -15.51)
+probe, 24 Dec); nor the truck's air, the range box's grind or the listener's wind, nor the car's wind left out of its
+sum (VER-G, 24 Dec). One case, each noise alone from the rig at 96 kHz, A-weighted power below 20 kHz (M's measure),
+against its figure from the module's own filters (white noise of variance 1/3 through each transfer function,
+weighted, to 20 kHz, times its gain), each within a bound drawn from its own scatter:
+  the rumble at the cruise, 47 m/s: -15.44 dB(A), within 0.25 (measured -15.51)
   the squeal at 0.5, over 4 s: -5.42, within 0.4 (-5.32)
   the wind past the car at 47 m/s: -28.42, within 0.15 (-28.47)
-Red with the three 3 dB up (-12.51, -2.32, -25.47). Tests only; over m-rate-noise's rig (a4599a10).
+  the truck's air, the dryer's purge, its first second: -20.91, within 0.4 (-21.01)
+  the range box's grind at 40 Hz: -25.85, within 0.15 (-25.90)
+  the listener's wind at windK 1: -16.57, within 0.4 (-16.61)
+And a second case: the car's sum (the rig's new channel 30, VehSound::tick's return) is the rumble, the squeal and
+the wind sample for sample (2.3e-7 at worst). Red: each noise 3 dB up (one line each); the car's wind left out of
+the sum. Tests only; over m-rate-noise's rig (a4599a10).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- tests/sim/sound/VehLevelTest.cpp | 116 +++++++++++++++++++++++++++++++
- 1 file changed, 116 insertions(+)
+ tests/sim/sound/VehLevelTest.cpp | 153 +++++++++++++++++++++++++++++++
+ tests/sim/sound/rig.fm           |   6 +-
+ 2 files changed, 158 insertions(+), 1 deletion(-)
  create mode 100644 tests/sim/sound/VehLevelTest.cpp
 
 diff --git a/tests/sim/sound/VehLevelTest.cpp b/tests/sim/sound/VehLevelTest.cpp
 new file mode 100644
-index 0000000..c98cb4d
+index 0000000..8b25b3c
 --- /dev/null
 +++ b/tests/sim/sound/VehLevelTest.cpp
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,153 @@
 +// VehLevelTest.cpp: the vehicle's own noises (VehSound: sim/vehicle/sound.fm) hold their level. The rate case
 +// (RateTest.cpp) holds 48 kHz against 96, and nothing held the level itself: the rumble, the squeal and the wind 3 dB
 +// up at both rates moved no test and no census hash (card M's probe, 24 Dec, m-rate-strikes.md "The vehicle noise's
@@ -42,7 +48,13 @@ index 0000000..c98cb4d
 +// Each bound is drawn from its line's own scatter (the estimate's degrees of freedom, bandwidth x seconds, fixed
 +// seeds): the rumble's some 600 Hz over 2 s, 0.25 dB; the wind's broad band over 2 s, 0.15; the squeal's 105 Hz over
 +// 4 s, 0.4 (its 1 s would scatter as much as a bound). Red with M's probe, the three 3 dB up. At 96 kHz the rate's
-+// scale (nScale) is exactly 1: the figures are the mended ones at both rates. Card D, the vehicle's owner.
++// scale (nScale) is exactly 1: the figures are the mended ones at both rates.
++// And three more noises held the same way (VER-G's low, the lead's ruling, 24 Dec): the truck's air (the dryer's purge,
++// one burst at 1, over its first second: a one-pole high-pass at 0.9 a sample under a 0.25 s decay, the envelope's mean
++// square over that second 0.125), -20.91 dB(A) within 0.4; the range box's grind at 40 Hz (white noise under the
++// clash train, mean square 0.15 / 5 x 1/3 = 0.01), -25.85 within 0.15; the listener's wind at windK 1 (the scene's own
++// TPT one-poles, high-pass 250 Hz, low-pass 2500), -16.57 within 0.4: each bound some 3 times M's scatter (0.13, 0.05,
++// 0.13). And the car's sum against its parts, sample for sample. Card D, the vehicle's owner.
 +#include "Rig.h"
 +
 +#include <catch2/catch_test_macros.hpp>
@@ -107,13 +119,14 @@ index 0000000..c98cb4d
 +        return p / (double(n) * double(x.size()));
 +    }
 +
-+    // dB(A) of a channel below 20 kHz over `seconds` after 0.2 s, the rig at 96 kHz set up by `setup`
-+    double levelA(int which, const std::function<void(tee::test::sound::Rig&)>& setup, double seconds)
++    // dB(A) of a channel below 20 kHz over `seconds` after `settle` s, the rig at 96 kHz set up by `setup`
++    double levelA(int which, const std::function<void(tee::test::sound::Rig&)>& setup, double seconds, double settle = 0.2)
 +    {
 +        const double rate = 96000.0;
 +        tee::test::sound::Rig rig(rate);
 +        setup(rig);
-+        rig.run(0.2, which);
++        if (settle > 0.0)
++            rig.run(settle, which);
 +        const auto x = rig.run(seconds, which);
 +        return 10.0 * std::log10(weightedPower(x, rate, 20000.0) + 1e-60);
 +    }
@@ -130,19 +143,87 @@ index 0000000..c98cb4d
 +        double seconds;
 +        double expected;
 +        double bound;
++        double settle;
 +    };
 +    const std::vector<Line> lines = {
-+        {"the tyres' rumble at the cruise, 47 m/s", 23, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -15.44, 0.25},
-+        {"the tyres' squeal at 0.5", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 4.0, -5.42, 0.4},
-+        {"the wind past the car at the cruise, 47 m/s", 25, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -28.42, 0.15},
++        {"the tyres' rumble at the cruise, 47 m/s", 23, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -15.44, 0.25, 0.2},
++        {"the tyres' squeal at 0.5", 24, [](Rig& r) { r.set("carV", 30.0); r.set("carSq", 0.5); }, 4.0, -5.42, 0.4, 0.2},
++        {"the wind past the car at the cruise, 47 m/s", 25, [](Rig& r) { r.set("carV", 47.0); }, 2.0, -28.42, 0.15, 0.2},
++        // the truck's air: the dryer's PURGE (one burst at 1, read over the second from it), not a steady hiss
++        {"the truck's air: the dryer's purge, its first second", 26, [](Rig& r) { r.set("airBurst", 1.0); }, 1.0, -20.91, 0.4, 0.0},
++        {"the range box's grind at 40 Hz", 27, [](Rig& r) { r.set("grindAmt", 1.0); r.set("grindHz", 40.0); }, 2.0, -25.85, 0.15, 0.2},
++        {"the listener's wind (Scene) at windK 1", 28, [](Rig& r) { r.set("windK", 1.0); }, 2.0, -16.57, 0.4, 0.2},
 +    };
 +    for (const auto& l : lines)
 +    {
-+        const double got = levelA(l.which, l.setup, l.seconds);
++        const double got = levelA(l.which, l.setup, l.seconds, l.settle);
 +        INFO(l.name << ": " << got << " dB(A) against " << l.expected << ", within " << l.bound);
 +        CHECK(std::fabs(got - l.expected) < l.bound);
 +    }
 +}
++
++// The car hands on all of its parts: VehSound's own sum (the rig's channel 30, what tick returns) is the rumble, the
++// squeal and the wind sample for sample (the knock is silent with no strike). Red with any part left out of the sum
++// (the wind left out passed every default case of the sound, listener, vehicle and diesel groups: VER-G, 24 Dec).
++TEST_CASE("vehicle noise: the car's sum holds every part, sample for sample", "[sound][vehicle][level]")
++{
++    using tee::test::sound::Rig;
++    auto take = [](int which) {
++        Rig rig(96000.0);
++        rig.set("carV", 47.0);
++        rig.set("carSq", 0.5);
++        return rig.run(0.5, which);
++    };
++    const auto rumble = take(23), squeal = take(24), wind = take(25), sum = take(30);
++    REQUIRE(sum.size() == rumble.size());
++    double worst = 0.0, windPeak = 0.0;
++    for (std::size_t i = 0; i < sum.size(); ++i)
++    {
++        worst = std::fmax(worst, std::fabs(double(sum[i]) - (double(rumble[i]) + double(squeal[i]) + double(wind[i]))));
++        windPeak = std::fmax(windPeak, std::fabs(double(wind[i])));
++    }
++    INFO("the sum against its parts: " << worst << " at worst; the wind's own peak " << windPeak);
++    CHECK(windPeak > 1.0e-3);   // (each part is there to be missed)
++    CHECK(worst < 1.0e-5);
++}
+diff --git a/tests/sim/sound/rig.fm b/tests/sim/sound/rig.fm
+index f3a0812..250f49e 100644
+--- a/tests/sim/sound/rig.fm
++++ b/tests/sim/sound/rig.fm
+@@ -75,6 +75,7 @@ module Rig
+     VehSound road;
+     float carV;
+     float carSq;
++    float roadOut;      // VehSound's own sum this sample (channel 30): what the car hands on
+     TruckAir air;
+     float airBurst;
+     float airOut;
+@@ -102,6 +103,7 @@ module Rig
+         road.setup(rate);
+         carV = 0.0f;
+         carSq = 0.0f;
++        roadOut = 0.0f;
+         air.setup(rate);
+         airBurst = 0.0f;
+         airOut = 0.0f;
+@@ -172,6 +174,8 @@ module Rig
+             return scn.in[LS_WIND];
+         if (which == 29)
+             return rr.env;
++        if (which == 30)
++            return roadOut;
+         if (which == 20)
+             return bay.mech;
+         if (which == 21)
+@@ -270,7 +274,7 @@ module Rig
+             }
+             vo.start.tick(hzNow, on);
+             if (carV != 0.0f || carSq != 0.0f)
+-                road.tick(carV, 0, carSq);
++                roadOut = road.tick(carV, 0, carSq);
+             if (airBurst != 0.0f)
+             {
+                 air.purge = airBurst;
 -- 
 2.43.0
 

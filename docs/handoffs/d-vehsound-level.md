@@ -1,7 +1,7 @@
 # d-vehsound-level: the vehicle's own noises hold their level (card D, 24 Dec)
 
 `docs/handoffs/patches/d-vehsound-level.patch`: one commit, tests only (`tests/sim/sound/VehLevelTest.cpp`, new),
-sha256 9a3bf263bd32d8b7…. It answers M's probe (`m-rate-strikes.md`, "The vehicle noise's level"): VehSound's rumble,
+sha256 954abc0482c863eb… (commit 04b8e86; the refile of 14:05, which replaces 9a3bf263). It answers M's probe (`m-rate-strikes.md`, "The vehicle noise's level"): VehSound's rumble,
 squeal and wind 3 dB up at both rates moved no test and no census hash. It is the lead's case of 13:08.
 
 **Base:** the guard stack (e97ac65b + s1-guard-bounds + p-guard-bounds-bake), then m-rate-strikes,
@@ -31,7 +31,29 @@ The probe was nScale × 1.4125 in `sim/vehicle/sound.fm`, reverted at once (`git
 - tee-tests-sound built with 0 warnings;
 - lint exit 0.
 
-**The whole default tier's line** (24 Dec, built 13:13:44 to 13:21:39 UTC with 0 warnings, then `ctest -LE nightly -j4`,
+**The refile (14:05): three more noises and the car's sum** (VER-G's low, the lead's ruling):
+
+| noise | expected dB(A) | bound | measured |
+|---|---|---|---|
+| the truck's air: the dryer's PURGE, one burst at 1, its first second | -20.91 | 0.4 | -21.01 |
+| the range box's grind at 40 Hz | -25.85 | 0.15 | -25.90 |
+| the listener's wind (Scene) at windK 1 | -16.57 | 0.4 | -16.61 |
+
+- The figures come from each source's own filters. The air's is a one-pole high-pass at 0.9 a sample under the purge's
+  0.25 s decay, whose mean square over the second is 0.125. The grind's is white noise under the clash train, mean
+  square 0.15 / 5 × 1/3 = 0.01. The scene's is its TPT one-poles, high-pass 250 Hz and low-pass 2500.
+- Each bound is about 3 times M's scatter (0.13, 0.05, 0.13).
+- **The truck's air line reads the purge, not a steady hiss.** M's coming purge mend moves its figure, with its reason
+  (told 14:06).
+- A second case: VehSound's own sum (the rig's new channel 30, what tick returns) equals the rumble, the squeal and the
+  wind sample for sample, 2.3e-7 at worst. The rig gains one field and channel 30 (`tests/sim/sound/rig.fm`).
+- Red, each break alone and reverted: the truck's air, the grind and the listener's wind each 3 dB up (one line red
+  each), and the car's wind left out of the sum.
+- **The refile's whole default tier** (built 14:05:38 with 0 warnings; `ctest -LE nightly -j4`, 14:05:38 to
+  14:54:37 UTC, commit 04b8e86): **1056 of 1057**. The one red is `host.sim.bakes`, the same 5 stale-key cases at
+  EngineTest.cpp:1422.
+
+**The first filing's whole default tier line** (24 Dec, built 13:13:44 to 13:21:39 UTC with 0 warnings, then `ctest -LE nightly -j4`,
 13:21:39 to 14:02:14 UTC, dev RelWithDebInfo, this patch's commit over the base above): **1055 of 1056**.
 - The one red is `host.sim.bakes`: 5 of its 19 cases, all at `tests/host/EngineTest.cpp:1422`
   (`knockLimitCurrent`: the shipped table "baked on this program").
