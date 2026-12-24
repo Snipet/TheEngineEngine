@@ -973,3 +973,13 @@ the history is the engine's, its idle held by the ECU's integrator over seconds 
 a back pressure the rebuild changed. (a) engine.speed at 5 s differs between typed and
 given by more than the given against itself 400 samples later; (b) read 3 s after the
 write (6.5–7 s) in place of 0.5, the two come within the case's bounds.
+
+Read (19:35Z), 0.5 s and 2.5 s after the write (first):
+- bypass 0→1: 0.5 s on, sharpest 0.467; 2.5 s on, rms 0.997, sharpest 0.987.
+- mufKind 0→2: 0.5 s on, rms 0.894; 2.5 s on, rms 1.004, sharpest 1.099.
+- engine.speed agrees within the given's own spread (it moves ~1 rad/s against itself).
+(b) held: both come in by 2.5 s. (a) MISSED: the idle speed is not it. So both are a
+transient of something carried that decays within 2.5 s: not a lasting difference.
+first is turbocharged, and its rotor carries the old system's back pressure for seconds.
+Prediction, before the run: boost.shaftSpeed at 4.5–5 s differs typed against given by
+more than the given against itself, and agrees by 6.5–7 s.
