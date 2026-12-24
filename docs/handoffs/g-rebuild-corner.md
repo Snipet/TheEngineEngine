@@ -185,7 +185,7 @@ alone (0.03 to 0.08). Still to do before it is filed: the other builds and edits
 a turbo through the peek), at rest to the bit (the census), the four cases, the count, the host's hunk (C), X's window
 (X), the whole tier.
 
-### State at 19:07Z (24 Dec; every figure measured on Linux here, logged before its run in `g-predictions-24dec.md`)
+### State at 19:06Z (24 Dec; every figure measured on Linux here, logged before its run in `g-predictions-24dec.md`)
 
 **What the code does now** (wtF3 `9b564d98`, two WIP commits on `fda90b36`):
 - **The rebuild.** Made in heatUp, before the glide touches the new description. `b2` keeps the system playing on its
