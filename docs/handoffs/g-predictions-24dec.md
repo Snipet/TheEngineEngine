@@ -790,3 +790,18 @@ Prediction: as stated.
 Rows (nightly), first at idle, three moments (pre 0, 400, 800 samples): crossD 0.05,
 the corner under 1.55 times alone's (1.5 × the highest read, 1.03) and the hole's
 least window over 0.9 of alone; mufKind 3 (both), the corner under 5.1 (1.5 × 3.40).
+
+Read (19:00Z), the first run of the cases:
+- (d) the load rule: 0.5 → form 2, 0.7 → form 0. As predicted.
+- (b) finish then next: the phases read 1, 2, 1, 2, 0 (not 1, 2, 0, 1, 2, 0), the second
+  edit built after the first (mufKind 3, mufLen 0.500), form 2. My prediction's wording
+  missed: the first crossover's end and the waiting edit's rebuild fall in the same
+  sample (by design: at 2 → 0, xfPend rebuilds at once), so a read per block never sees
+  the 0 between. Two crossovers, never a third system: the check becomes "12120", the
+  reason written in the case. (Not loosened: the same thing stated at the grain read.)
+- (a)+(c) to the bit: MISSED. The sound differed from sample 267 of the run-ahead, boost
+  from block 130. Found: fillEngine fills b.eng alone, so the old system, heard, ran on
+  the engine's rpm, load, port gas, mass flow, air as they were at the rebuild, frozen.
+  Mended (b2.eng's running fields filled too while xf ≠ 0). Then (19:01Z): equal to the
+  bit, sound through the 2400 samples and boost through the 150 blocks.
+  Every row read before 19:01Z was on that leak; they are read again.
