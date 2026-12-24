@@ -4,6 +4,7 @@ The lead's card of 06:16 UTC. Sim: the branch's tip as shipped, warm held, 288.1
 
 ## The answer
 
+- **For the owner, first: the patch makes the step from idle to full pedal smaller by what the idle gains.** `first.json`: 28.5 dB today, 26.9 with it (VER-G's measure, `ver-g.md` section 29). Full pedal stays within 0.2 dB; it is the idle that comes up.
 - **(A) The loudness stage should not hear what nobody hears. A high-pass at 40 Hz on its measure, and on nothing else, is the cure I would propose.** The fault is not the diesels' alone: at the default camera sub-bass turns down **15 of the 45 builds' idles by 1 to
   2.6 dB**, all of them petrol. The high-pass leaves mid load and full pedal within half a decibel, but for three readings at mid load (0.6, 1.1 and 1.3), and moves the owner's named point by 0.1 dB.
 - **(B) The clatter keeps its distance properly. The exhaust is what is quiet beside it:** some 30 dB(A) under trucks of 1981 at the same half metre, a comparison of unlike engines (the caveat below). **The cause is the turbine with its vanes shut**, which N2
@@ -116,7 +117,7 @@ The balance is 20 to 37 dB off at 15 m. **Why it read "rises by 2 to 3":** at 15
 
 ## C. The patch: `patches/heat-loudness-highpass.patch` (24 Dec, on the lead's word to write it; not applied)
 
-sha256 `dae7bd826f86a3b4546172d0b964d4cc1e8a7daaf944c9eff975266041d514be`, **refiled** after VER's reading and the Auto trace, in place of 161e662d ("The refile", below). Made on 68be609c with `s1-guard-bounds.patch` and its keys-only bake over it. **It lands only on the owner's word.**
+sha256 `dae7bd826f86a3b4546172d0b964d4cc1e8a7daaf944c9eff975266041d514be`, **refiled** after VER's reading and the Auto trace, in place of 161e662d ("The refile", below). Made on 68be609c with `s1-guard-bounds.patch` and its keys-only bake over it. **It lands only on the owner's word.** **Read: VER, GO; VER-G, GO for the sound, 40 Hz kept** (24 Dec 10:20 UTC): on a slow rise from idle the gain fades out by some 1500 to 2200 rpm with no new dip. No ear has heard it.
 
 **What it does.** `finish1`'s compressor takes its level through a two-pole high-pass at 40 Hz, a filter a channel; the sound goes on unfiltered. The staging is 1.512 for 1.531. The filters are emptied with the look-ahead limiter, so a switch of listener starts from rest.
 
