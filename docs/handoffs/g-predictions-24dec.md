@@ -1170,3 +1170,7 @@ a wrong reference there. On glide v4 (red) the references of first's switches we
 already right: first is one-sided, so no main pipe was outside an inlet. The hot vee's
 crossKind rows are the only switches on a build in the 24's kind; there both sides carry
 the same mend.
+Put right (21:50Z): the hot vee IS one of the 24 (a non-inlet main pipe scatters in
+300 of 300 blocks from the key). So on glide v4 the six crossKind switches' references
+held the wrong scattering, and so did the typed runs. On the mend both are right, and
+the six agree with the right reference (green there). first's switches had no such pipe.
