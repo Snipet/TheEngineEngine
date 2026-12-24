@@ -7,7 +7,7 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The state now (24 Dec, 05:06 UTC): fifteen patches, in this order
+## The state now (24 Dec, 05:09 UTC): fifteen patches, in this order
 
 The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
 
@@ -22,12 +22,12 @@ The readers' findings are in. The sections below tell each patch's story; where 
 | 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | **VER-S: GO** |
 | 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | **VER-S: GO** |
 | 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case **VER-S: GO** |
-| 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | **VER-S: GO** |
+| 10 | **`fp-stamps-recorder-v2`** | `shell`, `tests` | `412626caa8f6db51abf7ef2a396cc65a3c4332b5d0f8948127ec4323d4270aa2` | VER-S: GO on v1; v2 for its diff |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 **VER-E: GO** |
 | 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S **VER-S: GO** |
 | 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code |
 | 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW; C for `host` |
-| 15 | **`fp-stamps-after-ver-s`** | `shell`, `tests` | `38c11db82a9ab2ca8d19290d448c2cec8eb8fa0fc24d0e22939d4bb3ce7a8503` | VER-S's three LOWs |
+| 15 | **`fp-stamps-after-ver-s-v2`** | `shell`, `tests` | `a120393e0fddf51a4040c4478920aea916e38171235d49147e8164819a40d77c` | VER-S's other two LOWs |
 
 **`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
 The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,
@@ -46,10 +46,12 @@ them only of that very table in use, and writes them in its file (`"stillKnockin
 `BuildTest.cpp`, `build.bake.cells`. *Breaks:* seven, red. **What it does not reach:** a shipped build's file has none, so the five of `fp-stamps-tables` that keep cells say nothing until they are baked and written again. `tee-dyno --bake-spark --save` writes them now;
 `generate.py`, which writes the shipped files from `bake-maps.json`, does not carry them: P's, at the next bake.
 
-**`after-ver-s`.** With its nine GOs VER-S named three small things; none held a patch. (1) `push()` could go round `Block`, row 11's fault back and every case green. Writing into the ring is `Block`'s alone now, so there is no other way in: held by the
-code's shape, not by a case (VER-S has a program that stalls `push()` in its copy by a page that answers late, and offers it). 150 quick takes under the thread and the address sanitizer, clean. (2) A file opened, another build, the
-file again: the second was not the first's document again, though this page says so; it is. (3) GARAGE's yes loads the card asked about, not the one chosen since, and its words after a refusal: cases, both views. *Breaks:* four, red.
-*Seen on the way, LOW, open:* a screen reader is not told what the present GARAGE says of a load (its message is in no accessible text); the pilot's is.
+**`recorder-v2`.** VER-S: with the block taken out of `push()` row 11's fault was back and every case green; the lead wants it held before it lands. *Case:* `push()` itself, its samples on a page that answers only when the case lets it, so the audio thread stands still
+inside the copy with nothing in the recorder for it (VER-S's way). Red with the block out of `push()`, 5 of 5, and with `stop()` not waiting; green 20 of 20. Linux and macOS; Windows has no such signal. And writing into the ring is `Block`'s alone now, so `push()` has no other way in. 150 quick
+takes under the thread and the address sanitizer: clean.
+
+**`after-ver-s-v2`.** Two more LOWs of VER-S's, neither holding a patch. (1) A file opened, another build, the file again: the second was not the first's document again, though this page says so; it is. (2) GARAGE's yes loads the card asked about, not
+the one chosen since, and its words after a refusal: cases, both views. *Breaks:* four, red. *Seen on the way, LOW, open:* a screen reader is not told what the present GARAGE says of a load (its message is in no accessible text); the pilot's is.
 
 ### A document and its file: `fp-document-file.patch`
 

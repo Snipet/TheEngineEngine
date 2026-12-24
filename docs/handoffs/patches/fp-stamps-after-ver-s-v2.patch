@@ -1,92 +1,22 @@
-From 39cd547b2756338d79ea47b10d8599bb8b1fc341 Mon Sep 17 00:00:00 2001
+From 97114823b8ca7bb9771097977cb3b6771193650c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 04:55:43 +0000
-Subject: [PATCH] Three of VER-S's: the recorder's one way in, a file opened
- once more, GARAGE's asked card
+Date: Thu, 24 Dec 2026 05:08:12 +0000
+Subject: [PATCH] Two of VER-S's: a file opened once more, and GARAGE's asked
+ card
 
-shell/audio: writing into the ring is Recorder::Block's alone, so push() cannot
-go round the block that stop() waits for. shell/files: a build's file opened
-again after another build is still that build's file, as when nothing came
-between. GARAGE's yes loads the card it was asked about and not the one chosen
-since, and says why it loaded nothing: held by a case, in both views.
-(docs/handoffs/fp-stamps.md. Reader: VER-S)
+shell/files: a build's file opened again after another build is still that
+build's file, as when nothing came between. GARAGE's yes loads the card it was
+asked about and not the one chosen since, and says why it loaded nothing: held
+by a case, in both views. (docs/handoffs/fp-stamps.md. Reader: VER-S)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- shell/audio/Recorder.cpp           | 34 ++++++++++++++----------------
- shell/audio/Recorder.h             |  1 -
- shell/files/BuildFiles.cpp         |  9 ++++++--
- tests/shell/BuildFilesTest.cpp     | 16 ++++++++++++++
- tests/shell/app/GarageLoadTest.cpp |  9 ++++++++
- 5 files changed, 48 insertions(+), 21 deletions(-)
+ shell/files/BuildFiles.cpp         |  9 +++++++--
+ tests/shell/BuildFilesTest.cpp     | 16 ++++++++++++++++
+ tests/shell/app/GarageLoadTest.cpp |  9 +++++++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
 
-diff --git a/shell/audio/Recorder.cpp b/shell/audio/Recorder.cpp
-index eafcb09..8e46cc5 100644
---- a/shell/audio/Recorder.cpp
-+++ b/shell/audio/Recorder.cpp
-@@ -58,33 +58,31 @@ namespace tee::audio
-         recorder_.pushing_.store(false, std::memory_order_release);
-     }
- 
-+    // (all there is of writing into the ring is here, so nothing can be on its way into it with no Block that stop() sees)
-     void Recorder::Block::write(const float* l, const float* r, int n) noexcept
-     {
--        if (recording_ && n > 0)
--            recorder_.put(l, r, n);
--    }
--
--    void Recorder::push(const float* l, const float* r, int n) noexcept
--    {
--        Block block(*this);
--        block.write(l, r, n);
--    }
--
--    void Recorder::put(const float* l, const float* r, int n) noexcept
--    {
--        const std::uint64_t head = head_.load(std::memory_order_relaxed);
--        const std::uint64_t used = head - tail_.load(std::memory_order_acquire);
-+        if (!recording_ || n <= 0)
-+            return;
-+        Recorder& to = recorder_;
-+        const std::uint64_t head = to.head_.load(std::memory_order_relaxed);
-+        const std::uint64_t used = head - to.tail_.load(std::memory_order_acquire);
-         const std::uint64_t room = kFrames - used;
-         const auto take = static_cast<std::uint64_t>(std::min<std::uint64_t>(static_cast<std::uint64_t>(n), room));
-         for (std::uint64_t i = 0; i < take; ++i)
-         {
-             const std::size_t at = static_cast<std::size_t>((head + i) & (kFrames - 1)) * 2;
--            ring_[at] = l[i];
--            ring_[at + 1] = r[i];
-+            to.ring_[at] = l[i];
-+            to.ring_[at + 1] = r[i];
-         }
--        head_.store(head + take, std::memory_order_release);
-+        to.head_.store(head + take, std::memory_order_release);
-         if (take < static_cast<std::uint64_t>(n))
--            dropped_.fetch_add(static_cast<std::uint64_t>(n) - take, std::memory_order_relaxed);
-+            to.dropped_.fetch_add(static_cast<std::uint64_t>(n) - take, std::memory_order_relaxed);
-+    }
-+
-+    void Recorder::push(const float* l, const float* r, int n) noexcept
-+    {
-+        Block block(*this);
-+        block.write(l, r, n);
-     }
- 
-     void Recorder::drain()
-diff --git a/shell/audio/Recorder.h b/shell/audio/Recorder.h
-index 165bd16..b4aa9c3 100644
---- a/shell/audio/Recorder.h
-+++ b/shell/audio/Recorder.h
-@@ -68,7 +68,6 @@ namespace tee::audio
- 
-     private:
-         static constexpr std::size_t kFrames = std::size_t{ 1 } << 17;      // a power of two
--        void put(const float* l, const float* r, int n) noexcept;
-         void work();
-         void drain();
- 
 diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
 index ba4442f..59c29cf 100644
 --- a/shell/files/BuildFiles.cpp
