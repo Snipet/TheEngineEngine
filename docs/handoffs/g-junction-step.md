@@ -3,7 +3,7 @@
 Card G. Predictions 24 Dec 05:54Z (below, kept as written); filed 08:16Z; **refiled 12:28Z** (the next section). A SIMULATOR patch, a
 document only: the integrator lands it. Scratch: G's `duct/predictions.md` (each prediction stamped before its run).
 
-## v6, 24 Dec 17:49Z: v3's `sim/` (306d784a) WITH THE THREE-PASS CASE: THE FORM (v4 and v5 WITHDRAWN)
+## v6, 24 Dec 17:49Z: v3's `sim/` (306d784a) WITH THE THREE-PASS CASE: THE FORM, FOR READING (v4 and v5 WITHDRAWN)
 
 **v4's `sim/` is withdrawn, and v5 with it** (the lead, 16:31Z and 16:34Z; reached me 17:49Z): VER-G tried (d), a
 new end's `dLast` kept, where I had not, and it is NOT to the bit there. So the two lines in `XNet::open` STAY.
@@ -12,7 +12,9 @@ new end's `dLast` kept, where I had not, and it is NOT to the bit there. So the 
 `3af20f0aad72e635375fef74577c366acd0f4b9706fe4b3fe49fd8ed22fd185f`, on `9c15a372`, tree `81a2033b`, sim `c4a2bd17`
 (v3's: the first commit's patch-id equals the filed v3's, so VER-G's GO on v3 carries; v3's finished checks stand: the
 whole tier 1052 of 1053 on `d03f33a`, the census 302 of 306, `ref.*` 43 of 43, the fuzz 6 of 6, `[guard]`). The
-fourth commit is the three-pass case (tests only), as in v5's section below. Its run on v6: to come.
+fourth commit is the three-pass case (tests only), as in v5's section below. **Its run on v6 (`a7911196`), as
+predicted:** the default row 1.1994 (bound 1.81); the nightly 1.2041 at idle and 1.7546 held at 3000 rpm (1.81, 2.63),
+40 assertions; the exhaust's default entries (`ctest -R ^exhaust. -LE nightly`) 4 of 4. **FOR READING.**
 
 **(d)'s row, where it was tried and where it is not to the bit:**
 
