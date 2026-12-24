@@ -1084,3 +1084,13 @@ the idle's own cycle-to-cycle scatter. The settled 0.5 s rms is then a statistic
 scatter. The 400-sample start shift (0.3 %) understated it because a time shift of the
 same trajectory is not a perturbation of it. For P and X: the hot vee's idle is
 sensitive (chaotic-looking) at the 0.3 % level in speed, not two-state.
+
+Read (20:57Z), g-rebuild-pack's whole checks on 4d60614d:
+- the whole default tier: 1052 of 1053 on 4d60614d (only host.sim.bakes, the keyed table);
+- ref.* 2/2; [rebuild] green; the 34-switch case green; junction nightly 2/2; fuzz 6/6;
+  [guard] 11/11 and 4/4.
+- THE CENSUS MOVED: 28 of 306 differ from glide v4's bits. MY PREDICTION (306 of 306)
+  MISSED. They are twin-turbo and two-sided builds and their parts copies, the boost
+  parts, exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
+  parts/exhausts/h-pipe-dual and stock-quiet, and combo x024 and turbo-v8-dual-all.
+NOT FOR READING. Next: which commit (commit 1's sim hashed alone), then why.
