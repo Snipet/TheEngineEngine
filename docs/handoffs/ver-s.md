@@ -654,3 +654,19 @@ The thirteen that pass:
 - 14 breaks, 3 caught by its cases (the cylinders made new, the runners not filled, the exhaust cleared).
 - the uncaught ones: spark and burn not put back, walls made afresh, the return at 80 ms, and the conditions on walls, books, notes, firing angle, fuel, the valves' memo, topology and the exhaust's signature. N1 refiles with cases for those that matter; the verdict is on that;
 - the whole default tier 1054 of 1055. The red is `host.sim.bakes`, and it is **this patch's**: the same binary passes on the tip's `sim/` and fails on the carry's (`EngineTest.cpp:1422`, five cases), since the shipped tables' keys go stale. The landing needs P's re-bake; whether it comes out keys-only is for that run to say.
+
+## The round after (24 December, from 11:03 UTC; pushed as the figures come)
+
+**`fp-followup`** (7c615d1c) and **`fp-true-stop`** (17e957cd): **GO, GO.** MEASURED, Linux, over the application's round: the whole default tier 1099 of 1099.
+
+- Found beside `fp-true-stop`, low, a build with `--checks` only: after a true stop `get_status` says "running" at the last speed, the assistant's start says "already running", its stop fails after 10 s. The lead gave it to C: the host publishes an engine at rest when it has no instance.
+
+**`a-fault-stop-cases-v2`** (785ead3e): READ, it cures my LOW and FP's by one read. MEASURED: a read that never succeeds ends in 10.0 s with "could not be read", nothing pressed then or after; the owner's START while the call waits ends it at once; the seam is called by the test file only. The verdict waits for the random sequences with one read in three failing.
+
+**A race in `tests/shell/app/FaultStopTest.cpp`** (told to the lead, FP and A at 12:20 UTC): every case deletes and copies one folder, `out/shell/fault-stop-sim`, and from `a-fault-stop-bound` on the cases fall in two entries that ctest runs side by side (`shell.app.cases.4` and `.5`). MEASURED: two cases started together by hand, 3 rounds of 3 red ("cannot copy: File exists", "file not found"). In the entries' own timing seldom: no whole tier met it by itself. The mend: the process's id or the case's name in the folder.
+
+**`n1-remake-carry` refiled** (5b120ecb; sim 450981ca with `s1-guard-bounds` and `s1-cam-events` under it): no verdict yet, the whole tier is running.
+
+- MEASURED: its cases pass, the nightly quiet too, and fail without the carry; 0 of 306 hashes move.
+- 7 of my 14 breaks caught (3 before): the cylinders made new, the runners not filled, spark and burn, the walls' condition, the walls made afresh, the firing angle, the fuel.
+- One is lost: the exhaust cleared at each remake passes the cases on this stack. The store matters: a pure remake on the dyno at 3500 rpm without it swings the plenum 0.92 to 1.08 of the engine left alone, with it 0.99 to 1.01. A case on `intk.pPlenum` within 0.96 to 1.04 over the 0.3 s after would hold it. N1 writes it.
