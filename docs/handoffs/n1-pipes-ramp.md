@@ -372,3 +372,76 @@ second; blocks of 512 host samples at 48 kHz):
   over the louder of the engine left alone and the engine it becomes: dragged 1.62 and wheel 1.84 under the law (0.43
   a second); the tip 1.05 and 1.03. VER-F: 1.71 and 1.76; its tip 1.22 and 1.16.
 - **At 0.3 a second:** one constant changed in `engine.fm` (`kPipesRate = 0.43f` to `0.3f`); nothing else.
+
+## 12. The law's cases, as they stand in `n1-pipes-ramp-law.patch` (NOT FILED; 24 Dec 19:1xZ)
+
+sha256 `cd2b4713de2b562587c0694a93165efedea5ac421b2494da82a443e4ac4760c1`. One commit (e9639d3) over the tip and v2. Sim
+`6b3f8c0e`, the same as §11's; only the tests moved.
+
+**The default tier holds the law by its geometry.** "After a typed bore the pipes arrive at the law's length, the
+least's, the rate's or the cap's": warm, three sizes a model, each governed by its own term. Measured on the law
+(the time from the step the target moved to the step the ramp stood on it):
+- newer: +6 % (pipes +5.0 %), the least, 0.2500 s; +30 % (pipes +26.2 %), the rate, 0.6090 s; ×2.2 (pipes +102.6 %),
+  the cap, 1.9998 s;
+- older: +6 %, the least, 0.9997 s; +15 % (pipes +13.0 %), the rate, 1.2148 to 1.2150 s, the law's 1.2152; +30 %, the
+  cap, 1.9997 s.
+
+All within the tolerance. Each break is red where it should be:
+- the rate doubled: the rate's sizes at 0.3045 s and 0.9998 s, and the caps at 1.19 and 1.22 s;
+- the rate halved: 1.2177 s and 1.9995 s;
+- the least halved: 0.1250 s and 0.4998 s.
+
+**A known property, not a fault:** the ramp's own clock (`Ramp::step`'s `s += d16`, summed in float) may run early,
+by up to (L / d) × ulp(L) / 2: 0.36 ms over a 1 s ramp, 1.4 ms over 2 s. Measured, it lands up to 0.3 ms early. The
+case's tolerance is one control step plus that worst case, as a formula (the lead's ruling of 19:08). An integer step
+count in `Ramp` would cure it and move every ramp's bits. It is not in this patch.
+
+**The nightly holds the sound's reason, row by row.** A case a row, 13 rows, twenty moments each (254 samples, 5.3
+ms, apart from 4.0 s, 0.10 s in all), about 13 minutes apiece. Each row is under 1.5 times the tip's own 2 s on the
+same row:
+- the newer: +12 % typed 1.66, dragged 1.61, wheel 1.64; +30 % typed 1.93;
+- the older: +6 % typed 1.73; +12 % typed 1.63, dragged 1.67, wheel 1.80; +30 % typed 2.52, dragged 1.89, wheel 1.89.
+- The newer's +30 % drag and wheel are over 1.5 times their tip row (1.62 against 1.58, 1.84 against 1.54). They are
+  held under the model's 1.93 while X's judge reads them warm.
+- Rows that cannot tell the law from the law twice as fast are held by the geometry's case: the newer +12 % dragged;
+  the older +12 % dragged and wheel; the older +30 % on every drive.
+
+**The default `[part-2]` entry** with the geometry case and G's takes 1 min 55 s of its 900. G's case on the law reads
+2.01.
+
+**The re-aim, shown alone** (the lead's ruling of 18:12; VER-F's reading of `Ramp::step`). first.json, the newer
+exhaust, the bore typed ×2.2 at 4 s; its pipes' target moves at 4.5 s, onto a 2 s ramp. Mid-way a second write moves
+the target again at 5.30 s. The pipes' diameter is logged every control step (raw lines in
+`data/n1-reaim*.txt.gz`).
+- **The same way on** (the second write ×2.4): before the mend, the rate per step jumps at the re-aim from 6.41e-6 to
+  9.25e-6, a 44 % kink. The old cubic's rate was read with the new length. With the running cubic's own length kept, it
+  goes on 6.4075e-6 to 6.4001e-6, and the largest change of rate within 3 steps of the re-aim is 7.5e-9, as anywhere on
+  the ramp (3.0e-8). **Continuous in value and in rate.**
+- **Back the other way** (the second write ×1.12, below where the pipes stand): in both, the rate goes from 6.41e-6 to
+  zero at once. That is the Ramp's own clip of the carried rate toward the new target ("so the cubic never passes a
+  target that holds still"). It is the same before and after the mend, and it is a kink in rate, not in value: a
+  property of the Ramp since 23 Dec, not of the law. Whether a reversal should glide through zero is for the lead. It
+  is not in this patch.
+
+**X's judge on the two rows, warm** (the lead's ruling of 19:00: X's harness runs from a cold start, so its measure on
+my warm renders decides). The newer exhaust, first.json warm, the bore +30 %, dragged over 1 s and by the wheel, at
+each of my twenty moments. X's measure, as X gave it (19:04Z) and as `tests/sim/combo/Combo.cpp` has it, copied into a
+scratch probe:
+- flip windows 0.3 s long from each 0.1 s step, from the first write to 0.25 s after the last;
+- in each window, the worst sample of either channel's step profile, and its `excessAt` over its ±4 firing periods,
+  the firing rate from `engine.speed` / π;
+- the worst window's excess.
+
+The bound is 1.76 times the median over 20 reference copies: no write, the air nudged 0 and ±0.005 to ±0.045 K and
++0.05 K around 293.15 K. Each row is judged by the median of 5 copies (dT 0, −0.07, −0.03, +0.03, +0.07 K). Raw lines are
+in `data/n1-ramp-judge-warm.txt.gz`.
+
+| row | the tip's 2 s | the law at 0.43 | at 0.30 |
+|---|---|---|---|
+| dragged: the median over moments / the worst moment, as a share of the bound | 0.543 / 0.561 | 0.540 / 0.561 | 0.541 / 0.561 |
+| by the wheel | 0.544 / 0.576 | 0.539 / 0.569 | 0.538 / 0.574 |
+
+No moment is over 0.85 of its bound. Warm as cold (X's 0.57 to 0.58), the judge hears the law's drag and wheel as it
+hears the tip's: each row reads what a row identical to its reference reads. So by the lead's ruling the law at 0.43 a
+second is final, and these two rows are its stated price. They are over 1.5 times their own tip row by the corner's
+measure, and passed by the judge, warm.

@@ -2,7 +2,16 @@
 
 Card G, 24 Dec 16:33Z. A SIMULATOR patch, a document only: the integrator lands it. VER-G's LOW on `g-junction-step`
 (13:38Z), ordered by the lead (13:39Z) as a patch of its own, directly after `g-junction-step` v5.
-**ITS CHECKS ARE RUNNING: NOT YET FOR READING.** **A RED (17:47Z):** the first filing (`9a914c8c`, commit `d84625a5`) failed
+**v4 FOR READING (24 Dec 19:18Z): sha256 `5a3935a4…7cca7f`, 2 commits on v6 (`a7911196`), the head `fd0da2f7`.**
+**The whole default tier: 1052 of 1053 on `fd0da2f7`.** The one red is `host.sim.bakes`, the program-keyed V12 table,
+as on v3. Measured on Linux:
+- The census: 306 of 306, the same bits as v3's `sim/`. Against the tip, the same four parts/exhausts as v3.
+- `ref.*` nightly: 2 of 2.
+- The junction cases: default 3 of 3, nightly 2 of 2.
+- Fuzz on s1-guard-bounds: 6 of 6. `[guard]`: core 11 of 11, host 4 of 4.
+- VER-G's GO (19:09Z, `ver-g.md` section 32): 48 of 48 rebuilds with v3's bits, no field left.
+
+(History below.) **A RED (17:47Z):** the first filing (`9a914c8c`, commit `d84625a5`) failed
 one geometry-in-place case: its `XEnd::clear` landed an end's design move that the fresh start is still in. That
 half comes out (the end's fields mid-move are in use, not left behind); the patch is being remade with `Duct::clear`'s
 two lines only.

@@ -179,8 +179,107 @@ mechanism a row: the hold for what the old system plays until the switch, form 3
 
 ## The code: IN PROGRESS, NOT FOR READING (`patches/g-rebuild-ahead.patch`, pushed as made)
 
-On `g-rebuild-glide` (`fda90b36`). Its first read, `first` with `crossD` written at idle (three starts): the corner
+On `g-rebuild-glide` (`fda90b36`); from 19:12Z rebased on `g-rebuild-pack` (`223e7db5`). Its first read, `first` with `crossD` written at idle (three starts): the corner
 0.95 to 1.86 times the engine's own (the tree under: 8.73 to 45.41), the hole's least 0.79 to 0.83 of the engine left
 alone (0.03 to 0.08). Still to do before it is filed: the other builds and edits (another muffler kind, an open stack,
 a turbo through the peek), at rest to the bit (the census), the four cases, the count, the host's hunk (C), X's window
 (X), the whole tier.
+
+### State at 19:06Z (24 Dec; every figure measured on Linux here, logged before its run in `g-predictions-24dec.md`)
+
+**What the code does now** (wtF3 `9b564d98`, two WIP commits on `fda90b36`):
+- **The rebuild.** Made in heatUp, before the glide touches the new description. `b2` keeps the system playing on its
+  own wave stores (`XStores`: a struct copy shares a pipe's stores). The new system is built in `b` and runs ahead
+  0.05 s on the same port flows (`qe`), its noise drawn apart (`b.net.shared` 0 until the end).
+- **The crossover.** The sound, the ports' coupling (`near`, `z`) and the shell cross over by g over 12 ms.
+- **The turbines.** Each system takes the answers to its own waves: `Boost::housingPeek`, and new, `downpipePeek` and
+  `gatePipePeek` (lent, N2's files, for N2 to read). The one state they share (housings, rotor, the downpipes' sources)
+  moves once a sample: on the old system's waves through the run-ahead, then on the two systems' waves crossed by g. At
+  g 0 that is the run-ahead's own call, bit for bit (answer() is solve()'s return).
+- **The old system's view of the engine.** While it is kept, `b2.eng`'s running fields (rpm, load, port gas, mass flow,
+  air) are filled each step. Before, they stayed as they were at the rebuild.
+- **The load rule.** `ctl.hostLoad`: two systems only if hostLoad × 1.51 < 0.9; otherwise the fade.
+  `tel.exhaust.rebuildForm` is 0 faded, 2 two systems. The carry (1) is not written.
+- **Finish, then next.** An edit during a crossover waits (`xfPend`) and is built at its end.
+
+**Faults found on the way, each found by a measure, each mended:**
+1. The shared wave stores: a bang 3586 to 5896 times.
+2. The copy taken after the glide had moved `b`: the hot vee at 450 samples.
+3. The noise stream shared: a hole.
+4. The shadow given the heard system's downpipe and gate answers: a tick 13 ms into the crossover on a turbo build,
+   first mufKind 41 times.
+5. The turbines' state handed over at the crossover's first sample: the rest of that 41 (21.5 with 4 alone).
+6. The old system's view of the engine frozen at the rebuild: found by case (a), the sound unlike from sample 267 of the
+   run-ahead.
+
+**The cases** (`tests/sim/exhaust/RebuildAheadTest.cpp`; bounds stated before the first run). All green on `first`
+at 19:02Z:
+- **(a)+(c)** `[part-2]`: through the run-ahead the sound and `boost.pressure` equal the run without the write, to the
+  bit: 2400 samples, 150 blocks, a turbo build, mufKind 3.
+- **(b)** `[part-2]`: mufKind 3, then the muffler's length 20 ms later. The phases read 1 2 1 2 0: two crossovers,
+  never a third system, the last description built.
+- **(d)** `[part-2]`: hostLoad 0.5 gives two systems; 0.7 gives the fade.
+- **Nightly**, first at idle, three moments:
+
+  | edit | the corner over the engine's own | bound | the hole's least (5 ms) | bound |
+  |---|---|---|---|---|
+  | crossD 0.05 (the same graph) | 1.02, 0.98, 0.90 | 1.55 | 1.000, 0.999, 0.985 | 0.9 |
+  | mufKind 3 (another graph) | 3.40, 2.71, 2.74 | 5.1 | | |
+
+  The tree under: crossD 9 to 45 (hole 0.03 to 0.08); mufKind 107.
+
+**Rows beyond the cases** (the probe, not a test yet):
+- **The hot vee.** crossD 0.86, 0.90, 0.97 (5 ms hole 0.54 to 0.63, against the lesser of alone and given: the new
+  sound differs). mufKind 2.51, **9.67, 6.48** (the tree: 136, 48, 185; hole 0.02 to 0.17). Its run-ahead is equal to
+  the bit; the two spikes come in the crossover (2904) and just after it (3298). OPEN. Not these: bangs (pops 0, same
+  bits), the backflow's gas or face law, bangs' light gas (crossed by g, same bits), the crossover's end.
+- **The roadster and the economy four.** crossD 0.98 to 1.02; mufKind 2.43 to 2.81.
+
+**A finding apart from form 3, mine.** A three-pass muffler made by a rebuild is not the one made from the start. With
+the same edit, on first and on the hot vee, it settles at 2.5 to 3.2 times the chambered one's corner; built from the
+start, at 17 to 25. The tree under reads the same, so it is today's sim. To be found.
+
+**Still to do before it is filed:**
+- The whole tier, the census at rest, ref.*, fuzz, [guard]: running.
+- The count `s` with the real two systems.
+- An open stack's row.
+- X's window as a nightly row.
+- The carry form.
+- C's host hunk and N2's read of the peeks.
+- The manual's line where repeatability is described: under heavy load the app takes the fade and says so.
+
+### ctl.hostLoad against the lead's four conditions: where each path stands (traced 19:16Z, by reading; cases to come)
+
+1. **Panels.** The UI's field document takes Spec fields only (`ui/kit/bind/host/BuildDoc.cpp:53`,
+   `f.block != "spec"`), and hidden is filtered again at `ui/app/AppFrame.cpp:78` and `FieldInspector.cpp:229`. No GUI
+   code lists ctl fields by name.
+2. **The assistant's tools.** `assistant/src/Tools.cpp:186` refuses `block != "spec" || hidden` (and `Chat.cpp:121`).
+   Scenario and timeline "ctl" objects take names from two hard-coded lists (`host/src/EnginePlayer.cpp:36` kControls;
+   `host/src/SimHost.cpp:40` controlFields), which check no `hidden` flag. So hostLoad must stay out of `kControls`'
+   script names. `SimControls` must carry it: `tests/host/EngineTest.cpp:175` asserts it carries every ctl field. That
+   is C's half, and the likely red in `host.sim.cases`.
+3. **Files.** Build files write and read Spec only (`host/src/Build.cpp:196`, `:260`; `shell/files/BuildFiles.cpp:759`);
+   recordings replay Spec only (`host/src/Replay.cpp:176`). No path writes ctl values.
+4. **Keys and hashes.**
+   - The bake's keys are Spec only (`host/src/Bake.cpp:42`, `:907`).
+   - Every key also mixes in the sim's source hash (`:142`, `:934`), so editing `controls.fm` makes the baked tables
+     stale once (as any sim edit does).
+   - C's verdict key is in the plan and `c-idle-verdict.md`, with no code yet.
+   - The census hashes the sound and `engine.speed` only (`tests/sim/core/EngineExplore.cpp:1149`). At its default 0,
+     hostLoad cannot move it unless the sound moves.
+
+The cases asked (a file saved under load equals one saved at rest; the census unmoved) come with C's half.
+
+### A case changed to fit the design (the lead, 19:53Z): what it held before, and the fade's case still red without it
+
+`tests/sim/exhaust/EngineTest.cpp`, "lengths and bores dragged glide, kinds rebuild":
+- **Before:** after the glides, mufKind typed to 1 on both sides must fade (`fadeKind < 0.5`), so a kind's rebuild was
+  the fade.
+- **Under form 3:** with room for two systems a kind's rebuild does not fade by design, and the case went red (its
+  first tier, 9b564d98).
+- **Now:** the same kind change is typed under `ctl.hostLoad` 0.7 (0.7 × 1.51 over 0.9: the fade), put back to 0 after.
+  It reads 0.388.
+- **Red without the fade (19:54Z):** a copy of the tree whose load rule always gives two systems reads 1.000 there,
+  and the case fails.
+- **The two-system path** has its own cases in `RebuildAheadTest.cpp`, the load rule's among them (0.5 gives two
+  systems, 0.7 the fade).

@@ -1,9 +1,9 @@
 diff --git a/home/user/h2/tests/sim/twostroke/H2IdleProbe.cpp b/home/user/h2/tests/sim/twostroke/H2IdleProbe.cpp
 new file mode 100644
-index 00000000..840b0ad7
+index 00000000..4e652e5b
 --- /dev/null
 +++ b/home/user/h2/tests/sim/twostroke/H2IdleProbe.cpp
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,167 @@
 +#include "tee/EnginePlayer.h"
 +#include "tee/Warm.h"
 +#include <catch2/catch_test_macros.hpp>
@@ -87,8 +87,9 @@ index 00000000..840b0ad7
 +        size_t i = 0; while (i < h.size()) { size_t j = h.find(';', i); if (j == h.npos) j = h.size(); const std::string kv = h.substr(i, j - i); i = j + 1; const auto q = kv.find('='); const std::string k = kv.substr(0, q); const double v = q == kv.npos ? 0 : std::atof(kv.c_str() + q + 1);
 +            if (k == "mode") p->controls().mode = int(v); else if (k == "dyno") p->controls().dynoSpeed = float(v * M_PI / 30); else if (k == "over") p->controls().dynoSpeed = float((idle + v) * M_PI / 30); else if (k == "thr") p->controls().throttle = float(v);
 +            else if (k == "ign") p->controls().ignition = int(v); else if (k == "clutch") p->controls().clutch = float(v); else if (k == "brake") p->controls().brake = float(v); else if (k == "up") p->controls().shiftUp += 1; else if (k == "mark") { on = true; }
++            else if (k == "upto") { for (int z = 0; z < 6000 && get("tel.car.speed") < v / 3.6; ++z) run(0.005, none); }
 +            else if (k == "drag") { char fl[64]; double fr, to, sec; REQUIRE(std::sscanf(kv.c_str(), "drag=%63[^:]:%lf:%lf:%lf", fl, &fr, &to, &sec) == 4); const int n = std::max(1, int(sec * 60)); for (int z = 1; z <= n; ++z) { REQUIRE(p->setSpec(fl, fr + (to - fr) * z / n, er)); run(1.0 / 60, [&] { if (!on) return; t += 1 / 3000.0; const double r = get("ecu.rpmAvg"); least = std::min(least, r); }); } }
-+            else if (k == "run") run(v, [&] { tt += 1 / 3000.0; const double r = get("ecu.rpmAvg"); if (++c == 300) { c = 0; f << tt << ' ' << r << ' ' << get("ecu.bypass") << ' ' << get("ecu.idleInt") << ' ' << get("ecu.one.idle.integral") << ' ' << get("ecu.trim") << ' ' << get("ecu.state") << '\n'; } if (!on) return; t += 1 / 3000.0; least = std::min(least, r); most = std::max(most, r); if (std::fabs(r - idle) > 100) off = t; last.push_back(r); });
++            else if (k == "run") run(v, [&] { tt += 1 / 3000.0; const double r = get("ecu.rpmAvg"); if (++c == 300) { c = 0; f << tt << ' ' << r << ' ' << get("ecu.bypass") << ' ' << get("ecu.idleInt") << ' ' << get("ecu.one.idle.integral") << ' ' << get("ecu.trim") << ' ' << get("ecu.state"); std::string ff = env("PROBE_FIELDS", ""); size_t u = 0; while (u < ff.size()) { size_t w2 = ff.find(';', u); if (w2 == ff.npos) w2 = ff.size(); f << ' ' << get(ff.substr(u, w2 - u)); u = w2 + 1; } f << '\n'; } if (!on) return; t += 1 / 3000.0; least = std::min(least, r); most = std::max(most, r); if (std::fabs(r - idle) > 100) off = t; last.push_back(r); });
 +            else { INFO(kv); REQUIRE(p->setSpec(k, v, er)); } }
 +        const size_t from = last.size() > 9000 ? last.size() - 9000 : 0; for (size_t n = from; n < last.size(); ++n) { tail += last[n]; ++tn; }
 +        std::printf("%s asked %.0f: least %.0f most %.0f back %.1f s of %.0f, last 3 s %.0f state %.0f car %.2f mps clutch %.2f gear %.0f\n", file.c_str(), idle, least, most, off, t, tail / tn, get("ecu.state"), get("tel.car.speed"), get("tel.car.clutch"), get("tel.car.gear"));

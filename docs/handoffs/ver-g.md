@@ -44,6 +44,10 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, `0b11fb89` | **NO**: the three-pass muffler's click (section 32) |
 | the same, v3 `306d784a` | **GO** (section 32) |
 | the same, v4 `ba49a867` | **NO to its removal of two lines** (section 32): they stay, as in v3; my first GO on it withdrawn |
+| the same, v6 `3af20f0a` | **GO** (section 32) |
+| `g-rebuild-glide.patch` `9a914c8c`, `bbb6fb80` | **NO**: each red in the default tier (section 32) |
+| the same, remade, `5a3935a4` | **GO WITH** its whole tier stated on its page (section 32) |
+| `g-solve-open-older-held-v2.patch` `005a3ebd` | **GO** at the ramp's 2 s; its reading still moves with the ramp's length (section 32) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
 | `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
@@ -831,7 +835,26 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 
 - **The author's reason holds for the tail and not for a stack:** a wave from the engine must cross the whole system to reach the tail, but an open primary ends 20 mm from a valve that may be open.
 - **It is not heard as a click:** in 48 rebuilds at 96 kHz (the stacks and the glide) v4's sharpest corner is within 4 % of v3's. The rule here is the bits, and they differ.
-- **Still owed in the patch:** the case that types a size on a build where the area losses act, red with the ramp back.
+
+**v6 `3af20f0a`, on `9c15a372`: GO.** Its `sim/` is v3's, file for file, and it has the case that was owed: the main pipe's bore typed 4/3 on `first` with a three-pass muffler. MEASURED: green on it (the default start 1.20; the ten nightly ones 1.20 idle, 1.75 held), red with the losses' ramp back (3.87; 3.93 and 7.64). The whole default tier on v6 with `bbb6fb80` over it: 1051 of 1053, the keys and that patch's own case; the author states v3's for the same `sim/`.
+
+**`g-rebuild-glide`: what a rebuild during a glide leaves behind.**
+
+- **`9a914c8c`, over v5: NO.** One of the 25 geometry-in-place cases is red ("a listed engine's displacement lands on the fresh start's engine to the bit"): the end of the fresh start still in its move, the other not. v5 and v3 alone are green.
+- **`bbb6fb80`, over v6: NO.** Its own case is red: 14 fields of the open end left.
+- **`5a3935a4`, over v6 (sim `b49884af`): GO WITH its whole default tier stated on its page.** Both halves are cleared, the pipe's in `Duct::clear` and the end's in `XNet::open`. MEASURED: v3's bits in 48 of 48 rebuilds to and within open stacks; none of the fields left in any of them; its case green, red with either half out (2 and 14 left); the geometry, exhaust, `ref` and null cases 75 of 75.
+
+**`g-solve-open-older-held-v2` `005a3ebd` (N1's, the older exhaust's stress case with its drive stepped once a control step), on the tip: GO as the tip stands.** MEASURED, the times the engine's own corner, bound 6:
+
+| the pipes' ramp | as it is | the older half out |
+|---|---|---|
+| 2 s (the tip's) | 1.98 | 13.14, red |
+| 1 s | 3.34 | 25.92, red |
+| 0.5 s | **6.07, red** | 51.57, red |
+| 0.25 s | **6.82, red** | 62.93, red |
+| 4 s | 1.39, its own check of the landing red | 7.00 |
+
+- It still holds the older half at every length. But the drive is 8 times the ramp's own pace, so its reading moves with the ramp: a shorter ramp needs the case's drive restated in the same patch.
 
 ## 33. The car's noises held at a level
 

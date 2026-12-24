@@ -1,9 +1,10 @@
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
-**Refiled 24 Dec over the application's round** (FP's order: its 28, B's b-quality-reason-v4, a-fault-stop-cases-v2,
-fp-followup, fp-true-stop-v2), off the gate: host and tests only. With FP's guard on `preparing`, the made define's
-case, tsan and asan; B's small patch over it takes the QUALITY reason out (its case at QualityBakeTest.cpp:183 is red
-by this patch until then).
+**Refiled 24 Dec (the commit 065c92d7; the file sha256 df780aca6518d6c2…) over the lead's whole stack** (its 42, s1-guard-bounds ... k-soak-warnings, then the round
+after: a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, k-app-cases-shards;
+base 228d61c), off the gate: host and tests only. With FP's guard on `preparing`, the made define's case, and the case
+lent to C (the lead's 17:30, B's two lines of 18:05): QualityBakeTest's step (2) says a change of QUALITY starts no
+bake and sets nothing aside (no words, no reason, knockLimitAuto and the build's hash unmoved, both switches).
 
 The lead's ruling of 09:13 and form of 09:28, on N3's measures (`n3-economy.md`): a table is a function of the build,
 not of the quality it is played at.
@@ -38,3 +39,10 @@ peak. Not measured: a machine on which the player's own block nears its period (
 
 `preparing`: "Preparing to bake" (U1's line, after this lands; FP owns the status line's forms). The QUALITY reason:
 B's patch takes it out; a service made for a new program says "restarted: the simulator changed".
+
+## Proof of this refile
+
+- Whole default tier on that stack, alone: **100% tests passed, 0 tests failed out of 1093** (2874 s): no red by design.
+- Break: the keys holding the rate again (Sim.cpp's bakeHash as sourceHash): QualityBakeTest.cpp:160-164 red on both
+  switches (:163 knockLimitAuto and :164 the hash among them); restored, green (29 assertions).
+- tsan, the two Economy cases: 9917 assertions, no report; asan: 8957, no report.
