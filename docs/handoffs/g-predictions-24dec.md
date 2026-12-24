@@ -420,3 +420,14 @@ crossD's rebuild keeps the tail's bore, so no end is redesigned at another bore.
 tail's bore its own (tailD 0.05 written at idle, the same probe) differs from v3 with dLast kept. If it is identical
 too, (d)'s code goes out.
 ```
+
+## Written 14:33:36Z: (d) as read
+
+```
+(d) dLast kept: a rebuild giving the tail's bore its own (tailD 0.05 at idle): IDENTICAL TO THE BIT to v3 on all
+three builds (MISS). Why, by reading: a rebuilt end's design ramps 16 samples from the last build's coefficients, but
+the new system is built with every pipe at rest, and its first wave reaches the open end milliseconds after (the
+rebuild's front, 9 ms on first): the ramp is over before anything reaches it. So (d)'s two lines in XNet::open go out
+(the lead's rule: to the bit). (a) stays (the consistent form; 1 census file to the bit), with a line in the code.
+That is v4: v3 less those two lines, plus (a)'s comment; its checks again.
+```
